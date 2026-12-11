@@ -42,6 +42,12 @@ export async function setFlag(tenantId: string, flag: TenantFlag, prev: FormStat
   return (await submit(prev, form, { path: `/platform/tenants/${tenantId}`, method: "PATCH", body })).state;
 }
 
+/** TEN-11: a backup restore test, logged in the operator's name. */
+export async function logRestoreTest(prev: FormState, form: FormData): Promise<FormState> {
+  const body = { testedOn: field(form, "testedOn"), passed: field(form, "result") === "passed", note: field(form, "note") };
+  return (await submit(prev, form, { path: "/platform/restore-tests", method: "POST", body })).state;
+}
+
 /** TEN-07: the agency goes live. The API refuses until it has a staff app address and an Owner. */
 export async function goLive(tenantId: string): Promise<string | null> {
   return act(`/platform/tenants/${tenantId}`, "PATCH", { status: "active" });

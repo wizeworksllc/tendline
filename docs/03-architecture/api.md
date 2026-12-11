@@ -77,7 +77,7 @@ Served only on `CONSOLE_HOST` (404 anywhere else), only to a signed-in operator 
 | Domains | `POST /platform/tenants/{id}/domains` · `POST /platform/domains/{id}/verify` (CNAME or A to `EDGE_HOST`) · `POST /platform/domains/{id}/primary` · `DELETE /platform/domains/{id}` |
 | Two-person requests | `POST /platform/requests` (`suspend`, `resume` or `break_glass`; a reason of 10 characters or more) · `POST /platform/requests/{id}/approve` · `/decline` (a second platform admin only) · `/end` (support access, early) · `POST /platform/requests/{id}/open` (TEN-10: only the operator who asked, while their support access runs; gives `{url}`, the agency's staff address with a one-time ticket after `#` that works once, for 60 seconds) |
 | Break-glass | `GET /platform/break-glass`: every waiting request, support access running now, and the last 30 days |
-| Usage | `GET /platform/usage?month=YYYY-MM`: active staff, visits, notes signed, stored files and route lookups per agency |
+| Usage | `GET /platform/usage?month=YYYY-MM`: active staff, visits, notes signed, stored files and route lookups per agency · `GET /platform/health`: the worker's last pass and the last backup restore test (TEN-11) · `POST /platform/restore-tests` `{testedOn, passed, note}`: logs a test in the operator's name, dated today or up to 30 days back |
 | Placement | Read-only: `placement`, `databaseRef` and `movingSince` on `GET /platform/tenants/{id or slug}`. A move is run by an engineer with the move tool, never from the console, because it needs the database owner's password (TEN-09, [runbook](../05-delivery/operations.md#move-an-agencys-data)) |
 
 Branding stays with the agency (its own Settings); the console shows it read-only.

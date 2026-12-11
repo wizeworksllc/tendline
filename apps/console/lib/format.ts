@@ -22,6 +22,16 @@ export function bytes(n: number): string {
 export const monthName = (ym: string) =>
   new Date(`${ym}-01T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
+/** "Feb 14, 2027" from "2027-02-14": a plain day, the same on every clock. */
+export const plainDay = (ymd: string) =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** "2027-02-14" for the reader's own today. */
+export async function readerToday(): Promise<string> {
+  const zone = (await readerZone()) ?? undefined;
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: zone }).format(new Date());
+}
+
 /** The time helpers for this request's reader. */
 export async function clock() {
   const zone = (await readerZone()) ?? undefined;

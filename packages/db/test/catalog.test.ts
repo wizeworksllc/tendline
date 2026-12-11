@@ -80,13 +80,15 @@ describe("the service role", () => {
 
   // D-32: the console reaches platform tables as the app role, but only these
   // grants exist, and each table's row-level security needs an operator.
-  it("D-32, TEN-10 has only the console's and support access's grants on platform tables, each behind row-level security", async () => {
+  it("D-32, TEN-10, TEN-11 has only the console's and support access's grants on platform tables, each behind row-level security", async () => {
     const r = await rows<{ grant: string }>(sql`
       select table_name || ':' || privilege_type as grant from information_schema.role_table_grants
       where table_schema = 'platform' and grantee = 'tendline_rw' order by 1`);
     expect(r.map((x) => x.grant)).toEqual([
+      "job_runs:SELECT",
       "operator_requests:INSERT", "operator_requests:SELECT", "operator_requests:UPDATE",
       "operators:SELECT",
+      "restore_tests:INSERT", "restore_tests:SELECT",
       "support_tickets:INSERT",
       "tenant_branding:INSERT", "tenant_branding:SELECT",
       "tenant_domains:DELETE", "tenant_domains:INSERT", "tenant_domains:SELECT", "tenant_domains:UPDATE",
@@ -94,7 +96,7 @@ describe("the service role", () => {
     ]);
     const open = await rows<{ table: string }>(sql`
       select c.relname as table from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'platform' and c.relname in ('tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_requests', 'support_tickets', 'support_sessions')
+      where n.nspname = 'platform' and c.relname in ('tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_requests', 'support_tickets', 'support_sessions', 'job_runs', 'restore_tests')
         and not c.relrowsecurity`);
     expect(open).toEqual([]);
   });

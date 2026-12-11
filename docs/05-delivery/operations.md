@@ -46,7 +46,7 @@ Cloud usage is billed to the account the platform runs in and is separate from t
 - Object storage with versioning and soft delete.
 - Nightly encrypted portable backup (`pg_dump` plus object storage copy) kept in a separate account; it restores to any Postgres on any cloud.
 - Recovery targets: service back within 4 hours; at most 15 minutes of data lost.
-- Restore test each quarter, logged.
+- Restore test each quarter, logged in the console (Usage › Health › Log a restore test). Health warns when none is logged, the last one failed, or it is older than 92 days.
 
 ## Routine tasks
 

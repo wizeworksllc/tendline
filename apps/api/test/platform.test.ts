@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
-import type { BreakGlassPage, Me, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
+import type { BreakGlassPage, Me, PlatformHealth, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -212,5 +212,32 @@ describe("operator console (TEN-06, D-32)", () => {
     // A suspended agency is still counted; a month not offered falls back to this one.
     expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");
     expect((await json<UsagePage>(await call("/platform/usage?month=1999-01", ops.support))).month).toBe(usage.months[0]);
+  });
+
+  it("TEN-11 shows the worker's last pass and the last backup restore test, and logs a test in the operator's name", async () => {
+    const health = async () => json<PlatformHealth>(await call("/platform/health", ops.support));
+    // No pass and no test yet: both warn.
+    expect(await health()).toEqual({ workerFinishedAt: null, workerLate: true, lastRestoreTest: null, restoreTestDue: true });
+
+    await t.app.db.execute(sql`select platform.record_job_run('worker')`);
+    const ran = await health();
+    expect(ran.workerLate).toBe(false);
+    expect(Date.now() - Date.parse(ran.workerFinishedAt!)).toBeLessThan(60_000);
+
+    const log = (body: object) => call("/platform/restore-tests", ops.support, { method: "POST", body });
+    const today = new Date().toISOString().slice(0, 10);
+    expect(await message(await log({ testedOn: today, passed: true, note: "short" }))).toMatch(/at least 10/);
+    expect(await message(await log({ testedOn: "2099-01-01", passed: true, note: "Restored last night's dump to a scratch server" }))).toMatch(/future/);
+    expect(await message(await log({ testedOn: "2020-01-01", passed: true, note: "Restored last night's dump to a scratch server" }))).toMatch(/within 30 days/);
+    expect(await message(await log({ testedOn: today, note: "Restored last night's dump to a scratch server" }))).toMatch(/worked/);
+
+    expect((await log({ testedOn: today, passed: false, note: "Restore stopped: the storage copy was missing" })).status).toBe(201);
+    expect((await health()).restoreTestDue).toBe(true);
+    expect((await log({ testedOn: today, passed: true, note: "Restored last night's dump to a scratch server; row counts matched" })).status).toBe(201);
+    const now = await health();
+    expect(now.restoreTestDue).toBe(false);
+    expect(now.lastRestoreTest).toMatchObject({ testedOn: today, passed: true, by: expect.any(String) });
+    // Without an operator, the tables stay shut.
+    expect((await call("/platform/health", null)).status).toBe(401);
   });
 });

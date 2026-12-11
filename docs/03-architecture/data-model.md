@@ -47,6 +47,9 @@ erDiagram
 ### TenantBranding
 `tenant_id`, `display_name`, `logo_light`, `logo_dark`, `mark`, `colors` (design tokens), `fonts`, `pwa_name`, `pwa_icons`, `email_from_name`, `email_from_domain`, `sms_sender`, `card_template`, `placard_template`, `crisis_line_number`, `support_email`, `support_phone`, `privacy_url`, `terms_url`, `terminology` (key → English/Spanish label).
 
+### Platform health
+Built in migration 0052 (TEN-11): `platform.job_runs` (`job`: worker; `finished_at`), written only through `platform.record_job_run(job)` (SECURITY DEFINER), and `platform.restore_tests` (`tested_on`, `passed`, `note` of 10 to 1,000 characters, `recorded_by` an operator, `recorded_at`). Operators read both; a test is inserted only in the acting operator's name and never changed. Neither holds agency data.
+
 ### TenantIntegration
 `tenant_id`, `kind` (SSO, Payroll, Email, SMS, Telephony, Geocoding), `provider`, `config` (secrets held as references to the secret store, never in the row), `enabled`.
 

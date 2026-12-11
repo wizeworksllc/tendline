@@ -45,6 +45,10 @@ import {
   type TenantRow,
   type SupportLink,
   type UsagePage,
+  type PlatformHealth,
+  RESTORE_TEST_BACKDATE_DAYS,
+  RESTORE_TEST_EVERY_DAYS,
+  WORKER_LATE_MINUTES,
   type UsageRow,
   cleanZone,
 } from "@tendline/contracts";
@@ -532,6 +536,46 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       totals: { activeStaff: sum("activeStaff"), visits: sum("visits"), notesSigned: sum("notesSigned"), fileBytes: sum("fileBytes"), routeLookups: sum("routeLookups") },
     };
     return c.json(body);
+  });
+
+  // TEN-11: is the platform working? The database answers (this reply), the worker's
+  // last pass, and the last backup restore test. Nothing about any agency.
+  r.get("/health", async (c) => {
+    const body = await asOperator(c, async (tx): Promise<PlatformHealth> => {
+      const [run] = await tx.execute<{ finished_at: string; late: boolean }>(sql`
+        select finished_at, finished_at < now() - make_interval(mins => ${WORKER_LATE_MINUTES}::int) as late
+        from platform.job_runs where job = 'worker'`);
+      const [test] = await tx.execute<{ tested_on: string; passed: boolean; note: string; by: string; old: boolean }>(sql`
+        select t.tested_on::text, t.passed, t.note, o.name as by, t.tested_on < current_date - ${RESTORE_TEST_EVERY_DAYS}::int as old
+        from platform.restore_tests t join platform.operators o on o.id = t.recorded_by
+        order by t.tested_on desc, t.recorded_at desc limit 1`);
+      return {
+        workerFinishedAt: run ? new Date(run.finished_at).toISOString() : null,
+        workerLate: !run || run.late,
+        lastRestoreTest: test ? { testedOn: test.tested_on, passed: test.passed, note: test.note, by: test.by } : null,
+        restoreTestDue: !test || !test.passed || test.old,
+      };
+    });
+    return c.json(body);
+  });
+
+  // TEN-11: log a backup restore test (Operations: each quarter, logged).
+  r.post("/restore-tests", async (c) => {
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const testedOn = text(raw.testedOn);
+    const note = text(raw.note);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(testedOn) || Number.isNaN(Date.parse(`${testedOn}T00:00:00Z`))) throw new Invalid("Give the day the test ran");
+    if (typeof raw.passed !== "boolean") throw new Invalid("Say whether the restore worked");
+    if (note.length < 10) throw new Invalid("Say what was restored, where, and what was checked, in at least 10 characters");
+    if (note.length > 1000) throw new Invalid("Keep the note under 1,000 characters");
+    await asOperator(c, async (tx) => {
+      const [day] = await tx.execute<{ future: boolean; old: boolean }>(sql`
+        select ${testedOn}::date > current_date as future, ${testedOn}::date < current_date - ${RESTORE_TEST_BACKDATE_DAYS}::int as old`);
+      if (day!.future) throw new Invalid("The test day can't be in the future");
+      if (day!.old) throw new Invalid(`Log a test within ${RESTORE_TEST_BACKDATE_DAYS} days of running it`);
+      await tx.execute(sql`insert into platform.restore_tests (tested_on, passed, note, recorded_by) values (${testedOn}::date, ${raw.passed as boolean}, ${note}, ${c.var.operator.id})`);
+    });
+    return c.json({ ok: true }, 201);
   });
 
   r.get("/break-glass", async (c) => {

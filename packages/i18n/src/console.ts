@@ -31,6 +31,8 @@ export const consoleWords = {
     ended: "Ended",
   } satisfies Record<OperatorRequestState, string>,
   access: { read: "Read only", write: "Read and change" } satisfies Record<BreakGlassAccess, string>,
+  /** TEN-11: how a backup restore test went. */
+  restoreResult: { passed: "It worked", failed: "It failed" } satisfies Record<"passed" | "failed", string>,
   placement: {
     shared: "Shared Postgres server, row-level security by tenant",
     dedicated: "Its own database",

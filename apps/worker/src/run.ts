@@ -47,5 +47,7 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
     });
     results.push(result);
   }
+  // TEN-11: the console's Health box shows when the worker last finished a pass.
+  await db.execute(sql`select platform.record_job_run('worker')`);
   return results;
 }

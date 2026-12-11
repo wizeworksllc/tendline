@@ -3255,6 +3255,40 @@ export interface UsagePage {
   totals: Omit<UsageRow, "tenant">;
 }
 
+/** TEN-11: the worker runs every few minutes; this long without a pass shows as a warning. */
+export const WORKER_LATE_MINUTES = 120;
+/** TEN-11: a backup restore test is due each quarter (Operations). */
+export const RESTORE_TEST_EVERY_DAYS = 92;
+/** How far back a restore test may be dated when it is logged. */
+export const RESTORE_TEST_BACKDATE_DAYS = 30;
+
+/** One logged backup restore test. */
+export interface RestoreTest {
+  /** YYYY-MM-DD */
+  testedOn: string;
+  passed: boolean;
+  note: string;
+  /** The operator who logged it. */
+  by: string;
+}
+
+/** GET /api/v1/platform/health (TEN-11). No agency data. */
+export interface PlatformHealth {
+  /** When the worker last finished a pass (ISO), or null if it never has. */
+  workerFinishedAt: string | null;
+  workerLate: boolean;
+  lastRestoreTest: RestoreTest | null;
+  /** No test yet, the last one failed, or it is older than RESTORE_TEST_EVERY_DAYS. */
+  restoreTestDue: boolean;
+}
+
+/** POST /api/v1/platform/restore-tests */
+export interface RestoreTestInput {
+  testedOn: string;
+  passed: boolean;
+  note: string;
+}
+
 /** GET /api/v1/platform/break-glass */
 export interface BreakGlassPage {
   tenants: TenantRef[];
