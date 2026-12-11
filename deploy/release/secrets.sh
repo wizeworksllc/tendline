@@ -48,7 +48,7 @@ fetch wizelens "wizelens-otlp"
 secret "$ns" api-secrets DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key
 secret "$ns" worker-secrets DATABASE_URL=db_url ACS_CONNECTION_STRING=acs
 secret "$ns" migrate-secrets DATABASE_OWNER_URL=db_admin_url APP_DB_PASSWORD=app_db_password
-# Dev only: the shared password of the synthetic people (deploy/k8s/jobs/seed).
+# Dev only: the shared password of the synthetic people (the dev-logins task in release.yml).
 if [ "$env" = "dev" ]; then
   fetch dev_staff_password "DEV-STAFF-PASSWORD"
   secret "$ns" seed-secrets DEV_STAFF_PASSWORD=dev_staff_password
