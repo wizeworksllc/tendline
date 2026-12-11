@@ -66,7 +66,7 @@ export default async function BrandingPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="brand-name" className="flex flex-col gap-3">
           <h2 id="brand-name">{w.nameContact}</h2>
           <Definitions
@@ -99,7 +99,7 @@ export default async function BrandingPage() {
           <h2 id="brand-colors">{w.colors}</h2>
           <Card>
             <CardBody className="gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Swatch name={w.primary} {...primary} w={w} />
                 <Swatch name={w.accent} {...accent} w={w} />
               </div>

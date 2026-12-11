@@ -82,7 +82,7 @@ export default async function WebsitePage() {
           <h2 id="brand-images">{w.brandImages}</h2>
           <p className="text-secondary">{w.brandImagesText}</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {BRAND_IMAGE_SLOTS.map((slot) => (
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
@@ -94,7 +94,7 @@ export default async function WebsitePage() {
           <h2 id="site-photos">{w.photos}</h2>
           <p className="text-secondary">{w.photosText}</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {SITE_PHOTO_SLOTS.map((slot) => (
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
@@ -118,7 +118,7 @@ export default async function WebsitePage() {
           <AddTeamMemberDialog candidates={candidates} />
         </div>
         {website.team.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {website.team.map((m) => (
               <TeamMemberCard key={m.staffId} member={m} />
             ))}
@@ -138,7 +138,7 @@ export default async function WebsitePage() {
         <OpenRoles roles={website.roles} />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="footer-details" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
             <h2 id="footer-details">{w.footer}</h2>

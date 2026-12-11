@@ -31,7 +31,7 @@ export function AddCenterDialog() {
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <TextField label={s.name} name="name" defaultValue={v?.name} required maxLength={200} />
             <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName} mono maxLength={20} />
           </div>
@@ -58,16 +58,16 @@ export function EditDetailsDialog({ center }: { center: RegionalCenter }) {
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <TextField label={s.name} name="name" defaultValue={v?.name ?? center.name} required maxLength={200} />
             <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? center.shortName} mono maxLength={20} />
           </div>
           <TextField label={w.counties} name="counties" defaultValue={v?.counties ?? center.counties.join(", ")} hint={w.countiesHintShort} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={w.invoice} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? center.invoiceMethod} />
             <ChoiceField label={w.groupedByLabel} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? center.worksheetGrouping} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={w.unitRounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? center.unitRounding} />
             <TextField
               label={w.layoutCheckedOn}
@@ -120,16 +120,16 @@ export function AddServiceDialog({ center }: { center: RegionalCenter }) {
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={s.service} name="name" defaultValue={v?.name} required maxLength={120} />
             <ChoiceField label={w.kind} name="kind" options={terms.serviceLong} defaultValue={v?.kind ?? "fbs"} hint={w.kindHint} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={w.vendorNo} name="vendorNumber" defaultValue={v?.vendorNumber} required mono maxLength={20} />
             <TextField label={w.serviceCode} name="serviceCode" defaultValue={v?.serviceCode} required mono maxLength={20} />
             <TextField label={w.subCode} name="subCode" defaultValue={v?.subCode} mono maxLength={10} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ChoiceField label={w.unit} name="unit" options={terms.unit} defaultValue={v?.unit ?? "hour"} />
             <TextField label={w.rateDollars} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
             <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom ?? today()} required />
@@ -164,7 +164,7 @@ export function RatesDialog({ service }: { service: VendorService }) {
         <Fieldset className="flex flex-col gap-4">
           <FieldsetLegend>{w.addARate}</FieldsetLegend>
           <p className="text-secondary">{w.addRateText}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.newRate} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
             <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
           </div>

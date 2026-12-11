@@ -88,7 +88,7 @@ export async function PlanRecord({
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
         <nav aria-labelledby="sections" className="hidden xl:block">
           <div className="sticky top-4 flex flex-col gap-1">
           <Heading id="sections" size={6} className="text-secondary">{w.sections}</Heading>
@@ -255,7 +255,7 @@ export async function SectionBody({
     }
     case "rows":
       return (
-        <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
           {(value as PlanRow[]).map((r, i) => (
             <div key={i} className="contents">
               <dt className="text-secondary">{r.label}</dt>

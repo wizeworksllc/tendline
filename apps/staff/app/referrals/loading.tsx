@@ -14,7 +14,7 @@ export default async function Loading() {
         <Skeleton className="h-10 w-32 rounded-field" />
       </div>
       <Skeleton className="h-10 w-full max-w-xl rounded-field" />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Skeleton className="h-96 w-full rounded-box" />
         <Skeleton className="h-96 w-full rounded-box max-xl:hidden" />
       </div>

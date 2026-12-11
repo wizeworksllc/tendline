@@ -20,7 +20,7 @@ export function AddRateDialog({ first }: { first: boolean }) {
       submitLabel={first ? w.setRate : w.addRate}
     >
       {(v) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={w.rateLabel} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" hint={w.rateHint} />
           <TextField label={t.settings.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
         </div>

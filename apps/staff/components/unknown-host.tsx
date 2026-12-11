@@ -5,7 +5,7 @@ import { staffWords, type Lang } from "@tendline/i18n";
 export function UnknownHost({ host, local, lang }: { host: string; local: boolean; lang: Lang }) {
   const w = staffWords(lang).shared.unknownHost;
   return (
-    <main className="grid min-h-dvh place-items-center bg-base-200 p-6">
+    <main className="grid grid-cols-1 min-h-dvh place-items-center bg-base-200 p-6">
       <EmptyState
         title={w.title}
         description={

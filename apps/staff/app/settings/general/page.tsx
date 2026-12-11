@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
-import { LOCALES, type Lang } from "@tendline/i18n";
+import { LOCALES, type Lang, staffFormat } from "@tendline/i18n";
 import { Definitions, Muted } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -22,7 +22,7 @@ function zoneText(zone: string, lang: Lang): string {
     .formatToParts(new Date())
     .find((p) => p.type === "timeZoneName")?.value;
   const city = zone.split("/").pop()?.replaceAll("_", " ");
-  return name && city ? `${name} (${city})` : zone;
+  return name && city ? staffFormat(lang).label(`${name} (${city})`) : zone;
 }
 
 /** A value with the line that says where it is used. */
@@ -42,7 +42,7 @@ export default async function GeneralPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.general.label} description={w.lede}>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="agency-details" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
             <h2 id="agency-details">{w.details}</h2>

@@ -68,7 +68,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         </div>
 
         {items.length && selected && detail ? (
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
               <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} />
               {view === "review" && counts.auto > 0 && (

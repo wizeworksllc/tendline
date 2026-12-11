@@ -41,7 +41,7 @@ function TwoLanguages({ label, name, en: enValue, es: esValue, max, hint, long }
   const { t } = useWords();
   const Field = long ? TextAreaField : TextField;
   return (
-    <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
       <Field label={t.settings.inEnglish(label)} name={`${name}En`} defaultValue={enValue} maxLength={max} hint={hint} {...(long ? { rows: 3 } : {})} />
       <Field label={t.settings.inSpanish(label)} name={`${name}Es`} defaultValue={esValue} maxLength={max} {...(long ? { rows: 3 } : {})} />
     </div>

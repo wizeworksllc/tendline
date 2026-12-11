@@ -188,7 +188,7 @@ export function SignersDialog({ plan, staff, bcbaIds, contacts }: { plan: PlanDe
             const isStaff = STAFF_SIGNER_ROLES.includes(r.role);
             const person = active.find((s) => s.id === r.staffId);
             return (
-              <Fieldset key={r.key} className="grid gap-2 border-t border-base-300 pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-start">
+              <Fieldset key={r.key} className="grid grid-cols-1 gap-2 border-t border-base-300 pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-start">
                 <FieldsetLegend className="sr-only">{w.signer(i + 1)}</FieldsetLegend>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`role-${r.key}`}>{w.role}</Label>

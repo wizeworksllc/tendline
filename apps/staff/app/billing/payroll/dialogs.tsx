@@ -26,7 +26,7 @@ export function NewPeriodDialog({ startsOn, endsOn, primary }: { startsOn: strin
       size="sm"
     >
       {(v) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={w.first} name="startsOn" type="date" defaultValue={v?.startsOn ?? startsOn} required />
           <TextField label={w.last} name="endsOn" type="date" defaultValue={v?.endsOn ?? endsOn} required />
         </div>

@@ -51,7 +51,7 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
         <p className="text-secondary">{w.rateNote}</p>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="rc-worksheet" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
             <h3 id="rc-worksheet">

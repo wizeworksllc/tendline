@@ -35,16 +35,16 @@ export function AddClientDialog({ centers, bcbas }: { centers: CenterOption[]; b
       {(v) => (
         <>
           <input type="hidden" name="services-shown" value="1" />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
             <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
             <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={k.regionalCenter} name="regionalCenterId" options={centerOptions(centers)} defaultValue={v?.regionalCenterId ?? centers[0]?.id ?? ""} />
             <ChoiceField
               label={k.bcba}
@@ -76,22 +76,22 @@ export function EditProfileDialog({ client, centers, facilities }: { client: Cli
       {(v) => (
         <>
           <input type="hidden" name="services-shown" value="1" />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName ?? client.firstName} required maxLength={80} />
             <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName ?? client.lastName} required maxLength={80} />
             <TextField label={w.goesBy} name="preferredName" defaultValue={v?.preferredName ?? client.preferredName} maxLength={80} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob ?? client.dob} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci ?? client.uci} mono maxLength={7} />
             <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? client.language} />
           </div>
           <TextField label={k.address} name="addressLine" defaultValue={v?.addressLine ?? client.addressLine} maxLength={200} />
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <TextField label={k.city} name="city" defaultValue={v?.city ?? client.city} maxLength={80} />
             <TextField label={k.zip} name="zip" defaultValue={v?.zip ?? client.zip} mono maxLength={10} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={k.regionalCenter} name="regionalCenterId" options={centerOptions(centers)} defaultValue={v?.regionalCenterId ?? client.regionalCenter.id} />
             {/* VISIT-10: a visit there checks in by the facility's address, with no card. */}
             <ChoiceField
@@ -191,11 +191,11 @@ export function AddAuthorizationDialog({ client, services }: { client: ClientDet
             options={Object.fromEntries(services.map((s) => [s.id, s.label]))}
             defaultValue={v?.vendorServiceId ?? services[0]!.id}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.authNumber} name="number" defaultValue={v?.number} required mono maxLength={30} />
             <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={v?.unitsAuthorized} required mono inputMode="decimal" hint={w.unitsHint} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} required />
             <TextField label={w.endDate} name="endDate" type="date" defaultValue={v?.endDate} required />
           </div>
@@ -219,7 +219,7 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.authNumber} name="number" defaultValue={v?.number ?? auth.number} required mono maxLength={30} />
             <TextField
               label={w.unitsAuthorized}
@@ -231,7 +231,7 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
               hint={auth.unitsUsed > 0 ? w.unitsUsed(f.number(auth.unitsUsed, 2)) : w.unitsHint}
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? auth.startDate} required />
             <TextField label={w.endDate} name="endDate" type="date" defaultValue={v?.endDate ?? auth.endDate} required />
           </div>

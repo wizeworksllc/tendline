@@ -17,21 +17,21 @@ function RoleFields({ role, values }: { role: JobOpening | null; values: Record<
   const v = (key: string, saved: string | null | undefined) => values?.[key] ?? saved ?? "";
   return (
     <>
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         <TextField label={s.inEnglish(w.jobTitle)} name="titleEn" defaultValue={v("titleEn", role?.title.en)} maxLength={JOB_TITLE_MAX} required />
         <TextField label={s.inSpanish(w.jobTitle)} name="titleEs" defaultValue={v("titleEs", role?.title.es)} maxLength={JOB_TITLE_MAX} required />
         <TextField label={s.inEnglish(w.area)} name="areaEn" defaultValue={v("areaEn", role?.area.en)} maxLength={JOB_AREA_MAX} required hint={w.areaHint} />
         <TextField label={s.inSpanish(w.area)} name="areaEs" defaultValue={v("areaEs", role?.area.es)} maxLength={JOB_AREA_MAX} required />
       </div>
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         <ChoiceField label={w.schedule} name="schedule" options={schedules} defaultValue={v("schedule", role?.schedule ?? "full_time")} />
         <TextField label={w.place} name="position" defaultValue={v("position", String(role?.position ?? 1))} inputMode="numeric" maxLength={2} hint={w.placeHint} />
       </div>
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         <TextAreaField label={s.inEnglish(w.description)} name="descriptionEn" defaultValue={v("descriptionEn", role?.description.en)} maxLength={JOB_DESCRIPTION_MAX} required rows={7} hint={w.descriptionHint} />
         <TextAreaField label={s.inSpanish(w.description)} name="descriptionEs" defaultValue={v("descriptionEs", role?.description.es)} maxLength={JOB_DESCRIPTION_MAX} required rows={7} />
       </div>
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         <TextField label={w.applyEmail} name="applyEmail" type="email" defaultValue={v("applyEmail", role?.applyEmail)} hint={w.applyEmailHint} />
         <TextField label={w.applyUrl} name="applyUrl" defaultValue={v("applyUrl", role?.applyUrl)} hint={w.applyUrlHint} />
       </div>

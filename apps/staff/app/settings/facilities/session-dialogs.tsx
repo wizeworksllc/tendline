@@ -13,7 +13,7 @@ function SessionFields({ v, s, staff, today }: { v: Record<string, string> | nul
   const services = Object.fromEntries(PRIVATE_PAY_SERVICES.map((x) => [x, terms.service[x]]));
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StaffChoice staff={staff} defaultValue={v?.staffId ?? s?.staff.id ?? ""} />
         <ChoiceField label={t.settings.service} name="service" options={services} defaultValue={v?.service ?? s?.service ?? "training"} />
       </div>

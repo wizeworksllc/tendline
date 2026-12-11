@@ -73,7 +73,7 @@ function PlaceFields({ facilities, location, facilityId }: { facilities: VisitOp
   const facilityLabel = useId();
   const [place, setPlace] = useState(location);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={locationId}>{t.location}</Label>
         <NativeSelect id={locationId} name="location" value={place} onChange={(e) => setPlace(e.target.value)}>
@@ -128,7 +128,7 @@ function ClientAndAuthorization({
   const authValue = auths.some((a) => a.id === auth) ? auth : auths.length === 1 ? auths[0]!.id : "";
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
         <Label id={clientLabelId}>{t.client}</Label>
         <Combobox
@@ -180,7 +180,7 @@ export function StaffChoice({ staff, defaultValue }: { staff: VisitOptions["staf
 export function WhenFields({ day, start, end }: { day: string; start: string; end: string }) {
   const t = useWords().t.visits.dialogs;
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <TextField label={t.date} name="day" type="date" defaultValue={day} required />
       <TextField label={t.start} name="start" type="time" defaultValue={start} hint={t.yourTime} required />
       <TextField label={t.end} name="end" type="time" defaultValue={end} hint={t.yourTime} required />

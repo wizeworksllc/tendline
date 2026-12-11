@@ -86,7 +86,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
         </Alert>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <Card>
           <CardBody className="gap-4 p-5 sm:p-8">
             <div lang={item.lang}>

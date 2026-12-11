@@ -54,7 +54,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         )}
       </header>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card>
           <CardBody>
             <MetadataList>

@@ -68,7 +68,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <Filters bcbas={bcbas} />
         </StatusTabs>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="flex min-w-0 flex-col gap-3 @container">
             {items.length ? (
               <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} />

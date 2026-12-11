@@ -21,7 +21,7 @@ export function EditRetentionDialog({ rules }: { rules: RetentionRules }) {
       submitLabel={w.saveRules}
     >
       {(v) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={w.years} name="years" defaultValue={v?.years ?? String(rules.years)} required mono inputMode="numeric" hint={w.yearsHint(range("years"))} />
           <TextField label={w.minorAge} name="minorAge" defaultValue={v?.minorAge ?? String(rules.minorAge)} required mono inputMode="numeric" hint={range("minorAge")} />
         </div>

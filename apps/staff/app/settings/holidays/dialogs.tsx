@@ -10,7 +10,7 @@ function HolidayFields({ v, day, name, year }: { v: Record<string, string> | nul
   const { t } = useWords();
   const s = t.settings;
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
       <TextField label={s.holidays.date} name="day" type="date" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : s.holidays.inYearOrLater(year)} />
       <TextField label={s.name} name="name" defaultValue={v?.name ?? name} required maxLength={80} />
     </div>

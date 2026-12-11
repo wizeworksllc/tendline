@@ -54,7 +54,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         )}
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <People course={course} finished={finished} canEnd={can.training} say={say} />
         <Lessons course={course} say={say} />
       </div>
@@ -162,7 +162,7 @@ function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
         <ol className="flex flex-col">
           {course.lessons.map((l) => (
             <li key={l.id} className="flex gap-3 border-t border-base-300 py-3 first:border-t-0">
-              <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-[13px] font-bold text-primary">
+              <span aria-hidden className="grid grid-cols-1 size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-[13px] font-bold text-primary">
                 {l.kind === "document" ? <FileText className="size-3.5" /> : l.position}
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">

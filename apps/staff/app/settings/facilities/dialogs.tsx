@@ -14,16 +14,16 @@ function FacilityFields({ v, f, customers, radius }: { v: Record<string, string>
   const w = s.facilities;
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-[1fr_minmax(0,13rem)]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_minmax(0,13rem)]">
         <TextField label={s.name} name="name" defaultValue={v?.name ?? f?.name} required maxLength={200} />
         <ChoiceField label={w.kindOfPlace} name="type" options={terms.facilityType} defaultValue={v?.type ?? f?.type ?? "group_home"} />
       </div>
       <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? f?.addressLine} required maxLength={200} />
-      <div className="grid gap-4 sm:grid-cols-[1fr_minmax(0,9rem)]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_minmax(0,9rem)]">
         <TextField label={w.city} name="city" defaultValue={v?.city ?? f?.city} required maxLength={100} />
         <TextField label={w.zip} name="zip" defaultValue={v?.zip ?? f?.zip} required maxLength={10} inputMode="numeric" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label={s.phone} name="phone" type="tel" defaultValue={v?.phone ?? f?.phone} maxLength={20} />
         <TextField
           label={w.distance}

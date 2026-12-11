@@ -105,21 +105,21 @@ export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; n
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ChoiceField label={w.cameBy} name="source" options={pick(STAFF_REFERRAL_SOURCES, terms.referralSource)} defaultValue={v?.source ?? "email"} />
             <TextField label={w.dateReceived} name="day" type="date" defaultValue={v?.day ?? now.day} required />
             <TextField label={w.timeReceived} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
             <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
             <ChoiceField label={w.languageHome} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={k.service} name="service" options={terms.serviceLong} defaultValue={v?.service ?? "crisis"} />
             <ChoiceField
               label={k.regionalCenter}
@@ -131,18 +131,18 @@ export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; n
           <TextAreaField label={w.reasonForReferral} name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
           <TextAreaField label={w.behaviorsOfConcern} name="behaviors" defaultValue={v?.behaviors} maxLength={2000} rows={3} hint={w.behaviorsHint} />
           <CheckboxesField legend={w.risks} name="risks" options={pick(REFERRAL_RISKS, terms.referralRisk)} checked={picked(v?.risks)} />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={w.diagnosis} name="diagnosis" defaultValue={v?.diagnosis} maxLength={300} />
             <ChoiceField label={w.livesWhere} name="living" options={{ "": k.notGiven, ...pick(LIVING_SITUATIONS, terms.livingSituation) }} defaultValue={v?.living ?? ""} />
             <TextField label={w.schoolOrProgram} name="school" defaultValue={v?.school} maxLength={200} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={w.guardian} name="guardianName" defaultValue={v?.guardianName} maxLength={120} />
             <ChoiceField label={w.guardianRole} name="guardianRole" options={{ "": k.notGiven, ...pick(GUARDIAN_ROLES, terms.guardianRole) }} defaultValue={v?.guardianRole ?? ""} />
             <TextField label={w.guardianPhone} name="guardianPhone" type="tel" defaultValue={v?.guardianPhone} maxLength={40} />
           </div>
           <CheckboxesField legend={w.interpreter} name="interpreter" options={{ yes: w.needsInterpreter }} checked={picked(v?.interpreter)} />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField label={w.serviceCoordinator} name="coordinatorName" defaultValue={v?.coordinatorName} required maxLength={120} />
             <TextField label={w.coordinatorPhone} name="coordinatorPhone" type="tel" defaultValue={v?.coordinatorPhone} maxLength={40} />
             <TextField label={w.coordinatorEmail} name="coordinatorEmail" type="email" defaultValue={v?.coordinatorEmail} maxLength={200} />

@@ -197,7 +197,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
   const englishOf = (n: number) => blocks.en[n];
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
       <div className="flex min-w-0 flex-col gap-5">
         {error && (
           <div ref={errorRef} tabIndex={-1} className="outline-none">
@@ -311,7 +311,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                       </Field>
                     )}
                     {d.kind === "link" && (
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <Field>
                           <FieldLabel>{ew.linkText}</FieldLabel>
                           <FieldControl lang={lang} value={d.text} maxLength={200} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBlock(d.key, { text: e.target.value })} />

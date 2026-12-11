@@ -82,14 +82,14 @@ export function CustomerDialog({ customer }: { customer?: CustomerDetail }) {
       {(v) => (
         <>
           <TextField label={w.name} name="name" defaultValue={v?.name ?? customer?.name} maxLength={200} required />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.contact} name="contactName" defaultValue={v?.contactName ?? customer?.contactName} maxLength={200} hint={w.contactHint} />
             <TextField label={w.email} name="email" type="email" defaultValue={v?.email ?? customer?.email} maxLength={254} hint={w.emailHint} />
             <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone ?? customer?.phone} maxLength={20} />
             <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? String(customer?.termsDays ?? 30)} required hint={w.daysHint} />
           </div>
           <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? customer?.addressLine} maxLength={200} />
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,2fr)]">
             <TextField label={w.city} name="city" defaultValue={v?.city ?? customer?.city} maxLength={100} />
             <TextField label={w.state} name="state" defaultValue={v?.state ?? customer?.state ?? "CA"} maxLength={2} />
             <TextField label={w.zip} name="zip" inputMode="numeric" defaultValue={v?.zip ?? customer?.zip} maxLength={10} />
@@ -156,7 +156,7 @@ export function RateDialog({ customerId, today, hasRates }: { customerId: string
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={w.service} name="service" options={{ consulting: terms.service.consulting, training: terms.service.training }} defaultValue={v?.service ?? "consulting"} />
             <ChoiceField label={w.billedBy} name="unit" options={{ hour: w.byHour, session: w.bySession }} defaultValue={v?.unit ?? "hour"} />
             <TextField label={w.rate} name="rate" inputMode="decimal" defaultValue={v?.rate} required hint={w.rateHint} />
@@ -232,7 +232,7 @@ export function LineDialog({ invoice, primary }: { invoice: PrivateInvoiceDetail
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.workDate} name="day" type="date" defaultValue={v?.day ?? invoice.today} required />
             <ChoiceField label={w.service} name="service" options={Object.fromEntries(services.map((s) => [s, terms.service[s]]))} defaultValue={v?.service ?? services[0]!} />
           </div>
@@ -394,7 +394,7 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((invoice.paidCents ?? invoice.amountCents) / 100).toFixed(2)} required />
             <TextField label={pay.date} name="paidOn" type="date" defaultValue={v?.paidOn ?? invoice.paidOn ?? invoice.today} required />
           </div>

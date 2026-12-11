@@ -39,16 +39,16 @@ export function AddStaffDialog({ people }: { people: StaffMember[] }) {
             {(v) => (
                 <>
                     <input type="hidden" name="roles-shown" value="1" />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.fullName} name="name" defaultValue={v?.name} required maxLength={120} />
                         <TextField label={t.email} name="email" type="email" defaultValue={v?.email} required maxLength={200} />
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.jobTitle} name="title" defaultValue={v?.title} required maxLength={80} hint={t.jobHint} />
                         <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people)} defaultValue={v?.supervisorId ?? ""} />
                     </div>
                     <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : ["consultant"]} />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
                         <TextField label={t.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} />
                     </div>
@@ -72,7 +72,7 @@ export function ContactDialog({ person }: { person: StaffDetail }) {
                 <>
                     <input type="hidden" name="languages-shown" value="1" />
                     <TextField label={t.fullName} name="name" defaultValue={v?.name ?? person.name} required maxLength={120} />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.email} name="email" type="email" defaultValue={v?.email ?? person.email} required maxLength={200} />
                         <TextField label={t.phone} name="phone" type="tel" defaultValue={v?.phone ?? person.phone} maxLength={40} />
                     </div>
@@ -100,7 +100,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
                     <input type="hidden" name="roles-shown" value="1" />
                     <TextField label={t.jobTitle} name="title" defaultValue={v?.title ?? person.title} required maxLength={80} />
                     <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : person.roles} />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people, person.id)} defaultValue={v?.supervisorId ?? person.supervisor?.id ?? ""} />
                         <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
                     </div>
@@ -154,7 +154,7 @@ export function CredentialDialog({
                         </div>
                     )}
                     <TextField label={t.number} name="number" defaultValue={v?.number} mono maxLength={40} hint={t.numberHint} />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.issueDate} name="issuedOn" type="date" defaultValue={v?.issuedOn} />
                         {type?.expires !== false ? (
                             <TextField label={t.expiryDate} name="expiresOn" type="date" defaultValue={v?.expiresOn} required />
@@ -245,7 +245,7 @@ export function HourTargetDialog({ person, current }: { person: StaffDetail; cur
             size="sm"
         >
             {(v) => (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <TextField label={t.hoursAMonth} name="hours" inputMode="decimal" defaultValue={v?.hours ?? (current === null ? "" : String(current))} required hint={t.hoursHint} />
                     <ChoiceField label={t.starting} name="startsOn" options={months} defaultValue={v?.startsOn ?? Object.keys(months)[0]!} />
                 </div>

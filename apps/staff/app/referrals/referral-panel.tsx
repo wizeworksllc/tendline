@@ -94,7 +94,7 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
           <Link href={`/clients/${r.clientId}`} className="btn self-start">{w.openRecord}</Link>
         )}
 
-        <dl className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>dd]:max-sm:mb-2.5 [&>dt]:max-sm:text-sm">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>dd]:max-sm:mb-2.5 [&>dt]:max-sm:text-sm">
           <dt className="text-secondary">{w.received}</dt>
           <dd>{w.receivedBy(received(r.receivedAt, today, lang), terms.referralSource[r.source])}</dd>
           {r.respondedAt && (

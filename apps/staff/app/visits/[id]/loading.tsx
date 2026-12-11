@@ -11,7 +11,7 @@ export default async function Loading() {
         <Skeleton className="h-8 w-80" />
         <Skeleton className="h-4 w-full max-w-lg" />
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-56 rounded-box" />)}
       </div>
     </div>

@@ -36,7 +36,7 @@ export function EditChecksDialog({ rules }: { rules: AgencyRules }) {
       submitLabel={w.saveChecks}
     >
       {(v) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumberField rules={rules} values={v} name="checkInRadiusMeters" label={w.radius} />
           <NumberField rules={rules} values={v} name="gpsAccuracyMeters" label={w.accuracy} />
           <NumberField rules={rules} values={v} name="scheduleWindowMinutes" label={w.window} />

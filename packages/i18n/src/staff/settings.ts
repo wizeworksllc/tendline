@@ -112,6 +112,17 @@ const en = {
 
   /** WEB-07 to WEB-11: the agency's public website. */
   website: {
+    // WEB-12: "Do we come to you?" on the website.
+    zips: {
+      title: "ZIP codes you serve",
+      about: "For “Do we come to you?” in Where we work. A visitor types a ZIP code and sees yes or no at once. The check runs in their browser, so the ZIP code is not sent to us.",
+      add: "Add ZIP codes",
+      edit: "Edit",
+      howTo: (max: number) => `Type 5-digit ZIP codes, or the first 3 digits for every ZIP that starts with them. Separate them with spaces, commas or lines. ${max} at most.`,
+      field: "ZIP codes",
+      hint: "Example: 936, 937, 93610. Leave blank to turn the ZIP check off.",
+      none: "None yet. The website shows no ZIP check until you add some.",
+    },
     lede: "What your public website shows people before they call.",
     open: (host: string) => `Open ${host}`,
     /** The agency's name when it has none yet, for image descriptions. */
@@ -980,6 +991,16 @@ const es: Words = {
   },
 
   website: {
+    zips: {
+      title: "Códigos postales que atiende",
+      about: "Para “¿Vamos a donde usted está?” en Dónde trabajamos. El visitante escribe su código postal y ve sí o no al instante. La revisión se hace en su navegador, así que el código postal no nos llega.",
+      add: "Agregar códigos postales",
+      edit: "Editar",
+      howTo: (max) => `Escriba códigos postales de 5 dígitos, o los 3 primeros dígitos para todos los que empiezan así. Sepárelos con espacios, comas o líneas. Máximo ${max}.`,
+      field: "Códigos postales",
+      hint: "Ejemplo: 936, 937, 93610. Déjelo en blanco para quitar la revisión de código postal.",
+      none: "Todavía no hay ninguno. El sitio web no muestra la revisión de código postal hasta que agregue alguno.",
+    },
     lede: "Lo que su sitio web público muestra a la gente antes de que llame.",
     open: (host) => `Abrir ${host}`,
     agency: "Agencia",
@@ -1224,12 +1245,12 @@ const es: Words = {
       owner: "La agencia siempre conserva al menos un Dueño activo.",
       ownVisit: "Nadie aprueba su propia visita. Un BCBA que hizo una visita necesita que otro BCBA o el Dueño la apruebe.",
     },
-    changeRolesFor: (name) => `Cambiar los roles de ${name}`,
+    changeRolesFor: (name) => `Cambiar roles de ${name}`,
     changeRoles: "Cambiar roles",
     rolesFor: (name) => `Roles de ${name}`,
     rolesText: "Los roles deciden lo que esta persona puede abrir y qué clientes ve. Una persona recibe todo lo que permite cada uno de sus roles.",
     saveRoles: "Guardar roles",
-    newLinkTo: (name) => `Enviar un enlace de acceso nuevo a ${name}`,
+    newLinkTo: (name) => `Enviar enlace nuevo a ${name}`,
     inviteName: (name) => `Invitar a ${name}`,
     sendNewLink: "Enviar enlace nuevo",
     invite: "Invitar",

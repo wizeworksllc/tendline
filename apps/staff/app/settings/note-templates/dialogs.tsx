@@ -46,7 +46,7 @@ export function NewTemplateDialog({ services }: { services: ClientService[] }) {
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={t.settings.service} name="service" options={options} defaultValue={v?.service ?? services[0]!} />
             <TextField label={w.templateName} name="name" defaultValue={v?.name} required maxLength={NOTE_TEMPLATE_LIMITS.name} />
           </div>

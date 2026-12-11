@@ -21,7 +21,7 @@ export function EditPayrollFileDialog({ page }: { page: PayrollFilePage }) {
       {(v) => (
         <>
           <ChoiceField label={w.layout} name="payrollLayout" options={terms.payrollLayout} defaultValue={v?.payrollLayout ?? page.layout} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.mileageCode} name="payrollMileageCode" defaultValue={v?.payrollMileageCode ?? page.mileageCode} required mono maxLength={20} hint={w.codeHint} />
             <TextField label={w.expenseCode} name="payrollExpenseCode" defaultValue={v?.payrollExpenseCode ?? page.expenseCode} required mono maxLength={20} hint={w.codeHint} />
           </div>

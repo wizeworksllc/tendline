@@ -35,12 +35,12 @@ export function CallForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="clientId" value={clientId} />
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
         <TextField label={w.date} name="day" type="date" defaultValue={v?.day ?? now.day} required />
         <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
         <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label={w.caller} name="caller" defaultValue={v?.caller ?? ""} hint={w.callerHint} maxLength={120} required />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={takerId}>{w.takenBy}</Label>
@@ -58,7 +58,7 @@ export function CallForm({
 
       <Fieldset>
         <FieldsetLegend>{w.outcome}</FieldsetLegend>
-        <RadioGroup name="outcome" defaultValue={v?.outcome ?? "calmed"} color="primary" className="grid gap-2 sm:grid-cols-2">
+        <RadioGroup name="outcome" defaultValue={v?.outcome ?? "calmed"} color="primary" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CRISIS_OUTCOMES.map((o) => (
             <RadioOption key={o} value={o}>{terms.crisisOutcome[o]}</RadioOption>
           ))}
@@ -73,7 +73,7 @@ export function CallForm({
           ))}
         </RadioGroup>
         {followUp !== "none" && (
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={doerId}>{followUp === "visit" ? w.whoVisits : w.whoDoes}</Label>
               <NativeSelect key={v?.followUpStaffId ?? ""} id={doerId} name="followUpStaffId" defaultValue={v?.followUpStaffId ?? ""} required>

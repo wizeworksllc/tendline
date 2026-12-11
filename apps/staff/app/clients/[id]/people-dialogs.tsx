@@ -71,16 +71,16 @@ export function ContactDialog({ clientId, contact }: { clientId: string; contact
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={k.name} name="name" defaultValue={v?.name ?? contact?.name} maxLength={120} required />
             <ChoiceField label={w.relationship} name="relationship" options={named(CONTACT_RELATIONSHIPS, terms.contactRelationship)} defaultValue={v?.relationship ?? contact?.relationship ?? "parent"} />
           </div>
           <TextField label={w.detail} name="detail" defaultValue={v?.detail ?? contact?.detail} maxLength={120} hint={w.detailHint} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={k.phone} name="phone" type="tel" defaultValue={v?.phone ?? contact?.phone} maxLength={20} />
             <TextField label={k.email} name="email" type="email" defaultValue={v?.email ?? contact?.email} maxLength={254} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={k.language} name="language" options={named(LANGUAGES, terms.language)} defaultValue={v?.language ?? contact?.language ?? "en"} />
             <TextField
               label={w.releaseEnds}

@@ -144,13 +144,13 @@ function StepFields({ value, set, n }: { value: PlanStep; set: (v: PlanStep) => 
   const w = t.clients.plans;
   const id = useId();
   return (
-    <Fieldset className="grid gap-2">
+    <Fieldset className="grid grid-cols-1 gap-2">
       <FieldsetLegend>{w.step(n)}</FieldsetLegend>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-t`}>{w.stepTitle}</Label>
         <Input id={`${id}-t`} name="title" value={value.title} onChange={(e) => set({ ...value, title: e.target.value })} maxLength={80} autoComplete="off" />
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <Label htmlFor={`${id}-d`}>{w.do}</Label>
           <Textarea id={`${id}-d`} name="do" rows={2} value={value.do} onChange={(e) => set({ ...value, do: e.target.value })} maxLength={400} />
@@ -169,7 +169,7 @@ function RowFields({ value, set, n }: { value: PlanRow; set: (v: PlanRow) => voi
   const w = t.clients.plans;
   const id = useId();
   return (
-    <Fieldset className="grid gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+    <Fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
       <FieldsetLegend className="sr-only">{w.row(n)}</FieldsetLegend>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-l`}>{w.label}</Label>

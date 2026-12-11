@@ -80,7 +80,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
         </div>
       </header>
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <section aria-labelledby="plan-h" className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:order-2">
           <PlanAtHand screen={screen} t={t} f={f} />
           {screen.plan && (() => {

@@ -132,7 +132,7 @@ export async function VisitRecord({
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks" className="flex flex-col gap-3">
           <h2 id="checks" className="flex min-h-9 items-center">{t.checks}</h2>
           <Card>

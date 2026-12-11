@@ -98,7 +98,7 @@ export async function ClientRecord({
       )}
       {can.authorizations && <RenewalAlert client={client} pace={overview.pace} today={today} />}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           {!crisisOnly && (
           <section aria-labelledby="auths" className="flex flex-col gap-3">

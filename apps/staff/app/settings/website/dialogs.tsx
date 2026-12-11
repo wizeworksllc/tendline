@@ -23,12 +23,12 @@ export function EditWebsiteDialog({ website }: { website: WebsiteSettings }) {
             maxLength={200}
             hint={w.publicEmailHint}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={s.inEnglish(w.phoneHours)} name="phoneHoursEn" defaultValue={v?.phoneHoursEn ?? website.phoneHours?.en ?? ""} maxLength={80} hint={w.phoneHoursHint} />
             {/* The example is in the language the field asks for. */}
             <TextField label={s.inSpanish(w.phoneHours)} name="phoneHoursEs" defaultValue={v?.phoneHoursEs ?? website.phoneHours?.es ?? ""} maxLength={80} hint="Por ejemplo: Entre semana, de 8 a. m. a 5 p. m." />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextAreaField label={s.inEnglish(w.tagline)} name="taglineEn" rows={3} defaultValue={v?.taglineEn ?? website.tagline?.en ?? ""} maxLength={240} hint={w.taglineHint} />
             <TextAreaField label={s.inSpanish(w.tagline)} name="taglineEs" rows={3} defaultValue={v?.taglineEs ?? website.tagline?.es ?? ""} maxLength={240} />
           </div>
