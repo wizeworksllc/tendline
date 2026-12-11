@@ -14,6 +14,7 @@ import {
   sessionNotes,
   siteImages,
   websiteTeam,
+  websiteBlocks,
   trips,
   approvals,
   auditEvents,
@@ -542,6 +543,13 @@ export const fixtures: Record<string, Fixture> = {
       .insert(websiteTeam)
       .values({ staffId: person, titleEn: "Consultant", titleEs: "Consultora", ...withTenantId(tenantId) })
       .returning({ id: websiteTeam.id });
+    return r!.id;
+  },
+  website_blocks: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(websiteBlocks)
+      .values({ kind: "team", position: 4, ...withTenantId(tenantId) })
+      .returning({ id: websiteBlocks.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

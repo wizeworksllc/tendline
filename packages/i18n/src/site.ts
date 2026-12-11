@@ -1,7 +1,7 @@
 // The agency website's words, English and Spanish (WEB-01, WEB-02, REF-01, WEB-06).
 // Every agency's site uses these; its name, phone numbers and Regional Centers
 // come from its own settings, never from here.
-import type { ClientService } from "@tendline/contracts";
+import type { Audience, ClientService } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 export interface SiteWords {
@@ -46,6 +46,14 @@ export interface SiteWords {
   whereBody: (centers: string[]) => string;
   countiesServed: string;
   outsideArea: string;
+  /** WEB-10: the "who are you" section's default words. The agency can write its own heading and text for each view. */
+  whoTitle: string;
+  audienceView: Record<Audience, { title: string; body: string; steps: { title: string; body: string }[]; action: string }>;
+  /** WEB-10: the newest articles section. */
+  fromAgency: (name: string) => string;
+  allArticles: string;
+  /** WEB-10: what a screen reader says for the facts strip. */
+  factsLabel: string;
   /** Referral form */
   referralTitle: string;
   referralLede: string;
@@ -264,6 +272,42 @@ const en: SiteWords = {
   whereBody: (centers) => `We take referrals from ${list(centers, "and")}.`,
   countiesServed: "Counties",
   outsideArea: "Outside this area? Call us and we will tell you who can help.",
+  whoTitle: "Tell us who you are, and we will show you how this works for you",
+  audienceView: {
+    coordinator: {
+      title: "Send a referral in five minutes",
+      body: "No account and no fax. You get a reference number at once, and an answer by email: who will take the case, or why we can't.",
+      steps: [
+        { title: "Send the referral", body: "The person's details, the service you are asking for, and the authorization if you have it." },
+        { title: "We reply within one business day", body: "By email, with your reference number." },
+        { title: "First visit", body: "We call the family to book it, in their language." },
+      ],
+      action: "Make a referral",
+    },
+    family: {
+      title: "You won't have to explain things twice",
+      body: "Ask your service coordinator to refer you to us. Once you are with us, you can see your plan and your visits on your phone, in English or Spanish.",
+      steps: [
+        { title: "We call you to book the first visit", body: "At a time that works for you, in your language." },
+        { title: "We make the plan with you", body: "You read it before anything starts." },
+        { title: "Help between visits", body: "Short lessons you can watch at any time, and the crisis line if you need it." },
+      ],
+      action: "Family sign in",
+    },
+    program: {
+      title: "Your staff will know what to do on a hard shift",
+      body: "We work with group homes, day programs and schools. Each person's plan is written for the people on shift, and staff get the training to follow it.",
+      steps: [
+        { title: "Plans your staff can use", body: "Short, plain steps, on a phone or printed for the binder." },
+        { title: "Training with a record", body: "See who has finished each lesson." },
+        { title: "Someone to call", body: "The crisis line covers every person we serve." },
+      ],
+      action: "Call us about your program",
+    },
+  },
+  fromAgency: (name) => `From ${name}`,
+  allArticles: "All articles",
+  factsLabel: "About us in short",
   referralTitle: "Make a referral",
   referralLede: "For Regional Center Service Coordinators. It takes about 5 minutes.",
   you: "You",
@@ -738,6 +782,42 @@ const es: SiteWords = {
   whereBody: (centers) => `Recibimos referidos de ${list(centers, "y")}.`,
   countiesServed: "Condados",
   outsideArea: "¿Está fuera de esta zona? Llámenos y le diremos quién puede ayudar.",
+  whoTitle: "Díganos quién es usted y le mostraremos cómo funciona esto para usted",
+  audienceView: {
+    coordinator: {
+      title: "Envíe un referido en cinco minutos",
+      body: "Sin cuenta y sin fax. Recibe un número de referencia de inmediato y una respuesta por correo electrónico: quién tomará el caso, o por qué no podemos.",
+      steps: [
+        { title: "Envíe el referido", body: "Los datos de la persona, el servicio que pide y la autorización si la tiene." },
+        { title: "Respondemos en un día hábil", body: "Por correo electrónico, con su número de referencia." },
+        { title: "Primera visita", body: "Llamamos a la familia para programarla, en su idioma." },
+      ],
+      action: "Enviar un referido",
+    },
+    family: {
+      title: "No tendrá que explicar las cosas dos veces",
+      body: "Pida a su coordinador de servicios que le refiera con nosotros. Una vez con nosotros, puede ver su plan y sus visitas en su teléfono, en inglés o en español.",
+      steps: [
+        { title: "Le llamamos para programar la primera visita", body: "A una hora que le funcione, en su idioma." },
+        { title: "Hacemos el plan con usted", body: "Usted lo lee antes de que empiece nada." },
+        { title: "Ayuda entre visitas", body: "Lecciones cortas que puede ver en cualquier momento, y la línea de crisis si la necesita." },
+      ],
+      action: "Acceso para familias",
+    },
+    program: {
+      title: "Su personal sabrá qué hacer en un turno difícil",
+      body: "Trabajamos con hogares grupales, programas de día y escuelas. El plan de cada persona está escrito para quienes están de turno, y el personal recibe la capacitación para seguirlo.",
+      steps: [
+        { title: "Planes que su personal puede usar", body: "Pasos cortos y claros, en un teléfono o impresos para la carpeta." },
+        { title: "Capacitación con registro", body: "Vea quién terminó cada lección." },
+        { title: "Alguien a quien llamar", body: "La línea de crisis cubre a cada persona que atendemos." },
+      ],
+      action: "Llámenos sobre su programa",
+    },
+  },
+  fromAgency: (name) => `De ${name}`,
+  allArticles: "Todos los artículos",
+  factsLabel: "Quiénes somos, en breve",
   referralTitle: "Enviar un referido",
   referralLede: "Para coordinadores de servicios de los Centros Regionales. Toma unos 5 minutos.",
   you: "Sus datos",

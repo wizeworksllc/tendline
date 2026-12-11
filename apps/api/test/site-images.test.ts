@@ -166,7 +166,7 @@ describe("uploading website images (WEB-08)", () => {
     const photo = await picture(2400, 1920, "jpeg", { IFD0: { Make: "Example Camera", Copyright: "Made up" } });
     expect(await message(await put("hero", photo, { altEn: "Staff at a table", consent: "1" }))).toBe("Describe the photo in Spanish, in 200 characters or fewer");
     expect(await message(await put("hero", photo, { altEn: "Staff at a table", altEs: "Personal en una mesa" }))).toBe(
-      "Confirm the photo shows no client, or that you have their written consent to show it",
+      "Confirm you may use this photo, and that it shows no client or you have their written consent",
     );
     expect(await message(await put("hero", svg("<rect/>"), PHOTO))).toBe("A photo must be a JPEG, PNG or WebP picture");
     expect(await message(await put("hero", new TextEncoder().encode("%PDF-1.7"), PHOTO))).toMatch(/^This file is not a photo/);

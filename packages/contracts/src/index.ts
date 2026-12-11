@@ -2491,6 +2491,83 @@ export interface WebsiteSettings {
   images: SiteImage[];
   /** WEB-09: the people the agency shows on its website, in its order. Active staff only. */
   team: WebsiteTeamMember[];
+  /** WEB-10: the home page sections, the top section first, then in the agency's order. Every kind is here once. */
+  blocks: WebsiteBlock[];
+}
+
+/**
+ * WEB-10: the home page sections. The agency turns each on or off, puts them
+ * in its order and writes its own words. "hero" is always first and always on.
+ * The crisis line and the footer are not blocks: no agency can hide them.
+ */
+export const WEBSITE_BLOCKS = ["hero", "facts", "audiences", "services", "team", "how", "area", "articles"] as const;
+export type WebsiteBlockKind = (typeof WEBSITE_BLOCKS)[number];
+/** The blocks the agency can move and turn off. */
+export const MOVABLE_BLOCKS = WEBSITE_BLOCKS.filter((k): k is Exclude<WebsiteBlockKind, "hero"> => k !== "hero");
+export type MovableBlockKind = (typeof MOVABLE_BLOCKS)[number];
+/** The order and on/off a new agency starts with. */
+export const DEFAULT_BLOCKS: { kind: MovableBlockKind; enabled: boolean }[] = [
+  { kind: "facts", enabled: true },
+  { kind: "audiences", enabled: true },
+  { kind: "services", enabled: true },
+  { kind: "team", enabled: true },
+  { kind: "how", enabled: false },
+  { kind: "area", enabled: true },
+  { kind: "articles", enabled: true },
+];
+/** What each block lets the agency write. A block shows its default words where the agency wrote none. */
+export const BLOCK_FIELDS: Record<WebsiteBlockKind, { title: boolean; body: boolean; facts: boolean; audiences: boolean }> = {
+  hero: { title: true, body: true, facts: false, audiences: false },
+  facts: { title: false, body: false, facts: true, audiences: false },
+  audiences: { title: true, body: false, facts: false, audiences: true },
+  services: { title: true, body: true, facts: false, audiences: false },
+  team: { title: true, body: true, facts: false, audiences: false },
+  how: { title: true, body: true, facts: false, audiences: false },
+  area: { title: true, body: true, facts: false, audiences: false },
+  articles: { title: true, body: false, facts: false, audiences: false },
+};
+/** The people the "who are you" block speaks to, one view each. */
+export const AUDIENCES = ["coordinator", "family", "program"] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const MAX_FACTS = 4;
+export const BLOCK_TITLE_MAX = 120;
+export const BLOCK_BODY_MAX = 400;
+export const FACT_VALUE_MAX = 40;
+export const FACT_LABEL_MAX = 80;
+
+/** WEB-10: a short fact in the strip under the top section, as "Day and night" over "on-call crisis line". */
+export interface WebsiteFact {
+  value: LocalText;
+  label: LocalText;
+}
+
+/** WEB-10: the agency's own words for one audience. Null keeps the default words. */
+export interface AudienceText {
+  audience: Audience;
+  title: LocalText | null;
+  body: LocalText | null;
+}
+
+/** WEB-10: one home page section. */
+export interface WebsiteBlock {
+  kind: WebsiteBlockKind;
+  enabled: boolean;
+  /** The agency's own heading and text; null shows the default words. */
+  title: LocalText | null;
+  body: LocalText | null;
+  /** "facts" only. */
+  facts: WebsiteFact[];
+  /** "audiences" only: one entry per audience the agency wrote words for. */
+  audiences: AudienceText[];
+}
+
+/** WEB-10: PATCH /settings/website/blocks/:kind. Send only what changes. */
+export interface WebsiteBlockInput {
+  enabled?: boolean;
+  title?: LocalText | null;
+  body?: LocalText | null;
+  facts?: WebsiteFact[];
+  audiences?: AudienceText[];
 }
 
 /** WEB-09: a person shown on the agency's website. */
@@ -2612,6 +2689,7 @@ export const AUDIT_ENTITIES = [
   "content",
   "site_image",
   "website_team",
+  "website_block",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -2707,7 +2785,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string };
 }
 
 /** GET /api/v1/settings/audit */

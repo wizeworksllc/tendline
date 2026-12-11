@@ -61,6 +61,9 @@ import {
   type ContentBlock,
   type LocalText,
   STORED_IMAGE_SLOTS,
+  WEBSITE_BLOCKS,
+  type AudienceText,
+  type WebsiteFact,
   BRAND_IMAGE_TYPES,
 } from "@tendline/contracts";
 
@@ -590,6 +593,19 @@ export const websiteTeam = app.table("website_team", {
   titleEn: text("title_en").notNull(),
   titleEs: text("title_es").notNull(),
   position: smallint("position").notNull().default(1),
+  ...audit,
+});
+
+/** WEB-10: a home page section's place, on/off and own words (migration 0063). One row per kind, made on the first change. */
+export const websiteBlocks = app.table("website_blocks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind", { enum: WEBSITE_BLOCKS }).notNull(),
+  position: smallint("position").notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  title: jsonb("title").$type<LocalText>(),
+  body: jsonb("body").$type<LocalText>(),
+  items: jsonb("items").$type<WebsiteFact[] | AudienceText[]>().notNull().default([]),
   ...audit,
 });
 

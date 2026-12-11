@@ -1,5 +1,5 @@
 // PLAT-03: an audit entry in words. Client data shows as initials only.
-import type { AuditEntry, LocalTime, ReportName } from "@tendline/contracts";
+import type { AuditEntry, LocalTime, ReportName, WebsiteBlockKind } from "@tendline/contracts";
 import { REPORTS } from "@tendline/contracts";
 import { formatShortDay } from "@/lib/format";
 import { clock, shiftDay } from "@/lib/visits";
@@ -94,6 +94,8 @@ export function what(e: AuditEntry): { text: string; href: string | null } {
       return { text: kind, href: "/settings/website" };
     case "website_team":
       return { text: `${kind} · ${e.name ?? "staff member"}`, href: "/settings/website" };
+    case "website_block":
+      return { text: `${kind} · ${words.websiteBlock[e.detail.kind as WebsiteBlockKind] ?? "order"}`, href: "/settings/website" };
     case "audit_log":
       return { text: kind, href: null };
     case "tenant_data":

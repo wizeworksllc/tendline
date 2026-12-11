@@ -10,6 +10,7 @@ import { getActiveStaff, getWebsite } from "./data";
 import { EditWebsiteDialog } from "./dialogs";
 import { ImageSlot } from "./images";
 import { AddTeamMemberDialog, TeamMemberCard } from "./team";
+import { HomeSections } from "./blocks";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -88,6 +89,16 @@ export default async function WebsitePage() {
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="home-sections" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="home-sections">Home page sections</h2>
+          <p className="text-secondary">
+            Turn sections on or off, put them in your order, and write your own words. The crisis line and the footer are always on the website.
+          </p>
+        </div>
+        <HomeSections blocks={website.blocks} agencyName={agencyName} />
       </section>
 
       <section aria-labelledby="website-team" className="flex flex-col gap-3">

@@ -72,6 +72,7 @@ function entryOut(r: Row): AuditEntry {
   const detail: AuditEntry["detail"] = {};
   if (typeof d.report === "string") detail.report = d.report;
   if (typeof d.list === "string") detail.list = d.list;
+  if (typeof d.kind === "string") detail.kind = d.kind;
   if (Array.isArray(d.fields)) detail.fields = d.fields.filter((f): f is string => typeof f === "string");
   if (typeof d.status === "string") detail.status = d.status;
   if (typeof d.reason === "string") detail.reason = d.reason;

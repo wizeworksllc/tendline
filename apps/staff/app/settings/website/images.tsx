@@ -155,7 +155,7 @@ export function UploadImageDialog({
     e.preventDefault();
     if (!file) return setError("Choose an image to upload");
     if (photo && (!altEn.trim() || !altEs.trim())) return setError("Describe the photo in English and in Spanish");
-    if (!brand && !consent) return setError(photo ? "Confirm the photo shows no client, or that you have their written consent" : "Confirm this person agreed to show their photo and name");
+    if (!brand && !consent) return setError(photo ? "Confirm you may use this photo, and that it shows no client or you have their written consent" : "Confirm this person agreed to show their photo and name");
     const form = new FormData();
     form.set("file", file);
     if (photo) {
@@ -247,7 +247,7 @@ export function UploadImageDialog({
           )}
           {!brand && (
             <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={uploading} color="primary">
-              {photo ? "This photo shows no client, or I have their written consent to show it" : "This person agreed to show this photo and their name on the website"}
+              {photo ? "We may use this photo (our own, or licensed stock), and it shows no client, or we have their written consent" : "This person agreed to show this photo and their name on the website"}
             </Checkbox>
           )}
           {error && (

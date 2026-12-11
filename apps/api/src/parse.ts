@@ -78,6 +78,19 @@ import {
   type LocalText,
   type WebsiteSettings,
   type WebsiteTeamInput,
+  type WebsiteBlockInput,
+  type WebsiteBlockKind,
+  type AudienceText,
+  type WebsiteFact,
+  type MovableBlockKind,
+  AUDIENCES,
+  BLOCK_FIELDS,
+  BLOCK_BODY_MAX,
+  BLOCK_TITLE_MAX,
+  FACT_LABEL_MAX,
+  FACT_VALUE_MAX,
+  MAX_FACTS,
+  MOVABLE_BLOCKS,
   type NoteTemplateInput,
   type AgencyRules,
   MILEAGE_STARTS,
@@ -886,9 +899,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1117,4 +1130,61 @@ export function parseWebsiteTeam(raw: unknown): WebsiteTeamInput {
   const position = b.position === undefined ? 1 : b.position;
   if (typeof position !== "number" || !Number.isInteger(position) || position < 1 || position > 99) throw new Invalid("The place on the website is a whole number from 1 to 99");
   return { title, position };
+}
+
+/** WEB-10: a change to one home page section. Only the fields the kind has; every text in both languages, or cleared. */
+export function parseWebsiteBlock(kind: WebsiteBlockKind, raw: unknown): WebsiteBlockInput {
+  const b = asBody(raw);
+  const has = BLOCK_FIELDS[kind];
+  const out: WebsiteBlockInput = {};
+  if (b.enabled !== undefined) {
+    if (typeof b.enabled !== "boolean") throw new Invalid("Send enabled as true or false");
+    if (kind === "hero" && !b.enabled) throw new Invalid("The top of the page is always shown");
+    out.enabled = b.enabled;
+  }
+  if (b.title !== undefined) {
+    if (!has.title) throw new Invalid("This section has no heading to change");
+    out.title = b.title === null ? null : localText(b.title, "Heading", BLOCK_TITLE_MAX);
+  }
+  if (b.body !== undefined) {
+    if (!has.body) throw new Invalid("This section has no text to change");
+    out.body = b.body === null ? null : localText(b.body, "Text", BLOCK_BODY_MAX);
+  }
+  if (b.facts !== undefined) {
+    if (!has.facts) throw new Invalid("Only the facts strip has facts");
+    if (!Array.isArray(b.facts)) throw new Invalid("Send the facts as a list");
+    if (b.facts.length > MAX_FACTS) throw new Invalid(`Enter ${MAX_FACTS} facts at most`);
+    out.facts = b.facts.map((f, i): WebsiteFact => {
+      const fb = asBody(f);
+      const value = localText(fb.value, `Fact ${i + 1}`, FACT_VALUE_MAX);
+      const label = localText(fb.label, `Fact ${i + 1} line under it`, FACT_LABEL_MAX);
+      if (!value || !label) throw new Invalid(`Enter fact ${i + 1} and the line under it, in English and in Spanish`);
+      return { value, label };
+    });
+  }
+  if (b.audiences !== undefined) {
+    if (!has.audiences) throw new Invalid("Only the \"Who are you\" section has audiences");
+    if (!Array.isArray(b.audiences)) throw new Invalid("Send the audiences as a list");
+    const seen = new Set<string>();
+    out.audiences = b.audiences.flatMap((a): AudienceText[] => {
+      const ab = asBody(a);
+      const audience = AUDIENCES.find((x) => x === ab.audience);
+      if (!audience || seen.has(audience)) throw new Invalid("Each audience once: coordinator, family or program");
+      seen.add(audience);
+      const title = ab.title === null || ab.title === undefined ? null : localText(ab.title, "Audience heading", BLOCK_TITLE_MAX);
+      const body = ab.body === null || ab.body === undefined ? null : localText(ab.body, "Audience text", BLOCK_BODY_MAX);
+      return title || body ? [{ audience, title, body }] : [];
+    });
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
+  return out;
+}
+
+/** WEB-10: the movable sections in their new order, each once. */
+export function parseBlockOrder(raw: unknown): MovableBlockKind[] {
+  const kinds = asBody(raw).kinds;
+  if (!Array.isArray(kinds) || kinds.length !== MOVABLE_BLOCKS.length || new Set(kinds).size !== kinds.length || !kinds.every((k) => (MOVABLE_BLOCKS as readonly unknown[]).includes(k))) {
+    throw new Invalid(`Send every section once, in order: ${MOVABLE_BLOCKS.join(", ")}`);
+  }
+  return kinds as MovableBlockKind[];
 }
