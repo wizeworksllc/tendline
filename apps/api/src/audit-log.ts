@@ -40,6 +40,7 @@ const detailId = (key: string) => sql`case when a.detail->>${key} ~* '^[0-9a-f-]
 const NAME = sql`case a.entity
   when 'staff' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'website_team' then (select s.name from app.staff s where s.id = a.entity_id)
+  when 'job_opening' then (select j.title->>'en' from app.job_openings j where j.id = a.entity_id)
   when 'hour_target' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'credential' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
   when 'facility' then (select f.name from app.facilities f where f.id = a.entity_id)

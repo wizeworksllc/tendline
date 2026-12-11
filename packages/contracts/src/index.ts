@@ -2499,14 +2499,46 @@ export interface WebsiteSettings {
   team: WebsiteTeamMember[];
   /** WEB-10: the home page sections, the top section first, then in the agency's order. Every kind is here once. */
   blocks: WebsiteBlock[];
+  /** WEB-11: the roles the agency is hiring for, in its order. The public site shows only the open ones. */
+  roles: JobOpening[];
 }
+
+/** WEB-11: how much a role works. */
+export const JOB_SCHEDULES = ["full_time", "part_time", "per_diem"] as const;
+export type JobSchedule = (typeof JOB_SCHEDULES)[number];
+export const JOB_TITLE_MAX = 80;
+export const JOB_AREA_MAX = 80;
+export const JOB_DESCRIPTION_MAX = 4000;
+/** Roles one agency can keep, open and closed. */
+export const MAX_JOB_OPENINGS = 30;
+
+/** WEB-11: a role on the agency's careers page. */
+export interface JobOpening {
+  id: string;
+  title: LocalText;
+  /** Where the work is, as "Fresno and Madera counties". */
+  area: LocalText;
+  schedule: JobSchedule;
+  /** What the job is and who fits it. Paragraphs are split by blank lines. */
+  description: LocalText;
+  /** Where to apply: an email address, a web address, or both. Neither: the public email, then the main phone. */
+  applyEmail: string | null;
+  applyUrl: string | null;
+  /** 1 is first; roles with the same number are in title order. */
+  position: number;
+  /** A closed role is kept for next time but not shown. */
+  open: boolean;
+}
+
+/** WEB-11: POST /settings/website/roles and PATCH /settings/website/roles/:id (send only what changes). */
+export type JobOpeningInput = Omit<JobOpening, "id">;
 
 /**
  * WEB-10: the home page sections. The agency turns each on or off, puts them
  * in its order and writes its own words. "hero" is always first and always on.
  * The crisis line and the footer are not blocks: no agency can hide them.
  */
-export const WEBSITE_BLOCKS = ["hero", "facts", "audiences", "services", "team", "how", "area", "articles"] as const;
+export const WEBSITE_BLOCKS = ["hero", "facts", "audiences", "services", "team", "how", "area", "articles", "careers"] as const;
 export type WebsiteBlockKind = (typeof WEBSITE_BLOCKS)[number];
 /** The blocks the agency can move and turn off. */
 export const MOVABLE_BLOCKS = WEBSITE_BLOCKS.filter((k): k is Exclude<WebsiteBlockKind, "hero"> => k !== "hero");
@@ -2520,6 +2552,7 @@ export const DEFAULT_BLOCKS: { kind: MovableBlockKind; enabled: boolean }[] = [
   { kind: "how", enabled: false },
   { kind: "area", enabled: true },
   { kind: "articles", enabled: true },
+  { kind: "careers", enabled: true },
 ];
 /** What each block lets the agency write. A block shows its default words where the agency wrote none. */
 export const BLOCK_FIELDS: Record<WebsiteBlockKind, { title: boolean; body: boolean; facts: boolean; audiences: boolean }> = {
@@ -2531,6 +2564,7 @@ export const BLOCK_FIELDS: Record<WebsiteBlockKind, { title: boolean; body: bool
   how: { title: true, body: true, facts: false, audiences: false },
   area: { title: true, body: true, facts: false, audiences: false },
   articles: { title: true, body: false, facts: false, audiences: false },
+  careers: { title: true, body: true, facts: false, audiences: false },
 };
 /** The people the "who are you" block speaks to, one view each. */
 export const AUDIENCES = ["coordinator", "family", "program"] as const;
@@ -2696,6 +2730,7 @@ export const AUDIT_ENTITIES = [
   "site_image",
   "website_team",
   "website_block",
+  "job_opening",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

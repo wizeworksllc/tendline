@@ -78,6 +78,7 @@ import type {
   SiteImageSlot,
   WebsiteBlockKind,
   Audience,
+  JobSchedule,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -163,6 +164,8 @@ export interface Terms {
   websiteBlock: Record<WebsiteBlockKind, string>;
   /** WEB-10: who the "who are you" section speaks to, as the visitor says it. */
   audience: Record<Audience, string>;
+  /** WEB-11: how much a role works. */
+  jobSchedule: Record<JobSchedule, string>;
   /** Why a view of the calls page is empty. */
   crisisCallViewEmpty: Record<CrisisCallView, string>;
   referralSource: Record<ReferralSource, string>;
@@ -414,7 +417,9 @@ const en: Terms = {
     how: "How referrals work",
     area: "Where we work",
     articles: "Newest articles",
+    careers: "Careers",
   },
+  jobSchedule: { full_time: "Full time", part_time: "Part time", per_diem: "Per diem" },
   audience: {
     coordinator: "I am a service coordinator",
     family: "I am a parent or family member",
@@ -607,6 +612,7 @@ const en: Terms = {
     site_image: "Website image",
     website_team: "Team on the website",
     website_block: "Home page section",
+    job_opening: "Open role",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -842,7 +848,9 @@ const es: Terms = {
     how: "Cómo funcionan los referidos",
     area: "Dónde trabajamos",
     articles: "Artículos más recientes",
+    careers: "Empleo",
   },
+  jobSchedule: { full_time: "Tiempo completo", part_time: "Medio tiempo", per_diem: "Por día" },
   audience: {
     coordinator: "Soy coordinador de servicios",
     family: "Soy padre, madre o familiar",
@@ -1035,6 +1043,7 @@ const es: Terms = {
     site_image: "Imagen del sitio web",
     website_team: "Equipo en el sitio web",
     website_block: "Sección de la página principal",
+    job_opening: "Puesto abierto",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",

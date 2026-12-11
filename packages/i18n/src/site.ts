@@ -54,6 +54,18 @@ export interface SiteWords {
   allArticles: string;
   /** WEB-10: what a screen reader says for the facts strip. */
   factsLabel: string;
+  /** WEB-11: the careers section, page and one role's page. */
+  careers: string;
+  careersTitle: string;
+  careersBody: string;
+  seeOpenRoles: string;
+  noOpenRoles: string;
+  noOpenRolesText: string;
+  howToApply: string;
+  applyByEmail: string;
+  applyOnline: string;
+  applyByPhone: (phone: string) => string;
+  allOpenRoles: string;
   /** Referral form */
   referralTitle: string;
   referralLede: string;
@@ -308,6 +320,17 @@ const en: SiteWords = {
   fromAgency: (name) => `From ${name}`,
   allArticles: "All articles",
   factsLabel: "About us in short",
+  careers: "Careers",
+  careersTitle: "Work with a team that has your back",
+  careersBody: "Weekly supervision, a schedule you can see on your phone, and notes that take minutes, not evenings.",
+  seeOpenRoles: "See open roles",
+  noOpenRoles: "No open roles right now",
+  noOpenRolesText: "Check back soon, or write to us to say you are interested.",
+  howToApply: "How to apply",
+  applyByEmail: "Email your resume to",
+  applyOnline: "Apply online",
+  applyByPhone: (phone) => `Call us at ${phone} to apply.`,
+  allOpenRoles: "All open roles",
   referralTitle: "Make a referral",
   referralLede: "For Regional Center Service Coordinators. It takes about 5 minutes.",
   you: "You",
@@ -818,6 +841,17 @@ const es: SiteWords = {
   fromAgency: (name) => `De ${name}`,
   allArticles: "Todos los artículos",
   factsLabel: "Quiénes somos, en breve",
+  careers: "Empleo",
+  careersTitle: "Trabaje con un equipo que le respalda",
+  careersBody: "Supervisión cada semana, un horario que puede ver en su teléfono y notas que toman minutos, no noches enteras.",
+  seeOpenRoles: "Ver puestos abiertos",
+  noOpenRoles: "No hay puestos abiertos por ahora",
+  noOpenRolesText: "Vuelva pronto, o escríbanos para decirnos que le interesa.",
+  howToApply: "Cómo solicitar",
+  applyByEmail: "Envíe su currículum a",
+  applyOnline: "Solicitar en línea",
+  applyByPhone: (phone) => `Llámenos al ${phone} para solicitar.`,
+  allOpenRoles: "Todos los puestos abiertos",
   referralTitle: "Enviar un referido",
   referralLede: "Para coordinadores de servicios de los Centros Regionales. Toma unos 5 minutos.",
   you: "Sus datos",

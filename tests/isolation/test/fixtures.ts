@@ -15,6 +15,7 @@ import {
   siteImages,
   websiteTeam,
   websiteBlocks,
+  jobOpenings,
   trips,
   approvals,
   auditEvents,
@@ -550,6 +551,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(websiteBlocks)
       .values({ kind: "team", position: 4, ...withTenantId(tenantId) })
       .returning({ id: websiteBlocks.id });
+    return r!.id;
+  },
+  job_openings: async (tx, tenantId) => {
+    const text = { en: "Behavior consultant", es: "Consultor de conducta" };
+    const [r] = await tx
+      .insert(jobOpenings)
+      .values({ title: text, area: text, description: text, schedule: "full_time", ...withTenantId(tenantId) })
+      .returning({ id: jobOpenings.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

@@ -11,6 +11,7 @@ import { EditWebsiteDialog } from "./dialogs";
 import { ImageSlot } from "./images";
 import { AddTeamMemberDialog, TeamMemberCard } from "./team";
 import { HomeSections } from "./blocks";
+import { OpenRoles } from "./roles";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -122,6 +123,10 @@ export default async function WebsitePage() {
             <span className="text-secondary">No one is shown yet. The website leaves the team section off until you add someone.</span>
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="open-roles" className="flex flex-col gap-3">
+        <OpenRoles roles={website.roles} />
       </section>
 
       <div className="grid gap-6 xl:grid-cols-2">

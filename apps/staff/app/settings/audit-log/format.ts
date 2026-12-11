@@ -96,6 +96,8 @@ export function what(e: AuditEntry): { text: string; href: string | null } {
       return { text: `${kind} · ${e.name ?? "staff member"}`, href: "/settings/website" };
     case "website_block":
       return { text: `${kind} · ${words.websiteBlock[e.detail.kind as WebsiteBlockKind] ?? "order"}`, href: "/settings/website" };
+    case "job_opening":
+      return { text: `${kind} · ${e.name ?? "since removed"}`, href: "/settings/website" };
     case "audit_log":
       return { text: kind, href: null };
     case "tenant_data":

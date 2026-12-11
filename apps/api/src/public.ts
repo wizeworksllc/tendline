@@ -92,7 +92,8 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         mainPhone: settings?.mainPhone ?? null,
         mailingAddress: settings?.mailingAddress ?? null,
         vendorNumbers: [...new Set(vendored.map((v) => v.vendorNumber))].sort(),
-        website: await websiteOf(tx),
+        // WEB-11: a closed role stays in the agency's settings, not on its site.
+        website: await websiteOf(tx).then((w) => ({ ...w, roles: w.roles.filter((r) => r.open) })),
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
         portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         hasResources: (await shelfOf(tx, ["public"], "en")).length > 0,
