@@ -1,12 +1,12 @@
 # Email
 
-Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) and step 2 (`@tendline/mail`, with the sign-in code as its first template)
+Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) step 2 (`@tendline/mail`, with the sign-in code as its first template) and step 3 (the invite, something to sign, referral received and support access)
 
 Every email Tendline sends, what it looks like today, what the design canvas asks for, and how to get from one to the other with one templated path. Requirement: PLAT-10. Design source: the "Tendline emails" design canvas (10 boards).
 
 ## 1. What is sent today
 
-All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin. The sign-in code is sent through `@tendline/mail`; the other ten still write their own plain text. Open and click tracking is off.
+All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin. Five emails are sent through `@tendline/mail`: the sign-in code, the portal invite, something to sign, referral received and support access. The other six still write their own plain text. Open and click tracking is off.
 
 | # | Email | To | Sent from | Mockup |
 | --- | --- | --- | --- | --- |
@@ -65,10 +65,13 @@ These need a decision before the matching template is built.
 | Visit reminder: date, time, "at home", consultant's name | No visit reminders exist. "No client details in email bodies" (HIPAA doc) | Decided (D-38): day, time and consultant's name, yes; the place, not yet |
 | Monday summary (counts for BCBA supervisors) | The worker sends "you have N new notices" | Two different emails. The summary is a new feature (DASH or PLAT ID needed) |
 | Staff announcement | No announcements feature | New feature; template comes with it |
-| Break-glass: "See what they open", "End access now", engineer's name, ticket | The email names who, why and until when; no links | Check both links exist in the staff app before the buttons go in |
+| Break-glass: "See what they open", "End access now", engineer's name, ticket | The email names who, why and until when; no links | Built with "See the audit log" (Settings > Audit log). An Owner cannot end support access yet, so there is no "End access now" |
 | Footer address | No address field on the agency | Built: `mailing_address` on Settings > General (migration 0047) |
 | Sender `notices@tkinnovators.com` | ACS sends from `donotreply@<env>.tendline.app` as "Tendline" | Needs the provider change in Q-30 (per-agency sender). Templates do not wait for it |
-| Heading 30 px, body 15 px | Type scale is 13, 14, 16, 19, 23, 28, 33, 40 | Snap to 28 and 16 (or 14) |
+| Heading 30 px, body 15 px | Type scale is 13, 14, 16, 19, 23, 28, 33, 40 | Built at 28 and 16 |
+| Referral received: a "Service" row | The email names no service | Left out: with the agency's name, the service says what care the person was referred for |
+| Sign-in code shown as "481 209" | The portal's code input takes 6 digits | Shown as "481209", so a pasted code fits |
+| "Welcome, Rosa." heading on the invite | | Built as "Your family portal is ready"; the subject greets Rosa by first name |
 | Phone numbers in DM Mono | "Mono only for real IDs and codes" | Phone numbers in DM Sans |
 | "Welcome, Rosa." / "Good morning, Renata" | "No throat-clearing intros" | Open on the work: "T&K set up your family portal" |
 | Mockups use flex | Email clients need tables | The renderer outputs tables; the mockups stay the visual reference only |

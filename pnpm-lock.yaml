@@ -65,6 +65,9 @@ importers:
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@tendline/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry

@@ -12,6 +12,8 @@ export interface BrandInput {
   defaultLanguage: Lang;
   crisisLineNumber: string | null;
   supportPhone: string | null;
+  /** Where replies to the agency's mail go. */
+  supportEmail: string | null;
   /** From Settings > General. */
   mainPhone: string | null;
   mailingAddress: string | null;
@@ -40,6 +42,7 @@ export interface MailBrand {
   crisisLine: string | null;
   phone: string | null;
   address: string | null;
+  replyTo: string | null;
   font: string;
   light: MailColors;
   /** Apple Mail and Outlook for Mac switch to these in dark mode; Gmail inverts on its own. */
@@ -114,6 +117,7 @@ export function mailBrand(b: BrandInput): MailBrand {
     crisisLine: b.crisisLineNumber,
     phone: b.mainPhone ?? b.supportPhone,
     address: b.mailingAddress,
+    replyTo: b.supportEmail,
     // Apple Mail shows the agency's face when the reader has it; Gmail and Outlook use Arial.
     font: `'${familyOf(b.theme).replace(/['"]/g, "")}', Arial, sans-serif`,
     light: {

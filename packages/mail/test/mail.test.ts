@@ -2,7 +2,7 @@
 // colours and the reader's language. Synthetic agencies and data only.
 import { describe, expect, it } from "vitest";
 import { memoryEmail } from "@tendline/adapter-email";
-import { mailBrand, render, sendMail, signInCode } from "../src/index.ts";
+import { mailBrand, mailLanguage, portalInvite, referralReceived, render, sendMail, signInCode, supportAccess, toSign } from "../src/index.ts";
 import { SAMPLE_AGENCIES, SAMPLES } from "../src/preview.ts";
 
 const tk = mailBrand(SAMPLE_AGENCIES.tk!);
@@ -72,6 +72,68 @@ describe("PLAT-10 the sign-in code", () => {
     expect(mail.sent).toHaveLength(1);
     expect(mail.sent[0]).toMatchObject({ to: "rosa.vargas@example.test", fromName: "T&K Innovators", subject: "Your sign-in code: 481209" });
     expect(mail.sent[0]!.html).toMatch(/^<!doctype html>/);
+  });
+});
+
+describe("PORTAL-01 the portal invitation", () => {
+  it("greets the reader by first name, gives the steps and the link, and offers removal only where a reply reaches the agency", () => {
+    const m = render(portalInvite, { name: "Rosa Vargas", link: "https://portal.tk.example.test" }, { brand: tk });
+    expect(m.subject).toBe("Rosa, T&K Innovators invited you to its family portal");
+    expect(m.text).toContain("1. Tap the button below.\n2. Enter this email address. We email you a 6-digit code.");
+    expect(m.text).toContain("Open the family portal:\nhttps://portal.tk.example.test");
+    expect(m.text).toContain("If that’s a mistake, reply and we’ll remove you.");
+    expect(render(portalInvite, { name: "Rosa Vargas", link: "https://x.example.test" }, { brand: demo }).text).not.toContain("responda");
+  });
+});
+
+describe("PORTAL-03 something to sign", () => {
+  it("names who asked, or else the agency, and never the document", () => {
+    expect(render(toSign, { link: "https://x.example.test", from: "Renata Alvarez" }, { brand: tk }).text).toContain("Renata Alvarez asked you to read and sign something");
+    expect(render(toSign, { link: "https://x.example.test", from: null }, { brand: tk }).text).toContain("T&K Innovators sent you something to read and sign");
+  });
+});
+
+describe("REF-01 referral received", () => {
+  const data = { reference: "REF-27-0142", received: "Tuesday, March 2 at 7:41 AM PST", due: "Wednesday, March 3 at 5:00 PM PST", site: "tk.example.test", canReply: true };
+
+  it("gives the reference and the two times, and asks for a reply only where one reaches the agency", () => {
+    const m = render(referralReceived, data, { brand: tk });
+    expect(m.subject).toBe("Referral received: REF-27-0142");
+    expect(m.text).toContain("Received: Tuesday, March 2 at 7:41 AM PST\nWe reply by: Wednesday, March 3 at 5:00 PM PST");
+    expect(m.text).toContain("reply to this email and quote the reference");
+    expect(render(referralReceived, { ...data, canReply: false }, { brand: tk }).text).not.toContain("reply to this email");
+  });
+
+  it("is partner mail: no crisis line", () => {
+    expect(render(referralReceived, data, { brand: tk }).text).not.toContain("crisis line");
+  });
+});
+
+describe("TEN-10 support access", () => {
+  const data = { operator: "Marisol Ibarra", approvedBy: "Devin Okafor", write: false, reason: "The export stops halfway", ticket: "SUP-118", until: "Mar 2, 2027, 3:00 PM PST", auditLog: "https://app.tk.example.test/settings/audit-log" };
+
+  it("comes from Tendline in its own look and ends without the agency's footer", async () => {
+    const mail = memoryEmail();
+    await sendMail(mail, supportAccess, data, { to: "olga.reyes@example.test", brand: tk });
+    const m = mail.sent[0]!;
+    expect(m.fromName).toBe("Tendline");
+    expect(m.replyTo).toBeUndefined();
+    expect(m.text).toContain("Marisol Ibarra from Tendline support can see your agency’s records");
+    expect(m.text).toContain("Access: Read only\nReason: The export stops halfway");
+    expect(m.text).not.toContain("Powered by Tendline");
+    expect(m.text).not.toContain("100 Example Way");
+    expect(m.html).toContain("SUP-118");
+    expect(m.html).toContain("#2B2B2E");
+  });
+
+  it("says see and change for write access", () => {
+    expect(render(supportAccess, { ...data, write: true }, { brand: tk }).text).toContain("Access: Read and change");
+  });
+});
+
+describe("PLAT-10 the reader's language", () => {
+  it("is English or Spanish, or the agency's default for any other", () => {
+    expect([mailLanguage("es"), mailLanguage("en"), mailLanguage("vi"), mailLanguage(null)]).toEqual(["es", "en", null, null]);
   });
 });
 

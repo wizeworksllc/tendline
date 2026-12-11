@@ -3,7 +3,8 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getPublicBranding, resolveTenant, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPublicBranding, resolveTenant, withTenant, type Db } from "@tendline/db";
+import { mailBrand } from "@tendline/mail";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
 import { documentRoutes } from "./documents.ts";
@@ -152,13 +153,15 @@ export function createApp(opts: AppOptions) {
   app.route("/portal", portalRoutes(db, { auth, storage, hostOf }));
 
   const email = opts.email ?? memoryEmail();
-  /** The agency's portal address (null when it has none) and the name its email comes from. */
+  /** The agency's portal address (null when it has none), its name, and how its email looks (PLAT-10). */
   const portal = async (c: Context<Env>) => {
     const [row] = await withTenant(db, { tenantId: c.var.tenantId }, (tx) =>
       tx.execute<{ host: string }>(sql`select host from platform.current_tenant_domains() where kind = 'portal' order by is_primary desc, host limit 1`),
     );
-    const agency = (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency";
-    return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency };
+    // The request reached this agency through this host, so the agency answers there.
+    const branding = await getMailBranding(db, hostOf(c));
+    if (!branding) throw new Error("No agency answers at this request's address");
+    return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency: branding.displayName, brand: mailBrand(branding) };
   };
 
   /**
