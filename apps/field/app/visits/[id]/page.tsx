@@ -71,7 +71,7 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {mine.plan && (
-          <div className="order-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+          <div className="order-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
             <PlanSteps plan={mine.plan} />
           </div>
         )}
