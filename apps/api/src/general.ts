@@ -1,12 +1,13 @@
-// Settings: General (PLAT-07), the details the agency keeps itself, and the
-// part of Branding (TEN-03) that is not public: the agency's domains.
+// Settings: General (PLAT-07), the details the agency keeps itself; the
+// part of Branding (TEN-03) that is not public: the agency's domains; and
+// Website (WEB-07), the footer details no other setting holds.
 import { Hono, type Context } from "hono";
 import { sql } from "drizzle-orm";
 import { agencySettings, auditEvents, domainsOf, withTenant, type Db, type Tx } from "@tendline/db";
-import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings } from "@tendline/contracts";
+import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseProfile } from "./parse.ts";
+import { parseProfile, parseWebsite } from "./parse.ts";
 
 async function general(tx: Tx): Promise<GeneralSettings> {
   const [[row], [zone]] = await Promise.all([
@@ -21,6 +22,24 @@ async function general(tx: Tx): Promise<GeneralSettings> {
     mailingAddress: row?.mailingAddress ?? null,
   };
   return { profile, timeZone: zone!.tz };
+}
+
+/** WEB-07: the footer's own details. Also read by the public site. */
+export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
+  const [row] = await tx
+    .select({ publicEmail: agencySettings.publicEmail, phoneHours: agencySettings.phoneHours, tagline: agencySettings.tagline, bcbaCertificate: agencySettings.bcbaCertificate })
+    .from(agencySettings);
+  return { publicEmail: row?.publicEmail ?? null, phoneHours: row?.phoneHours ?? null, tagline: row?.tagline ?? null, bcbaCertificate: row?.bcbaCertificate ?? null };
+}
+
+/** One settings row per agency: made on the first change, updated after. */
+async function saveSettings(c: Context<Env>, tx: Tx, changes: Partial<typeof agencySettings.$inferInsert>): Promise<void> {
+  await tx
+    .insert(agencySettings)
+    .values({ ...changes, updatedBy: c.var.userId })
+    .onConflictDoUpdate({ target: agencySettings.tenantId, set: { ...changes, updatedAt: new Date(), updatedBy: c.var.userId } });
+  // The fields changed, not their values: the log is read by more people than the settings.
+  await tx.insert(auditEvents).values(audit(c, "update", "agency_settings", null, null, { fields: Object.keys(changes) }));
 }
 
 export function generalRoutes(db: Db) {
@@ -38,13 +57,19 @@ export function generalRoutes(db: Db) {
   r.patch("/general", async (c) => {
     const changes = parseProfile(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx) => {
-      await tx
-        .insert(agencySettings)
-        .values({ ...changes, updatedBy: c.var.userId })
-        .onConflictDoUpdate({ target: agencySettings.tenantId, set: { ...changes, updatedAt: new Date(), updatedBy: c.var.userId } });
-      // The fields changed, not their values: the log is read by more people than the settings.
-      await tx.insert(auditEvents).values(audit(c, "update", "agency_settings", null, null, { fields: Object.keys(changes) }));
+      await saveSettings(c, tx, changes);
       return general(tx);
+    });
+    return c.json(body);
+  });
+
+  r.get("/website", async (c) => c.json(await inTenant(c, websiteOf)));
+
+  r.patch("/website", async (c) => {
+    const changes = parseWebsite(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      await saveSettings(c, tx, changes);
+      return websiteOf(tx);
     });
     return c.json(body);
   });

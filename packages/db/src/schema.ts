@@ -58,6 +58,7 @@ import {
   CONTENT_AUDIENCES,
   CONTENT_KINDS,
   type ContentBlock,
+  type LocalText,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -656,6 +657,11 @@ export const agencySettings = app.table("agency_settings", {
   mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
   /** 0058 (CONTENT-08): BCBAs may write and publish news and library items. */
   contentBcbaPublish: boolean("content_bcba_publish").notNull().default(false),
+  /** 0059 (WEB-07): the website footer's own details. */
+  publicEmail: text("public_email"),
+  phoneHours: jsonb("phone_hours").$type<LocalText>(),
+  tagline: jsonb("tagline").$type<LocalText>(),
+  bcbaCertificate: text("bcba_certificate"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });

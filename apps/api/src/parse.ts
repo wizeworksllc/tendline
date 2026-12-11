@@ -73,6 +73,8 @@ import {
   type HourTargetInput,
   type HolidayInput,
   type AgencyProfile,
+  type LocalText,
+  type WebsiteSettings,
   type NoteTemplateInput,
   type AgencyRules,
   MILEAGE_STARTS,
@@ -856,6 +858,32 @@ export function parseProfile(raw: unknown): Partial<AgencyProfile> {
     out.referralEmail = optionalText(b.referralEmail, "Referral email", 200)?.toLowerCase() ?? null;
     if (out.referralEmail && !EMAIL.test(out.referralEmail)) throw new Invalid("Referral email is not an email address");
   }
+  if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
+  return out;
+}
+
+/** WEB-07: words the public reads, in English and Spanish. Both blank clears them; one alone is refused. */
+function localText(raw: unknown, label: string, max: number): LocalText | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Invalid(`Send the ${label.toLowerCase()} as { en, es }`);
+  const b = raw as Body;
+  const en = optionalText(b.en, `${label} in English`, max);
+  const es = optionalText(b.es, `${label} in Spanish`, max);
+  if (!en && !es) return null;
+  if (!en || !es) throw new Invalid(`Enter the ${label.toLowerCase()} in English and in Spanish, or clear both`);
+  return { en, es };
+}
+
+/** WEB-07: the website footer's own details. A blank field clears it. */
+export function parseWebsite(raw: unknown): Partial<WebsiteSettings> {
+  const b = asBody(raw);
+  const out: Partial<WebsiteSettings> = {};
+  if (b.publicEmail !== undefined) {
+    out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
+    if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
+  }
+  if (b.phoneHours !== undefined) out.phoneHours = b.phoneHours === null ? null : localText(b.phoneHours, "Phone hours", 80);
+  if (b.tagline !== undefined) out.tagline = b.tagline === null ? null : localText(b.tagline, "Tagline", 240);
+  if (b.bcbaCertificate !== undefined) out.bcbaCertificate = optionalText(b.bcbaCertificate, "BCBA certificate number", 20);
   if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
 }

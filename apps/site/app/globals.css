@@ -15,3 +15,14 @@
 /* The platform default theme. Each agency's own tokens are injected at runtime
    by app/layout.tsx under [data-theme="tenant"]. */
 @import "@tendline/ui/tendline.css";
+
+/* WEB-07: the footer sits on the agency's primary colour, deepened toward its
+   neutral so neutral-content text reads on it whatever the primary is. The
+   last band is deeper again. Tokens only: each agency's theme sets them. */
+.site-footer {
+  background-color: color-mix(in oklab, var(--color-primary) 50%, var(--color-neutral));
+  color: var(--color-neutral-content);
+}
+.site-footer-base {
+  background-color: color-mix(in oklab, var(--color-primary) 30%, var(--color-neutral));
+}

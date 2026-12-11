@@ -82,6 +82,31 @@ describe("public site (WEB-01)", () => {
 
     expect((await call(app, "/public/site", "nobody.example.test")).status).toBe(404);
   });
+
+  it("WEB-07 gives the footer the agency's address, vendor numbers and website details, and nothing from another agency", async () => {
+    const app = appWith();
+    const tenantId = (await resolveTenant(t.app.db, site))!.tenantId;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.agency_settings set mailing_address = '100 Example Way, Fresno, CA 93721', tagline = '{"en":"Behavior services.","es":"Servicios de conducta."}'::jsonb`),
+    );
+    const demo = await json<PublicSite>(await call(app, "/public/site", site));
+    expect(demo.mailingAddress).toBe("100 Example Way, Fresno, CA 93721");
+    expect(demo.website.tagline).toEqual({ en: "Behavior services.", es: "Servicios de conducta." });
+    expect(demo.vendorNumbers.length).toBeGreaterThan(0);
+    expect(new Set(demo.vendorNumbers).size).toBe(demo.vendorNumbers.length);
+
+    const tk = await json<PublicSite>(await call(app, "/public/site", "tk.localhost"));
+    expect(tk.mailingAddress).toBeNull();
+    expect(tk.website.tagline).toBeNull();
+    // The vendor numbers are the agency's own active ones, read under its own tenant.
+    const tkId = (await resolveTenant(t.app.db, "tk.localhost"))!.tenantId;
+    const own = await withTenant(t.app.db, { tenantId: tkId }, (tx) =>
+      tx.execute<{ n: string }>(
+        sql`select distinct s.vendor_number as n from app.vendor_services s join app.regional_centers c on c.id = s.regional_center_id where s.active and c.active order by 1`,
+      ),
+    );
+    expect(tk.vendorNumbers).toEqual(own.map((r) => r.n));
+  });
 });
 
 describe("public referral form (REF-01)", () => {

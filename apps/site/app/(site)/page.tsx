@@ -80,7 +80,7 @@ export default async function Home() {
       </section>
 
       {site.regionalCenters.length > 0 && (
-        <section aria-labelledby="where-title" className="py-14">
+        <section id="where" aria-labelledby="where-title" className="scroll-mt-4 py-14">
           <div className={`${SHELL} flex flex-wrap gap-x-10 gap-y-4`}>
             <Heading level={2} id="where-title" className="flex-[1_1_18rem]">{t.whereWeWork}</Heading>
             <div className="flex flex-[2_1_30rem] flex-col gap-3 text-lg">

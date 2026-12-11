@@ -51,6 +51,7 @@ const GROUPS: Group[] = [
       { path: "/settings/general" },
       { path: "/settings/users" },
       { path: "/settings/branding" },
+      { path: "/settings/website" },
       { path: "/settings/audit-log" },
       { path: "/settings/record-retention" },
       { path: "/settings/payroll-file" },
@@ -79,7 +80,7 @@ const GROUPS: Group[] = [
   {
     app: "site",
     login: null,
-    screens: [{ path: "/" }, { path: "/referral" }, { path: "/privacy" }, { path: "/terms" }, { path: "/resources", open: 'main a[href^="/resources/"]' }],
+    screens: [{ path: "/" }, { path: "/referral" }, { path: "/privacy" }, { path: "/terms" }, { path: "/nondiscrimination" }, { path: "/accessibility" }, { path: "/resources", open: 'main a[href^="/resources/"]' }],
   },
   {
     app: "console",
