@@ -9,7 +9,7 @@ import { WALKTHROUGH_MAX } from "@tendline/contracts";
 import type { Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, sendMail, walkthroughRequest } from "@tendline/mail";
-import { fail } from "./http.ts";
+import { UUID, fail } from "./http.ts";
 import { Invalid } from "./parse.ts";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -68,7 +68,15 @@ export function walkthroughRoutes(db: Db, opts: WalkthroughOptions) {
     const phone = field(raw, "phone", "your phone number", false);
     const message = field(raw, "message", "your message", false);
 
-    await db.execute(sql`select platform.add_walkthrough_request(${name}, ${email}, ${phone}, ${agency}, ${message})`);
+    const key = text(raw.key) || null;
+    if (key && !UUID.test(key)) throw new Invalid("Send the form again");
+
+    // A key seen before is the same request sent twice (a second click, or a
+    // retry after the answer was lost): nothing new is kept and no email goes.
+    const [row] = await db.execute<{ id: string | null }>(
+      sql`select platform.add_walkthrough_request(${key}::uuid, ${name}, ${email}, ${phone}, ${agency}, ${message}) as id`,
+    );
+    if (!row?.id) return c.json({ received: true }, 201);
 
     // D-38: from a template, as Tendline. A failed send is logged by sendMail without the address; the request is saved and the console shows it.
     if (opts.notify) await sendMail(opts.email, walkthroughRequest, { name, agency, email, phone }, { to: opts.notify, brand: TENDLINE_BRAND, language: "en", replyTo: email });

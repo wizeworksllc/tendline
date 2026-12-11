@@ -53,11 +53,13 @@ spec:
             - name: cache
               mountPath: /app/apps/www/.next/cache
           resources:
+            # Resizing a photo for the first time spikes memory: 384Mi was
+            # OOMKilled on dev. Normal use is about 120Mi.
             requests:
               cpu: 25m
-              memory: 128Mi
+              memory: 160Mi
             limits:
-              memory: 384Mi
+              memory: 512Mi
           readinessProbe:
             tcpSocket: { port: http }
             periodSeconds: 10

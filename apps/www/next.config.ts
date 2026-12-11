@@ -12,7 +12,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/ui"],
   // MKT-06: photos are served as AVIF or WebP at the size the screen needs.
-  images: { formats: ["image/avif", "image/webp"] },
+  // WebP only: encoding AVIF took the pod past its memory limit on dev (OOMKilled).
+  images: { formats: ["image/webp"] },
   // A verification build must never overwrite a running dev server's output.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // The container image runs .next/standalone: the server and only the files it

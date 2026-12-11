@@ -1,6 +1,7 @@
 // TEN-06 to TEN-11 (D-32): the operator console's API. Synthetic agencies and
 // operators only. Every answer is checked for client data it must not carry.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
@@ -288,6 +289,22 @@ describe("MKT-07 walkthrough requests", () => {
     const list = await json<WalkthroughList>(await call("/platform/walkthroughs", ops.admin));
     expect(list.waiting).toBe(0);
     expect(list.items[0]!.answered).toMatchObject({ by: "Pat Support" });
+  });
+
+  it("MKT-07 keeps and emails a request once when the form sends it twice", async () => {
+    const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email, walkthroughEmail: "hello@ops.example.test" });
+    const twice = { ...good, name: "Tomas Twice", key: randomUUID() };
+    const before = email.sent.length;
+    // A retry after the answer was lost, then two at the same moment (a double click).
+    expect((await ask(a, twice)).status).toBe(201);
+    expect((await ask(a, twice)).status).toBe(201);
+    const same = { ...twice, name: "Sara Same", key: randomUUID() };
+    expect((await Promise.all([ask(a, same), ask(a, same)])).map((r) => r.status)).toEqual([201, 201]);
+    expect(email.sent.slice(before).map((m) => m.subject)).toHaveLength(2);
+    const names = (await json<WalkthroughList>(await call("/platform/walkthroughs", ops.admin))).items.map((x) => x.name);
+    expect(names.filter((n) => n === "Tomas Twice")).toHaveLength(1);
+    expect(names.filter((n) => n === "Sara Same")).toHaveLength(1);
+    expect(await message(await ask(a, { ...good, key: "not-a-key" }))).toMatch(/Send the form again/);
   });
 
   it("MKT-07 says what to fix, keeps nothing from a robot, and limits one sender", async () => {

@@ -117,6 +117,8 @@ export const operatorRequests = platform.table("operator_requests", {
 /** MKT-07: a walkthrough asked for on Tendline's own website (0047). Added only through platform.add_walkthrough_request. */
 export const walkthroughRequests = platform.table("walkthrough_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** MKT-07: made once by the form; the same key twice is one request. */
+  requestKey: uuid("request_key").unique(),
   name: text("name").notNull(),
   email: text("email").notNull(),
   phone: text("phone"),
