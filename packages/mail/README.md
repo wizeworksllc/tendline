@@ -1,6 +1,6 @@
 # Mail
 
-`@tendline/mail` · Status: **Started**. The frame, the blocks and five templates are built: sign-in code, portal invite, something to sign, referral received and support access. The other emails still write their own text (see [Email](../../docs/03-architecture/email.md) §3).
+`@tendline/mail` · Status: **Started**. The frame, the blocks and every email Tendline sends today: sign-in code, portal invite, something to sign, referral received, support access, new referral, set password, course (family and staff), invoice and the notice digest (see [Email](../../docs/03-architecture/email.md) §3).
 
 ## What it does
 

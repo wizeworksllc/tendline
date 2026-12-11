@@ -2,7 +2,26 @@
 // colours and the reader's language. Synthetic agencies and data only.
 import { describe, expect, it } from "vitest";
 import { memoryEmail } from "@tendline/adapter-email";
-import { mailBrand, mailLanguage, portalInvite, referralReceived, render, sendMail, signInCode, supportAccess, toSign } from "../src/index.ts";
+import {
+  TENDLINE_BRAND,
+  courseFamily,
+  courseStaff,
+  invoice,
+  mailBrand,
+  mailLanguage,
+  newReferral,
+  notices,
+  portalInvite,
+  referralReceived,
+  render,
+  sendMail,
+  setPassword,
+  signInCode,
+  supportAccess,
+  toSign,
+} from "../src/index.ts";
+
+const ZONE = "America/Los_Angeles";
 import { SAMPLE_AGENCIES, SAMPLES } from "../src/preview.ts";
 
 const tk = mailBrand(SAMPLE_AGENCIES.tk!);
@@ -94,12 +113,14 @@ describe("PORTAL-03 something to sign", () => {
 });
 
 describe("REF-01 referral received", () => {
-  const data = { reference: "REF-27-0142", received: "Tuesday, March 2 at 7:41 AM PST", due: "Wednesday, March 3 at 5:00 PM PST", site: "tk.example.test", canReply: true };
+  const data = { reference: "REF-27-0142", received: new Date("2027-03-02T15:41:00Z"), due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, site: "tk.example.test", canReply: true };
 
   it("gives the reference and the two times, and asks for a reply only where one reaches the agency", () => {
     const m = render(referralReceived, data, { brand: tk });
     expect(m.subject).toBe("Referral received: REF-27-0142");
     expect(m.text).toContain("Received: Tuesday, March 2 at 7:41 AM PST\nWe reply by: Wednesday, March 3 at 5:00 PM PST");
+    // On the agency's clock, in the reader's language (D-26).
+    expect(render(referralReceived, data, { brand: tk, language: "es" }).text).toContain("Respondemos antes de: miércoles, 3 de marzo a las 5:00 p.m. PST");
     expect(m.text).toContain("reply to this email and quote the reference");
     expect(render(referralReceived, { ...data, canReply: false }, { brand: tk }).text).not.toContain("reply to this email");
   });
@@ -110,7 +131,7 @@ describe("REF-01 referral received", () => {
 });
 
 describe("TEN-10 support access", () => {
-  const data = { operator: "Marisol Ibarra", approvedBy: "Devin Okafor", write: false, reason: "The export stops halfway", ticket: "SUP-118", until: "Mar 2, 2027, 3:00 PM PST", auditLog: "https://app.tk.example.test/settings/audit-log" };
+  const data = { operator: "Marisol Ibarra", approvedBy: "Devin Okafor", write: false, reason: "The export stops halfway", ticket: "SUP-118", until: new Date("2027-03-02T23:00:00Z"), zone: ZONE, auditLog: "https://app.tk.example.test/settings/audit-log" };
 
   it("comes from Tendline in its own look and ends without the agency's footer", async () => {
     const mail = memoryEmail();
@@ -128,6 +149,68 @@ describe("TEN-10 support access", () => {
 
   it("says see and change for write access", () => {
     expect(render(supportAccess, { ...data, write: true }, { brand: tk }).text).toContain("Access: Read and change");
+  });
+});
+
+describe("REF-01 the intake inbox's referral notice", () => {
+  it("gives the reference, the deadline and a link to Referrals, from the agency", async () => {
+    const mail = memoryEmail();
+    await sendMail(mail, newReferral, { reference: "REF-27-0142", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" }, { to: "intake@tk.example.test", brand: tk });
+    const m = mail.sent[0]!;
+    expect(m.fromName).toBe("T&K Innovators");
+    expect(m.subject).toBe("New referral from the website: REF-27-0142");
+    expect(m.text).toContain("Reply due by: Wednesday, March 3 at 5:00 PM PST");
+    expect(m.text).toContain("Open Referrals:\nhttps://app.tk.example.test/referrals");
+  });
+});
+
+describe("PLAT-01 set your password", () => {
+  it("comes from the agency on its staff app, and from Tendline on the console", async () => {
+    const mail = memoryEmail();
+    const data = { link: "https://app.tk.example.test/set-password?token=sample", hours: 72 };
+    await sendMail(mail, setPassword, data, { to: "new.hire@example.test", brand: tk });
+    await sendMail(mail, setPassword, data, { to: "operator@example.test", brand: TENDLINE_BRAND, asTendline: true });
+    expect(mail.sent.map((m) => m.fromName)).toEqual(["T&K Innovators", "Tendline"]);
+    expect(mail.sent[0]!.text).toContain("T&K Innovators gave you an account.");
+    expect(mail.sent[0]!.text).toContain("The link works for 72 hours.");
+    expect(mail.sent[1]!.text).not.toContain("Powered by Tendline");
+  });
+});
+
+describe("LMS-01 a course", () => {
+  it("names the course and links to it; only the family one carries the crisis line", () => {
+    const data = { title: "Calm mornings", link: "https://portal.tk.example.test/training" };
+    const family = render(courseFamily, data, { brand: tk });
+    const staff = render(courseStaff, data, { brand: tk });
+    expect(family.subject).toBe("A course for you from T&K Innovators");
+    expect(family.text).toContain("T&K Innovators added a course for you: Calm mornings.");
+    expect(family.text).toContain("(559) 555-0100");
+    expect(staff.text).not.toContain("(559) 555-0100");
+  });
+});
+
+describe("BILL-07 a private-pay invoice", () => {
+  const data = { number: "1042", amountCents: 48000, dueOn: "2027-03-31", balanceCents: null, phone: "(559) 555-0130" };
+
+  it("gives the amount and the due day, or the balance once something is paid", () => {
+    expect(render(invoice, data, { brand: tk }).text).toContain("Amount: $480.00\nDue: March 31, 2027");
+    expect(render(invoice, { ...data, dueOn: null, balanceCents: 18000 }, { brand: tk }).text).toContain("Balance due: $180.00");
+    expect(render(invoice, data, { brand: tk, language: "es" }).text).toContain("Vence: 31 de marzo de 2027");
+  });
+
+  it("keeps the attachment", async () => {
+    const mail = memoryEmail();
+    await sendMail(mail, invoice, data, { to: "payer@example.test", brand: tk, attachments: [{ filename: "invoice-1042.pdf", contentType: "application/pdf", content: new Uint8Array([37, 80]) }] });
+    expect(mail.sent[0]!.attachments?.[0]?.filename).toBe("invoice-1042.pdf");
+  });
+});
+
+describe("PLAT-04 the notice digest", () => {
+  it("says how many and where, and nothing else", () => {
+    const m = render(notices, { count: 3, link: "https://app.tk.example.test/notifications" }, { brand: tk });
+    expect(m.subject).toBe("You have 3 new notices in Tendline");
+    expect(render(notices, { count: 1, link: "https://x.example.test" }, { brand: tk }).subject).toBe("You have a new notice in Tendline");
+    expect(m.text).toContain("Read your notices:\nhttps://app.tk.example.test/notifications");
   });
 });
 

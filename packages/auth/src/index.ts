@@ -13,9 +13,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { mailBrand, sendMail, signInCode } from "@tendline/mail";
+import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
 export type MemberRole = "staff" | "portal";
@@ -109,11 +109,13 @@ export function createAuth(opts: AuthOptions) {
         const host = request ? opts.hostOf(request.headers) : "";
         if (!host) return;
         const link = `${opts.secureCookies ? "https" : "http"}://${host}/set-password?token=${encodeURIComponent(token)}`;
-        await opts.email.send({
+        // An agency's staff app sends it as the agency; the operator console, where no agency answers, as Tendline (PLAT-10).
+        const branding = await getMailBranding(db, host);
+        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS }, {
           to: user.email,
-          fromName: opts.issuer ?? "Tendline",
-          subject: "Set your password",
-          text: [`Hi ${user.name},`, "", "Use this link to set your password and sign in:", link, "", `The link works for ${SET_PASSWORD_HOURS} hours. If you did not expect this email, you can ignore it.`].join("\n"),
+          brand: branding ? mailBrand(branding) : TENDLINE_BRAND,
+          language: branding ? await staffLanguage(db, branding.tenantId, user.email) : "en",
+          asTendline: !branding,
         });
       },
     },

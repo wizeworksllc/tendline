@@ -131,7 +131,7 @@ export function createApp(opts: AppOptions) {
   };
 
   // Public: the agency's website, with no sign-in (REF-01, WEB-06). No client data comes back.
-  app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf }));
+  app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf, staffOrigin: opts.staffOrigin }));
 
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;
@@ -256,6 +256,7 @@ export function createApp(opts: AppOptions) {
     privatePayRoutes(db, {
       email,
       agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency",
+      mailBrand: async (c) => (await portal(c)).brand,
     }),
   );
 

@@ -628,14 +628,14 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       await breakGlassAudit(req.tenantId, req.requestedBy, {
         event: "started", operator: requester?.name, approvedBy: c.var.operator.name, reason: req.reason, ticket: req.ticket, access: req.access, until: endsAt!.toISOString(),
       });
-      const until = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: detail.timeZone, timeZoneName: "short" }).format(endsAt!);
       await tellOwners(req.tenantId, { name: detail.name, host: detail.host }, {
         operator: requester?.name ?? "A Tendline operator",
         approvedBy: c.var.operator.name,
         write: req.access === "write",
         reason: req.reason,
         ticket: req.ticket,
-        until,
+        until: endsAt!,
+        zone: detail.timeZone,
         auditLog: detail.host ? `${(opts.staffOrigin ?? "https://{host}").replace("{host}", detail.host)}/settings/audit-log` : null,
       });
     }

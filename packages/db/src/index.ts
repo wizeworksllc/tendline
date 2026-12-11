@@ -2,7 +2,7 @@ export * from "./schema.ts";
 export * as authSchema from "./auth-schema.ts";
 export { connect, type Db, type Tx, type Connection } from "./client.ts";
 export { withTenant, withOperator, operatorForUser, resolveTenant, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
-export { getPublicBranding, getMailBranding, portalContactLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
+export { getPublicBranding, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";
 export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts";

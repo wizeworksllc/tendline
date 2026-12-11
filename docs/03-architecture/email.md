@@ -1,12 +1,12 @@
 # Email
 
-Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) step 2 (`@tendline/mail`, with the sign-in code as its first template) and step 3 (the invite, something to sign, referral received and support access)
+Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) step 2 (`@tendline/mail`, with the sign-in code as its first template), step 3 (the invite, something to sign, referral received and support access) and step 4 (the six emails with no board). Every email Tendline sends now comes from a template.
 
 Every email Tendline sends, what it looks like today, what the design canvas asks for, and how to get from one to the other with one templated path. Requirement: PLAT-10. Design source: the "Tendline emails" design canvas (10 boards).
 
 ## 1. What is sent today
 
-All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin. Five emails are sent through `@tendline/mail`: the sign-in code, the portal invite, something to sign, referral received and support access. The other six still write their own plain text. Open and click tracking is off.
+All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin. All eleven are sent through `@tendline/mail`. Dates and money are written in the reader's language, on the agency's clock with its zone named (D-26). Open and click tracking is off.
 
 | # | Email | To | Sent from | Mockup |
 | --- | --- | --- | --- | --- |
@@ -115,10 +115,11 @@ Each step is one PR.
 3. **Mockup emails.** Move the four others that have a board onto templates: portal invite (with Spanish), something to sign, referral received, break-glass (platform frame).
 4. **Emails with no board.** Built from the same blocks:
    - Set your password: like the invite (heading, one line, button, "works for N hours").
-   - Course for you (family and staff): callout with the course name, button.
-   - New referral (agency inbox): code ticket with the reference, due row, "Open Referrals" button.
+   - Course for you (family and staff): the course name in a line, button. Only the family one carries the crisis line.
+   - New referral (agency inbox): code ticket with the reference, due row, "Open Referrals" button. Sent as the agency now, not as Tendline.
    - Invoice: detail rows (number, amount, due date), "The PDF is attached", reply line.
    - New notices: one count and a button. No client details, as now.
+   - The set-password email from the operator console, where no agency answers, is sent as Tendline in its own band.
 5. **One send path.** Remove the inline copy from the eight callers. `sendMail` logs one line on failure (template id and error code, never the address) and returns; the invoice keeps its message to the user.
 6. **Later, with their own features:** visit reminder, staff announcement, Monday summary, per-agency sender name and domain (Q-30).
 

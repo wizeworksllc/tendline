@@ -11,12 +11,11 @@ import { auditEvents, cards, agencySettings, getMailBranding, normalizeHost, ref
 import { referralReference } from "@tendline/domain";
 import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { mailBrand, referralReceived, sendMail } from "@tendline/mail";
+import { mailBrand, newReferral, referralReceived, sendMail } from "@tendline/mail";
 import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
-import { zonedWords } from "./time.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
 
@@ -34,6 +33,8 @@ export interface PublicOptions {
   /** The address a request came from, to limit how often one sender can send. */
   clientAddress: (c: Context) => string;
   hostOf: (c: Context) => string;
+  /** The staff app's address pattern, "https://{host}", for the link in the intake inbox's email. */
+  staffOrigin?: string | undefined;
 }
 
 export function publicRoutes(db: Db, opts: PublicOptions) {
@@ -145,32 +146,27 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         }
         await tx.insert(auditEvents).values(audit(c, "create", "referral", id, null, { source: "form", service: input.service, file: Boolean(bytes) }));
         const [settings] = await tx.select({ referralEmail: agencySettings.referralEmail }).from(agencySettings);
-        return { reference: referralReference(id), respondBy, due, agencyZone, inbox: settings?.referralEmail ?? null };
+        const [app] = await tx.execute<{ host: string }>(sql`select host from platform.current_tenant_domains() where kind = 'app' order by is_primary desc, host limit 1`);
+        return { reference: referralReference(id), respondBy, due, agencyZone, inbox: settings?.referralEmail ?? null, appHost: app?.host ?? null };
       });
 
       // Mail never blocks the referral: it is saved, and staff see it in the queue either way.
       // The site answered this request, so its agency has branding (the 404 above otherwise).
       const branding = await getMailBranding(db, opts.hostOf(c));
       // An email has no reader's device: the agency's clock, with its zone named (D-26).
-      const due = zonedWords(sent.due, sent.agencyZone);
-      const received = zonedWords(new Date(), sent.agencyZone);
+      const brand = branding ? mailBrand(branding) : null;
+      const times = { due: sent.due, zone: sent.agencyZone };
+      const link = sent.appHost ? `${(opts.staffOrigin ?? "https://{host}").replace("{host}", sent.appHost)}/referrals` : null;
       const mail = [
-        branding
+        brand
           ? sendMail(
               opts.email,
               referralReceived,
-              { reference: sent.reference, received, due, site: normalizeHost(opts.hostOf(c)), canReply: Boolean(sent.inbox) },
-              { to: input.coordinatorEmail, brand: mailBrand(branding), replyTo: sent.inbox ?? undefined },
+              { reference: sent.reference, received: new Date(), ...times, site: normalizeHost(opts.hostOf(c)), canReply: Boolean(sent.inbox) },
+              { to: input.coordinatorEmail, brand, replyTo: sent.inbox ?? undefined },
             )
           : Promise.reject(new Error("no branding")),
-        sent.inbox
-          ? opts.email.send({
-              to: sent.inbox,
-              fromName: "Tendline",
-              subject: `New referral from the website: ${sent.reference}`,
-              text: [`A referral came in from the website. Reference ${sent.reference}.`, `The reply is due by ${due}.`, "", "Open Referrals in Tendline to read it."].join("\n"),
-            })
-          : Promise.resolve(),
+        brand && sent.inbox ? sendMail(opts.email, newReferral, { reference: sent.reference, ...times, link }, { to: sent.inbox, brand }) : Promise.resolve(),
       ];
       for (const result of await Promise.allSettled(mail)) {
         if (result.status === "rejected") process.stderr.write("referral email not sent\n");

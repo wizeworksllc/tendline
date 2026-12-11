@@ -5,6 +5,11 @@ import { portalInvite } from "./templates/portal-invite.ts";
 import { toSign } from "./templates/to-sign.ts";
 import { referralReceived } from "./templates/referral-received.ts";
 import { supportAccess } from "./templates/support-access.ts";
+import { newReferral } from "./templates/new-referral.ts";
+import { setPassword } from "./templates/set-password.ts";
+import { courseFamily, courseStaff } from "./templates/course.ts";
+import { invoice } from "./templates/invoice.ts";
+import { notices } from "./templates/notices.ts";
 import type { Template } from "./render.ts";
 
 export const SAMPLE_AGENCIES: Record<string, BrandInput> = {
@@ -34,13 +39,15 @@ export const SAMPLE_AGENCIES: Record<string, BrandInput> = {
 };
 
 /** Each template with sample data, for the preview script and the tests. */
+const ZONE = "America/Los_Angeles";
+
 export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   { template: signInCode as Template<never>, data: { code: "481209", minutes: 10 } },
   { template: portalInvite as Template<never>, data: { name: "Rosa Vargas", link: "https://portal.tk.example.test" } },
   { template: toSign as Template<never>, data: { link: "https://portal.tk.example.test", from: "Renata Alvarez" } },
   {
     template: referralReceived as Template<never>,
-    data: { reference: "REF-27-0142", received: "Tue, Mar 2, 7:41 AM PST", due: "Wed, Mar 3, 5:00 PM PST", site: "tk.example.test", canReply: true },
+    data: { reference: "REF-27-0142", received: new Date("2027-03-02T15:41:00Z"), due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, site: "tk.example.test", canReply: true },
   },
   {
     template: supportAccess as Template<never>,
@@ -50,8 +57,15 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
       write: false,
       reason: "The March billing export stops halfway",
       ticket: "SUP-118",
-      until: "Mar 2, 2027, 3:00 PM PST",
+      until: new Date("2027-03-02T23:00:00Z"),
+      zone: ZONE,
       auditLog: "https://app.tk.example.test/settings/audit-log",
     },
   },
+  { template: newReferral as Template<never>, data: { reference: "REF-27-0142", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" } },
+  { template: setPassword as Template<never>, data: { link: "https://app.tk.example.test/set-password?token=sample", hours: 72 } },
+  { template: courseFamily as Template<never>, data: { title: "Calm mornings", link: "https://portal.tk.example.test/training" } },
+  { template: courseStaff as Template<never>, data: { title: "Writing session notes", link: "https://app.tk.example.test/my-training" } },
+  { template: invoice as Template<never>, data: { number: "1042", amountCents: 48000, dueOn: "2027-03-31", balanceCents: null, phone: "(559) 555-0130" } },
+  { template: notices as Template<never>, data: { count: 3, link: "https://app.tk.example.test/notifications" } },
 ];

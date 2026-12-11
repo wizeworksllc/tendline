@@ -8,6 +8,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { agencySettings, auditEvents, customerRates, customers, privateInvoiceLines, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { invoicePdf } from "@tendline/documents";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { invoice, sendMail, type MailBrand } from "@tendline/mail";
 import {
   PRIVATE_INVOICE_VIEWS,
   type CustomerDetail,
@@ -51,8 +52,10 @@ type Invoice = typeof privateInvoices.$inferSelect;
 
 export interface PrivatePayOptions {
   email: EmailAdapter;
-  /** The name the agency goes by, for the PDF and the email's sender. */
+  /** The name the agency goes by, for the PDF. */
   agencyName: (c: Context<Env>) => Promise<string>;
+  /** How the agency's email looks (PLAT-10). */
+  mailBrand: (c: Context<Env>) => Promise<MailBrand>;
 }
 
 /** The agency's today (D-26): invoice dates are on the agency's calendar. */
@@ -225,21 +228,14 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     const { d, agency } = prepared;
     const balance = d.amountCents - (d.paidCents ?? 0);
     try {
-      await opts.email.send({
-        to: d.customer.email!,
-        fromName: agency.name,
-        replyTo: agency.email ?? undefined,
-        subject: `Invoice ${d.number} from ${agency.name}`,
-        text: [
-          `Invoice ${d.number} for ${dollars(d.amountCents)} is attached.`,
-          d.paidCents === null ? `It is due ${longDay(d.dueOn!)}.` : `The balance due is ${dollars(Math.max(0, balance))}.`,
-          "",
-          `To ask about it, reply to this email${agency.phone ? ` or call ${agency.phone}` : ""}.`,
-          "",
-          agency.name,
-        ].join("\n"),
-        attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }],
-      });
+      // From the agency's legal name, as on the PDF; a reply reaches the staff member who sent it.
+      const brand = { ...(await opts.mailBrand(c)), name: agency.name, phone: agency.phone };
+      await sendMail(
+        opts.email,
+        invoice,
+        { number: String(d.number), amountCents: d.amountCents, dueOn: d.paidCents === null ? d.dueOn : null, balanceCents: d.paidCents === null ? null : Math.max(0, balance), phone: agency.phone },
+        { to: d.customer.email!, brand, replyTo: agency.email ?? undefined, attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }] },
+      );
     } catch {
       process.stderr.write("private-pay invoice email not sent\n");
       return "The email could not be sent. Try again, or download the PDF and send it yourself.";
