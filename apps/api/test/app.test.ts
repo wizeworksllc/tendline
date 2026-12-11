@@ -2348,7 +2348,8 @@ describe("private-pay invoices (BILL-07)", () => {
     expect(d).toMatchObject({ status: "issued", number: issued.number, issuedOn: today, emailedTo: "ap@sunrise.example.test" });
     expect(d.dueOn! > today).toBe(true);
     const sent = mail.sent.at(-1)!;
-    expect(sent.subject).toBe(`Invoice ${issued.number} from ${sent.fromName}`);
+    // A customer has no language of its own, so the demo agency's default, Spanish, speaks (PLAT-10).
+    expect(sent.subject).toBe(`Factura ${issued.number} de ${sent.fromName}`);
     expect(sent.text).toContain("$1,087.50");
     expect(sent.attachments?.[0]).toMatchObject({ filename: `invoice-${issued.number}.pdf`, contentType: "application/pdf" });
 

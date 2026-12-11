@@ -126,7 +126,7 @@ function headCss(brand: MailBrand): string {
 }
 
 /** Tendline's own look, for the mail it sends as itself (support access, for one). */
-const TENDLINE_BRAND = mailBrand({
+export const TENDLINE_BRAND = mailBrand({
   displayName: "Tendline",
   shortName: null,
   theme: {},
@@ -138,8 +138,15 @@ const TENDLINE_BRAND = mailBrand({
   mailingAddress: null,
 });
 
-export function render<D>(template: Template<D>, data: D, ctx: { brand: MailBrand; language?: Lang | null }): Rendered {
-  const fromTendline = template.fromTendline ?? false;
+export interface RenderContext {
+  brand: MailBrand;
+  language?: Lang | null;
+  /** Send this one as Tendline, as on the operator console where no agency answers. */
+  asTendline?: boolean;
+}
+
+export function render<D>(template: Template<D>, data: D, ctx: RenderContext): Rendered {
+  const fromTendline = ctx.asTendline ?? template.fromTendline ?? false;
   const words = mailWords(ctx.language ?? ctx.brand.language);
   // The words may name the agency; the look is Tendline's when Tendline sends it.
   const built = template.build(data, words, ctx.brand);
@@ -188,12 +195,13 @@ export interface SendOptions {
   /** Where a reply goes; the agency's support address when not given. */
   replyTo?: string | undefined;
   attachments?: EmailAttachment[] | undefined;
+  asTendline?: boolean;
 }
 
 /** Renders the template and sends it from the agency. */
 export async function sendMail<D>(email: EmailAdapter, template: Template<D>, data: D, o: SendOptions): Promise<void> {
-  const m = render(template, data, { brand: o.brand, language: o.language ?? null });
-  const fromTendline = template.fromTendline ?? false;
+  const m = render(template, data, { brand: o.brand, language: o.language ?? null, ...(o.asTendline === undefined ? {} : { asTendline: o.asTendline }) });
+  const fromTendline = o.asTendline ?? template.fromTendline ?? false;
   await email.send({
     to: o.to,
     fromName: fromTendline ? "Tendline" : o.brand.name,

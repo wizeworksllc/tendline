@@ -344,6 +344,9 @@ importers:
       '@tendline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@tendline/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry

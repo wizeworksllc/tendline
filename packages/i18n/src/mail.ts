@@ -8,6 +8,11 @@ export interface MailWords {
     crisis: string;
     poweredBy: string;
   };
+  /** A moment on the agency's clock, with its zone named (D-26): "Tuesday, March 2 at 7:41 AM PST". */
+  when: (at: Date, zone: string) => string;
+  /** A calendar day, "2027-03-02", as "March 2, 2027". */
+  day: (iso: string) => string;
+  money: (cents: number) => string;
   signInCode: {
     subject: (code: string) => string;
     preheader: (minutes: number) => string;
@@ -44,6 +49,53 @@ export interface MailWords {
     addMore: string;
     why: (site: string) => string;
   };
+  newReferral: {
+    subject: (reference: string) => string;
+    preheader: (due: string) => string;
+    heading: string;
+    lede: string;
+    note: string;
+    replyBy: string;
+    open: string;
+    why: string;
+  };
+  setPassword: {
+    subject: string;
+    preheader: (hours: number) => string;
+    heading: string;
+    lede: (agency: string) => string;
+    button: string;
+    note: (hours: number) => string;
+    why: string;
+  };
+  course: {
+    subject: (agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (agency: string, title: string) => string;
+    button: string;
+    signIn: string;
+    whyFamily: (agency: string) => string;
+    whyStaff: (agency: string) => string;
+  };
+  invoice: {
+    subject: (number: string, agency: string) => string;
+    preheader: string;
+    heading: (number: string) => string;
+    lede: string;
+    amount: string;
+    due: string;
+    balance: string;
+    ask: (phone: string | null) => string;
+    why: (agency: string) => string;
+  };
+  notices: {
+    subject: (count: number) => string;
+    preheader: string;
+    heading: (count: number) => string;
+    button: string;
+    why: string;
+  };
   supportAccess: {
     subject: string;
     preheader: (until: string) => string;
@@ -62,11 +114,19 @@ export interface MailWords {
   };
 }
 
+const when = (locale: string, joiner: string) => (at: Date, zone: string) =>
+  `${at.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone })} ${joiner} ${at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" })}`;
+const day = (locale: string) => (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const money = (locale: string) => (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(cents / 100);
+
 const en: MailWords = {
   frame: {
     crisis: "Need help right now? Our crisis line is open day and night.",
     poweredBy: "Powered by Tendline",
   },
+  when: when("en-US", "at"),
+  day: day("en-US"),
+  money: money("en-US"),
   signInCode: {
     subject: (code) => `Your sign-in code: ${code}`,
     preheader: (minutes) => `It works for ${minutes} minutes.`,
@@ -103,6 +163,53 @@ const en: MailWords = {
     addMore: "To add the authorization or anything else, reply to this email and quote the reference.",
     why: (site) => `For privacy, this email does not name the person you referred. You sent this referral through ${site}.`,
   },
+  newReferral: {
+    subject: (reference) => `New referral from the website: ${reference}`,
+    preheader: (due) => `The reply is due by ${due}.`,
+    heading: "A referral came in from the website",
+    lede: "Read it in Referrals. This email leaves out who it is for.",
+    note: "The reference the coordinator has.",
+    replyBy: "Reply due by",
+    open: "Open Referrals",
+    why: "Sent to the agency's intake inbox for each referral from its website form.",
+  },
+  setPassword: {
+    subject: "Set your password",
+    preheader: (hours) => `The link works for ${hours} hours.`,
+    heading: "Set your password to sign in",
+    lede: (agency) => `${agency} gave you an account. Choose a password to sign in.`,
+    button: "Set your password",
+    note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
+    why: "Sent because your agency added you, or someone asked to reset your password.",
+  },
+  course: {
+    subject: (agency) => `A course for you from ${agency}`,
+    preheader: "Each lesson is short.",
+    heading: "You have a new course",
+    lede: (agency, title) => `${agency} added a course for you: ${title}. Each lesson is short. Watch it, then answer a few questions.`,
+    button: "Start the course",
+    signIn: "Sign in with this email address. We email you a code.",
+    whyFamily: (agency) => `Sent because ${agency} gave you this course in the family portal.`,
+    whyStaff: (agency) => `Sent because ${agency} gave you this course.`,
+  },
+  invoice: {
+    subject: (number, agency) => `Invoice ${number} from ${agency}`,
+    preheader: "The PDF is attached.",
+    heading: (number) => `Invoice ${number}`,
+    lede: "The invoice is attached as a PDF.",
+    amount: "Amount",
+    due: "Due",
+    balance: "Balance due",
+    ask: (phone) => (phone ? `To ask about it, reply to this email or call ${phone}.` : "To ask about it, reply to this email."),
+    why: (agency) => `Sent because you pay ${agency} directly for services.`,
+  },
+  notices: {
+    subject: (count) => (count === 1 ? "You have a new notice in Tendline" : `You have ${count} new notices in Tendline`),
+    preheader: "Sign in to read them.",
+    heading: (count) => (count === 1 ? "There is a new notice for you" : `There are ${count} new notices for you`),
+    button: "Read your notices",
+    why: "This email leaves out client details on purpose. Notices you read in the app are not emailed.",
+  },
   supportAccess: {
     subject: "Tendline support has access to your agency",
     preheader: (until) => `It ends by ${until}.`,
@@ -126,6 +233,9 @@ const es: MailWords = {
     crisis: "¿Necesita ayuda ahora? Nuestra línea de crisis atiende día y noche.",
     poweredBy: "Con tecnología de Tendline",
   },
+  when: when("es-US", "a las"),
+  day: day("es-US"),
+  money: money("es-US"),
   signInCode: {
     subject: (code) => `Su código para entrar: ${code}`,
     preheader: (minutes) => `Sirve por ${minutes} minutos.`,
@@ -161,6 +271,53 @@ const es: MailWords = {
     replyBy: "Respondemos antes de",
     addMore: "Para agregar la autorización u otra cosa, responda a este correo y mencione el número.",
     why: (site) => `Por privacidad, este correo no nombra a la persona que refirió. Envió esta referencia desde ${site}.`,
+  },
+  newReferral: {
+    subject: (reference) => `Nueva referencia del sitio web: ${reference}`,
+    preheader: (due) => `La respuesta vence ${due}.`,
+    heading: "Llegó una referencia del sitio web",
+    lede: "Léala en Referencias. Este correo no dice para quién es.",
+    note: "El número que tiene el coordinador.",
+    replyBy: "Responder antes de",
+    open: "Abrir Referencias",
+    why: "Se envía al buzón de admisión de la agencia por cada referencia de su sitio web.",
+  },
+  setPassword: {
+    subject: "Elija su contraseña",
+    preheader: (hours) => `El enlace sirve por ${hours} horas.`,
+    heading: "Elija una contraseña para entrar",
+    lede: (agency) => `${agency} le creó una cuenta. Elija una contraseña para entrar.`,
+    button: "Elegir contraseña",
+    note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
+    why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",
+  },
+  course: {
+    subject: (agency) => `Un curso para usted de ${agency}`,
+    preheader: "Cada lección es corta.",
+    heading: "Tiene un curso nuevo",
+    lede: (agency, title) => `${agency} le asignó un curso: ${title}. Cada lección es corta. Véala y luego conteste unas preguntas.`,
+    button: "Empezar el curso",
+    signIn: "Entre con este correo. Le enviamos un código.",
+    whyFamily: (agency) => `Se envía porque ${agency} le asignó este curso en el portal familiar.`,
+    whyStaff: (agency) => `Se envía porque ${agency} le asignó este curso.`,
+  },
+  invoice: {
+    subject: (number, agency) => `Factura ${number} de ${agency}`,
+    preheader: "El PDF va adjunto.",
+    heading: (number) => `Factura ${number}`,
+    lede: "La factura va adjunta en PDF.",
+    amount: "Monto",
+    due: "Vence",
+    balance: "Saldo pendiente",
+    ask: (phone) => (phone ? `Si tiene preguntas, responda a este correo o llame al ${phone}.` : "Si tiene preguntas, responda a este correo."),
+    why: (agency) => `Se envía porque usted paga a ${agency} directamente por los servicios.`,
+  },
+  notices: {
+    subject: (count) => (count === 1 ? "Tiene un aviso nuevo en Tendline" : `Tiene ${count} avisos nuevos en Tendline`),
+    preheader: "Entre para leerlos.",
+    heading: (count) => (count === 1 ? "Tiene un aviso nuevo" : `Tiene ${count} avisos nuevos`),
+    button: "Leer sus avisos",
+    why: "Este correo no incluye datos de clientes a propósito. Los avisos que lee en la app no se envían por correo.",
   },
   supportAccess: {
     subject: "El soporte de Tendline tiene acceso a su agencia",

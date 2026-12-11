@@ -74,3 +74,16 @@ export async function portalContactLanguage(db: Db, tenantId: string, email: str
   );
   return row?.language === "en" || row?.language === "es" ? row.language : null;
 }
+
+/**
+ * The language a staff member chose for the app (migration 0043), for their
+ * email (PLAT-10). Null when they chose none, so the agency's default speaks.
+ */
+export async function staffLanguage(db: Db, tenantId: string, email: string): Promise<"en" | "es" | null> {
+  const [row] = await withTenant(db, { tenantId }, (tx) =>
+    tx.execute<{ language: string | null }>(
+      sql`select p.language from app.staff s join app.user_preferences p on p.staff_id = s.id where lower(s.email) = ${email.trim().toLowerCase()} limit 1`,
+    ),
+  );
+  return row?.language === "en" || row?.language === "es" ? row.language : null;
+}
