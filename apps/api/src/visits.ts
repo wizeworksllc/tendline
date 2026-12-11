@@ -219,6 +219,17 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
   };
 }
 
+/** VISIT-01: ?region= keeps visits by staff who work in that region. */
+function regionFilter(tx: Tx, region: string | undefined) {
+  return region ? inArray(visits.staffId, tx.select({ id: staff.id }).from(staff).where(eq(staff.region, region))) : undefined;
+}
+
+/** VISIT-01: the regions staff work in, for the Region filter. */
+async function regionsOf(tx: Tx): Promise<string[]> {
+  const rows = await tx.selectDistinct({ region: staff.region }).from(staff).where(sql`${staff.region} is not null`).orderBy(asc(staff.region));
+  return rows.map((x) => x.region!);
+}
+
 export function visitRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -286,6 +297,7 @@ export function visitRoutes(db: Db) {
     const dayParam = c.req.query("day") ?? "";
     const view = VISIT_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
     const staffId = c.req.query("staff");
+    const region = c.req.query("region")?.slice(0, 80) || undefined;
     const body = await inTenant(c, async (tx): Promise<VisitList> => {
       const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
       const day = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && !Number.isNaN(Date.parse(dayParam)) ? dayParam : today!.d;
@@ -295,18 +307,19 @@ export function visitRoutes(db: Db) {
           sql`${visits.scheduledStart} >= ${dayStart(day)}`,
           sql`${visits.scheduledStart} < ${dayStart(day, 1)}`,
           staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+          regionFilter(tx, region),
         ),
       );
       const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
       const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
       const items = rows.filter((x) => inView(x, view)).map(summaryOut);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: day, view, count: items.length }));
-      return { day, today: today!.d, items, counts };
+      return { day, regions: await regionsOf(tx), today: today!.d, items, counts };
     });
     return c.json(body);
   });
 
-  /** ?from&to (days on the reader's clock; default the month so far), ?view, ?staff. Refuses a period longer than a quarter. */
+  /** ?from&to (days on the reader's clock; default the month so far), ?view, ?staff, ?region, ?client. Refuses a period longer than a quarter. */
   async function rangeRows(c: Context<Env>, tx: Tx) {
     const isDay = (v: string | undefined) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
     const [d] = await tx.execute<{ today: string; first: string }>(sql`select ${viewerToday} as today, date_trunc('month', app.viewer_today())::date::text as first`);
@@ -319,12 +332,16 @@ export function visitRoutes(db: Db) {
     if (days > VISIT_RANGE_MAX_DAYS) throw new Invalid(`Choose ${VISIT_RANGE_MAX_DAYS} days or fewer`);
     const view = VISIT_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
     const staffId = c.req.query("staff");
+    const region = c.req.query("region")?.slice(0, 80) || undefined;
+    const clientId = c.req.query("client");
     const rows = await rowsQuery(
       tx,
       and(
         sql`${visits.scheduledStart} >= ${dayStart(from)}`,
         sql`${visits.scheduledStart} < ${dayStart(to, 1)}`,
         staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+        clientId && UUID.test(clientId) ? eq(visits.clientId, clientId) : undefined,
+        regionFilter(tx, region),
       ),
     );
     return { from, to, today: d!.today, view, rows };
@@ -342,7 +359,7 @@ export function visitRoutes(db: Db) {
       const page = Math.min(pages, Math.max(1, Number(c.req.query("page")) || 1));
       const items = shown.slice((page - 1) * VISIT_RANGE_PAGE, page * VISIT_RANGE_PAGE);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `range:${from}..${to}`, view, count: items.length }));
-      return { from, to, today, items, total: shown.length, page, pages, counts, totals: { minutes, units } };
+      return { from, to, regions: await regionsOf(tx), today, items, total: shown.length, page, pages, counts, totals: { minutes, units } };
     });
     return c.json(body);
   });
@@ -369,6 +386,7 @@ export function visitRoutes(db: Db) {
   // ?week=<any date in the week>: Monday to Sunday, this week when missing. Cancelled visits are included; the board shows them struck out.
   r.get("/visits/week", async (c) => {
     const param = c.req.query("week") ?? "";
+    const region = c.req.query("region")?.slice(0, 80) || undefined;
     const valid = /^\d{4}-\d{2}-\d{2}$/.test(param) && !Number.isNaN(Date.parse(param));
     const body = await inTenant(c, async (tx): Promise<VisitWeek> => {
       const [d] = await tx.execute<{ today: string; week: string }>(
@@ -377,13 +395,13 @@ export function visitRoutes(db: Db) {
       const week = d!.week;
       const rows = await rowsQuery(
         tx,
-        and(sql`${visits.scheduledStart} >= ${dayStart(week)}`, sql`${visits.scheduledStart} < ${dayStart(week, 7)}`),
+        and(sql`${visits.scheduledStart} >= ${dayStart(week)}`, sql`${visits.scheduledStart} < ${dayStart(week, 7)}`, regionFilter(tx, region)),
       );
       const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
       const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
       const items = rows.map(summaryOut);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `week:${week}`, count: items.length }));
-      return { week, today: d!.today, items, counts };
+      return { week, regions: await regionsOf(tx), today: d!.today, items, counts };
     });
     return c.json(body);
   });

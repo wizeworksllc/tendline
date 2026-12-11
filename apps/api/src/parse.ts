@@ -103,6 +103,8 @@ import {
   type MileageStart,
   RULE_RANGES,
   type NumberRule,
+  RENEWAL_REASON_MAX,
+  type RenewalRequestInput,
 } from "@tendline/contracts";
 import { cleanNoteFields } from "@tendline/domain";
 
@@ -1250,4 +1252,19 @@ export function parseJobOpening(raw: unknown, partial: boolean): Partial<JobOpen
   }
   if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
+}
+
+/** AUTH-06: what a renewal request asks for. An empty body is null: the request is only marked, as before. */
+export function parseRenewalRequest(raw: unknown): RenewalRequestInput | null {
+  if (raw === null || raw === undefined) return null;
+  const b = asBody(raw);
+  if (!Object.keys(b).length) return null;
+  const units = typeof b.units === "number" ? b.units : typeof b.units === "string" && b.units.trim() ? Number(b.units) : NaN;
+  if (!Number.isFinite(units) || units <= 0 || units > 99_999) throw new Invalid("Units must be a number above 0");
+  if (Math.round(units * 100) !== units * 100) throw new Invalid("Units can have at most 2 decimal places");
+  const startDate = isoDate(b.startDate, "Start date");
+  const endDate = isoDate(b.endDate, "End date");
+  if (endDate < startDate) throw new Invalid("The end date is before the start date");
+  const reason = requiredText(b.reason, "Reason", 1, RENEWAL_REASON_MAX);
+  return { units, startDate, endDate, reason };
 }

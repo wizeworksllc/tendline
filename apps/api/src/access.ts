@@ -105,6 +105,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // Settings. The lists every screen needs to name things are open to all staff.
   [READ, p("/settings/(regional-centers|holidays|note-templates|facilities)(/.*)?"), "signed_in"],
   [READ, p("/settings/audit"), need("audit_log", "read")],
+  // PORTAL-01: the family portal's people sit beside staff on Settings: Users.
+  [READ, p("/settings/portal-users"), need("user_management", "write")],
   [READ, p("/settings/data-export(/history)?"), need("data_export", "read")],
   [READ, p("/settings/retention"), need("record_retention", "read")],
   [WRITE, p("/settings/retention(/holds/:id)?"), need("record_retention", "write")],

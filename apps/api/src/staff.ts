@@ -205,6 +205,26 @@ export function staffRoutes(db: Db, auth?: Auth) {
                  exists (select 1 from auth.account a where a.user_id = u.id and a.provider_id = 'credential' and a.password is not null) as has_password
           from auth."user" u where u.id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)})`)
       : [];
+    // PLAT-01: last active is the newer of their newest sign-in session and their newest audited action.
+    const sessions = userIds.length
+      ? await db.execute<{ id: string; at: Date | string }>(sql`
+          select user_id as id, max(greatest(created_at, updated_at)) as at
+          from auth.session where user_id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)}) group by user_id`)
+      : [];
+    const acted = await tx
+      .select({ id: auditEvents.actorId, at: sql<Date | string>`max(${auditEvents.at})` })
+      .from(auditEvents)
+      .where(and(eq(auditEvents.actorType, "staff"), inArray(auditEvents.actorId, ids)))
+      .groupBy(auditEvents.actorId);
+    const lastActive = (person: StaffRow): string | null => {
+      const times = [
+        sessions.find((x) => person.userId && x.id === person.userId)?.at,
+        acted.find((x) => x.id === person.id)?.at,
+      ]
+        .filter((t): t is Date | string => t != null)
+        .map((t) => new Date(t).getTime());
+      return times.length ? new Date(Math.max(...times)).toISOString() : null;
+    };
     const loads = await tx
       .select({ bcbaId: clients.bcbaId, n: sql<number>`count(*)::int` })
       .from(clients)
@@ -223,6 +243,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
       ...signInOf(person.userId, logins),
       month: delivers(person) ? (hours.byPerson.get(person.id) ?? { hours: 0, target: null }) : null,
+      lastActive: lastActive(person),
     }));
   }
 

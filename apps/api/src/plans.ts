@@ -18,6 +18,7 @@ import {
   type PlanSectionTemplate,
   type PlanSigner,
   type PlanSummary,
+  type PlansToSign,
   type PlanTemplate,
   type PlanType,
   type PlanView,
@@ -268,6 +269,27 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       else items.sort((a, b) => `${b.updatedAt.day}T${b.updatedAt.time}`.localeCompare(`${a.updatedAt.day}T${a.updatedAt.time}`));
       await tx.insert(auditEvents).values(audit(c, "view", "plan", null, null, { list: view, count: items.length }));
       return { items, counts, byType, today: now };
+    });
+    return c.json(body);
+  });
+
+  // CLIENT-02: plans out for signature where the signed-in person is a signer who has not signed yet, oldest sent first.
+  // For "Plan waiting for your signature" on Today.
+  r.get("/plans/to-sign", async (c) => {
+    const me = c.var.userId;
+    const body = await inTenant(c, async (tx): Promise<PlansToSign> => {
+      if (!me) return { items: [] };
+      const rows = await summaryQuery(tx)
+        .where(
+          and(
+            eq(plans.status, "signing"),
+            sql`exists (select 1 from app.plan_signers s where s.plan_id = ${plans.id} and s.staff_id = ${me} and s.signed_on is null)`,
+          ),
+        )
+        .orderBy(asc(plans.sentAt));
+      const items = rows.map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "view", "plan", null, null, { list: "to-sign", count: items.length }));
+      return { items };
     });
     return c.json(body);
   });

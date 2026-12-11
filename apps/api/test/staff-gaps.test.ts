@@ -1,0 +1,219 @@
+// The data behind the staff app's open gaps: last active and portal users on
+// Settings: Users, plans waiting for my signature, the Region filter on
+// Visits and the renewal request. Synthetic people only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import type {
+  ClientDetail,
+  PlansToSign,
+  PortalUserList,
+  RegionalCenterDetail,
+  RegionalCenterSummary,
+  RenewalDraft,
+  StaffDetail,
+  StaffList,
+  VisitList,
+  VisitRange,
+  VisitWeek,
+} from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+const host = "app.demo.localhost";
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
+const call = (path: string, init?: RequestInit, as = host) =>
+  app().request(`http://x/api/v1${path}`, { ...init, headers: { host: as, "content-type": "application/json", ...init?.headers } });
+const send = (path: string, method: string, body?: object, headers: Record<string, string> = {}) =>
+  call(path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+const get = async <T>(path: string, headers: Record<string, string> = {}) => (await call(path, { headers })).json() as Promise<T>;
+const message = async (res: Response) => ((await res.json()) as { error: { message: string } }).error.message;
+const asStaff = (id: string) => ({ "x-tendline-dev-staff": id });
+
+const agencyToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+const inDays = (n: number, from = agencyToday()) => {
+  const d = new Date(`${from}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+let tenantId: string;
+let clientId: string;
+let authorizationId: string;
+let north: string;
+let south: string;
+
+const person = async (name: string, region: string) =>
+  ((await (await send("/staff", "POST", { name, email: `${name.toLowerCase().replace(/ /g, ".")}@demo.example.test`, roles: ["consultant"], title: "Consultant", region })).json()) as StaffDetail).id;
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+  const center = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items[0]!;
+  const service = (await get<RegionalCenterDetail>(`/settings/regional-centers/${center.id}`)).services[0]!;
+  const client = (await (
+    await send("/clients", "POST", { firstName: "Gaps", lastName: "Fixture", dob: "2013-04-04", regionalCenterId: center.id, services: ["fbs"], uci: "7100001" })
+  ).json()) as ClientDetail;
+  clientId = client.id;
+  const withAuth = (await (
+    await send(`/clients/${clientId}/authorizations`, "POST", { vendorServiceId: service.id, number: "GAP-1", startDate: inDays(-27), endDate: inDays(28), unitsAuthorized: 40 })
+  ).json()) as ClientDetail;
+  authorizationId = withAuth.authorizations[0]!.id;
+  north = await person("North Fixture", "North");
+  south = await person("South Fixture", "South");
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("Settings: Users (PLAT-01, PORTAL-01)", () => {
+  it("PLAT-01 shows when each person last used Tendline, and never for someone who has not", async () => {
+    const before = (await get<StaffList>("/staff")).items;
+    expect(before.find((s) => s.id === south)?.lastActive).toBeNull();
+    const start = Date.now();
+    expect((await call("/plans/to-sign", { headers: asStaff(north) })).status).toBe(200);
+    const after = (await get<StaffList>("/staff")).items;
+    const seen = after.find((s) => s.id === north)?.lastActive;
+    expect(seen).not.toBeNull();
+    expect(Date.parse(seen!)).toBeGreaterThanOrEqual(start - 1000);
+    expect(after.find((s) => s.id === south)?.lastActive).toBeNull();
+  });
+
+  it("PORTAL-01 lists each portal person once, with every client they are a contact for", async () => {
+    const second = (await (
+      await send("/clients", "POST", { firstName: "Second", lastName: "Fixture", dob: "2014-04-04", regionalCenterId: (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items[0]!.id, services: ["fbs"] })
+    ).json()) as ClientDetail;
+    const [user] = await t.app.db.execute<{ id: string }>(sql`insert into auth."user" (name, email) values ('Pat Fixture', 'pat.fixture@example.test') returning id`);
+    const userId = user!.id;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.client_contacts (client_id, name, relationship, email, user_id, portal_invited_at)
+        values (${clientId}, 'Pat Fixture', 'parent', 'pat.fixture@example.test', ${userId}, now() - interval '2 days'),
+               (${second.id}, 'Pat Fixture', 'guardian', 'pat.fixture@example.test', ${userId}, now() - interval '1 day'),
+               (${clientId}, 'No Portal Fixture', 'parent', 'none@example.test', null, null)`),
+    );
+    const list = await get<PortalUserList>("/settings/portal-users");
+    expect(list.items).toHaveLength(1);
+    const pat = list.items[0]!;
+    expect(pat.name).toBe("Pat Fixture");
+    expect(pat.clients.map((c) => [c.firstName, c.relationship]).sort()).toEqual([
+      ["Gaps", "parent"],
+      ["Second", "guardian"],
+    ]);
+    expect(pat.lastActive).toBeNull();
+    expect(Date.parse(pat.invitedAt!)).toBeLessThan(Date.now() - 36 * 3_600_000);
+    // Only people who manage users may see the list.
+    expect((await call("/settings/portal-users", { headers: asStaff(north) })).status).toBe(403);
+  });
+});
+
+describe("plans waiting for my signature (CLIENT-02)", () => {
+  it("CLIENT-02 lists plans out for signature where I have not signed yet, and only those", async () => {
+    // Signers are on the client's team: a consultant sees only clients they work with.
+    for (const staffId of [north, south]) expect((await send(`/clients/${clientId}/team`, "POST", { staffId, role: "consultant" })).status).toBe(201);
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [plan] = await tx.execute<{ id: string }>(sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at)
+        select ${clientId}, id, 'crisis', 'Crisis plan', 1, 'draft', '[]'::jsonb, '{}'::jsonb, null
+        from app.plan_templates where type = 'crisis' returning id`);
+      // Signers change only on a draft; then it goes out, and one of them signs.
+      await tx.execute(sql`insert into app.plan_signers (plan_id, position, role, name, staff_id)
+        values (${plan!.id}, 1, 'bcba', 'North Fixture', ${north}), (${plan!.id}, 2, 'bcba', 'South Fixture', ${south})`);
+      await tx.execute(sql`update app.plans set status = 'signing', sent_at = now() where id = ${plan!.id}`);
+      await tx.execute(sql`update app.plan_signers set signed_on = current_date, method = 'in_app' where plan_id = ${plan!.id} and staff_id = ${south}`);
+    });
+    const mine = await get<PlansToSign>("/plans/to-sign", asStaff(north));
+    expect(mine.items.map((p) => p.client.id)).toEqual([clientId]);
+    expect(mine.items[0]!.status).toBe("signing");
+    expect((await get<PlansToSign>("/plans/to-sign", asStaff(south))).items).toEqual([]);
+  });
+});
+
+describe("Region filter on Visits (VISIT-01)", () => {
+  it("VISIT-01 keeps the day, week and range to one region's staff, and lists the regions", async () => {
+    const day = inDays(2);
+    const book = (staffId: string, start: string) =>
+      send("/visits", "POST", { clientId, authorizationId, staffId, day, start, end: `${String(Number(start.slice(0, 2)) + 1).padStart(2, "0")}:00`, location: "home" });
+    expect((await book(north, "09:00")).status).toBe(201);
+    expect((await book(south, "13:00")).status).toBe(201);
+
+    const all = await get<VisitList>(`/visits?day=${day}`);
+    expect(all.items).toHaveLength(2);
+    expect(all.regions).toEqual(["North", "South"]);
+    const northDay = await get<VisitList>(`/visits?day=${day}&region=North`);
+    expect(northDay.items.map((v) => v.staff.id)).toEqual([north]);
+    expect(northDay.counts.all).toBe(1);
+
+    const week = await get<VisitWeek>(`/visits/week?week=${day}&region=South`);
+    expect(week.items.map((v) => v.staff.id)).toEqual([south]);
+    expect(week.regions).toEqual(["North", "South"]);
+
+    const range = await get<VisitRange>(`/visits/range?from=${day}&to=${day}&region=North`);
+    expect(range.items.map((v) => v.staff.id)).toEqual([north]);
+    expect((await get<VisitRange>(`/visits/range?from=${day}&to=${day}&region=Nowhere`)).items).toEqual([]);
+  });
+
+  it("VISIT-01 exports one client's visits with ?client", async () => {
+    const day = inDays(2);
+    const res = await call(`/visits/export?from=${day}&to=${day}&client=${clientId}`);
+    expect(res.status).toBe(200);
+    const rows = (await res.text()).trim().split("\n");
+    expect(rows).toHaveLength(3);
+    const none = await call(`/visits/export?from=${day}&to=${day}&client=00000000-0000-4000-8000-000000000000`);
+    expect((await none.text()).trim().split("\n")).toHaveLength(1);
+  });
+});
+
+describe("renewal request (AUTH-06)", () => {
+  it("AUTH-06 drafts the next period at the rate used so far, with the coordinator and words to send", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.clients set coordinator_name = 'Casey Coordinator', coordinator_email = 'casey@rc.example.test' where id = ${clientId}`),
+    );
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.authorizations set units_used = 20 where id = ${authorizationId}`));
+    const draft = await get<RenewalDraft>(`/clients/${clientId}/authorizations/${authorizationId}/renewal-draft`);
+    // 20 units in 28 days: 5 a week, and 40 for a 56-day period.
+    expect(draft.weeklyRate).toBe(5);
+    expect(draft.units).toBe(40);
+    expect(draft.startDate).toBe(inDays(29));
+    expect(draft.endDate).toBe(inDays(84));
+    expect(draft.coordinator).toEqual({ name: "Casey Coordinator", email: "casey@rc.example.test", phone: null });
+    expect(draft.text).toContain("Dear Casey Coordinator,");
+    expect(draft.text).toContain("authorization GAP-1 for Gaps Fixture (UCI 7100001)");
+    expect(draft.text).toContain("[Why the client still needs this service]");
+  });
+
+  it("AUTH-06 writes down what was asked for, keeps the first request date, and refuses a bad request", async () => {
+    const path = `/clients/${clientId}/authorizations/${authorizationId}/renewal`;
+    const ask = { units: 42, startDate: inDays(29), endDate: inDays(84), reason: "Behaviors at school are still daily." };
+    expect(await message(await send(path, "POST", { ...ask, units: 0 }))).toBe("Units must be a number above 0");
+    expect(await message(await send(path, "POST", { ...ask, endDate: inDays(1) }))).toBe("The end date is before the start date");
+    expect(await message(await send(path, "POST", { ...ask, reason: "" }))).toBe("Enter the reason");
+
+    // A consultant may not ask for a renewal.
+    expect((await send(path, "POST", ask, asStaff(north))).status).toBe(403);
+    const first = (await (await send(path, "POST", ask)).json()) as ClientDetail;
+    const auth = first.authorizations.find((a) => a.id === authorizationId)!;
+    expect(auth.status).toBe("renewal_requested");
+    expect(auth.renewalRequest).toMatchObject({ units: 42, startDate: ask.startDate, endDate: ask.endDate, reason: ask.reason });
+    const firstId = auth.renewalRequest!.id;
+    const on = auth.renewalRequestedOn;
+
+    // A changed request replaces what shows; the request date stays the first one.
+    const again = (await (await send(path, "POST", { ...ask, units: 44 })).json()) as ClientDetail;
+    const changed = again.authorizations.find((a) => a.id === authorizationId)!;
+    expect(changed.renewalRequest?.units).toBe(44);
+    expect(changed.renewalRequest?.id).not.toBe(firstId);
+    expect(changed.renewalRequestedOn).toBe(on);
+    // An empty body on an authorization already asked for is refused, as before.
+    expect((await send(path, "POST", {})).status).toBe(404);
+
+    const draft = await get<RenewalDraft>(`/clients/${clientId}/authorizations/${authorizationId}/renewal-draft`);
+    expect(draft.text).toContain("44 units");
+    expect(draft.text).toContain("Why: Behaviors at school are still daily.");
+  });
+});
