@@ -411,7 +411,7 @@ describe("portal row-level security (PORTAL-01)", () => {
       expect(contacts.map((r) => r.id)).toEqual([rosaId]);
       const clients = await tx.execute<{ id: string }>(sql`select id from app.clients`);
       expect(clients.map((r) => r.id)).toEqual([clientId]);
-      // 0065: the team is readable, only their own client's and only who is on it now.
+      // 0067: the team is readable, only their own client's and only who is on it now.
       const team = await tx.execute<{ client_id: string; ended_on: string | null }>(sql`select client_id, ended_on from app.client_team`);
       expect(team.every((r) => r.client_id === clientId && r.ended_on === null)).toBe(true);
       for (const table of ["authorizations", "visit_notes", "crisis_calls", "referrals"]) {
