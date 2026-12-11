@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { getRegionalCenter } from "@/app/settings/regional-centers/data";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getClient, getOverview } from "../../data";
 import { RenewalAlert } from "../../client-record";
 import { AddAuthorizationDialog } from "../../dialogs";
@@ -10,11 +10,16 @@ import { AuthorizationsTable } from "../authorizations-table";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 
-export const metadata: Metadata = { title: "Client authorizations" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.authorizations.pageTitle };
+}
 
 /** AUTH-01, AUTH-03, AUTH-06: every authorization the client has had, open ones first. */
 export default async function ClientAuthorizationsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { t, terms } = await getWords();
+  const w = t.clients.authorizations;
   const [client, can, overview] = await Promise.all([getClient(id), rights(), getOverview(id)]);
   if (!client) notFound();
   const open = client.status !== "discharged" && can.authorizations;
@@ -27,13 +32,13 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
     <div className="flex flex-col gap-4">
       {open && overview && <RenewalAlert client={client} pace={overview.pace} today={await readerToday()} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">What {rc} has authorized, and how much is used. A visit counts against its authorization once it is approved.</p>
+        <p className="max-w-prose text-secondary">{w.lede(rc)}</p>
         {open && (
           <AddAuthorizationDialog
             client={client}
             services={services.map((s) => ({
               id: s.id,
-              label: `${s.name} (${s.serviceCode}${s.subCode ? `-${s.subCode}` : ""}, per ${words.unit[s.unit].toLowerCase()})`,
+              label: t.clients.dialogs.serviceOption(s.name, `${s.serviceCode}${s.subCode ? `-${s.subCode}` : ""}`, terms.unit[s.unit]),
               unit: s.unit,
             }))}
           />
@@ -47,7 +52,7 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
       ) : (
         <Card>
           <CardBody>
-            <EmptyState title="No authorizations yet" description={`Visits can't be billed until ${rc} authorizes a service.${open ? " Add the authorization when it arrives." : ""}`} />
+            <EmptyState title={w.none} description={w.noneText(rc, open)} />
           </CardBody>
         </Card>
       )}
@@ -55,9 +60,9 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
       {units.length > 0 && (
         <Card className="max-w-prose">
           <CardBody className="gap-1">
-            <Heading level={2} size={6}>How units are counted</Heading>
+            <Heading level={2} size={6}>{w.howCounted}</Heading>
             <p className="text-secondary">
-              {units.map((u) => words.unitRule[u]).join(" ")} Units count when a visit is approved, not when it is booked. A visit past the units left is held from billing.
+              {[...units.map((u) => terms.unitRule[u]), w.countedText].join(" ")}
             </p>
           </CardBody>
         </Card>

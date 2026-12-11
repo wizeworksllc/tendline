@@ -5,31 +5,35 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, Ca
 import type { PrivateInvoiceDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
-import { dollars, formatDay, formatShortDay } from "@/lib/format";
+import { dollars } from "@/lib/format";
+import { getWords } from "@/lib/lang";
+import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { BASE, invoiceName, invoiceState, quantityText, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
-import { words } from "@/lib/words";
 import { getInvoice } from "../data";
 import { DeleteDraftButton, EmailAgainButton, IssueDialog, LineDialog, MemoDialog, PaymentDialog, RemoveLineButton, SessionsDialog, VoidDialog } from "../dialogs";
 
-export const metadata: Metadata = { title: "Private-pay invoice" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).t.office.invoice.title };
+}
 
 /** What just happened, from the redirect after issuing or emailing. */
-function Flash({ i, raw }: { i: PrivateInvoiceDetail; raw: Record<string, string | undefined> }) {
-  const name = invoiceName(i);
+function Flash({ i, raw, name, t }: { i: PrivateInvoiceDetail; raw: Record<string, string | undefined>; name: string; t: StaffWords }) {
+  const w = t.office.invoice;
+  const lower = name.toLowerCase();
   // Once paid or void, the advice from issuing no longer fits.
   const fresh = i.status === "issued";
   const shown =
     !fresh && !raw.emailed
       ? null
       : raw.email === "failed"
-      ? { tone: "warning" as const, title: `Issued as ${name.toLowerCase()}, but the email was not sent`, text: "Try Email again, or download the PDF and send it yourself." }
+      ? { tone: "warning" as const, title: w.issuedNotEmailed(lower), text: w.tryAgain }
       : raw.issued === "emailed"
-        ? { tone: "success" as const, title: `Issued as ${name.toLowerCase()} and emailed`, text: `The PDF went to ${i.emailedTo}. Record the payment when it arrives.` }
+        ? { tone: "success" as const, title: w.issuedEmailed(lower), text: `${w.wentTo(i.emailedTo!)} ${w.recordWhen}` }
         : raw.issued
-          ? { tone: "success" as const, title: `Issued as ${name.toLowerCase()}`, text: `${i.customer.email ? "Use Email invoice, or download the PDF and send it yourself." : "Download the PDF to send it."} Record the payment when it arrives.` }
+          ? { tone: "success" as const, title: w.issued(lower), text: `${i.customer.email ? w.useEmail : w.downloadSend} ${w.recordWhen}` }
           : raw.emailed
-            ? { tone: "success" as const, title: "Emailed", text: `The PDF went to ${i.emailedTo}.` }
+            ? { tone: "success" as const, title: w.emailed, text: w.wentTo(i.emailedTo!) }
             : null;
   if (!shown) return null;
   return (
@@ -44,16 +48,17 @@ function Flash({ i, raw }: { i: PrivateInvoiceDetail; raw: Record<string, string
 }
 
 /** What the invoice needs next, when that is not plain from its state. */
-function StatusAlert({ i }: { i: PrivateInvoiceDetail }) {
+function StatusAlert({ i, t, f }: { i: PrivateInvoiceDetail; t: StaffWords; f: StaffFormat }) {
+  const w = t.office.invoice;
   if (i.status === "draft" && !i.rates.length) {
     return (
       <Alert color="warning" variant="soft">
         <AlertTriangle aria-hidden />
         <AlertContent>
-          <AlertTitle>{i.customer.name} has no rates yet</AlertTitle>
+          <AlertTitle>{w.noRates(i.customer.name)}</AlertTitle>
           <AlertDescription>
-            Lines are priced at the customer&apos;s rate.{" "}
-            <Link href={`${BASE}/customers/${i.customer.id}`} className="link font-semibold">Add a rate to the customer</Link>, then come back.
+            {w.pricedAt}{" "}
+            <Link href={`${BASE}/customers/${i.customer.id}`} className="link font-semibold">{w.addRate}</Link>{w.comeBack}
           </AlertDescription>
         </AlertContent>
       </Alert>
@@ -64,8 +69,8 @@ function StatusAlert({ i }: { i: PrivateInvoiceDetail }) {
       <Alert color="error" variant="soft">
         <AlertTriangle aria-hidden />
         <AlertContent>
-          <AlertTitle>Overdue since {formatDay(i.dueOn!)}</AlertTitle>
-          <AlertDescription>{i.customer.contactName ? `Follow up with ${i.customer.contactName}` : "Follow up with the customer"}, or record the payment if it has arrived.</AlertDescription>
+          <AlertTitle>{w.overdueSince(f.date(i.dueOn!))}</AlertTitle>
+          <AlertDescription>{w.followUp(i.customer.contactName)}</AlertDescription>
         </AlertContent>
       </Alert>
     );
@@ -75,8 +80,8 @@ function StatusAlert({ i }: { i: PrivateInvoiceDetail }) {
       <Alert variant="soft">
         <Lock aria-hidden />
         <AlertContent>
-          <AlertTitle>Void since {formatDay(i.voidedOn!)}</AlertTitle>
-          <AlertDescription>{i.voidReason}. Nothing is owed on it.</AlertDescription>
+          <AlertTitle>{w.voidSince(f.date(i.voidedOn!))}</AlertTitle>
+          <AlertDescription>{i.voidReason}. {w.nothingOwed}</AlertDescription>
         </AlertContent>
       </Alert>
     );
@@ -87,10 +92,12 @@ function StatusAlert({ i }: { i: PrivateInvoiceDetail }) {
 /** BILL-07: one private-pay invoice. A draft takes lines; an issued one is emailed, paid or voided. */
 export default async function PrivateInvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, raw, can] = await Promise.all([params, searchParams, rights()]);
+  const { lang, t, terms, f } = await getWords();
+  const w = t.office.invoice;
   const i = await getInvoice(id);
   if (!i) notFound();
-  const name = invoiceName(i);
-  const state = invoiceState(i);
+  const name = invoiceName(i, lang);
+  const state = invoiceState(i, lang);
   const draft = i.status === "draft";
   const edit = can.billing;
   const pdf = `${BASE}/${i.id}/pdf`;
@@ -100,47 +107,47 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
 
   const details: [string, React.ReactNode][] = [
     [
-      "Bill to",
+      w.billTo,
       <span key="to" className="flex flex-col">
         <Link href={`${BASE}/customers/${c.id}`} className="link link-hover font-semibold">{c.name}</Link>
-        {c.contactName && <span>Attn: {c.contactName}</span>}
+        {c.contactName && <span>{w.attn(c.contactName)}</span>}
         {c.addressLine && <span>{c.addressLine}</span>}
         {cityLine && <span>{cityLine}</span>}
-        <span className="text-secondary">{c.email ?? "No invoice email"}</span>
+        <span className="text-secondary">{c.email ?? w.noEmail}</span>
       </span>,
     ],
     [
-      "For",
+      w.for,
       <span key="memo" className="flex flex-wrap items-center gap-x-2">
-        <span className={i.memo ? undefined : "text-secondary"}>{i.memo ?? "Not given"}</span>
+        <span className={i.memo ? undefined : "text-secondary"}>{i.memo ?? w.notGiven}</span>
         {draft && edit && <MemoDialog invoice={i} />}
       </span>,
     ],
   ];
-  if (i.issuedOn) details.push(["Invoice date", `${formatDay(i.issuedOn)}${i.issuedBy ? ` by ${i.issuedBy}` : ""}`]);
-  if (i.dueOn) details.push(["Due", `${formatDay(i.dueOn)} (${c.termsDays === 0 ? "on receipt" : `${c.termsDays} days`})`]);
-  if (!draft) details.push(["Emailed", i.emailedTo ? `To ${i.emailedTo} on ${formatShortDay(i.emailedOn!)}` : "Not emailed"]);
+  if (i.issuedOn) details.push([w.invoiceDate, w.issuedOn(f.date(i.issuedOn), i.issuedBy)]);
+  if (i.dueOn) details.push([w.due, w.dueOn(f.date(i.dueOn), c.termsDays)]);
+  if (!draft) details.push([w.emailedHead, i.emailedTo ? w.emailedTo(i.emailedTo, f.dateShort(i.emailedOn!)) : w.notEmailed]);
   if (i.paidCents !== null) {
-    details.push(["Paid", `${dollars(i.paidCents)} on ${formatDay(i.paidOn!)}${short > 0 ? `, ${dollars(short)} short` : ""}`]);
-    if (i.paymentNote) details.push(["Payment note", i.paymentNote]);
+    details.push([w.paid, w.paidOn(dollars(i.paidCents), f.date(i.paidOn!), short > 0 ? dollars(short) : null)]);
+    if (i.paymentNote) details.push([w.paymentNote, i.paymentNote]);
   }
 
   return (
     <article aria-labelledby="invoice-title" className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/billing">Billing</Link></li>
-        <li><Link href={BASE}>Private pay</Link></li>
+        <li><Link href="/billing">{t.office.billing.title}</Link></li>
+        <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
         <li><span aria-current="page">{name}</span></li>
       </Breadcrumb>
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="invoice-title">{draft ? `Draft for ${c.name}` : `${name} · ${c.name}`}</h1>
+            <h1 id="invoice-title">{draft ? w.draftFor(c.name) : `${name} · ${c.name}`}</h1>
             <StateLabel text={state.text} tone={state.tone} />
           </div>
           <p className="text-secondary">
-            {dollars(i.amountCents)} · {i.lines.length} {i.lines.length === 1 ? "line" : "lines"}
+            {dollars(i.amountCents)} · {w.lineCount(i.lines.length)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -150,7 +157,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
           {(!draft || i.lines.length > 0) && (
             <a href={pdf} target="_blank" rel="noopener" className="btn">
               {draft ? <FileText aria-hidden /> : <Download aria-hidden />}
-              {draft ? "Preview PDF" : "PDF"}
+              {draft ? w.previewPdf : "PDF"}
             </a>
           )}
           {draft && edit && i.lines.length > 0 && <IssueDialog invoice={i} />}
@@ -158,51 +165,51 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
         </div>
       </header>
 
-      <Flash i={i} raw={raw} />
-      <StatusAlert i={i} />
+      <Flash i={i} raw={raw} name={name} t={t} />
+      <StatusAlert i={i} t={t} f={f} />
       {draft && edit && i.sessions.length > 0 && (
         <Alert color="info" variant="soft">
           <AlertContent>
-            <AlertTitle>{i.sessions.length === 1 ? "1 facility session is" : `${i.sessions.length} facility sessions are`} done and not billed</AlertTitle>
-            <AlertDescription>Training or consulting at {c.name}&apos;s facilities, checked out on the consultant app.</AlertDescription>
+            <AlertTitle>{w.sessionsWaiting(i.sessions.length)}</AlertTitle>
+            <AlertDescription>{w.sessionsText(c.name)}</AlertDescription>
           </AlertContent>
           <SessionsDialog invoice={i} />
         </Alert>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className="@container">
           <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">
-            <Heading level={2} size={5}>Lines</Heading>
+            <Heading level={2} size={5}>{w.lines}</Heading>
             {draft && edit && i.rates.length > 0 && i.lines.length > 0 && <LineDialog invoice={i} primary={false} />}
           </CardBody>
           {i.lines.length ? (
             <Table stack="xl">
-              <caption className="sr-only">Lines of {name.toLowerCase()} for {c.name}</caption>
+              <caption className="sr-only">{w.linesCaption(name.toLowerCase(), c.name)}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Description</th>
-                  <th scope="col" className="text-end">Quantity</th>
-                  <th scope="col" className="text-end">Amount</th>
-                  {draft && edit && <th scope="col"><span className="sr-only">Remove</span></th>}
+                  <th scope="col">{t.office.privatePay.date}</th>
+                  <th scope="col">{w.description}</th>
+                  <th scope="col" className="text-end">{w.quantity}</th>
+                  <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                  {draft && edit && <th scope="col"><span className="sr-only">{w.remove}</span></th>}
                 </tr>
               </thead>
               <tbody>
                 {i.lines.map((l) => (
                   <tr key={l.id}>
-                    <th scope="row" className="font-normal whitespace-nowrap">{formatShortDay(l.day)}</th>
-                    <td data-label="Description">
+                    <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(l.day)}</th>
+                    <td data-label={w.description}>
                       <span className="flex flex-col gap-0.5">
                         <span>{l.description}</span>
-                        <span className="text-sm text-secondary">{words.service[l.service]} · {rateText(l.rateCents, l.unit)}</span>
+                        <span className="text-sm text-secondary">{terms.service[l.service]} · {rateText(l.rateCents, l.unit, lang)}</span>
                       </span>
                     </td>
-                    <td data-label="Quantity" className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit)}</td>
-                    <td data-label="Amount" className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
+                    <td data-label={w.quantity} className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
+                    <td data-label={t.office.billing.amount} className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
                     {draft && edit && (
                       <td className="text-end">
-                        <RemoveLineButton invoiceId={i.id} lineId={l.id} label={`the line from ${formatShortDay(l.day)}`} />
+                        <RemoveLineButton invoiceId={i.id} lineId={l.id} label={w.lineFrom(f.dateShort(l.day))} />
                       </td>
                     )}
                   </tr>
@@ -210,7 +217,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row">Total</th>
+                  <th scope="row">{w.total}</th>
                   <td colSpan={2} />
                   <td className="text-end font-semibold tabular-nums">{dollars(i.amountCents)}</td>
                   {draft && edit && <td />}
@@ -218,13 +225,13 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
                 {i.paidCents !== null && (
                   <>
                     <tr>
-                      <th scope="row" className="font-normal text-secondary">Paid {formatShortDay(i.paidOn!)}</th>
+                      <th scope="row" className="font-normal text-secondary">{w.paidDay(f.dateShort(i.paidOn!))}</th>
                       <td colSpan={2} />
                       <td className="text-end text-secondary tabular-nums">−{dollars(i.paidCents)}</td>
                     </tr>
                     {short > 0 && (
                       <tr>
-                        <th scope="row">Short</th>
+                        <th scope="row">{w.short}</th>
                         <td colSpan={2} />
                         <td className="text-end font-semibold text-warning tabular-nums">{dollars(short)}</td>
                       </tr>
@@ -238,8 +245,8 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
               <EmptyState
                 size="sm"
                 icon={<Receipt aria-hidden />}
-                title="No lines yet"
-                description={i.rates.length ? "Add each piece of work: its date, what was done and how many hours or sessions." : "Add a rate to the customer first."}
+                title={w.noLines}
+                description={i.rates.length ? w.addWork : w.rateFirst}
                 actions={draft && edit && i.rates.length > 0 && <LineDialog invoice={i} primary />}
               />
             </CardBody>

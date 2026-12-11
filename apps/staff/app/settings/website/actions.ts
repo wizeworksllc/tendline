@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, type ApiError, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
+import { staffLang } from "@/lib/lang";
 import { submit } from "@/lib/submit";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -31,7 +33,7 @@ export async function removeSiteImage(slot: SiteImageSlot): Promise<string | nul
 /** WEB-09: show a person on the website, or change their public title and place. */
 export async function saveTeamMember(fixedStaffId: string | null, prev: FormState, form: FormData): Promise<FormState> {
   const staffId = fixedStaffId ?? text(form, "staffId");
-  if (!staffId) return { ...prev, error: "Choose who to show", values: Object.fromEntries([...form.entries()].map(([k, v]) => [k, String(v)])) };
+  if (!staffId) return { ...prev, error: staffWords(await staffLang()).settings.website.member.chooseWho, values: Object.fromEntries([...form.entries()].map(([k, v]) => [k, String(v)])) };
   const body = { title: { en: text(form, "titleEn"), es: text(form, "titleEs") }, position: Number(text(form, "position") || "1") };
   return (await submit(prev, form, { path: `/settings/website/team/${encodeURIComponent(staffId)}`, method: "PUT", body, refresh: "/settings/website" })).state;
 }

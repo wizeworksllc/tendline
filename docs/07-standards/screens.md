@@ -12,6 +12,8 @@ Rules for every screen: [Do not do](do-not-do.md), [Navigation](navigation.md), 
 
 Canvas: [Tendline Staff app](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx)
 
+Language (NAV-12, built): every staff screen reads in English or Spanish. The words are in `@tendline/i18n` under `staff/` (`staffWords(lang)`: `common`, `shared`, `settings`, `clients`, `visits`, `office`), and dates, times, money and units come from `staffFormat(lang)`. The person picks it in Settings: Language; it is the `tl_lang` cookie, else the saved choice, else the agency's default language. A day or month that starts a heading or a tab gets a capital (`f.label`). What people wrote stays as written: names, notes, news, service and template names, and messages from the API. The payroll file's column names stay as the payroll service reads them.
+
 Language (VISIT-11, built): every consultant screen reads in English or Spanish. The words are in `@tendline/i18n` under `field/` (`fieldWords(lang)`), and times, days, money and units come from `fieldFormat(lang)`. The language is the `tl_lang` cookie, else the person's saved choice, else the agency's default language. What people wrote stays as written: client names, notes, the agency's note-template questions, course titles and messages from the API.
 
 | Screen | Route | Mockup | Requirements | Notes |

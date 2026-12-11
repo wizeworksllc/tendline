@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@wizeworks/silicaui-react";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
+import { useWords } from "./lang";
 
 /**
  * A remove action that asks first, listing what changes as the server works it
@@ -27,6 +28,7 @@ export function RemoveButton({
   /** Returns why it was refused, or null once done. */
   remove: () => Promise<string | null>;
 }) {
+  const { t } = useWords();
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<ConsequenceLine[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function RemoveButton({
         setLines(r.lines);
         setError(r.error);
       },
-      () => setError("What this changes could not be worked out. Try again."),
+      () => setError(t.shared.removing.failed),
     );
   }
 
@@ -57,7 +59,7 @@ export function RemoveButton({
         confirmLabel={confirmLabel}
         pendingLabel={pendingLabel}
         cancelLabel={cancelLabel}
-        loadingLabel="Working out what this changes…"
+        loadingLabel={t.shared.removing.working}
         pending={pending}
         onConfirm={() =>
           start(async () => {

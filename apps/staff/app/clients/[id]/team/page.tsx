@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
-import { formatShortDay } from "@/lib/format";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getClient, getTeam, listStaff } from "../../data";
 import { TeamDialog } from "../../dialogs";
 import { AddMemberDialog, EndMemberButton } from "../people-dialogs";
 import { rights } from "@/lib/rights";
 
-export const metadata: Metadata = { title: "Client team" };
-
-const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.team.pageTitle };
+}
 
 /** CLIENT-05: who works on the case, in what role and since when. Past members stay as history. */
 export default async function ClientTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { t, terms, f } = await getWords();
+  const w = t.clients.team;
+  const k = t.clients.field;
   const can = await rights();
   const [client, team, everyone, bcbas] = await Promise.all([
     getClient(id),
@@ -31,7 +34,7 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">The BCBA supervisor and everyone who works on this case. Taking someone off keeps the record of when they were on it.</p>
+        <p className="max-w-prose text-secondary">{w.lede}</p>
         {open && <AddMemberDialog clientId={client.id} staff={canJoin} />}
       </div>
 
@@ -40,20 +43,20 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
           <Table stack="xl">
             <thead>
               <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Role on this case</th>
-                <th scope="col">Dates</th>
-                <th scope="col"><span className="sr-only">Actions</span></th>
+                <th scope="col">{w.person}</th>
+                <th scope="col">{w.roleOnCase}</th>
+                <th scope="col">{w.dates}</th>
+                <th scope="col"><span className="sr-only">{k.actions}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">{team.bcba?.name ?? <span className="font-normal text-secondary">No BCBA yet</span>}</th>
-                <td data-label="Role">
-                  BCBA supervisor
-                  <div className="text-secondary">Approves visits and notes, writes plans</div>
+                <th scope="row">{team.bcba?.name ?? <span className="font-normal text-secondary">{t.clients.record.noBcba}</span>}</th>
+                <td data-label={w.role}>
+                  {t.clients.record.bcbaSupervisor}
+                  <div className="text-secondary">{w.bcbaDoes}</div>
                 </td>
-                <td data-label="Dates" className="text-secondary">For the whole case</td>
+                <td data-label={w.dates} className="text-secondary">{w.wholeCase}</td>
                 <td className="text-right">{open && <TeamDialog client={client} bcbas={bcbas} />}</td>
               </tr>
               {current.map((m) => (
@@ -62,11 +65,11 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.staff.name}
                     <div className="font-normal text-secondary">{m.staff.title}</div>
                   </th>
-                  <td data-label="Role">
-                    {words.caseRole[m.role]}
+                  <td data-label={w.role}>
+                    {terms.caseRole[m.role]}
                     {m.note && <div className="text-secondary">{m.note}</div>}
                   </td>
-                  <td data-label="Dates" className="whitespace-nowrap">Since {month(m.startedOn)}</td>
+                  <td data-label={w.dates} className="whitespace-nowrap">{w.since(f.month(m.startedOn.slice(0, 7)))}</td>
                   <td className="text-right">{open && <EndMemberButton clientId={client.id} memberId={m.id} name={m.staff.name} />}</td>
                 </tr>
               ))}
@@ -76,12 +79,12 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.staff.name}
                     <div>{m.staff.title}</div>
                   </th>
-                  <td data-label="Role">
-                    {words.caseRole[m.role]}
+                  <td data-label={w.role}>
+                    {terms.caseRole[m.role]}
                     {m.note && <div>{m.note}</div>}
                   </td>
-                  <td data-label="Dates" className="whitespace-nowrap">{formatShortDay(m.startedOn)} to {formatShortDay(m.endedOn!)}</td>
-                  <td className="text-right"><Badge variant="ghost">Past</Badge></td>
+                  <td data-label={w.dates} className="whitespace-nowrap">{k.range(f.dateShort(m.startedOn), f.dateShort(m.endedOn!))}</td>
+                  <td className="text-right"><Badge variant="ghost">{w.past}</Badge></td>
                 </tr>
               ))}
             </tbody>
@@ -91,10 +94,8 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
 
       <Card className="max-w-prose">
         <CardBody className="gap-1">
-          <Heading level={2} size={6}>Who sees the client&apos;s full name</Heading>
-          <p className="text-secondary">
-            The people on the team now, operations, the owner and billing. Everyone else sees initials. This takes effect when sign-in is turned on; a change to the team counts from their next page.
-          </p>
+          <Heading level={2} size={6}>{w.whoSees}</Heading>
+          <p className="text-secondary">{w.whoSeesText}</p>
         </CardBody>
       </Card>
     </div>

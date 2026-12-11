@@ -7,24 +7,25 @@ import { VisitsBar } from "./visits-bar";
 import { VISIT_LIST_QUERY, VISIT_VIEWS } from "@tendline/contracts";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
-import { longDay } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { listVisits, visitOptions, type VisitFilters } from "./data";
 import { ScheduleVisitDialog } from "./dialogs";
 import { LayoutSwitch } from "./layout-switch";
 import { VisitToolbar } from "./toolbar";
 import { VisitsTable } from "./visits-table";
 
-export const metadata: Metadata = { title: "Visits" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.visits.title };
+}
 
 /** VISIT-01, VISIT-04: one day of visits, by time, with what each check found. */
 export default async function VisitsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitFilters = Object.fromEntries(VISIT_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = VISIT_VIEWS.find((v) => v === f.view) ?? "all";
-  const [list, options] = await Promise.all([listVisits({ ...f, view }), visitOptions()]);
+  const [list, options, { t: words, terms, f: format }] = await Promise.all([listVisits({ ...f, view }), visitOptions(), getWords()]);
+  const t = words.visits.visits;
   const { day, today, items, counts } = list;
 
   const href = (changes: Partial<VisitFilters>) => {
@@ -33,29 +34,25 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/visits${p.size ? `?${p}` : ""}`;
   };
-  const person = options.staff.find((s) => s.id === f.staff);
-  const when = day === today ? "Today" : longDay(day);
+  const person = options.staff.find((s) => s.id === f.staff)?.name ?? null;
+  const when = day === today ? t.todayIs(format.longDay(day)) : format.longDay(day);
   const summary = counts.all
-    ? [
-        `${when}${day === today ? `, ${longDay(day)}` : ""}: ${plural(counts.all, "visit", "visits")}${person ? ` for ${person.name}` : ""}.`,
-        counts.done ? `${counts.done} done.` : "",
-        counts.attention ? `${plural(counts.attention, "needs", "need")} attention.` : "",
-      ]
+    ? [t.count(when, counts.all, person), counts.done ? t.done(counts.done) : "", counts.attention ? t.attention(counts.attention) : ""]
         .filter(Boolean)
         .join(" ")
-    : `${when}${day === today ? `, ${longDay(day)}` : ""}: no visits booked${person ? ` for ${person.name}` : ""}.`;
+    : t.noneBooked(when, person);
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Visits"
+        title={t.title}
         description={summary}
         actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
       />
 
       <VisitsBar
         filters={<VisitToolbar day={day} today={today} staff={options.staff} />}
-        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} label="Export day" />}
+        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} label={t.exportDay} />}
         layout={
           <LayoutSwitch
             current="day"
@@ -67,9 +64,9 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       />
 
       <StatusTabs
-        label="Visits shown"
+        label={t.shown}
         tabs={VISIT_VIEWS.map((v) => ({
-          label: words.visitView[v],
+          label: terms.visitView[v],
           href: href({ view: v === "all" ? undefined : v }),
           count: counts[v],
           current: v === view,
@@ -83,13 +80,13 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
           <CardBody>
             <EmptyState
               icon={<MapPin aria-hidden />}
-              title={view === "all" ? `No visits ${day === today ? "today" : `on ${longDay(day)}`}` : `No visits under ${words.visitView[view].toLowerCase()}`}
-              description={words.visitViewEmpty[view]}
+              title={view === "all" ? (day === today ? t.emptyToday : t.emptyOn(format.longDay(day))) : t.emptyView(terms.visitView[view])}
+              description={terms.visitViewEmpty[view]}
               actions={
                 view !== "all" ? (
-                  <Link href={href({ view: undefined })} className="btn">Show all visits</Link>
+                  <Link href={href({ view: undefined })} className="btn">{t.showAll}</Link>
                 ) : f.staff ? (
-                  <Link href={href({ staff: undefined })} className="btn">Show everyone</Link>
+                  <Link href={href({ staff: undefined })} className="btn">{t.showEveryone}</Link>
                 ) : undefined
               }
             />

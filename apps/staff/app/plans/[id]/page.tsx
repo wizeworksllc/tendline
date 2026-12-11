@@ -8,13 +8,17 @@ import { getContacts, listStaff } from "@/app/clients/data";
 import { getPlan, people } from "../data";
 import { PlanRecord } from "../plan-record";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 // The tab title stays generic: the client's name is PHI and browser history keeps titles.
-export const metadata: Metadata = { title: "Plan" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.plans.pageTitle };
+}
 
 export default async function PlanPage({ params }: Props) {
   const plan = await getPlan((await params).id);

@@ -4,9 +4,9 @@ import type { ApprovalView, SessionNotePage, VisitDetail, VisitFlag } from "@ten
 import { ChevronLeft } from "@tendline/ui/icons";
 import { UnitsBar } from "@/components/units-bar";
 import { clientInitials } from "@/lib/clients";
-import { formatShortDay } from "@/lib/format";
-import { clockRange, duration, flagNote, flagReason, shortWeekday, unitsText } from "@/lib/visits";
-import { words } from "@/lib/words";
+import type { StaffWords } from "@tendline/i18n";
+import { flagNote, flagReason } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
 import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
@@ -15,11 +15,13 @@ import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+  const { lang, t: words, terms, f } = await getWords();
+  const t = words.visits.approvals;
   const title = `${clientInitials(v.client)} · ${v.service.name}`;
   const from = v.checkIn ?? v.scheduledStart;
   const to = v.checkOut ?? v.scheduledEnd;
-  const length = v.minutes !== null ? duration(v.minutes) : null;
+  const length = v.minutes !== null ? f.duration(v.minutes) : null;
   // The latest time someone sent it back or reopened it: the reviewer should see that comment first.
   const note = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
@@ -29,37 +31,36 @@ export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: {
       <CardBody className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
         <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
           <ChevronLeft aria-hidden className="size-4" />
-          Back to the list
+          {t.back}
         </Link>
         <header className="flex flex-col gap-1">
           <h2 id="review-title">{title}</h2>
           <span className="text-sm text-secondary">
-            {[shortWeekday(v.scheduledStart.day), clockRange(from.time, to.time), length, v.units != null ? unitsText(v.units, v.service.unit) : null]
+            {[f.shortDay(v.scheduledStart.day), f.clockRange(from.time, to.time), length, v.units != null ? f.units(v.units, v.service.unit) : null]
               .filter(Boolean)
               .join(" · ")}
           </span>
           <span className="text-sm">{v.staff.name}</span>
-          <Link href={`/visits/${v.id}`} className="link link-primary w-fit text-sm font-semibold">Open visit record</Link>
+          <Link href={`/visits/${v.id}`} className="link link-primary w-fit text-sm font-semibold">{t.openRecord}</Link>
         </header>
 
         {view !== "auto" &&
-          v.flags.map((f) => (
-            <Alert key={f.code} color="warning" variant="soft">
+          v.flags.map((flag) => (
+            <Alert key={flag.code} color="warning" variant="soft">
               <AlertContent>
-                <AlertTitle>{flagReason(f)}</AlertTitle>
-                {(flagNote(f) || context(f, v)) && <AlertDescription>{[flagNote(f), context(f, v)].filter(Boolean).join(" ")}</AlertDescription>}
+                <AlertTitle>{flagReason(flag, lang)}</AlertTitle>
+                {(flagNote(flag, lang) || context(flag, v, t)) && <AlertDescription>{[flagNote(flag, lang), context(flag, v, t)].filter(Boolean).join(" ")}</AlertDescription>}
               </AlertContent>
             </Alert>
           ))}
 
-        {view !== "auto" && v.flags.map((f) => (f.code === "OUTSIDE_RADIUS" && f.meters ? <RadiusDrawing key="radius" flag={f} /> : null))}
+        {view !== "auto" && v.flags.map((flag) => (flag.code === "OUTSIDE_RADIUS" && flag.meters ? <RadiusDrawing key="radius" flag={flag} t={t} /> : null))}
 
         {view !== "auto" && note && (
           <Alert variant="soft">
             <AlertContent>
               <AlertTitle>
-                {words.approvalDecision[note.decision]} {formatShortDay(note.at.day)}
-                {note.by ? ` by ${note.by.name}` : ""}
+                {words.visits.record.decided(terms.approvalDecision[note.decision], f.dateShort(note.at.day), note.by?.name ?? null)}
               </AlertTitle>
               <AlertDescription>{note.comment}</AlertDescription>
             </AlertContent>
@@ -68,13 +69,13 @@ export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: {
 
         {v.verification === "flagged" && (
           <section aria-labelledby="explanation" className="flex flex-col gap-1.5">
-            <Heading level={3} size={6} id="explanation">Consultant's explanation</Heading>
-            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{v.staff.name} did not add one.</p>}
+            <Heading level={3} size={6} id="explanation">{t.explanation}</Heading>
+            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{words.visits.record.noExplanation(v.staff.name)}</p>}
           </section>
         )}
 
         <section aria-labelledby="review-checks" className="flex flex-col gap-1.5">
-          <Heading level={3} size={6} id="review-checks">Checks</Heading>
+          <Heading level={3} size={6} id="review-checks">{t.checks}</Heading>
           <div className="-mx-4">
             <VisitChecks visit={v} brief />
           </div>
@@ -82,26 +83,26 @@ export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: {
 
         {sessionNote && (
           <section aria-labelledby="review-note" className="flex flex-col gap-1.5">
-            <Heading level={3} size={6} id="review-note">Session note</Heading>
+            <Heading level={3} size={6} id="review-note">{t.note}</Heading>
             <NoteAnswers page={sessionNote} />
           </section>
         )}
 
         <section aria-labelledby="review-auth" className="flex flex-col gap-1.5">
           <Heading level={3} size={6} id="review-auth">
-            Authorization {v.authorization.number}, ends {formatShortDay(v.authorization.endDate)}
+            {t.authEnds(v.authorization.number, f.dateShort(v.authorization.endDate))}
           </Heading>
           <UnitsBar used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} />
         </section>
 
         {v.history.length > 0 && (
           <section aria-labelledby="review-history" className="flex flex-col gap-1.5">
-            <Heading level={3} size={6} id="review-history">History</Heading>
+            <Heading level={3} size={6} id="review-history">{t.history}</Heading>
             <ol className="flex flex-col gap-1 text-sm">
               {v.history.map((h, i) => (
                 <li key={i}>
-                  <span className="font-medium">{words.approvalDecision[h.decision]}</span>
-                  <span className="text-secondary"> · {formatShortDay(h.at.day)}{h.by ? ` · ${h.by.name}` : ""}</span>
+                  <span className="font-medium">{terms.approvalDecision[h.decision]}</span>
+                  <span className="text-secondary"> · {f.dateShort(h.at.day)}{h.by ? ` · ${h.by.name}` : ""}</span>
                   {h.comment && <span className="block">{h.comment}</span>}
                 </li>
               ))}
@@ -119,28 +120,27 @@ export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: {
             </>
           )}
           {view === "auto" && <ReopenDialog id={v.id} />}
-          {view === "sent_back" && <p className="basis-full text-sm text-secondary">Waiting for {v.staff.name} to fix the visit and send it again.</p>}
+          {view === "sent_back" && <p className="basis-full text-sm text-secondary">{t.waitingFor(v.staff.name)}</p>}
         </div>
       </CardBody>
     </Card>
   );
 }
 
+type Approvals = StaffWords["visits"]["approvals"];
+
 /** What else the reviewer needs for a location flag: was it the right card, and how sure was the phone. */
-function context(f: VisitFlag, v: VisitDetail): string | null {
+function context(f: VisitFlag, v: VisitDetail, t: Approvals): string | null {
   if (f.code !== "OUTSIDE_RADIUS") return null;
-  const parts = [
-    v.checkInCard ? `The scanned card was the client's own (${v.checkInCard})` : null,
-    v.checkInAccuracyMeters != null ? `GPS accuracy was ${v.checkInAccuracyMeters} m` : null,
-  ].filter(Boolean);
-  return parts.length ? `${parts.join(" and ")}.` : null;
+  const accuracy = v.checkInAccuracyMeters ?? null;
+  return v.checkInCard || accuracy !== null ? t.context(v.checkInCard ?? null, accuracy) : null;
 }
 
 /**
  * A drawing, not a map: the address with its radius, and how far away the
  * check-in was. No coordinates, so nothing about where the client lives leaves the record.
  */
-function RadiusDrawing({ flag }: { flag: VisitFlag }) {
+function RadiusDrawing({ flag, t }: { flag: VisitFlag; t: Approvals }) {
   const radius = flag.radiusMeters ?? 150;
   const meters = flag.meters!;
   const r = 40;
@@ -148,14 +148,14 @@ function RadiusDrawing({ flag }: { flag: VisitFlag }) {
   const cy = 74;
   const x = cx + Math.min(250, Math.max(r + 40, (meters / radius) * r));
   return (
-    <svg viewBox="0 0 400 150" role="img" aria-label={`Checked in ${meters} m from the address. The radius is ${radius} m.`} className="block h-auto w-full rounded-field bg-base-200">
+    <svg viewBox="0 0 400 150" role="img" aria-label={t.drawing(meters, radius)} className="block h-auto w-full rounded-field bg-base-200">
       <circle cx={cx} cy={cy} r={r} fill="none" className="stroke-base-content/40" strokeWidth="1.5" strokeDasharray="5 5" />
       <circle cx={cx} cy={cy} r="6" className="fill-base-content" />
       <path d={`M${cx + 6} ${cy} L${x - 8} ${cy}`} className="stroke-warning" strokeWidth="1.5" strokeDasharray="3 4" />
       <circle cx={x} cy={cy} r="7" className="fill-primary stroke-base-100" strokeWidth="3" />
-      <text x={cx} y={cy - r - 10} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">Address on file</text>
-      <text x={cx} y={cy + r + 18} textAnchor="middle" fontSize="10" className="fill-base-content/70">{radius} m radius</text>
-      <text x={x} y={cy + 24} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">Check-in</text>
+      <text x={cx} y={cy - r - 10} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">{t.addressOnFile}</text>
+      <text x={cx} y={cy + r + 18} textAnchor="middle" fontSize="10" className="fill-base-content/70">{t.radius(radius)}</text>
+      <text x={x} y={cy + 24} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">{t.checkIn}</text>
       <text x={(cx + r + x) / 2} y={cy - 8} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">{meters} m</text>
     </svg>
   );

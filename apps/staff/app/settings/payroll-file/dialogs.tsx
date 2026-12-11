@@ -3,27 +3,27 @@
 import { Button } from "@wizeworks/silicaui-react";
 import type { PayrollFilePage } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { updatePayrollFile } from "./actions";
-
-const CODE_HINT = "Use the code your payroll system has for it. Letters, digits, dashes and underscores";
 
 /** PAY-01 (Q-09): the layout and the two earning codes. */
 export function EditPayrollFileDialog({ page }: { page: PayrollFilePage }) {
+  const { t, terms } = useWords();
+  const w = t.settings.payrollFile;
   return (
     <FormDialog
-      trigger={<Button>Edit</Button>}
-      title="Edit the payroll file"
-      description="Pick the layout your payroll system imports. Periods already exported download in the new layout too."
+      trigger={<Button>{t.common.edit}</Button>}
+      title={w.editTitle}
+      description={w.editText}
       action={updatePayrollFile}
-      submitLabel="Save"
+      submitLabel={t.common.save}
     >
       {(v) => (
         <>
-          <ChoiceField label="Layout" name="payrollLayout" options={words.payrollLayout} defaultValue={v?.payrollLayout ?? page.layout} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Mileage earning code" name="payrollMileageCode" defaultValue={v?.payrollMileageCode ?? page.mileageCode} required mono maxLength={20} hint={CODE_HINT} />
-            <TextField label="Expenses earning code" name="payrollExpenseCode" defaultValue={v?.payrollExpenseCode ?? page.expenseCode} required mono maxLength={20} hint={CODE_HINT} />
+          <ChoiceField label={w.layout} name="payrollLayout" options={terms.payrollLayout} defaultValue={v?.payrollLayout ?? page.layout} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField label={w.mileageCode} name="payrollMileageCode" defaultValue={v?.payrollMileageCode ?? page.mileageCode} required mono maxLength={20} hint={w.codeHint} />
+            <TextField label={w.expenseCode} name="payrollExpenseCode" defaultValue={v?.payrollExpenseCode ?? page.expenseCode} required mono maxLength={20} hint={w.codeHint} />
           </div>
         </>
       )}

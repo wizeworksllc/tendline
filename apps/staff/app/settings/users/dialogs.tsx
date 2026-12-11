@@ -3,27 +3,29 @@
 import { Button } from "@wizeworks/silicaui-react";
 import { SET_PASSWORD_HOURS, type StaffSummary } from "@tendline/contracts";
 import { CheckboxesField, FormDialog, picked } from "@/components/form-dialog";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { inviteStaff, updateStaff } from "@/app/staff/actions";
 
 /** PLAT-01: change one person's roles. */
 export function RolesDialog({ person }: { person: StaffSummary }) {
+  const { t, terms } = useWords();
+  const w = t.settings.users;
   return (
     <FormDialog
       trigger={
-        <Button size="sm" aria-label={`Change roles for ${person.name}`}>
-          Change roles
+        <Button size="sm" aria-label={w.changeRolesFor(person.name)}>
+          {w.changeRoles}
         </Button>
       }
-      title={`Roles for ${person.name}`}
-      description="Roles decide what this person can open and whose clients they see. A person gets everything each of their roles allows."
+      title={w.rolesFor(person.name)}
+      description={w.rolesText}
       action={updateStaff.bind(null, person.id)}
-      submitLabel="Save roles"
+      submitLabel={w.saveRoles}
     >
       {(v) => (
         <>
           <input type="hidden" name="roles-shown" value="1" />
-          <CheckboxesField legend="Roles" name="roles" options={words.staffRole} checked={v ? picked(v.roles) : person.roles} />
+          <CheckboxesField legend={w.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : person.roles} />
         </>
       )}
     </FormDialog>
@@ -32,23 +34,24 @@ export function RolesDialog({ person }: { person: StaffSummary }) {
 
 /** PLAT-01: email someone a link to set a password. Asks first: it sends an email. */
 export function InviteDialog({ person }: { person: StaffSummary }) {
+  const { t } = useWords();
+  const w = t.settings.users;
   const again = person.signIn === "invited";
   return (
     <FormDialog
       trigger={
-        <Button size="sm" aria-label={`${again ? "Send a new sign-in link to" : "Invite"} ${person.name}`}>
-          {again ? "Send new link" : "Invite"}
+        <Button size="sm" aria-label={again ? w.newLinkTo(person.name) : w.inviteName(person.name)}>
+          {again ? w.sendNewLink : w.invite}
         </Button>
       }
-      title={again ? `Send ${person.name} a new link?` : `Invite ${person.name} to sign in?`}
+      title={again ? w.newLinkTitle(person.name) : w.inviteTitle(person.name)}
       description={
         <>
-          We email <span className="font-semibold">{person.email}</span> a link to set a password. It works for {SET_PASSWORD_HOURS} hours.
-          {again ? " The link sent before stops working." : " At their first sign-in they turn on two-step sign-in."}
+          {w.weEmail} <span className="font-semibold">{person.email}</span> {w.linkWorks(SET_PASSWORD_HOURS)} {again ? w.oldLinkStops : w.twoStep}
         </>
       }
       action={inviteStaff.bind(null, person.id)}
-      submitLabel={again ? "Send new link" : "Send invite"}
+      submitLabel={again ? w.sendNewLink : w.sendInvite}
       size="sm"
     >
       {() => null}

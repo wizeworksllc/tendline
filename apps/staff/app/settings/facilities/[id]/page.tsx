@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { FacilitySession } from "@tendline/contracts";
+import type { Lang, StaffWords, Terms } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
 import { Definitions, Muted } from "@/components/definitions";
 import { StateLabel, type Tone } from "@/components/state-label";
-import { clockRange, duration, flagReason, shortWeekday } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { flagReason } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { visitOptions } from "../../../visits/data";
 import { getVerification } from "../../visit-verification/data";
 import { getCustomerChoices, getFacilities, getSessions } from "../data";
@@ -24,16 +25,17 @@ async function facilityOf(id: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await facilityOf((await params).id))?.name ?? "Not found" };
+  const [facility, { t }] = await Promise.all([facilityOf((await params).id), getWords()]);
+  return { title: facility?.name ?? t.shared.settingsNav.notFound };
 }
 
 /** Where a session stands, in words, with the first flag when it has one. */
-function sessionState(s: FacilitySession): { text: string; tone: Tone } {
-  if (s.status === "cancelled") return { text: "Cancelled", tone: "muted" };
-  if (s.status === "scheduled") return { text: "Booked", tone: "waiting" };
-  if (s.status === "in_progress") return { text: "In progress", tone: "waiting" };
-  if (s.flags.length) return { text: flagReason(s.flags[0]!), tone: "warning" };
-  return { text: "Done, verified", tone: "ok" };
+function sessionState(s: FacilitySession, lang: Lang, terms: Terms, w: StaffWords["settings"]["facilities"]): { text: string; tone: Tone } {
+  if (s.status === "cancelled") return { text: terms.facilitySessionStatus.cancelled, tone: "muted" };
+  if (s.status === "scheduled") return { text: terms.facilitySessionStatus.scheduled, tone: "waiting" };
+  if (s.status === "in_progress") return { text: terms.facilitySessionStatus.in_progress, tone: "waiting" };
+  if (s.flags.length) return { text: flagReason(s.flags[0]!, lang), tone: "warning" };
+  return { text: w.doneVerified, tone: "ok" };
 }
 
 /** VISIT-10: the open facility below the table, with its training and consulting sessions (D-25). */
@@ -41,7 +43,14 @@ export default async function FacilityPage({ params }: Props) {
   const { id } = await params;
   const facility = await facilityOf(id);
   if (!facility) notFound();
-  const [{ items, today }, options, customers, { rules }] = await Promise.all([getSessions(id), visitOptions(), getCustomerChoices(), getVerification()]);
+  const [{ items, today }, options, customers, { rules }, { t, terms }] = await Promise.all([
+    getSessions(id),
+    visitOptions(),
+    getCustomerChoices(),
+    getVerification(),
+    getWords(),
+  ]);
+  const w = t.settings.facilities;
   const ahead = items.filter((s) => s.status === "scheduled" || s.status === "in_progress");
   const past = items.filter((s) => s.status === "done" || s.status === "cancelled").reverse();
 
@@ -51,7 +60,7 @@ export default async function FacilityPage({ params }: Props) {
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id="facility-title">{facility.name}</h2>
           <span className="text-secondary">
-            {words.facilityType[facility.type]} · {facility.addressLine}, {facility.city} {facility.zip}
+            {terms.facilityType[facility.type]} · {facility.addressLine}, {facility.city} {facility.zip}
           </span>
         </div>
         <EditFacilityDialog facility={facility} customers={customers} radius={rules.checkInRadiusMeters} />
@@ -59,31 +68,29 @@ export default async function FacilityPage({ params }: Props) {
 
       <Definitions
         rows={[
-          ["Check-in", <CheckInState key="c" facility={facility} radius={rules.checkInRadiusMeters} />],
-          ["Phone", facility.phone ? <a className="link" href={`tel:${facility.phone.replace(/[^\d+]/g, "")}`}>{facility.phone}</a> : <Muted>Not set</Muted>],
-          ["Clients here", facility.clients ? `${facility.clients} active` : <Muted>None</Muted>],
-          ["Sessions billed to", facility.customer ? <Link className="link" href={`/billing/private-pay/customers/${facility.customer.id}`}>{facility.customer.name}</Link> : <Muted>Not set: choose a customer in Edit to bill sessions</Muted>],
+          [w.checkIn, <CheckInState key="c" facility={facility} radius={rules.checkInRadiusMeters} />],
+          [t.settings.phone, facility.phone ? <a className="link" href={`tel:${facility.phone.replace(/[^\d+]/g, "")}`}>{facility.phone}</a> : <Muted>{t.settings.notSet}</Muted>],
+          [w.clientsHere, facility.clients ? w.activeN(facility.clients) : <Muted>{t.common.none}</Muted>],
+          [w.billedTo, facility.customer ? <Link className="link" href={`/billing/private-pay/customers/${facility.customer.id}`}>{facility.customer.name}</Link> : <Muted>{w.noCustomer}</Muted>],
         ]}
       />
 
       <section aria-labelledby="sessions-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h3 id="sessions-title">Sessions</h3>
+          <h3 id="sessions-title">{w.sessions}</h3>
           {facility.active && <ScheduleSessionDialog facility={facility} staff={options.staff} today={today} />}
         </div>
-        <p className="text-secondary">
-          Training or consulting for the facility&apos;s own staff, with no client. The person checks in on the phone at the facility, with no card.
-        </p>
+        <p className="text-secondary">{w.sessionsText}</p>
         {ahead.length === 0 && past.length === 0 ? (
           <Card>
             <CardBody>
-              <EmptyState size="sm" icon={<CalendarDays aria-hidden />} title="No sessions yet" description="Schedule a training or consulting session for this facility's staff." />
+              <EmptyState size="sm" icon={<CalendarDays aria-hidden />} title={w.noSessions} description={w.noSessionsText} />
             </CardBody>
           </Card>
         ) : (
           <>
-            {ahead.length > 0 && <SessionTable caption="Coming up" sessions={ahead} staff={options.staff} today={today} />}
-            {past.length > 0 && <SessionTable caption="Last 90 days" sessions={past} staff={options.staff} today={today} />}
+            {ahead.length > 0 && <SessionTable caption={w.comingUp} sessions={ahead} staff={options.staff} today={today} />}
+            {past.length > 0 && <SessionTable caption={w.last90} sessions={past} staff={options.staff} today={today} />}
           </>
         )}
       </section>
@@ -91,50 +98,53 @@ export default async function FacilityPage({ params }: Props) {
   );
 }
 
-function SessionTable({ caption, sessions, staff, today }: { caption: string; sessions: FacilitySession[]; staff: { id: string; name: string; title: string }[]; today: string }) {
+async function SessionTable({ caption, sessions, staff, today }: { caption: string; sessions: FacilitySession[]; staff: { id: string; name: string; title: string }[]; today: string }) {
+  const { lang, t, terms, f } = await getWords();
+  const s = t.settings;
+  const w = s.facilities;
   return (
     <Card>
       <Table wrapperClassName="@container">
         <caption className="px-4 pt-3 text-left font-semibold">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">When</th>
-            <th scope="col" className="hidden @xl:table-cell">Who</th>
-            <th scope="col" className="hidden @2xl:table-cell">What</th>
-            <th scope="col">State</th>
-            <th scope="col" className="w-px"><span className="sr-only">Actions</span></th>
+            <th scope="col">{s.when}</th>
+            <th scope="col" className="hidden @xl:table-cell">{s.who}</th>
+            <th scope="col" className="hidden @2xl:table-cell">{w.what}</th>
+            <th scope="col">{w.state}</th>
+            <th scope="col" className="w-px"><span className="sr-only">{s.actions}</span></th>
           </tr>
         </thead>
         <tbody>
-          {sessions.map((s) => {
-            const state = sessionState(s);
+          {sessions.map((x) => {
+            const state = sessionState(x, lang, terms, w);
             return (
-              <tr key={s.id} className={s.status === "cancelled" ? "text-secondary" : undefined}>
+              <tr key={x.id} className={x.status === "cancelled" ? "text-secondary" : undefined}>
                 <th scope="row" className="font-normal">
-                  <span className="block font-semibold">{shortWeekday(s.scheduledStart.day)}</span>
-                  <span className="block tabular-nums">{clockRange(s.scheduledStart.time, s.scheduledEnd.time)}</span>
+                  <span className="block font-semibold">{f.shortDay(x.scheduledStart.day)}</span>
+                  <span className="block tabular-nums">{f.clockRange(x.scheduledStart.time, x.scheduledEnd.time)}</span>
                   {/* Narrow: who and what under the time. */}
-                  <span className="block text-secondary @xl:hidden">{s.staff.name}</span>
-                  <span className="block text-secondary @2xl:hidden">{words.service[s.service]}{s.topic ? `: ${s.topic}` : ""}</span>
+                  <span className="block text-secondary @xl:hidden">{x.staff.name}</span>
+                  <span className="block text-secondary @2xl:hidden">{terms.service[x.service]}{x.topic ? `: ${x.topic}` : ""}</span>
                 </th>
-                <td className="hidden @xl:table-cell">{s.staff.name}</td>
+                <td className="hidden @xl:table-cell">{x.staff.name}</td>
                 <td className="hidden @2xl:table-cell">
-                  {words.service[s.service]}
-                  {s.topic && <span className="block text-secondary">{s.topic}</span>}
+                  {terms.service[x.service]}
+                  {x.topic && <span className="block text-secondary">{x.topic}</span>}
                 </td>
                 <td>
                   <span className="flex flex-col items-start gap-1">
                     <StateLabel text={state.text} tone={state.tone} />
-                    {s.minutes !== null && <span className="text-secondary">{duration(s.minutes)}</span>}
-                    {s.invoice && <Link className="link text-sm" href={`/billing/private-pay/${s.invoice.id}`}>{s.invoice.number ? `Invoice ${s.invoice.number}` : "On a draft invoice"}</Link>}
-                    {s.cancelReason && <span className="text-secondary">{s.cancelReason}</span>}
+                    {x.minutes !== null && <span className="text-secondary">{f.duration(x.minutes)}</span>}
+                    {x.invoice && <Link className="link text-sm" href={`/billing/private-pay/${x.invoice.id}`}>{x.invoice.number ? w.invoiceNo(x.invoice.number) : w.onDraft}</Link>}
+                    {x.cancelReason && <span className="text-secondary">{x.cancelReason}</span>}
                   </span>
                 </td>
                 <td className="w-px whitespace-nowrap text-end">
-                  {s.status === "scheduled" && s.scheduledStart.day >= today && (
+                  {x.status === "scheduled" && x.scheduledStart.day >= today && (
                     <span className="flex justify-end gap-1">
-                      <MoveSessionDialog session={s} staff={staff} today={today} />
-                      <CancelSessionDialog session={s} />
+                      <MoveSessionDialog session={x} staff={staff} today={today} />
+                      <CancelSessionDialog session={x} />
                     </span>
                   )}
                 </td>

@@ -169,6 +169,7 @@ Decided default: included in the staff app, because supervisors return to the sa
 
 - Every string comes from `@tendline/i18n` (`nav.today`, `nav.approvals`, …). Labels pass through the tenant's terminology overrides (for example "Clients" becomes "Individuals").
 - Design for Spanish at about 30% longer: labels are one line with an ellipsis, and the full text appears in a tooltip only when truncated.
+- The staff app is bilingual (NAV-12, built): the person picks English or Español in Settings: Language, saved for the person on every device.
 - The consultant app is bilingual (VISIT-11, built): the person picks English or Español on Me. Times keep a no-break space before AM and inside "a. m.", so a line never splits them.
 - Tenant primary colour, tint, logo and name come from tenant branding at runtime. Nothing agency-specific is in code.
 - "Powered by Tendline" always uses the Tendline mark and wordmark from `/brand` in their own colours, never the tenant's. In the rail, only the mark shows, with "Powered by Tendline" in its tooltip.

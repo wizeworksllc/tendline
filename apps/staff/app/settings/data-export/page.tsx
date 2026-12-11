@@ -4,10 +4,12 @@ import { DATA_EXPORT_HISTORY, type DataExportRecord } from "@tendline/contracts"
 import { Download, Files, FileText, Lock, Sheet } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { api } from "@/lib/api";
-import { formatShortDay } from "@/lib/format";
-import { clock } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 
-export const metadata: Metadata = { title: "Data export" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages["data-export"].label };
+}
 
 async function getHistory(): Promise<DataExportRecord[]> {
   const res = await api("/settings/data-export/history");
@@ -15,36 +17,33 @@ async function getHistory(): Promise<DataExportRecord[]> {
   return (await res.json()) as DataExportRecord[];
 }
 
-const PARTS = [
-  {
-    icon: Sheet,
-    title: "Every record",
-    text: "One CSV file a table: clients, visits, session notes, authorizations, billing, payroll, staff, training and the audit log. Excel and any database can open them.",
-  },
-  { icon: Files, title: "Every file", text: "Client documents, referral files, expense receipts and training lesson videos." },
-  { icon: FileText, title: "A README", text: "What each part is, and how the files link to the rows that name them." },
-] as const;
-
 /** PLAT-06: the Owner downloads everything the agency holds, in open formats, at any time. */
 export default async function DataExportPage() {
-  const history = await getHistory();
+  const [history, { t, f }] = await Promise.all([getHistory(), getWords()]);
+  const s = t.settings;
+  const w = s.dataExport;
+  const parts = [
+    { icon: Sheet, title: w.records, text: w.recordsText },
+    { icon: Files, title: w.files, text: w.filesText },
+    { icon: FileText, title: w.readme, text: w.readmeText },
+  ];
   return (
     <SettingsPage
-      title="Data export"
-      description="Download every record and file the agency holds, as one ZIP file. Keep your own copy, or take it to another system."
+      title={t.shared.settingsNav.pages["data-export"].label}
+      description={w.lede}
       actions={
         <a href="/settings/data-export/download" className="btn btn-primary" download>
           <Download aria-hidden className="size-4" />
-          Download all data
+          {w.download}
         </a>
       }
     >
       <section aria-labelledby="holds" className="flex flex-col gap-3">
-        <h2 id="holds">What the download holds</h2>
+        <h2 id="holds">{w.holds}</h2>
         <Card>
           <CardBody className="gap-5">
             <ul className="flex flex-col gap-4">
-              {PARTS.map(({ icon: Icon, title, text }) => (
+              {parts.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex items-start gap-3">
                   <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
                   <div className="flex flex-col gap-0.5">
@@ -56,17 +55,13 @@ export default async function DataExportPage() {
               <li className="flex items-start gap-3">
                 <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-secondary" />
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-semibold">Left out</span>
-                  <span className="text-secondary">
-                    Card codes, because a copy could check in a visit without the card. Passwords and two-step sign-in secrets, which never leave sign-in.
-                  </span>
+                  <span className="font-semibold">{w.leftOut}</span>
+                  <span className="text-secondary">{w.leftOutText}</span>
                 </div>
               </li>
             </ul>
             <Alert color="warning" variant="soft">
-              <span>
-                The file holds client health information. Keep it on an encrypted drive. Never email it or put it in a shared folder. A large agency&apos;s file can take a few minutes to download.
-              </span>
+              <span>{w.warning}</span>
             </Alert>
           </CardBody>
         </Card>
@@ -74,32 +69,32 @@ export default async function DataExportPage() {
 
       <section aria-labelledby="past" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id="past">Past downloads</h2>
-          <p className="text-secondary">The last {DATA_EXPORT_HISTORY} show here. Every download is also in the audit log.</p>
+          <h2 id="past">{w.past}</h2>
+          <p className="text-secondary">{w.pastText(DATA_EXPORT_HISTORY)}</p>
         </div>
         <Card>
           {history.length ? (
             <Table stack="sm">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Who</th>
+                  <th scope="col">{s.when}</th>
+                  <th scope="col">{s.who}</th>
                 </tr>
               </thead>
               <tbody>
                 {history.map((h) => (
                   <tr key={`${h.at.day}T${h.at.time}-${h.by ?? ""}`}>
                     <th scope="row" className="whitespace-nowrap font-normal tabular-nums">
-                      {formatShortDay(h.at.day)}, {clock(h.at.time)}
+                      {f.dateShort(h.at.day)}, {f.clock(h.at.time)}
                     </th>
-                    <td data-label="Who">{h.by ?? "A former staff member"}</td>
+                    <td data-label={s.who}>{h.by ?? w.former}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           ) : (
             <CardBody>
-              <EmptyState size="sm" icon={<Download aria-hidden />} title="No downloads yet" description="When someone downloads all data, it shows here." />
+              <EmptyState size="sm" icon={<Download aria-hidden />} title={w.none} description={w.noneText} />
             </CardBody>
           )}
         </Card>

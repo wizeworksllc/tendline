@@ -3,48 +3,51 @@
 import { Button } from "@wizeworks/silicaui-react";
 import type { Facility } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { addFacility, updateFacility } from "./actions";
 
 type Customers = { id: string; name: string }[];
 
 function FacilityFields({ v, f, customers, radius }: { v: Record<string, string> | null; f?: Facility; customers: Customers; radius: number }) {
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.facilities;
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-[1fr_minmax(0,13rem)]">
-        <TextField label="Name" name="name" defaultValue={v?.name ?? f?.name} required maxLength={200} />
-        <ChoiceField label="Kind of place" name="type" options={words.facilityType} defaultValue={v?.type ?? f?.type ?? "group_home"} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_minmax(0,13rem)]">
+        <TextField label={s.name} name="name" defaultValue={v?.name ?? f?.name} required maxLength={200} />
+        <ChoiceField label={w.kindOfPlace} name="type" options={terms.facilityType} defaultValue={v?.type ?? f?.type ?? "group_home"} />
       </div>
-      <TextField label="Street address" name="addressLine" defaultValue={v?.addressLine ?? f?.addressLine} required maxLength={200} />
-      <div className="grid gap-4 sm:grid-cols-[1fr_minmax(0,9rem)]">
-        <TextField label="City" name="city" defaultValue={v?.city ?? f?.city} required maxLength={100} />
-        <TextField label="ZIP code" name="zip" defaultValue={v?.zip ?? f?.zip} required maxLength={10} inputMode="numeric" />
+      <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? f?.addressLine} required maxLength={200} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_minmax(0,9rem)]">
+        <TextField label={w.city} name="city" defaultValue={v?.city ?? f?.city} required maxLength={100} />
+        <TextField label={w.zip} name="zip" defaultValue={v?.zip ?? f?.zip} required maxLength={10} inputMode="numeric" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Phone" name="phone" type="tel" defaultValue={v?.phone ?? f?.phone} maxLength={20} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextField label={s.phone} name="phone" type="tel" defaultValue={v?.phone ?? f?.phone} maxLength={20} />
         <TextField
-          label="Check-in distance (meters)"
+          label={w.distance}
           name="radiusMeters"
           defaultValue={v?.radiusMeters ?? (f?.radiusMeters != null ? String(f.radiusMeters) : "")}
           inputMode="numeric"
           maxLength={5}
-          hint={`Empty uses the agency's ${radius} m. A large campus may need more.`}
+          hint={w.distanceHint(radius)}
         />
       </div>
       {customers.length > 0 && (
         <ChoiceField
-          label="Billed for training as"
+          label={w.billedFor}
           name="customerId"
-          options={{ "": "Not billed directly", ...Object.fromEntries(customers.map((c) => [c.id, c.name])) }}
+          options={{ "": w.notBilled, ...Object.fromEntries(customers.map((c) => [c.id, c.name])) }}
           defaultValue={v?.customerId ?? f?.customer?.id ?? ""}
-          hint="The private-pay customer that pays for staff training here."
+          hint={w.billedForHint}
         />
       )}
       {f && (
         <ChoiceField
-          label="Status"
+          label={s.status}
           name="active"
-          options={{ true: "Active: clients and visits can name it", false: "Inactive: kept on old visits only" }}
+          options={{ true: w.activeOption, false: w.inactiveOption }}
           defaultValue={v?.active ?? String(f.active)}
         />
       )}
@@ -52,25 +55,27 @@ function FacilityFields({ v, f, customers, radius }: { v: Record<string, string>
   );
 }
 
-const ABOUT = "Visits here check in with no client card. The phone's location is checked against this address.";
-
 /** VISIT-10: add a group home, day program or supported living site. */
 export function AddFacilityDialog({ customers, radius }: { customers: Customers; radius: number }) {
+  const { t } = useWords();
+  const w = t.settings.facilities;
   return (
-    <FormDialog trigger={<Button color="primary">Add facility</Button>} title="Add a facility" description={ABOUT} action={addFacility} submitLabel="Add facility" size="lg">
+    <FormDialog trigger={<Button color="primary">{w.add}</Button>} title={w.addTitle} description={w.about} action={addFacility} submitLabel={w.add} size="lg">
       {(v) => <FacilityFields v={v} customers={customers} radius={radius} />}
     </FormDialog>
   );
 }
 
 export function EditFacilityDialog({ facility, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
+  const { t } = useWords();
+  const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" aria-label={`Edit ${facility.name}`}>Edit</Button>}
-      title={`Edit ${facility.name}`}
-      description={ABOUT}
+      trigger={<Button size="sm" aria-label={s.editNamed(facility.name)}>{t.common.edit}</Button>}
+      title={s.editNamed(facility.name)}
+      description={s.facilities.about}
       action={updateFacility.bind(null, facility.id)}
-      submitLabel="Save"
+      submitLabel={t.common.save}
       size="lg"
     >
       {(v) => <FacilityFields v={v} f={facility} customers={customers} radius={radius} />}

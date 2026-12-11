@@ -8,29 +8,30 @@ import { AddHolidayDialog, CopyHolidaysDialog, EditHolidayDialog, RemoveHolidayD
 import { getHolidays } from "./data";
 import { RuleSwitch } from "@/components/settings/rule-switch";
 import { setHolidaysLowerTargets } from "./actions";
+import { getWords } from "@/lib/lang";
 
-export const metadata: Metadata = { title: "Holidays" };
-
-/** "Mon, Jan 18": the year is on the tab. */
-const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-const dayText = (day: string) => weekday.format(new Date(`${day}T00:00:00Z`));
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages.holidays.label };
+}
 
 /** PLAT-07: the days the agency is closed, a year at a time, and how they count. */
 export default async function HolidaysPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const page = await getHolidays((await searchParams).year);
+  const [page, { t, f }] = await Promise.all([getHolidays((await searchParams).year), getWords()]);
+  const w = t.settings.holidays;
   const thisYear = Number(page.today.slice(0, 4));
   const canCopy = page.copy.some((h) => !h.skip);
   const href = (y: number) => `/settings/holidays?year=${y}`;
 
   return (
     <SettingsPage
-      title="Holidays"
-      description="Days the agency is closed. The referral clock skips them, and hour targets can drop for them."
+      title={t.shared.settingsNav.pages.holidays.label}
+      description={w.lede}
       actions={canCopy ? <CopyHolidaysDialog page={page} /> : undefined}
     >
       <section aria-labelledby="holiday-year" className="flex flex-col gap-3">
-        <h2 id="holiday-year" className="sr-only">{page.year} holidays</h2>
-        <StatusTabs label="Year" tabs={page.years.map((y) => ({ label: String(y), href: href(y), current: y === page.year }))}>
+        <h2 id="holiday-year" className="sr-only">{w.yearHolidays(page.year)}</h2>
+        <StatusTabs label={w.year} tabs={page.years.map((y) => ({ label: String(y), href: href(y), current: y === page.year }))}>
           {page.year >= thisYear && <AddHolidayDialog year={page.year} />}
         </StatusTabs>
         {page.holidays.length ? (
@@ -38,10 +39,10 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
             <Table wrapperClassName="@container">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col" className="hidden @2xl:table-cell">Holiday</th>
-                  <th scope="col" className="hidden @2xl:table-cell">Visits that day</th>
-                  <th scope="col" className="w-px"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{w.date}</th>
+                  <th scope="col" className="hidden @2xl:table-cell">{w.holiday}</th>
+                  <th scope="col" className="hidden @2xl:table-cell">{w.visitsThatDay}</th>
+                  <th scope="col" className="w-px"><span className="sr-only">{t.settings.actions}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -49,15 +50,15 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                   const open = h.day > page.today;
                   const visits = h.visits ? (
                     <Link href={`/visits?day=${h.day}`} className="link link-primary">
-                      {h.visits} {h.visits === 1 ? "visit" : "visits"}
+                      {w.visits(h.visits)}
                     </Link>
                   ) : (
-                    <span className="text-secondary">None</span>
+                    <span className="text-secondary">{t.common.none}</span>
                   );
                   return (
                     <tr key={h.id} className={open ? undefined : "text-secondary"}>
                       <th scope="row" className="font-normal @max-2xl:w-full">
-                        <span className={`whitespace-nowrap ${open ? "font-semibold" : ""}`}>{dayText(h.day)}</span>
+                        <span className={`whitespace-nowrap ${open ? "font-semibold" : ""}`}>{f.shortDay(h.day)}</span>
                         {/* Narrow: the name and visits under the date. */}
                         <span className="flex flex-col @2xl:hidden">
                           <span>{h.name}</span>
@@ -86,24 +87,24 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
               <EmptyState
                 size="sm"
                 icon={<CalendarDays aria-hidden />}
-                title={`No holidays in ${page.year}`}
-                description={canCopy ? `Copy the ${page.year - 1} holidays, or add each day the agency is closed.` : "Add each day the agency is closed."}
+                title={w.noHolidays(page.year)}
+                description={canCopy ? w.copyOrAdd(page.year - 1) : w.addEach}
               />
             </CardBody>
           </Card>
         )}
         {page.holidays.some((h) => h.day <= page.today) && (
-          <p className="text-secondary">Holidays up to today stay as they are. The referral clock and past reports used them.</p>
+          <p className="text-secondary">{w.pastKept}</p>
         )}
       </section>
 
       <section aria-labelledby="holiday-rules" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="holiday-rules">Rules</Heading>
+        <Heading level={2} size={4} id="holiday-rules">{t.settings.rules}</Heading>
         <Card>
           <CardBody>
             <RuleSwitch
-              label="Lower hour targets for holidays"
-              description="A holiday is not a working day, so a monthly target drops by its share of the month. Off, holidays count as working days."
+              label={w.lowerTargets}
+              description={w.lowerTargetsText}
               on={page.rules.holidaysLowerTargets}
               action={setHolidaysLowerTargets}
             />

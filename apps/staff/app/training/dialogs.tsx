@@ -6,7 +6,7 @@ import type { CourseAssignee, StaffAssignee } from "@tendline/contracts";
 import { Plus } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormDialog } from "@/components/form-dialog";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { assignCourse, endAssignment } from "./actions";
 
 /**
@@ -14,6 +14,8 @@ import { assignCourse, endAssignment } from "./actions";
  * or (the office only) to a staff member, who takes it in this app.
  */
 export function AssignDialog({ courseId, title, people, staff }: { courseId: string; title: string; people: CourseAssignee[]; staff: StaffAssignee[] }) {
+  const { t: words, terms } = useWords();
+  const t = words.visits.training;
   const id = useId();
   // One group per client, in the order the API sorted them (last name).
   const byClient = [...new Map(people.map((p) => [p.client.id, p.client.name])).entries()];
@@ -22,28 +24,26 @@ export function AssignDialog({ courseId, title, people, staff }: { courseId: str
       trigger={
         <Button color="primary">
           <Plus aria-hidden />
-          Give to someone
+          {t.give}
         </Button>
       }
-      title={`Give ${title}`}
+      title={t.giveTitle(title)}
       description={
-        staff.length
-          ? "Contacts take it in the family portal. Staff take it here, under My training. We email them a link; the email never names a client."
-          : "They take it in the family portal, in English or Spanish. We email them a link; the email names the agency, never the client."
+        staff.length ? t.giveTextStaff : t.giveTextFamily
       }
       action={assignCourse.bind(null, courseId)}
-      submitLabel="Give course"
+      submitLabel={t.giveCourse}
       size="sm"
     >
       {(v) => (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={id}>Person</Label>
+          <Label htmlFor={id}>{t.person}</Label>
           <NativeSelect key={v?.person ?? ""} id={id} name="person" defaultValue={v?.person ?? ""} required>
             <option value="" disabled>
-              {staff.length ? "Choose a person" : "Choose a contact"}
+              {staff.length ? t.choosePerson : t.chooseContact}
             </option>
             {staff.length > 0 && (
-              <optgroup label="Staff">
+              <optgroup label={t.staff}>
                 {staff.map((s) => (
                   <option key={s.staffId} value={`staff:${s.staffId}`}>
                     {s.title ? `${s.name} · ${s.title}` : s.name}
@@ -57,16 +57,14 @@ export function AssignDialog({ courseId, title, people, staff }: { courseId: str
                   .filter((p) => p.client.id === clientId)
                   .map((p) => (
                     <option key={p.contactId} value={`contact:${p.contactId}`}>
-                      {p.name} · {words.contactRelationship[p.relationship]}
+                      {p.name} · {terms.contactRelationship[p.relationship]}
                     </option>
                   ))}
               </optgroup>
             ))}
           </NativeSelect>
           <p className="text-sm text-secondary">
-            {staff.length
-              ? "Listed: staff who can sign in, and contacts who can sign in to the family portal."
-              : "Only contacts who can sign in to the family portal are listed."}
+            {staff.length ? t.listedStaff : t.listedFamily}
           </p>
         </div>
       )}
@@ -76,21 +74,22 @@ export function AssignDialog({ courseId, title, people, staff }: { courseId: str
 
 /** Take the course back from one person. */
 export function EndButton({ courseId, enrollmentId, name, finished }: { courseId: string; enrollmentId: string; name: string; finished: boolean }) {
+  const t = useWords().t.visits.training;
   return (
     <ConfirmButton
       trigger={(open) => (
         <Button variant="ghost" size="sm" onClick={open}>
-          Take back
+          {t.takeBack}
         </Button>
       )}
-      title={`Take the course back from ${name}?`}
+      title={t.takeBackTitle(name)}
       lines={[
-        { tone: "main", result: "It leaves their training list", detail: "They can't open its lessons any more." },
-        { tone: "none", result: finished ? "Their finished course stays on record" : "What they finished stays on record", detail: "You can give it to them again later; they start over." },
+        { tone: "main", result: t.leaves, detail: t.cantOpen },
+        { tone: "none", result: finished ? t.finishedStays : t.whatStays, detail: t.again },
       ]}
-      confirmLabel="Take back"
-      pendingLabel="Taking back…"
-      cancelLabel="Keep it"
+      confirmLabel={t.takeBack}
+      pendingLabel={t.takingBack}
+      cancelLabel={t.keep}
       run={() => endAssignment(courseId, enrollmentId)}
     />
   );

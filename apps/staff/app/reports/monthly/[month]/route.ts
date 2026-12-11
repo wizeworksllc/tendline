@@ -3,10 +3,10 @@
 // an export (PLAT-03). It holds counts and totals only: no client names.
 import { monthlyReportPdf, type MonthlyReportSection } from "@tendline/documents";
 import { getBranding } from "@/lib/api";
-import { dollars, formatShortDay, today } from "@/lib/format";
-import { monthLabel, monthShort } from "@/lib/billing";
+import { dollars, today } from "@/lib/format";
+import { monthShort } from "@/lib/billing";
 import { hours, minutesText, percent } from "@/lib/reports";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getReport } from "../../data";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -15,7 +15,9 @@ const ENDING_DAYS = 30;
 
 export async function GET(_req: Request, { params }: { params: Promise<{ month: string }> }) {
   const { month } = await params;
-  if (!MONTH.test(month)) return new Response("Choose a month from the Monthly report menu.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  const { lang, t, terms, f } = await getWords();
+  const w = t.office.reports.monthlyPdf;
+  if (!MONTH.test(month)) return new Response(t.office.reports.pickMonth, { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   const read = { month, export: "pdf" };
   const [hoursReport, verification, referrals, crisis, billing, ending, branding] = await Promise.all([
     getReport("hours", read),
@@ -27,91 +29,91 @@ export async function GET(_req: Request, { params }: { params: Promise<{ month: 
     getBranding(),
   ]);
 
-  const t = hoursReport.totals;
+  const tot = hoursReport.totals;
   const referralMonth = referrals.months.find((m) => m.month === month);
   const v = verification.totals;
   const behind = billing.rows.filter((r) => r.notEntered.length).length;
   const sections: MonthlyReportSection[] = [
     {
-      title: "Hours against target",
-      note: hoursReport.monthOver ? "Each region's hours for the whole month, against its target." : "Each region's hours so far, against its target for the working days passed.",
-      columns: [{ label: "Region" }, { label: "People", width: 50, numeric: true }, { label: "Visits", width: 50, numeric: true }, { label: "Sessions", width: 58, numeric: true }, { label: "Hours", width: 62, numeric: true }, { label: "Target", width: 62, numeric: true }, { label: "Of target", width: 62, numeric: true }],
+      title: w.hoursTitle,
+      note: hoursReport.monthOver ? w.hoursOver : w.hoursRunning,
+      columns: [{ label: w.region }, { label: w.people, width: 50, numeric: true }, { label: w.visits, width: 50, numeric: true }, { label: w.sessions, width: 58, numeric: true }, { label: w.hours, width: 62, numeric: true }, { label: w.target, width: 62, numeric: true }, { label: w.ofTarget, width: 62, numeric: true }],
       rows: hoursReport.rows.map((r) => [r.label, String(r.people), String(r.visits), String(r.sessions), hours(r.hours), r.targetToDate === null ? "–" : hours(r.targetToDate), r.targetToDate ? percent(r.hours, r.targetToDate) : "–"]),
-      total: ["All regions", String(t.people), String(t.visits), String(t.sessions), hours(t.hours), t.targetToDate === null ? "–" : hours(t.targetToDate), t.targetToDate ? percent(t.hours, t.targetToDate) : "–"],
-      empty: "No visits or sessions this month.",
+      total: [w.allRegions, String(tot.people), String(tot.visits), String(tot.sessions), hours(tot.hours), tot.targetToDate === null ? "–" : hours(tot.targetToDate), tot.targetToDate ? percent(tot.hours, tot.targetToDate) : "–"],
+      empty: w.noVisits,
     },
     {
-      title: "Visit verification",
-      note: `${v.visits} visits: ${percent(v.verified, v.visits)} passed every check, ${v.manual} were checked in by hand. The checks that failed most:`,
-      columns: [{ label: "Check" }, { label: "Visits", width: 70, numeric: true }],
-      rows: verification.flags.slice(0, 5).map((f) => [words.visitFlag[f.code], String(f.count)]),
-      empty: "No visit failed a check.",
+      title: w.verificationTitle,
+      note: w.verificationNote(v.visits, percent(v.verified, v.visits), v.manual),
+      columns: [{ label: w.check }, { label: w.visits, width: 70, numeric: true }],
+      rows: verification.flags.slice(0, 5).map((x) => [terms.visitFlag[x.code], String(x.count)]),
+      empty: w.noneFailed,
     },
     {
-      title: "Referrals",
-      columns: [{ label: "Measure" }, { label: "This month", width: 90, numeric: true }],
+      title: w.referralsTitle,
+      columns: [{ label: w.measure }, { label: w.thisMonth, width: 90, numeric: true }],
       rows: referralMonth
         ? [
-            ["Received", String(referralMonth.received)],
-            ["Answered on time", String(referralMonth.onTime)],
-            ["Answered late, or late and not answered", String(referralMonth.late)],
-            ["Waiting, not due yet", String(referralMonth.waiting)],
-            ["Average time to first answer", referralMonth.averageMinutes === null ? "–" : minutesText(referralMonth.averageMinutes)],
-            ["Accepted", String(referralMonth.accepted)],
-            ["Declined", String(referralMonth.declined)],
-            ["Waitlisted", String(referralMonth.waitlisted)],
+            [w.received, String(referralMonth.received)],
+            [w.onTime, String(referralMonth.onTime)],
+            [w.late, String(referralMonth.late)],
+            [w.waiting, String(referralMonth.waiting)],
+            [w.average, referralMonth.averageMinutes === null ? "–" : minutesText(referralMonth.averageMinutes, lang)],
+            [w.accepted, String(referralMonth.accepted)],
+            [w.declined, String(referralMonth.declined)],
+            [w.waitlisted, String(referralMonth.waitlisted)],
           ]
         : [],
-      empty: "No referrals came in this month.",
+      empty: w.noReferrals,
     },
     {
-      title: "Crisis calls",
-      note: `${crisis.calls} calls${crisis.averageMinutes === null ? "" : `, ${minutesText(Math.round(crisis.averageMinutes))} on average`}. Follow-ups: ${crisis.followUps.done} done, ${crisis.followUps.open} open.`,
-      columns: [{ label: "Outcome" }, { label: "Calls", width: 70, numeric: true }],
-      rows: crisis.outcomes.filter((o) => o.count > 0).map((o) => [words.crisisOutcome[o.outcome], String(o.count)]),
-      empty: "No crisis calls this month.",
+      title: w.crisisTitle,
+      note: w.crisisNote(crisis.calls, crisis.averageMinutes === null ? null : minutesText(Math.round(crisis.averageMinutes), lang), crisis.followUps.done, crisis.followUps.open),
+      columns: [{ label: w.outcome }, { label: w.calls, width: 70, numeric: true }],
+      rows: crisis.outcomes.filter((o) => o.count > 0).map((o) => [terms.crisisOutcome[o.outcome], String(o.count)]),
+      empty: w.noCalls,
     },
     {
-      title: "Billing by Regional Center",
-      note: `The last ${BILLING_MONTHS} months, from ${monthShort(billing.from)}. Not entered: ended months with approved visits still to enter in eBilling.`,
-      columns: [{ label: "Regional Center" }, { label: "Billed", width: 76, numeric: true }, { label: "Paid", width: 76, numeric: true }, { label: "Awaiting", width: 76, numeric: true }, { label: "Not entered", width: 92, numeric: true }],
-      rows: billing.rows.map((r) => [r.center.shortName ?? r.center.name, dollars(r.billedCents), dollars(r.paidCents), dollars(r.awaitingCents), r.notEntered.length ? r.notEntered.map(monthShort).join(", ") : "None"]),
-      total: ["All centers", dollars(billing.totals.billedCents), dollars(billing.totals.paidCents), dollars(billing.totals.awaitingCents), behind ? `${behind} ${behind === 1 ? "center" : "centers"}` : "None"],
-      empty: "No Regional Center billing in these months.",
+      title: w.billingTitle,
+      note: w.billingNote(BILLING_MONTHS, monthShort(billing.from, lang)),
+      columns: [{ label: w.center }, { label: w.billed, width: 76, numeric: true }, { label: w.paid, width: 76, numeric: true }, { label: w.awaiting, width: 76, numeric: true }, { label: w.notEntered, width: 92, numeric: true }],
+      rows: billing.rows.map((r) => [r.center.shortName ?? r.center.name, dollars(r.billedCents), dollars(r.paidCents), dollars(r.awaitingCents), r.notEntered.length ? r.notEntered.map((m) => monthShort(m, lang)).join(", ") : w.none]),
+      total: [w.allCenters, dollars(billing.totals.billedCents), dollars(billing.totals.paidCents), dollars(billing.totals.awaitingCents), behind ? w.centers(behind) : w.none],
+      empty: w.noBilling,
     },
     {
-      title: `Authorizations ending in the next ${ENDING_DAYS} days`,
-      note: "As of the day printed.",
-      columns: [{ label: "Where they stand" }, { label: "Authorizations", width: 100, numeric: true }],
+      title: w.endingTitle(ENDING_DAYS),
+      note: w.asOf,
+      columns: [{ label: w.standing }, { label: w.authorizations, width: 100, numeric: true }],
       rows: ending.items.length
         ? [
-            ["Renewed: a later authorization is on file", String(ending.items.filter((a) => a.renewed).length)],
-            ["Renewal asked for, not on file yet", String(ending.items.filter((a) => !a.renewed && a.renewalRequestedOn).length)],
-            ["Nothing done yet", String(ending.items.filter((a) => !a.renewed && !a.renewalRequestedOn).length)],
+            [w.renewed, String(ending.items.filter((a) => a.renewed).length)],
+            [w.asked, String(ending.items.filter((a) => !a.renewed && a.renewalRequestedOn).length)],
+            [w.nothing, String(ending.items.filter((a) => !a.renewed && !a.renewalRequestedOn).length)],
           ]
         : [],
-      total: ending.items.length ? ["All ending", String(ending.items.length)] : undefined,
-      empty: `No authorization ends in the next ${ENDING_DAYS} days.`,
+      total: ending.items.length ? [w.allEnding, String(ending.items.length)] : undefined,
+      empty: w.noneEnding(ENDING_DAYS),
     },
   ];
 
   const pdf = await monthlyReportPdf({
-    agency: branding?.displayName ?? "Agency",
-    month: monthLabel(month),
-    status: hoursReport.monthOver ? "Whole month" : `Month to date, through ${formatShortDay(hoursReport.today)}`,
-    printedOn: formatShortDay(today()),
+    agency: branding?.displayName ?? w.agency,
+    month: f.month(month),
+    status: hoursReport.monthOver ? w.wholeMonth : w.toDate(f.dateShort(hoursReport.today)),
+    printedOn: f.dateShort(today()),
     tiles: [
-      { label: "Hours delivered", value: hours(t.hours), note: t.targetToDate ? `${percent(t.hours, t.targetToDate)} of target` : "No target set" },
-      { label: "Visits", value: String(v.visits), note: `${percent(v.verified, v.visits)} verified` },
-      { label: "Referrals", value: String(referralMonth?.received ?? 0), note: referralMonth?.received ? `${percent(referralMonth.onTime, referralMonth.received)} answered on time` : "None this month" },
-      { label: "Crisis calls", value: String(crisis.calls), note: `${crisis.followUps.open} follow-ups open` },
+      { label: w.hoursDelivered, value: hours(tot.hours), note: tot.targetToDate ? w.ofTargetNote(percent(tot.hours, tot.targetToDate)) : w.noTarget },
+      { label: w.visits, value: String(v.visits), note: w.verified(percent(v.verified, v.visits)) },
+      { label: w.referralsTitle, value: String(referralMonth?.received ?? 0), note: referralMonth?.received ? w.answeredOnTime(percent(referralMonth.onTime, referralMonth.received)) : w.noneThisMonth },
+      { label: w.crisisTitle, value: String(crisis.calls), note: w.followUpsOpen(crisis.followUps.open) },
     ],
     sections,
   });
   return new Response(pdf as Uint8Array<ArrayBuffer>, {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `attachment; filename="monthly-report-${month}.pdf"`,
+      "content-disposition": `attachment; filename="${t.office.reports.csv.file.monthly}-${month}.pdf"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

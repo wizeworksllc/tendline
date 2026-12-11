@@ -5,22 +5,24 @@ import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS } from "@tendli
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getVisit, getVisitNote, visitOptions } from "@/app/visits/data";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
 import { listApprovals, type ApprovalFilters as Filters } from "./data";
 import { ReviewPanel } from "./review-panel";
 
-export const metadata: Metadata = { title: "Approvals" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.approvals.title };
+}
 
 /** APPR-02, APPR-04: flagged visits to decide on, and automatic approvals to spot-check. */
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "review";
-  const [{ items, counts }, options] = await Promise.all([listApprovals({ ...f, view }), visitOptions()]);
+  const [{ items, counts }, options, { t: words, terms }] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords()]);
+  const t = words.visits.approvals;
 
   const query = (changes: Partial<Filters>) => {
     const next = { ...f, ...changes };
@@ -38,9 +40,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const next = after ? [query({}), `visit=${after.id}`].filter(Boolean).join("&") : query({});
 
   const summary = [
-    counts.review ? `${plural(counts.review, "visit needs", "visits need")} your review.` : "No visit is waiting for review.",
-    counts.sent_back ? `${plural(counts.sent_back, "visit is", "visits are")} back with the consultant.` : "",
-    counts.auto ? `${plural(counts.auto, "visit", "visits")} passed every check and ${counts.auto === 1 ? "was" : "were"} approved automatically in the last ${AUTO_APPROVED_DAYS} days.` : "",
+    counts.review ? t.needReview(counts.review) : t.noneWaiting,
+    counts.sent_back ? t.backWith(counts.sent_back) : "",
+    counts.auto ? t.auto(counts.auto, AUTO_APPROVED_DAYS) : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -49,13 +51,13 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     <ApprovalSearch>
       <div className="flex flex-col gap-5">
         {/* Below xl a chosen visit fills the screen: the counts and filters wait on the list. */}
-        <PageHeader title="Approvals" description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>} />
+        <PageHeader title={t.title} description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>} />
 
         <div className={chosen ? "max-xl:hidden" : "contents"}>
         <StatusTabs
-          label="Approval status"
+          label={t.status}
           tabs={APPROVAL_VIEWS.map((v) => ({
-            label: words.approvalView[v],
+            label: terms.approvalView[v],
             href: href({ view: v === "review" ? undefined : v }),
             count: counts[v],
             current: v === view,
@@ -66,13 +68,13 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         </div>
 
         {items.length && selected && detail ? (
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
               <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} />
               {view === "review" && counts.auto > 0 && (
                 <p className="text-sm text-secondary">
-                  {plural(counts.auto, "more visit was", "more visits were")} approved automatically because the card, location and time all matched.{" "}
-                  <Link href={href({ view: "auto" })} className="link link-primary font-semibold">View them</Link>
+                  {t.autoMore(counts.auto)}{" "}
+                  <Link href={href({ view: "auto" })} className="link link-primary font-semibold">{t.viewThem}</Link>
                 </p>
               )}
             </div>
@@ -85,13 +87,13 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             <CardBody>
               <EmptyState
                 icon={<ClipboardCheck aria-hidden />}
-                title={f.staff ? "Nothing here for this consultant" : view === "review" ? "All caught up" : `No visits under ${words.approvalView[view].toLowerCase()}`}
-                description={words.approvalViewEmpty[view]}
+                title={f.staff ? t.nothingForConsultant : view === "review" ? t.caughtUp : words.visits.visits.emptyView(terms.approvalView[view])}
+                description={terms.approvalViewEmpty[view]}
                 actions={
                   f.staff ? (
-                    <Link href={href({ staff: undefined })} className="btn">Show all consultants</Link>
+                    <Link href={href({ staff: undefined })} className="btn">{t.showAllConsultants}</Link>
                   ) : view === "review" && counts.auto ? (
-                    <Link href={href({ view: "auto" })} className="btn">Spot-check automatic approvals</Link>
+                    <Link href={href({ view: "auto" })} className="btn">{t.spotCheck}</Link>
                   ) : undefined
                 }
               />

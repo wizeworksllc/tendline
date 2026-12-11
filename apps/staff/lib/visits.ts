@@ -1,30 +1,17 @@
-// Words and numbers for visit screens (VISIT-01, VISIT-04).
-import type { LocalTime, ServiceUnit, VisitFlag, VisitSummary } from "@tendline/contracts";
+// Words and numbers for visit screens (VISIT-01, VISIT-04), in the reader's
+// language (NAV-12).
+import type { LocalTime, VisitFlag, VisitSummary } from "@tendline/contracts";
+import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
-import { otherYear } from "./format";
-import { words } from "./words";
 
-/** "09:04" as "9:04 AM". */
-export function clock(time: string): string {
-  const [h, m] = time.split(":").map(Number) as [number, number];
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "9:00–10:30 AM", or "11:30 AM–1:00 PM" across noon. */
-export function clockRange(start: string, end: string): string {
-  const a = clock(start);
-  const b = clock(end);
-  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)}–${b}` : `${a}–${b}`;
-}
-
-/** "1 h 27 min", "55 min", "2 h". */
+/** "1 h 27 min", "55 min", "2 h". The same in both languages; f.duration matches it. */
 export function duration(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return [h && `${h} h`, (m || !h) && `${m} min`].filter(Boolean).join(" ");
 }
 
-/** "45 s", "2 min 05 s", "1 h 02 min": how long a timed behavior lasted (VISIT-08). */
+/** "45 s", "2 min 05 s", "1 h 02 min": how long a timed behavior lasted (VISIT-08). The same in both languages. */
 export function lasted(seconds: number): string {
   if (seconds < 60) return `${seconds} s`;
   const m = Math.floor(seconds / 60);
@@ -32,61 +19,49 @@ export function lasted(seconds: number): string {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
 
-/** "1.5 h", "6 units", "1 day": units in the words billing staff use. */
-export function unitsText(units: number, unit: ServiceUnit): string {
-  const n = units.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (unit === "hour") return `${n} h`;
-  if (unit === "15min") return `${n} ${units === 1 ? "unit" : "units"}`;
-  if (unit === "day") return `${n} ${units === 1 ? "day" : "days"}`;
-  return `${n} ${units === 1 ? "visit" : "visits"}`;
-}
-
 /** The numbers behind a flag, in a sentence. Null when the short phrase says it all. */
-export function flagDetail(f: VisitFlag): string | null {
-  switch (f.code) {
+export function flagDetail(flag: VisitFlag, lang: Lang): string | null {
+  const w = staffWords(lang).shared.visit.detail;
+  const f = staffFormat(lang);
+  switch (flag.code) {
     case "OUTSIDE_RADIUS":
-      return f.meters ? `Checked in ${f.meters} m from the address on file. The radius for this address is ${f.radiusMeters ?? 150} m.` : null;
+      return flag.meters ? w.outsideRadius(flag.meters, flag.radiusMeters ?? 150) : null;
     case "LOW_GPS_ACCURACY":
-      return f.accuracyMeters ? `The phone reported its location to within ${f.accuracyMeters} m. Under 100 m is needed to check the address.` : null;
+      return flag.accuracyMeters ? w.lowAccuracy(flag.accuracyMeters) : null;
     case "OFF_SCHEDULE":
-      return f.minutes ? `Checked in ${duration(Math.abs(f.minutes))} ${f.minutes > 0 ? "after" : "before"} the scheduled start.` : null;
+      return flag.minutes ? w.offSchedule(f.duration(Math.abs(flag.minutes)), flag.minutes > 0) : null;
     case "DURATION_UNUSUAL":
-      return f.minutes && f.usualMinutes
-        ? `The visit lasted ${duration(f.minutes)}. A visit booked for this long usually lasts ${duration(f.usualMinutes[0])} to ${duration(f.usualMinutes[1])}.`
+      return flag.minutes && flag.usualMinutes
+        ? w.durationUnusual(f.duration(flag.minutes), f.duration(flag.usualMinutes[0]), f.duration(flag.usualMinutes[1]))
         : null;
     case "CLOCK_SKEW":
-      return f.minutes ? `The phone's clock was ${duration(Math.abs(f.minutes))} ${f.minutes > 0 ? "ahead" : "behind"}.` : null;
+      return flag.minutes ? w.clockSkew(f.duration(Math.abs(flag.minutes)), flag.minutes > 0) : null;
     case "MILEAGE_EDITED":
-      return f.claimedMiles === undefined
+      return flag.claimedMiles === undefined
         ? null
-        : f.workedOutMiles === null || f.workedOutMiles === undefined
-          ? `Claimed ${f.claimedMiles} mi where no road distance could be worked out.`
-          : `Claimed ${f.claimedMiles} mi. The road distance worked out was ${f.workedOutMiles} mi.`;
+        : flag.workedOutMiles === null || flag.workedOutMiles === undefined
+          ? w.milesNoRoad(`${f.number(flag.claimedMiles, 1)} mi`)
+          : w.milesRoad(`${f.number(flag.claimedMiles, 1)} mi`, `${f.number(flag.workedOutMiles, 1)} mi`);
     case "NO_LOCATION":
-      return "The phone did not share its location, so the address could not be checked.";
+      return w.noLocation;
     case "NO_ADDRESS_POINT":
-      return "The client's address is not on the map yet, so the location could not be checked.";
+      return w.noAddressPoint;
     case "UNITS_EXCEEDED":
-      return f.units ? `This visit would use ${f.units} ${f.units === 1 ? "unit" : "units"} past the authorization.` : null;
+      return flag.units ? w.unitsOver(f.units(flag.units, "15min")) : null;
     default:
       return null;
   }
 }
 
 /** Where a visit stands, as words and a tone, for the table and the record. */
-export function visitState(v: Pick<VisitSummary, "status" | "verification" | "flags" | "late">): { text: string; tone: Tone } {
-  if (v.status === "cancelled") return { text: words.visitStatus.cancelled, tone: "muted" };
-  if (v.late) return { text: "Not checked in", tone: "warning" };
-  if (v.status === "scheduled") return { text: words.visitStatus.scheduled, tone: "muted" };
-  if (v.verification === "flagged" && v.flags[0]) return { text: words.visitFlag[v.flags[0].code], tone: "warning" };
-  if (v.status === "in_progress") return { text: words.visitStatus.in_progress, tone: "ok" };
-  return { text: "Verified", tone: "ok" };
-}
-
-/** "Thursday, December 10" for a page heading, with the year when it is not this year. */
-export function longDay(isoDay: string): string {
-  const year = otherYear(isoDay) ? ({ year: "numeric" } as const) : {};
-  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", ...year, timeZone: "UTC" });
+export function visitState(v: Pick<VisitSummary, "status" | "verification" | "flags" | "late">, lang: Lang): { text: string; tone: Tone } {
+  const k = terms(lang);
+  if (v.status === "cancelled") return { text: k.visitStatus.cancelled, tone: "muted" };
+  if (v.late) return { text: staffWords(lang).shared.visit.notCheckedIn, tone: "warning" };
+  if (v.status === "scheduled") return { text: k.visitStatus.scheduled, tone: "muted" };
+  if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlag[v.flags[0].code], tone: "warning" };
+  if (v.status === "in_progress") return { text: k.visitStatus.in_progress, tone: "ok" };
+  return { text: k.visitPinState.verified, tone: "ok" };
 }
 
 /** The calendar day `n` days after `isoDay`. */
@@ -97,52 +72,59 @@ export function shiftDay(isoDay: string, n: number): string {
 }
 
 /** A flag as one short line with its number, for a table cell: "Checked in 380 m from the address". */
-export function flagReason(f: VisitFlag): string {
-  switch (f.code) {
+export function flagReason(flag: VisitFlag, lang: Lang): string {
+  const w = staffWords(lang).shared.visit.reason;
+  const f = staffFormat(lang);
+  const named = terms(lang).visitFlag[flag.code];
+  switch (flag.code) {
     case "OUTSIDE_RADIUS":
-      return f.meters ? `Checked in ${f.meters} m from the address` : words.visitFlag[f.code];
+      return flag.meters ? w.outsideRadius(flag.meters) : named;
     case "LOW_GPS_ACCURACY":
-      return f.accuracyMeters ? `Location only known to within ${f.accuracyMeters} m` : words.visitFlag[f.code];
+      return flag.accuracyMeters ? w.lowAccuracy(flag.accuracyMeters) : named;
     case "OFF_SCHEDULE":
-      return f.minutes ? `Started ${duration(Math.abs(f.minutes))} ${f.minutes > 0 ? "late" : "early"}` : words.visitFlag[f.code];
+      return flag.minutes ? w.offSchedule(f.duration(Math.abs(flag.minutes)), flag.minutes > 0) : named;
     case "DURATION_UNUSUAL":
-      return f.minutes && f.usualMinutes
-        ? `${f.minutes > f.usualMinutes[1] ? "Longer" : "Shorter"} than usual (usually ${duration(f.usualMinutes[0])} to ${duration(f.usualMinutes[1])})`
-        : words.visitFlag[f.code];
+      return flag.minutes && flag.usualMinutes
+        ? w.durationUnusual(flag.minutes > flag.usualMinutes[1], f.duration(flag.usualMinutes[0]), f.duration(flag.usualMinutes[1]))
+        : named;
     case "UNITS_EXCEEDED":
-      return f.units ? `Would use ${f.units} ${f.units === 1 ? "unit" : "units"} past the authorization` : words.visitFlag[f.code];
+      return flag.units ? w.unitsOver(f.units(flag.units, "15min")) : named;
     default:
-      return words.visitFlag[f.code];
+      return named;
   }
 }
 
 /** "Today 8:00 AM", "Tomorrow 2:00 PM", "Thu 2:00 PM" within the week, else "Dec 22, 2:00 PM". */
-export function upcoming(t: LocalTime, today: string): string {
-  const time = clock(t.time);
-  if (t.day === today) return `Today ${time}`;
-  if (t.day === shiftDay(today, 1)) return `Tomorrow ${time}`;
-  const d = new Date(`${t.day}T00:00:00Z`);
-  const within = t.day > today && t.day < shiftDay(today, 7);
-  const day = d.toLocaleDateString("en-US", within ? { weekday: "short", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
-  return within ? `${day} ${time}` : `${day}, ${time}`;
+export function upcoming(t: LocalTime, today: string, lang: Lang): string {
+  const f = staffFormat(lang);
+  const w = staffWords(lang).shared.when;
+  const time = f.clock(t.time);
+  if (t.day === today) return w.todayAt(time);
+  if (t.day === shiftDay(today, 1)) return w.tomorrowAt(time);
+  if (t.day > today && t.day < shiftDay(today, 7)) return `${weekdayShort(t.day, lang)} ${time}`;
+  return `${monthDay(t.day, lang)}, ${time}`;
 }
 
-/** "Mon, Dec 7" for a table cell. */
-export function shortWeekday(isoDay: string): string {
-  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-}
+/** "Mon", "lun": a day of the week, short. */
+export const weekdayShort = (isoDay: string, lang: Lang) =>
+  new Date(`${isoDay}T00:00:00Z`).toLocaleDateString(LOCALES[lang], { weekday: "short", timeZone: "UTC" }).replace(/\./g, "");
+
+/** "Dec 7", "7 dic": a day of the month, short, without the year. */
+export const monthDay = (isoDay: string, lang: Lang) =>
+  staffWords(lang).shared.crisis.monthDay(staffFormat(lang).monthShort(isoDay.slice(0, 7)), String(Number(isoDay.slice(8, 10))));
 
 /** What a reviewer needs beyond the one-line reason: the limit the visit went past. */
-export function flagNote(f: VisitFlag): string | null {
-  switch (f.code) {
+export function flagNote(flag: VisitFlag, lang: Lang): string | null {
+  const w = staffWords(lang).shared.visit.note;
+  switch (flag.code) {
     case "OUTSIDE_RADIUS":
-      return `The radius for this address is ${f.radiusMeters ?? 150} m.`;
+      return w.radius(flag.radiusMeters ?? 150);
     case "LOW_GPS_ACCURACY":
-      return "Under 100 m is needed to check the address.";
+      return w.accuracy;
     case "DURATION_UNUSUAL":
-      return f.minutes ? `The visit lasted ${duration(f.minutes)}.` : null;
+      return flag.minutes ? w.lasted(staffFormat(lang).duration(flag.minutes)) : null;
     case "MANUAL_CHECKIN":
-      return "A manual check-in is always reviewed. The reason given is under Checks.";
+      return w.manual;
     default:
       return null;
   }

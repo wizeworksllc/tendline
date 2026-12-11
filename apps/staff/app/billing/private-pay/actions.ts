@@ -6,6 +6,7 @@ import type { ApiError, CustomerInput, CustomerRateInput, PrivateInvoiceDetail, 
 import { api } from "@/lib/api";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
+import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
 import { refused, submit } from "@/lib/submit";
 
@@ -13,6 +14,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 const orNull = (form: FormData, key: string) => text(form, key) || null;
 const inv = (id: string) => `/private-pay/invoices/${encodeURIComponent(id)}`;
 const cust = (id: string) => `/private-pay/customers/${encodeURIComponent(id)}`;
+const words = async () => (await getWords()).t.office.privatePay;
 
 /** Why the API refused, or null once done. Anything else unexpected throws to the error page. */
 async function send(path: string, method: string, body?: unknown): Promise<string | null> {
@@ -23,10 +25,10 @@ async function send(path: string, method: string, body?: unknown): Promise<strin
   return null;
 }
 
-function customerFrom(form: FormData): CustomerInput | string {
+async function customerFrom(form: FormData): Promise<CustomerInput | string> {
   const terms = text(form, "termsDays");
   const termsDays = Number(terms);
-  if (!/^\d{1,3}$/.test(terms) || termsDays > 120) return "Enter the days to pay as a whole number from 0 to 120";
+  if (!/^\d{1,3}$/.test(terms) || termsDays > 120) return (await words()).badDays;
   return {
     name: text(form, "name"),
     contactName: orNull(form, "contactName"),
@@ -42,7 +44,7 @@ function customerFrom(form: FormData): CustomerInput | string {
 
 /** BILL-07: a new customer, then its page to add rates. */
 export async function createCustomer(prev: FormState, form: FormData): Promise<FormState> {
-  const body = customerFrom(form);
+  const body = await customerFrom(form);
   if (typeof body === "string") return refused(prev, form, body);
   const { state, res } = await submit(prev, form, { path: "/private-pay/customers", method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
@@ -50,7 +52,7 @@ export async function createCustomer(prev: FormState, form: FormData): Promise<F
 }
 
 export async function updateCustomer(id: string, prev: FormState, form: FormData): Promise<FormState> {
-  const body = customerFrom(form);
+  const body = await customerFrom(form);
   if (typeof body === "string") return refused(prev, form, body);
   return (await submit(prev, form, { path: cust(id), method: "PATCH", body, refresh: BASE })).state;
 }
@@ -61,7 +63,7 @@ export async function setCustomerActive(id: string, active: boolean): Promise<st
 
 export async function addRate(customerId: string, prev: FormState, form: FormData): Promise<FormState> {
   const rateCents = centsFrom(text(form, "rate"));
-  if (rateCents === null) return refused(prev, form, "Enter the rate in dollars, for example 150.00");
+  if (rateCents === null) return refused(prev, form, (await words()).badRate);
   const body: CustomerRateInput = {
     service: text(form, "service") as PrivatePayService,
     unit: text(form, "unit") as PrivatePayUnit,
@@ -90,7 +92,7 @@ export async function updateMemo(id: string, prev: FormState, form: FormData): P
 export async function addLine(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const typed = text(form, "quantity");
   const quantity = Number(typed);
-  if (!/^\d{1,4}(\.\d{1,2})?$/.test(typed) || quantity <= 0) return refused(prev, form, "Enter the quantity as a number, for example 1.5");
+  if (!/^\d{1,4}(\.\d{1,2})?$/.test(typed) || quantity <= 0) return refused(prev, form, (await words()).badQuantity);
   const body: PrivateInvoiceLineInput = { day: text(form, "day"), service: text(form, "service") as PrivatePayService, description: text(form, "description"), quantity };
   return (await submit(prev, form, { path: `${inv(id)}/lines`, method: "POST", body, refresh: BASE })).state;
 }
@@ -98,7 +100,7 @@ export async function addLine(id: string, prev: FormState, form: FormData): Prom
 /** VISIT-10: one line for each done facility session ticked, by its hours at the customer's rate. */
 export async function addSessions(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const ids = form.getAll("ids").map(String);
-  if (ids.length === 0) return refused(prev, form, "Tick at least one session to bill");
+  if (ids.length === 0) return refused(prev, form, (await words()).noSessions);
   return (await submit(prev, form, { path: `${inv(id)}/sessions`, method: "POST", body: { ids }, refresh: BASE })).state;
 }
 
@@ -129,7 +131,7 @@ export async function emailInvoice(id: string): Promise<string | null> {
 
 export async function recordPayment(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const paidCents = centsFrom(text(form, "paid"));
-  if (paidCents === null) return refused(prev, form, "Enter the amount paid in dollars, for example 1,087.50");
+  if (paidCents === null) return refused(prev, form, (await words()).badPaid);
   const body = { paidCents, paidOn: text(form, "paidOn"), note: orNull(form, "note") };
   const { state } = await submit(prev, form, { path: `${inv(id)}/payment`, method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;

@@ -1,140 +1,174 @@
 // Export CSV (Reports mockup): the same report the screen shows, as rows.
 // Clients appear as initials only, so a saved file holds no client names.
 import { REPORTS, type ReportName } from "@tendline/contracts";
-import { monthLabel } from "@/lib/billing";
 import { clientInitials } from "@/lib/clients";
 import { percent, toCsv } from "@/lib/reports";
 import { credentialState } from "@/lib/staff";
-import { words } from "@/lib/words";
 import { zoneLabel } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
+import type { Lang, StaffFormat, StaffWords, Terms } from "@tendline/i18n";
 import { getReport, reportQuery, type ReportData } from "../../data";
 
 type Rows = (string | number | null)[][];
 const cents = (n: number | null) => (n === null ? null : (n / 100).toFixed(2));
 
-/** zone: the clock the times are on, named in the headings (D-26), so a file opened in another zone does not mislead. */
-const BUILD: { [N in ReportName]: (r: ReportData[N], zone: string) => { file: string; rows: Rows } } = {
-  hours: (r, zone) =>
-    r.person
+/** What a file is built with: the clock the times are on (D-26), named in the headings so a file opened in another zone does not mislead, and the reader's words (NAV-12). */
+interface Ctx {
+  zone: string;
+  lang: Lang;
+  t: StaffWords;
+  terms: Terms;
+  f: StaffFormat;
+}
+
+const BUILD: { [N in ReportName]: (r: ReportData[N], c: Ctx) => { file: string; rows: Rows } } = {
+  hours: (r, { zone, t, terms }) => {
+    const w = t.office.reports;
+    const csv = w.csv;
+    const checks = (flags: readonly (keyof Terms["visitFlag"])[], verified: boolean) =>
+      flags.length ? flags.map((f) => terms.visitFlag[f]).join("; ") : verified ? w.hours.verified : "";
+    return r.person
       ? {
-          file: `hours-${r.month}-${r.person.name}`,
+          file: `${csv.file.hours}-${r.month}-${r.person.name}`,
           rows: [
-            [`Day (${zone})`, `Start (${zone})`, `End (${zone})`, "Client or facility", "Service", "Hours", "Status", "Checks"],
-            ...r.visits.map((v) => [v.day, v.start, v.end, clientInitials(v.client), v.service, v.hours, words.visitStatus[v.status], v.flags.length ? v.flags.map((f) => words.visitFlag[f]).join("; ") : v.verification === "verified" ? "Verified" : ""]),
-            ...r.sessions.map((x) => [x.day, x.start, x.end, x.facility.name, words.service[x.service], x.hours, words.facilitySessionStatus.done, x.flags.length ? x.flags.map((f) => words.visitFlag[f]).join("; ") : x.verification === "verified" ? "Verified" : ""]),
+            [csv.day(zone), csv.start(zone), csv.end(zone), csv.clientOrFacility, w.hours.service, w.hours.hours, w.referrals.status, w.hours.checks],
+            ...r.visits.map((v) => [v.day, v.start, v.end, clientInitials(v.client), v.service, v.hours, terms.visitStatus[v.status], checks(v.flags, v.verification === "verified")]),
+            ...r.sessions.map((x) => [x.day, x.start, x.end, x.facility.name, terms.service[x.service], x.hours, terms.facilitySessionStatus.done, checks(x.flags, x.verification === "verified")]),
           ],
         }
       : {
-          file: `hours-${r.month}${r.region ? `-${r.region}` : ""}`,
+          file: `${csv.file.hours}-${r.month}${r.region ? `-${r.region}` : ""}`,
           rows: [
-            [r.region ? "Person" : "Region", "Hours", "Target so far", "Month target", "People", "Visits", "Facility sessions", "Verified visits"],
+            [r.region ? w.hours.person : w.hours.region, w.hours.hours, w.hours.targetSoFar, w.hours.monthTarget, w.hours.people, w.verification.visits, csv.facilitySessions, w.hours.verifiedVisits],
             ...[...r.rows, r.totals].map((x) => [x.label, x.hours, x.targetToDate, x.monthTarget, x.people, x.visits, x.sessions, x.verified]),
           ],
-        },
-  verification: (r) => ({
-    file: `verification-${r.month}`,
-    rows: [
-      ["Person", "Region", "Visits", "Verified", "Flagged", "Checked in by hand"],
-      ...r.rows.map((x) => [x.staff.name, x.staff.region, x.visits, x.verified, x.flagged, x.manual]),
-      ["All staff", "", r.totals.visits, r.totals.verified, r.totals.flagged, r.totals.manual],
-    ],
-  }),
-  referrals: (r, zone) =>
-    r.month
+        };
+  },
+  verification: (r, { t }) => {
+    const w = t.office.reports.verification;
+    return {
+      file: `${t.office.reports.csv.file.verification}-${r.month}`,
+      rows: [
+        [w.person, t.office.reports.csv.region, w.visits, w.verified, w.flagged, w.manual],
+        ...r.rows.map((x) => [x.staff.name, x.staff.region, x.visits, x.verified, x.flagged, x.manual]),
+        [w.allStaff, "", r.totals.visits, r.totals.verified, r.totals.flagged, r.totals.manual],
+      ],
+    };
+  },
+  referrals: (r, { zone, t, terms, f }) => {
+    const w = t.office.reports.referrals;
+    const csv = t.office.reports.csv;
+    return r.month
       ? {
-          file: `referrals-${r.month}`,
+          file: `${csv.file.referrals}-${r.month}`,
           rows: [
-            [`Received (${zone})`, "Referral", "Regional Center", `First answer (${zone})`, "Minutes", "On time", "Status"],
+            [csv.received(zone), w.referral, t.office.billing.center, csv.firstAnswer(zone), csv.minutes, w.onTime, w.status],
             ...r.referrals.map((x) => [
               `${x.receivedAt.day} ${x.receivedAt.time}`,
               x.initials,
               x.center,
               x.respondedAt ? `${x.respondedAt.day} ${x.respondedAt.time}` : null,
               x.minutes,
-              x.onTime === null ? "" : x.onTime ? "Yes" : "No",
-              words.referralStatus[x.status],
+              x.onTime === null ? "" : x.onTime ? t.common.yes : t.common.no,
+              terms.referralStatus[x.status],
             ]),
           ],
         }
       : {
-          file: "referrals-by-month",
+          file: csv.file.referralsByMonth,
           rows: [
-            ["Month", "Received", "On time", "Late", "Clock running", "Average minutes", "Accepted", "Waitlisted", "Declined"],
-            ...r.months.map((m) => [monthLabel(m.month), m.received, m.onTime, m.late, m.waiting, m.averageMinutes, m.accepted, m.waitlisted, m.declined]),
+            [w.month, w.received, w.onTime, w.late, w.running, csv.averageMinutes, w.accepted, w.waitlisted, w.declined],
+            ...r.months.map((m) => [f.month(m.month), m.received, m.onTime, m.late, m.waiting, m.averageMinutes, m.accepted, m.waitlisted, m.declined]),
           ],
-        },
-  authorizations: (r) => ({
-    file: `authorizations-ending-${r.days}-days`,
-    rows: [
-      ["Client", "Authorization", "Service", "Regional Center", "BCBA", "Ends", "Days left", "Units used", "Units authorized", "New authorization on file", "Renewal asked for"],
-      ...r.items.map((a) => [
-        clientInitials(a.client),
-        a.number,
-        a.service,
-        a.center.shortName ?? a.center.name,
-        a.bcba?.name ?? "",
-        a.endDate,
-        a.daysLeft,
-        a.unitsUsed,
-        a.unitsAuthorized,
-        a.renewed ? "Yes" : "No",
-        a.renewalRequestedOn,
-      ]),
-    ],
-  }),
-  billing: (r) =>
-    r.center
+        };
+  },
+  authorizations: (r, { t }) => {
+    const w = t.office.reports.auth;
+    const csv = t.office.reports.csv;
+    return {
+      file: csv.file.authorizations(r.days),
+      rows: [
+        [w.client, w.authorization, t.office.reports.hours.service, t.office.billing.center, "BCBA", w.ends, csv.daysLeft, csv.unitsUsed, csv.unitsAuthorized, w.renewed, w.renewal],
+        ...r.items.map((a) => [
+          clientInitials(a.client),
+          a.number,
+          a.service,
+          a.center.shortName ?? a.center.name,
+          a.bcba?.name ?? "",
+          a.endDate,
+          a.daysLeft,
+          a.unitsUsed,
+          a.unitsAuthorized,
+          a.renewed ? t.common.yes : t.common.no,
+          a.renewalRequestedOn,
+        ]),
+      ],
+    };
+  },
+  billing: (r, { t }) => {
+    const w = t.office.reports.billing;
+    const csv = t.office.reports.csv;
+    return r.center
       ? {
-          file: `billing-${r.center.name}`,
-          rows: [["Month", "Billed", "Entered", "Paid", "Paid on", "Note"], ...r.invoices.map((i) => [i.month, cents(i.amountCents), i.enteredOn, cents(i.paidCents), i.paidOn, i.note])],
+          file: `${csv.file.billing}-${r.center.name}`,
+          rows: [[w.month, w.billed, w.entered, w.paid, csv.paidOn, csv.note], ...r.invoices.map((i) => [i.month, cents(i.amountCents), i.enteredOn, cents(i.paidCents), i.paidOn, i.note])],
         }
       : {
-          file: `billing-from-${r.from}`,
+          file: csv.file.billingFrom(r.from),
           rows: [
-            ["Regional Center", "Months entered", "Billed", "Paid", "Awaiting", "Short", "Average days to pay", "Months not entered"],
+            [w.center, csv.monthsEntered, w.billed, w.paid, w.awaiting, w.short, csv.averageDays, w.notEnteredHead],
             ...r.rows.map((x) => [x.center.name, x.entered, cents(x.billedCents), cents(x.paidCents), cents(x.awaitingCents), cents(x.shortCents), x.averageDaysToPay, x.notEntered.join("; ")]),
           ],
-        },
-  crisis: (r, zone) =>
-    r.outcome
+        };
+  },
+  crisis: (r, { zone, t, terms }) => {
+    const w = t.office.reports.crisis;
+    const csv = t.office.reports.csv;
+    return r.outcome
       ? {
-          file: `crisis-calls-${r.month}`,
+          file: `${csv.file.crisisCalls}-${r.month}`,
           rows: [
-            [`Received (${zone})`, "Client", "Taken by", "Minutes", "Outcome", "Follow-up", "Follow-up done"],
+            [csv.received(zone), w.client, w.takenBy, csv.minutes, w.outcome, w.followUp, csv.followUpDone],
             ...r.list.map((x) => [
               `${x.receivedAt.day} ${x.receivedAt.time}`,
               x.initials,
               x.takenBy,
               x.minutes,
-              words.crisisOutcome[x.outcome],
-              words.followUpKind[x.followUp],
-              x.followUp === "none" ? "" : x.followUpDone ? "Yes" : "No",
+              terms.crisisOutcome[x.outcome],
+              terms.followUpKind[x.followUp],
+              x.followUp === "none" ? "" : x.followUpDone ? t.common.yes : t.common.no,
             ]),
           ],
         }
       : {
-          file: `crisis-outcomes-${r.month}`,
-          rows: [["Outcome", "Calls", "Share"], ...r.outcomes.map((o) => [words.crisisOutcome[o.outcome], o.count, percent(o.count, r.calls)]), ["All calls", r.calls, ""]],
-        },
-  credentials: (r) =>
-    r.type
+          file: `${csv.file.crisisOutcomes}-${r.month}`,
+          rows: [[w.outcome, csv.calls, csv.share], ...r.outcomes.map((o) => [terms.crisisOutcome[o.outcome], o.count, percent(o.count, r.calls)]), [w.allCalls, r.calls, ""]],
+        };
+  },
+  credentials: (r, { lang, t }) => {
+    const w = t.office.reports.credentials;
+    const csv = t.office.reports.csv;
+    return r.type
       ? {
-          file: `credentials-${r.type.name}`,
-          rows: [["Person", "Title", "State", "Expires"], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, null).text, p.expiresOn])],
+          file: `${csv.file.credentials}-${r.type.name}`,
+          rows: [[w.person, csv.title, w.state, w.expires], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, null, lang).text, p.expiresOn])],
         }
       : {
-          file: "credentials",
-          rows: [["Credential", "Required of", "Current", "Expiring", "Expired", "Missing"], ...r.rows.map((x) => [x.type.name, x.required, x.current, x.expiring, x.expired, x.missing])],
-        },
+          file: csv.file.credentials,
+          rows: [[w.credential, w.requiredOf, w.current, w.expiring, w.expired, w.missing], ...r.rows.map((x) => [x.type.name, x.required, x.current, x.expiring, x.expired, x.missing])],
+        };
+  },
   // A family contact is written as their relationship to the client's initials, never by name.
-  training: (r) =>
-    r.course
+  training: (r, { t, terms }) => {
+    const w = t.office.reports.training;
+    const csv = t.office.reports.csv;
+    return r.course
       ? {
-          file: `training-${r.course.title}`,
+          file: `${csv.file.training}-${r.course.title}`,
           rows: [
-            ["Person", "Lessons done", "Lessons", "Finished", "Last lesson", "Given"],
+            [w.person, csv.lessonsDone, csv.lessons, w.finished, w.lastLesson, w.given],
             ...r.people.map((p) => [
-              p.person.kind === "staff" ? p.person.name : `${words.contactRelationship[p.person.relationship]} of ${p.person.client}`,
+              p.person.kind === "staff" ? p.person.name : csv.contactOf(terms.contactRelationship[p.person.relationship], p.person.client),
               p.done,
               r.course!.lessons,
               p.completedOn,
@@ -144,9 +178,10 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], zone: string) => { file: st
           ],
         }
       : {
-          file: "training",
-          rows: [["Course", "Lessons", "Given to", "Staff", "Finished", "Started", "Not started"], ...r.rows.map((x) => [x.course.title, x.lessons, x.assigned, x.staff, x.finished, x.started, x.notStarted])],
-        },
+          file: csv.file.training,
+          rows: [[w.course, csv.lessons, w.givenTo, w.staffTitle, w.finished, w.started, w.notStarted], ...r.rows.map((x) => [x.course.title, x.lessons, x.assigned, x.staff, x.finished, x.started, x.notStarted])],
+        };
+  },
 };
 
 const known = (name: string): name is ReportName => (REPORTS as readonly string[]).includes(name);
@@ -155,11 +190,13 @@ const safe = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 
 export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {
   const { report } = await params;
-  if (!known(report)) return new Response("No report with that name", { status: 404 });
+  const { lang, t, terms, f } = await getWords();
+  if (!known(report)) return new Response(t.office.reports.noReport, { status: 404 });
   const query = reportQuery(report, Object.fromEntries(new URL(request.url).searchParams));
   // The API records a CSV read as an export in the audit log (PLAT-03).
   const data = await getReport(report, { ...query, export: "csv" });
-  const { file, rows } = (BUILD[report] as (r: unknown, zone: string) => { file: string; rows: Rows })(data, await zoneLabel());
+  const ctx: Ctx = { zone: await zoneLabel(lang), lang, t, terms, f };
+  const { file, rows } = (BUILD[report] as (r: unknown, c: Ctx) => { file: string; rows: Rows })(data, ctx);
   return new Response(toCsv(rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",

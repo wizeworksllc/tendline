@@ -8,22 +8,25 @@ import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/clients/data";
+import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listStaffPage, type StaffFilters } from "./data";
 import { AddStaffDialog } from "./dialogs";
 import { StaffFiltersBar } from "./filters";
 import { StaffTable } from "./staff-table";
 
-export const metadata: Metadata = { title: "Staff" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.staff.title };
+}
 
 /** STAFF-01, STAFF-03: everyone on the team, with the credential that needs attention first. */
 export default async function StaffPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: StaffFilters = Object.fromEntries(STAFF_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const status = f.status === "inactive" ? "inactive" : "active";
-  const can = await rights();
+  const [can, { t: words }] = await Promise.all([rights(), getWords()]);
+  const t = words.visits.staff;
   const [list, people] = await Promise.all([listStaffPage({ ...f, status }), can.staff ? listStaff() : Promise.resolve([])]);
   const { items, month, counts, attention, total, page, pageSize } = list;
 
@@ -37,24 +40,24 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const summary =
     status === "active"
       ? [
-          `${plural(counts.active, "active staff member", "active staff")}.`,
-          attention.lapsed ? `${plural(attention.lapsed, "person has", "people have")} a lapsed or missing credential and should not see clients until it is on file.` : "",
-          attention.expiring ? `${plural(attention.expiring, "person has", "people have")} a credential expiring within 30 days.` : "",
-          !attention.lapsed && !attention.expiring ? "Every required credential is current." : "",
+          t.active(counts.active),
+          attention.lapsed ? t.lapsed(attention.lapsed) : "",
+          attention.expiring ? t.expiring(attention.expiring) : "",
+          !attention.lapsed && !attention.expiring ? t.allCurrent : "",
         ]
           .filter(Boolean)
           .join(" ")
-      : `${plural(counts.inactive, "former staff member", "former staff")}. Their records, notes and credentials are kept.`;
+      : t.former(counts.inactive);
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Staff" description={summary} actions={can.staff ? <AddStaffDialog people={people} /> : undefined} />
+      <PageHeader title={t.title} description={summary} actions={can.staff ? <AddStaffDialog people={people} /> : undefined} />
 
       <StatusTabs
-        label="Staff status"
+        label={t.status}
         tabs={[
-          { label: "Active", href: href({ status: undefined, attention: undefined }), count: counts.active, current: status === "active" },
-          { label: "Inactive", href: href({ status: "inactive", attention: undefined }), count: counts.inactive, current: status === "inactive" },
+          { label: t.activeTab, href: href({ status: undefined, attention: undefined }), count: counts.active, current: status === "active" },
+          { label: t.inactiveTab, href: href({ status: "inactive", attention: undefined }), count: counts.inactive, current: status === "inactive" },
         ]}
       >
         <StaffFiltersBar />
@@ -62,11 +65,11 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
 
       {status === "active" && counts.active > 0 && (
         <FilterPills
-          label="Show"
+          label={t.show}
           pills={[
-            { label: "All", href: href({ attention: undefined }), count: counts.active, current: !f.attention },
-            { label: "Lapsed or missing", href: href({ attention: "lapsed" }), count: attention.lapsed, current: f.attention === "lapsed", warn: true },
-            { label: "Expiring in 30 days", href: href({ attention: "expiring" }), count: attention.expiring, current: f.attention === "expiring", warn: true },
+            { label: t.all, href: href({ attention: undefined }), count: counts.active, current: !f.attention },
+            { label: t.lapsedPill, href: href({ attention: "lapsed" }), count: attention.lapsed, current: f.attention === "lapsed", warn: true },
+            { label: t.expiringPill, href: href({ attention: "expiring" }), count: attention.expiring, current: f.attention === "expiring", warn: true },
           ]}
         />
       )}
@@ -81,19 +84,19 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           <CardBody>
           <EmptyState
             icon={<IdCard aria-hidden />}
-            title={searching || f.attention ? "Nobody matches" : status === "active" ? "No staff yet" : "No former staff"}
+            title={searching || f.attention ? t.nobodyMatches : status === "active" ? t.noStaff : t.noFormer}
             description={
               searching
-                ? "Check the spelling, or clear the filters."
+                ? t.checkSpelling
                 : f.attention
-                  ? "Every credential in this group is current."
+                  ? t.groupCurrent
                   : status === "active"
-                    ? "Add each person who works with clients or runs the office."
-                    : "People appear here when they are deactivated."
+                    ? t.addEach
+                    : t.appearWhen
             }
             actions={
               searching || f.attention ? (
-                <Link href={href({ q: undefined, role: undefined, attention: undefined })} className="btn">Clear filters</Link>
+                <Link href={href({ q: undefined, role: undefined, attention: undefined })} className="btn">{t.clearFilters}</Link>
               ) : undefined
             }
           />

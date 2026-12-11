@@ -3,16 +3,13 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Bread
 import type { Branding, ClientContact, PlanContent, PlanDetail, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, QrCode } from "@tendline/ui/icons";
 import { clientInitials, fullName, listName } from "@/lib/clients";
-import { formatDay, formatShortDay } from "@/lib/format";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { ReviseDialog, SendDialog, SignDialog, SignersDialog, TakeBackDialog } from "./dialogs";
 import { SectionDialog } from "./section-editor";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** CLIENT-02: one version of a plan. A draft is edited section by section in dialogs; a final one is read only. */
-export function PlanRecord({
+export async function PlanRecord({
   plan,
   today,
   staff,
@@ -31,6 +28,8 @@ export function PlanRecord({
   /** PLAT-01: writing sections and starting a review need plans write; sending, taking back and signing need signatures write. */
   can: PlanRights;
 }) {
+  const { lang, t, terms } = await getWords();
+  const w = t.clients.plans;
   const draft = plan.status === "draft";
   const prev = plan.previous;
   const cardSection = plan.sections.find((s) => s.kind === "steps" && s.onCard);
@@ -39,30 +38,30 @@ export function PlanRecord({
   return (
     <article aria-labelledby="plan-title" className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/plans">Plans</Link></li>
+        <li><Link href="/plans">{w.title}</Link></li>
         <li><Link href={`/clients/${plan.client.id}`}>{listName(plan.client)}</Link></li>
-        <li><span aria-current="page">{words.planType[plan.type]}</span></li>
+        <li><span aria-current="page">{terms.planType[plan.type]}</span></li>
       </Breadcrumb>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 id="plan-title">{plan.title}</h1>
-            <Badge variant="outline" className="font-mono">v{plan.version} {words.planStatus[plan.status].toLowerCase()}</Badge>
+            <Badge variant="outline" className="font-mono">{w.badge(plan.version, terms.planStatus[plan.status])}</Badge>
           </div>
           <p className="text-secondary">
             {fullName(plan.client)} · {plan.regionalCenter}
-            {prev && ` · Started from v${prev.version}`}
-            {` · ${planWhen(plan, today)}`}
+            {prev && w.startedFrom(prev.version)}
+            {` · ${planWhen(plan, today, lang)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {plan.status === "draft" && can.sign && <SendDialog plan={plan} />}
           {plan.status === "signing" && can.sign && <TakeBackDialog plan={plan} />}
-          {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today).tone !== "ok"} />}
+          {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}
           {latest && (
             <Link href={`/plans/${latest.id}`} className="btn btn-primary">
-              Open v{latest.version} {words.planStatus[latest.status].toLowerCase()}
+              {w.openLatest(latest.version, terms.planStatus[latest.status])}
             </Link>
           )}
         </div>
@@ -73,31 +72,31 @@ export function PlanRecord({
       {plan.status === "superseded" && latest && (
         <Alert variant="soft">
           <AlertContent>
-            <AlertTitle>This version was replaced</AlertTitle>
-            <AlertDescription>It stays on the record as it was signed. Staff use v{latest.version}.</AlertDescription>
+            <AlertTitle>{w.replacedTitle}</AlertTitle>
+            <AlertDescription>{w.replacedText(latest.version)}</AlertDescription>
           </AlertContent>
         </Alert>
       )}
-      {plan.status === "final" && plan.reviewDue && planState(plan, today).tone !== "ok" && (
-        <Alert color={planState(plan, today).tone === "error" ? "error" : "warning"} variant="soft">
+      {plan.status === "final" && plan.reviewDue && planState(plan, today, lang).tone !== "ok" && (
+        <Alert color={planState(plan, today, lang).tone === "error" ? "error" : "warning"} variant="soft">
           <AlertContent>
-            <AlertTitle>{planState(plan, today).text}</AlertTitle>
+            <AlertTitle>{planState(plan, today, lang).text}</AlertTitle>
             <AlertDescription>
-              {latest ? `v${latest.version} is being written.` : "Start a review to copy this plan into a new draft. This version stays in use until the new one is signed."}
+              {latest ? w.beingWrittenNext(latest.version) : w.reviewNote}
             </AlertDescription>
           </AlertContent>
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
         <nav aria-labelledby="sections" className="hidden xl:block">
           <div className="sticky top-4 flex flex-col gap-1">
-          <Heading id="sections" size={6} className="text-secondary">Sections</Heading>
+          <Heading id="sections" size={6} className="text-secondary">{w.sections}</Heading>
           <List hover>
             {plan.sections.map((s) => (
               <ListRow key={s.key} className="relative justify-between gap-2 px-2.5 py-2">
                 <a href={`#${s.key}`} className="after:absolute after:inset-0">{s.title}</a>
-                {changed(s.key, plan.content, prev?.content ?? null) && <span className="shrink-0 text-xs text-primary">Changed</span>}
+                {changed(s.key, plan.content, prev?.content ?? null) && <span className="shrink-0 text-xs text-primary">{w.changed}</span>}
               </ListRow>
             ))}
           </List>
@@ -112,7 +111,7 @@ export function PlanRecord({
 
         {/* Below lg the side column joins the page's single column. While signatures are
             collected, recording them is the job, so "Who signs" comes before the plan's words. */}
-        <aside aria-label="Signatures, card and versions" className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
+        <aside aria-label={w.aside} className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
           <div className={plan.status === "signing" ? "order-first lg:order-none" : undefined}>
             <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} />
           </div>
@@ -125,36 +124,39 @@ export function PlanRecord({
 }
 
 /** Draft, signatures, final: where this version is. */
-function Progress({ plan }: { plan: PlanDetail }) {
+async function Progress({ plan }: { plan: PlanDetail }) {
+  const { t, f } = await getWords();
+  const w = t.clients.plans;
   const stage = plan.status === "draft" ? 0 : plan.status === "signing" ? 1 : 2;
   const step = (i: number) => ({ ...(i <= stage ? { color: "primary" as const } : {}), ...(i < stage || stage === 2 ? { "data-content": "✓" } : {}) });
   return (
-    <Steps aria-label="Plan status" className="w-full">
+    <Steps aria-label={w.progress} className="w-full">
       <Step {...step(0)}>
         <span className="flex flex-col">
-          <span className="font-semibold">Draft</span>
-          <span className="text-secondary">{stage === 0 ? "Being written" : "Done"}</span>
+          <span className="font-semibold">{w.draft}</span>
+          <span className="text-secondary">{stage === 0 ? w.beingWritten : w.done}</span>
         </span>
       </Step>
       <Step {...step(1)}>
         <span className="flex flex-col">
-          <span className="font-semibold">Signatures</span>
+          <span className="font-semibold">{w.signatures}</span>
           <span className="text-secondary">
-            {plan.signatures.total ? `${plan.signatures.signed} of ${plan.signatures.total} signed` : "Nobody listed yet"}
+            {plan.signatures.total ? w.signedOf(plan.signatures.signed, plan.signatures.total) : w.nobodyListed}
           </span>
         </span>
       </Step>
       <Step {...step(2)}>
         <span className="flex flex-col">
-          <span className="font-semibold">Final</span>
-          <span className="text-secondary">{plan.finalOn ? formatShortDay(plan.finalOn) : "Locked when signed"}</span>
+          <span className="font-semibold">{w.final}</span>
+          <span className="text-secondary">{plan.finalOn ? f.dateShort(plan.finalOn) : w.lockedWhenSigned}</span>
         </span>
       </Step>
     </Steps>
   );
 }
 
-function SectionCard({ plan, section, editable }: { plan: PlanDetail; section: PlanSectionTemplate; editable: boolean }) {
+async function SectionCard({ plan, section, editable }: { plan: PlanDetail; section: PlanSectionTemplate; editable: boolean }) {
+  const w = (await getWords()).t.clients.plans;
   const value = plan.content[section.key];
   const prev = plan.previous;
   const empty = isEmpty(value);
@@ -166,7 +168,7 @@ function SectionCard({ plan, section, editable }: { plan: PlanDetail; section: P
             <div className="flex flex-wrap items-center gap-2">
               <Heading id={`${section.key}-h`} size={4}>{section.title}</Heading>
               {prev && changed(section.key, plan.content, prev.content) && (
-                <Badge size="sm" variant="soft" color="primary">Changed since v{prev.version}</Badge>
+                <Badge size="sm" variant="soft" color="primary">{w.changedSince(prev.version)}</Badge>
               )}
             </div>
             {editable && <SectionDialog planId={plan.id} section={section} value={value} />}
@@ -174,19 +176,19 @@ function SectionCard({ plan, section, editable }: { plan: PlanDetail; section: P
           {editable && section.hint && <p className="text-secondary">{section.hint}</p>}
           {empty ? (
             <p className="text-secondary">
-              Nothing yet.{editable && section.required ? " Needed before the plan is sent for signature." : ""}
+              {w.nothingYet}{editable && section.required ? w.neededBeforeSend : ""}
             </p>
           ) : (
             <SectionBody section={section} value={value!} previous={prev?.content ?? null} previousVersion={prev?.version ?? null} />
           )}
-          {section.onCard && !empty && <p className="text-secondary">The first {section.onCard} steps print on the H.E.L.P. card.</p>}
+          {section.onCard && !empty && <p className="text-secondary">{w.stepsOnCard(section.onCard)}</p>}
         </CardBody>
       </Card>
     </section>
   );
 }
 
-export function SectionBody({
+export async function SectionBody({
   section,
   value,
   previous,
@@ -197,6 +199,7 @@ export function SectionBody({
   previous: PlanContent | null;
   previousVersion: number | null;
 }) {
+  const w = (await getWords()).t.clients.plans;
   const was = previous?.[section.key];
   switch (section.kind) {
     case "text":
@@ -209,7 +212,7 @@ export function SectionBody({
             <ListRow key={i} className="justify-between gap-3 px-0 py-2">
               <span>{item}</span>
               {before && !before.includes(item) && (
-                <Badge size="sm" variant="soft" color="primary" className="shrink-0">New in this version</Badge>
+                <Badge size="sm" variant="soft" color="primary" className="shrink-0">{w.newInVersion}</Badge>
               )}
             </ListRow>
           ))}
@@ -222,7 +225,7 @@ export function SectionBody({
         <ol className="flex flex-col gap-4">
           {(value as PlanStep[]).map((s, i) => {
             const old = before?.find((b) => b.title === s.title);
-            const note = !before ? null : !old ? "New in this version" : JSON.stringify(old) !== JSON.stringify(s) ? `Changed since v${previousVersion}` : null;
+            const note = !before ? null : !old ? w.newInVersion : JSON.stringify(old) !== JSON.stringify(s) && previousVersion !== null ? w.changedSince(previousVersion) : null;
             return (
               <li key={i} className="flex gap-3">
                 <Avatar size="sm" aria-hidden className="shrink-0">{i + 1}</Avatar>
@@ -233,13 +236,13 @@ export function SectionBody({
                   </div>
                   {s.do && (
                     <p>
-                      <span className="text-secondary">Do: </span>
+                      <span className="text-secondary">{w.doLabel}</span>
                       {s.do}
                     </p>
                   )}
                   {s.say && (
                     <p>
-                      <span className="text-secondary">Say: </span>
+                      <span className="text-secondary">{w.sayLabel}</span>
                       {s.say}
                     </p>
                   )}
@@ -252,7 +255,7 @@ export function SectionBody({
     }
     case "rows":
       return (
-        <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
           {(value as PlanRow[]).map((r, i) => (
             <div key={i} className="contents">
               <dt className="text-secondary">{r.label}</dt>
@@ -264,7 +267,7 @@ export function SectionBody({
   }
 }
 
-function Signers({
+async function Signers({
   plan,
   today,
   staff,
@@ -279,13 +282,15 @@ function Signers({
   contacts: ClientContact[];
   canSign: boolean;
 }) {
+  const { t, terms, f } = await getWords();
+  const w = t.clients.plans;
   const signing = plan.status === "signing";
   return (
     <section aria-labelledby="signers-h">
       <Card>
         <CardBody className="gap-3">
           <div className="flex items-center justify-between gap-2">
-            <Heading id="signers-h" size={5}>Who signs</Heading>
+            <Heading id="signers-h" size={5}>{w.whoSigns}</Heading>
             {plan.status === "draft" && canSign && <SignersDialog plan={plan} staff={staff} bcbaIds={bcbaIds} contacts={contacts} />}
           </div>
           {plan.signers.length ? (
@@ -300,16 +305,16 @@ function Signers({
                   <ListColGrow className="flex min-w-0 flex-col">
                     <span className="font-semibold">{s.name}</span>
                     <span className="text-secondary">
-                      {words.signerRole[s.role]}
+                      {terms.signerRole[s.role]}
                       {s.signedOn && s.method
-                        ? ` · ${words.signMethod[s.method]}, ${formatShortDay(s.signedOn)}`
+                        ? w.signedWith(terms.signMethod[s.method], f.dateShort(s.signedOn))
                         : signing
-                          ? " · Not signed yet"
+                          ? w.notSigned
                           : s.staffId
-                            ? " · Signs in the app"
+                            ? w.signsApp
                             : s.portal
-                              ? " · Signs in the family portal"
-                              : " · Signs on paper"}
+                              ? w.signsPortal
+                              : w.signsPaper}
                     </span>
                     {signing && canSign && !s.signedOn && (
                       <span className="mt-2">
@@ -321,10 +326,10 @@ function Signers({
               ))}
             </List>
           ) : (
-            <p className="text-secondary">Nobody is listed yet. Add who signs before sending.</p>
+            <p className="text-secondary">{w.nobodyYet}</p>
           )}
           {plan.status === "draft" && (
-            <p className="text-secondary">Staff sign in the app. A contact who uses the family portal signs there, and gets an email when the plan is sent. Anyone else signs on paper, and you record the date.</p>
+            <p className="text-secondary">{w.draftNote}</p>
           )}
         </CardBody>
       </Card>
@@ -333,21 +338,23 @@ function Signers({
 }
 
 /** CLIENT-04: what the client's H.E.L.P. card prints from this plan. */
-export function HelpCard({ plan, section, branding }: { plan: PlanDetail; section: PlanSectionTemplate; branding: Branding | null }) {
+export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; section: PlanSectionTemplate; branding: Branding | null }) {
+  const { t } = await getWords();
+  const w = t.clients.plans;
   const steps = ((plan.content[section.key] as PlanStep[] | undefined) ?? []).slice(0, section.onCard ?? 3);
   const mark = (branding?.shortName ?? branding?.displayName ?? "").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase();
   return (
     <section aria-labelledby="card-h">
       <Card>
         <CardBody className="gap-3">
-          <Heading id="card-h" size={5}>H.E.L.P. card</Heading>
-          <Card className="bg-base-100" role="img" aria-label={`Preview of the H.E.L.P. card for ${clientInitials(plan.client)}`}>
+          <Heading id="card-h" size={5}>{w.helpCard}</Heading>
+          <Card className="bg-base-100" role="img" aria-label={w.preview(clientInitials(plan.client))}>
             <div className="flex gap-3 p-3.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="flex items-center gap-1.5 font-semibold">
                   <Avatar size="xs" color="primary" aria-hidden>{mark}</Avatar>
                   {/* The printed card names no one (CLIENT-04). */}
-                  H.E.L.P. in a crisis
+                  {t.clients.card.helpTitle}
                 </span>
                 {steps.length ? (
                   <ol className="list-inside list-decimal">
@@ -356,47 +363,49 @@ export function HelpCard({ plan, section, branding }: { plan: PlanDetail; sectio
                     ))}
                   </ol>
                 ) : (
-                  <span className="text-secondary">The steps print here.</span>
+                  <span className="text-secondary">{w.stepsHere}</span>
                 )}
-                {branding?.crisisLineNumber && <span className="font-semibold">Crisis line, any time: {branding.crisisLineNumber}</span>}
+                {branding?.crisisLineNumber && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
               </div>
               <QrCode aria-hidden className="size-12 shrink-0 text-secondary" />
             </div>
           </Card>
           <p className="text-secondary">
             {plan.status === "final"
-              ? "Prints from this plan."
+              ? w.printsFromThis
               : plan.status === "superseded"
-                ? "No longer prints. The card uses the newer final version."
-                : `Until v${plan.version} is signed, the card keeps the steps it has.`}
-            {plan.card ? ` Card ${plan.card.shortCode} keeps its QR code.` : " This client has no working card."}
+                ? w.noLongerPrints
+                : w.untilSigned(plan.version)}
+            {plan.card ? w.keepsQr(plan.card.shortCode) : w.noCard}
           </p>
-          <Link href={`/clients/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? "Print the card" : "Open the client card"}</Link>
+          <Link href={`/clients/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? w.printCard : w.openCard}</Link>
         </CardBody>
       </Card>
     </section>
   );
 }
 
-function Versions({ plan }: { plan: PlanDetail }) {
+async function Versions({ plan }: { plan: PlanDetail }) {
+  const { t, terms, f } = await getWords();
+  const w = t.clients.plans;
   return (
     <section aria-labelledby="versions-h">
       <Card>
         <CardBody className="gap-3">
-          <Heading id="versions-h" size={5}>Versions</Heading>
+          <Heading id="versions-h" size={5}>{w.versions}</Heading>
           <List hover>
             {plan.versions.map((v) => {
               const current = v.id === plan.id;
               const sub =
                 v.status === "final"
-                  ? `Final ${formatDay(v.finalOn!)} · ${plural(v.signers, "signature", "signatures")}`
+                  ? w.finalOn(f.date(v.finalOn!), v.signers)
                   : v.status === "superseded"
-                    ? `Final ${formatDay(v.finalOn!)}, then replaced`
+                    ? w.finalReplaced(f.date(v.finalOn!))
                     : v.status === "signing"
                       ? v.signers
-                        ? `Sent; ${plural(v.signers, "signature", "signatures")} so far`
-                        : "Sent; nobody has signed yet"
-                      : `Started ${formatShortDay(v.createdOn)}`;
+                        ? w.sentSoFar(v.signers)
+                        : w.sentNone
+                      : w.started(f.dateShort(v.createdOn));
               return (
                 <ListRow key={v.id} className="relative items-start gap-2.5 px-0 py-2.5">
                   {v.status === "final" ? (
@@ -407,11 +416,11 @@ function Versions({ plan }: { plan: PlanDetail }) {
                   <ListColGrow className="flex min-w-0 flex-col">
                     {current ? (
                       <span aria-current="page" className="font-semibold">
-                        <span className="font-mono">v{v.version}</span> · {words.planStatus[v.status]} <span className="font-normal text-secondary">(this one)</span>
+                        <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]} <span className="font-normal text-secondary">{w.thisOne}</span>
                       </span>
                     ) : (
                       <Link href={`/plans/${v.id}`} className="link link-hover after:absolute after:inset-0">
-                        <span className="font-mono">v{v.version}</span> · {words.planStatus[v.status]}
+                        <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]}
                       </Link>
                     )}
                     <span className="text-secondary">{sub}</span>

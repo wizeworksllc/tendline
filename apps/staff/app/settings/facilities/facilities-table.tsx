@@ -5,28 +5,30 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { Facility } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
-import { words } from "@/lib/words";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useWords } from "@/components/lang";
 
 /** Where a facility's check-ins stand: the distance, or why the location can't be checked. */
 export function CheckInState({ facility, radius }: { facility: Facility; radius: number }) {
-  if (!facility.active) return <StateLabel text="Inactive" tone="muted" />;
-  return facility.mapped ? <StateLabel text={`Within ${facility.radiusMeters ?? radius} m`} tone="ok" /> : <StateLabel text="Address not found" tone="warning" />;
+  const { t } = useWords();
+  const w = t.settings.facilities;
+  if (!facility.active) return <StateLabel text={w.inactive} tone="muted" />;
+  return facility.mapped ? <StateLabel text={w.within(facility.radiusMeters ?? radius)} tone="ok" /> : <StateLabel text={w.notFound} tone="warning" />;
 }
 
 /** VISIT-10: every facility. The open one's details and sessions show below the table (D-25). */
 export function FacilitiesTable({ items, radius }: { items: Facility[]; radius: number }) {
   const selected = useSelectedLayoutSegment();
+  const { t, terms } = useWords();
+  const w = t.settings.facilities;
   return (
     <Card>
       <Table hover wrapperClassName="@container">
         <thead>
           <tr>
-            <th scope="col">Facility</th>
-            <th scope="col" className="hidden @2xl:table-cell">Address</th>
-            <th scope="col" className="hidden @3xl:table-cell">Clients</th>
-            <th scope="col" className="hidden @xl:table-cell">Check-in</th>
+            <th scope="col">{w.facility}</th>
+            <th scope="col" className="hidden @2xl:table-cell">{w.address}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{w.clients}</th>
+            <th scope="col" className="hidden @xl:table-cell">{w.checkIn}</th>
           </tr>
         </thead>
         <tbody>
@@ -43,8 +45,8 @@ export function FacilitiesTable({ items, radius }: { items: Facility[]; radius: 
                     {f.name}
                   </Link>
                   <span className="block text-secondary">
-                    {words.facilityType[f.type]}
-                    {f.customer ? ` · billed as ${f.customer.name}` : ""}
+                    {terms.facilityType[f.type]}
+                    {f.customer ? w.billedAs(f.customer.name) : ""}
                   </span>
                   {/* Narrow: the address and check-in state under the name. */}
                   <span className="mt-1 flex flex-col gap-1 @2xl:hidden">
@@ -56,7 +58,7 @@ export function FacilitiesTable({ items, radius }: { items: Facility[]; radius: 
                   {f.addressLine}
                   <span className="block text-secondary">{f.city} {f.zip}</span>
                 </td>
-                <td className="hidden @3xl:table-cell tabular-nums">{f.clients ? plural(f.clients, "client", "clients") : <span className="text-secondary">None</span>}</td>
+                <td className="hidden @3xl:table-cell tabular-nums">{f.clients ? w.clientsN(f.clients) : <span className="text-secondary">{t.common.none}</span>}</td>
                 <td className="hidden @xl:table-cell"><CheckInState facility={f} radius={radius} /></td>
               </tr>
             );

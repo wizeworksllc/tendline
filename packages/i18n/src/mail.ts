@@ -312,10 +312,10 @@ const es: MailWords = {
     subject: (reference) => `Nueva referencia del sitio web: ${reference}`,
     preheader: (due) => `La respuesta vence ${due}.`,
     heading: "Llegó una referencia del sitio web",
-    lede: "Léala en Referencias. Este correo no dice para quién es.",
+    lede: "Léala en Referidos. Este correo no dice para quién es.",
     note: "El número que tiene el coordinador.",
     replyBy: "Responder antes de",
-    open: "Abrir Referencias",
+    open: "Abrir Referidos",
     why: "Se envía al buzón de admisión de la agencia por cada referencia de su sitio web.",
   },
   setPassword: {

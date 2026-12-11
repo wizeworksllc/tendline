@@ -11,34 +11,32 @@ import {
   updateRegionalCenter,
 } from "./actions";
 import { ChoiceField, FormDialog, TextAreaField, TextField, ViewDialog } from "@/components/form-dialog";
-import { dollars, formatDay, today } from "@/lib/format";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
+import { dollars, today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
 
 
 /** The page's one primary action. */
 export function AddCenterDialog() {
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.centers;
   return (
     <FormDialog
-      trigger={<Button color="primary">Add Regional Center</Button>}
-      title="Add a Regional Center"
-      description="Add each center the agency is vendored with. Services and rates are added on its page."
+      trigger={<Button color="primary">{w.add}</Button>}
+      title={w.addTitle}
+      description={w.addText}
       action={createRegionalCenter}
-      submitLabel="Add Regional Center"
+      submitLabel={w.add}
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <TextField label="Name" name="name" defaultValue={v?.name} required maxLength={200} />
-            <TextField label="Short name" name="shortName" defaultValue={v?.shortName} mono maxLength={20} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <TextField label={s.name} name="name" defaultValue={v?.name} required maxLength={200} />
+            <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName} mono maxLength={20} />
           </div>
-          <TextField
-            label="Counties served"
-            name="counties"
-            defaultValue={v?.counties}
-            hint="Separate with commas, for example: Fresno, Kings, Tulare"
-          />
-          <ChoiceField label="Invoice" name="invoiceMethod" options={words.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
+          <TextField label={w.counties} name="counties" defaultValue={v?.counties} hint={w.countiesHint} />
+          <ChoiceField label={w.invoice} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
         </>
       )}
     </FormDialog>
@@ -46,39 +44,37 @@ export function AddCenterDialog() {
 }
 
 export function EditDetailsDialog({ center }: { center: RegionalCenter }) {
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.centers;
   return (
     <FormDialog
-      trigger={<Button>Edit details</Button>}
-      title="Edit details"
+      trigger={<Button>{w.editDetails}</Button>}
+      title={w.editDetails}
       description={center.name}
       action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel="Save details"
+      submitLabel={w.saveDetails}
       size="lg"
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <TextField label="Name" name="name" defaultValue={v?.name ?? center.name} required maxLength={200} />
-            <TextField label="Short name" name="shortName" defaultValue={v?.shortName ?? center.shortName} mono maxLength={20} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <TextField label={s.name} name="name" defaultValue={v?.name ?? center.name} required maxLength={200} />
+            <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? center.shortName} mono maxLength={20} />
           </div>
-          <TextField
-            label="Counties served"
-            name="counties"
-            defaultValue={v?.counties ?? center.counties.join(", ")}
-            hint="Separate with commas"
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ChoiceField label="Invoice" name="invoiceMethod" options={words.invoiceMethod} defaultValue={v?.invoiceMethod ?? center.invoiceMethod} />
-            <ChoiceField label="Worksheet grouped by" name="worksheetGrouping" options={words.grouping} defaultValue={v?.worksheetGrouping ?? center.worksheetGrouping} />
+          <TextField label={w.counties} name="counties" defaultValue={v?.counties ?? center.counties.join(", ")} hint={w.countiesHintShort} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ChoiceField label={w.invoice} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? center.invoiceMethod} />
+            <ChoiceField label={w.groupedByLabel} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? center.worksheetGrouping} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ChoiceField label="Unit rounding" name="unitRounding" options={words.rounding} defaultValue={v?.unitRounding ?? center.unitRounding} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ChoiceField label={w.unitRounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? center.unitRounding} />
             <TextField
-              label="Layout checked against a sample on"
+              label={w.layoutCheckedOn}
               name="layoutCheckedOn"
               type="date"
               defaultValue={v?.layoutCheckedOn ?? center.layoutCheckedOn}
-              hint="Leave empty until the worksheet matches a real invoice"
+              hint={w.layoutCheckedHint}
             />
           </div>
         </>
@@ -88,19 +84,22 @@ export function EditDetailsDialog({ center }: { center: RegionalCenter }) {
 }
 
 export function ContactsDialog({ center }: { center: RegionalCenter }) {
+  const { t } = useWords();
+  const s = t.settings;
+  const w = s.centers;
   return (
     <FormDialog
-      trigger={<Button>Edit</Button>}
-      title="Edit contacts"
-      description={`The vendor services contact at ${center.shortName ?? center.name}.`}
+      trigger={<Button>{t.common.edit}</Button>}
+      title={w.editContacts}
+      description={w.contactsText(center.shortName ?? center.name)}
       action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel="Save contacts"
+      submitLabel={w.saveContacts}
       size="sm"
     >
       {(v) => (
         <>
-          <TextField label="Name" name="vendorContactName" defaultValue={v?.vendorContactName ?? center.vendorContactName} maxLength={120} />
-          <TextField label="Phone" name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? center.vendorContactPhone} maxLength={40} />
+          <TextField label={s.name} name="vendorContactName" defaultValue={v?.vendorContactName ?? center.vendorContactName} maxLength={120} />
+          <TextField label={s.phone} name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? center.vendorContactPhone} maxLength={40} />
         </>
       )}
     </FormDialog>
@@ -108,29 +107,32 @@ export function ContactsDialog({ center }: { center: RegionalCenter }) {
 }
 
 export function AddServiceDialog({ center }: { center: RegionalCenter }) {
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.centers;
   return (
     <FormDialog
-      trigger={<Button>Add service</Button>}
-      title="Add a vendored service"
-      description={`A service ${center.shortName ?? center.name} authorizes, with the codes on its authorizations.`}
+      trigger={<Button>{w.addService}</Button>}
+      title={w.addServiceTitle}
+      description={w.addServiceText(center.shortName ?? center.name)}
       action={addVendorService.bind(null, center.id)}
-      submitLabel="Add service"
+      submitLabel={w.addService}
     >
       {(v) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Service" name="name" defaultValue={v?.name} required maxLength={120} />
-            <ChoiceField label="Kind" name="kind" options={words.serviceLong} defaultValue={v?.kind ?? "fbs"} hint="Picks the session note template" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField label={s.service} name="name" defaultValue={v?.name} required maxLength={120} />
+            <ChoiceField label={w.kind} name="kind" options={terms.serviceLong} defaultValue={v?.kind ?? "fbs"} hint={w.kindHint} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <TextField label="Vendor no." name="vendorNumber" defaultValue={v?.vendorNumber} required mono maxLength={20} />
-            <TextField label="Service code" name="serviceCode" defaultValue={v?.serviceCode} required mono maxLength={20} />
-            <TextField label="Sub-code" name="subCode" defaultValue={v?.subCode} mono maxLength={10} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <TextField label={w.vendorNo} name="vendorNumber" defaultValue={v?.vendorNumber} required mono maxLength={20} />
+            <TextField label={w.serviceCode} name="serviceCode" defaultValue={v?.serviceCode} required mono maxLength={20} />
+            <TextField label={w.subCode} name="subCode" defaultValue={v?.subCode} mono maxLength={10} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <ChoiceField label="Unit" name="unit" options={words.unit} defaultValue={v?.unit ?? "hour"} />
-            <TextField label="Rate ($)" name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <TextField label="Starts on" name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom ?? today()} required />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <ChoiceField label={w.unit} name="unit" options={terms.unit} defaultValue={v?.unit ?? "hour"} />
+            <TextField label={w.rateDollars} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
+            <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom ?? today()} required />
           </div>
         </>
       )}
@@ -140,8 +142,11 @@ export function AddServiceDialog({ center }: { center: RegionalCenter }) {
 
 /** A service's rates: every rate it has had, and a form for the next one. Opened from the service name. */
 export function RatesDialog({ service }: { service: VendorService }) {
-  const codes = [`vendor no. ${service.vendorNumber}`, `service code ${service.serviceCode}`];
-  if (service.subCode) codes.push(`sub-code ${service.subCode}`);
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.centers;
+  const codes = [w.codeVendor(service.vendorNumber), w.codeService(service.serviceCode)];
+  if (service.subCode) codes.push(w.codeSub(service.subCode));
   return (
     <FormDialog
       trigger={
@@ -149,21 +154,19 @@ export function RatesDialog({ service }: { service: VendorService }) {
           {service.name}
         </button>
       }
-      title={`${service.name} rates`}
-      description={`Per ${words.unit[service.unit].toLowerCase()}, on ${codes.join(", ")}.`}
+      title={w.ratesTitle(service.name)}
+      description={w.ratesText(terms.unit[service.unit], codes.join(", "))}
       action={addRate.bind(null, service.id)}
-      submitLabel="Add rate"
+      submitLabel={w.addRate}
       before={<RateHistory service={service} />}
     >
       {(v) => (
         <Fieldset className="flex flex-col gap-4">
-          <FieldsetLegend>Add a rate</FieldsetLegend>
-          <p className="text-secondary">
-            Add a rate with the date it starts. Visits before that date keep the earlier rate.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="New rate ($)" name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <TextField label="Starts on" name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
+          <FieldsetLegend>{w.addARate}</FieldsetLegend>
+          <p className="text-secondary">{w.addRateText}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField label={w.newRate} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
+            <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
           </div>
         </Fieldset>
       )}
@@ -172,29 +175,31 @@ export function RatesDialog({ service }: { service: VendorService }) {
 }
 
 function RateHistory({ service }: { service: VendorService }) {
+  const { t, f } = useWords();
+  const s = t.settings;
+  const states = t.shared.authorization;
   return (
     <Card>
       <Table size="sm">
         <thead>
           <tr>
-            <th scope="col">Starts</th>
-            <th scope="col" className="text-right">Rate</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span className="sr-only">Actions</span></th>
+            <th scope="col">{s.starts}</th>
+            <th scope="col" className="text-right">{s.rate}</th>
+            <th scope="col">{s.status}</th>
+            <th scope="col"><span className="sr-only">{s.actions}</span></th>
           </tr>
         </thead>
         <tbody>
           {service.rates.map((r) => {
             const current = service.currentRate;
-            const status =
-              r.id === current?.id ? "In effect" : !current || r.effectiveFrom > current.effectiveFrom ? "Not started" : "Ended";
+            const state = r.id === current?.id ? "inEffect" : !current || r.effectiveFrom > current.effectiveFrom ? "notStarted" : "ended";
             return (
               <tr key={r.id}>
-                <td>{formatDay(r.effectiveFrom)}</td>
+                <td>{f.date(r.effectiveFrom)}</td>
                 <td className="text-right font-mono">{dollars(r.rateCents)}</td>
-                <td className="text-secondary">{status}</td>
+                <td className="text-secondary">{states[state]}</td>
                 <td className="text-right">
-                  {status === "Not started" && <RemoveRate serviceId={service.id} rateId={r.id} />}
+                  {state === "notStarted" && <RemoveRate serviceId={service.id} rateId={r.id} />}
                 </td>
               </tr>
             );
@@ -206,10 +211,11 @@ function RateHistory({ service }: { service: VendorService }) {
 }
 
 function RemoveRate({ serviceId, rateId }: { serviceId: string; rateId: string }) {
+  const { t } = useWords();
   const [state, action, pending] = useActionState(removeRate.bind(null, serviceId, rateId), initialFormState);
   return (
     <form action={action}>
-      <Button type="submit" variant="ghost" size="sm" loading={pending}>Remove</Button>
+      <Button type="submit" variant="ghost" size="sm" loading={pending}>{t.common.remove}</Button>
       {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
     </form>
   );
@@ -218,27 +224,31 @@ function RemoveRate({ serviceId, rateId }: { serviceId: string; rateId: string }
 
 /** Notes for billing, shown on this center's worksheet. Edited in a dialog like every other field. */
 export function NotesDialog({ center }: { center: RegionalCenter }) {
+  const { t } = useWords();
+  const w = t.settings.centers;
   return (
     <FormDialog
-      trigger={<Button aria-label="Edit notes for billing">Edit</Button>}
-      title="Notes for billing"
-      description={`Shown to billing staff on the ${center.shortName ?? center.name} worksheet. No client details.`}
+      trigger={<Button aria-label={w.editNotes}>{t.common.edit}</Button>}
+      title={w.notes}
+      description={w.notesText(center.shortName ?? center.name)}
       action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel="Save notes"
+      submitLabel={w.saveNotes}
     >
-      {(v) => <TextAreaField label="Notes" name="ebillingNotes" defaultValue={v?.ebillingNotes ?? center.ebillingNotes} maxLength={2000} />}
+      {(v) => <TextAreaField label={w.notesLabel} name="ebillingNotes" defaultValue={v?.ebillingNotes ?? center.ebillingNotes} maxLength={2000} />}
     </FormDialog>
   );
 }
 
 /** The Service Coordinators named on this center's active clients. They change in each client's record. */
 export function CoordinatorsDialog({ center }: { center: RegionalCenterDetail }) {
+  const { t } = useWords();
+  const w = t.settings.centers;
   const n = center.coordinators.length;
   return (
     <ViewDialog
-      trigger={<button type="button" className="link link-primary">{n} on file</button>}
-      title={`${center.shortName ?? center.name} Service Coordinators`}
-      description="From the active clients' records. Change a coordinator in the client's record."
+      trigger={<button type="button" className="link link-primary">{w.onFile(n)}</button>}
+      title={w.coordinatorsTitle(center.shortName ?? center.name)}
+      description={w.coordinatorsText}
     >
       <List>
         {center.coordinators.map((c) => (
@@ -248,7 +258,7 @@ export function CoordinatorsDialog({ center }: { center: RegionalCenterDetail })
               {c.email && <a href={`mailto:${c.email}`} className="link link-primary break-all">{c.email}</a>}
               {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="link link-primary whitespace-nowrap">{c.phone}</a>}
             </span>
-            <span className="text-secondary tabular-nums">{c.clients} {c.clients === 1 ? "client" : "clients"}</span>
+            <span className="text-secondary tabular-nums">{w.clients(c.clients)}</span>
           </ListRow>
         ))}
       </List>

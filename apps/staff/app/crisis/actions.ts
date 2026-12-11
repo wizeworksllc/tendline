@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { CrisisCallInput, FollowUpKind, OnCallWeekInput } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
+import { getWords } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
 
 const BASE = "/crisis";
@@ -32,7 +33,7 @@ export async function saveRoster(week: string, prev: FormState, form: FormData):
 /** CRISIS-02: log the call, then go back to the crisis line where it now shows first. */
 export async function logCall(prev: FormState, form: FormData): Promise<FormState> {
   const minutes = text(form, "minutes");
-  if (minutes && !/^\d{1,3}$/.test(minutes)) return refused(prev, form, "Length must be a whole number of minutes");
+  if (minutes && !/^\d{1,3}$/.test(minutes)) return refused(prev, form, (await getWords()).t.office.crisis.call.wholeMinutes);
   const followUp = (text(form, "followUp") || "none") as FollowUpKind;
   const body: CrisisCallInput = {
     clientId: text(form, "clientId"),

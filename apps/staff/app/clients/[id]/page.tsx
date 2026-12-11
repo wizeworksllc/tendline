@@ -7,13 +7,17 @@ import { rights } from "@/lib/rights";
 import { getClient, getContacts, getOverview, getTeam } from "../data";
 import { ClientRecord } from "../client-record";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 // The tab title stays generic: a client's name is PHI and browser history keeps titles.
-export const metadata: Metadata = { title: "Client" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.record.pageTitle };
+}
 
 export default async function ClientPage({ params }: Props) {
   const { id } = await params;

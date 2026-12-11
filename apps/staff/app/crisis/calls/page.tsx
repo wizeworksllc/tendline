@@ -8,18 +8,22 @@ import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/clients/data";
 import { currentUser } from "@/lib/session";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { BcbaFilter } from "../bcba-filter";
 import { CallsTable } from "../calls-table";
 import { listCalls, onCallWeek } from "../data";
 
-export const metadata: Metadata = { title: "Crisis calls" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).t.office.crisis.calls.title };
+}
 
 const PAGE_SIZE = 50;
 
 /** CRISIS-02, CRISIS-04, CRISIS-05: every logged call, or the ones whose follow-up is still open. */
 export default async function CallsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { t, terms } = await getWords();
+  const w = t.office.crisis.calls;
   const f = Object.fromEntries(CRISIS_CALL_QUERY.map((k) => [k, raw[k] || undefined])) as Record<(typeof CRISIS_CALL_QUERY)[number], string | undefined>;
   const view = CRISIS_CALL_VIEWS.find((v) => v === f.view) ?? "open";
   const roles = (await currentUser())?.roles ?? [];
@@ -40,17 +44,17 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/crisis">Crisis line</Link></li>
-        <li><span aria-current="page">Calls</span></li>
+        <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
+        <li><span aria-current="page">{w.crumb}</span></li>
       </Breadcrumb>
       <PageHeader
-        title="Crisis calls"
-        description={pickBcba ? "Every call logged to a client's record. Pick a BCBA to see their clients' calls." : "Calls logged for the clients you work with."}
-        actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />Log a call</Link> : undefined}
+        title={w.title}
+        description={pickBcba ? w.ledeAll : w.ledeOwn}
+        actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />{t.office.crisis.logCall}</Link> : undefined}
       />
       <StatusTabs
-        label="Calls shown"
-        tabs={CRISIS_CALL_VIEWS.map((v) => ({ label: words.crisisCallView[v], href: href(v), count: list.counts[v], current: v === view }))}
+        label={w.shown}
+        tabs={CRISIS_CALL_VIEWS.map((v) => ({ label: terms.crisisCallView[v], href: href(v), count: list.counts[v], current: v === view }))}
       >
         {pickBcba && <BcbaFilter bcbas={bcbas.map((b) => ({ id: b.id, name: b.name }))} />}
       </StatusTabs>
@@ -60,7 +64,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         ) : (
           <Card>
             <CardBody>
-              <EmptyState icon={<PhoneCall aria-hidden />} title={`No calls under ${words.crisisCallView[view].toLowerCase()}`} description={words.crisisCallViewEmpty[view]} />
+              <EmptyState icon={<PhoneCall aria-hidden />} title={w.none(terms.crisisCallView[view].toLowerCase())} description={terms.crisisCallViewEmpty[view]} />
             </CardBody>
           </Card>
         )}

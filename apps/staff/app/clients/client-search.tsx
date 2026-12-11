@@ -3,6 +3,7 @@
 import { createContext, use, useEffect, useState, useTransition } from "react";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import type { ClientList, ClientListQuery } from "@tendline/contracts";
+import { useWords } from "@/components/lang";
 import { ClientsTable } from "./clients-table";
 import { findClients } from "./search-actions";
 
@@ -22,6 +23,8 @@ export const useClientSearch = () => use(SearchContext);
  * match it under the same tab and filters.
  */
 export function ClientResults({ filters, flagMissing, children }: { filters: ClientListQuery; flagMissing: boolean; children: React.ReactNode }) {
+  const { lang, t } = useWords();
+  const w = t.clients.list;
   const [q] = useClientSearch();
   const words = q.trim();
   const [found, setFound] = useState<{ words: string; list: ClientList } | null>(null);
@@ -50,17 +53,13 @@ export function ClientResults({ filters, flagMissing, children }: { filters: Cli
   return (
     <div aria-busy={pending || !current} className="flex flex-col gap-3">
       <p role="status" className="text-sm text-secondary">
-        {!list || !current
-          ? "Searching…"
-          : list.total === 0
-            ? "No clients match."
-            : `${list.total} ${list.total === 1 ? "client matches" : "clients match"}${list.total > list.items.length ? `. Showing the first ${list.items.length}; type more to narrow it` : ""}.`}
+        {!list || !current ? w.searching : list.total === 0 ? w.noMatchLine : w.matchLine(list.total, list.items.length)}
       </p>
-      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} />}
+      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} lang={lang} />}
       {list && list.items.length === 0 && (
         <Card>
           <CardBody>
-            <EmptyState size="sm" title="No clients match" description="Check the spelling, try the 7-digit UCI, or look under another tab." />
+            <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
           </CardBody>
         </Card>
       )}

@@ -2,11 +2,8 @@ import Link from "next/link";
 import { Breadcrumb, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { ReferralsReport, ReportReferral } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
-import { monthLabel } from "@/lib/billing";
-import { formatShortDay } from "@/lib/format";
 import { minutesText, percent, reportHref } from "@/lib/reports";
-import { clock } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { ReportHeader } from "../report-header";
 
 /** Where a referral opens on the referrals page: the view its status falls under. */
@@ -16,7 +13,9 @@ const open = (x: ReportReferral) => {
 };
 
 /** REF-05: how fast referrals got an answer, month by month, and the referrals behind each month. */
-export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<string, string> }) {
+export async function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<string, string> }) {
+  const { lang, t, terms, f } = await getWords();
+  const w = t.office.reports.referrals;
   const current = r.today.slice(0, 7);
   const monthHref = (m: string) => reportHref("referrals", { month: m });
   return (
@@ -25,8 +24,8 @@ export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<
 
       {r.month && (
         <Breadcrumb>
-          <li><Link href={reportHref("referrals")}>All months</Link></li>
-          <li><span aria-current="page">{monthLabel(r.month)}</span></li>
+          <li><Link href={reportHref("referrals")}>{w.allMonths}</Link></li>
+          <li><span aria-current="page">{f.label(f.month(r.month))}</span></li>
         </Breadcrumb>
       )}
 
@@ -34,14 +33,14 @@ export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<
         <Table stack="lg">
           <thead>
             <tr>
-              <th scope="col">Month</th>
-              <th scope="col" className="text-end">Received</th>
-              <th scope="col" className="text-end">Answered on time</th>
-              <th scope="col" className="text-end">Late</th>
-              <th scope="col" className="text-end">Average answer</th>
-              <th scope="col" className="hidden text-end @3xl:table-cell">Accepted</th>
-              <th scope="col" className="hidden text-end @3xl:table-cell">Waitlisted</th>
-              <th scope="col" className="hidden text-end @3xl:table-cell">Declined</th>
+              <th scope="col">{w.month}</th>
+              <th scope="col" className="text-end">{w.received}</th>
+              <th scope="col" className="text-end">{w.onTime}</th>
+              <th scope="col" className="text-end">{w.late}</th>
+              <th scope="col" className="text-end">{w.average}</th>
+              <th scope="col" className="hidden text-end @3xl:table-cell">{w.accepted}</th>
+              <th scope="col" className="hidden text-end @3xl:table-cell">{w.waitlisted}</th>
+              <th scope="col" className="hidden text-end @3xl:table-cell">{w.declined}</th>
             </tr>
           </thead>
           <tbody>
@@ -49,65 +48,65 @@ export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<
               <tr key={m.month} aria-current={m.month === r.month ? "true" : undefined} className={m.month === r.month ? "bg-base-200" : undefined}>
                 <th scope="row">
                   {m.received ? (
-                    <Link href={monthHref(m.month)} className="link link-hover font-semibold">{monthLabel(m.month)}</Link>
+                    <Link href={monthHref(m.month)} className="link link-hover font-semibold">{f.label(f.month(m.month))}</Link>
                   ) : (
-                    <span className="font-semibold">{monthLabel(m.month)}</span>
+                    <span className="font-semibold">{f.label(f.month(m.month))}</span>
                   )}
-                  {m.month === current && <span className="block text-sm font-normal text-secondary">To date</span>}
+                  {m.month === current && <span className="block text-sm font-normal text-secondary">{w.toDate}</span>}
                 </th>
-                <td data-label="Received" className="text-end tabular-nums">{m.received}</td>
-                <td data-label="Answered on time" className="text-end tabular-nums">
+                <td data-label={w.received} className="text-end tabular-nums">{m.received}</td>
+                <td data-label={w.onTime} className="text-end tabular-nums">
                   {percent(m.onTime, m.onTime + m.late)}
-                  {m.onTime + m.late > 0 && <span className="text-secondary"> of {m.onTime + m.late}</span>}
+                  {m.onTime + m.late > 0 && <span className="text-secondary">{w.of(m.onTime + m.late)}</span>}
                 </td>
-                <td data-label="Late" className={`text-end tabular-nums ${m.late ? "font-semibold text-error" : ""}`}>{m.late}</td>
-                <td data-label="Average answer" className="text-end tabular-nums">{m.averageMinutes === null ? "–" : minutesText(m.averageMinutes)}</td>
-                <td data-label="Accepted" className="hidden text-end tabular-nums @3xl:table-cell">{m.accepted}</td>
-                <td data-label="Waitlisted" className="hidden text-end tabular-nums @3xl:table-cell">{m.waitlisted}</td>
-                <td data-label="Declined" className="hidden text-end tabular-nums @3xl:table-cell">{m.declined}</td>
+                <td data-label={w.late} className={`text-end tabular-nums ${m.late ? "font-semibold text-error" : ""}`}>{m.late}</td>
+                <td data-label={w.average} className="text-end tabular-nums">{m.averageMinutes === null ? "–" : minutesText(m.averageMinutes, lang)}</td>
+                <td data-label={w.accepted} className="hidden text-end tabular-nums @3xl:table-cell">{m.accepted}</td>
+                <td data-label={w.waitlisted} className="hidden text-end tabular-nums @3xl:table-cell">{m.waitlisted}</td>
+                <td data-label={w.declined} className="hidden text-end tabular-nums @3xl:table-cell">{m.declined}</td>
               </tr>
             ))}
           </tbody>
         </Table>
       </Card>
       <p className="-mt-2 text-sm text-secondary">
-        On time means the first answer came before the clock ran out (REF-04). Referrals still inside their clock are not counted yet. Open a month to see its referrals.
+        {w.note}
       </p>
 
       {r.month && (
         <Card className="@container">
           <CardBody className="pb-0">
-            <Heading level={3} size={5}>Referrals received in {monthLabel(r.month)} ({r.referrals.length})</Heading>
+            <Heading level={3} size={5}>{w.receivedIn(f.month(r.month), r.referrals.length)}</Heading>
           </CardBody>
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">Received</th>
-                <th scope="col">Referral</th>
-                <th scope="col">First answer</th>
-                <th scope="col">Status</th>
+                <th scope="col">{w.received}</th>
+                <th scope="col">{w.referral}</th>
+                <th scope="col">{w.firstAnswer}</th>
+                <th scope="col">{w.status}</th>
               </tr>
             </thead>
             <tbody>
               {r.referrals.map((x) => (
                 <tr key={x.id}>
                   <th scope="row" className="font-normal">
-                    <Link href={open(x)} className="link link-hover font-semibold">{formatShortDay(x.receivedAt.day)}</Link>
-                    <span className="block text-sm text-secondary">{clock(x.receivedAt.time)}</span>
+                    <Link href={open(x)} className="link link-hover font-semibold">{f.dateShort(x.receivedAt.day)}</Link>
+                    <span className="block text-sm text-secondary">{f.clock(x.receivedAt.time)}</span>
                   </th>
-                  <td data-label="Referral">
+                  <td data-label={w.referral}>
                     {x.initials} <span className="text-secondary">· {x.center}</span>
                   </td>
-                  <td data-label="First answer">
+                  <td data-label={w.firstAnswer}>
                     {x.minutes !== null ? (
-                      <StateLabel text={`${minutesText(x.minutes)}${x.onTime ? "" : ", late"}`} tone={x.onTime ? "ok" : "error"} />
+                      <StateLabel text={x.onTime ? minutesText(x.minutes, lang) : w.lateSuffix(minutesText(x.minutes, lang))} tone={x.onTime ? "ok" : "error"} />
                     ) : x.onTime === false ? (
-                      <StateLabel text="Not answered, late" tone="error" />
+                      <StateLabel text={w.notAnswered} tone="error" />
                     ) : (
-                      <StateLabel text="Clock running" tone="warning" />
+                      <StateLabel text={w.running} tone="warning" />
                     )}
                   </td>
-                  <td data-label="Status">{words.referralStatus[x.status]}</td>
+                  <td data-label={w.status}>{terms.referralStatus[x.status]}</td>
                 </tr>
               ))}
             </tbody>

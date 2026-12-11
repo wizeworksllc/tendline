@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
 import { NativeSelect, SearchInput } from "@wizeworks/silicaui-react";
+import { useWords } from "@/components/lang";
 import { useClientSearch } from "./client-search";
 
 /**
@@ -11,6 +12,8 @@ import { useClientSearch } from "./client-search";
  * search words never do, because a client's name in a URL is PHI.
  */
 export function ClientFiltersBar({ centers }: { centers: { id: string; label: string }[] }) {
+  const { t } = useWords();
+  const w = t.clients.list;
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useClientSearch();
@@ -30,23 +33,23 @@ export function ClientFiltersBar({ centers }: { centers: { id: string; label: st
   return (
     <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
       <SearchInput
-        aria-label="Search by name or UCI"
-        placeholder="Search by name or UCI"
+        aria-label={w.searchLabel}
+        placeholder={w.searchLabel}
         value={q}
         onValueChange={setQ}
         className="min-w-0 flex-1 basis-full sm:w-64 sm:basis-auto"
       />
-      <label htmlFor={centerId} className="sr-only">Regional Center</label>
+      <label htmlFor={centerId} className="sr-only">{t.clients.field.regionalCenter}</label>
       <NativeSelect id={centerId} value={params.get("rc") ?? ""} onChange={(e) => go({ rc: e.target.value })} className="min-w-0 flex-1 sm:w-auto sm:flex-none">
-        <option value="">All centers</option>
+        <option value="">{w.allCenters}</option>
         {centers.map((c) => (
           <option key={c.id} value={c.id}>{c.label}</option>
         ))}
       </NativeSelect>
-      <label htmlFor={sortId} className="sr-only">Sort</label>
+      <label htmlFor={sortId} className="sr-only">{w.sort}</label>
       <NativeSelect id={sortId} value={params.get("sort") ?? ""} onChange={(e) => go({ sort: e.target.value })} className="min-w-0 flex-1 sm:w-auto sm:flex-none">
-        <option value="">By name</option>
-        <option value="ending">By end date</option>
+        <option value="">{w.byName}</option>
+        <option value="ending">{w.byEnd}</option>
       </NativeSelect>
     </div>
   );

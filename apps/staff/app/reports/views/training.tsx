@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import type { TrainingReport } from "@tendline/contracts";
 import { CircleCheck, GraduationCap } from "@tendline/ui/icons";
-import { formatShortDay } from "@/lib/format";
 import { percent, reportHref } from "@/lib/reports";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { ReportHeader } from "../report-header";
 
 /** LMS-02: each course's open assignments by how far people are, and the people behind each number. */
-export function TrainingView({ r, query }: { r: TrainingReport; query: Record<string, string> }) {
+export async function TrainingView({ r, query }: { r: TrainingReport; query: Record<string, string> }) {
+  const { t, terms, f } = await getWords();
+  const w = t.office.reports.training;
   const assigned = r.rows.reduce((s, x) => s + x.assigned, 0);
   const finished = r.rows.reduce((s, x) => s + x.finished, 0);
   return (
@@ -17,7 +18,7 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
         name="training"
         about={
           assigned
-            ? `${assigned} open ${assigned === 1 ? "assignment" : "assignments"} across ${r.rows.length} ${r.rows.length === 1 ? "course" : "courses"}; ${finished} finished. Open a course to see who is behind.`
+            ? w.about(assigned, r.rows.length, finished)
             : undefined
         }
         exportQuery={query}
@@ -25,7 +26,7 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
 
       {r.course && (
         <Breadcrumb>
-          <li><Link href={reportHref("training")}>All courses</Link></li>
+          <li><Link href={reportHref("training")}>{w.all}</Link></li>
           <li><span aria-current="page">{r.course.title}</span></li>
         </Breadcrumb>
       )}
@@ -35,11 +36,11 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">Course</th>
-                <th scope="col" className="text-end">Given to</th>
-                <th scope="col" className="text-end">Finished</th>
-                <th scope="col" className="text-end">Started</th>
-                <th scope="col" className="text-end">Not started</th>
+                <th scope="col">{w.course}</th>
+                <th scope="col" className="text-end">{w.givenTo}</th>
+                <th scope="col" className="text-end">{w.finished}</th>
+                <th scope="col" className="text-end">{w.started}</th>
+                <th scope="col" className="text-end">{w.notStarted}</th>
               </tr>
             </thead>
             <tbody>
@@ -48,16 +49,16 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <Link href={reportHref("training", { course: x.course.id })} className="link link-hover font-semibold">{x.course.title}</Link>
-                      <span className="text-sm text-secondary">{x.lessons} {x.lessons === 1 ? "lesson" : "lessons"}</span>
+                      <span className="text-sm text-secondary">{w.lessons(x.lessons)}</span>
                     </span>
                   </th>
-                  <td data-label="Given to" className="text-end tabular-nums">
-                    {x.assigned} {x.assigned === 1 ? "person" : "people"}
-                    {x.staff > 0 && <span className="text-secondary"> · {x.staff} staff</span>}
+                  <td data-label={w.givenTo} className="text-end tabular-nums">
+                    {w.people(x.assigned)}
+                    {x.staff > 0 && <span className="text-secondary">{w.staff(x.staff)}</span>}
                   </td>
-                  <td data-label="Finished" className="text-end tabular-nums">{percent(x.finished, x.assigned)}</td>
-                  <td data-label="Started" className="text-end tabular-nums">{x.started}</td>
-                  <td data-label="Not started" className={`text-end tabular-nums ${x.notStarted ? "font-semibold" : ""}`}>{x.notStarted}</td>
+                  <td data-label={w.finished} className="text-end tabular-nums">{percent(x.finished, x.assigned)}</td>
+                  <td data-label={w.started} className="text-end tabular-nums">{x.started}</td>
+                  <td data-label={w.notStarted} className={`text-end tabular-nums ${x.notStarted ? "font-semibold" : ""}`}>{x.notStarted}</td>
                 </tr>
               ))}
             </tbody>
@@ -68,13 +69,13 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
           <CardBody>
             <EmptyState
               icon={<GraduationCap aria-hidden />}
-              title="No course is given to anyone yet"
-              description="Give a course to a family contact or a staff member from Training, and this report fills in."
+              title={w.emptyTitle}
+              description={w.emptyText}
             />
           </CardBody>
         </Card>
       )}
-      <p className="-mt-2 text-sm text-secondary">Started means at least one lesson is done. A course taken back is left out.</p>
+      <p className="-mt-2 text-sm text-secondary">{w.note}</p>
 
       {r.course && (
         <Card className="@container">
@@ -84,10 +85,10 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Progress</th>
-                <th scope="col">Last lesson</th>
-                <th scope="col">Given</th>
+                <th scope="col">{w.person}</th>
+                <th scope="col">{w.progress}</th>
+                <th scope="col">{w.lastLesson}</th>
+                <th scope="col">{w.given}</th>
               </tr>
             </thead>
             <tbody>
@@ -98,34 +99,34 @@ export function TrainingView({ r, query }: { r: TrainingReport; query: Record<st
                       {p.person.kind === "staff" ? (
                         <>
                           <Link href={`/staff/${p.person.id}`} className="link link-hover font-semibold">{p.person.name}</Link>
-                          <span className="text-sm text-secondary">{p.person.title ?? "Staff"}</span>
+                          <span className="text-sm text-secondary">{p.person.title ?? w.staffTitle}</span>
                         </>
                       ) : (
                         <>
                           <span className="font-semibold">{p.person.name}</span>
                           <span className="text-sm text-secondary">
-                            {words.contactRelationship[p.person.relationship]} ·{" "}
+                            {terms.contactRelationship[p.person.relationship]} ·{" "}
                             <Link href={`/clients/${p.person.clientId}`} className="link link-hover">{p.person.client}</Link>
                           </span>
                         </>
                       )}
                     </span>
                   </th>
-                  <td data-label="Progress">
+                  <td data-label={w.progress}>
                     {p.completedOn ? (
                       <Badge color="success" variant="soft">
                         <CircleCheck aria-hidden />
-                        Finished {formatShortDay(p.completedOn)}
+                        {w.finishedOn(f.dateShort(p.completedOn))}
                       </Badge>
                     ) : (
                       <span className="flex min-w-32 max-w-48 flex-col gap-1.5">
-                        <span className="text-sm tabular-nums">{p.done} of {r.course!.lessons} lessons</span>
-                        <Progress color="primary" size="sm" value={p.done} max={r.course!.lessons} aria-label={`${p.done} of ${r.course!.lessons} lessons`} />
+                        <span className="text-sm tabular-nums">{w.done(p.done, r.course!.lessons)}</span>
+                        <Progress color="primary" size="sm" value={p.done} max={r.course!.lessons} aria-label={w.done(p.done, r.course!.lessons)} />
                       </span>
                     )}
                   </td>
-                  <td data-label="Last lesson" className="tabular-nums">{p.lastDoneOn ? formatShortDay(p.lastDoneOn) : "–"}</td>
-                  <td data-label="Given" className="tabular-nums">{formatShortDay(p.assignedOn)}</td>
+                  <td data-label={w.lastLesson} className="tabular-nums">{p.lastDoneOn ? f.dateShort(p.lastDoneOn) : "–"}</td>
+                  <td data-label={w.given} className="tabular-nums">{f.dateShort(p.assignedOn)}</td>
                 </tr>
               ))}
             </tbody>

@@ -3,21 +3,23 @@ import { notFound } from "next/navigation";
 import { authWords } from "@tendline/i18n";
 import { AuthFrame, SetPasswordForm } from "@tendline/ui/auth";
 import { getBranding } from "@/lib/api";
-
-const LANG = "en";
+import { staffLang } from "@/lib/lang";
 
 // The token is in the address: never sent on to another site, never indexed.
-export const metadata: Metadata = { title: authWords(LANG).setTitle, robots: { index: false }, referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: authWords(await staffLang()).setTitle, robots: { index: false }, referrer: "no-referrer" };
+}
 
 /** PLAT-01: set a password from an invite or a reset link. */
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   const branding = await getBranding();
   if (!branding) notFound();
-  const t = authWords(LANG);
+  const lang = await staffLang();
+  const t = authWords(lang);
   return (
     <AuthFrame branding={branding} poweredBy={t.poweredBy}>
-      <SetPasswordForm lang={LANG} token={token ?? null} />
+      <SetPasswordForm lang={lang} token={token ?? null} />
     </AuthFrame>
   );
 }

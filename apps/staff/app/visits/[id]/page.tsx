@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
 import { getVisit, getVisitNote, visitOptions } from "../data";
@@ -10,7 +11,10 @@ interface Props {
 }
 
 // The tab title stays generic: the client's name is PHI and browser history keeps titles.
-export const metadata: Metadata = { title: "Visit" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.record.title };
+}
 
 export default async function VisitPage({ params }: Props) {
   const visit = await getVisit((await params).id);

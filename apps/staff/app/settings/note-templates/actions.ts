@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import type { ClientService } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
 import type { FormState } from "@/lib/form-state";
+import { staffLang } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
 
 const PAGE = "/settings/note-templates";
@@ -20,7 +22,7 @@ function body(form: FormData): { name: string; fields: unknown } | null {
 /** VISIT-07: a service's first note template. On success the page opens it. */
 export async function createNoteTemplate(prev: FormState, form: FormData): Promise<FormState> {
   const b = body(form);
-  if (!b) return refused(prev, form, "The fields could not be read. Close the dialog and try again");
+  if (!b) return refused(prev, form, staffWords(await staffLang()).settings.noteTemplates.unreadable);
   const service = String(form.get("service") ?? "");
   const { state } = await submit(prev, form, { path: PAGE, method: "POST", body: { ...b, service }, refresh: PAGE });
   if (state.error || state.warning) return state;
@@ -30,6 +32,6 @@ export async function createNoteTemplate(prev: FormState, form: FormData): Promi
 /** VISIT-07: a new version of a service's note template. */
 export async function saveNoteTemplate(service: ClientService, prev: FormState, form: FormData): Promise<FormState> {
   const b = body(form);
-  if (!b) return refused(prev, form, "The fields could not be read. Close the dialog and try again");
+  if (!b) return refused(prev, form, staffWords(await staffLang()).settings.noteTemplates.unreadable);
   return (await submit(prev, form, { path: `${PAGE}/${service}`, method: "PUT", body: b, refresh: PAGE })).state;
 }

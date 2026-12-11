@@ -3,25 +3,27 @@
 import { Button } from "@wizeworks/silicaui-react";
 import { RETENTION_RANGES, type RetentionRecord, type RetentionRules } from "@tendline/contracts";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
-import { formatDay } from "@/lib/format";
+import { useWords } from "@/components/lang";
 import { holdRecords, releaseHold, updateRetention } from "./actions";
-
-const range = (key: keyof RetentionRules) => `From ${RETENTION_RANGES[key][0]} to ${RETENTION_RANGES[key][1]}`;
 
 /** Q-14: the Owner's two rules. */
 export function EditRetentionDialog({ rules }: { rules: RetentionRules }) {
+  const { t } = useWords();
+  const s = t.settings;
+  const w = s.retention;
+  const range = (key: keyof RetentionRules) => s.range(String(RETENTION_RANGES[key][0]), String(RETENTION_RANGES[key][1]));
   return (
     <FormDialog
-      trigger={<Button>Edit</Button>}
-      title="Edit record retention"
-      description="A shorter period means records come due sooner. Check the period with your counsel before you change it."
+      trigger={<Button>{t.common.edit}</Button>}
+      title={w.editTitle}
+      description={w.editText}
       action={updateRetention}
-      submitLabel="Save rules"
+      submitLabel={w.saveRules}
     >
       {(v) => (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Years after discharge" name="years" defaultValue={v?.years ?? String(rules.years)} required mono inputMode="numeric" hint={`Title 17 asks for 5 or more. ${range("years")}`} />
-          <TextField label="Minor's records kept until age" name="minorAge" defaultValue={v?.minorAge ?? String(rules.minorAge)} required mono inputMode="numeric" hint={range("minorAge")} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField label={w.years} name="years" defaultValue={v?.years ?? String(rules.years)} required mono inputMode="numeric" hint={w.yearsHint(range("years"))} />
+          <TextField label={w.minorAge} name="minorAge" defaultValue={v?.minorAge ?? String(rules.minorAge)} required mono inputMode="numeric" hint={range("minorAge")} />
         </div>
       )}
     </FormDialog>
@@ -30,24 +32,26 @@ export function EditRetentionDialog({ rules }: { rules: RetentionRules }) {
 
 /** Q-14: keep one client's records past their date. */
 export function HoldDialog({ record }: { record: RetentionRecord }) {
+  const { t, f } = useWords();
+  const w = t.settings.retention;
   return (
     <FormDialog
-      trigger={<Button size="sm">Hold</Button>}
-      title={`Hold ${record.name}'s records`}
-      description={`The records stay past ${formatDay(record.keepUntil)} until you release the hold.`}
+      trigger={<Button size="sm">{w.hold}</Button>}
+      title={w.holdTitle(record.name)}
+      description={w.holdText(f.date(record.keepUntil))}
       action={holdRecords.bind(null, record.clientId)}
-      submitLabel="Hold records"
+      submitLabel={w.holdRecords}
       size="sm"
     >
       {(v) => (
         <TextAreaField
-          label="Why keep them"
+          label={w.why}
           name="reason"
           defaultValue={v?.reason}
           maxLength={300}
           rows={3}
           required
-          hint="For example: a lawsuit, an audit or a records request. Write no health information here."
+          hint={w.whyHint}
         />
       )}
     </FormDialog>
@@ -56,13 +60,15 @@ export function HoldDialog({ record }: { record: RetentionRecord }) {
 
 /** Q-14: the records follow the agency's rules again. */
 export function ReleaseHoldDialog({ record }: { record: RetentionRecord }) {
+  const { t, f } = useWords();
+  const w = t.settings.retention;
   return (
     <FormDialog
-      trigger={<Button size="sm">Release</Button>}
-      title={`Release the hold on ${record.name}'s records`}
-      description={`The records follow the agency's rules again. Their date is ${formatDay(record.keepUntil)}.`}
+      trigger={<Button size="sm">{w.release}</Button>}
+      title={w.releaseTitle(record.name)}
+      description={w.releaseText(f.date(record.keepUntil))}
       action={releaseHold.bind(null, record.clientId)}
-      submitLabel="Release hold"
+      submitLabel={w.releaseHold}
       size="sm"
     >
       {() => null}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { tilesFromEnv } from "@tendline/adapter-map";
 import { VISIT_MAP_QUERY, type VisitMapQuery } from "@tendline/contracts";
 import { PageHeader } from "@/components/page-header";
-import { longDay } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { mapVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { LayoutSwitch } from "../layout-switch";
@@ -10,20 +10,21 @@ import { VisitsBar } from "../visits-bar";
 import { VisitToolbar } from "../toolbar";
 import { VisitsMap } from "./visits-map";
 
-export const metadata: Metadata = { title: "Visits map" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.map.title };
+}
 
 /** VISIT-01, D-47: where the day's visits checked in, initials only, for one consultant or region or everyone. */
 export default async function VisitsMapPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitMapQuery = Object.fromEntries(VISIT_MAP_QUERY.map((k) => [k, raw[k] || undefined]));
-  const [map, options] = await Promise.all([mapVisits(f), visitOptions()]);
+  const [map, options, { t: words, f: format }] = await Promise.all([mapVisits(f), visitOptions(), getWords()]);
+  const t = words.visits.map;
   const { day, today, pins, waiting, regions } = map;
 
-  const when = day === today ? `Today, ${longDay(day)}` : longDay(day);
-  const summary = [
-    `${when}: ${pins.length === 1 ? "1 check-in" : `${pins.length} check-ins`} on the map.`,
-    waiting ? `${waiting === 1 ? "1 visit has" : `${waiting} visits have`} not checked in yet.` : "",
-  ]
+  const when = day === today ? words.visits.visits.todayIs(format.longDay(day)) : format.longDay(day);
+  const summary = [t.onMap(when, pins.length), waiting ? t.notYet(waiting) : ""]
     .filter(Boolean)
     .join(" ");
   const onDay = day === today ? "" : `?day=${day}`;
@@ -32,7 +33,7 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Visits"
+        title={words.visits.visits.title}
         description={summary}
         actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
       />

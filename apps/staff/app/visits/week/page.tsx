@@ -8,27 +8,29 @@ import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { weekLabel } from "@/lib/crisis";
-import { clock, shiftDay, visitState } from "@/lib/visits";
+import { shiftDay, visitState, weekdayShort } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { visitOptions, weekVisits } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { ExportLink } from "../export-link";
 import { LayoutSwitch } from "../layout-switch";
 import { VisitsBar } from "../visits-bar";
 
-export const metadata: Metadata = { title: "Visits this week" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const dayName = (isoDay: string, opts: Intl.DateTimeFormatOptions) => new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.week.title };
+}
 
 /** One visit on the board: when, whose (initials), and its state as a Silica state badge. The whole card opens the visit. */
-function Chip({ v }: { v: VisitSummary }) {
+async function Chip({ v }: { v: VisitSummary }) {
+  const { lang, f } = await getWords();
   return (
     <Link href={`/visits/${v.id}`} className={clickableCardClasses({ className: "no-underline" })}>
       <CardBody className="items-start gap-1 p-2 text-sm">
         <span className="font-semibold tabular-nums">
-          {clock(v.scheduledStart.time)} · {clientInitials(v.client)}
+          {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
         </span>
-        <StateLabel {...visitState(v)} />
+        <StateLabel {...visitState(v, lang)} />
       </CardBody>
     </Link>
   );
@@ -41,6 +43,9 @@ function Chip({ v }: { v: VisitSummary }) {
  */
 export default async function VisitsWeekPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { week: asked } = await searchParams;
+  const { lang, t: words, f } = await getWords();
+  const t = words.visits.week;
+  const day = words.visits.visits;
   const [w, options] = await Promise.all([weekVisits(asked), visitOptions()]);
   const { week, today, items, counts } = w;
   const thisWeek = shiftDay(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
@@ -51,29 +56,30 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const people = [...new Map(items.map((v) => [v.staff.id, v.staff])).values()].sort((a, b) => a.name.localeCompare(b.name));
   const at = (staffId: string, day: string) => items.filter((v) => v.staff.id === staffId && v.scheduledStart.day === day);
 
+  const lead = t.lead(week === thisWeek, weekLabel(week, lang));
   const summary = counts.all
     ? [
-        `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week)}: ${plural(counts.all, "visit", "visits")}.`,
-        counts.done ? `${counts.done} done.` : "",
-        counts.attention ? `${plural(counts.attention, "needs", "need")} attention.` : "",
-        counts.upcoming ? `${counts.upcoming} still to come.` : "",
+        t.count(lead, counts.all),
+        counts.done ? day.done(counts.done) : "",
+        counts.attention ? day.attention(counts.attention) : "",
+        counts.upcoming ? day.toCome(counts.upcoming) : "",
       ]
         .filter(Boolean)
         .join(" ")
-    : `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week)}: no visits booked.`;
+    : t.none(lead);
 
   const dayHref = week === thisWeek ? "/visits" : `/visits?day=${week}`;
   const head = (d: string) => (
     <>
-      {dayName(d, { weekday: "short" })} {Number(d.slice(8))}
-      {d === today && <span className="font-normal text-primary"> · Today</span>}
+      {weekdayShort(d, lang)} {Number(d.slice(8))}
+      {d === today && <span className="font-normal text-primary"> · {words.common.today}</span>}
     </>
   );
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Visits"
+        title={day.title}
         description={summary}
         actions={<ScheduleVisitDialog options={options} day={week <= today ? today : week} />}
       />
@@ -82,22 +88,22 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
         filters={
           <>
             <div className="flex items-center gap-1">
-              <Link href={href(shiftDay(week, -7))} className="btn btn-ghost btn-square" aria-label="Previous week">
+              <Link href={href(shiftDay(week, -7))} className="btn btn-ghost btn-square" aria-label={t.previous}>
                 <ChevronLeft aria-hidden />
               </Link>
-              <Link href={href(shiftDay(week, 7))} className="btn btn-ghost btn-square" aria-label="Next week">
+              <Link href={href(shiftDay(week, 7))} className="btn btn-ghost btn-square" aria-label={t.next}>
                 <ChevronRight aria-hidden />
               </Link>
             </div>
-            <span className="font-semibold">{weekLabel(week)}</span>
+            <span className="font-semibold">{weekLabel(week, lang)}</span>
             {week !== thisWeek && (
               <Link href="/visits/week" className="btn">
-                This week
+                {t.thisWeek}
               </Link>
             )}
           </>
         }
-        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} label="Export week" />}
+        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} label={day.exportWeek} />}
         layout={<LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />}
         oneRow="compact"
       />
@@ -107,19 +113,19 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
           <CardBody>
             <EmptyState
               icon={<MapPin aria-hidden />}
-              title={`No visits booked ${week === thisWeek ? "this week" : `for ${weekLabel(week)}`}`}
-              description="Visits booked for the week show here, one row for each consultant."
+              title={t.empty(week === thisWeek, weekLabel(week, lang))}
+              description={t.emptyText}
             />
           </CardBody>
         </Card>
       ) : (
         <>
           <Card className="hidden xl:block">
-            <Table size="sm" className="table-fixed" aria-label={`Visits, ${weekLabel(week)}`}>
+            <Table size="sm" className="table-fixed" aria-label={t.table(weekLabel(week, lang))}>
               <thead>
                 <tr>
                   <th scope="col" className="w-40">
-                    <span className="sr-only">Consultant</span>
+                    <span className="sr-only">{day.consultant}</span>
                   </th>
                   {days.map((d) => (
                     <th key={d} scope="col" className={d === today ? "bg-primary/10 text-base-content" : undefined}>
@@ -158,8 +164,8 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                 <Card key={d}>
                   <CardBody className="gap-1">
                     <Heading level={2} size={6}>
-                      {dayName(d, { weekday: "long", month: "short", day: "numeric" })}
-                      {d === today && <span className="font-normal text-primary"> · Today</span>}
+                      {f.label(f.longDay(d))}
+                      {d === today && <span className="font-normal text-primary"> · {words.common.today}</span>}
                     </Heading>
                     <List>
                       {items
@@ -168,11 +174,11 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                           <ListRow key={v.id} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
                             <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                               <Link href={`/visits/${v.id}`} className="link link-hover font-semibold tabular-nums after:absolute after:inset-0">
-                                {clock(v.scheduledStart.time)} · {clientInitials(v.client)}
+                                {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
                               </Link>
                               <span className="text-sm text-secondary">{v.staff.name}</span>
                             </span>
-                            <StateLabel {...visitState(v)} />
+                            <StateLabel {...visitState(v, lang)} />
                           </ListRow>
                         ))}
                     </List>
@@ -181,7 +187,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
               ))}
           </div>
 
-          <p className="text-sm text-secondary">Clients show as initials. Open a visit for the full record.</p>
+          <p className="text-sm text-secondary">{t.initials}</p>
         </>
       )}
     </div>

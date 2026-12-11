@@ -1,56 +1,61 @@
 // Words for the crisis line screens (CRISIS-01 to CRISIS-04): when a shift or
-// a call was, and where a follow-up stands.
+// a call was, and where a follow-up stands. In the reader's language (NAV-12).
 import type { CrisisCall, LocalTime, OnCallShift } from "@tendline/contracts";
+import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
-import { clock, shiftDay } from "./visits";
-import { words } from "./words";
-
-const weekday = (isoDay: string) => new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-const monthDay = (isoDay: string) => new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+import { monthDay, shiftDay, weekdayShort } from "./visits";
 
 /** "8 AM", "11:30 PM": whole hours without the minutes. */
-export const hour = (time: string) => clock(time).replace(":00 ", " ");
+export const hour = (time: string, lang: Lang) => staffFormat(lang).clock(time).replace(":00", "");
 
 /** "Mon 8 AM". */
-export const at = (t: LocalTime) => `${weekday(t.day)} ${hour(t.time)}`;
+export const at = (t: LocalTime, lang: Lang) => `${weekdayShort(t.day, lang)} ${hour(t.time, lang)}`;
 
 /** "Mon 8 AM to Tue 8 AM". A shift that started before `from` (the week shown) names its date: "Fri, Dec 4, 8 AM to Mon 8 AM". */
-export const span = (s: { start: LocalTime; end: LocalTime }, from?: string) =>
-  `${from && s.start.day < from ? `${weekday(s.start.day)}, ${monthDay(s.start.day)}, ${hour(s.start.time)}` : at(s.start)} to ${at(s.end)}`;
+export const span = (s: { start: LocalTime; end: LocalTime }, lang: Lang, from?: string) =>
+  staffWords(lang).shared.crisis.span(
+    from && s.start.day < from ? `${weekdayShort(s.start.day, lang)}, ${monthDay(s.start.day, lang)}, ${hour(s.start.time, lang)}` : at(s.start, lang),
+    at(s.end, lang),
+  );
 
 /** "8 PM today", "8 AM tomorrow", or "Sat 8 AM" further out. */
-export function soon(t: LocalTime, today: string): string {
-  if (t.day === today) return `${hour(t.time)} today`;
-  if (t.day === shiftDay(today, 1)) return `${hour(t.time)} tomorrow`;
-  return at(t);
+export function soon(t: LocalTime, today: string, lang: Lang): string {
+  const w = staffWords(lang).shared.when;
+  if (t.day === today) return w.timeToday(hour(t.time, lang));
+  if (t.day === shiftDay(today, 1)) return w.timeTomorrow(hour(t.time, lang));
+  return at(t, lang);
 }
 
 /** "Dec 7 to 13", or "Nov 30 to Dec 6" across months. */
-export function weekLabel(monday: string): string {
+export function weekLabel(monday: string, lang: Lang): string {
+  const w = staffWords(lang).shared.crisis;
   const sunday = shiftDay(monday, 6);
-  const a = monthDay(monday);
-  const b = monthDay(sunday);
-  return a.split(" ")[0] === b.split(" ")[0] ? `${a} to ${b.split(" ")[1]}` : `${a} to ${b}`;
+  if (monday.slice(0, 7) === sunday.slice(0, 7)) {
+    return w.weekSameMonth(staffFormat(lang).monthShort(monday.slice(0, 7)), String(Number(monday.slice(8))), String(Number(sunday.slice(8))));
+  }
+  return w.weekTwoMonths(monthDay(monday, lang), monthDay(sunday, lang));
 }
 
 /** "Handoffs at 8 AM" when every shift starts at the same time, else null. */
-export function handoffs(shifts: OnCallShift[]): string | null {
+export function handoffs(shifts: OnCallShift[], lang: Lang): string | null {
   const times = new Set(shifts.map((s) => s.start.time));
-  return shifts.length > 1 && times.size === 1 ? `Handoffs at ${hour([...times][0]!)}` : null;
+  return shifts.length > 1 && times.size === 1 ? staffWords(lang).shared.crisis.handoffs(hour([...times][0]!, lang)) : null;
 }
 
 /** "Today, 11:42 PM", "Yesterday, 6:15 PM", "Sat, Dec 5, 2:03 AM". */
-export function received(t: LocalTime, today: string): string {
-  const time = clock(t.time);
-  if (t.day === today) return `Today, ${time}`;
-  if (t.day === shiftDay(today, -1)) return `Yesterday, ${time}`;
-  return `${weekday(t.day)}, ${monthDay(t.day)}, ${time}`;
+export function received(t: LocalTime, today: string, lang: Lang): string {
+  const w = staffWords(lang).shared.when;
+  const f = staffFormat(lang);
+  const time = f.clock(t.time);
+  if (t.day === today) return w.today(time);
+  if (t.day === shiftDay(today, -1)) return w.yesterday(time);
+  return `${f.shortDay(t.day)}, ${time}`;
 }
 
 /** Where a call's follow-up stands, as words and a tone; null when there is none. */
-export function followUpState(f: CrisisCall["followUp"]): { text: string; tone: Tone } | null {
+export function followUpState(f: CrisisCall["followUp"], lang: Lang): { text: string; tone: Tone } | null {
   if (f.kind === "none") return null;
-  const who = f.staff ? `, ${f.staff.name}` : "";
-  if (f.doneOn) return { text: `${words.followUpKind[f.kind]} done`, tone: "ok" };
-  return { text: `${words.followUpKind[f.kind]}${who}`, tone: "warning" };
+  const kind = terms(lang).followUpKind[f.kind];
+  if (f.doneOn) return { text: staffWords(lang).shared.crisis.done(kind), tone: "ok" };
+  return { text: f.staff ? `${kind}, ${f.staff.name}` : kind, tone: "warning" };
 }

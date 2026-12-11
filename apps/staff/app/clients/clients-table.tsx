@@ -4,34 +4,37 @@ import type { ClientSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState, listName } from "@/lib/clients";
-import { words } from "@/lib/words";
-import { formatShortDay } from "@/lib/format";
 import { upcoming } from "@/lib/visits";
+import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 
 /**
  * CLIENT-01 list. A narrow screen stacks each client into a block with their next authorization; a wide one adds the rest.
  * The next visit shows from 56rem; services, which the units column already names, only on the widest screens.
  * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed.
  */
-export function ClientsTable({ clients, flagMissing, today }: { clients: ClientSummary[]; flagMissing: boolean; today: string }) {
+export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientSummary[]; flagMissing: boolean; today: string; lang: Lang }) {
+  const t = staffWords(lang).clients;
+  const w = t.list;
+  const words = terms(lang);
+  const f = staffFormat(lang);
   return (
     <Card>
       <Table hover stack="xl">
         <thead>
           <tr>
-            <th scope="col">Client</th>
-            <th scope="col" className="hidden @3xl:table-cell">Regional Center</th>
-            <th scope="col" className="hidden @6xl:table-cell">Services</th>
-            <th scope="col" className="hidden @5xl:table-cell">BCBA</th>
-            <th scope="col">Units used</th>
-            <th scope="col">Authorization</th>
-            <th scope="col" className="hidden @4xl:table-cell">Next visit</th>
+            <th scope="col">{w.client}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{t.field.regionalCenter}</th>
+            <th scope="col" className="hidden @6xl:table-cell">{t.field.services}</th>
+            <th scope="col" className="hidden @5xl:table-cell">{t.field.bcba}</th>
+            <th scope="col">{w.unitsUsed}</th>
+            <th scope="col">{w.authorization}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{w.nextVisit}</th>
           </tr>
         </thead>
         <tbody>
           {clients.map((c) => {
             const next = c.nextAuthorization;
-            const state = next ? authState(next, today) : null;
+            const state = next ? authState(next, today, lang) : null;
             return (
               <tr key={c.id}>
                 <th scope="row">
@@ -44,7 +47,7 @@ export function ClientsTable({ clients, flagMissing, today }: { clients: ClientS
                 </th>
                 <td className="hidden font-mono @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
                 <td className="hidden @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
-                <td className="hidden @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">Not assigned</span>}</td>
+                <td className="hidden @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">{t.field.notAssigned}</span>}</td>
                 <td>
                   {next ? (
                     <div className="flex flex-col gap-0.5">
@@ -52,28 +55,28 @@ export function ClientsTable({ clients, flagMissing, today }: { clients: ClientS
                       <span className="text-secondary">{next.serviceName}</span>
                     </div>
                   ) : c.crisisOnly ? (
-                    <span className="text-secondary">Crisis line</span>
+                    <span className="text-secondary">{w.crisisLine}</span>
                   ) : flagMissing ? (
-                    <StateLabel text="No open authorization" tone="warning" />
+                    <StateLabel text={w.noOpenAuth} tone="warning" />
                   ) : (
-                    <span className="text-secondary">No open authorization</span>
+                    <span className="text-secondary">{w.noOpenAuth}</span>
                   )}
                 </td>
                 <td>
                   {next && state && (
                     <div className="flex flex-col items-start gap-1">
                       <StateLabel {...state} />
-                      <span className="text-secondary">Ends {formatShortDay(next.endDate)}</span>
+                      <span className="text-secondary">{w.ends(f.dateShort(next.endDate))}</span>
                     </div>
                   )}
                 </td>
                 <td className="hidden whitespace-nowrap @4xl:table-cell">
                   {c.nextVisit ? (
                     <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover">
-                      {upcoming(c.nextVisit.start, today)}
+                      {upcoming(c.nextVisit.start, today, lang)}
                     </Link>
                   ) : (
-                    <span className="text-secondary">None booked</span>
+                    <span className="text-secondary">{w.noneBooked}</span>
                   )}
                 </td>
               </tr>

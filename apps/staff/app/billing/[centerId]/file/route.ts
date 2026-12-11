@@ -2,6 +2,7 @@
 // and records the download as an export (PLAT-03); this passes it on and never
 // keeps it. Only the month and format are passed: never a client detail.
 import { api } from "@/lib/api";
+import { getWords } from "@/lib/lang";
 
 export async function GET(req: Request, { params }: { params: Promise<{ centerId: string }> }) {
   const { centerId } = await params;
@@ -11,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ centerId
   if (month && /^\d{4}-\d{2}$/.test(month)) query.set("month", month);
   query.set("format", from.get("format") === "pdf" ? "pdf" : "xlsx");
   const res = await api(`/billing/${encodeURIComponent(centerId)}/file?${query}`);
-  if (!res.ok) return new Response("The worksheet file could not be made. Go back and try again.", { status: res.status === 404 ? 404 : 502, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (!res.ok) return new Response((await getWords()).t.office.files.worksheet, { status: res.status === 404 ? 404 : 502, headers: { "content-type": "text/plain; charset=utf-8" } });
   return new Response(res.body, {
     headers: {
       "content-type": res.headers.get("content-type") ?? "application/octet-stream",

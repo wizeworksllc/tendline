@@ -2,9 +2,23 @@
 
 // The signed-in person's own sidebar (NAV-05, NAV-08). Nothing here changes
 // anyone else's data.
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import type { Lang } from "@tendline/i18n";
 import type { FormState } from "@/lib/form-state";
+import { isLang, LANG_COOKIE } from "@/lib/lang";
 import { api } from "@/lib/api";
 import { submit } from "@/lib/submit";
+
+/** NAV-12: save the person's language with their preferences, and on this device. */
+export async function setLanguage(lang: Lang): Promise<{ ok: boolean }> {
+  if (!isLang(lang)) return { ok: false };
+  const res = await api("/me/preferences", { method: "PATCH", body: JSON.stringify({ language: lang }) });
+  if (!res.ok) return { ok: false };
+  (await cookies()).set(LANG_COOKIE, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
 
 /** NAV-05: keep the collapse choice so it follows the person to other devices. The cookie already holds it here. */
 export async function saveCollapsed(collapsed: boolean): Promise<void> {

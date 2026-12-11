@@ -5,30 +5,35 @@ import { Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
 import { getPayroll } from "./data";
 import { NewPeriodDialog } from "./dialogs";
 
-export const metadata: Metadata = { title: "Payroll" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).t.office.payroll.title };
+}
 
 /** PAY-01, PAY-02: every pay period, the one to export next, and a way to open the next one. */
 export default async function PayrollPage() {
   const [p, can] = await Promise.all([getPayroll(), rights()]);
+  const { lang, t } = await getWords();
+  const w = t.office.payroll;
   const ready = p.periods.filter((x) => x.status === "open" && hasEnded(x, p.today)).length;
   const hasOpen = p.periods.some((x) => x.status === "open");
   const description = ready
-    ? "A pay period has ended. Review it, then export it for your payroll system. Exporting locks it."
-    : "Approved hours and mileage for each pay period, as a file for your payroll system. Exporting a period locks it.";
+    ? w.readyText
+    : w.text;
 
   return (
     <div className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/billing">Billing</Link></li>
-        <li><span aria-current="page">Payroll</span></li>
+        <li><Link href="/billing">{t.office.billing.title}</Link></li>
+        <li><span aria-current="page">{w.title}</span></li>
       </Breadcrumb>
       <PageHeader
-        title="Payroll"
+        title={w.title}
         description={description}
         actions={can.payroll && p.periods.length > 0 && <NewPeriodDialog startsOn={p.next.startsOn} endsOn={p.next.endsOn} primary={!hasOpen} />}
       />
@@ -36,40 +41,40 @@ export default async function PayrollPage() {
       {p.periods.length ? (
         <Card className="@container">
           <Table stack="xl">
-            <caption className="sr-only">Pay periods, newest first</caption>
+            <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
-                <th scope="col">Pay period</th>
-                <th scope="col" className="text-end">Staff</th>
-                <th scope="col" className="text-end">Visits</th>
-                <th scope="col" className="text-end">Hours</th>
-                <th scope="col" className="hidden text-end @2xl:table-cell">Miles</th>
-                <th scope="col" className="text-end">Mileage</th>
-                <th scope="col">Status</th>
-                <th scope="col"><span className="sr-only">Actions</span></th>
+                <th scope="col">{w.period}</th>
+                <th scope="col" className="text-end">{w.staff}</th>
+                <th scope="col" className="text-end">{w.visits}</th>
+                <th scope="col" className="text-end">{w.hours}</th>
+                <th scope="col" className="hidden text-end @2xl:table-cell">{w.miles}</th>
+                <th scope="col" className="text-end">{w.mileage}</th>
+                <th scope="col">{t.office.billing.status}</th>
+                <th scope="col"><span className="sr-only">{t.office.billing.actions}</span></th>
               </tr>
             </thead>
             <tbody>
               {p.periods.map((x) => {
-                const s = periodState(x, p.today);
+                const s = periodState(x, p.today, lang);
                 const toExport = x.status === "open" && hasEnded(x, p.today);
                 return (
                   <tr key={x.id}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold">{periodLabel(x)}</Link>
-                        {x.exportedBy && <span className="text-sm text-secondary">By {x.exportedBy.name}</span>}
+                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold">{periodLabel(x, lang)}</Link>
+                        {x.exportedBy && <span className="text-sm text-secondary">{w.by(x.exportedBy.name)}</span>}
                       </span>
                     </th>
-                    <td data-label="Staff" className="text-end tabular-nums">{x.staff}</td>
-                    <td data-label="Visits" className="text-end tabular-nums">{x.visits}</td>
-                    <td data-label="Hours" className="text-end tabular-nums">{hoursText(x.hours)}</td>
-                    <td data-label="Miles" className="hidden text-end tabular-nums @2xl:table-cell">{milesText(x.miles)}</td>
-                    <td data-label="Mileage" className="text-end tabular-nums">{dollars(x.mileageCents)}</td>
-                    <td data-label="Status"><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.staff} className="text-end tabular-nums">{x.staff}</td>
+                    <td data-label={w.visits} className="text-end tabular-nums">{x.visits}</td>
+                    <td data-label={w.hours} className="text-end tabular-nums">{hoursText(x.hours)}</td>
+                    <td data-label={w.miles} className="hidden text-end tabular-nums @2xl:table-cell">{milesText(x.miles)}</td>
+                    <td data-label={w.mileage} className="text-end tabular-nums">{dollars(x.mileageCents)}</td>
+                    <td data-label={t.office.billing.status}><StateLabel text={s.text} tone={s.tone} /></td>
                     <td className="text-end">
                       <Link href={`/billing/payroll/${x.id}`} className="link link-primary text-sm font-semibold whitespace-nowrap">
-                        {toExport && can.payroll ? "Review and export" : x.status === "exported" ? "Open and download" : "Open"}
+                        {toExport && can.payroll ? w.reviewExport : x.status === "exported" ? w.openDownload : w.open}
                       </Link>
                     </td>
                   </tr>
@@ -83,8 +88,8 @@ export default async function PayrollPage() {
           <CardBody>
             <EmptyState
               icon={<Wallet aria-hidden />}
-              title="No pay periods yet"
-              description="Open the first one. It holds every approved visit up to its last day. Its dates start as the 14 days to yesterday. Change them to match your pay calendar."
+              title={w.emptyTitle}
+              description={w.emptyText}
               actions={can.payroll && <NewPeriodDialog startsOn={p.next.startsOn} endsOn={p.next.endsOn} primary />}
             />
           </CardBody>

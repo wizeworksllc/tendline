@@ -1,14 +1,14 @@
 "use server";
 
-import { navText } from "@tendline/i18n";
+import { navText, terms as termsIn } from "@tendline/i18n";
 import type { SearchIndex } from "@tendline/contracts";
 import type { PaletteRecord } from "@tendline/ui/search-palette";
 import { api, getBranding } from "@/lib/api";
 import { fullName } from "@/lib/clients";
 import { initials } from "@tendline/ui";
 import { navFor } from "@/lib/nav";
+import { staffLang } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
-import { words } from "@/lib/words";
 
 /**
  * PLAT-05: the people the search palette can open, for the signed-in role.
@@ -21,13 +21,15 @@ export async function searchRecords(): Promise<PaletteRecord[]> {
   const res = await api("/search-index");
   if (!res.ok) throw new Error(`GET /search-index failed with ${res.status}`);
   const index = (await res.json()) as SearchIndex;
-  const t = (key: Parameters<typeof navText>[0]) => navText(key, "en", branding.terminology);
+  const lang = await staffLang();
+  const terms = termsIn(lang);
+  const t = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   const places = new Set(navFor(user.roles).map((e) => e.id));
 
   const clients = places.has("clients")
     ? index.clients.map((c): PaletteRecord => {
         const name = fullName(c);
-        const parts = [c.uci && `UCI ${c.uci}`, c.status !== "active" && words.clientStatus[c.status]].filter(Boolean);
+        const parts = [c.uci && `UCI ${c.uci}`, c.status !== "active" && terms.clientStatus[c.status]].filter(Boolean);
         const short = initials(null, name);
         return {
           id: c.id,

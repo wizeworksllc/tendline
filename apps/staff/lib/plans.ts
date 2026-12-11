@@ -1,34 +1,31 @@
 // Words for plan screens (CLIENT-02): where a plan stands, what to do next,
-// and what changed since the version it started from.
+// and what changed since the version it started from. In the reader's language (NAV-12).
 import type { PlanContent, PlanSummary } from "@tendline/contracts";
+import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
-import { formatDay, formatShortDay } from "./format";
-import { clock } from "./visits";
-import { words } from "./words";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Whole days from `from` to `to`, both YYYY-MM-DD. */
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /** Where a plan stands, as words and a tone. A final plan near its review date says so. */
-export function planState(p: PlanSummary, today: string): { text: string; tone: Tone } {
+export function planState(p: PlanSummary, today: string, lang: Lang): { text: string; tone: Tone } {
+  const w = staffWords(lang).shared.plan;
+  const status = terms(lang).planStatus;
+  const f = staffFormat(lang);
   switch (p.status) {
     case "draft":
-      return { text: p.version > 1 ? "Draft: review in progress" : "Draft", tone: "muted" };
-    case "signing": {
-      const left = p.signatures.total - p.signatures.signed;
-      return { text: `Waiting for ${plural(left, "signature", "signatures")}`, tone: "warning" };
-    }
+      return { text: p.version > 1 ? w.draftReview : status.draft, tone: "muted" };
+    case "signing":
+      return { text: w.waiting(p.signatures.total - p.signatures.signed), tone: "warning" };
     case "final": {
-      if (!p.reviewDue) return { text: "Final", tone: "ok" };
+      if (!p.reviewDue) return { text: status.final, tone: "ok" };
       const days = daysBetween(today, p.reviewDue);
-      if (days < 0) return { text: `Review overdue since ${formatShortDay(p.reviewDue)}`, tone: "error" };
-      if (days <= 30) return { text: `Review due ${formatShortDay(p.reviewDue)}`, tone: "warning" };
-      return { text: "Final", tone: "ok" };
+      if (days < 0) return { text: w.reviewOverdue(f.dateShort(p.reviewDue)), tone: "error" };
+      if (days <= 30) return { text: w.reviewDue(f.dateShort(p.reviewDue)), tone: "warning" };
+      return { text: status.final, tone: "ok" };
     }
     case "superseded":
-      return { text: words.planStatus.superseded, tone: "muted" };
+      return { text: status.superseded, tone: "muted" };
   }
 }
 
@@ -39,23 +36,29 @@ export interface PlanRights {
 }
 
 /** The one thing to do with a plan in the list; "Open" when the reader may only read it. */
-export function planAction(p: PlanSummary, today: string, can: PlanRights): string {
-  if (p.status === "draft" && can.write) return "Continue";
-  if (p.status === "signing" && can.sign) return "Record signatures";
-  if (p.status === "final" && can.write && p.reviewDue && daysBetween(today, p.reviewDue) <= 30) return "Start review";
-  return "Open";
+export function planAction(p: PlanSummary, today: string, can: PlanRights, lang: Lang): string {
+  const w = staffWords(lang).shared.plan;
+  if (p.status === "draft" && can.write) return w.continue;
+  if (p.status === "signing" && can.sign) return w.recordSignatures;
+  if (p.status === "final" && can.write && p.reviewDue && daysBetween(today, p.reviewDue) <= 30) return w.startReview;
+  return w.open;
 }
 
 /** When the plan last moved, in the words that fit its state. */
-export function planWhen(p: PlanSummary, today: string): string {
-  if (p.status === "signing" && p.sentOn) return `Sent ${formatShortDay(p.sentOn)}`;
-  if ((p.status === "final" || p.status === "superseded") && p.finalOn) return `Final since ${formatDay(p.finalOn)}`;
+export function planWhen(p: PlanSummary, today: string, lang: Lang): string {
+  const w = staffWords(lang).shared.plan;
+  const f = staffFormat(lang);
+  if (p.status === "signing" && p.sentOn) return w.sent(f.dateShort(p.sentOn));
+  if ((p.status === "final" || p.status === "superseded") && p.finalOn) return w.finalSince(f.date(p.finalOn));
   const { day, time } = p.updatedAt;
-  return day === today ? `Edited today, ${clock(time)}` : `Edited ${formatShortDay(day)}`;
+  return day === today ? w.editedToday(f.clock(time)) : w.edited(f.dateShort(day));
 }
 
 /** The signatures column: "1 of 3", or a dash when nobody is listed yet. */
-export const signatureCount = (p: PlanSummary) => (p.signatures.total ? `${p.signatures.signed} of ${p.signatures.total}` : "None listed");
+export const signatureCount = (p: PlanSummary, lang: Lang) => {
+  const w = staffWords(lang).shared.plan;
+  return p.signatures.total ? w.signatures(p.signatures.signed, p.signatures.total) : w.noneListed;
+};
 
 /** True when a section's words differ from the version this one started from. */
 export function changed(key: string, content: PlanContent, previous: PlanContent | null): boolean {

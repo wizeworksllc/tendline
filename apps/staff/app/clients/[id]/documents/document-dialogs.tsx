@@ -27,12 +27,11 @@ import { DOCUMENT_KINDS, DOCUMENT_MAX_BYTES, type ApiError, type ClientDocument,
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { RemoveButton } from "@/components/remove-button";
 import { initialFormState } from "@/lib/form-state";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { archiveDocument, documentImpact, saveDocument, shareDocument } from "../../people-actions";
 
-const KINDS = Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, words.documentKind[k]]));
+const kinds = (names: Record<DocumentKind, string>) => Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, names[k]]));
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic";
-const LIMITS = "A PDF or a photo (JPEG, PNG or HEIC), up to 20 MB";
 
 /** "Consent form 2026.pdf" → "Consent form 2026". */
 const titleFrom = (fileName: string) => fileName.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim().slice(0, 160);
@@ -42,6 +41,8 @@ const titleFrom = (fileName: string) => fileName.replace(/\.[a-z0-9]{2,4}$/i, ""
  * can be cancelled (components.md: FileUpload); the server checks the type again.
  */
 export function UploadDialog({ clientId }: { clientId: string }) {
+  const { t, terms } = useWords();
+  const w = t.clients.documents;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -80,8 +81,8 @@ export function UploadDialog({ clientId }: { clientId: string }) {
 
   function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return setError("Choose a file to upload");
-    if (!title.trim()) return setError("Give the document a name");
+    if (!file) return setError(w.chooseFile);
+    if (!title.trim()) return setError(w.giveName);
     const form = new FormData();
     form.set("file", file);
     form.set("title", title.trim());
@@ -102,13 +103,13 @@ export function UploadDialog({ clientId }: { clientId: string }) {
       try {
         setError((JSON.parse(req.responseText) as ApiError).error.message);
       } catch {
-        setError("The upload did not finish. Try again.");
+        setError(w.notFinished);
       }
     };
     req.onerror = () => {
       xhr.current = null;
       setProgress(null);
-      setError("The upload did not finish. Check the connection and try again.");
+      setError(w.checkConnection);
     };
     req.onabort = () => {
       xhr.current = null;
@@ -123,16 +124,16 @@ export function UploadDialog({ clientId }: { clientId: string }) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger>
-        <Button>Upload document</Button>
+        <Button>{w.upload}</Button>
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Upload a document</DialogTitle>
+          <DialogTitle>{w.uploadTitle}</DialogTitle>
         </DialogHeader>
-        <DialogDescription>Staff on this agency can open it. The family sees it only when you share it.</DialogDescription>
+        <DialogDescription>{w.uploadText}</DialogDescription>
         <form onSubmit={send} className="mt-2 flex flex-col gap-4">
           {uploading ? (
-            <Progress color="primary" value={progress} showValue label={`Uploading ${file?.name ?? ""}`} />
+            <Progress color="primary" value={progress} showValue label={w.uploading(file?.name ?? "")} />
           ) : (
             <FileUpload
               accept={ACCEPT}
@@ -140,24 +141,24 @@ export function UploadDialog({ clientId }: { clientId: string }) {
               maxSize={DOCUMENT_MAX_BYTES}
               value={files}
               onFilesChange={pick}
-              title="Drop a file here, or click to choose one"
-              hint={LIMITS}
+              title={w.drop}
+              hint={w.limits}
             />
           )}
           <Field>
-            <FieldLabel required>Name</FieldLabel>
+            <FieldLabel required>{t.clients.field.name}</FieldLabel>
             <FieldControl name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} required disabled={uploading} autoComplete="off" />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="document-kind">Kind</Label>
+            <Label htmlFor="document-kind">{w.kind}</Label>
             <NativeSelect id="document-kind" value={kind} onChange={(e) => setKind(e.target.value as DocumentKind)} disabled={uploading}>
-              {Object.entries(KINDS).map(([value, text]) => (
+              {Object.entries(kinds(terms.documentKind)).map(([value, text]) => (
                 <option key={value} value={value}>{text}</option>
               ))}
             </NativeSelect>
           </div>
           <Checkbox checked={share} onChange={(e) => setShare(e.target.checked)} disabled={uploading} color="primary">
-            Share with the family now
+            {w.shareNow}
           </Checkbox>
           {error && (
             <Alert role="alert" color="error" variant="soft">
@@ -167,14 +168,14 @@ export function UploadDialog({ clientId }: { clientId: string }) {
           <DialogFooter>
             {uploading ? (
               <Button type="button" variant="ghost" color="neutral" onClick={() => xhr.current?.abort()}>
-                Cancel upload
+                {w.cancelUpload}
               </Button>
             ) : (
               <DialogClose>
-                <Button type="button" variant="ghost" color="neutral">Cancel</Button>
+                <Button type="button" variant="ghost" color="neutral">{t.common.cancel}</Button>
               </DialogClose>
             )}
-            <Button type="submit" loading={uploading} disabled={!file}>Upload</Button>
+            <Button type="submit" loading={uploading} disabled={!file}>{w.send}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -184,18 +185,20 @@ export function UploadDialog({ clientId }: { clientId: string }) {
 
 /** Rename a document or change its kind. */
 export function EditDocumentDialog({ clientId, document: d }: { clientId: string; document: ClientDocument }) {
+  const { t, terms } = useWords();
+  const w = t.clients.documents;
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost">Edit</Button>}
-      title={`Edit ${d.title}`}
-      description="The file stays as it was uploaded. To replace it, upload the new one and remove this one."
+      trigger={<Button size="sm" variant="ghost">{t.common.edit}</Button>}
+      title={w.editTitle(d.title)}
+      description={w.editText}
       action={saveDocument.bind(null, clientId, d.id)}
-      submitLabel="Save document"
+      submitLabel={w.save}
     >
       {(v) => (
         <>
-          <TextField label="Name" name="title" defaultValue={v?.title ?? d.title} maxLength={160} required />
-          <ChoiceField label="Kind" name="kind" options={KINDS} defaultValue={v?.kind ?? d.kind} />
+          <TextField label={t.clients.field.name} name="title" defaultValue={v?.title ?? d.title} maxLength={160} required />
+          <ChoiceField label={w.kind} name="kind" options={kinds(terms.documentKind)} defaultValue={v?.kind ?? d.kind} />
         </>
       )}
     </FormDialog>
@@ -204,6 +207,8 @@ export function EditDocumentDialog({ clientId, document: d }: { clientId: string
 
 /** Whether the family sees the document in their portal. Saves as soon as it changes. */
 export function ShareSwitch({ clientId, document: d }: { clientId: string; document: ClientDocument }) {
+  const { t } = useWords();
+  const w = t.clients.documents;
   const [state, action, pending] = useActionState(shareDocument.bind(null, clientId, d.id), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
@@ -216,7 +221,7 @@ export function ShareSwitch({ clientId, document: d }: { clientId: string; docum
         <Switch
           color="primary"
           size="sm"
-          aria-label={`Family can see ${d.title}`}
+          aria-label={w.familyCanSee(d.title)}
           checked={checked}
           disabled={pending}
           onCheckedChange={(next) => {
@@ -225,7 +230,7 @@ export function ShareSwitch({ clientId, document: d }: { clientId: string; docum
             form.current!.requestSubmit();
           }}
         />
-        <span aria-hidden className={checked ? undefined : "text-secondary"}>{checked ? "Shared" : "Staff only"}</span>
+        <span aria-hidden className={checked ? undefined : "text-secondary"}>{checked ? w.shared : w.staffOnly}</span>
       </label>
       {state.error && <span role="alert" className="text-sm text-error">{state.error}</span>}
     </form>
@@ -233,13 +238,15 @@ export function ShareSwitch({ clientId, document: d }: { clientId: string; docum
 }
 
 export function RemoveDocumentButton({ clientId, document: d }: { clientId: string; document: ClientDocument }) {
+  const { t } = useWords();
+  const w = t.clients.documents;
   return (
     <RemoveButton
-      label="Remove"
-      title={`Remove ${d.title} from the record?`}
-      confirmLabel="Remove document"
-      pendingLabel="Removing…"
-      cancelLabel="Keep document"
+      label={t.common.remove}
+      title={w.removeTitle(d.title)}
+      confirmLabel={w.removeConfirm}
+      pendingLabel={t.clients.field.removing}
+      cancelLabel={w.removeKeep}
       impact={() => documentImpact(d.id)}
       remove={() => archiveDocument(clientId, d.id)}
     />

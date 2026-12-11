@@ -5,8 +5,7 @@ import { CircleCheck, Inbox } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { duration } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/clients/data";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
 import { getReferral, listReferrals } from "./data";
@@ -14,13 +13,16 @@ import { AddReferralDialog, ReferralFormLinkDialog } from "./dialogs";
 import { ReferralPanel } from "./referral-panel";
 import { ReferralSearch, ReferralSearchBox, ReferralsTable } from "./referrals-table";
 
-export const metadata: Metadata = { title: "Referrals" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.referrals.title };
+}
 
 /** REF-03 to REF-07: the referral queue, with the 24-hour clock and one referral open beside it. */
 export default async function ReferralsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { t, terms, f } = await getWords();
+  const w = t.clients.referrals;
   const view = REFERRAL_VIEWS.find((v) => v === raw.view) ?? "open";
   const [list, centers, bcbas] = await Promise.all([listReferrals(view, raw.page), listRegionalCenters(), listStaff("bcba")]);
   const today = list.now.day;
@@ -35,16 +37,14 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
 
   const due = list.items.filter((r) => r.status === "new");
   const m = list.month;
-  const summary = `New referrals must get a response within ${REFERRAL_CLOCK_HOURS} hours. Contacting the coordinator stops the clock.`;
-  const monthLine = m.answered
-    ? `Response times this month: average ${duration(m.averageMinutes ?? 0)}, ${m.late ? `${plural(m.late, "referral", "referrals")} over ${REFERRAL_CLOCK_HOURS} hours` : `none over ${REFERRAL_CLOCK_HOURS} hours`}.`
-    : "No referral has been answered yet this month.";
+  const summary = w.summary(REFERRAL_CLOCK_HOURS);
+  const monthLine = m.answered ? w.month(f.duration(m.averageMinutes ?? 0), m.late, REFERRAL_CLOCK_HOURS) : w.noneAnswered;
 
   return (
     <ReferralSearch>
       <div className="flex flex-col gap-5">
         <PageHeader
-          title="Referrals"
+          title={w.title}
           description={summary}
           actions={
             <>
@@ -58,30 +58,30 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           <Alert color="success" variant="soft">
             <CircleCheck aria-hidden />
             <AlertContent>
-              <AlertTitle>Referral accepted</AlertTitle>
+              <AlertTitle>{w.acceptedTitle}</AlertTitle>
               <AlertDescription>
                 {raw.accepted === "added"
-                  ? `The service is added to the client record of ${detail.firstName} ${detail.lastName}. Open the record to add the authorization.`
-                  : `${detail.firstName} ${detail.lastName} is now on the client list. Open the client record to add the authorization and the plan.`}
+                  ? w.acceptedAdded(`${detail.firstName} ${detail.lastName}`)
+                  : w.acceptedNew(`${detail.firstName} ${detail.lastName}`)}
               </AlertDescription>
             </AlertContent>
           </Alert>
         )}
 
         <StatusTabs
-          label="Referral status"
-          tabs={REFERRAL_VIEWS.map((v) => ({ label: words.referralView[v], href: href(v), count: list.counts[v], current: v === view }))}
+          label={w.statusTabs}
+          tabs={REFERRAL_VIEWS.map((v) => ({ label: terms.referralView[v], href: href(v), count: list.counts[v], current: v === view }))}
         >
           <ReferralSearchBox />
         </StatusTabs>
 
         {list.items.length && detail ? (
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
               <ReferralsTable items={list.items} selected={detail.id} today={today} query={query} />
               <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.counts[view]} />
               <p className="text-sm text-secondary">
-                {view === "open" && due.length > 0 && `${plural(due.length, "referral is", "referrals are")} on the clock. `}
+                {view === "open" && due.length > 0 && w.onClock(due.length)}
                 {monthLine}
               </p>
             </div>
@@ -94,8 +94,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             <CardBody>
               <EmptyState
                 icon={<Inbox aria-hidden />}
-                title={view === "open" ? "No open referrals" : `No ${words.referralView[view].toLowerCase()} referrals`}
-                description={words.referralViewEmpty[view]}
+                title={w.noneIn[view]}
+                description={terms.referralViewEmpty[view]}
               />
             </CardBody>
           </Card>

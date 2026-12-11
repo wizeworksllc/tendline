@@ -8,20 +8,23 @@ import { RangeSelect } from "@/components/range-select";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
-import { formatShortDay } from "@/lib/format";
-import { clock } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { auditQuery, getAuditLog } from "./data";
 import { actionText, what, when, who } from "./format";
 
-export const metadata: Metadata = { title: "Audit log" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages["audit-log"].label };
+}
 
 const BASE = "/settings/audit-log";
 
 /** PLAT-03: every view, change, export and sign-in, newest first. Read-only. */
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = auditQuery(await searchParams);
-  const log = await getAuditLog(query);
+  const [log, { lang, t, terms }] = await Promise.all([getAuditLog(query), getWords()]);
+  const s = t.settings;
+  const w = s.audit;
   const href = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams({ ...query, ...changes } as Record<string, string>);
     for (const [k, v] of [...next.entries()]) if (!v) next.delete(k);
@@ -34,47 +37,47 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 
   return (
     <SettingsPage
-      title="Audit log"
-      description="Every view and change of client data, and every sign-in and export, kept for at least 6 years. Entries can't be changed or removed."
+      title={t.shared.settingsNav.pages["audit-log"].label}
+      description={w.lede}
       actions={
         <a href={`${BASE}/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
           <Download aria-hidden />
-          Export CSV
+          {w.exportCsv}
         </a>
       }
     >
       {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)) })} />}
 
-      <section aria-label="Entries" className="flex flex-col gap-3">
+      <section aria-label={w.entries} className="flex flex-col gap-3">
         <StatusTabs
-          label="Action"
-          tabs={AUDIT_VIEWS.map((v) => ({ label: words.auditView[v], href: href({ view: v }), count: log.counts[v], current: v === log.view }))}
+          label={w.action}
+          tabs={AUDIT_VIEWS.map((v) => ({ label: terms.auditView[v], href: href({ view: v }), count: log.counts[v], current: v === log.view }))}
         />
         <div className="flex flex-wrap items-center gap-2.5">
           <RangeSelect
-            label="Person"
+            label={w.person}
             param="staff"
             value={log.staff?.id ?? ""}
             fallback=""
             reset={["page"]}
             options={[
-              { value: "", label: "Everyone" },
+              { value: "", label: t.common.everyone },
               ...log.people.map((p) => ({ value: p.id, label: p.name })),
               ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [{ value: log.staff.id, label: log.staff.name }] : []),
             ]}
           />
           <RangeSelect
-            label="Period"
+            label={w.period}
             param="days"
             value={String(log.days)}
             fallback="7"
             reset={["page"]}
-            options={AUDIT_RANGES.map((d) => ({ value: String(d), label: `Last ${d} days` }))}
+            options={AUDIT_RANGES.map((d) => ({ value: String(d), label: w.lastDays(d) }))}
           />
           {log.client && (
             <span className="flex items-center gap-2">
-              <span>Client {log.client.initials}</span>
-              <Link href={href({ client: undefined })} className="link link-primary">Show every client</Link>
+              <span>{w.client(log.client.initials)}</span>
+              <Link href={href({ client: undefined })} className="link link-primary">{w.everyClient}</Link>
             </span>
           )}
         </div>
@@ -84,35 +87,35 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             <Table stack="2xl">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Who</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">What</th>
-                  <th scope="col">From</th>
+                  <th scope="col">{s.when}</th>
+                  <th scope="col">{s.who}</th>
+                  <th scope="col">{w.action}</th>
+                  <th scope="col">{w.what}</th>
+                  <th scope="col">{w.from}</th>
                 </tr>
               </thead>
               <tbody>
                 {log.items.map((e) => {
-                  const w = what(e);
+                  const it = what(e, lang);
                   return (
                     <tr key={e.id}>
-                      <th scope="row" className="whitespace-nowrap font-normal tabular-nums">{when(e.at, log.today)}</th>
-                      <td data-label="Who">
+                      <th scope="row" className="whitespace-nowrap font-normal tabular-nums">{when(e.at, log.today, lang)}</th>
+                      <td data-label={s.who}>
                         {e.actor ? (
-                          <Link href={href({ staff: e.actor.id })} className="link link-hover" title={`Only ${e.actor.name}'s entries`}>
-                            {who(e)}
+                          <Link href={href({ staff: e.actor.id })} className="link link-hover" title={w.onlyEntries(e.actor.name)}>
+                            {who(e, lang)}
                           </Link>
                         ) : (
-                          who(e)
+                          who(e, lang)
                         )}
                       </td>
-                      <td data-label="Action">
-                        {e.action === "break_glass" ? <StateLabel text={words.auditAction[e.action]} tone="error" /> : actionText(e)}
+                      <td data-label={w.action}>
+                        {e.action === "break_glass" ? <StateLabel text={terms.auditAction[e.action]} tone="error" /> : actionText(e, lang)}
                       </td>
-                      <td data-label="What">
-                        {w.href ? <Link href={w.href} className="link link-primary">{w.text}</Link> : w.text}
+                      <td data-label={w.what}>
+                        {it.href ? <Link href={it.href} className="link link-primary">{it.text}</Link> : it.text}
                       </td>
-                      <td data-label="From" className="text-secondary">{words.auditSource[e.source]}</td>
+                      <td data-label={w.from} className="text-secondary">{terms.auditSource[e.source]}</td>
                     </tr>
                   );
                 })}
@@ -122,12 +125,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         ) : (
           <Card>
             <CardBody>
-              <EmptyState
-                size="sm"
-                icon={<ShieldCheck aria-hidden />}
-                title="No entries"
-                description={`Nothing matches in the last ${log.days} days. Try a longer period or another action.`}
-              />
+              <EmptyState size="sm" icon={<ShieldCheck aria-hidden />} title={w.noEntries} description={w.noEntriesText(log.days)} />
             </CardBody>
           </Card>
         )}
@@ -138,15 +136,17 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 }
 
 /** PLAT-03: Tendline support's emergency access, always in view when it happened. */
-function BreakGlass({ log, href }: { log: AuditLog; href: string }) {
+async function BreakGlass({ log, href }: { log: AuditLog; href: string }) {
+  const { t, f } = await getWords();
+  const w = t.settings.audit;
   const { count, last, days } = log.breakGlass;
-  const times = count === 1 ? "once" : `${count} times`;
   return (
     <Alert color="warning" variant="soft" role="status">
       <span>
-        Tendline support used break-glass access {times} in the last {days} days
-        {last ? `, most recently on ${formatShortDay(last.day)} at ${clock(last.time)}` : ""}. Each use is in this log with its reason.{" "}
-        {log.view !== "break_glass" && <Link href={href} className="link">Show {count === 1 ? "it" : "them"}</Link>}
+        {w.breakGlass(count, days)}
+        {last ? w.lastUse(f.dateShort(last.day), f.clock(last.time)) : ""}
+        {w.eachUse}{" "}
+        {log.view !== "break_glass" && <Link href={href} className="link">{w.showUses(count)}</Link>}
       </span>
     </Alert>
   );

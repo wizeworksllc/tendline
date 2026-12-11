@@ -1,18 +1,14 @@
 // Words for the billing screens (BILL-01 to BILL-06): month names, where a
-// center's month stands, and what to do about each held visit.
+// center's month stands, and what to do about each held visit. In the
+// reader's language (NAV-12).
 import type { BillingCenterMonth, HeldLine } from "@tendline/contracts";
+import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { clientInitials } from "./clients";
-import { dollars, formatShortDay } from "./format";
 import type { Tone } from "@/components/state-label";
-import { words } from "./words";
 
-const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-const monthOnly = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
-
-/** "2026-11" → "November 2026". */
-export const monthLabel = (month: string) => monthName.format(new Date(`${month}-01T00:00:00Z`));
-/** "2026-11" → "November". */
-export const monthShort = (month: string) => monthOnly.format(new Date(`${month}-01T00:00:00Z`));
+/** "2026-11" → "November" · "noviembre". */
+export const monthShort = (month: string, lang: Lang) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(LOCALES[lang], { month: "long", timeZone: "UTC" });
 
 /** The months shown as tabs, newest first. */
 export function monthTabs(current: string, count: number): string[] {
@@ -25,45 +21,45 @@ export function monthTabs(current: string, count: number): string[] {
 }
 
 /** Where a center's month stands, as words and a tone. `brief` leaves out the entry date when it shows beside it. */
-export function centerState(c: BillingCenterMonth, brief = false): { text: string; tone: Tone } {
+export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): { text: string; tone: Tone } {
+  const w = staffWords(lang).shared.billing;
+  const f = staffFormat(lang);
   const i = c.invoice;
   if (i?.paidCents != null) {
     const short = i.amountCents - i.paidCents;
-    return short > 0
-      ? { text: `Paid ${formatShortDay(i.paidOn!)}, ${dollars(short)} short`, tone: "warning" }
-      : { text: `Paid ${formatShortDay(i.paidOn!)}`, tone: "ok" };
+    return short > 0 ? { text: w.paidShort(f.dateShort(i.paidOn!), f.money(short)), tone: "warning" } : { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
   }
-  if (i) return { text: brief ? "Awaiting payment" : `Entered ${formatShortDay(i.enteredOn)}, awaiting payment`, tone: "muted" };
-  if (!c.center.layoutChecked) return { text: "Needs a sample invoice", tone: "warning" };
+  if (i) return { text: brief ? w.awaitingPayment : w.enteredAwaiting(f.dateShort(i.enteredOn)), tone: "muted" };
+  if (!c.center.layoutChecked) return { text: w.needsSample, tone: "warning" };
   if (c.state === "ready") {
-    if (!c.lines) return { text: "Nothing to bill", tone: "muted" };
-    return c.held ? { text: `Ready, ${c.held} held`, tone: "warning" } : { text: words.billingState.ready, tone: "ok" };
+    if (!c.lines) return { text: w.nothingToBill, tone: "muted" };
+    return c.held ? { text: w.readyHeld(c.held), tone: "warning" } : { text: terms(lang).billingState.ready, tone: "ok" };
   }
-  return { text: "Draft, updates as visits are approved", tone: "muted" };
+  return { text: w.draft, tone: "muted" };
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
 /** BILL-03: a held visit, why, and the link that fixes it. */
-export function heldDetail(h: HeldLine, withName: "initials" | "full" = "initials") {
+export function heldDetail(h: HeldLine, lang: Lang, withName: "initials" | "full" = "initials") {
+  const w = staffWords(lang).shared.billing.held;
+  const f = staffFormat(lang);
   const who = withName === "full" ? `${h.client.firstName} ${h.client.lastName}` : clientInitials(h.client);
-  const title = `${who} · ${formatShortDay(h.day)} · ${plural(h.units, "unit")}`;
+  const title = `${who} · ${f.dateShort(h.day)} · ${f.units(h.units, "15min")}`;
   const client = `/clients/${h.client.id}`;
   switch (h.reason) {
     case "not_approved":
       return h.visitStatus === "sent_back"
-        ? { title, text: "Sent back to the consultant. It bills once it is approved.", href: `/approvals?view=sent_back&visit=${h.visitId}`, action: "Open visit" }
-        : { title, text: "Waiting for review. It bills once it is approved.", href: `/approvals?visit=${h.visitId}`, action: "Review visit" };
+        ? { title, text: w.sentBack, href: `/approvals?view=sent_back&visit=${h.visitId}`, action: w.openVisit }
+        : { title, text: w.waiting, href: `/approvals?visit=${h.visitId}`, action: w.reviewVisit };
     case "outside_dates":
       return h.day > h.authorization.endDate
-        ? { title, text: `Authorization ${h.authorization.number} ended ${formatShortDay(h.authorization.endDate)}`, href: client, action: "Fix authorization" }
-        : { title, text: `Authorization ${h.authorization.number} starts ${formatShortDay(h.authorization.startDate)}`, href: client, action: "Fix authorization" };
+        ? { title, text: w.authEnded(h.authorization.number, f.dateShort(h.authorization.endDate)), href: client, action: w.fixAuthorization }
+        : { title, text: w.authStarts(h.authorization.number, f.dateShort(h.authorization.startDate)), href: client, action: w.fixAuthorization };
     case "over_units":
-      return { title, text: `Over the units on authorization ${h.authorization.number}. Ask the Regional Center for more units.`, href: client, action: "Open client" };
+      return { title, text: w.overUnits(h.authorization.number), href: client, action: w.openClient };
     case "no_rate":
-      return { title, text: `No rate is set for this service on ${formatShortDay(h.day)}`, href: `/settings/regional-centers/${h.center.id}`, action: "Set the rate" };
+      return { title, text: w.noRate(f.dateShort(h.day)), href: `/settings/regional-centers/${h.center.id}`, action: w.setRate };
     case "after_entry":
-      return { title, text: "Approved after the month was entered. Add it in eBilling as a correction.", href: `/visits/${h.visitId}`, action: "Open visit" };
+      return { title, text: w.afterEntry, href: `/visits/${h.visitId}`, action: w.openVisit };
   }
 }
 

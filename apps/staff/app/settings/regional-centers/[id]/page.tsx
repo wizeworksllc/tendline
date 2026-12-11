@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getWords } from "@/lib/lang";
 import { CenterDetail } from "../center-detail";
 import { getRegionalCenter } from "../data";
 
@@ -8,8 +9,8 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const center = await getRegionalCenter((await params).id);
-  return { title: center?.name ?? "Not found" };
+  const [center, { t }] = await Promise.all([getRegionalCenter((await params).id), getWords()]);
+  return { title: center?.name ?? t.shared.settingsNav.notFound };
 }
 
 export default async function RegionalCenterPage({ params }: Props) {

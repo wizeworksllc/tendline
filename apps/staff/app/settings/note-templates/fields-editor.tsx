@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, Card, CardBody, Checkbox, Field, FieldControl, FieldDescription, FieldLabel, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { NOTE_CHOICE_KINDS, NOTE_FIELD_KINDS, NOTE_TEMPLATE_LIMITS as L, type NoteField, type NoteFieldKind } from "@tendline/contracts";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "@tendline/ui/icons";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 
 /** A field being edited. A new field gets its key from its label when the form is sent. */
 interface Draft {
@@ -52,6 +52,8 @@ const blank = (): Draft => ({ id: `new-${++next}`, key: null, label: "", kind: "
 
 /** VISIT-07: the template's fields in order, each with its kind, whether it is required, a hint and its options. */
 export function FieldsEditor({ initial }: { initial: NoteField[] }) {
+  const { t } = useWords();
+  const w = t.settings.noteTemplates;
   const [drafts, setDrafts] = useState<Draft[]>(() => initial.map(toDraft));
   // React resets the form after each save. A dropdown then shows its first option, not the
   // kind in the draft, so the dropdowns are drawn again after each reset.
@@ -75,7 +77,7 @@ export function FieldsEditor({ initial }: { initial: NoteField[] }) {
   return (
     <div ref={box} className="flex flex-col gap-3">
       <input type="hidden" name="fields" value={JSON.stringify(toFields(drafts))} />
-      <ol className="flex flex-col gap-3" aria-label="Fields">
+      <ol className="flex flex-col gap-3" aria-label={w.fields}>
         {drafts.map((d, i) => (
           <li key={d.id}>
             <FieldRow
@@ -93,7 +95,7 @@ export function FieldsEditor({ initial }: { initial: NoteField[] }) {
       {drafts.length < L.fields && (
         <Button type="button" className="self-start" onClick={() => setDrafts((all) => [...all, blank()])}>
           <Plus aria-hidden />
-          Add field
+          {w.addField}
         </Button>
       )}
     </div>
@@ -118,51 +120,54 @@ function FieldRow({
   onRemove: (() => void) | null;
 }) {
   const id = useId();
-  const name = d.label.trim() || `field ${place}`;
+  const { t, terms } = useWords();
+  const s = t.settings;
+  const w = s.noteTemplates;
+  const name = d.label.trim() || w.unnamedField(place);
   return (
     <Card>
       <CardBody className="gap-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold">Field {place}</span>
+          <span className="font-semibold">{w.fieldN(place)}</span>
           <span className="flex gap-1">
-            <Button type="button" variant="ghost" size="sm" disabled={!onUp} onClick={onUp ?? undefined} aria-label={`Move ${name} up`}>
+            <Button type="button" variant="ghost" size="sm" disabled={!onUp} onClick={onUp ?? undefined} aria-label={s.moveUp(name)}>
               <ArrowUp aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={!onDown} onClick={onDown ?? undefined} aria-label={`Move ${name} down`}>
+            <Button type="button" variant="ghost" size="sm" disabled={!onDown} onClick={onDown ?? undefined} aria-label={s.moveDown(name)}>
               <ArrowDown aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={!onRemove} onClick={onRemove ?? undefined} aria-label={`Remove ${name}`}>
+            <Button type="button" variant="ghost" size="sm" disabled={!onRemove} onClick={onRemove ?? undefined} aria-label={s.removeField(name)}>
               <Trash2 aria-hidden />
             </Button>
           </span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
           <Field>
-            <FieldLabel required>Label</FieldLabel>
+            <FieldLabel required>{w.label}</FieldLabel>
             <FieldControl value={d.label} maxLength={L.label} required autoComplete="off" onChange={(e) => onChange({ label: e.target.value })} />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-kind`}>Kind</Label>
+            <Label htmlFor={`${id}-kind`}>{w.kind}</Label>
             <NativeSelect key={resets} id={`${id}-kind`} value={d.kind} onChange={(e) => onChange({ kind: e.target.value as NoteFieldKind })}>
               {NOTE_FIELD_KINDS.map((k) => (
-                <option key={k} value={k}>{words.noteFieldKind[k]}</option>
+                <option key={k} value={k}>{terms.noteFieldKind[k]}</option>
               ))}
             </NativeSelect>
           </div>
         </div>
         <Field>
-          <FieldLabel>Hint (one line under the label)</FieldLabel>
+          <FieldLabel>{w.hint}</FieldLabel>
           <FieldControl value={d.hint} maxLength={L.hint} autoComplete="off" onChange={(e) => onChange({ hint: e.target.value })} />
         </Field>
         {isChoice(d.kind) && (
           <Field>
-            <FieldLabel required>Options</FieldLabel>
+            <FieldLabel required>{w.options}</FieldLabel>
             <FieldControl render={<Textarea rows={4} />} value={d.options} onChange={(e) => onChange({ options: e.target.value })} />
-            <FieldDescription>One a line, at least 2</FieldDescription>
+            <FieldDescription>{w.optionsHint}</FieldDescription>
           </Field>
         )}
         <Checkbox checked={d.required} onChange={(e) => onChange({ required: e.target.checked })}>
-          Required before the note can be signed
+          {w.requiredBefore}
         </Checkbox>
       </CardBody>
     </Card>

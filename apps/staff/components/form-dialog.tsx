@@ -25,6 +25,7 @@ import {
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { initialFormState, type FormState } from "@/lib/form-state";
+import { useWords } from "./lang";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
@@ -45,14 +46,15 @@ interface Props {
   children: (values: Record<string, string> | null) => React.ReactNode;
   /** Shown above the form, for example a service's rate history. */
   before?: React.ReactNode;
-  /** The words on the close button, when "Cancel" would read as the action itself. */
+  /** The words on the close button, when "Cancel" would read as the action itself. Cancel when left out. */
   closeLabel?: string;
   /** "error" for a save that removes or stops something. */
   submitColor?: "primary" | "error";
 }
 
 /** A dialog with one form. It closes when the save works and keeps what was typed when it does not. */
-export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel = "Cancel", submitColor = "primary", ...control }: Props) {
+export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel, submitColor = "primary", ...control }: Props) {
+  const { t } = useWords();
   const [own, setOwn] = useState(false);
   const open = control.open ?? own;
   const setOpen = control.onOpenChange ?? setOwn;
@@ -67,7 +69,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, s
         {before}
         {/* Mounted only while open, so each opening starts clean. */}
         {open && (
-          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel} submitColor={submitColor} onSaved={() => setOpen(false)}>
+          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel ?? t.common.cancel} submitColor={submitColor} onSaved={() => setOpen(false)}>
             {children}
           </DialogForm>
         )}
@@ -84,6 +86,7 @@ function DialogForm({
   onSaved,
   children,
 }: Pick<Props, "action" | "submitLabel" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
+  const { t } = useWords();
   const [state, formAction, pending] = useActionState(action, initialFormState);
   useEffect(() => {
     if (state.saved > 0) onSaved();
@@ -96,7 +99,7 @@ function DialogForm({
           <span>{state.warning}</span>
           {/* AUTH-05: the next save goes ahead only with this ticked. */}
           <Checkbox name="acknowledge" value="yes" required color="warning">
-            I understand. Save it anyway.
+            {t.shared.form.understand}
           </Checkbox>
         </Alert>
       )}
@@ -267,6 +270,7 @@ export function TextAreaField({
 
 /** A dialog that only shows something, with one Close button. */
 export function ViewDialog({ trigger, title, description, size = "md", children }: { trigger: React.ReactElement; title: string; description?: React.ReactNode; size?: keyof typeof WIDTH; children: React.ReactNode }) {
+  const { t } = useWords();
   return (
     <Dialog>
       <DialogTrigger>{trigger}</DialogTrigger>
@@ -278,7 +282,7 @@ export function ViewDialog({ trigger, title, description, size = "md", children 
         <div className="mt-2 flex flex-col gap-4">{children}</div>
         <DialogFooter>
           <DialogClose>
-            <Button type="button">Close</Button>
+            <Button type="button">{t.common.close}</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

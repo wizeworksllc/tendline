@@ -1,7 +1,9 @@
 // Dates, money and units, formatted the same way on every screen.
 import type { ServiceUnit } from "@tendline/contracts";
+import { staffFormat, staffWords, type Lang } from "@tendline/i18n";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/** "$99.10". The same in both languages; f.money matches it. */
 export const dollars = (cents: number) => money.format(cents / 100);
 
 /** Cents from what a person typed: "96.2", "$96.20", "1,250". Null when it is not an amount. */
@@ -22,15 +24,8 @@ export function millsFrom(typed: string): number | null {
   return Math.round(Number(s) * 1000);
 }
 
-// Calendar dates (YYYY-MM-DD) are formatted in UTC so they never shift a day.
-const day = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+// Calendar dates (YYYY-MM-DD) are read in UTC so they never shift a day.
 const utc = (isoDay: string) => new Date(`${isoDay}T00:00:00Z`);
-/** True when a calendar date is in another year than now, so the words must name the year. */
-export const otherYear = (isoDay: string) => Number(isoDay.slice(0, 4)) !== new Date().getFullYear();
-export const formatDay = (isoDay: string) => day.format(utc(isoDay));
-/** "Dec 1", or "Dec 1, 2027" when it is not this year. */
-export const formatShortDay = (isoDay: string) => (otherYear(isoDay) ? day : shortDay).format(utc(isoDay));
 
 /**
  * Today as YYYY-MM-DD on the browser's clock. For a client component only:
@@ -49,10 +44,9 @@ export function ageOn(dob: string, on: string): number {
 }
 
 /** "26.5 of 40 h", "48 of 120 units": units in the words billing staff use. */
-export function unitsOf(used: number, authorized: number, unit: ServiceUnit): string {
-  const n = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  const word = { "15min": "units", hour: "h", day: "days", visit: "visits" }[unit];
-  return `${n(used)} of ${n(authorized)} ${word}`;
+export function unitsOf(used: number, authorized: number, unit: ServiceUnit, lang: Lang): string {
+  const f = staffFormat(lang);
+  return staffWords(lang).shared.unitsOf(f.number(used, 2), f.number(authorized, 2), unit);
 }
 
 /** A file's size the way people say it: "840 KB", "2.4 MB". */

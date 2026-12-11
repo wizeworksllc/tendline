@@ -1,23 +1,26 @@
+"use client";
+
 import type { StaffSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
-import { words } from "@/lib/words";
+import { useWords } from "./lang";
 
 /** PLAT-01: whether this person can sign in yet, and whether two-step sign-in is on. */
 export function SignInState({ person }: { person: StaffSummary }) {
-  const label = words.signInState[person.signIn];
+  const { t, terms } = useWords();
+  const label = terms.signInState[person.signIn];
   if (person.signIn === "none") return <StateLabel text={label} tone="muted" />;
   if (person.signIn === "invited") {
     return (
       <div className="flex flex-col items-start gap-1">
         <StateLabel text={label} tone="muted" />
-        <span className="text-sm text-secondary">Has not set a password yet</span>
+        <span className="text-sm text-secondary">{t.shared.signIn.noPassword}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-start gap-1">
       <StateLabel text={label} tone="ok" />
-      <span className="text-sm text-secondary">{person.twoStep ? "Two-step sign-in on" : "Turns on two-step sign-in at next sign-in"}</span>
+      <span className="text-sm text-secondary">{person.twoStep ? t.shared.signIn.twoStepOn : t.shared.signIn.twoStepNext}</span>
     </div>
   );
 }

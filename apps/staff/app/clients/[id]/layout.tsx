@@ -11,7 +11,7 @@ import { PinButton } from "@/components/pin-button";
 import { getPins } from "@/lib/api";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getClient } from "../data";
 import { StatusMenu } from "../dialogs";
 import { ClientTabs } from "./client-tabs";
@@ -43,17 +43,19 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const bookable = options?.clients.some((c) => c.id === client.id) ? options : null;
   const rc = client.regionalCenter.shortName ?? client.regionalCenter.name;
   const now = await readerToday();
+  const { t, terms } = await getWords();
+  const w = t.clients.record;
   const facts = [
-    `${ageOn(client.dob, now)} years old`,
+    w.age(ageOn(client.dob, now)),
     rc,
-    words.language[client.language],
-    ...client.services.map((s) => words.serviceLong[s]),
+    terms.language[client.language],
+    ...client.services.map((s) => terms.serviceLong[s]),
   ];
 
   return (
     <article aria-labelledby="client-name" className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/clients">Clients</Link></li>
+        <li><Link href="/clients">{t.clients.list.title}</Link></li>
         <li><span aria-current="page">{fullName(client)}</span></li>
       </Breadcrumb>
 
@@ -69,7 +71,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
                 {fullName(client)}
                 {client.preferredName && <span className="font-normal text-secondary"> ({client.preferredName})</span>}
               </h1>
-              <Badge variant="soft" color={STATUS_COLOR[client.status]}>{words.clientStatus[client.status]}</Badge>
+              <Badge variant="soft" color={STATUS_COLOR[client.status]}>{terms.clientStatus[client.status]}</Badge>
             </div>
             <p className="text-secondary">
               {facts.join(" · ")}
@@ -81,13 +83,13 @@ export default async function ClientLayout({ params, children }: { params: Promi
           {client.crisisPlanId && can.see.plans && (
             <Link href={`/plans/${client.crisisPlanId}`} className="btn">
               <Siren aria-hidden />
-              Open crisis plan
+              {w.openCrisisPlan}
             </Link>
           )}
           {client.status !== "discharged" && can.crisisLog && (
             <Link href={`/crisis/new?client=${client.id}`} className="btn">
               <PhoneCall aria-hidden />
-              Log crisis call
+              {w.logCrisisCall}
             </Link>
           )}
           {bookable && <ScheduleVisitDialog options={bookable} day={now} clientId={client.id} />}

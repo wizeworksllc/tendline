@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
-import { authWords, navText, type Lang } from "@tendline/i18n";
+import { authWords, navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { getNavCounts, getPins, getPreferences } from "@/lib/api";
 import { at } from "@/lib/crisis";
 import { initials } from "@tendline/ui";
 import { navFor, SECTION_LABELS } from "@/lib/nav";
 import type { SessionUser } from "@/lib/session";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
+import { roleList } from "@/lib/staff";
 import { SidebarClient, type SidebarData } from "./sidebar-client";
 
 export const SIDEBAR_COOKIE = "tl_sidebar";
@@ -19,8 +20,8 @@ const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_
  */
 export async function StaffSidebar({ branding, user }: { branding: Branding; user: SessionUser }) {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
-  // Screens are English-only until the rest of the UI is translated; navText already takes the language.
-  const lang: Lang = "en";
+  const { lang, t: words } = await getWords();
+  const k = terms(lang);
   const t = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
 
   const entries = navFor(user.roles);
@@ -47,10 +48,13 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
           ...(e.countLabelKey ? { countLabel: t(e.countLabelKey) } : {}),
           ...(e.countKey && counts[e.countKey] ? { count: counts[e.countKey] } : {}),
           // NAV-07: only during the person's own shift.
-          ...(e.id === "crisis" && counts.onCallUntil ? { status: { text: `${t("onCallUntil")} ${at(counts.onCallUntil)}`, tone: "success" as const } } : {}),
+          ...(e.id === "crisis" && counts.onCallUntil ? { status: { text: `${t("onCallUntil")} ${at(counts.onCallUntil, lang)}`, tone: "success" as const } } : {}),
         })),
     };
   });
+
+  // TEN-10: support shows its own title. Local dev with sign-in off says so after the role.
+  const role = user.title ?? (devNoAuth ? `${roleList(user.roles, lang)} (${words.shared.signInOff})` : roleList(user.roles, lang));
 
   const data: SidebarData = {
     tenant: {
@@ -61,7 +65,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       href: "/today",
     },
     sections,
-    user: { name: user.name, role: user.roleLabel, initials: initials(null, user.name), settingsHref: "/settings" },
+    user: { name: user.name, role, initials: initials(null, user.name), settingsHref: "/settings" },
     collapsed,
     syncCookie: saved === undefined && stored !== null,
     // NAV-08: initials and services only.
@@ -72,7 +76,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
             items: pins.map((p) => ({
               id: p.clientId,
               initials: p.initials,
-              detail: p.services.map((s) => words.service[s]).join(", "),
+              detail: p.services.map((s) => k.service[s]).join(", "),
               href: `/clients/${p.clientId}`,
             })),
           }

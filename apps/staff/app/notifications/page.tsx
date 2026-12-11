@@ -4,13 +4,16 @@ import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contrac
 import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { received } from "@/lib/crisis";
-import { words } from "@/lib/words";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 import { readAllNotices } from "./actions";
 import { getNotifications } from "./data";
 import { NoticeLink } from "./notice-link";
 
-export const metadata: Metadata = { title: "Notices" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.notices.title };
+}
 
 /** The picture beside each kind of notice. A notice past its time is red; the others are amber. */
 const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | "text-error" | "text-primary" }> = {
@@ -32,21 +35,19 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
  * the person about new notices links here and names nobody.
  */
 export default async function NotificationsPage() {
-  const [list, today] = await Promise.all([getNotifications(), readerToday()]);
-  const description =
-    list.unread === 0
-      ? "Nothing unread. Authorizations, credentials, referrals, visits and card scans that need you show here."
-      : `${list.unread} unread. Open a notice to go to the record it is about.`;
+  const [list, today, { lang, t: words, terms }] = await Promise.all([getNotifications(), readerToday(), getWords()]);
+  const t = words.visits.notices;
+  const description = list.unread === 0 ? t.nothingUnread : t.unread(list.unread);
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <PageHeader
-        title="Notices"
+        title={t.title}
         description={description}
         actions={
           list.unread > 0 ? (
             <form action={readAllNotices}>
-              <Button type="submit">Mark all as read</Button>
+              <Button type="submit">{t.markAll}</Button>
             </form>
           ) : undefined
         }
@@ -68,20 +69,20 @@ export default async function NotificationsPage() {
                         read={n.read}
                         className={`link link-hover after:absolute after:inset-0 ${n.read ? "text-secondary" : "font-semibold"}`}
                       >
-                        {words.notification[n.kind](n.days)}
+                        {terms.notification[n.kind](n.days)}
                       </NoticeLink>
                       <span className="text-sm text-secondary">
-                        {n.subject ? [n.subject, n.service && words.service[n.service]].filter(Boolean).join(" · ") : "The record is no longer on file"}
+                        {n.subject ? [n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : t.gone}
                       </span>
                     </ListColGrow>
                     {/* Beside the words from 640 px; under them, lined up with the words, on a phone. */}
                     <span className="ml-8 flex basis-full items-center gap-2 text-sm text-secondary sm:ml-0 sm:basis-auto">
                       {!n.read && (
                         <Badge size="sm" variant="soft" color="primary">
-                          New
+                          {t.new}
                         </Badge>
                       )}
-                      {received(n.at, today)}
+                      {received(n.at, today, lang)}
                     </span>
                   </ListRow>
                 );
@@ -90,12 +91,12 @@ export default async function NotificationsPage() {
           ) : (
             <EmptyState
               icon={<Bell aria-hidden />}
-              title="No notices yet"
-              description="Authorizations ending or low on units, credentials to renew, referrals near their answer time and visits sent back to you show here. An email tells you when new ones arrive."
+              title={t.none}
+              description={t.noneText}
             />
           )}
           {list.items.length === NOTIFICATION_PAGE_SIZE && (
-            <p className="pb-2 text-sm text-secondary">Showing the newest {NOTIFICATION_PAGE_SIZE}.</p>
+            <p className="pb-2 text-sm text-secondary">{t.newest(NOTIFICATION_PAGE_SIZE)}</p>
           )}
         </CardBody>
       </Card>

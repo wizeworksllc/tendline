@@ -3,13 +3,15 @@ import { List, ListRow } from "@wizeworks/silicaui-react";
 import type { HeldLine } from "@tendline/contracts";
 import { CircleAlert } from "@tendline/ui/icons";
 import { heldDetail } from "@/lib/billing";
+import { getWords } from "@/lib/lang";
 
 /** BILL-03: held visits, each with its reason and the link that fixes it. */
-export function HeldList({ items, names = "initials", showCenter = false }: { items: HeldLine[]; names?: "initials" | "full"; showCenter?: boolean }) {
+export async function HeldList({ items, names = "initials", showCenter = false }: { items: HeldLine[]; names?: "initials" | "full"; showCenter?: boolean }) {
+  const { lang } = await getWords();
   return (
     <List>
       {items.map((h) => {
-        const d = heldDetail(h, names);
+        const d = heldDetail(h, lang, names);
         return (
           <ListRow key={`${h.visitId}-${h.reason}`} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
             <span className="flex min-w-0 flex-1 basis-64 items-start gap-2">

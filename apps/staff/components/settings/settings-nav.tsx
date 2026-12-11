@@ -5,9 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, MenuItem, MenuTitle, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { SettingsGroup } from "@/lib/settings-nav";
+import { useWords } from "../lang";
 
 /** The settings sub-menu: a menu column from 1024 px, scrolling tabs below it. Only the pages the person may open. */
 export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
+  const { t } = useWords();
+  const w = t.shared.settingsNav;
   const pathname = usePathname();
   const entries = groups.flatMap((g) => g.entries.map((e) => ({ ...e, href: `/settings/${e.slug}` })));
   const current = entries.find((e) => pathname === e.href || pathname.startsWith(`${e.href}/`))?.href;
@@ -25,13 +28,13 @@ export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
     return () => cancelAnimationFrame(frame);
   }, [current]);
   return (
-    <nav aria-label="Settings" className="min-w-0 lg:w-[200px] lg:shrink-0">
+    <nav aria-label={w.title} className="min-w-0 lg:w-[200px] lg:shrink-0">
       <div ref={strip} className="lg:hidden">
       <Tabs value={current}>
-        <TabsList aria-label="Settings">
+        <TabsList aria-label={w.title}>
           {entries.map((e) => (
             <TabsTab key={e.href} value={e.href} nativeButton={false} render={<Link href={e.href} />}>
-              {e.label}
+              {w.pages[e.slug].label}
             </TabsTab>
           ))}
         </TabsList>
@@ -39,12 +42,12 @@ export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
       </div>
       <Menu className="hidden w-full lg:flex">
         {groups.map((group) => (
-          <MenuGroup key={group.label} label={group.label}>
+          <MenuGroup key={group.id} label={w.groups[group.id]}>
             {group.entries.map((e) => {
               const href = `/settings/${e.slug}`;
               return (
                 <MenuItem key={e.slug}>
-                  <Link href={href} aria-current={href === current ? "page" : undefined}>{e.label}</Link>
+                  <Link href={href} aria-current={href === current ? "page" : undefined}>{w.pages[e.slug].label}</Link>
                 </MenuItem>
               );
             })}

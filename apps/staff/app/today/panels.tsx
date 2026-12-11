@@ -8,7 +8,7 @@ import { MeterList } from "@/app/reports/meter-list";
 import { ReferralClock } from "@/app/referrals/referrals-table";
 import { listName } from "@/lib/clients";
 import { hours, tenths } from "@/lib/reports";
-import { clock, shortWeekday } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 
 /** How many rows a side list shows before "See all". */
 export const SHORT_LIST = 5;
@@ -30,12 +30,13 @@ function PanelHead({ title, all }: { title: string; all?: { href: string; label:
 }
 
 /** DASH-02, REF-04: new referrals, the one with least time left first. */
-export function ReferralsOnClock({ items, total }: { items: ReferralSummary[]; total: number }) {
+export async function ReferralsOnClock({ items, total }: { items: ReferralSummary[]; total: number }) {
+  const t = (await getWords()).t.visits.today;
   const shown = items.slice(0, SHORT_LIST);
   return (
     <Card>
       <CardBody className="gap-1">
-        <PanelHead title="Referrals on the clock" all={total > SHORT_LIST ? { href: "/referrals", label: `See all ${total}` } : null} />
+        <PanelHead title={t.referrals} all={total > SHORT_LIST ? { href: "/referrals", label: t.seeAll(total) } : null} />
         {shown.length ? (
           <List>
             {shown.map((r) => (
@@ -52,7 +53,7 @@ export function ReferralsOnClock({ items, total }: { items: ReferralSummary[]; t
             ))}
           </List>
         ) : (
-          <EmptyState icon={<CircleCheck aria-hidden />} title="No referral waits for an answer" description="New referrals show here with the time left on their 24-hour clock." />
+          <EmptyState icon={<CircleCheck aria-hidden />} title={t.noReferral} description={t.noReferralText} />
         )}
       </CardBody>
     </Card>
@@ -60,16 +61,17 @@ export function ReferralsOnClock({ items, total }: { items: ReferralSummary[]; t
 }
 
 /** DASH-03: the supervisor's people this month, each against their target so far. */
-export function TeamHours({ report }: { report: HoursReport }) {
+export async function TeamHours({ report }: { report: HoursReport }) {
+  const t = (await getWords()).t.visits.today;
   return (
     <Card>
       <CardBody className="gap-3">
-        <PanelHead title="Team hours this month" all={{ href: "/reports/hours", label: "Open report" }} />
+        <PanelHead title={t.team} all={{ href: "/reports/hours", label: t.openReport }} />
         {report.rows.length ? (
           <>
             <MeterList
               compact
-              label="Team hours this month"
+              label={t.team}
               meters={report.rows.map((row) => ({
                 key: row.key,
                 label: row.label,
@@ -77,16 +79,16 @@ export function TeamHours({ report }: { report: HoursReport }) {
                 value: row.hours,
                 max: row.targetToDate,
                 figure: row.targetToDate === null ? hours(row.hours) : `${tenths(row.hours)} / ${hours(row.targetToDate)}`,
-                missing: "No target set",
+                missing: t.noTargetSet,
               }))}
             />
-            <p className="text-sm text-secondary">Bar: hours delivered, filled to the target for the month so far.</p>
+            <p className="text-sm text-secondary">{t.bar}</p>
           </>
         ) : (
           <EmptyState
             icon={<CircleCheck aria-hidden />}
-            title="Nobody reports to you"
-            description="People whose supervisor you are show here with their hours against target."
+            title={t.nobodyReports}
+            description={t.nobodyReportsText}
           />
         )}
       </CardBody>
@@ -95,12 +97,14 @@ export function TeamHours({ report }: { report: HoursReport }) {
 }
 
 /** DASH-03: notes not signed a day after check-out, oldest first. Clients as initials. */
-export function NotesOverdue({ items, hours }: { items: OverdueNote[]; hours: number }) {
+export async function NotesOverdue({ items, hours }: { items: OverdueNote[]; hours: number }) {
+  const { t: words, f } = await getWords();
+  const t = words.visits.today;
   const shown = items.slice(0, SHORT_LIST);
   return (
     <Card id="notes-overdue" className="scroll-mt-6">
       <CardBody className="gap-1">
-        <PanelHead title="Notes overdue" />
+        <PanelHead title={t.notesOverdue} />
         {shown.length ? (
           <>
             <List>
@@ -111,17 +115,17 @@ export function NotesOverdue({ items, hours }: { items: OverdueNote[]; hours: nu
                       {n.staff.name}
                     </Link>
                     <span className="text-sm text-secondary">
-                      {n.client} · Checked out {shortWeekday(n.checkedOut.day)}, {clock(n.checkedOut.time)}
-                      {n.sentBack && " · Sent back"}
+                      {t.checkedOut(n.client, f.shortDay(n.checkedOut.day), f.clock(n.checkedOut.time))}
+                      {n.sentBack && t.sentBackMark}
                     </span>
                   </ListColGrow>
                 </ListRow>
               ))}
             </List>
-            {items.length > SHORT_LIST && <p className="pt-2 text-sm text-secondary">And {items.length - SHORT_LIST} more, newer than these.</p>}
+            {items.length > SHORT_LIST && <p className="pt-2 text-sm text-secondary">{t.andMore(items.length - SHORT_LIST)}</p>}
           </>
         ) : (
-          <EmptyState icon={<CircleCheck aria-hidden />} title="No notes are overdue" description={`A note not signed ${hours} hours after check-out shows here.`} />
+          <EmptyState icon={<CircleCheck aria-hidden />} title={t.noneOverdue} description={t.noneOverdueText(hours)} />
         )}
       </CardBody>
     </Card>

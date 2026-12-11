@@ -6,20 +6,22 @@ import { SignInState } from "@/components/sign-in-state";
 import { InviteDialog } from "@/app/settings/users/dialogs";
 import { StateLabel } from "@/components/state-label";
 import { fullName, listName } from "@/lib/clients";
-import { words } from "@/lib/words";
-import { formatDay } from "@/lib/format";
 import { credentialState, languageList, roleList } from "@/lib/staff";
+import { getWords } from "@/lib/lang";
 import { BOOKABLE_ROLES } from "@tendline/contracts";
-import { monthLabel } from "@/lib/billing";
+import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { ContactDialog, CredentialDialog, HourTargetDialog, RoleDialog, StaffStatusMenu } from "./dialogs";
 
 const days = (c: Credential | null) => c?.daysLeft ?? null;
 
 /** STAFF-01, STAFF-02: one person's record. Credentials first: they decide whether this person can see clients. */
 /** edit: the reader writes staff records; invite: they manage sign-ins. A BCBA reading their team gets neither. */
-export function StaffRecord({
+export async function StaffRecord({
   person, types, people, edit, invite, reports, today,
 }: { person: StaffDetail; types: CredentialType[]; people: StaffMember[]; edit: boolean; invite: boolean; reports: boolean; today: string }) {
+  const { lang, t: words, terms, f } = await getWords();
+  const t = words.visits.member;
+  const s = words.visits.staff;
   const delivers = person.active && person.roles.some((r) => (BOOKABLE_ROLES as readonly string[]).includes(r));
   const replaced = person.history.filter((c) => !c.latest);
   const optional = types.filter((t) => !person.required.some((r) => r.type.id === t.id));
@@ -29,7 +31,7 @@ export function StaffRecord({
   return (
     <article aria-labelledby="staff-name" className="flex flex-col gap-6">
       <Breadcrumb>
-        <li><Link href="/staff">Staff</Link></li>
+        <li><Link href="/staff">{s.title}</Link></li>
         <li><span aria-current="page">{person.name}</span></li>
       </Breadcrumb>
 
@@ -37,12 +39,12 @@ export function StaffRecord({
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 id="staff-name">{person.name}</h1>
-            <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? "Active" : "Inactive"}</Badge>
+            <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? t.active : t.inactive}</Badge>
           </div>
           <p className="text-secondary">
             {person.title}
             {person.region ? `, ${person.region}` : ""}.
-            {person.startDate && ` Started ${formatDay(person.startDate)}.`}
+            {person.startDate && t.started(f.date(person.startDate))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -53,31 +55,33 @@ export function StaffRecord({
       <section aria-labelledby="creds" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <h2 id="creds">Credentials</h2>
+            <h2 id="creds">{t.credentials}</h2>
             <p className="text-secondary">
               {!person.active
-                ? "Kept on file. Expiry is not tracked while this person is inactive."
+                ? t.inactiveNote
                 : person.required.length === 0
-                ? "No credential is required for these roles."
+                ? t.noneRequired
                 : problems
-                  ? `${problems} of ${person.required.length} required credentials need attention.`
-                  : `All ${person.required.length} required credentials are current.`}
+                  ? t.needAttention(problems, person.required.length)
+                  : t.allCurrent(person.required.length)}
             </p>
           </div>
-          {edit && person.active && types.length > 0 && <CredentialDialog person={person} types={types} label="Add credential" />}
+          {edit && person.active && types.length > 0 && <CredentialDialog person={person} types={types} label={s.addCredential} />}
         </div>
 
         {person.required.length > 0 && (
           <CredentialRows
+            t={t}
+            f={f}
             rows={person.required.map((r) => ({
               key: r.type.id,
               name: r.type.name,
               credential: r.credential,
-              state: credentialState(r.state, days(r.credential)),
+              state: credentialState(r.state, days(r.credential), lang),
               // A credential that never expires is added once; there is nothing to renew.
               action:
                 edit && person.active && (!r.credential || r.type.expires) ? (
-                  <CredentialDialog person={person} types={types} renew={r.type} label={r.credential ? "Renew" : "Add"} />
+                  <CredentialDialog person={person} types={types} renew={r.type} label={r.credential ? s.renew : s.addOne} />
                 ) : null,
             }))}
           />
@@ -85,21 +89,25 @@ export function StaffRecord({
 
         {person.history.some((c) => c.latest && optional.some((t) => t.id === c.type.id)) && (
           <>
-            <h3 className="pt-2">Also on file</h3>
+            <h3 className="pt-2">{t.alsoOnFile}</h3>
             <CredentialRows
+              t={t}
+              f={f}
               rows={person.history
                 .filter((c) => c.latest && optional.some((t) => t.id === c.type.id))
-                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, days(c)), action: null }))}
+                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, days(c), lang), action: null }))}
             />
           </>
         )}
 
         {replaced.length > 0 && (
           <Collapse ghost>
-            <CollapseTitle>{replaced.length} earlier credential{replaced.length === 1 ? "" : "s"}</CollapseTitle>
+            <CollapseTitle>{t.earlier(replaced.length)}</CollapseTitle>
             <CollapseContent>
               <CredentialRows
-                rows={replaced.map((c) => ({ key: c.id, name: c.type.name, credential: c, state: { text: "Replaced", tone: "muted" as const }, action: null }))}
+                t={t}
+                f={f}
+                rows={replaced.map((c) => ({ key: c.id, name: c.type.name, credential: c, state: { text: t.replaced, tone: "muted" as const }, action: null }))}
               />
             </CollapseContent>
           </Collapse>
@@ -109,44 +117,44 @@ export function StaffRecord({
       <div className={`grid gap-6 ${showClients ? "xl:grid-cols-3" : "lg:grid-cols-2"}`}>
         <section aria-labelledby="contact" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h2 id="contact">Contact</h2>
+            <h2 id="contact">{t.contact}</h2>
             {edit && <ContactDialog person={person} />}
           </div>
           <Definitions
             rows={[
-              ["Email", <a key="e" href={`mailto:${person.email}`} className="link link-primary break-all">{person.email}</a>],
+              [t.email, <a key="e" href={`mailto:${person.email}`} className="link link-primary break-all">{person.email}</a>],
               [
-                "Phone",
+                t.phone,
                 person.phone ? (
                   <a key="p" href={`tel:${person.phone.replace(/[^\d+]/g, "")}`} className="link link-primary">{person.phone}</a>
                 ) : (
-                  <Muted key="p">Not set</Muted>
+                  <Muted key="p">{t.notSet}</Muted>
                 ),
               ],
-              ["Languages", languageList(person.languages)],
-              ["Started", person.startDate ? formatDay(person.startDate) : <Muted key="s">Not set</Muted>],
+              [t.languages, languageList(person.languages, lang)],
+              [t.startedLabel, person.startDate ? f.date(person.startDate) : <Muted key="s">{t.notSet}</Muted>],
             ]}
           />
         </section>
 
         <section aria-labelledby="role" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h2 id="role">Role and team</h2>
+            <h2 id="role">{t.roleAndTeam}</h2>
             {edit && <RoleDialog person={person} people={people} />}
           </div>
           <Definitions
             rows={[
-              ["Roles", roleList(person.roles)],
+              [t.roles, roleList(person.roles, lang)],
               [
-                "Supervisor",
+                t.supervisor,
                 person.supervisor ? (
                   <Link key="s" href={`/staff/${person.supervisor.id}`} className="link link-primary">{person.supervisor.name}</Link>
                 ) : (
-                  <Muted key="s">None</Muted>
+                  <Muted key="s">{words.common.none}</Muted>
                 ),
               ],
               [
-                "Reports",
+                t.reports,
                 person.reports.length ? (
                   <ul key="r" className="flex flex-col gap-1">
                     {person.reports.map((p) => (
@@ -156,19 +164,19 @@ export function StaffRecord({
                     ))}
                   </ul>
                 ) : (
-                  <Muted key="r">Nobody</Muted>
+                  <Muted key="r">{t.nobody}</Muted>
                 ),
               ],
-              ["Region", person.region ?? <Muted key="g">Not set</Muted>],
-              ["Payroll ID", person.payrollId ? <span key="y" className="font-mono">{person.payrollId}</span> : <Muted key="y">Not set</Muted>],
+              [t.region, person.region ?? <Muted key="g">{t.notSet}</Muted>],
+              [t.payrollId, person.payrollId ? <span key="y" className="font-mono">{person.payrollId}</span> : <Muted key="y">{t.notSet}</Muted>],
               [
-                "Sign-in",
+                t.signIn,
                 <div key="i" className="flex flex-wrap items-start justify-between gap-2">
                   <SignInState person={person} />
                   {invite && person.active && person.signIn !== "ready" && <InviteDialog person={person} />}
                 </div>,
               ],
-              ...(delivers ? [["Hour target", <HourTarget key="t" person={person} edit={edit} reports={reports} today={today} />] as [string, React.ReactNode]] : []),
+              ...(delivers ? [[t.hourTarget, <HourTarget key="t" person={person} edit={edit} reports={reports} today={today} t={t} f={f} />] as [string, React.ReactNode]] : []),
             ]}
           />
         </section>
@@ -176,7 +184,7 @@ export function StaffRecord({
         {showClients && (
           <section aria-labelledby="caseload" className="flex flex-col gap-3">
             <div className="flex min-h-9 items-baseline justify-between gap-3">
-              <h2 id="caseload">Clients</h2>
+              <h2 id="caseload">{t.clients}</h2>
               {person.clients.length > 0 && <Badge variant="soft">{person.clients.length}</Badge>}
             </div>
             {person.clients.length ? (
@@ -187,7 +195,7 @@ export function StaffRecord({
                       <ListColGrow>
                         <Link href={`/clients/${c.id}`} className="link link-primary" aria-label={fullName(c)}>{listName(c)}</Link>
                       </ListColGrow>
-                      {c.status !== "active" && <Badge variant="ghost">{words.clientStatus[c.status]}</Badge>}
+                      {c.status !== "active" && <Badge variant="ghost">{terms.clientStatus[c.status]}</Badge>}
                     </ListRow>
                   ))}
                 </List>
@@ -195,7 +203,7 @@ export function StaffRecord({
             ) : (
               <Card>
                 <CardBody>
-                  <EmptyState size="sm" title="No clients yet" description="Choose the BCBA on a client's page." />
+                  <EmptyState size="sm" title={t.noClients} description={t.noClientsText} />
                 </CardBody>
               </Card>
             )}
@@ -206,6 +214,8 @@ export function StaffRecord({
   );
 }
 
+type Member = StaffWords["visits"]["member"];
+
 interface Row {
   key: string;
   name: string;
@@ -215,28 +225,28 @@ interface Row {
 }
 
 /** A table that stacks each credential into a block on a narrow screen. */
-function CredentialRows({ rows }: { rows: Row[] }) {
+function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat }) {
   return (
     <Card>
       <Table stack="xl">
         <thead>
           <tr>
-            <th scope="col">Credential</th>
-            <th scope="col">Number</th>
-            <th scope="col">Issued</th>
-            <th scope="col">Expires</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span className="sr-only">Actions</span></th>
+            <th scope="col">{t.credential}</th>
+            <th scope="col">{t.number}</th>
+            <th scope="col">{t.issued}</th>
+            <th scope="col">{t.expires}</th>
+            <th scope="col">{t.status}</th>
+            <th scope="col"><span className="sr-only">{t.actions}</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.key}>
               <th scope="row">{r.name}</th>
-              <td data-label="Number" className="font-mono">{r.credential?.number}</td>
-              <td data-label="Issued" className="whitespace-nowrap">{r.credential?.issuedOn && formatDay(r.credential.issuedOn)}</td>
-              <td data-label="Expires" className="whitespace-nowrap">
-                {r.credential && (r.credential.expiresOn ? formatDay(r.credential.expiresOn) : <Muted>Does not expire</Muted>)}
+              <td data-label={t.number} className="font-mono">{r.credential?.number}</td>
+              <td data-label={t.issued} className="whitespace-nowrap">{r.credential?.issuedOn && f.date(r.credential.issuedOn)}</td>
+              <td data-label={t.expires} className="whitespace-nowrap">
+                {r.credential && (r.credential.expiresOn ? f.date(r.credential.expiresOn) : <Muted>{t.noExpiry}</Muted>)}
               </td>
               <td><StateLabel {...r.state} /></td>
               <td className="text-right">{r.action}</td>
@@ -249,7 +259,7 @@ function CredentialRows({ rows }: { rows: Row[] }) {
 }
 
 /** DASH-04: the target that holds this month, any that start later, and a link to this month's hours. */
-function HourTarget({ person, edit, reports, today }: { person: StaffDetail; edit: boolean; reports: boolean; today: string }) {
+function HourTarget({ person, edit, reports, today, t, f }: { person: StaffDetail; edit: boolean; reports: boolean; today: string; t: Member; f: StaffFormat }) {
   const month = today.slice(0, 7);
   const now = person.hourTargets.find((t) => t.startsOn <= month);
   const later = person.hourTargets.filter((t) => t.startsOn > month).reverse();
@@ -257,15 +267,15 @@ function HourTarget({ person, edit, reports, today }: { person: StaffDetail; edi
   return (
     <span id="hour-target" className="flex scroll-mt-6 flex-col items-end gap-1 text-end">
       <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        {current === null ? <Muted>Not set</Muted> : <span>{current} h a month</span>}
+        {current === null ? <Muted>{t.notSet}</Muted> : <span>{t.perMonth(current)}</span>}
         {edit && <HourTargetDialog person={person} current={current} />}
       </span>
-      {later.map((t) => (
-        <span key={t.startsOn} className="text-sm text-secondary">
-          {t.hours > 0 ? `${t.hours} h a month` : "No target"} from {monthLabel(t.startsOn)}
+      {later.map((target) => (
+        <span key={target.startsOn} className="text-sm text-secondary">
+          {t.from(target.hours > 0 ? t.perMonth(target.hours) : t.noTarget, f.month(target.startsOn))}
         </span>
       ))}
-      {reports && <Link href={`/reports/hours?staff=${person.id}`} className="link link-primary text-sm">Hours this month</Link>}
+      {reports && <Link href={`/reports/hours?staff=${person.id}`} className="link link-primary text-sm">{t.hoursThisMonth}</Link>}
     </span>
   );
 }

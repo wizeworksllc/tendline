@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "@tendline/ui/icons";
 import { FormDialog } from "@/components/form-dialog";
 import { shiftDay } from "@/lib/visits";
 import { span, weekLabel } from "@/lib/crisis";
+import { useWords } from "@/components/lang";
 import { saveRoster } from "./actions";
 
 interface Row {
@@ -20,6 +21,8 @@ interface Row {
 
 /** CRISIS-01: who is on call, shift by shift, for one week. Shifts that have ended are shown but stay as they were. */
 export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{ id: string; name: string }> }) {
+  const { lang, t } = useWords();
+  const w = t.office.crisis.rosterDialog;
   const start = (): Row[] =>
     week.shifts
       .filter((s) => !s.past && s.start.day >= week.week)
@@ -58,23 +61,23 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
 
   return (
     <FormDialog
-      trigger={<Button>Edit roster</Button>}
-      title={`On-call roster, ${weekLabel(week.week)}`}
-      description="One person is on call at a time. Shifts can run past the end of the week. Times are your time."
+      trigger={<Button>{w.edit}</Button>}
+      title={t.office.crisis.roster(weekLabel(week.week, lang))}
+      description={w.text}
       action={saveRoster.bind(null, week.week)}
-      submitLabel="Save roster"
+      submitLabel={w.save}
       size="xl"
       before={
         ended.length ? (
           <p className="text-secondary">
-            Ended, kept as they were: {ended.map((s) => `${span(s)}, ${s.staff.name}`).join("; ")}.
+            {w.ended(ended.map((s) => `${span(s, lang)}, ${s.staff.name}`).join("; "))}
           </p>
         ) : undefined
       }
     >
       {() => (
         <div ref={list} className="flex flex-col gap-4 lg:gap-3">
-          {rows.length === 0 && <p className="text-secondary">No shifts this week. Add the first one.</p>}
+          {rows.length === 0 && <p className="text-secondary">{w.none}</p>}
           {rows.map((r, i) => (
             // One line per shift on wide screens. Below lg the picker and remove share a line, then From and To.
             <Fieldset
@@ -82,11 +85,11 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
               data-row={r.key}
               className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 lg:grid-cols-[minmax(9rem,1fr)_auto_auto_auto] lg:items-end"
             >
-              <FieldsetLegend className="sr-only">Shift {i + 1}</FieldsetLegend>
+              <FieldsetLegend className="sr-only">{w.shift(i + 1)}</FieldsetLegend>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`who-${r.key}`}>On call</Label>
+                <Label htmlFor={`who-${r.key}`}>{w.onCall}</Label>
                 <NativeSelect id={`who-${r.key}`} name="staffId" value={r.staffId} onChange={(e) => set(r.key, { staffId: e.target.value })} required>
-                  <option value="">Choose who</option>
+                  <option value="">{w.chooseWho}</option>
                   {staff.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
@@ -96,14 +99,14 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
                 type="button"
                 variant="ghost"
                 className="self-end lg:order-last"
-                aria-label={`Remove shift ${i + 1}`}
+                aria-label={w.remove(i + 1)}
                 onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}
               >
                 <Trash2 aria-hidden />
               </Button>
               {(["start", "end"] as const).map((edge) => (
                 <div key={edge} className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
-                  <Label htmlFor={`${edge}-${r.key}`}>{edge === "start" ? "From" : "To"}</Label>
+                  <Label htmlFor={`${edge}-${r.key}`}>{edge === "start" ? w.from : w.to}</Label>
                   <div className="flex gap-1.5">
                     <Input
                       id={`${edge}-${r.key}`}
@@ -118,7 +121,7 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
                       type="time"
                       className="w-36 shrink-0"
                       name={`${edge}Time`}
-                      aria-label={`Shift ${i + 1} ${edge} time`}
+                      aria-label={edge === "start" ? w.startTime(i + 1) : w.endTime(i + 1)}
                       value={r[`${edge}Time`]}
                       onChange={(e) => set(r.key, { [`${edge}Time`]: e.target.value })}
                       required
@@ -131,7 +134,7 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
           <div>
             <Button type="button" size="sm" onClick={add} disabled={rows.length >= 40}>
               <Plus aria-hidden />
-              Add shift
+              {w.add}
             </Button>
           </div>
         </div>

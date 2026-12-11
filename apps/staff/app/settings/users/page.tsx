@@ -6,13 +6,16 @@ import { Search, Users } from "@tendline/ui/icons";
 import { RangeSelect } from "@/components/range-select";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StatusTabs } from "@/components/status-tabs";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { AddStaffDialog } from "@/app/staff/dialogs";
 import { getPeople } from "./data";
 import { InviteDialog, RolesDialog } from "./dialogs";
 import { SignInState } from "@/components/sign-in-state";
 
-export const metadata: Metadata = { title: "Users and roles" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages.users.label };
+}
 
 const BASE = "/settings/users";
 
@@ -21,37 +24,34 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const query = await searchParams;
   const roles = query.view === "roles";
   const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
-  const people = await getPeople();
+  const [people, { t }] = await Promise.all([getPeople(), getWords()]);
+  const w = t.settings.users;
   // Staff names are not about clients, so the search can live in the address.
   const q = query.q?.trim().slice(0, 80) ?? "";
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = terms.length ? people.items.filter((p) => terms.every((w) => `${p.name} ${p.email}`.toLowerCase().includes(w))) : people.items;
+  const typed = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = typed.length ? people.items.filter((p) => typed.every((x) => `${p.name} ${p.email}`.toLowerCase().includes(x))) : people.items;
 
   return (
-    <SettingsPage
-      title="Users and roles"
-      description="Who has a staff account, which roles they hold and what each role can do. Roles decide what a person can open and whose clients they see."
-      actions={<AddStaffDialog people={people.items} />}
-    >
-      <section aria-label={roles ? "Roles" : "People"} className="flex flex-col gap-3">
+    <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={<AddStaffDialog people={people.items} />}>
+      <section aria-label={roles ? w.roles : w.people} className="flex flex-col gap-3">
         <StatusTabs
-          label="Show"
+          label={w.show}
           tabs={[
-            { label: "People", href: BASE, count: people.counts.active, current: !roles },
-            { label: "Roles", href: `${BASE}?view=roles`, current: roles },
+            { label: w.people, href: BASE, count: people.counts.active, current: !roles },
+            { label: w.roles, href: `${BASE}?view=roles`, current: roles },
           ]}
         />
         {!roles && (
           <form role="search" action={BASE} className="relative w-full sm:w-72">
-            <label htmlFor="people-q" className="sr-only">Search people</label>
+            <label htmlFor="people-q" className="sr-only">{w.searchPeople}</label>
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-            <Input id="people-q" name="q" type="search" defaultValue={q} placeholder="Search people" className="w-full pl-9" enterKeyHint="search" />
+            <Input id="people-q" name="q" type="search" defaultValue={q} placeholder={w.searchPeople} className="w-full pl-9" enterKeyHint="search" />
           </form>
         )}
         {roles ? <Roles role={role} /> : q && !found.length ? (
           <Card>
             <CardBody>
-              <EmptyState icon={<Users aria-hidden />} title="No one by that name or email" description="Try part of a name, or clear the search." />
+              <EmptyState icon={<Users aria-hidden />} title={w.noMatch} description={w.noMatchText} />
             </CardBody>
           </Card>
         ) : (
@@ -63,13 +63,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function PeopleTable({ people }: { people: StaffList }) {
+async function PeopleTable({ people }: { people: StaffList }) {
+  const { t, terms } = await getWords();
+  const w = t.settings.users;
   const inactive = people.counts.inactive;
   if (!people.items.length) {
     return (
       <Card>
         <CardBody>
-          <EmptyState icon={<Users aria-hidden />} title="No staff accounts yet" description="Add the first person. Give at least one person the Owner role." />
+          <EmptyState icon={<Users aria-hidden />} title={w.none} description={w.noneText} />
         </CardBody>
       </Card>
     );
@@ -80,12 +82,12 @@ function PeopleTable({ people }: { people: StaffList }) {
         <Table stack="2xl">
           <thead>
             <tr>
-              <th scope="col">Person</th>
-              <th scope="col">Roles</th>
-              <th scope="col">Clients they see</th>
-              <th scope="col">Sign-in</th>
+              <th scope="col">{w.person}</th>
+              <th scope="col">{w.roles}</th>
+              <th scope="col">{w.clientsSeen}</th>
+              <th scope="col">{w.signIn}</th>
               <th scope="col">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t.settings.actions}</span>
               </th>
             </tr>
           </thead>
@@ -96,9 +98,9 @@ function PeopleTable({ people }: { people: StaffList }) {
                   <Link href={`/staff/${p.id}`} className="link link-hover font-semibold">{p.name}</Link>
                   <div className="text-secondary">{p.email}</div>
                 </th>
-                <td data-label="Roles">{p.roles.map((r) => words.staffRole[r]).join(", ")}</td>
-                <td data-label="Clients they see">{words.clientScope[clientScopeOf(p.roles)]}</td>
-                <td data-label="Sign-in">
+                <td data-label={w.roles}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
+                <td data-label={w.clientsSeen}>{terms.clientScope[clientScopeOf(p.roles)]}</td>
+                <td data-label={w.signIn}>
                   <SignInState person={p} />
                 </td>
                 <td className="whitespace-nowrap text-right">
@@ -114,8 +116,8 @@ function PeopleTable({ people }: { people: StaffList }) {
       </Card>
       {inactive > 0 && (
         <p className="text-secondary">
-          {inactive === 1 ? "1 person is inactive and has" : `${inactive} people are inactive and have`} no access.{" "}
-          <Link href="/staff?status=inactive" className="link link-primary">See inactive staff</Link>
+          {w.inactive(inactive)}{" "}
+          <Link href="/staff?status=inactive" className="link link-primary">{w.seeInactive}</Link>
         </p>
       )}
     </>
@@ -123,28 +125,31 @@ function PeopleTable({ people }: { people: StaffList }) {
 }
 
 /** One cell of the roles table: what the role can do, and to what. */
-function Access({ access }: { access: RoleAccess | undefined }) {
+async function Access({ access }: { access: RoleAccess | undefined }) {
+  const { t, terms } = await getWords();
   if (!access) {
     return (
       <>
         <span aria-hidden className="text-secondary">—</span>
-        <span className="sr-only">No access</span>
+        <span className="sr-only">{t.settings.users.noAccess}</span>
       </>
     );
   }
   // A dashboard row names the dashboard: "See" would add nothing.
-  if (access.scope?.endsWith("_dashboard")) return <>{words.accessScope[access.scope]}</>;
-  const can = access.can.map((c, i) => (i ? words.accessLevel[c].toLocaleLowerCase() : words.accessLevel[c])).join(", ");
+  if (access.scope?.endsWith("_dashboard")) return <>{terms.accessScope[access.scope]}</>;
+  const can = access.can.map((c, i) => (i ? terms.accessLevel[c].toLocaleLowerCase() : terms.accessLevel[c])).join(", ");
   return (
     <>
       <div>{can}</div>
-      {access.scope && <div className="text-secondary">{words.accessScope[access.scope]}</div>}
+      {access.scope && <div className="text-secondary">{terms.accessScope[access.scope]}</div>}
     </>
   );
 }
 
 /** The whole table where there is room; on a phone, one role at a time. */
-function Roles({ role }: { role: StaffRole }) {
+async function Roles({ role }: { role: StaffRole }) {
+  const { t, terms } = await getWords();
+  const w = t.settings.users;
   return (
     <div className="@container">
       <div className="hidden @3xl:block">
@@ -152,21 +157,21 @@ function Roles({ role }: { role: StaffRole }) {
       </div>
       <div className="flex flex-col gap-3 @3xl:hidden">
         <div className="flex items-center gap-2.5">
-          <span aria-hidden className="font-semibold">Role</span>
-          <RangeSelect label="Role" param="role" value={role} fallback="owner" options={STAFF_ROLES.map((r) => ({ value: r, label: words.staffRole[r] }))} />
+          <span aria-hidden className="font-semibold">{w.role}</span>
+          <RangeSelect label={w.role} param="role" value={role} fallback="owner" options={STAFF_ROLES.map((r) => ({ value: r, label: terms.staffRole[r] }))} />
         </div>
         <Card>
           <List>
             <ListRow>
               <div className="flex flex-col">
-                <span className="font-semibold">Clients they see</span>
-                <span>{words.clientScope[ROLE_CLIENT_SCOPE[role]]}</span>
+                <span className="font-semibold">{w.clientsSeen}</span>
+                <span>{terms.clientScope[ROLE_CLIENT_SCOPE[role]]}</span>
               </div>
             </ListRow>
             {ROLE_CAPABILITIES.map((c) => (
               <ListRow key={c}>
                 <div className="flex flex-col">
-                  <span className="font-semibold">{words.roleCapability[c]}</span>
+                  <span className="font-semibold">{terms.roleCapability[c]}</span>
                   <Access access={ROLE_ACCESS[c][role]} />
                 </div>
               </ListRow>
@@ -178,28 +183,30 @@ function Roles({ role }: { role: StaffRole }) {
   );
 }
 
-function RolesTable() {
+async function RolesTable() {
+  const { t, terms } = await getWords();
+  const w = t.settings.users;
   return (
     <Card>
       <Table>
         <thead>
           <tr>
-            <th scope="col">Can</th>
+            <th scope="col">{w.can}</th>
             {STAFF_ROLES.map((r) => (
-              <th key={r} scope="col">{words.staffRole[r]}</th>
+              <th key={r} scope="col">{terms.staffRole[r]}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Clients they see</th>
+            <th scope="row">{w.clientsSeen}</th>
             {STAFF_ROLES.map((r) => (
-              <td key={r}>{words.clientScope[ROLE_CLIENT_SCOPE[r]]}</td>
+              <td key={r}>{terms.clientScope[ROLE_CLIENT_SCOPE[r]]}</td>
             ))}
           </tr>
           {ROLE_CAPABILITIES.map((c) => (
             <tr key={c}>
-              <th scope="row">{words.roleCapability[c]}</th>
+              <th scope="row">{terms.roleCapability[c]}</th>
               {STAFF_ROLES.map((r) => (
                 <td key={r}>
                   <Access access={ROLE_ACCESS[c][r]} />
@@ -214,16 +221,18 @@ function RolesTable() {
 }
 
 /** PLAT-01 rules the API and database hold to, whatever the role. */
-function Rules() {
+async function Rules() {
+  const { t } = await getWords();
+  const w = t.settings.users;
   return (
     <section aria-labelledby="rules" className="flex flex-col gap-3">
-      <h2 id="rules">Rules for every role</h2>
+      <h2 id="rules">{w.rulesTitle}</h2>
       <Card>
         <List>
-          <ListRow>A person gets everything each of their roles allows. Roles are the same in every agency; only their names can change.</ListRow>
-          <ListRow>Nobody can change their own roles. Ask another Owner or Operations manager.</ListRow>
-          <ListRow>The agency always keeps at least one active Owner.</ListRow>
-          <ListRow>Nobody approves their own visit. A BCBA who did a visit needs another BCBA or the Owner to approve it.</ListRow>
+          <ListRow>{w.rule.everything}</ListRow>
+          <ListRow>{w.rule.ownRoles}</ListRow>
+          <ListRow>{w.rule.owner}</ListRow>
+          <ListRow>{w.rule.ownVisit}</ListRow>
         </List>
       </Card>
     </section>
