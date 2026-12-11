@@ -11,6 +11,7 @@ Status: **Draft**
 | `k8s/platform/` | Caddy, the OpenTelemetry collector, Valhalla, NetworkPolicies | Written; checked against the cluster, not deployed |
 | `k8s/base/` | One folder of manifests per app | Written; checked against the cluster, not deployed |
 | `k8s/overlays/dev`, `staging` | The nonprod cluster, namespaces `tendline-dev` and `tendline-staging`: network rules now, apps as they get images. Synthetic data only | Namespaces exist; apps checked against the cluster, not deployed |
+| `k8s/jobs/seed` | Dev only: synthetic data and the shared dev sign-ins (D-36) | Run by the dev release |
 | `k8s/jobs/migrate` | The release's database step: the environment's login, the migrations, the tenant import | Tested locally; checked against the cluster |
 | `release/` | The release's steps as scripts, run by `.github/workflows/release.yml` or by hand: Secrets from the vault, images pinned by digest, one-time Jobs, the checks after a rollout | Checked with shellcheck; pinning tested against the cluster |
 | `k8s/overlays/prod` | The production cluster, namespace `tendline-prod`. Real client data | Not yet |

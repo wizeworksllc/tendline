@@ -20,6 +20,15 @@ resource "random_password" "auth_secret" {
   special  = false
 }
 
+# The one password every synthetic person in dev signs in with (the dev seed,
+# REL-11). Dev only: staging and production have no synthetic people.
+# Letters and digits, so it is easy to type.
+resource "random_password" "dev_staff" {
+  count   = contains(var.environments, "dev") ? 1 : 0
+  length  = 20
+  special = false
+}
+
 resource "random_password" "caddy" {
   length           = 32
   special          = true
@@ -53,6 +62,13 @@ locals {
       }
     }
   ]...)
+
+  dev_secrets = contains(var.environments, "dev") ? {
+    "DEV-STAFF-PASSWORD" = {
+      value = random_password.dev_staff[0].result
+      type  = "password; every synthetic person in dev, and the synthetic console operators"
+    }
+  } : {}
 
   shared_secrets = {
     "ACS-CONNECTION-STRING" = {
@@ -89,7 +105,7 @@ locals {
 }
 
 resource "azurerm_key_vault_secret" "generated" {
-  for_each = merge(local.env_secrets, local.shared_secrets)
+  for_each = merge(local.env_secrets, local.shared_secrets, local.dev_secrets)
 
   name         = each.key
   value        = each.value.value
