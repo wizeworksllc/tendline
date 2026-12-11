@@ -80,3 +80,36 @@ export async function orderBlocks(kinds: MovableBlockKind[]): Promise<string | n
   revalidatePath("/settings/website");
   return null;
 }
+
+/** WEB-11: add a role, or change one. Every text in English and Spanish. */
+export async function saveRole(id: string | null, prev: FormState, form: FormData): Promise<FormState> {
+  const body = {
+    title: local(form, "title"),
+    area: local(form, "area"),
+    description: local(form, "description"),
+    schedule: text(form, "schedule"),
+    applyEmail: text(form, "applyEmail"),
+    applyUrl: text(form, "applyUrl"),
+    position: Number(text(form, "position") || "1"),
+  };
+  const path = id ? `/settings/website/roles/${encodeURIComponent(id)}` : "/settings/website/roles";
+  return (await submit(prev, form, { path, method: id ? "PATCH" : "POST", body, refresh: "/settings/website" })).state;
+}
+
+/** WEB-11: open or close a role at once. Returns why it was refused, or null once done. */
+export async function setRoleOpen(id: string, open: boolean): Promise<string | null> {
+  const res = await api(`/settings/website/roles/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ open }) });
+  if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`PATCH /settings/website/roles/:id failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}
+
+/** WEB-11: delete a role. Returns why it was refused, or null once done. */
+export async function removeRole(id: string): Promise<string | null> {
+  const res = await api(`/settings/website/roles/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`DELETE /settings/website/roles/:id failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}

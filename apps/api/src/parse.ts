@@ -79,6 +79,11 @@ import {
   type WebsiteSettings,
   type WebsiteTeamInput,
   type WebsiteBlockInput,
+  type JobOpeningInput,
+  JOB_SCHEDULES,
+  JOB_TITLE_MAX,
+  JOB_AREA_MAX,
+  JOB_DESCRIPTION_MAX,
   type WebsiteBlockKind,
   type AudienceText,
   type WebsiteFact,
@@ -899,9 +904,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1187,4 +1192,49 @@ export function parseBlockOrder(raw: unknown): MovableBlockKind[] {
     throw new Invalid(`Send every section once, in order: ${MOVABLE_BLOCKS.join(", ")}`);
   }
   return kinds as MovableBlockKind[];
+}
+
+/**
+ * WEB-11: a role on the careers page. A new role needs every text in both
+ * languages and its schedule; a change sends only what changes.
+ */
+export function parseJobOpening(raw: unknown, partial: boolean): Partial<JobOpeningInput> {
+  const b = asBody(raw);
+  const out: Partial<JobOpeningInput> = {};
+  const need = (key: string) => !partial || b[key] !== undefined;
+  const required = (key: "title" | "area" | "description", label: string, max: number) => {
+    const text = localText(b[key], label, max);
+    if (!text) throw new Invalid(`Enter the ${label.toLowerCase()} in English and in Spanish`);
+    out[key] = text;
+  };
+  if (need("title")) required("title", "Job title", JOB_TITLE_MAX);
+  if (need("area")) required("area", "Area", JOB_AREA_MAX);
+  if (need("description")) required("description", "Description", JOB_DESCRIPTION_MAX);
+  if (need("schedule")) {
+    const schedule = JOB_SCHEDULES.find((x) => x === b.schedule);
+    if (!schedule) throw new Invalid("Choose full time, part time or per diem");
+    out.schedule = schedule;
+  }
+  if (b.applyEmail !== undefined) {
+    out.applyEmail = optionalText(b.applyEmail, "Apply email", 200)?.toLowerCase() ?? null;
+    if (out.applyEmail && !EMAIL.test(out.applyEmail)) throw new Invalid("Apply email is not an email address");
+  }
+  if (b.applyUrl !== undefined) {
+    out.applyUrl = optionalText(b.applyUrl, "Apply link", 500);
+    if (out.applyUrl) {
+      const url = URL.canParse(out.applyUrl) ? new URL(out.applyUrl) : null;
+      if (!url || url.protocol !== "https:") throw new Invalid("The apply link starts with https://");
+      out.applyUrl = url.toString();
+    }
+  }
+  if (b.position !== undefined) {
+    if (typeof b.position !== "number" || !Number.isInteger(b.position) || b.position < 1 || b.position > 99) throw new Invalid("The place on the page is a whole number from 1 to 99");
+    out.position = b.position;
+  }
+  if (b.open !== undefined) {
+    if (typeof b.open !== "boolean") throw new Invalid("Send open as true or false");
+    out.open = b.open;
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
+  return out;
 }

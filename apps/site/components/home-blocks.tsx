@@ -329,6 +329,33 @@ function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   );
 }
 
+/** WEB-11: the open roles, up to three, with a link to all of them. */
+function Careers({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
+  const { t, terms, lang, site } = ctx;
+  if (site.website.roles.length === 0) return null;
+  return (
+    <section id="careers" aria-labelledby="careers-title" className="scroll-mt-4 bg-neutral py-14 text-neutral-content sm:py-20">
+      <div className={`${SHELL} flex flex-wrap items-center gap-x-18 gap-y-10`}>
+        <div className="flex flex-[1_1_22rem] flex-col items-start gap-4">
+          <Heading level={2} id="careers-title" className="text-balance">{own(block.title, lang) ?? t.careersTitle}</Heading>
+          <p className="opacity-85">{own(block.body, lang) ?? t.careersBody}</p>
+          <Link href="/careers" className="btn btn-lg">{t.seeOpenRoles}</Link>
+        </div>
+        <ul className="flex flex-[1_1_24rem] flex-col">
+          {site.website.roles.slice(0, 3).map((r) => (
+            <li key={r.id} className="border-t border-neutral-content/25 last:border-b">
+              <Link href={`/careers/${r.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-5 text-neutral-content no-underline hover:opacity-90">
+                <span className="text-lg font-semibold">{r.title[lang]}</span>
+                <span className="opacity-80">{`${r.area[lang]} · ${terms.jobSchedule[r.schedule]}`}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 const RENDER: Record<WebsiteBlock["kind"], (p: { block: WebsiteBlock; ctx: BlockContext }) => React.ReactNode> = {
   hero: Hero,
   facts: Facts,
@@ -338,6 +365,7 @@ const RENDER: Record<WebsiteBlock["kind"], (p: { block: WebsiteBlock; ctx: Block
   how: How,
   area: Area,
   articles: Articles,
+  careers: Careers,
 };
 
 /** The sections that are on, in the agency's order. */

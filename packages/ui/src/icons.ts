@@ -9,6 +9,7 @@ export {
   ArrowUp,
   Bell,
   BookOpen,
+  Briefcase,
   Building2,
   CalendarDays,
   Check,

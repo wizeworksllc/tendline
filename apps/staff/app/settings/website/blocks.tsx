@@ -21,6 +21,7 @@ const ABOUT: Record<WebsiteBlock["kind"], string> = {
   how: "The three steps of a referral, and the referral button.",
   area: "Your Regional Centers and the counties you serve.",
   articles: "Your three newest public articles. Shows once you post one.",
+  careers: "Up to three open roles and a link to all of them. Shows once a role is open.",
 };
 
 /** The default heading and text, shown as hints so the agency knows what a blank field shows. */
@@ -40,6 +41,8 @@ function defaults(kind: WebsiteBlock["kind"], agencyName: string): { title: stri
       return { title: en.whereWeWork, body: null };
     case "articles":
       return { title: en.fromAgency(agencyName), body: null };
+    case "careers":
+      return { title: en.careersTitle, body: en.careersBody };
     default:
       return { title: null, body: null };
   }

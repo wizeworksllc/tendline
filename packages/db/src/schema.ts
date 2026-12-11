@@ -62,6 +62,7 @@ import {
   type LocalText,
   STORED_IMAGE_SLOTS,
   WEBSITE_BLOCKS,
+  JOB_SCHEDULES,
   type AudienceText,
   type WebsiteFact,
   BRAND_IMAGE_TYPES,
@@ -593,6 +594,21 @@ export const websiteTeam = app.table("website_team", {
   titleEn: text("title_en").notNull(),
   titleEs: text("title_es").notNull(),
   position: smallint("position").notNull().default(1),
+  ...audit,
+});
+
+/** WEB-11: a role on the agency's careers page (migration 0064). */
+export const jobOpenings = app.table("job_openings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  title: jsonb("title").$type<LocalText>().notNull(),
+  area: jsonb("area").$type<LocalText>().notNull(),
+  schedule: text("schedule", { enum: JOB_SCHEDULES }).notNull(),
+  description: jsonb("description").$type<LocalText>().notNull(),
+  applyEmail: text("apply_email"),
+  applyUrl: text("apply_url"),
+  position: smallint("position").notNull().default(1),
+  open: boolean("open").notNull().default(true),
   ...audit,
 });
 
