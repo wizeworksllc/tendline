@@ -16,6 +16,7 @@ import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { QrImage } from "@tendline/ui/qr-image";
 import { checkIn } from "../actions";
+import { ManualForm } from "./manual/manual-form";
 
 type Camera = "starting" | "on" | CameraProblem;
 /** The four corners of the frame the code is held inside. */
@@ -46,6 +47,8 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   useEffect(() => setOrigin(window.location.origin), []);
   /** Goes up by one when the person asks to try the camera again. */
   const [attempt, setAttempt] = useState(0);
+  // VISIT-05: from 1024 px the by-hand form opens beside the camera.
+  const [byHand, setByHand] = useState(false);
   const [located, setLocated] = useState<Located | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -211,9 +214,20 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         </Card>
       )}
 
-      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 h-auto min-h-12 w-full py-2 text-center whitespace-normal md:w-auto md:self-start lg:col-start-2 lg:justify-self-start">
+      {/* A phone or tablet opens the form as its own screen. From 1024 px it opens beside the camera. */}
+      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 h-auto min-h-12 w-full py-2 text-center whitespace-normal md:w-auto md:self-start lg:hidden">
         {t.checkin.scanner.byHand}
       </Button>
+      {!byHand && (
+        <Button size="lg" onClick={() => setByHand(true)} className="order-5 hidden h-auto min-h-12 py-2 whitespace-normal lg:col-start-2 lg:inline-flex lg:justify-self-start">
+          {t.checkin.scanner.byHand}
+        </Button>
+      )}
+      {byHand && (
+        <div className="order-5 hidden lg:col-start-2 lg:block">
+          <ManualForm mine={mine} variant="panel" />
+        </div>
+      )}
       </div>
     </main>
   );

@@ -12,6 +12,7 @@ import { crisis } from "./crisis.ts";
 import { note } from "./note.ts";
 import { notices } from "./notices.ts";
 import { outbox } from "./outbox.ts";
+import { plan } from "./plan.ts";
 import { session } from "./session.ts";
 import { training } from "./training.ts";
 import { visit } from "./visit.ts";
@@ -29,6 +30,7 @@ const pick = (lang: Lang) => ({
   notices: notices[lang],
   library: library[lang],
   clients: clients[lang],
+  plan: plan[lang],
 });
 
 export type FieldWords = ReturnType<typeof pick>;

@@ -78,7 +78,7 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
 
         {mine.plan && (
           <div className={`order-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto ${inline ? "lg:col-start-1 lg:row-start-2 xl:row-start-1" : ""}`}>
-            <PlanSteps plan={mine.plan} />
+            <PlanSteps plan={mine.plan} fullHref={`/plans/${mine.plan.id}?from=/visits/${id}`} />
           </div>
         )}
 

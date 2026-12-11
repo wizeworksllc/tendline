@@ -51,7 +51,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
 | VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
 | VISIT-14 | P4 | NFC tap check-in | Signed NFC card tap as an alternative to QR |
-| VISIT-15 | M | My clients | A Clients tab lists the consultant's own clients (on the team, or a visit in the last 30 days). One client shows the address, who to call (only people who speak for the client or have a current release), the plan steps, units left and the visits with this consultant. No birth date and no authorization numbers |
+| VISIT-15 | M | My clients | A Clients tab lists the consultant's own clients (on the team, or a visit in the last 30 days). One client shows the address, who to call (only people who speak for the client or have a current release), the plan steps with a link to the whole final plan, units left and the visits with this consultant. No birth date and no authorization numbers |
 
 ## EXP: Mileage and expenses
 

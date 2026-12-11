@@ -17,6 +17,7 @@ import {
   FieldStatus,
   Fieldset,
   FieldsetLegend,
+  Heading,
   RadioGroup,
   RadioOption,
   Textarea,
@@ -33,8 +34,12 @@ import { checkIn } from "../../actions";
 const NOTE_MAX = 500;
 type Step = "idle" | "locating" | "sending";
 
-/** VISIT-05: check in without the card. Always flagged, always reviewed; the location is still read. */
-export function ManualForm({ mine }: { mine: MyVisit }) {
+/**
+ * VISIT-05: check in without the card. Always flagged, always reviewed; the location is still read.
+ * page: its own screen, with the button in the action footer (a phone or tablet).
+ * panel: a card beside the camera on the check-in screen, from 1024 px.
+ */
+export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" | "panel" }) {
   const v = mine.visit;
   const { t, terms, f } = useWords();
   const m = t.checkin.manual;
@@ -76,9 +81,7 @@ export function ManualForm({ mine }: { mine: MyVisit }) {
     router.replace(`/visits/${v.id}`);
   }
 
-  return (
-    <>
-      <main className={`${PAGE} flex max-w-2xl flex-col gap-5 pb-36 lg:pb-12`}>
+  const visitCard = (
         <Card>
           <CardBody className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
             <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
@@ -95,7 +98,10 @@ export function ManualForm({ mine }: { mine: MyVisit }) {
             )}
           </CardBody>
         </Card>
+  );
 
+  const fields = (
+      <>
         <Fieldset ref={reasons}>
           <FieldsetLegend>{m.why}</FieldsetLegend>
           <RadioGroup
@@ -144,18 +150,45 @@ export function ManualForm({ mine }: { mine: MyVisit }) {
             </AlertDescription>
           </AlertContent>
         </Alert>
-      </main>
+      </>
+  );
 
+  const errorLine = error && (
+    <p role="alert" className="flex items-start gap-2 text-sm text-error">
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      {error}
+    </p>
+  );
+  const button = (
+    <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={submit} disabled={step !== "idle"}>
+      {step === "locating" ? t.checkin.findingLocation : step === "sending" ? t.checkin.checkingIn : m.checkIn}
+    </Button>
+  );
+
+  if (variant === "panel") {
+    return (
+      <Card>
+        <CardBody className="gap-5">
+          <Heading level={2} size={6}>{m.title}</Heading>
+          {fields}
+          <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2 [&>[role=alert]]:mr-auto">
+            {errorLine}
+            {button}
+          </div>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <main className={`${PAGE} flex max-w-2xl flex-col gap-5 pb-36 lg:pb-12`}>
+        {visitCard}
+        {fields}
+      </main>
       <ActionFooter>
-        {error && (
-          <p role="alert" className="flex items-start gap-2 text-sm text-error">
-            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {error}
-          </p>
-        )}
-        <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={submit} disabled={step !== "idle"}>
-          {step === "locating" ? t.checkin.findingLocation : step === "sending" ? t.checkin.checkingIn : m.checkIn}
-        </Button>
+        {errorLine}
+        {button}
       </ActionFooter>
     </>
   );

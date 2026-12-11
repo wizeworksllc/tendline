@@ -5,6 +5,7 @@ import { ChevronRight, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
+import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
 import { KindIcon, MarkBadge, rowMark } from "./marks";
 
@@ -30,6 +31,7 @@ export default async function LibraryPage() {
     <>
       <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.library.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+        <SavedCopy />
         {live.length === 0 ? (
           <Card>
             <CardBody>

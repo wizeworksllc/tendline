@@ -16,7 +16,7 @@ export default async function ManualCheckInPage({ params }: { params: Promise<{ 
   return (
     <>
       <AppBar start={<BackLink href={`/visits/${id}/check-in`} label={t.checkin.manual.backToScanning} />} title={t.checkin.manual.title} />
-      <ManualForm mine={mine} />
+      <ManualForm mine={mine} variant="page" />
     </>
   );
 }
