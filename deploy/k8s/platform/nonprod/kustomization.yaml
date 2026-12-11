@@ -23,7 +23,7 @@ configMapGenerator:
 images:
   # The release sets the tag it built (REL-02).
   - name: tendline-caddy
-    newName: ghcr.io/wizeworksllc/tendline-caddy
+    newName: crtendlinenonprodcus.azurecr.io/tendline-caddy
     newTag: latest
 
 patches:

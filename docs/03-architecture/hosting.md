@@ -88,6 +88,10 @@ A budget of $150 a month covers the three resource groups. The subscription's ow
 - Caddy's certificate store: the `caddy` database and the `caddy` login, one per server (D-33). No client data. The `caddy-db-role` Job (`deploy/k8s/platform/jobs`) makes the login.
 - Passwords: Postgres keeps only SCRAM-SHA-256 hashes of login passwords. The plain passwords exist only in the vault, in the encrypted OpenTofu state, and in the Kubernetes Secrets the services read them from. A user's sign-in password is never stored; Better Auth keeps a salted scrypt hash.
 
+## Images
+
+The release builds one image per app per commit on `main` and pushes it to Azure Container Registry (`crtendlinenonprodcus.azurecr.io`, D-35). The cluster pulls with its own identity, so no registry password exists. Staging and production run the image `main` built, by digest (REL-02).
+
 ## Email
 
 The API and the worker send through Azure Communication Services (`EMAIL_DRIVER=acs`, D-34), from `donotreply@<env>.tendline.app`. Each sending domain is verified in Azure through DNS records at Cloudflare (`tofu output email_dns_records`). A message never carries client details. Microsoft retires ACS Email on Sep 30, 2028; the replacement is Q-30. Locally, mail goes to Mailpit over SMTP.

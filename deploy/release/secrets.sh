@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Writes the cluster's Secrets from the vault (REL-10). Run by release.yml,
+# signed in to Azure and to the cluster. Values go from the vault to the
+# cluster through files only this user can read; none is printed.
+#
+#   deploy/release/secrets.sh <env> [<vault>]      env: dev or staging
+set -euo pipefail
+env="${1:?env}"
+vault="${2:-kv-tendline-nonprod-cus}"
+ENV="${env^^}"
+ns="tendline-$env"
+
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+chmod 700 "$dir"
+
+# fetch <file> <vault secret name>
+fetch() {
+  local value
+  value="$(az keyvault secret show --vault-name "$vault" -n "$2" --query value -o tsv)"
+  if [ -z "$value" ]; then echo "The vault has no value for $2" >&2; exit 1; fi
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then echo "::add-mask::$value"; fi
+  printf '%s' "$value" > "$dir/$1"
+}
+
+# secret <namespace> <name> <KEY=file>...
+secret() {
+  local namespace="$1" name="$2"
+  shift 2
+  local args=()
+  for pair in "$@"; do args+=("--from-file=${pair%%=*}=$dir/${pair#*=}"); done
+  kubectl create secret generic "$name" -n "$namespace" "${args[@]}" --dry-run=client -o yaml \
+    | kubectl apply --server-side --field-manager=tendline-release --force-conflicts -f - >/dev/null
+  echo "secret $namespace/$name written"
+}
+
+fetch db_url "$ENV-DATABASE-URL"
+fetch db_admin_url "$ENV-DATABASE-ADMIN-URL"
+fetch app_db_password "$ENV-APP-DB-PASSWORD"
+fetch auth_secret "$ENV-BETTER-AUTH-SECRET"
+fetch acs "ACS-CONNECTION-STRING"
+fetch storage_key "AZURE-STORAGE-KEY"
+fetch caddy_url "CADDY-DATABASE-URL"
+fetch caddy_admin_url "CADDY-DATABASE-ADMIN-URL"
+fetch caddy_password "CADDY-DB-PASSWORD"
+fetch wizelens "wizelens-otlp"
+
+secret "$ns" api-secrets DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key
+secret "$ns" worker-secrets DATABASE_URL=db_url ACS_CONNECTION_STRING=acs
+secret "$ns" migrate-secrets DATABASE_OWNER_URL=db_admin_url APP_DB_PASSWORD=app_db_password
+secret tendline-platform caddy-db url=caddy_url
+secret tendline-platform caddy-db-admin url=caddy_admin_url password=caddy_password
+secret tendline-platform wizelens-otlp INGEST_KEY=wizelens

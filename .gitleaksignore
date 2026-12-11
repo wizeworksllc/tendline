@@ -1,0 +1,5 @@
+# Synthetic keys in tests, not secrets (gitleaks fingerprints).
+# A made-up card token.
+0b4b0675bc1661cb587e3fbf9328386b42bcbb4f:apps/field/test/card.test.ts:generic-api-key:5
+# The public Azurite development key, published by Microsoft.
+0b4b0675bc1661cb587e3fbf9328386b42bcbb4f:packages/adapters/storage/test/storage.test.ts:generic-api-key:56

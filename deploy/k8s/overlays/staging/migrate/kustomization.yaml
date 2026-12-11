@@ -17,5 +17,5 @@ configMapGenerator:
 
 images:
   - name: tendline-api
-    newName: ghcr.io/wizeworksllc/tendline-api
+    newName: crtendlinenonprodcus.azurecr.io/tendline-api
     newTag: latest

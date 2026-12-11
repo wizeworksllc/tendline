@@ -53,3 +53,8 @@ output "email_dns_records" {
     }
   }
 }
+
+output "registry" {
+  description = "Where the release pushes images: <registry>/tendline-<app>:<commit>."
+  value       = azurerm_container_registry.main.login_server
+}

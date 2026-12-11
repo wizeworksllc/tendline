@@ -17,7 +17,7 @@ The version goes to `v1.0.0` at go-live (March 1, 2027).
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | Every pull request | The build gates (REL-03). A failure blocks the merge |
-| `release.yml` | Merge to `main`, a tag, or a production approval | OpenTofu plan and apply for the target environment, then image build (on `main` only), migrations and rollout |
+| `release.yml` | Merge to `main` (dev), a `v*` tag (staging), or run by hand with a commit (rollback, REL-08) | Image build (on `main` only), OpenTofu plan and apply, Secrets from the vault, the platform, the migration Job, the apps by digest, then the checks. The steps are in `deploy/release/` so they also run by hand |
 
 Both run on GitHub Actions and sign in to Azure by OIDC. No cloud key is stored in GitHub.
 
@@ -47,7 +47,11 @@ Requirement IDs go in commit messages, test names and PR titles, as for every ot
 
 - [x] Where nonprod lives: the existing WizeWorks subscription, own resource groups (D-29).
 - [x] OpenTofu for the bootstrap and the environment, written and validated (`deploy/opentofu`).
-- [ ] The repository is in Git and on GitHub, with `main` protected.
+- [x] The repository is on GitHub: `wizeworksllc/tendline`, private (Dec 11, 2026).
+- [ ] `main` protected: pull requests only, and the `ci` checks must pass.
+- [x] The GitHub identity: the bootstrap applied again with the subject prefix `repo:wizeworksllc@350084568/tendline@1492304692` (GitHub's fixed-ID form). It trusts `main` and the `dev` and `staging` environments, never a pull request.
+- [ ] In GitHub: the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, the secret `TOFU_STATE_PASSPHRASE`, and the environments `dev` and `staging` (staging limited to `v*` tags and `main`) (`deploy/opentofu/README.md`).
+- [x] The image registry `crtendlinenonprodcus.azurecr.io` (D-35). The cluster pulls with its own identity; no registry password exists.
 - [x] `deploy/opentofu/bootstrap` applied for nonprod (Dec 10, 2026). Applied again with the GitHub subject prefix once the repository exists.
 - [x] `deploy/opentofu/azure` for nonprod: network, cluster, reserved IP, Postgres, vault, storage, secrets (Dec 10, 2026), and the `caddy` database and its secrets (D-33).
 - [x] DNS-only wildcard A records `*.dev.tendline.app` and `*.staging.tendline.app` in Cloudflare, pointing at `20.40.223.161` (Dec 10, 2026).
@@ -58,20 +62,21 @@ Requirement IDs go in commit messages, test names and PR titles, as for every ot
 - [x] `deploy/k8s/base/<app>` for each app, and the `dev` and `staging` overlays that list them with their settings, checked against the cluster.
 - [x] The API's bind address is a setting: `API_HOST` (default `127.0.0.1`); the cluster sets `0.0.0.0`.
 - [x] The API's Service has two ports: `80` to `http`, and `4001` to `internal`.
-- [ ] The Secrets `api-secrets` and `worker-secrets` in each app namespace, from the vault (the list is at the top of each overlay's `kustomization.yaml`).
+- [x] The Secrets `api-secrets` and `worker-secrets` in each app namespace, from the vault: written by `deploy/release/secrets.sh` on every release.
 - [x] A migration Job (`deploy/k8s/jobs/migrate`, run with `deploy/k8s/overlays/<env>/migrate`): it makes the environment's `tendline_app_<env>` login, runs the migrations, then imports `tenants/` with the environment's host names. Run twice against a local database from the API image, read-only and non-root; the second run changed nothing. The cluster accepts it for dev and staging.
-- [ ] The Secret `migrate-secrets` in each app namespace, from the vault (`DATABASE_OWNER_URL`, `APP_DB_PASSWORD`).
+- [x] The Secret `migrate-secrets` in each app namespace, from the vault (`DATABASE_OWNER_URL`, `APP_DB_PASSWORD`): `deploy/release/secrets.sh`.
 - [x] An email sender for nonprod: Azure Communication Services (D-34), `EMAIL_DRIVER=acs`. Production refuses to start without an email driver. A test message was accepted.
 - [x] `dev.tendline.app` and `staging.tendline.app` verified for sending (Domain, SPF, DKIM, DKIM2) and linked (Dec 10, 2026). A test message from each address was accepted.
 - [ ] Production's sending domain, verified the same way.
 - [x] An Azure Blob storage adapter (`STORAGE_DRIVER=azure`), tested against Azurite: a 21 MB file round trip, a missing file, and a wrong key refused. The real account is checked from inside the cluster at the first deploy (it refuses traffic from anywhere else).
 - [x] The API's certificate check and app lookup on the internal port: `GET /tls-ask` and `GET /route` (TEN-02, `apps/api/src/edge.ts`).
 - [x] A WizeLens project for Tendline and an ingest key, in the vault as `wizelens-otlp` (Dec 10, 2026).
-- [ ] The deploy writes it as the Secret `wizelens-otlp` (key `INGEST_KEY`) in `tendline-platform`. The address, `https://app.wizelens.com`, is already in `platform-settings`.
-- [ ] The Secrets `caddy-db` (`url` = vault `CADDY-DATABASE-URL`) and `caddy-db-admin` (`url` = `CADDY-DATABASE-ADMIN-URL`, `password` = `CADDY-DB-PASSWORD`) in `tendline-platform`, then the `caddy-db-role` Job run once.
+- [x] The deploy writes it as the Secret `wizelens-otlp` (key `INGEST_KEY`) in `tendline-platform` (`deploy/release/secrets.sh`). The address, `https://app.wizelens.com`, is already in `platform-settings`.
+- [x] The Secrets `caddy-db` and `caddy-db-admin` in `tendline-platform`, then the `caddy-db-role` Job: on every release (`deploy/release/secrets.sh`, `run-job.sh`).
 - [x] The migration Job removes `CONNECT` from `PUBLIC` on its environment's database. Tested: another login is refused (`packages/db/test/roles.test.ts`). Confirm on Azure at the first deploy, where the admin is not a superuser.
 - [ ] On staging, before real data: send a note that trips a firewall rule, and check that none of its text is in Caddy's logs or in WizeLens.
-- [ ] `ci.yml` and `release.yml`.
+- [x] `ci.yml` and `release.yml` (`.github/workflows`), checked with actionlint and shellcheck. Each release's manifests, pinned by digest, were accepted by the cluster in a test run. A commit with no image in the registry is refused.
+- [ ] The first release: merge to `main`, then watch dev come up.
 
 ## Before the pilot (production, early February)
 

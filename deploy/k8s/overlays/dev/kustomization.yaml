@@ -73,23 +73,23 @@ configMapGenerator:
 images:
   # The release sets the digest it built (REL-02).
   - name: tendline-api
-    newName: ghcr.io/wizeworksllc/tendline-api
+    newName: crtendlinenonprodcus.azurecr.io/tendline-api
     newTag: latest
   - name: tendline-worker
-    newName: ghcr.io/wizeworksllc/tendline-worker
+    newName: crtendlinenonprodcus.azurecr.io/tendline-worker
     newTag: latest
   - name: tendline-staff
-    newName: ghcr.io/wizeworksllc/tendline-staff
+    newName: crtendlinenonprodcus.azurecr.io/tendline-staff
     newTag: latest
   - name: tendline-field
-    newName: ghcr.io/wizeworksllc/tendline-field
+    newName: crtendlinenonprodcus.azurecr.io/tendline-field
     newTag: latest
   - name: tendline-portal
-    newName: ghcr.io/wizeworksllc/tendline-portal
+    newName: crtendlinenonprodcus.azurecr.io/tendline-portal
     newTag: latest
   - name: tendline-site
-    newName: ghcr.io/wizeworksllc/tendline-site
+    newName: crtendlinenonprodcus.azurecr.io/tendline-site
     newTag: latest
   - name: tendline-console
-    newName: ghcr.io/wizeworksllc/tendline-console
+    newName: crtendlinenonprodcus.azurecr.io/tendline-console
     newTag: latest

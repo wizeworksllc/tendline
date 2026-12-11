@@ -1,7 +1,8 @@
-# The collector. Plain manifests, no chart. Its WizeLens address and ingest
-# key come from the Secret `wizelens-otlp` (keys ENDPOINT and INGEST_KEY),
-# which the deploy writes from the vault. Without the Secret the pod waits in
-# CreateContainerConfigError and the apps keep running untraced.
+# The collector. Plain manifests, no chart. Its WizeLens address comes from
+# the ConfigMap platform-settings, and its ingest key from the Secret
+# `wizelens-otlp` (key INGEST_KEY), which the deploy writes from the vault.
+# Without the Secret the pod waits in CreateContainerConfigError and the apps
+# keep running untraced.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
