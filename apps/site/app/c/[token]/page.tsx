@@ -38,7 +38,7 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-base-300 bg-base-100">
-        <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 px-5 py-2.5">
+        <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 px-5 py-2.5 lg:max-w-5xl lg:px-8">
           <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center gap-2.5 text-base-content no-underline">
             <AgencyMark branding={branding} size="sm" />
             <span className="truncate font-semibold">{branding.displayName}</span>
@@ -47,43 +47,48 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
         </div>
       </header>
 
-      <main id="content" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 pt-6 pb-5">
-        <Heading level={1} size={2} className="text-balance">{t.cardTitle(branding.displayName)}</Heading>
-        <p className="text-base text-secondary">{t.cardBody}</p>
-
-        {phone && (
-          <a
-            href={telHref(phone)}
-            className="flex min-h-18 items-center gap-3 rounded-box bg-primary px-5 py-3 text-primary-content no-underline hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <PhoneCall aria-hidden className="size-7 shrink-0" />
-            <span className="flex flex-col">
-              <span className="whitespace-nowrap text-lg font-semibold">{t.call(phone)}</span>
-              <span className="text-sm opacity-90">{t.dayOrNight}</span>
-            </span>
-          </a>
-        )}
-        <a href="tel:911" className="btn btn-lg w-full border-base-300 bg-base-100 font-semibold text-error">
-          {t.call911}
-        </a>
-
-        {code === "unknown" ? (
-          <p>{t.cardUnknown}</p>
-        ) : code === null ? (
-          <p>{t.cardInactive}</p>
-        ) : (
-          <p>
-            {t.cardCode(code).split(code).flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="font-mono font-medium">{code}</span>, part]))}
-          </p>
-        )}
-
-        <div className="mt-auto flex sm:mt-6 flex-col gap-1 rounded-xl border border-base-300 bg-base-100 p-4 text-sm">
-          <span className="font-semibold">{t.cardStaffTitle(shortName)}</span>
-          <span className="text-secondary">{t.cardStaffBody}</span>
+      {/* Phone: one column, the call first after the words. Desktop: the words and the card code on the left, the calls and the staff note on the right (the mockup). */}
+      <main id="content" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 pt-6 pb-5 lg:max-w-5xl lg:flex-none lg:flex-row lg:items-start lg:gap-8 lg:px-8 lg:pt-14">
+        <div className="contents lg:flex lg:flex-[999_1_28rem] lg:flex-col lg:gap-4">
+          <Heading level={1} size={2} className="order-1 text-balance">{t.cardTitle(branding.displayName)}</Heading>
+          <p className="order-2 text-base text-secondary lg:text-lg">{t.cardBody}</p>
+          <div className="order-5">
+            {code === "unknown" ? (
+              <p>{t.cardUnknown}</p>
+            ) : code === null ? (
+              <p>{t.cardInactive}</p>
+            ) : (
+              <p>
+                {t.cardCode(code).split(code).flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="font-mono font-medium">{code}</span>, part]))}
+              </p>
+            )}
+          </div>
         </div>
-        <Link href={branding.privacyUrl ?? "/privacy"} className="flex min-h-11 items-center self-start text-sm text-secondary hover:text-base-content">
-          {t.privacy}
-        </Link>
+
+        <div className="contents lg:flex lg:flex-[1_1_20rem] lg:flex-col lg:gap-3">
+          {phone && (
+            <a
+              href={telHref(phone)}
+              className="order-3 flex min-h-18 items-center gap-3 rounded-box bg-primary px-5 py-3 text-primary-content no-underline hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <PhoneCall aria-hidden className="size-7 shrink-0" />
+              <span className="flex flex-col">
+                <span className="whitespace-nowrap text-lg font-semibold">{t.call(phone)}</span>
+                <span className="text-sm opacity-90">{t.dayOrNight}</span>
+              </span>
+            </a>
+          )}
+          <a href="tel:911" className="order-4 btn btn-lg w-full border-base-300 bg-base-100 font-semibold text-error">
+            {t.call911}
+          </a>
+          <div className="order-6 mt-auto flex flex-col gap-1 rounded-xl border border-base-300 bg-base-100 p-4 text-sm sm:mt-6 lg:mt-3">
+            <span className="font-semibold">{t.cardStaffTitle(shortName)}</span>
+            <span className="text-secondary">{t.cardStaffBody}</span>
+          </div>
+          <Link href={branding.privacyUrl ?? "/privacy"} className="order-7 flex min-h-11 items-center self-start text-sm text-secondary hover:text-base-content">
+            {t.privacy}
+          </Link>
+        </div>
       </main>
     </div>
   );
