@@ -2501,6 +2501,16 @@ export interface WebsiteSettings {
   blocks: WebsiteBlock[];
   /** WEB-11: the roles the agency is hiring for, in its order. The public site shows only the open ones. */
   roles: JobOpening[];
+  /** WEB-12: the ZIP codes the agency serves, each 5 digits or a 3-digit start, sorted. Empty: no ZIP check on the website. */
+  serviceZips: string[];
+}
+
+/** WEB-12: ZIP codes one agency can list. */
+export const MAX_SERVICE_ZIPS = 400;
+
+/** WEB-12: whether a 5-digit ZIP is in the list, as itself or by its first 3 digits. */
+export function zipServed(serviceZips: readonly string[], zip: string): boolean {
+  return /^\d{5}$/.test(zip) && serviceZips.some((z) => z === zip || (z.length === 3 && zip.startsWith(z)));
 }
 
 /** WEB-11: how much a role works. */

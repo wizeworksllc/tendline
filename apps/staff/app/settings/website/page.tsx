@@ -12,6 +12,7 @@ import { ImageSlot } from "./images";
 import { AddTeamMemberDialog, TeamMemberCard } from "./team";
 import { HomeSections } from "./blocks";
 import { OpenRoles } from "./roles";
+import { ServiceZips } from "./zips";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -123,6 +124,10 @@ export default async function WebsitePage() {
             <span className="text-secondary">No one is shown yet. The website leaves the team section off until you add someone.</span>
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="service-zips" className="flex flex-col gap-3">
+        <ServiceZips zips={website.serviceZips} />
       </section>
 
       <section aria-labelledby="open-roles" className="flex flex-col gap-3">
