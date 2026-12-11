@@ -8,6 +8,7 @@ Every service sends traces and metrics over OTLP/HTTP to the cluster's collector
 
 - headers, cookies and the client's address
 - the full URL, its query string and its path (a path can hold a token, such as `/c/<token>`); the route template stays
+- an ID, token or date in a path inside a span name: Next.js names a fetch span after its whole URL, so each such part becomes `:id` (`fetch GET http://api/api/v1/public/cards/:id`)
 - query text
 - an error's message and stack (the type stays)
 - any attribute named for a person's details or a secret (`email`, `phone`, `address`, `note`, `token`, ...)
@@ -20,7 +21,7 @@ Telemetry is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so a laptop sends 
 | Use | Call |
 | --- | --- |
 | A Node service (API, worker) | `startTelemetry({ service })` in the entry file, then `await import("./main.ts")`, so http and fetch are patched before they load |
-| A Next.js app | `startNextTelemetry(service)` from `@tendline/telemetry/next` in `instrumentation.ts`. Next.js makes its own spans |
+| A Next.js app | `startNextTelemetry(service)` from `@tendline/telemetry/next` in `instrumentation.ts`. Next.js makes its own spans; the undici instrumentation adds `traceparent` to each call to the API, so a page and its API work are one trace |
 | Name a request's span after its route | `nameRequest(method, route)` |
 | Mark a failure | `recordError(error, where)`: the type only, and the `tendline.errors` counter |
 | Trace a piece of work | `withSpan(name, work)` |
