@@ -76,6 +76,8 @@ import type {
   SignInState,
   NotificationKind,
   SiteImageSlot,
+  WebsiteBlockKind,
+  Audience,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -157,6 +159,10 @@ export interface Terms {
   documentKind: Record<DocumentKind, string>;
   /** WEB-08: the places for an image on the agency's website. */
   siteImageSlot: Record<SiteImageSlot, string>;
+  /** WEB-10: the home page sections an agency can turn on, order and fill. */
+  websiteBlock: Record<WebsiteBlockKind, string>;
+  /** WEB-10: who the "who are you" section speaks to, as the visitor says it. */
+  audience: Record<Audience, string>;
   /** Why a view of the calls page is empty. */
   crisisCallViewEmpty: Record<CrisisCallView, string>;
   referralSource: Record<ReferralSource, string>;
@@ -399,6 +405,21 @@ const en: Terms = {
     report: "Report",
     other: "Other",
   },
+  websiteBlock: {
+    hero: "Top of the page",
+    facts: "Facts strip",
+    audiences: "Who are you",
+    services: "Services",
+    team: "Team",
+    how: "How referrals work",
+    area: "Where we work",
+    articles: "Newest articles",
+  },
+  audience: {
+    coordinator: "I am a service coordinator",
+    family: "I am a parent or family member",
+    program: "I run a home, program or school",
+  },
   siteImageSlot: {
     logo: "Logo",
     logo_dark: "Logo for dark backgrounds",
@@ -585,6 +606,7 @@ const en: Terms = {
     content: "News and library item",
     site_image: "Website image",
     website_team: "Team on the website",
+    website_block: "Home page section",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -811,6 +833,21 @@ const es: Terms = {
     report: "Informe",
     other: "Otro",
   },
+  websiteBlock: {
+    hero: "Parte de arriba de la página",
+    facts: "Franja de datos",
+    audiences: "Quién es usted",
+    services: "Servicios",
+    team: "Equipo",
+    how: "Cómo funcionan los referidos",
+    area: "Dónde trabajamos",
+    articles: "Artículos más recientes",
+  },
+  audience: {
+    coordinator: "Soy coordinador de servicios",
+    family: "Soy padre, madre o familiar",
+    program: "Dirijo un hogar, programa o escuela",
+  },
   siteImageSlot: {
     logo: "Logotipo",
     logo_dark: "Logotipo para fondos oscuros",
@@ -997,6 +1034,7 @@ const es: Terms = {
     content: "Aviso de noticias y biblioteca",
     site_image: "Imagen del sitio web",
     website_team: "Equipo en el sitio web",
+    website_block: "Sección de la página principal",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",

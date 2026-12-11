@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ApiError, SiteImageSlot } from "@tendline/contracts";
+import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, type ApiError, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
 import { submit } from "@/lib/submit";
@@ -41,6 +41,42 @@ export async function removeTeamMember(staffId: string): Promise<string | null> 
   const res = await api(`/settings/website/team/${encodeURIComponent(staffId)}`, { method: "DELETE" });
   if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
   if (!res.ok) throw new Error(`DELETE /settings/website/team/:id failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}
+
+/** WEB-10: both languages of one text; two blanks clear it, so the default words show. */
+const local = (form: FormData, name: string) => ({ en: text(form, `${name}En`), es: text(form, `${name}Es`) });
+
+/** WEB-10: a section's own words. Blank fields go back to the default words. */
+export async function saveBlock(kind: WebsiteBlockKind, prev: FormState, form: FormData): Promise<FormState> {
+  const has = BLOCK_FIELDS[kind];
+  const body: Record<string, unknown> = {};
+  if (has.title) body.title = local(form, "title");
+  if (has.body) body.body = local(form, "body");
+  if (has.facts) {
+    body.facts = Array.from({ length: MAX_FACTS }, (_, i) => ({ value: local(form, `fact${i}Value`), label: local(form, `fact${i}Label`) })).filter(
+      (f) => [f.value.en, f.value.es, f.label.en, f.label.es].some((x) => x.trim()),
+    );
+  }
+  if (has.audiences) body.audiences = AUDIENCES.map((audience) => ({ audience, title: local(form, `${audience}Title`), body: local(form, `${audience}Body`) }));
+  return (await submit(prev, form, { path: `/settings/website/blocks/${kind}`, method: "PATCH", body, refresh: "/settings/website" })).state;
+}
+
+/** WEB-10: turn a section on or off at once. Returns why it was refused, or null once done. */
+export async function setBlockEnabled(kind: MovableBlockKind, enabled: boolean): Promise<string | null> {
+  const res = await api(`/settings/website/blocks/${kind}`, { method: "PATCH", body: JSON.stringify({ enabled }) });
+  if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`PATCH /settings/website/blocks/${kind} failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}
+
+/** WEB-10: the sections in their new order. Returns why it was refused, or null once done. */
+export async function orderBlocks(kinds: MovableBlockKind[]): Promise<string | null> {
+  const res = await api("/settings/website/blocks/order", { method: "PUT", body: JSON.stringify({ kinds }) });
+  if (res.status === 400) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`PUT /settings/website/blocks/order failed with ${res.status}`);
   revalidatePath("/settings/website");
   return null;
 }

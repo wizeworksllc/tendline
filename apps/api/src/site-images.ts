@@ -242,7 +242,7 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // Multipart: file; for a photo also altEn, altEs and consent ("1": no client in it without their written consent).
+  // Multipart: file; for a photo also altEn, altEs and consent ("1": the agency may use it, and no client is in it without their written consent).
   r.put(
     "/website/images/:slot",
     bodyLimit({ maxSize: SITE_PHOTO_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "A photo must be 8 MB or smaller") }),
@@ -262,7 +262,7 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
       let alt: { en: string; es: string } | null = null;
       if (!isBrand(slot)) {
         alt = { en: altText(form?.altEn, "in English"), es: altText(form?.altEs, "in Spanish") };
-        if (form?.consent !== "1") throw new Invalid("Confirm the photo shows no client, or that you have their written consent to show it");
+        if (form?.consent !== "1") throw new Invalid("Confirm you may use this photo, and that it shows no client or you have their written consent");
       }
 
       const saved = await saveImage(slot, bytes, facts);
