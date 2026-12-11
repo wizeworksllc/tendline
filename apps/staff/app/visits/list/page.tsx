@@ -88,6 +88,11 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
       {items.length ? (
         <div className="@container flex flex-col gap-3">
           <VisitsTable visits={items} withDate />
+          <p className="flex flex-wrap justify-end gap-x-4 text-sm" aria-label="Totals for the period">
+            <span><span className="text-secondary">Visits</span> <span className="font-semibold tabular-nums">{total}</span></span>
+            {totals.units > 0 && <span><span className="text-secondary">Units</span> <span className="font-semibold tabular-nums">{totals.units}</span></span>}
+            {totals.minutes > 0 && <span><span className="text-secondary">Time delivered</span> <span className="font-semibold tabular-nums">{duration(totals.minutes)}</span></span>}
+          </p>
           <Pager page={page} pageSize={VISIT_RANGE_PAGE} total={total} />
         </div>
       ) : (

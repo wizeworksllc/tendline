@@ -20,6 +20,8 @@ export interface NavEntry {
   labelKey: NavKey;
   countLabelKey?: NavKey;
   href: string;
+  /** The part of the app the item stays current in, when it is wider than href. */
+  area?: string;
   icon: LucideIcon;
   roles: readonly Role[];
   countKey?: CountKey;
@@ -39,7 +41,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "myTraining", section: "primary", labelKey: "myTraining", countLabelKey: "myTrainingCount", href: "/my-training", icon: GraduationCap, roles: ALL_STAFF, countKey: "myTraining", onlyWithCount: true, req: "LMS-02", sprint: "Sprint 5", summary: "The courses the office gave you, taken lesson by lesson, with a certificate at the end." },
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04", sprint: "Sprint 1", summary: "New referrals on the 24-hour clock, and the decision on each." },
   { id: "clients", section: "caseload", labelKey: "clients", href: "/clients", icon: Users, roles: ALL_STAFF, req: "CLIENT-01", sprint: "Sprint 1", summary: "Client records, authorizations, the H.E.L.P. card and documents." },
-  { id: "visits", section: "caseload", labelKey: "visits", href: "/visits", icon: MapPin, roles: ["owner", "operations", "bcba"], req: "VISIT-01", sprint: "Sprint 2", summary: "Visits by consultant and day, checked against authorizations." },
+  { id: "visits", section: "caseload", labelKey: "visits", href: "/visits/week", area: "/visits", icon: MapPin, roles: ["owner", "operations", "bcba"], req: "VISIT-01", sprint: "Sprint 2", summary: "Visits by consultant and day, checked against authorizations." },
   { id: "plans", section: "caseload", labelKey: "plans", href: "/plans", icon: FileText, roles: ["owner", "operations", "bcba"], req: "CLIENT-04", sprint: "Sprint 2", summary: "Behavior and crisis plans, with versions and signatures." },
   { id: "training", section: "caseload", labelKey: "training", href: "/training", icon: GraduationCap, roles: ["owner", "operations", "bcba", "consultant"], req: "LMS-02", sprint: "Sprint 5", summary: "Courses for families and facilities, who has each one, and how far they are." },
   { id: "crisis", section: "operations", labelKey: "crisis", href: "/crisis", icon: PhoneCall, roles: ["owner", "operations", "bcba", "crisis"], req: "CRISIS-01", sprint: "Sprint 4", summary: "The on-call roster and the crisis call log." },

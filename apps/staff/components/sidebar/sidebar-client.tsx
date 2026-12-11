@@ -53,7 +53,8 @@ export function SidebarClient({ data }: { data: SidebarData }) {
     items: s.items.flatMap((item) => {
       const entry = navEntry(item.id);
       if (!entry) return [];
-      return [{ ...item, icon: entry.icon, current: pathname === item.href || pathname.startsWith(`${item.href}/`) }];
+      const area = entry.area ?? item.href;
+      return [{ ...item, icon: entry.icon, current: pathname === area || pathname.startsWith(`${area}/`) }];
     }),
   }));
 

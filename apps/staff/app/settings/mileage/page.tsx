@@ -77,6 +77,20 @@ export default async function MileageSettingsPage() {
           </CardBody>
         </Card>
       </section>
+
+      <section aria-labelledby="mileage-how" className="flex flex-col gap-3">
+        <h2 id="mileage-how" className="flex min-h-10 items-center">How miles are worked out</h2>
+        <Card>
+          <CardBody>
+            <ol className="flex list-decimal flex-col gap-2 pl-5">
+              <li>Each trip runs from a check-out, or the first trip&apos;s start above, to the next check-in.</li>
+              <li>Tendline&apos;s own router finds the road distance between the two places. When the road distance cannot be found, the straight-line distance is used and the trip says it is an estimate.</li>
+              <li>Miles are rounded to a tenth of a mile.</li>
+              <li>The consultant can change the miles at check-out, with a reason. The worked-out miles stay beside the claimed miles on the visit, and payroll pays the claimed miles.</li>
+            </ol>
+          </CardBody>
+        </Card>
+      </section>
     </SettingsPage>
   );
 }

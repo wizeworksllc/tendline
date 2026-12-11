@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
-import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
+import { ChevronLeft, ChevronRight, Download, MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
@@ -93,7 +93,14 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
             </Link>
           )}
         </div>
-        <LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />
+        <div className="flex items-center gap-2">
+          {items.length > 0 && (
+            <a href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} className="btn btn-ghost" download>
+              <Download aria-hidden /> Export week
+            </a>
+          )}
+          <LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />
+        </div>
       </div>
 
       {!items.length ? (

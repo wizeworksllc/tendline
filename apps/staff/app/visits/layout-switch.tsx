@@ -3,7 +3,7 @@ import { Join } from "@wizeworks/silicaui-react";
 
 type Layout = "day" | "week" | "list" | "map";
 
-/** Day, Week, List or Map: four ways to look at the same visits. Each is a page, so the choice lives in the address. */
+/** Week, Day, List or Map: four ways to look at the same visits, Week first as it is where Visits opens. Each is a page, so the choice lives in the address. */
 export function LayoutSwitch({
   current,
   dayHref,
@@ -19,8 +19,8 @@ export function LayoutSwitch({
 }) {
   const item = (on: boolean) => `btn join-item ${on ? "btn-active" : ""}`;
   const links: [Layout, string, string][] = [
-    ["day", "Day", dayHref],
     ["week", "Week", weekHref],
+    ["day", "Day", dayHref],
     ["list", "List", listHref],
     ["map", "Map", mapHref],
   ];

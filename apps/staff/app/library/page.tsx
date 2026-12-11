@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Input, Table } from "@wizeworks/silicaui-react";
 import { CONTENT_AUDIENCES, CONTENT_VIEWS, type ContentAudience, type ContentRow, type ContentView } from "@tendline/contracts";
-import { Newspaper, Pin, Plus } from "@tendline/ui/icons";
+import { Newspaper, Pin, Plus, Search } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
@@ -50,6 +50,10 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const [list, everything] = await Promise.all([listContent(view, audience), audience ? listContent("all", undefined) : null]);
   const all = everything ?? (view === "all" ? list : await listContent("all", undefined));
   const office = list.canPublish;
+  // Titles are not about clients, so the search can live in the address.
+  const q = raw.q?.trim().slice(0, 80) ?? "";
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = terms.length ? list.items.filter((r) => terms.every((w) => r.title.toLowerCase().includes(w))) : list.items;
 
   const href = (v: ContentView, a: ContentAudience | undefined) => {
     const q = new URLSearchParams(Object.entries({ view: v === "all" ? undefined : v, audience: a }).filter(([, x]) => x) as [string, string][]).toString();
@@ -77,6 +81,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         }
       />
 
+      <form role="search" action="/library" className="relative w-full sm:w-72">
+        {view !== "all" && <input type="hidden" name="view" value={view} />}
+        {audience && <input type="hidden" name="audience" value={audience} />}
+        <label htmlFor="library-q" className="sr-only">Search articles</label>
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+        <Input id="library-q" name="q" type="search" defaultValue={q} placeholder="Search articles" className="w-full pl-9" enterKeyHint="search" />
+      </form>
+
       <StatusTabs label="Kind of item" tabs={views.map((v) => ({ label: words.contentView[v], href: href(v, audience), count: list.counts[v], current: v === view }))} />
 
       {office && (
@@ -90,7 +102,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       )}
 
       <Card className="@container">
-        {list.items.length ? (
+        {shown.length ? (
           <Table hover stack="md">
             <caption className="sr-only">News and library items</caption>
             <thead>
@@ -102,7 +114,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               </tr>
             </thead>
             <tbody>
-              {list.items.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.id}>
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
@@ -132,9 +144,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <CardBody>
             <EmptyState
               icon={<Newspaper aria-hidden />}
-              title={view === "draft" ? "No drafts" : "Nothing here yet"}
+              title={q ? "No item with that title" : view === "draft" ? "No drafts" : "Nothing here yet"}
               description={
-                office
+                q
+                  ? "Try fewer words, or clear the search."
+                  : office
                   ? "Write an announcement with an end date, or a library article that stays. Choose who sees it before you publish."
                   : "When the office publishes an announcement or an article for you, it shows here and on Today."
               }
