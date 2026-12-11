@@ -3,13 +3,13 @@
 import { useActionState, useState, useTransition } from "react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@wizeworks/silicaui-react";
 import { ChevronDown } from "@tendline/ui/icons";
-import type { ClientDetail, ServiceUnit, StaffMember } from "@tendline/contracts";
+import type { Authorization, ClientDetail, ServiceUnit, StaffMember } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, TextField, picked } from "@/components/form-dialog";
 import { fullName } from "@/lib/clients";
 import { words } from "@/lib/words";
 import { today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
-import { addAuthorization, createClient, requestRenewal, updateClient } from "./actions";
+import { addAuthorization, changeAuthorization, createClient, requestRenewal, updateClient } from "./actions";
 
 export interface CenterOption {
   id: string;
@@ -165,7 +165,7 @@ export function AddAuthorizationDialog({ client, services }: { client: ClientDet
     <FormDialog
       trigger={<Button>Add authorization</Button>}
       title="Add an authorization"
-      description={`Copy it from the ${client.regionalCenter.shortName ?? "Regional Center"} purchase of service. Its terms can't be changed later; a new authorization replaces it.`}
+      description={`Copy it from the ${client.regionalCenter.shortName ?? "Regional Center"} purchase of service. If the terms change later, add a new version; this one is kept as it is.`}
       action={addAuthorization.bind(null, client.id)}
       submitLabel="Add authorization"
     >
@@ -184,6 +184,40 @@ export function AddAuthorizationDialog({ client, services }: { client: ClientDet
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Start date" name="startDate" type="date" defaultValue={v?.startDate ?? today()} required />
             <TextField label="End date" name="endDate" type="date" defaultValue={v?.endDate} required />
+          </div>
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/** AUTH-07: the old version is kept as it was. Visits not yet billed move to the new one. */
+export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: Authorization }) {
+  return (
+    <FormDialog
+      trigger={<Button size="sm">Change terms</Button>}
+      title={`Change authorization ${auth.number}`}
+      description={`This adds version ${auth.version + 1}. Version ${auth.version} ends and stays on the record as it was. Visits not yet billed move to the new version.`}
+      action={changeAuthorization.bind(null, clientId, auth.id)}
+      submitLabel={`Add version ${auth.version + 1}`}
+    >
+      {(v) => (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Authorization number" name="number" defaultValue={v?.number ?? auth.number} required mono maxLength={30} />
+            <TextField
+              label="Units authorized"
+              name="unitsAuthorized"
+              defaultValue={v?.unitsAuthorized ?? String(auth.unitsAuthorized)}
+              required
+              mono
+              inputMode="decimal"
+              hint={auth.unitsUsed > 0 ? `${auth.unitsUsed} already used` : "In the service's unit"}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Start date" name="startDate" type="date" defaultValue={v?.startDate ?? auth.startDate} required />
+            <TextField label="End date" name="endDate" type="date" defaultValue={v?.endDate ?? auth.endDate} required />
           </div>
         </>
       )}

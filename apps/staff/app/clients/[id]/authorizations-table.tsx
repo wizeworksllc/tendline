@@ -4,18 +4,26 @@ import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState } from "@/lib/clients";
 import { formatShortDay } from "@/lib/format";
-import { RenewalButton } from "../dialogs";
+import { ChangeTermsDialog, RenewalButton } from "../dialogs";
 
 const serviceCodes = (a: Authorization) =>
   `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
 
-function AuthStatus({ a, clientId, actions, today }: { a: Authorization; clientId: string; actions: boolean; today: string }) {
+/** replacedBy: the version that took this one's place (AUTH-07). */
+function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; actions: boolean; today: string }) {
+  if (replacedBy) return <StateLabel text={`Replaced by version ${replacedBy.version}`} tone="muted" />;
   const state = authState(a, today);
+  const open = a.status !== "ended";
   return (
     <div className="flex flex-col items-start gap-1">
       <StateLabel {...state} />
       {a.renewalRequestedOn && <span className="text-secondary">Asked {formatShortDay(a.renewalRequestedOn)}</span>}
-      {actions && a.status === "active" && state.tone === "warning" && <RenewalButton clientId={clientId} authId={a.id} />}
+      {actions && open && (
+        <div className="flex flex-wrap gap-2">
+          {a.status === "active" && state.tone === "warning" && <RenewalButton clientId={clientId} authId={a.id} />}
+          <ChangeTermsDialog clientId={clientId} auth={a} />
+        </div>
+      )}
     </div>
   );
 }
@@ -23,6 +31,7 @@ function AuthStatus({ a, clientId, actions, today }: { a: Authorization; clientI
 /** A table that stacks each authorization into a block on a narrow screen, so nothing scrolls sideways. */
 /** today: the reader's, for "Ends in 3 days". */
 export function AuthorizationsTable({ authorizations, clientId, actions, today }: { authorizations: Authorization[]; clientId: string; actions: boolean; today: string }) {
+  const successor = new Map(authorizations.filter((a) => a.supersedesId).map((a) => [a.supersedesId!, a]));
   return (
     <Card>
       <Table stack="xl">
@@ -53,7 +62,7 @@ export function AuthorizationsTable({ authorizations, clientId, actions, today }
                 <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
               </td>
               <td>
-                <AuthStatus a={a} clientId={clientId} actions={actions} today={today} />
+                <AuthStatus a={a} replacedBy={successor.get(a.id)} clientId={clientId} actions={actions} today={today} />
               </td>
             </tr>
           ))}

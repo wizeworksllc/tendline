@@ -52,6 +52,20 @@ export async function addAuthorization(id: string, prev: FormState, form: FormDa
   return (await submit(prev, form, { path, method: "POST", body, refresh: BASE })).state;
 }
 
+/** AUTH-07: new terms make a new version. The old version ends; its visits not yet billed move over. */
+export async function changeAuthorization(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, "Enter the units authorized, for example 60");
+  const body = {
+    number: String(form.get("number") ?? "").trim(),
+    startDate: form.get("startDate"),
+    endDate: form.get("endDate"),
+    unitsAuthorized: units,
+  };
+  const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/versions`;
+  return (await submit(prev, form, { path, method: "POST", body, refresh: BASE })).state;
+}
+
 /** AUTH-06: record that a renewal was requested. */
 export async function requestRenewal(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
   const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal`;

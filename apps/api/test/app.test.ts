@@ -988,6 +988,32 @@ describe("visits (VISIT-01)", () => {
     for (const res of [ok, anyway]) await send(`/visits/${(await json<VisitDetail>(res)).id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 
+  it("AUTH-07 changes terms as a new version, keeps the old one, and moves the visits not yet billed", async () => {
+    const serviceId = (await get<ClientDetail>(`/clients/${clientId}`)).authorizations[0]!.service.id;
+    const added = await json<ClientDetail>(
+      await send(`/clients/${clientId}/authorizations`, "POST", { vendorServiceId: serviceId, number: "55500079", startDate: inDays(-1), endDate: inDays(20), unitsAuthorized: 50 }),
+    );
+    const v1 = added.authorizations.find((a) => a.number === "55500079")!;
+    const visit = await json<VisitDetail>(await book({ authorizationId: v1.id, day: inDays(12), start: "15:00", end: "16:00" }));
+    const terms = { number: "55500079", startDate: inDays(-1), endDate: inDays(20), unitsAuthorized: 50 };
+    const change = (body: object, id = v1.id) => send(`/clients/${clientId}/authorizations/${id}/versions`, "POST", body);
+
+    expect(await error(await change(terms))).toMatch(/Change at least one term/);
+    expect(await error(await change({ ...terms, endDate: inDays(10) }))).toMatch(/1 visit not yet billed falls outside the new dates/);
+
+    const res = await change({ ...terms, endDate: inDays(30), unitsAuthorized: 60 });
+    expect(res.status).toBe(201);
+    const after = (await json<ClientDetail>(res)).authorizations.filter((a) => a.number === "55500079");
+    const v2 = after.find((a) => a.version === 2)!;
+    expect(v2).toMatchObject({ supersedesId: v1.id, endDate: inDays(30), unitsAuthorized: 60, status: "active" });
+    // The old version is kept as it was, and ended.
+    expect(after.find((a) => a.id === v1.id)).toMatchObject({ status: "ended", endDate: inDays(20), unitsAuthorized: 50 });
+    expect((await get<VisitDetail>(`/visits/${visit.id}`)).authorization.id).toBe(v2.id);
+    // Only the newest open version can change.
+    expect((await change({ ...terms, unitsAuthorized: 70 })).status).toBe(404);
+    await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
+  });
+
   it("VISIT-01 moves and cancels a visit that has not started, and nothing after", async () => {
     const visit = await json<VisitDetail>(await book({ day: inDays(3) }));
     const moved = await json<VisitDetail>(await send(`/visits/${visit.id}`, "PATCH", { start: "11:00", end: "12:30", location: "community" }));

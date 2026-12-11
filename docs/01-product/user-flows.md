@@ -94,7 +94,7 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 1. Units left fall under the threshold, or the end date is 30 days out (AUTH-04).
 2. Operations and the BCBA are alerted; the client shows amber on Today and dashboards.
 3. Operations requests renewal from the Service Coordinator and marks it (AUTH-06).
-4. The new authorization is entered as a new version (AUTH-07).
+4. The new authorization is entered. New terms for the same authorization number go in as a new version with Change terms (AUTH-07); the old version stays on the record as it was.
 
 ## 8. Lost or damaged card
 

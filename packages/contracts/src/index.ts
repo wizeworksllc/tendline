@@ -2409,7 +2409,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number };
 }
 
 /** GET /api/v1/settings/audit */

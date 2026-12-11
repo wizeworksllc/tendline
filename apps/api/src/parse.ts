@@ -268,6 +268,12 @@ export function parseClient(raw: unknown, creating: boolean): ClientChanges {
 /** AUTH-01: the terms of one authorization. */
 export function parseAuthorization(raw: unknown) {
   const b = asBody(raw);
+  return { vendorServiceId: id(b.vendorServiceId, "service"), ...parseAuthorizationTerms(b) };
+}
+
+/** AUTH-07: the terms a new version of an authorization can change. The service stays. */
+export function parseAuthorizationTerms(raw: unknown) {
+  const b = asBody(raw);
   const startDate = isoDate(b.startDate, "Start date");
   const endDate = isoDate(b.endDate, "End date");
   if (endDate < startDate) throw new Invalid("End date must be on or after the start date");
@@ -276,7 +282,6 @@ export function parseAuthorization(raw: unknown) {
     throw new Invalid("Units must be more than 0, with at most 2 decimals");
   }
   return {
-    vendorServiceId: id(b.vendorServiceId, "service"),
     number: requiredText(b.number, "Authorization number", 1, 30),
     startDate,
     endDate,

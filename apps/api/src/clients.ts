@@ -33,7 +33,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { acknowledges, Invalid, parseAuthorization, parseClient } from "./parse.ts";
+import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
 import { guardAssignment } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
@@ -502,6 +502,74 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "No active authorization with that ID");
+  });
+
+  // AUTH-07: terms are never overwritten. A change adds a new version, ends the old one and
+  // moves the visits not yet billed onto the new one. Billed visits stay where they were billed.
+  r.post("/clients/:id/authorizations/:authId/versions", async (c) => {
+    const { id, authId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(authId)) return fail(c, 404, "NOT_FOUND", "No authorization with that ID");
+    const terms = parseAuthorizationTerms(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const [old] = await tx
+        .select()
+        .from(authorizations)
+        .where(and(eq(authorizations.id, authId), eq(authorizations.clientId, id), ne(authorizations.status, "ended")))
+        .for("update");
+      if (!old) return null;
+      if (
+        terms.number === old.number &&
+        terms.startDate === old.startDate &&
+        terms.endDate === old.endDate &&
+        terms.unitsAuthorized === old.unitsAuthorized
+      ) {
+        throw new Invalid("Change at least one term to add a new version");
+      }
+      if (terms.unitsAuthorized < old.unitsUsed) {
+        throw new Invalid(`Units must be at least ${old.unitsUsed}, the units already used`);
+      }
+      const [outside] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(visits)
+        .where(
+          and(
+            eq(visits.authorizationId, old.id),
+            isNull(visits.invoiceLineId),
+            ne(visits.status, "cancelled"),
+            or(sql`${dayOf(visits.scheduledStart)} < ${terms.startDate}`, sql`${dayOf(visits.scheduledStart)} > ${terms.endDate}`),
+          ),
+        );
+      if (outside!.n > 0) {
+        throw new Invalid(
+          outside!.n === 1
+            ? "1 visit not yet billed falls outside the new dates. Move or cancel it first."
+            : `${outside!.n} visits not yet billed fall outside the new dates. Move or cancel them first.`,
+        );
+      }
+      await tx.update(authorizations).set({ status: "ended" }).where(eq(authorizations.id, old.id));
+      const [row] = await tx
+        .insert(authorizations)
+        .values({
+          ...terms,
+          clientId: id,
+          vendorServiceId: old.vendorServiceId,
+          unitsUsed: old.unitsUsed,
+          status: old.status,
+          renewalRequestedAt: old.renewalRequestedAt,
+          renewalRequestedBy: old.renewalRequestedBy,
+          version: old.version + 1,
+          supersedesId: old.id,
+          createdBy: c.var.userId,
+        })
+        .returning({ id: authorizations.id });
+      await tx
+        .update(visits)
+        .set({ authorizationId: row!.id })
+        .where(and(eq(visits.authorizationId, old.id), isNull(visits.invoiceLineId)));
+      await tx.insert(auditEvents).values(audit(c, "create", "authorization", row!.id, id, { version: old.version + 1, replaced: old.id }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", "No open authorization with that ID");
   });
 
   return r;
