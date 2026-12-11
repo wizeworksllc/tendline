@@ -2277,6 +2277,13 @@ describe("reports (DASH-01, DASH-04)", () => {
     expect(region.targetToDate).toBe(Math.round(((target * w.passed) / w.total) * 10) / 10);
     expect(region.verified).toBe(1);
 
+    // DASH-04: the Staff list shows the same hours and target as the report.
+    const list = await get<StaffList>("/staff");
+    const listed = list.items.find((s) => s.id === staffId)!;
+    expect(list.month).toBe(all.month);
+    expect(listed.month).toEqual({ hours: region.hours, target: region.monthTarget });
+    expect(list.items.find((s) => s.roles.length === 1 && s.roles[0] === "billing")?.month ?? null).toBeNull();
+
     const people = await get<HoursReport>("/reports/hours?region=Report%20Region");
     expect(people.region).toBe("Report Region");
     expect(people.rows.map((r) => r.label)).toEqual(["Report Consultant"]);

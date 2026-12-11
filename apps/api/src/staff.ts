@@ -24,6 +24,7 @@ import { local, split } from "./time.ts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
+import { hoursThisMonth } from "./reports.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
 const PAGE_SIZE = 50;
@@ -186,9 +187,12 @@ export function staffRoutes(db: Db, auth?: Auth) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const supervisors = alias(staff, "supervisor");
 
-  async function summaries(tx: Tx, rows: { person: StaffRow; supervisorName: string | null }[]): Promise<StaffSummary[]> {
+  async function summaries(tx: Tx, rows: { person: StaffRow; supervisorName: string | null }[], month?: Awaited<ReturnType<typeof hoursThisMonth>>): Promise<StaffSummary[]> {
     const ids = rows.map((x) => x.person.id);
     if (!ids.length) return [];
+    const hours = month ?? (await hoursThisMonth(tx));
+    // Hours show for those who deliver visits, and anyone with hours or a target this month.
+    const delivers = (p: StaffRow) => p.roles.some((r) => (BOOKABLE_ROLES as readonly string[]).includes(r)) || hours.byPerson.has(p.id);
     const day = await days(tx);
     const types = await tx.select().from(credentialTypes);
     const creds = await tx.select().from(credentials).where(inArray(credentials.staffId, ids));
@@ -218,6 +222,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       credentials: summarize(person, types, creds.filter((c) => c.staffId === person.id), day),
       caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
       ...signInOf(person.userId, logins),
+      month: delivers(person) ? (hours.byPerson.get(person.id) ?? { hours: 0, target: null }) : null,
     }));
   }
 
@@ -293,7 +298,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
         .where(and(shared, eq(staff.active, status === "active")))
         .orderBy(asc(staff.name));
       const grouped = await tx.select({ active: staff.active, n: sql<number>`count(*)::int` }).from(staff).where(shared).groupBy(staff.active);
-      const all = await summaries(tx, rows);
+      const hours = await hoursThisMonth(tx);
+      const all = await summaries(tx, rows, hours);
       const isExpiring = (s: StaffSummary) => s.credentials.state === "expiring";
       const isLapsed = (s: StaffSummary) => s.credentials.state === "expired" || s.credentials.state === "missing";
       const items = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
@@ -302,6 +308,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       for (const g of grouped) counts[g.active ? "active" : "inactive"] = g.n;
       return {
         items: pageItems,
+        month: hours.month,
         counts,
         attention: { expiring: all.filter(isExpiring).length, lapsed: all.filter(isLapsed).length },
         total: items.length,

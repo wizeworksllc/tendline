@@ -221,6 +221,8 @@ export interface StaffSummary extends StaffMember {
   /** PLAT-01: their sign-in, and whether two-step sign-in is on. */
   signIn: SignInState;
   twoStep: boolean;
+  /** DASH-04: hours this month (visits and facility sessions) and the month target; null for someone who delivers no visits. */
+  month: { hours: number; target: number | null } | null;
 }
 
 export interface StaffCounts {
@@ -231,6 +233,8 @@ export interface StaffCounts {
 /** GET /api/v1/staff. Without ?page every match is returned (for pickers). */
 export interface StaffList {
   items: StaffSummary[];
+  /** The month the hours are for, YYYY-MM, on the agency's calendar. */
+  month: string;
   counts: StaffCounts;
   /** Among the current status: someone's credential expires within 30 days, or one has lapsed or is missing. */
   attention: { expiring: number; lapsed: number };

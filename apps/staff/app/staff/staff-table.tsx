@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { StaffSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
+import { monthShort } from "@/lib/billing";
 import { credentialLine, roleList } from "@/lib/staff";
 
 function Credentials({ s }: { s: StaffSummary }) {
@@ -16,8 +17,21 @@ function Credentials({ s }: { s: StaffSummary }) {
   );
 }
 
-/** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, supervisor and caseload. */
-export function StaffTable({ people }: { people: StaffSummary[] }) {
+/** DASH-04: hours this month against the target, as on the Hours report. */
+function Hours({ m }: { m: StaffSummary["month"] }) {
+  if (!m) return <span className="text-secondary" aria-label="Does not deliver visits">–</span>;
+  if (m.target === null) return <span className="tabular-nums">{m.hours} h <span className="block text-sm text-secondary">No target</span></span>;
+  const share = m.target > 0 ? Math.min(1, m.hours / m.target) : 0;
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <span className="whitespace-nowrap tabular-nums">{m.hours} of {m.target} h</span>
+      <progress className="progress progress-primary h-1.5 w-20" value={share} max={1} aria-label={`${Math.round(share * 100)}% of the month target`} />
+    </span>
+  );
+}
+
+/** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, supervisor, caseload and hours. */
+export function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
   return (
     <Card>
       <Table hover stack="xl">
@@ -27,6 +41,7 @@ export function StaffTable({ people }: { people: StaffSummary[] }) {
             <th scope="col" className="hidden @3xl:table-cell">Roles</th>
             <th scope="col" className="hidden @5xl:table-cell">Supervisor</th>
             <th scope="col" className="hidden text-right @4xl:table-cell">Clients</th>
+            <th scope="col" className="whitespace-nowrap text-right">Hours, {monthShort(month)}</th>
             <th scope="col">Credentials</th>
           </tr>
         </thead>
@@ -42,6 +57,7 @@ export function StaffTable({ people }: { people: StaffSummary[] }) {
               <td className="hidden text-right tabular-nums @4xl:table-cell">
                 {s.roles.includes("bcba") ? s.caseload : <span className="text-secondary" aria-label="Not a BCBA">–</span>}
               </td>
+              <td data-label={`Hours, ${monthShort(month)}`} className="text-right"><Hours m={s.month} /></td>
               <td><Credentials s={s} /></td>
             </tr>
           ))}
