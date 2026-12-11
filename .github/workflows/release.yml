@@ -1,0 +1,225 @@
+# The release (REL-01 to REL-09). Signs in to Azure by OIDC; no cloud key is
+# stored in GitHub.
+#
+#   push to main      build the images once (REL-02), then deploy to dev
+#   tag v0.x.y        deploy that commit's images to staging (no rebuild)
+#   run by hand       deploy any commit main already built, to dev or staging:
+#                     the rollback (REL-08)
+#
+# Each environment: OpenTofu first (a plan that removes or replaces anything
+# stops, REL-01), then the cluster's Secrets from the vault (REL-10), the
+# platform, the database Job (REL-07), the apps by digest, and the checks
+# (REL-09). Production is added with its own cluster (Q-20).
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, staging]
+      commit:
+        description: Full commit SHA on main that was already built
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  REGISTRY: crtendlinenonprodcus.azurecr.io
+  RESOURCE_GROUP: rg-tendline-nonprod-cus
+  CLUSTER: aks-tendline-nonprod-cus
+  VAULT: kv-tendline-nonprod-cus
+
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.t.outputs.environment }}
+      commit: ${{ steps.t.outputs.commit }}
+      build: ${{ steps.t.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+        run: |
+          case "$EVENT:$REF" in
+            push:refs/heads/main) environment=dev; commit="$GITHUB_SHA"; build=true ;;
+            push:refs/tags/v*)    environment=staging; commit="$GITHUB_SHA"; build=false ;;
+            workflow_dispatch:*)  environment="$INPUT_ENV"; commit="$INPUT_COMMIT"; build=false ;;
+            *) echo "Nothing to release for $EVENT $REF" >&2; exit 1 ;;
+          esac
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then echo "Give the full 40-character commit SHA" >&2; exit 1; fi
+          # Only what main built can go anywhere (REL-02).
+          git merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on main" >&2; exit 1; }
+          {
+            echo "environment=$environment"
+            echo "commit=$commit"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release $commit to $environment (build: $build)" >> "$GITHUB_STEP_SUMMARY"
+
+  # One image per app per commit on main, tagged with the commit (REL-02).
+  build:
+    needs: target
+    if: needs.target.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { image: api, file: apps/api/Dockerfile, context: . }
+          - { image: worker, file: apps/worker/Dockerfile, context: . }
+          - { image: staff, file: apps/staff/Dockerfile, context: . }
+          - { image: field, file: apps/field/Dockerfile, context: . }
+          - { image: portal, file: apps/portal/Dockerfile, context: . }
+          - { image: site, file: apps/site/Dockerfile, context: . }
+          - { image: console, file: apps/console/Dockerfile, context: . }
+          - { image: caddy, file: deploy/images/caddy/Dockerfile, context: deploy/images/caddy }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "${REGISTRY%%.*}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ env.REGISTRY }}/tendline-${{ matrix.image }}:${{ needs.target.outputs.commit }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+          provenance: false
+
+  # REL-01: infrastructure first. The plan stops the release when it would
+  # destroy or replace anything; a person reads it and applies by hand.
+  infrastructure:
+    needs: target
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.target.outputs.environment }}
+    concurrency:
+      group: opentofu-nonprod
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: deploy/opentofu/azure
+    env:
+      TF_VAR_state_passphrase: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.commit }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: tofu init -input=false -backend-config=nonprod.backend.hcl
+      - run: tofu plan -input=false -lock-timeout=10m -var-file=nonprod.tfvars -out=tfplan -no-color
+      - name: Stop on any destroy or replace
+        run: |
+          tofu show -json tfplan > plan.json
+          removals="$(jq -r '.resource_changes[] | select(.change.actions | index("delete")) | .address' plan.json)"
+          if [ -n "$removals" ]; then
+            {
+              echo "### The plan removes or replaces these. A person must apply it by hand (REL-01):"
+              echo '```'; echo "$removals"; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "$removals" >&2
+            exit 1
+          fi
+          rm plan.json
+      - run: tofu apply -input=false -lock-timeout=10m -no-color tfplan
+
+  deploy:
+    needs: [target, build, infrastructure]
+    if: >-
+      always() && needs.infrastructure.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ${{ needs.target.outputs.environment }}
+    concurrency:
+      group: deploy-${{ needs.target.outputs.environment }}
+      cancel-in-progress: false
+    env:
+      TARGET_ENV: ${{ needs.target.outputs.environment }}
+      COMMIT: ${{ needs.target.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.commit }}
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/use-kubelogin@0ce7c36141aa27d4934872cf00b0120804c98a29 # v1.3
+        with:
+          kubelogin-version: v0.2.22
+      - name: Cluster credentials
+        run: |
+          az aks get-credentials -g "$RESOURCE_GROUP" -n "$CLUSTER" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli
+      - name: Pin images to digests
+        run: deploy/release/pin.sh "$TARGET_ENV" "$COMMIT" "$REGISTRY"
+      - name: Namespaces
+        run: |
+          kubectl apply -f deploy/k8s/platform/base/namespace.yaml
+          kubectl apply -f "deploy/k8s/overlays/$TARGET_ENV/namespace.yaml"
+      - name: Secrets from the vault
+        run: deploy/release/secrets.sh "$TARGET_ENV" "$VAULT"
+      # The platform first: its network rules let the Caddy login Job reach the
+      # database. Caddy waits on that login, then rolls out.
+      - name: Platform (Caddy, collector, Valhalla)
+        run: kubectl apply -k deploy/k8s/releases/platform
+      - name: Caddy's database login
+        run: deploy/release/run-job.sh tendline-platform caddy-db-role 300 -- -f deploy/k8s/platform/jobs/caddy-db-role.yaml
+      - name: Caddy rollout
+        run: kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
+      - name: Database (REL-07)
+        run: deploy/release/run-job.sh "tendline-$TARGET_ENV" migrate 900 -- -k "deploy/k8s/releases/$TARGET_ENV/migrate"
+      - name: Apps (REL-09)
+        run: |
+          kubectl apply -k "deploy/k8s/releases/$TARGET_ENV/apps"
+          for app in api worker staff field portal site console; do
+            kubectl -n "tendline-$TARGET_ENV" rollout status "deployment/$app" --timeout=10m
+          done
+      - name: Checks (REL-09)
+        run: deploy/release/smoke.sh "$TARGET_ENV"
+      - name: Record
+        if: always()
+        run: |
+          {
+            echo "### $TARGET_ENV: $COMMIT"
+            echo '```'
+            kubectl -n "tendline-$TARGET_ENV" get deployments -o custom-columns='APP:.metadata.name,IMAGE:.spec.template.spec.containers[0].image' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

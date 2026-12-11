@@ -63,11 +63,22 @@ Each environment sends from its own domain (`email_domains` in the tfvars). A ne
 
 ## When the GitHub repository exists
 
-1. Read the repository's subject prefix: `gh api repos/wizeworksllc/tendline/actions/oidc/customization/sub` (or the default `repo:wizeworksllc/tendline`).
-2. Put it in `bootstrap/nonprod.tfvars` as `github_subject_prefix` and apply the bootstrap again.
-3. Run the `gh variable set` lines from `tofu output github_setup`.
-4. `gh secret set TOFU_STATE_PASSPHRASE -R wizeworksllc/tendline` with the same passphrase.
-5. In GitHub, create the `dev` and `staging` environments. Production's `prod` environment gets required reviewers (REL-05).
+1. Read the repository's subject prefix: `gh api repos/wizeworksllc/tendline/actions/oidc/customization/sub`. Done for nonprod: `repo:wizeworksllc@350084568/tendline@1492304692`.
+2. Put it in `bootstrap/nonprod.tfvars` as `github_subject_prefix` and apply the bootstrap again. Done Dec 11, 2026.
+3. Run the `gh variable set` lines from `tofu output github_setup` (in `bootstrap/`).
+4. Copy the state passphrase from the vault into GitHub, without showing it:
+
+   ```bash
+   az keyvault secret show --vault-name kv-tendline-nonprod-cus -n TOFU-STATE-PASSPHRASE --query value -o tsv | tr -d '\r\n' | gh secret set TOFU_STATE_PASSPHRASE -R wizeworksllc/tendline
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $p = (az keyvault secret show --vault-name kv-tendline-nonprod-cus -n TOFU-STATE-PASSPHRASE --query value -o tsv).Trim(); gh secret set TOFU_STATE_PASSPHRASE -R wizeworksllc/tendline -b $p; Remove-Variable p
+   ```
+
+5. Create the environments: `gh api -X PUT repos/wizeworksllc/tendline/environments/dev` and the same for `staging`. In the repository settings, limit `staging` to `v*` tags and `main`. Production's `prod` environment gets required reviewers (REL-05).
 
 From then on the release pipeline applies `azure/`. A plan that would destroy or replace anything stops for a person (REL-01).
 

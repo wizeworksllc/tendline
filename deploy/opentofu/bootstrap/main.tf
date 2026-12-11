@@ -36,7 +36,7 @@ locals {
   # covers the vault the environment creates, so the first apply can write its
   # secrets without a second pass. Role Based Access Control Administrator lets
   # the environment grant the cluster's own identity Network Contributor on the
-  # group (for the reserved ingress IP). AKS RBAC Cluster Admin is how anyone
+  # group (for the reserved ingress IP) and AcrPull on the registry. AKS RBAC Cluster Admin is how anyone
   # reaches the cluster: local accounts are off.
   workload_roles = [
     "Contributor",
@@ -51,7 +51,10 @@ locals {
     "${pair[0]}/${pair[1]}" => { principal = local.principals[pair[0]], role = pair[1] }
   }
 
+  # The only roles the environment may grant: Network Contributor (the cluster,
+  # for the reserved IP) and AcrPull (the cluster's nodes, for the registry).
   network_contributor_id   = "4d97b98b-1d4f-4787-a291-c67834d212e7"
+  acr_pull_id              = "7f951dda-4ed3-4680-a7ca-43fe172d538d"
   only_network_contributor = <<-EOT
     (
       (
@@ -59,7 +62,7 @@ locals {
       )
       OR
       (
-        @Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.network_contributor_id}}
+        @Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.network_contributor_id}, ${local.acr_pull_id}}
       )
     )
     AND
@@ -69,7 +72,7 @@ locals {
       )
       OR
       (
-        @Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.network_contributor_id}}
+        @Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.network_contributor_id}, ${local.acr_pull_id}}
       )
     )
   EOT
@@ -210,9 +213,9 @@ resource "azurerm_role_assignment" "workload" {
   role_definition_name = each.value.role
   principal_id         = each.value.principal
 
-  # Role Based Access Control Administrator may hand out ONE role here: Network
-  # Contributor, which the cluster needs for the reserved IP. Without this
-  # condition it could grant Owner.
+  # Role Based Access Control Administrator may hand out TWO roles here:
+  # Network Contributor (the reserved IP) and AcrPull (the registry). Without
+  # this condition it could grant Owner.
   condition_version = each.value.role == "Role Based Access Control Administrator" ? "2.0" : null
   condition         = each.value.role == "Role Based Access Control Administrator" ? local.only_network_contributor : null
 }

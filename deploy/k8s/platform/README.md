@@ -44,7 +44,7 @@ docker run --rm -v "$PWD/deploy/k8s/platform/base/caddy/Caddyfile:/etc/caddy/Cad
 
 ## Before it runs
 
-- The Caddy image is pushed to `ghcr.io/wizeworksllc/tendline-caddy` (the release does this).
+- The Caddy image is pushed to `crtendlinenonprodcus.azurecr.io/tendline-caddy` (the release does this).
 - The Secret `wizelens-otlp` (key `INGEST_KEY`, a WizeLens ingest key) exists in `tendline-platform`.
 - The Secrets `caddy-db` and `caddy-db-admin` exist in `tendline-platform`, and the `caddy-db-role` Job has run.
 - Each app namespace's API runs with `API_HOST=0.0.0.0` and its Service has ports `80` (`http`) and `4001` (`internal`).
