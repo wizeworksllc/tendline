@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Avatar, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { authWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
-import { Bell, ChevronRight, GraduationCap, ShieldCheck } from "@tendline/ui/icons";
+import { Bell, ChevronRight, GraduationCap, Newspaper, ShieldCheck } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
 import { getWords } from "@/lib/lang";
+import { getMyContent } from "../library/data";
 import { getNotifications } from "../notifications/data";
 import { getMyTraining } from "../training/data";
 import { LanguageSetting } from "./language-setting";
@@ -18,9 +19,10 @@ export async function generateMetadata() {
 
 /** PLAT-01 VISIT-11: who is signed in on this phone, their language, and the way out (always last). */
 export default async function MePage() {
-  const [me, training, notices, { lang, t, terms }] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getWords()]);
+  const [me, training, notices, news, { lang, t, terms }] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords()]);
   const auth = authWords(lang);
   const toFinish = training.items.filter((c) => !c.completedOn).length;
+  const newsWaiting = news ? news.cards.length + news.more : 0;
 
   return (
     <>
@@ -51,6 +53,25 @@ export default async function MePage() {
               {notices.unread > 0 && (
                 <Badge color="primary" aria-hidden>
                   {notices.unread}
+                </Badge>
+              )}
+              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+            </Link>
+          </CardBody>
+        </Card>
+
+        {/* CONTENT-02: announcements and library articles from the office. */}
+        <Card>
+          <CardBody className="p-0">
+            <Link href="/library" className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
+              <Newspaper aria-hidden className="size-5 shrink-0 text-primary" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-semibold">{t.library.title}</span>
+                <span className="text-sm text-base-content/70">{newsWaiting ? t.library.waiting(newsWaiting) : t.library.meText}</span>
+              </span>
+              {newsWaiting > 0 && (
+                <Badge color="primary" aria-hidden>
+                  {newsWaiting}
                 </Badge>
               )}
               <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />

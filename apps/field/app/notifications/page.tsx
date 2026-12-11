@@ -1,6 +1,6 @@
 import { Badge, Button, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { Notification, NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Archive, Bell, CalendarDays, ChevronRight, IdCard, Inbox, MapPin, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Archive, Bell, CalendarDays, ChevronRight, IdCard, Inbox, MapPin, Megaphone, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
@@ -23,10 +23,12 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   card_inactive_scan: QrCode,
   card_far_scans: MapPin,
   records_due: Archive,
+  content_reminder: Megaphone,
 };
 
-/** Where a notice opens in this app. Only a visit sent back has a screen here: its note. */
-const fieldHref = (n: Notification) => (n.kind === "visit_sent_back" && n.subject ? `${n.href}/note` : null);
+/** Where a notice opens in this app: a visit sent back opens its note, a news reminder its item. */
+const fieldHref = (n: Notification) =>
+  n.kind === "visit_sent_back" && n.subject ? `${n.href}/note` : n.kind === "content_reminder" && n.subject ? n.href : null;
 
 /**
  * PLAT-04: the consultant's notices, newest first. A visit sent back opens its

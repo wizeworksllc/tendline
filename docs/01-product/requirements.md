@@ -157,7 +157,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 ## CONTENT: Announcements and library
 
-Not in the signed scope (Q-31). Agencies share news and reference material with the people who use their apps, in place of a SharePoint site. Mockups: [Screens](../07-standards/screens.md#content-news-and-library).
+In scope, not an add-on (Q-31, answered Dec 11, 2026; D-49). Agencies share news and reference material with the people who use their apps, in place of a SharePoint site. Built so far: everything below except images and attached files (CONTENT-05), narrowing by service or facility (CONTENT-02; region works), and keeping items offline in the consultant app (CONTENT-08). Mockups: [Screens](../07-standards/screens.md#content-news-and-library).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |

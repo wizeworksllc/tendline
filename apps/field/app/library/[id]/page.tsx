@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import type { ContentDetail } from "@tendline/contracts";
+import type { Lang } from "@tendline/i18n";
+import { ContentBody } from "@tendline/ui/content-body";
+import { AlertTriangle, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
+import { AppBar, PAGE } from "@/components/app-bar";
+import { BackLink } from "@/components/back-link";
+import { api } from "@/lib/api";
+import { getWords } from "@/lib/lang";
+import { ConfirmFooter } from "./confirm-form";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> };
+
+const asLang = (v: string | undefined): Lang | null => (v === "en" || v === "es" ? v : null);
+
+/** Opening the item records the read (CONTENT-04), so the page fetches it once per request. */
+async function getItem(id: string, lang: Lang): Promise<ContentDetail | null> {
+  const res = await api(`/content/${encodeURIComponent(id)}?lang=${lang}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /content/{id} failed with ${res.status}`);
+  return (await res.json()) as ContentDetail;
+}
+
+// The tab title is the screen's name: fetching the item here would record a second read.
+export async function generateMetadata() {
+  return { title: (await getWords()).t.library.title };
+}
+
+/**
+ * CONTENT-03 to CONTENT-06: one announcement or library article. The reader's
+ * language, or the other one when the author wrote it; English with a note when
+ * Spanish is missing. A confirmation, when the office asks for one, is the screen's one action.
+ */
+export default async function ArticlePage({ params, searchParams }: Props) {
+  const [{ id }, query, w] = await Promise.all([params, searchParams, getWords()]);
+  const { t, terms, f } = w;
+  const item = await getItem(id, asLang(query.lang) ?? w.lang);
+  const back = <BackLink href="/library" label={t.library.backToNews} />;
+
+  if (!item) {
+    return (
+      <>
+        <AppBar start={back} title={t.library.title} />
+        <main className={`${PAGE} pb-28 md:pb-12`}>
+          <Card>
+            <CardBody>
+              <EmptyState icon={<Newspaper aria-hidden />} title={t.library.notFound} description={t.library.notFoundText} />
+            </CardBody>
+          </Card>
+        </main>
+      </>
+    );
+  }
+
+  const other: Lang = item.lang === "es" ? "en" : "es";
+  const owed = item.requireConfirm && item.status === "live" && (item.confirmedVersion === null || item.confirmedVersion < item.liveVersion!);
+  const again = owed && item.confirmedVersion !== null;
+  const line = [
+    terms.contentKind[item.kind],
+    item.publishAt ? t.library.published(f.shortDay(item.publishAt.day)) : null,
+    item.endsOn ? t.library.until(f.shortDay(item.endsOn)) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <>
+      <AppBar start={back} title={<span lang={item.lang}>{item.title}</span>} />
+      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-44 md:pb-28" : "pb-12"}`}>
+        <div className="flex max-w-prose flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span className="text-sm text-base-content/70">{line}</span>
+            {item.hasSpanish && (
+              <Link href={`/library/${item.id}?lang=${other}`} lang={other} replace className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+                {t.library.readIn[other]}
+              </Link>
+            )}
+          </div>
+
+          {item.fallback && (
+            <Alert color="info" variant="soft">
+              <Languages aria-hidden />
+              <AlertDescription>{t.library.fallback}</AlertDescription>
+            </Alert>
+          )}
+          {again ? (
+            <Alert color="warning" variant="soft">
+              <AlertTriangle aria-hidden />
+              <AlertContent>
+                <AlertTitle>{t.library.changedSince}</AlertTitle>
+                <AlertDescription>{t.library.changedSinceText(f.shortDay(item.confirmedAt!.day))}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          ) : (
+            item.updated && (
+              <Alert color="info" variant="soft">
+                <CircleAlert aria-hidden />
+                <AlertDescription>{t.library.changedSinceRead}</AlertDescription>
+              </Alert>
+            )
+          )}
+
+          <article lang={item.lang}>
+            <ContentBody blocks={item.body} />
+          </article>
+
+          {item.requireConfirm && !owed && item.confirmedAt && (
+            <Alert color="success" variant="soft" role="status">
+              <CircleCheck aria-hidden />
+              <AlertContent>
+                <AlertTitle>{t.library.confirmedOn(f.shortDay(item.confirmedAt.day))}</AlertTitle>
+                <AlertDescription>{t.library.confirmedText}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          {owed && !again && <p className="text-sm text-base-content/70">{t.library.confirmText}</p>}
+        </div>
+      </main>
+      {owed && <ConfirmFooter id={item.id} again={again} />}
+    </>
+  );
+}

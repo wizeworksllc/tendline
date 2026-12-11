@@ -280,7 +280,7 @@ export interface StaffInput {
 export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
-  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention",
+  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -324,6 +324,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   data_export: { owner: grant("read") },
   // Q-14: how long records are kept, and which are held past their date. The Owner alone.
   record_retention: { owner: grant("read", "write") },
+  // CONTENT-08: everyone reads what is addressed to them; Owner and Operations publish. An agency may let BCBAs publish too (a setting).
+  content: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -691,6 +693,8 @@ export interface NavCounts {
   onCallUntil?: LocalTime;
   /** PLAT-04: the signed-in person's unread notices. */
   notices?: number;
+  /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
+  news?: number;
 }
 
 // Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
@@ -1677,6 +1681,8 @@ export interface PublicSite {
   staffHost: string | null;
   /** The family portal's primary address, for "Family sign in" (WEB-04). */
   portalHost: string | null;
+  /** CONTENT-08: the agency has live items for the public, so the site shows Resources. */
+  hasResources: boolean;
 }
 
 /**
@@ -2249,6 +2255,8 @@ export interface AgencyRules {
   /** PAY-01: the earning codes the payroll system uses for mileage and for expenses. */
   payrollMileageCode: string;
   payrollExpenseCode: string;
+  /** CONTENT-08: BCBAs may write and publish news and library items. */
+  contentBcbaPublish: boolean;
 }
 
 /**
@@ -2489,6 +2497,7 @@ export const AUDIT_ENTITIES = [
   "tenant_data",
   "support_access",
   "card",
+  "content",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -2520,6 +2529,7 @@ export const NOTIFICATION_KINDS = [
   "card_inactive_scan",
   "card_far_scans",
   "records_due",
+  "content_reminder",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -3522,3 +3532,248 @@ export interface BreakGlassPage {
 /** TEN-07: the clocks a new agency can start on. Any IANA zone is accepted by the API; these are the ones offered. */
 export const AGENCY_TIME_ZONES = ["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu"] as const;
 export type AgencyTimeZone = (typeof AGENCY_TIME_ZONES)[number];
+
+/**
+ * CONTENT-01: an announcement ends on a date; a library article stays.
+ * Either can be pinned and can ask people to confirm they read it.
+ */
+export const CONTENT_KINDS = ["announcement", "article"] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+
+/** CONTENT-06: every item is written in English, and in Spanish where the author wrote it. */
+export const CONTENT_LANGUAGES = ["en", "es"] as const;
+export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
+
+/** CONTENT-02: who an item goes to. Staff roles, the portal's families and facility contacts, and the public website. */
+export const CONTENT_AUDIENCES = ["owner", "operations", "billing", "bcba", "consultant", "crisis", "family", "facility", "public"] as const;
+export type ContentAudience = (typeof CONTENT_AUDIENCES)[number];
+/** The audiences who read in the portal. */
+export const PORTAL_AUDIENCES: readonly ContentAudience[] = ["family", "facility"];
+
+/** CONTENT-05: the blocks an item is written in. No HTML is stored; text may hold **bold**. */
+export const CONTENT_BLOCK_KINDS = ["heading", "text", "list", "link"] as const;
+export type ContentBlockKind = (typeof CONTENT_BLOCK_KINDS)[number];
+export type ContentBlock =
+  | { kind: "heading"; text: string }
+  | { kind: "text"; text: string }
+  | { kind: "list"; items: string[] }
+  | { kind: "link"; text: string; href: string };
+export const CONTENT_LIMITS = { title: 160, text: 4000, blocks: 60, listItems: 30, regions: 20 } as const;
+
+/** Where an item is: a draft, waiting for its time, live, past its end date, or taken down. */
+export const CONTENT_STATUSES = ["draft", "scheduled", "live", "ended", "archived"] as const;
+export type ContentStatus = (typeof CONTENT_STATUSES)[number];
+
+/** The News and library list's tabs. Drafts show to the people who publish. */
+export const CONTENT_VIEWS = ["all", "announcement", "article", "draft"] as const;
+export type ContentView = (typeof CONTENT_VIEWS)[number];
+export const CONTENT_QUERY = ["view", "audience"] as const;
+
+/** CONTENT-03: Today shows at most this many items. */
+export const CONTENT_TODAY_MAX = 2;
+
+/** One item in the News and library list, in the reader's language. */
+export interface ContentRow {
+  id: string;
+  kind: ContentKind;
+  title: string;
+  audience: ContentAudience[];
+  regions: string[];
+  status: ContentStatus;
+  pinned: boolean;
+  requireConfirm: boolean;
+  /** When it went or goes live; null for a draft. */
+  publishAt: LocalTime | null;
+  /** An announcement's last day. */
+  endsOn: string | null;
+  /** The version people see; null for a draft. */
+  liveVersion: number | null;
+  /** The live version has Spanish. */
+  spanish: boolean;
+  /** For a required item, how many confirmed the live version and how many it went to. Null to people who don't publish. */
+  confirmed: number | null;
+  sentTo: number | null;
+  /** The reader's own state: not opened yet, confirmed, and changed since they last read it. */
+  unread: boolean;
+  confirmedByMe: boolean;
+  updated: boolean;
+}
+
+/** GET /api/v1/content */
+export interface ContentList {
+  /** CONTENT-08: the reader may write and publish. They then see every item; others see what is addressed to them. */
+  canPublish: boolean;
+  counts: Record<ContentView, number>;
+  items: ContentRow[];
+}
+
+/** GET /api/v1/content/{id}: one item to read. Opening it records the version read. */
+export interface ContentDetail {
+  id: string;
+  kind: ContentKind;
+  /** The language shown. */
+  lang: ContentLanguage;
+  /** CONTENT-06: the reader's language is missing, so the other is shown. */
+  fallback: boolean;
+  hasSpanish: boolean;
+  title: string;
+  body: ContentBlock[];
+  audience: ContentAudience[];
+  regions: string[];
+  pinned: boolean;
+  requireConfirm: boolean;
+  status: ContentStatus;
+  publishAt: LocalTime | null;
+  endsOn: string | null;
+  liveVersion: number | null;
+  /** The day the version shown was saved. */
+  versionOn: string | null;
+  /** Who wrote it, by role: "owner", "operations", "bcba". */
+  authorRole: StaffRole | null;
+  canEdit: boolean;
+  /** The item is sent to the reader's role and region, so a confirmation is theirs to give. */
+  addressedToMe: boolean;
+  /** The reader's confirmation, and whether it was of an older version. */
+  confirmedAt: LocalTime | null;
+  confirmedVersion: number | null;
+  /** The item changed since the reader last opened it. */
+  updated: boolean;
+}
+
+/** GET /api/v1/content/{id}/edit: the latest saved words in both languages, for the editor. */
+export interface ContentDraft {
+  id: string;
+  kind: ContentKind;
+  audience: ContentAudience[];
+  regions: string[];
+  pinned: boolean;
+  requireConfirm: boolean;
+  endsOn: string | null;
+  title: { en: string; es: string | null };
+  body: { en: ContentBlock[]; es: ContentBlock[] | null };
+  version: number;
+  liveVersion: number | null;
+  status: ContentStatus;
+  publishAt: LocalTime | null;
+  /** Every saved version, newest first. */
+  versions: { version: number; at: LocalTime; by: string | null }[];
+  /** The latest version is newer than the one people see. */
+  unpublished: boolean;
+  remindedAt: LocalTime | null;
+}
+
+/** POST /api/v1/content and PUT /api/v1/content/{id}: every save adds a version when the words changed. */
+export interface ContentInput {
+  kind: ContentKind;
+  audience: ContentAudience[];
+  regions: string[];
+  pinned: boolean;
+  requireConfirm: boolean;
+  /** An announcement's last day. */
+  endsOn: string | null;
+  title: { en: string; es: string | null };
+  body: { en: ContentBlock[]; es: ContentBlock[] | null };
+}
+
+/** CONTENT-07: text that looks like a client's name or ID. A warning only; the author decides. */
+export interface ContentWarning {
+  kind: "name" | "id";
+  text: string;
+}
+
+/** What a save returns. */
+export interface ContentSaved {
+  id: string;
+  version: number;
+  warnings: ContentWarning[];
+}
+
+/** POST /api/v1/content/{id}/publish: now, or at a time on the reader's clock. */
+export interface ContentPublishInput {
+  at: LocalTime | null;
+}
+
+/** GET /api/v1/content/reach?audience=&regions=: how many staff an audience reaches, and the regions to narrow it to. */
+export interface ContentReach {
+  staff: number;
+  regions: string[];
+}
+
+/** One person on the confirmations list. */
+export interface ContentConfirmation {
+  id: string;
+  name: string;
+  roles: StaffRole[];
+  region: string | null;
+  spanish: boolean;
+  /** When they confirmed the live version. */
+  confirmedAt: LocalTime | null;
+  /** When they first opened it, if they have not confirmed. */
+  openedAt: LocalTime | null;
+}
+
+export const CONTENT_CONFIRM_VIEWS = ["not_yet", "confirmed", "all"] as const;
+export type ContentConfirmView = (typeof CONTENT_CONFIRM_VIEWS)[number];
+
+/** GET /api/v1/content/{id}/confirmations?view=&region= (CONTENT-04) */
+export interface ContentConfirmations {
+  id: string;
+  title: string;
+  liveVersion: number;
+  versionOn: string;
+  sentTo: number;
+  confirmed: number;
+  opened: number;
+  notOpened: number;
+  counts: Record<ContentConfirmView, number>;
+  regions: string[];
+  remindedAt: LocalTime | null;
+  people: ContentConfirmation[];
+}
+
+/** A card on Today (CONTENT-03, CONTENT-04): what is new, changed or waiting for a confirmation. */
+export interface ContentCard {
+  id: string;
+  kind: ContentKind;
+  title: string;
+  /** The first lines of text, without marks. */
+  summary: string;
+  requireConfirm: boolean;
+  pinned: boolean;
+  /** An article that changed since the reader read it. */
+  updated: boolean;
+  publishedOn: string;
+}
+
+/** GET /api/v1/me/content: the cards for Today, and how many more items are unread. */
+export interface ContentToday {
+  cards: ContentCard[];
+  more: number;
+}
+
+/** One item in the portal or on the website (CONTENT-02, CONTENT-08). */
+export interface ContentSummary {
+  id: string;
+  kind: ContentKind;
+  title: string;
+  summary: string;
+  publishedOn: string;
+  fallback: boolean;
+}
+
+/** GET /api/v1/portal/content and GET /api/v1/public/resources */
+export interface ContentShelf {
+  items: ContentSummary[];
+}
+
+/** GET /api/v1/portal/content/{id} and GET /api/v1/public/resources/{id} */
+export interface ContentPage {
+  id: string;
+  kind: ContentKind;
+  lang: ContentLanguage;
+  fallback: boolean;
+  title: string;
+  body: ContentBlock[];
+  publishedOn: string;
+  endsOn: string | null;
+}

@@ -23,6 +23,7 @@ import { can } from "./access.ts";
 import { local, split } from "./time.ts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { newsWaiting } from "./content.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
 const PAGE_SIZE = 50;
@@ -440,6 +441,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
           .from(notifications)
           .where(and(eq(notifications.staffId, c.var.userId), isNull(notifications.readAt)));
         out.notices = unread!.n;
+        // CONTENT-03: news and library items waiting for them.
+        out.news = await newsWaiting(tx, c.var.userId, roles);
       }
       return out;
     });

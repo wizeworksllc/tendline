@@ -53,6 +53,7 @@ import { publicRoutes } from "./public.ts";
 import { walkthroughRoutes } from "./walkthroughs.ts";
 import { portalRoutes } from "./portal.ts";
 import { trainingRoutes } from "./training.ts";
+import { contentRoutes, Forbidden } from "./content.ts";
 import type { Auth } from "@tendline/auth";
 import { staff } from "@tendline/db";
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
@@ -294,6 +295,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db));
+  app.route("/", contentRoutes(db));
   app.route(
     "/",
     privatePayRoutes(db, {
@@ -307,6 +309,7 @@ export function createApp(opts: AppOptions) {
   app.onError((e, c) => {
     if (e instanceof Invalid) return fail(c, 400, "VALIDATION", e.message);
     if (e instanceof NeedsOk) return fail(c, 409, "NEEDS_OK", e.message);
+    if (e instanceof Forbidden) return fail(c, 403, "FORBIDDEN", "Only the people who publish news and library items can do this");
     if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", "That already exists for this agency");
     if (pgCode(e) === "23503") return fail(c, 400, "VALIDATION", "That Regional Center or staff member does not exist");
     // TEN-09: the agency's data is moving to another database, and changes wait until it is there.

@@ -8,6 +8,9 @@ import {
   mileageRates,
   noteTemplates,
   notifications,
+  contentItems,
+  contentReads,
+  contentVersions,
   sessionNotes,
   trips,
   approvals,
@@ -504,6 +507,24 @@ export const fixtures: Record<string, Fixture> = {
       .insert(lessonCompletions)
       .values({ enrollmentId: enrollment, lessonId: lesson, ...withTenantId(tenantId) })
       .returning({ id: lessonCompletions.id });
+    return r!.id;
+  },
+  content_items: async (tx, tenantId) => {
+    const [r] = await tx.insert(contentItems).values({ kind: "article", audience: ["consultant"], ...withTenantId(tenantId) }).returning({ id: contentItems.id });
+    return r!.id;
+  },
+  content_versions: async (tx, tenantId) => {
+    const item = await fixtures.content_items!(tx, tenantId);
+    const [r] = await tx
+      .insert(contentVersions)
+      .values({ itemId: item, version: 1, titleEn: "Fixture article", bodyEn: [{ kind: "text", text: "Made up." }], ...withTenantId(tenantId) })
+      .returning({ id: contentVersions.id });
+    return r!.id;
+  },
+  content_reads: async (tx, tenantId) => {
+    const item = await fixtures.content_items!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(contentReads).values({ itemId: item, staffId: person, readVersion: 1, ...withTenantId(tenantId) }).returning({ id: contentReads.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

@@ -781,8 +781,8 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     const consultant = await addPerson({ roles: ["consultant"] });
     const biller = await addPerson({ roles: ["billing"] });
     const countsFor = async (id: string) => json<NavCounts>(await call(app(), "/me/nav-counts", host, { headers: { "x-tendline-dev-staff": id } }));
-    expect(await countsFor(consultant.id)).toEqual({ notices: 0 });
-    expect(Object.keys(await countsFor(biller.id))).toEqual(["billingHolds", "notices"]);
+    expect(await countsFor(consultant.id)).toEqual({ notices: 0, news: 0 });
+    expect(Object.keys(await countsFor(biller.id)).sort()).toEqual(["billingHolds", "news", "notices"]);
     const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
     await withTenant(t.app.db, { tenantId }, (tx) =>
       tx.execute(sql`insert into app.on_call_shifts (tenant_id, staff_id, starts_at, ends_at) values (${tenantId}, ${consultant.id}, now() - interval '1 hour', now() + interval '3 hours')`),

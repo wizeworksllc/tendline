@@ -12,8 +12,8 @@ Requirements: NAV-01 to NAV-14 (bottom of this doc, and in [requirements](../01-
 | --- | --- |
 | `apps/staff` | This sidebar, with tenant branding |
 | `apps/console` | This sidebar, with the Tendline theme. No pinned clients, no on-call status |
-| `apps/field` | Not this. Under 768 px a `Dock` at the bottom (Today, Crisis, Me); task screens have a footer action instead. From 768 px one header with the agency and the same places (`field-header.tsx`) |
-| `apps/portal` | Not this. Under 768 px a top bar per page and a `Dock` at the bottom (Home, Documents, Training when they have a course, Help). From 768 px one header instead: the agency, the same places, and the other language; pages use the full width (`portal-header.tsx`) |
+| `apps/field` | Not this. Under 768 px a `Dock` at the bottom (Today, Crisis, Me); task screens have a footer action instead. News and library opens from Me and from the Today card, and Me stays current on `/library`. From 768 px one header with the agency and the same places (`field-header.tsx`) |
+| `apps/portal` | Not this. Under 768 px a top bar per page and a `Dock` at the bottom (Home, Documents, Training when they have a course, Help). News and library items sit under Documents, and Documents stays current on `/library/[id]`. From 768 px one header instead: the agency, the same places, and the other language; pages use the full width (`portal-header.tsx`) |
 | `apps/site` | None |
 
 ## 2. Where the code goes
@@ -60,7 +60,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - Name: 15 px, weight 700, one line, ellipsis.
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search or jump to…" with a `Ctrl K` key hint (`⌘K` on macOS). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
-3. **Primary group** (no heading): Today, Approvals.
+3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
 4. **Caseload**: Referrals, Clients, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Billing, Reports.
 6. **Pinned clients** (staff app only, §9).
@@ -78,6 +78,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | --- | --- | --- | --- | --- | --- |
 | Today | `CalendarDays` | `/today` | All staff roles | – | DASH-01 |
 | Notices | `Bell` | `/notifications` | All staff roles | Their unread notices | PLAT-04 |
+| News and library | `Newspaper` | `/library` | All staff roles | Items waiting for them: required and not confirmed for the live version, announcements not opened, items changed since they read them | CONTENT-01 |
 | Approvals | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner | Visits needing review in the user's scope | APPR-01 |
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
@@ -130,7 +131,7 @@ Use Lucide through `@tendline/ui/icons` only. Before building, add the missing e
 
 ## 8. Live data (NAV-06, NAV-07)
 
-- Counts come from one call, `GET /api/v1/me/nav-counts`, returning only the keys the user may see: `{ "notices": 3, "approvals": 4, "referrals": 2, "billingHolds": 2, "expiringCredentials": 1, "myTraining": 1 }`. `myTraining` is there only when the person has a course; My training shows only then, even at 0. Refresh on page load, when the window regains focus, and every 60 s while visible. Never more often.
+- Counts come from one call, `GET /api/v1/me/nav-counts`, returning only the keys the user may see: `{ "notices": 3, "approvals": 4, "referrals": 2, "billingHolds": 2, "expiringCredentials": 1, "myTraining": 1, "news": 2 }`. `myTraining` is there only when the person has a course; My training shows only then, even at 0. Refresh on page load, when the window regains focus, and every 60 s while visible. Never more often.
 - A count of 0 shows no badge. Over 99 shows `99+`. Counts carry no client data.
 - **On-call status** comes with `GET /api/v1/me/nav-counts` as `onCallUntil` (the end of the signed-in person's current shift, local time). When the signed-in user has a current shift, the Crisis line item shows a second line: a 7 px success dot and "On call until 8 PM" in `--color-success`, 12 px, weight 500 (time in the tenant's time zone, i18n formatted). When collapsed, the dot sits on the icon's top-right and the text moves into the item's accessible name. No shift: show nothing.
 

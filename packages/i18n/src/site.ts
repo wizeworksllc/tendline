@@ -15,6 +15,16 @@ export interface SiteWords {
   familySignIn: string;
   privacy: string;
   terms: string;
+  /** CONTENT-08: the agency's public news and guides. */
+  resources: string;
+  resourcesLede: (agency: string) => string;
+  noResources: string;
+  noResourcesText: string;
+  allResources: string;
+  resourcePosted: (date: string) => string;
+  resourceUntil: (date: string) => string;
+  resourceFallback: string;
+  resourceInEnglish: string;
   poweredBy: string;
   skipToContent: string;
   /** Home */
@@ -181,6 +191,15 @@ const en: SiteWords = {
   familySignIn: "Family sign in",
   privacy: "Privacy",
   terms: "Terms",
+  resources: "Resources",
+  resourcesLede: (agency) => `News and guides from ${agency} for families, caregivers and the people who support them.`,
+  noResources: "No resources right now",
+  noResourcesText: "News and guides the agency posts for the public show here.",
+  allResources: "All resources",
+  resourcePosted: (date) => `Posted ${date}`,
+  resourceUntil: (date) => `Shown until ${date}`,
+  resourceFallback: "There is no Spanish version of this page yet, so it shows in English.",
+  resourceInEnglish: "In English",
   poweredBy: "Powered by Tendline",
   skipToContent: "Skip to content",
   heroTitle: "Behavior and crisis support for people served by Regional Centers",
@@ -517,6 +536,15 @@ const es: SiteWords = {
   familySignIn: "Acceso para familias",
   privacy: "Privacidad",
   terms: "Términos",
+  resources: "Recursos",
+  resourcesLede: (agency) => `Noticias y guías de ${agency} para familias, cuidadores y las personas que los apoyan.`,
+  noResources: "No hay recursos por ahora",
+  noResourcesText: "Aquí aparecen las noticias y guías que la agencia publica para el público.",
+  allResources: "Todos los recursos",
+  resourcePosted: (date) => `Publicado el ${date}`,
+  resourceUntil: (date) => `Visible hasta el ${date}`,
+  resourceFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",
+  resourceInEnglish: "En inglés",
   poweredBy: "Con tecnología de Tendline",
   skipToContent: "Ir al contenido",
   heroTitle: "Apoyo de conducta y en crisis para personas atendidas por los Centros Regionales",

@@ -11,3 +11,8 @@ export function dueText(t: LocalTime, lang: Lang): string {
 
 /** A phone number as a tel: link: digits and a leading plus only. */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+
+/** "December 11, 2026": a day the API sent, shown as it is (no time zone move). */
+export function longDay(day: string, lang: Lang): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALES[lang], { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}

@@ -21,6 +21,7 @@ export function SiteFooter({ branding, site, t, staffHref, portalHref }: { brand
           )}
         </div>
         <nav aria-label={t.footerNav} className="flex flex-wrap items-start gap-x-5">
+          {site.hasResources && <Link href="/resources" className={FOOT_LINK}>{t.resources}</Link>}
           <Link href={branding.privacyUrl ?? "/privacy"} className={FOOT_LINK}>{t.privacy}</Link>
           <Link href={branding.termsUrl ?? "/terms"} className={FOOT_LINK}>{t.terms}</Link>
           {portalHref && <a href={portalHref} className={FOOT_LINK}>{t.familySignIn}</a>}

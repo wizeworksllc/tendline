@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { Card, CardBody } from "@wizeworks/silicaui-react";
 import { Definitions, Muted } from "@/components/definitions";
+import { RuleSwitch } from "@/components/settings/rule-switch";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
 import { words } from "@/lib/words";
+import { getVerification } from "../visit-verification/data";
+import { setBcbaPublish } from "./actions";
 import { getGeneral } from "./data";
 import { EditProfileDialog } from "./dialogs";
 
@@ -29,7 +33,7 @@ const notSet = <Muted>Not set</Muted>;
 
 /** PLAT-07: who the agency is, as invoices, emails and the referral form show it. */
 export default async function GeneralPage() {
-  const [general, branding] = await Promise.all([getGeneral(), getBranding()]);
+  const [general, branding, { rules }] = await Promise.all([getGeneral(), getBranding(), getVerification()]);
   const { profile } = general;
 
   return (
@@ -67,6 +71,22 @@ export default async function GeneralPage() {
           </p>
         </section>
       </div>
+
+      <section aria-labelledby="news-library" className="flex flex-col gap-3">
+        <div className="flex min-h-10 items-center">
+          <h2 id="news-library">News and library</h2>
+        </div>
+        <Card>
+          <CardBody>
+            <RuleSwitch
+              label="BCBAs can publish"
+              description="On, a BCBA can write, publish and take down announcements and library articles, like Owner and Operations. Off, BCBAs only read them."
+              on={rules.contentBcbaPublish}
+              action={setBcbaPublish}
+            />
+          </CardBody>
+        </Card>
+      </section>
     </SettingsPage>
   );
 }

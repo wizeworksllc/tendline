@@ -14,7 +14,7 @@ import { useWords } from "./lang";
 export function FieldDock() {
   const path = usePathname();
   const { t } = useWords();
-  if (path.startsWith("/visits/") || path.startsWith("/sessions/") || path.startsWith("/crisis/new") || path === "/outbox") return null;
+  if (path.startsWith("/visits/") || path.startsWith("/sessions/") || path.startsWith("/crisis/new") || path.startsWith("/library/") || path === "/outbox") return null;
   return (
     <Dock data-app-dock aria-label={t.places.main} className="fixed inset-x-0 bottom-0 z-20 md:hidden">
       {PLACES.map(({ href, key, icon: Icon }) => {

@@ -40,6 +40,7 @@ export async function agencyRules(tx: Tx): Promise<AgencyRules> {
     payrollLayout: row?.payrollLayout ?? "detail",
     payrollMileageCode: row?.payrollMileageCode ?? "MILEAGE",
     payrollExpenseCode: row?.payrollExpenseCode ?? "REIMB",
+    contentBcbaPublish: row?.contentBcbaPublish ?? false,
   };
 }
 

@@ -76,6 +76,8 @@ export function what(e: AuditEntry): { text: string; href: string | null } {
       return { text: `${kind} · ${e.name ?? "removed"}`, href: "/settings/facilities" };
     case "regional_center":
       return { text: `${kind} · ${e.name ?? "removed"}`, href: e.entityId ? `/settings/regional-centers/${e.entityId}` : null };
+    case "content":
+      return { text: `${kind} · ${e.name ?? "removed"}`, href: e.entityId ? `/library/${e.entityId}` : "/library" };
     case "vendor_service":
       return { text: `${kind} · ${e.name ?? "removed"}`, href: null };
     case "holiday":

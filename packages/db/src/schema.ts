@@ -55,6 +55,9 @@ import {
   type Localized,
   type QuizQuestion,
   type VisitFlag,
+  CONTENT_AUDIENCES,
+  CONTENT_KINDS,
+  type ContentBlock,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -649,6 +652,8 @@ export const agencySettings = app.table("agency_settings", {
   payrollExpenseCode: text("payroll_expense_code").notNull().default("REIMB"),
   /** 0056 (Q-29): the drive to a facility session is paid, and the next trip starts there. */
   mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
+  /** 0058 (CONTENT-08): BCBAs may write and publish news and library items. */
+  contentBcbaPublish: boolean("content_bcba_publish").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -1006,4 +1011,52 @@ export const lessonCompletions = app.table("lesson_completions", {
   enrollmentId: uuid("enrollment_id").notNull(),
   lessonId: uuid("lesson_id").notNull(),
   completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** CONTENT-01: an announcement or a library article. The words are in contentVersions (0058). */
+export const contentItems = app.table("content_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind", { enum: CONTENT_KINDS }).notNull(),
+  audience: text("audience", { enum: CONTENT_AUDIENCES }).array().notNull(),
+  regions: text("regions").array().notNull().default(sql`'{}'`),
+  pinned: boolean("pinned").notNull().default(false),
+  requireConfirm: boolean("require_confirm").notNull().default(false),
+  version: integer("version").notNull().default(1),
+  liveVersion: integer("live_version"),
+  publishAt: timestamp("publish_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** CONTENT-05, CONTENT-06: one saved version of an item, English and maybe Spanish. Rows never change. */
+export const contentVersions = app.table("content_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull(),
+  version: integer("version").notNull(),
+  titleEn: text("title_en").notNull(),
+  titleEs: text("title_es"),
+  bodyEn: jsonb("body_en").$type<ContentBlock[]>().notNull(),
+  bodyEs: jsonb("body_es").$type<ContentBlock[]>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** CONTENT-03, CONTENT-04: what one staff member read and confirmed. */
+export const contentReads = app.table("content_reads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  readVersion: integer("read_version").notNull(),
+  firstReadAt: timestamp("first_read_at", { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  confirmedVersion: integer("confirmed_version"),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
 });
