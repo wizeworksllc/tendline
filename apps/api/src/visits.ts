@@ -17,6 +17,8 @@ import {
   type VisitList,
   type VisitRange,
   type VisitWeek,
+  type VisitMap,
+  type VisitPinState,
   type VisitOptions,
   type VisitSummary,
   type VisitView,
@@ -123,6 +125,14 @@ export function visitsCsv(items: VisitSummary[], zone: string): string {
   );
   // Excel reads a UTF-8 CSV correctly only with the byte order mark.
   return `\uFEFF${[head.join(","), ...lines].join("\r\n")}\r\n`;
+}
+
+/** The colour of a visit's pin on the map: what the office most needs to see first. */
+function pinState(status: VisitSummary["status"], verification: VisitSummary["verification"]): VisitPinState {
+  if (status === "in_progress") return "in_progress";
+  if (verification === "flagged") return "review";
+  if (verification === "verified") return "verified";
+  return "other";
 }
 
 /** Which tabs of the visits page a visit appears under. */
@@ -374,6 +384,61 @@ export function visitRoutes(db: Db) {
       const items = rows.map(summaryOut);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `week:${week}`, count: items.length }));
       return { week, today: d!.today, items, counts };
+    });
+    return c.json(body);
+  });
+
+  // VISIT-01, D-44: ?day ?staff ?region. One day's check-in points for the map. Initials only, never a name.
+  r.get("/visits/map", async (c) => {
+    const dayParam = c.req.query("day") ?? "";
+    const staffId = c.req.query("staff");
+    const region = c.req.query("region")?.slice(0, 80);
+    const body = await inTenant(c, async (tx): Promise<VisitMap> => {
+      const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && !Number.isNaN(Date.parse(dayParam)) ? dayParam : today!.d;
+      const [rows, regions] = await Promise.all([
+        tx
+          .select({
+            id: visits.id,
+            status: visits.status,
+            verification: visits.verification,
+            location: visits.locationType,
+            lat: visits.checkInLat,
+            lng: visits.checkInLng,
+            checkIn: local(sql`${visits.checkInAt}`),
+            first: clients.firstName,
+            last: clients.lastName,
+            staffId: visits.staffId,
+            staffName: staff.name,
+          })
+          .from(visits)
+          .innerJoin(clients, eq(clients.id, visits.clientId))
+          .innerJoin(staff, eq(staff.id, visits.staffId))
+          .where(
+            and(
+              sql`${visits.scheduledStart} >= ${dayStart(day)}`,
+              sql`${visits.scheduledStart} < ${dayStart(day, 1)}`,
+              ne(visits.status, "cancelled"),
+              staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+              region ? eq(staff.region, region) : undefined,
+            ),
+          )
+          .orderBy(asc(visits.checkInAt), asc(staff.name)),
+        tx.selectDistinct({ region: staff.region }).from(staff).where(sql`${staff.region} is not null`).orderBy(asc(staff.region)),
+      ]);
+      const placed = rows.filter((x) => x.lat !== null && x.lng !== null && x.checkIn);
+      const pins = placed.map((x) => ({
+        id: x.id,
+        initials: `${x.first.slice(0, 1)}.${x.last.slice(0, 1)}.`.toUpperCase(),
+        staff: { id: x.staffId, name: x.staffName },
+        checkIn: x.checkIn!.slice(11, 16),
+        location: x.location,
+        state: pinState(x.status, x.verification),
+        lat: x.lat!,
+        lng: x.lng!,
+      }));
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `map:${day}`, count: pins.length }));
+      return { day, today: today!.d, regions: regions.map((x) => x.region!), pins, waiting: rows.length - placed.length };
     });
     return c.json(body);
   });

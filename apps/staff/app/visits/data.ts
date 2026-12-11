@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { ApiError, SessionNotePage, VisitDetail, VisitList, VisitListQuery, VisitOptions, VisitRange, VisitRangeQuery, VisitWeek } from "@tendline/contracts";
+import type { ApiError, SessionNotePage, VisitDetail, VisitList, VisitListQuery, VisitMap, VisitMapQuery, VisitOptions, VisitRange, VisitRangeQuery, VisitWeek } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type VisitFilters = VisitListQuery;
@@ -19,6 +19,14 @@ export async function rangeVisits(f: VisitRangeQuery): Promise<VisitRange | { er
   if (res.status === 400) return { error: ((await res.json()) as ApiError).error.message };
   if (!res.ok) throw new Error(`GET /visits/range failed with ${res.status}`);
   return (await res.json()) as VisitRange;
+}
+
+/** One day's check-in points for the map, initials only (D-44). The API audits the read. */
+export async function mapVisits(f: VisitMapQuery): Promise<VisitMap> {
+  const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+  const res = await api(`/visits/map?${params}`);
+  if (!res.ok) throw new Error(`GET /visits/map failed with ${res.status}`);
+  return (await res.json()) as VisitMap;
 }
 
 /** One Monday-to-Sunday week of visits; this week when no date is given. The API audits the read (PLAT-03). */

@@ -2,6 +2,7 @@
 // A screen shows a value through these, never through its own copy of the list.
 
 import type {
+  VisitPinState,
   CardEndReason,
   CardReplaceReason,
   CaseRole,
@@ -90,6 +91,8 @@ export interface Terms {
   language: Record<Language, string>;
   visitStatus: Record<VisitStatus, string>;
   visitView: Record<VisitView, string>;
+  /** The colour key on the Visits map. */
+  visitPinState: Record<VisitPinState, string>;
   visitLocation: Record<VisitLocation, string>;
   facilityType: Record<FacilityType, string>;
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
@@ -245,6 +248,7 @@ const en: Terms = {
     cancelled: "Cancelled",
   },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
+  visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified yet" },
   visitLocation: { home: "Home", community: "Community", facility: "Facility" },
   facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
   facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
@@ -609,6 +613,7 @@ const es: Terms = {
     cancelled: "Cancelada",
   },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
+  visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Requiere revisión", other: "Sin verificar" },
   visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
   facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
   facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },

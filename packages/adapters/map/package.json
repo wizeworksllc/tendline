@@ -1,0 +1,31 @@
+{
+  "name": "@tendline/adapter-map",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Adapter: Map display",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./pin-map": "./src/pin-map.tsx"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "dependencies": {
+    "maplibre-gl": "^5.24.1",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

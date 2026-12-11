@@ -33,6 +33,7 @@ const GROUPS: Group[] = [
       { path: "/visits" },
       { path: "/visits/list" },
       { path: "/visits/week" },
+      { path: "/visits/map" },
       { path: "/plans", open: 'main a[href^="/plans/"]' },
       { path: "/crisis" },
       { path: "/crisis/calls" },

@@ -952,6 +952,39 @@ export interface VisitWeek {
   counts: VisitCounts;
 }
 
+/** How a pin on the Visits map is coloured (D-44). The words live in i18n. */
+export const VISIT_PIN_STATES = ["verified", "in_progress", "review", "other"] as const;
+export type VisitPinState = (typeof VISIT_PIN_STATES)[number];
+
+/** One visit's check-in point. Initials only: the map never shows a client's name (D-44). */
+export interface VisitMapPin {
+  id: string;
+  /** "A.S." */
+  initials: string;
+  staff: { id: string; name: string };
+  /** The check-in time on the reader's clock, "08:04". */
+  checkIn: string;
+  location: VisitLocation;
+  state: VisitPinState;
+  lat: number;
+  lng: number;
+}
+
+/** GET /api/v1/visits/map: one day's check-in points, for the Visits map. */
+export interface VisitMap {
+  day: string;
+  today: string;
+  /** The staff regions there are, for the region filter. */
+  regions: string[];
+  pins: VisitMapPin[];
+  /** Visits that day with no check-in point yet: not started, or checked in without a location. */
+  waiting: number;
+}
+
+/** The query keys GET /api/v1/visits/map reads, also the Map view's URL. Never a client name. */
+export const VISIT_MAP_QUERY = ["day", "staff", "region"] as const;
+export type VisitMapQuery = Partial<Record<(typeof VISIT_MAP_QUERY)[number], string>>;
+
 export interface VisitList {
   /** The agency's day shown. */
   day: string;

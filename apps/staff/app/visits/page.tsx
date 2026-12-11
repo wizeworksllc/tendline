@@ -53,7 +53,9 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <VisitToolbar day={day} today={today} staff={options.staff} />
-        <LayoutSwitch current="day" dayHref={href({})} weekHref={day === today ? "/visits/week" : `/visits/week?week=${day}`} />
+        <LayoutSwitch current="day" dayHref={href({})} weekHref={day === today ? "/visits/week" : `/visits/week?week=${day}`}
+          mapHref={day === today ? "/visits/map" : `/visits/map?day=${day}`}
+        />
       </div>
 
       <StatusTabs

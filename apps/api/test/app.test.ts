@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
+import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1396,6 +1396,20 @@ describe("visits (VISIT-01)", () => {
     expect(out.status).toBe("in_progress");
     expect(out.verification).toBe("verified");
     expect(out.units).toBe(unitsFor(50, out.service.unit));
+  });
+
+  it("VISIT-01 puts the day's check-in points on the map with initials only (D-44)", async () => {
+    const { id } = await bookNow();
+    expect((await checkIn(id, { method: "qr", token: TOKEN, point: near(40) })).status).toBe(200);
+    const map = await get<VisitMap>(`/visits/map?staff=${consultant}`);
+    expect(map.day).toBe(agencyToday());
+    const pin = map.pins.find((p) => p.id === id)!;
+    expect(pin).toMatchObject({ initials: "V.F.", state: "in_progress", location: "home", staff: { id: consultant, name: "Visit Consultant" } });
+    expect(pin.lat).toBeCloseTo(near(40).lat, 5);
+    expect(pin.checkIn).toMatch(/^\d{2}:\d{2}$/);
+    // Never the client's name.
+    expect(JSON.stringify(map)).not.toMatch(/Visita|Fixture/);
+    expect((await get<VisitMap>("/visits/map?region=Nowhere")).pins).toEqual([]);
   });
 
   it("VISIT-06 sends what the phone saved offline in order, at the time it happened, and a second send changes nothing", async () => {

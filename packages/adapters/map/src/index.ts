@@ -1,0 +1,54 @@
+// Map display (Q-26, D-44). The page asks for a map with pins; this adapter
+// decides which library draws it and where the map pictures (tiles) come from.
+// Today: MapLibre GL, with tiles from one style address set by MAP_STYLE_URL.
+// Production points it at our own tiles (a Protomaps PMTiles file in our
+// storage), so no third party sees where staff look. Local development, which
+// holds only made-up data, uses OpenFreeMap's free public tiles.
+//
+// To change the library, rewrite pin-map.tsx behind the same props. To change
+// the tiles, change MAP_STYLE_URL. Nothing outside this package names either.
+
+/** One pin. `id` is what the page gets back when a pin is chosen. */
+export interface MapPin {
+  id: string;
+  lat: number;
+  lng: number;
+}
+
+/** Where the map pictures come from: a MapLibre style document. */
+export interface MapTiles {
+  styleUrl: string;
+  /** Credit shown in the map's corner when the style does not carry its own, as the tile licence asks. */
+  attribution?: string;
+}
+
+/** LOCAL DEVELOPMENT ONLY: OpenFreeMap's public tiles. Made-up data only ever looks at them. */
+export const OPEN_FREE_MAP: MapTiles = { styleUrl: "https://tiles.openfreemap.org/styles/positron" };
+
+/**
+ * The tiles to use, from the environment. MAP_STYLE_URL wins; production has no
+ * fallback and gets null, so the page says the map is not set up rather than
+ * sending staff's map views to a public service.
+ */
+export function tilesFromEnv(env: Record<string, string | undefined>): MapTiles | null {
+  if (env.MAP_STYLE_URL) {
+    return env.MAP_ATTRIBUTION ? { styleUrl: env.MAP_STYLE_URL, attribution: env.MAP_ATTRIBUTION } : { styleUrl: env.MAP_STYLE_URL };
+  }
+  return env.NODE_ENV === "production" ? null : OPEN_FREE_MAP;
+}
+
+/** The smallest box around every pin, as [west, south, east, north]; null when there are none. */
+export function boundsOf(pins: readonly MapPin[]): [number, number, number, number] | null {
+  if (!pins.length) return null;
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  for (const p of pins) {
+    w = Math.min(w, p.lng);
+    e = Math.max(e, p.lng);
+    s = Math.min(s, p.lat);
+    n = Math.max(n, p.lat);
+  }
+  return [w, s, e, n];
+}

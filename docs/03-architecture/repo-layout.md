@@ -27,7 +27,7 @@ packages/             Libraries. No package imports an app.
   telemetry/          OpenTelemetry and the PHI scrubber
   documents/          PDFs and spreadsheets: cards, worksheets, invoices
   adapters/           The ONLY place a vendor SDK may appear
-    storage/ email/ sms/ geocoding/ routing/ payroll/ model/ telephony/
+    storage/ email/ sms/ geocoding/ routing/ map/ payroll/ model/ telephony/
 tenants/              Per-agency configuration as data (no code, no client data)
   _template/  tkinnovators/  demo-agency/
 tests/
