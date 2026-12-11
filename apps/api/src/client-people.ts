@@ -354,9 +354,7 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
       return contactsOf(tx, id);
     });
     // The email names no client: only the agency and where to sign in (PLAT-10).
-    await sendMail(opts.email, portalInvite, { name: k.name, link }, { to: k.email, brand, language: mailLanguage(k.language) }).catch(() =>
-      process.stderr.write("api: a portal invite email failed\n"),
-    );
+    await sendMail(opts.email, portalInvite, { name: k.name, link }, { to: k.email, brand, language: mailLanguage(k.language) });
     return c.json(body);
   });
 

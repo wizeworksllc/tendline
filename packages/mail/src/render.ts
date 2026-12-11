@@ -199,16 +199,35 @@ export interface SendOptions {
 }
 
 /** Renders the template and sends it from the agency. */
-export async function sendMail<D>(email: EmailAdapter, template: Template<D>, data: D, o: SendOptions): Promise<void> {
-  const m = render(template, data, { brand: o.brand, language: o.language ?? null, ...(o.asTendline === undefined ? {} : { asTendline: o.asTendline }) });
-  const fromTendline = o.asTendline ?? template.fromTendline ?? false;
-  await email.send({
-    to: o.to,
-    fromName: fromTendline ? "Tendline" : o.brand.name,
-    replyTo: o.replyTo ?? (fromTendline ? undefined : (o.brand.replyTo ?? undefined)),
-    subject: m.subject,
-    text: m.text,
-    html: m.html,
-    attachments: o.attachments,
-  });
+/** What a failed send is logged as: the error's code or kind, never its message, which can hold the address. */
+function failureCode(e: unknown): string {
+  const code = (e as { code?: unknown } | null)?.code;
+  if (typeof code === "string" || typeof code === "number") return String(code);
+  return e instanceof Error ? e.name : "unknown";
+}
+
+/**
+ * Renders a template and sends it (PLAT-10). Never throws: a failure is logged
+ * as one line with the template and the error's code, never the address or
+ * the words (no PHI in logs), and the answer is false. The caller decides what
+ * a failure means, such as telling the user or trying again later.
+ */
+export async function sendMail<D>(email: EmailAdapter, template: Template<D>, data: D, o: SendOptions): Promise<boolean> {
+  try {
+    const m = render(template, data, { brand: o.brand, language: o.language ?? null, ...(o.asTendline === undefined ? {} : { asTendline: o.asTendline }) });
+    const fromTendline = o.asTendline ?? template.fromTendline ?? false;
+    await email.send({
+      to: o.to,
+      fromName: fromTendline ? "Tendline" : o.brand.name,
+      replyTo: o.replyTo ?? (fromTendline ? undefined : (o.brand.replyTo ?? undefined)),
+      subject: m.subject,
+      text: m.text,
+      html: m.html,
+      attachments: o.attachments,
+    });
+    return true;
+  } catch (e) {
+    process.stderr.write(`mail: ${template.id} not sent (${failureCode(e)})\n`);
+    return false;
+  }
 }

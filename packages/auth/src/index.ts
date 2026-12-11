@@ -154,6 +154,7 @@ export function createAuth(opts: AuthOptions) {
           const headers = ctx?.headers ?? ctx?.request?.headers;
           const branding = headers ? await getMailBranding(db, opts.hostOf(headers)) : null;
           if (!branding) return;
+          // A failed send is logged by sendMail; the person asks for a new code.
           await sendMail(opts.email, signInCode, { code: otp, minutes: CODE_MINUTES }, {
             to: email,
             brand: mailBrand(branding),

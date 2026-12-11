@@ -227,19 +227,15 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     if (!prepared) return "No invoice with that ID";
     const { d, agency } = prepared;
     const balance = d.amountCents - (d.paidCents ?? 0);
-    try {
-      // From the agency's legal name, as on the PDF; a reply reaches the staff member who sent it.
-      const brand = { ...(await opts.mailBrand(c)), name: agency.name, phone: agency.phone };
-      await sendMail(
-        opts.email,
-        invoice,
-        { number: String(d.number), amountCents: d.amountCents, dueOn: d.paidCents === null ? d.dueOn : null, balanceCents: d.paidCents === null ? null : Math.max(0, balance), phone: agency.phone },
-        { to: d.customer.email!, brand, replyTo: agency.email ?? undefined, attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }] },
-      );
-    } catch {
-      process.stderr.write("private-pay invoice email not sent\n");
-      return "The email could not be sent. Try again, or download the PDF and send it yourself.";
-    }
+    // From the agency's legal name, as on the PDF; a reply reaches the staff member who sent it.
+    const brand = { ...(await opts.mailBrand(c)), name: agency.name, phone: agency.phone };
+    const sent = await sendMail(
+      opts.email,
+      invoice,
+      { number: String(d.number), amountCents: d.amountCents, dueOn: d.paidCents === null ? d.dueOn : null, balanceCents: d.paidCents === null ? null : Math.max(0, balance), phone: agency.phone },
+      { to: d.customer.email!, brand, replyTo: agency.email ?? undefined, attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }] },
+    );
+    if (!sent) return "The email could not be sent. Try again, or download the PDF and send it yourself.";
     await inTenant(c, async (tx) => {
       await tx.update(privateInvoices).set({ emailedTo: d.customer.email, emailedAt: new Date() }).where(eq(privateInvoices.id, id));
       await tx.insert(auditEvents).values(audit(c, "export", "private_invoice", id, null, { format: "email" }));

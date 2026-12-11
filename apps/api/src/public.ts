@@ -157,19 +157,17 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       const brand = branding ? mailBrand(branding) : null;
       const times = { due: sent.due, zone: sent.agencyZone };
       const link = sent.appHost ? `${(opts.staffOrigin ?? "https://{host}").replace("{host}", sent.appHost)}/referrals` : null;
-      const mail = [
-        brand
-          ? sendMail(
-              opts.email,
-              referralReceived,
-              { reference: sent.reference, received: new Date(), ...times, site: normalizeHost(opts.hostOf(c)), canReply: Boolean(sent.inbox) },
-              { to: input.coordinatorEmail, brand, replyTo: sent.inbox ?? undefined },
-            )
-          : Promise.reject(new Error("no branding")),
-        brand && sent.inbox ? sendMail(opts.email, newReferral, { reference: sent.reference, ...times, link }, { to: sent.inbox, brand }) : Promise.resolve(),
-      ];
-      for (const result of await Promise.allSettled(mail)) {
-        if (result.status === "rejected") process.stderr.write("referral email not sent\n");
+      // The site answered, so its agency has branding; without it there is no sender, and the referral still stands.
+      if (brand) {
+        await Promise.all([
+          sendMail(
+            opts.email,
+            referralReceived,
+            { reference: sent.reference, received: new Date(), ...times, site: normalizeHost(opts.hostOf(c)), canReply: Boolean(sent.inbox) },
+            { to: input.coordinatorEmail, brand, replyTo: sent.inbox ?? undefined },
+          ),
+          sent.inbox ? sendMail(opts.email, newReferral, { reference: sent.reference, ...times, link }, { to: sent.inbox, brand }) : null,
+        ]);
       }
       return c.json({ reference: sent.reference, respondBy: sent.respondBy } satisfies PublicReferralSent, 201);
     },

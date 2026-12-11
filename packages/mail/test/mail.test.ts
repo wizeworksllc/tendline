@@ -1,7 +1,7 @@
 // PLAT-10, D-38: every email as HTML with a plain-text twin, in the agency's
 // colours and the reader's language. Synthetic agencies and data only.
-import { describe, expect, it } from "vitest";
-import { memoryEmail } from "@tendline/adapter-email";
+import { describe, expect, it, vi } from "vitest";
+import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
 import {
   TENDLINE_BRAND,
   courseFamily,
@@ -211,6 +211,24 @@ describe("PLAT-04 the notice digest", () => {
     expect(m.subject).toBe("You have 3 new notices in Tendline");
     expect(render(notices, { count: 1, link: "https://x.example.test" }, { brand: tk }).subject).toBe("You have a new notice in Tendline");
     expect(m.text).toContain("Read your notices:\nhttps://app.tk.example.test/notifications");
+  });
+});
+
+describe("PLAT-10 a send that fails", () => {
+  it("answers false and logs one line with the template and the code, never the address", async () => {
+    const broken: EmailAdapter = {
+      send: async () => {
+        throw Object.assign(new Error("550 mailbox rosa.vargas@example.test unknown"), { code: "EENVELOPE" });
+      },
+    };
+    const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      expect(await sendMail(broken, signInCode, { code: "481209", minutes: 10 }, { to: "rosa.vargas@example.test", brand: tk })).toBe(false);
+      expect(log.mock.calls.map((c) => String(c[0]))).toEqual(["mail: sign-in-code not sent (EENVELOPE)\n"]);
+    } finally {
+      log.mockRestore();
+    }
+    expect(await sendMail(memoryEmail(), signInCode, { code: "481209", minutes: 10 }, { to: "rosa.vargas@example.test", brand: tk })).toBe(true);
   });
 });
 
