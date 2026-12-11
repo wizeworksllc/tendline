@@ -54,6 +54,16 @@ https:// {
 		@nowhere vars {ns} ""
 		respond @nowhere 404
 
+		# D-37: the WizeLens HUD. On a dev address /_wizelens goes to the dev
+		# hub, which asks for its own token. Anywhere else it is not found.
+		@hud_dev {
+			path /_wizelens /_wizelens/*
+			vars {ns} tendline-dev
+		}
+		reverse_proxy @hud_dev wizelens-hub.tendline-dev.svc.cluster.local:5960
+		@hud path /_wizelens /_wizelens/*
+		respond @hud 404
+
 		@console host console.dev.tendline.app console.staging.tendline.app
 		reverse_proxy @console console.{ns}.svc.cluster.local:80
 

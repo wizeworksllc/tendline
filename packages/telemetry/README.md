@@ -24,6 +24,7 @@ Telemetry is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so a laptop sends 
 | Name a request's span after its route | `nameRequest(method, route)` |
 | Mark a failure | `recordError(error, where)`: the type only, and the `tendline.errors` counter |
 | Trace a piece of work | `withSpan(name, work)` |
+| The dev HUD (D-37) | Nothing to call. In dev, `TENDLINE_HUD=on` with `TENDLINE_HUD_URL` and `TENDLINE_HUD_TOKEN` sends a copy of each scrubbed span to the dev hub (`hudExport`) |
 
 `test/scrub.test.ts` fails if a synthetic client's name, email, phone, address or token reaches an exported span or metric.
 

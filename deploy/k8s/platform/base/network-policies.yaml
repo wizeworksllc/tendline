@@ -67,6 +67,16 @@ spec:
               tendline.app/role: api
       ports:
         - { protocol: TCP, port: 4001 }
+    # D-37: the dev WizeLens hub, for the HUD. Only dev runs one.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              tendline.app/tier: app
+          podSelector:
+            matchLabels:
+              tendline.app/role: hud
+      ports:
+        - { protocol: TCP, port: 5960 }
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

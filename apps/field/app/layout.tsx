@@ -12,6 +12,8 @@ import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { LangProvider } from "@/components/lang";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { hudOn } from "@tendline/adapter-hud";
+import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -61,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="font-sans text-base-content antialiased">
+        <Hud on={hudOn()} />
         <LangProvider lang={lang}>
         <ToastProvider>
           {bare ? (

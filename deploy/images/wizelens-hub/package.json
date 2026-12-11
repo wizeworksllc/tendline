@@ -1,0 +1,8 @@
+{
+  "name": "tendline-wizelens-hub",
+  "private": true,
+  "description": "The WizeLens hub for the dev HUD (D-37). Installed from the lockfile.",
+  "dependencies": {
+    "@wizeworks/lens-hub": "1.0.0-rc.2"
+  }
+}
