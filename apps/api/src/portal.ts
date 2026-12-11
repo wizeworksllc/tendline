@@ -7,11 +7,12 @@
 // (0035_portal.sql). Reads and signatures write audit rows as the portal user.
 // Training (PORTAL-04) is the courses staff assigned to this person.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   auditEvents,
   clientContacts,
   clients,
+  clientTeam,
   documents,
   getPublicBranding,
   planSigners,
@@ -42,10 +43,14 @@ import {
   type PortalDocuments,
   type PortalHome,
   type PortalMe,
+  type PortalPastVisit,
   type PortalPlan,
   type PortalPlanChange,
   type PortalLessonResult,
+  type PortalTeamMember,
   type PortalToSign,
+  PORTAL_PAST_VISIT_STATUSES,
+  PORTAL_TEAM_ROLES,
   type PortalTraining,
   type PortalVisit,
   type VisitRole,
@@ -101,6 +106,9 @@ function itemsOf(s: PlanSectionTemplate, v: PlanSectionValue | undefined): strin
 
 /** The role a family sees for a visit's staff member: the first clinical one they hold. */
 const visitRole = (roles: readonly string[]): VisitRole => (["bcba", "consultant", "crisis"] as const).find((r) => roles.includes(r)) ?? "staff";
+
+/** How many visits that happened the family home shows. */
+const RECENT_VISITS = 5;
 
 /** "Adrian S.": a first name and a last initial. */
 const shortName = (first: string, last: string) => `${first} ${last.slice(0, 1)}.`;
@@ -206,6 +214,49 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       .map((x) => ({ planId: x.planId, title: x.title, version: x.version, client: list.get(x.clientId)!, sentOn: x.sentOn ?? "", requestedBy: x.bcba }));
   }
 
+  /** PORTAL-02: a family's last visits that happened, newest first: the day, who came and how long. */
+  async function recentVisitsOf(tx: Tx, ids: string[]): Promise<PortalPastVisit[]> {
+    const rows = await tx
+      .select({
+        clientId: visits.clientId,
+        start: local(visits.checkInAt),
+        name: staff.name,
+        // D-26: a length from the two stored moments, never from clock readings.
+        minutes: sql<number>`round(extract(epoch from (${visits.checkOutAt} - ${visits.checkInAt})) / 60)::int`,
+      })
+      .from(visits)
+      .innerJoin(staff, eq(staff.id, visits.staffId))
+      .where(and(inArray(visits.clientId, ids), inArray(visits.status, [...PORTAL_PAST_VISIT_STATUSES]), isNotNull(visits.checkInAt), isNotNull(visits.checkOutAt)))
+      .orderBy(desc(visits.checkInAt))
+      .limit(RECENT_VISITS);
+    return rows.map((v) => ({ clientId: v.clientId, day: split(v.start)!.day, staff: v.name, minutes: v.minutes }));
+  }
+
+  /** PORTAL-02: each client's BCBA supervisor and the people on their team now. Names and roles only. */
+  async function teamOf(tx: Tx, ids: string[]): Promise<PortalTeamMember[]> {
+    const supervisors = await tx
+      .select({ clientId: clients.id, staffId: staff.id, name: staff.name })
+      .from(clients)
+      .innerJoin(staff, eq(staff.id, clients.bcbaId))
+      .where(and(inArray(clients.id, ids), eq(staff.active, true)));
+    const team = await tx
+      .select({ clientId: clientTeam.clientId, staffId: clientTeam.staffId, name: staff.name, role: clientTeam.role })
+      .from(clientTeam)
+      .innerJoin(staff, eq(staff.id, clientTeam.staffId))
+      .where(and(inArray(clientTeam.clientId, ids), isNull(clientTeam.endedOn), eq(staff.active, true)));
+    const all = [...team, ...supervisors.map((m) => ({ ...m, role: "supervisor" as const }))].sort((a, b) => ids.indexOf(a.clientId) - ids.indexOf(b.clientId) || PORTAL_TEAM_ROLES.indexOf(a.role) - PORTAL_TEAM_ROLES.indexOf(b.role) || a.name.localeCompare(b.name));
+    // One line per person and client: their first role in the order above.
+    const seen = new Set<string>();
+    return all
+      .filter((m) => {
+        const key = `${m.clientId} ${m.staffId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((m): PortalTeamMember => ({ clientId: m.clientId, name: m.name, role: m.role }));
+  }
+
   r.get("/me", async (c) => c.json(await asPortal(c, async (tx) => meOf(c, await myClients(c, tx), await hasTraining(tx, { contactIds: myContactIds(c), clients: new Map() })))));
 
   r.get("/home", async (c) => {
@@ -228,10 +279,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles) } }))
         .sort((a, b) => `${a.start.day}T${a.start.time}`.localeCompare(`${b.start.day}T${b.start.time}`));
       const training = await learnerCourses(tx, { contactIds: myContactIds(c), clients: list });
+      const me = meOf(c, list, training.length > 0);
       return {
-        me: meOf(c, list, training.length > 0),
+        me,
         toSign: await toSignOf(c, tx, list),
         nextVisits,
+        // A facility's home is its residents; their visits and teams are not the house's to read.
+        recentVisits: me.facility ? [] : await recentVisitsOf(tx, ids),
+        team: me.facility ? [] : await teamOf(tx, ids),
         plans: finals.map((p) => ({ clientId: p.clientId, planId: p.planId, title: p.title, version: p.version, finalOn: p.finalOn ?? "" })),
         today: t!.d,
         training,
