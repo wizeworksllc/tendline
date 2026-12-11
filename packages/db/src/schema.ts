@@ -596,7 +596,7 @@ export const websiteTeam = app.table("website_team", {
   ...audit,
 });
 
-/** WEB-10: a home page section's place, on/off and own words (migration 0061). One row per kind, made on the first change. */
+/** WEB-10: a home page section's place, on/off and own words (migration 0063). One row per kind, made on the first change. */
 export const websiteBlocks = app.table("website_blocks", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
