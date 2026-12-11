@@ -10,6 +10,8 @@ import { words } from "@/lib/lang";
 import { currentPerson } from "@/lib/session";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { hudOn } from "@tendline/adapter-hud";
+import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -63,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="font-sans text-base-content antialiased">
+        <Hud on={hudOn()} />
         <ToastProvider>
           {bare ? (
             children

@@ -83,8 +83,28 @@ export function scrubAttributes(attrs: Attributes): Attributes {
   return out;
 }
 
-/** A span or metric name without a query string and without contact details. */
+/**
+ * A path part kept as it is: a lowercase word ("public", "sign-in"), a
+ * version ("v1"), or a route template's own name ("[token]", ":id", "*").
+ * Anything else, such as an ID, a token or a date, becomes ":id".
+ */
+const PLAIN_SEGMENT = /^(?:[a-z][a-z-]*|v\d+|\[{1,2}\.{0,3}[a-zA-Z]+\]{1,2}|:[a-zA-Z]+|\*)$/;
+const PATH_IN_NAME = /(https?:\/\/[^\s/]+)?(\/[^\s]*)/g;
+
+function templatePath(path: string): string {
+  return path
+    .split("/")
+    .map((s) => (s === "" || PLAIN_SEGMENT.test(s) ? s : ":id"))
+    .join("/");
+}
+
+/**
+ * A span or metric name without a query string, without contact details, and
+ * with every ID or token in a path replaced by ":id". Next.js names a fetch
+ * span after its whole URL ("fetch GET http://api/api/v1/public/cards/<token>").
+ */
 export function scrubName(name: string): string {
   const path = name.split("?")[0]!;
-  return LOOKS_PRIVATE.some((r) => r.test(path)) ? REMOVED : path;
+  if (LOOKS_PRIVATE.some((r) => r.test(path))) return REMOVED;
+  return path.replace(PATH_IN_NAME, (_m, host: string | undefined, p: string) => (host ?? "") + templatePath(p));
 }

@@ -105,7 +105,7 @@ export function Outbox() {
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40`}>
+      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40 md:pb-12`}>
         {!online && (
           <Alert color="warning" variant="soft">
             <CloudOff aria-hidden />

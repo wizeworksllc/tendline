@@ -44,6 +44,7 @@ export default async function GeneralPage() {
             rows={[
               ["Legal name", <Used key="l" value={profile.legalName ?? notSet} where="On invoices" />],
               ["Main phone", profile.mainPhone ?? notSet],
+              ["Mailing address", <Used key="m" value={profile.mailingAddress ?? notSet} where="At the foot of every email" />],
               ["Referral email", <Used key="r" value={profile.referralEmail ?? notSet} where="Where referral notices go" />],
             ]}
           />

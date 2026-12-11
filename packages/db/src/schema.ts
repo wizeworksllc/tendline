@@ -606,6 +606,7 @@ export const agencySettings = app.table("agency_settings", {
   legalName: text("legal_name"),
   mainPhone: text("main_phone"),
   referralEmail: text("referral_email"),
+  mailingAddress: text("mailing_address"),
   mileageStart: text("mileage_start", { enum: ["home", "first_visit"] }).notNull().default("home"),
   mileageDeductCommute: boolean("mileage_deduct_commute").notNull().default(true),
   mileageFlagPercent: integer("mileage_flag_percent").notNull().default(10),

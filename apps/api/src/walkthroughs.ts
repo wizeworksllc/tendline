@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { WALKTHROUGH_MAX } from "@tendline/contracts";
 import type { Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { TENDLINE_BRAND, sendMail, walkthroughRequest } from "@tendline/mail";
 import { fail } from "./http.ts";
 import { Invalid } from "./parse.ts";
 
@@ -69,21 +70,8 @@ export function walkthroughRoutes(db: Db, opts: WalkthroughOptions) {
 
     await db.execute(sql`select platform.add_walkthrough_request(${name}, ${email}, ${phone}, ${agency}, ${message})`);
 
-    if (opts.notify) {
-      try {
-        await opts.email.send({
-          to: opts.notify,
-          fromName: "Tendline",
-          replyTo: email,
-          subject: `Walkthrough request: ${agency}`,
-          text: [`${name} at ${agency} asked for a walkthrough.`, "", "Read it in the Tendline console, under Walkthroughs. Reply to this email to write to them."].join("\n"),
-        });
-        // slop-ok: the request is saved and the console shows it; a mail outage must not tell the sender it failed.
-      } catch {
-        // Nothing about the sender goes in the log.
-        console.error("walkthrough request saved; the notice email did not send");
-      }
-    }
+    // D-38: from a template, as Tendline. A failed send is logged by sendMail without the address; the request is saved and the console shows it.
+    if (opts.notify) await sendMail(opts.email, walkthroughRequest, { name, agency, email, phone }, { to: opts.notify, brand: TENDLINE_BRAND, language: "en", replyTo: email });
     return c.json({ received: true }, 201);
   });
 

@@ -1,0 +1,378 @@
+// Email words, English and Spanish (PLAT-10, D-38). One entry per template and
+// the frame every agency email shares. The agency's name comes from its
+// settings; nothing here names an agency or a client.
+import type { Lang } from "./index.ts";
+
+export interface MailWords {
+  frame: {
+    crisis: string;
+    poweredBy: string;
+  };
+  /** A moment on the agency's clock, with its zone named (D-26): "Tuesday, March 2 at 7:41 AM PST". */
+  when: (at: Date, zone: string) => string;
+  /** A calendar day, "2027-03-02", as "March 2, 2027". */
+  day: (iso: string) => string;
+  money: (cents: number) => string;
+  signInCode: {
+    subject: (code: string) => string;
+    preheader: (minutes: number) => string;
+    heading: string;
+    note: (minutes: number) => string;
+    ignore: string;
+    why: (agency: string) => string;
+  };
+  portalInvite: {
+    subject: (name: string, agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (agency: string) => string;
+    steps: [string, string, string];
+    button: string;
+    why: (agency: string) => string;
+    whyReply: string;
+  };
+  toSign: {
+    subject: string;
+    preheader: (agency: string) => string;
+    lede: (from: string | null, agency: string) => string;
+    button: string;
+    signIn: string;
+    why: string;
+  };
+  referralReceived: {
+    subject: (reference: string) => string;
+    preheader: (due: string) => string;
+    heading: string;
+    note: string;
+    received: string;
+    replyBy: string;
+    addMore: string;
+    why: (site: string) => string;
+  };
+  walkthroughRequest: {
+    subject: (agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (name: string, agency: string) => string;
+    name: string;
+    agency: string;
+    email: string;
+    phone: string;
+    next: string;
+    why: string;
+  };
+  newReferral: {
+    subject: (reference: string) => string;
+    preheader: (due: string) => string;
+    heading: string;
+    lede: string;
+    note: string;
+    replyBy: string;
+    open: string;
+    why: string;
+  };
+  setPassword: {
+    subject: string;
+    preheader: (hours: number) => string;
+    heading: string;
+    lede: (agency: string) => string;
+    button: string;
+    note: (hours: number) => string;
+    why: string;
+  };
+  course: {
+    subject: (agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (agency: string, title: string) => string;
+    button: string;
+    signIn: string;
+    whyFamily: (agency: string) => string;
+    whyStaff: (agency: string) => string;
+  };
+  invoice: {
+    subject: (number: string, agency: string) => string;
+    preheader: string;
+    heading: (number: string) => string;
+    lede: string;
+    amount: string;
+    due: string;
+    balance: string;
+    ask: (phone: string | null) => string;
+    why: (agency: string) => string;
+  };
+  notices: {
+    subject: (count: number) => string;
+    preheader: string;
+    heading: (count: number) => string;
+    button: string;
+    why: string;
+  };
+  supportAccess: {
+    subject: string;
+    preheader: (until: string) => string;
+    heading: (write: boolean) => string;
+    lede: (who: string, write: boolean) => string;
+    who: string;
+    approvedBy: string;
+    access: string;
+    read: string;
+    readWrite: string;
+    reason: string;
+    ends: string;
+    button: string;
+    unexpected: string;
+    why: string;
+  };
+}
+
+const when = (locale: string, joiner: string) => (at: Date, zone: string) =>
+  `${at.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone })} ${joiner} ${at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" })}`;
+const day = (locale: string) => (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const money = (locale: string) => (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(cents / 100);
+
+const en: MailWords = {
+  frame: {
+    crisis: "Need help right now? Our crisis line is open day and night.",
+    poweredBy: "Powered by Tendline",
+  },
+  when: when("en-US", "at"),
+  day: day("en-US"),
+  money: money("en-US"),
+  signInCode: {
+    subject: (code) => `Your sign-in code: ${code}`,
+    preheader: (minutes) => `It works for ${minutes} minutes.`,
+    heading: "Here’s your code",
+    note: (minutes) => `Works for ${minutes} minutes. Never share it, even with our staff.`,
+    ignore: "Didn’t try to sign in? You can ignore this email. Nobody can get in without the code.",
+    why: (agency) => `Sent because someone asked to sign in to the ${agency} portal with this email address.`,
+  },
+  portalInvite: {
+    subject: (name, agency) => `${name}, ${agency} invited you to its family portal`,
+    preheader: "See plans, visits and training on your phone or computer.",
+    heading: "Your family portal is ready",
+    lede: (agency) => `${agency} set up a place for you to see plans, upcoming visits and parent training, on your phone or computer.`,
+    steps: ["Tap the button below.", "Enter this email address. We email you a 6-digit code.", "That’s it. There is no password to remember."],
+    button: "Open the family portal",
+    why: (agency) => `You got this because ${agency} added you as a family contact.`,
+    whyReply: "If that’s a mistake, reply and we’ll remove you.",
+  },
+  toSign: {
+    subject: "Something is waiting for your signature",
+    preheader: (agency) => `From ${agency}, in the family portal.`,
+    lede: (from, agency) => (from ? `${from} asked you to read and sign something in the family portal.` : `${agency} sent you something to read and sign in the family portal.`),
+    button: "Review and sign",
+    signIn: "Sign in with this email address. We email you a code.",
+    why: "For your privacy, this email never says what the document is. You’ll see it after you sign in.",
+  },
+  referralReceived: {
+    subject: (reference) => `Referral received: ${reference}`,
+    preheader: (due) => `We will reply by ${due}.`,
+    heading: "We have your referral",
+    note: "Your reference. Quote it if you need to add anything.",
+    received: "Received",
+    replyBy: "We reply by",
+    addMore: "To add the authorization or anything else, reply to this email and quote the reference.",
+    why: (site) => `For privacy, this email does not name the person you referred. You sent this referral through ${site}.`,
+  },
+  walkthroughRequest: {
+    subject: (agency) => `Walkthrough request: ${agency}`,
+    preheader: "Someone asked for a walkthrough on tendline.app.",
+    heading: "A walkthrough request came in",
+    lede: (name, agency) => `${name} at ${agency} asked for a walkthrough on tendline.app.`,
+    name: "Name",
+    agency: "Agency",
+    email: "Email",
+    phone: "Phone",
+    next: "Reply to this email to write to them. Their message, if they left one, is in the Tendline console under Walkthroughs. Mark the request answered there once you have.",
+    why: "You get this because your address is set to receive walkthrough requests from tendline.app.",
+  },
+  newReferral: {
+    subject: (reference) => `New referral from the website: ${reference}`,
+    preheader: (due) => `The reply is due by ${due}.`,
+    heading: "A referral came in from the website",
+    lede: "Read it in Referrals. This email leaves out who it is for.",
+    note: "The reference the coordinator has.",
+    replyBy: "Reply due by",
+    open: "Open Referrals",
+    why: "Sent to the agency's intake inbox for each referral from its website form.",
+  },
+  setPassword: {
+    subject: "Set your password",
+    preheader: (hours) => `The link works for ${hours} hours.`,
+    heading: "Set your password to sign in",
+    lede: (agency) => `${agency} gave you an account. Choose a password to sign in.`,
+    button: "Set your password",
+    note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
+    why: "Sent because your agency added you, or someone asked to reset your password.",
+  },
+  course: {
+    subject: (agency) => `A course for you from ${agency}`,
+    preheader: "Each lesson is short.",
+    heading: "You have a new course",
+    lede: (agency, title) => `${agency} added a course for you: ${title}. Each lesson is short. Watch it, then answer a few questions.`,
+    button: "Start the course",
+    signIn: "Sign in with this email address. We email you a code.",
+    whyFamily: (agency) => `Sent because ${agency} gave you this course in the family portal.`,
+    whyStaff: (agency) => `Sent because ${agency} gave you this course.`,
+  },
+  invoice: {
+    subject: (number, agency) => `Invoice ${number} from ${agency}`,
+    preheader: "The PDF is attached.",
+    heading: (number) => `Invoice ${number}`,
+    lede: "The invoice is attached as a PDF.",
+    amount: "Amount",
+    due: "Due",
+    balance: "Balance due",
+    ask: (phone) => (phone ? `To ask about it, reply to this email or call ${phone}.` : "To ask about it, reply to this email."),
+    why: (agency) => `Sent because you pay ${agency} directly for services.`,
+  },
+  notices: {
+    subject: (count) => (count === 1 ? "You have a new notice in Tendline" : `You have ${count} new notices in Tendline`),
+    preheader: "Sign in to read them.",
+    heading: (count) => (count === 1 ? "There is a new notice for you" : `There are ${count} new notices for you`),
+    button: "Read your notices",
+    why: "This email leaves out client details on purpose. Notices you read in the app are not emailed.",
+  },
+  supportAccess: {
+    subject: "Tendline support has access to your agency",
+    preheader: (until) => `It ends by ${until}.`,
+    heading: (write) => (write ? "Someone from Tendline can see and change your agency’s data" : "Someone from Tendline can see your agency’s data"),
+    lede: (who, write) => `${who} from Tendline support can ${write ? "see and change" : "see"} your agency’s records for a short time. Every page they open is recorded in your audit log.`,
+    who: "Who",
+    approvedBy: "Approved by",
+    access: "Access",
+    read: "Read only",
+    readWrite: "Read and change",
+    reason: "Reason",
+    ends: "Ends",
+    button: "See the audit log",
+    unexpected: "Did not expect this? Tell Tendline support.",
+    why: "Sent to the agency’s Owners whenever Tendline staff can see agency data. You can’t turn this email off.",
+  },
+};
+
+const es: MailWords = {
+  frame: {
+    crisis: "¿Necesita ayuda ahora? Nuestra línea de crisis atiende día y noche.",
+    poweredBy: "Con tecnología de Tendline",
+  },
+  when: when("es-US", "a las"),
+  day: day("es-US"),
+  money: money("es-US"),
+  signInCode: {
+    subject: (code) => `Su código para entrar: ${code}`,
+    preheader: (minutes) => `Sirve por ${minutes} minutos.`,
+    heading: "Este es su código",
+    note: (minutes) => `Sirve por ${minutes} minutos. No se lo dé a nadie, ni a nuestro personal.`,
+    ignore: "¿No intentó entrar? Puede ignorar este correo. Nadie puede entrar sin el código.",
+    why: (agency) => `Se lo enviamos porque alguien pidió entrar al portal de ${agency} con este correo.`,
+  },
+  portalInvite: {
+    subject: (name, agency) => `${name}, ${agency} le invitó a su portal familiar`,
+    preheader: "Vea planes, visitas y capacitación en su teléfono o computadora.",
+    heading: "Su portal familiar está listo",
+    lede: (agency) => `${agency} preparó un lugar para que vea planes, próximas visitas y capacitación para padres, en su teléfono o computadora.`,
+    steps: ["Toque el botón de abajo.", "Escriba este correo. Le enviamos un código de 6 dígitos.", "Eso es todo. No necesita contraseña."],
+    button: "Abrir el portal familiar",
+    why: (agency) => `Recibió esto porque ${agency} le agregó como contacto familiar.`,
+    whyReply: "Si es un error, responda y le quitaremos.",
+  },
+  toSign: {
+    subject: "Tiene algo pendiente de firmar",
+    preheader: (agency) => `De ${agency}, en el portal familiar.`,
+    lede: (from, agency) => (from ? `${from} le pidió leer y firmar algo en el portal familiar.` : `${agency} le envió algo para leer y firmar en el portal familiar.`),
+    button: "Revisar y firmar",
+    signIn: "Entre con este correo. Le enviamos un código.",
+    why: "Por su privacidad, este correo nunca dice qué es el documento. Lo verá después de entrar.",
+  },
+  referralReceived: {
+    subject: (reference) => `Referencia recibida: ${reference}`,
+    preheader: (due) => `Responderemos antes de ${due}.`,
+    heading: "Recibimos su referencia",
+    note: "Su número de referencia. Menciónelo si necesita agregar algo.",
+    received: "Recibida",
+    replyBy: "Respondemos antes de",
+    addMore: "Para agregar la autorización u otra cosa, responda a este correo y mencione el número.",
+    why: (site) => `Por privacidad, este correo no nombra a la persona que refirió. Envió esta referencia desde ${site}.`,
+  },
+  walkthroughRequest: {
+    subject: (agency) => `Solicitud de demostración: ${agency}`,
+    preheader: "Alguien pidió una demostración en tendline.app.",
+    heading: "Llegó una solicitud de demostración",
+    lede: (name, agency) => `${name}, de ${agency}, pidió una demostración en tendline.app.`,
+    name: "Nombre",
+    agency: "Agencia",
+    email: "Correo",
+    phone: "Teléfono",
+    next: "Responda a este correo para escribirle. Su mensaje, si dejó uno, está en la consola de Tendline, en Walkthroughs. Márquela como respondida allí cuando lo haga.",
+    why: "Recibe esto porque su dirección está configurada para recibir las solicitudes de demostración de tendline.app.",
+  },
+  newReferral: {
+    subject: (reference) => `Nueva referencia del sitio web: ${reference}`,
+    preheader: (due) => `La respuesta vence ${due}.`,
+    heading: "Llegó una referencia del sitio web",
+    lede: "Léala en Referencias. Este correo no dice para quién es.",
+    note: "El número que tiene el coordinador.",
+    replyBy: "Responder antes de",
+    open: "Abrir Referencias",
+    why: "Se envía al buzón de admisión de la agencia por cada referencia de su sitio web.",
+  },
+  setPassword: {
+    subject: "Elija su contraseña",
+    preheader: (hours) => `El enlace sirve por ${hours} horas.`,
+    heading: "Elija una contraseña para entrar",
+    lede: (agency) => `${agency} le creó una cuenta. Elija una contraseña para entrar.`,
+    button: "Elegir contraseña",
+    note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
+    why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",
+  },
+  course: {
+    subject: (agency) => `Un curso para usted de ${agency}`,
+    preheader: "Cada lección es corta.",
+    heading: "Tiene un curso nuevo",
+    lede: (agency, title) => `${agency} le asignó un curso: ${title}. Cada lección es corta. Véala y luego conteste unas preguntas.`,
+    button: "Empezar el curso",
+    signIn: "Entre con este correo. Le enviamos un código.",
+    whyFamily: (agency) => `Se envía porque ${agency} le asignó este curso en el portal familiar.`,
+    whyStaff: (agency) => `Se envía porque ${agency} le asignó este curso.`,
+  },
+  invoice: {
+    subject: (number, agency) => `Factura ${number} de ${agency}`,
+    preheader: "El PDF va adjunto.",
+    heading: (number) => `Factura ${number}`,
+    lede: "La factura va adjunta en PDF.",
+    amount: "Monto",
+    due: "Vence",
+    balance: "Saldo pendiente",
+    ask: (phone) => (phone ? `Si tiene preguntas, responda a este correo o llame al ${phone}.` : "Si tiene preguntas, responda a este correo."),
+    why: (agency) => `Se envía porque usted paga a ${agency} directamente por los servicios.`,
+  },
+  notices: {
+    subject: (count) => (count === 1 ? "Tiene un aviso nuevo en Tendline" : `Tiene ${count} avisos nuevos en Tendline`),
+    preheader: "Entre para leerlos.",
+    heading: (count) => (count === 1 ? "Tiene un aviso nuevo" : `Tiene ${count} avisos nuevos`),
+    button: "Leer sus avisos",
+    why: "Este correo no incluye datos de clientes a propósito. Los avisos que lee en la app no se envían por correo.",
+  },
+  supportAccess: {
+    subject: "El soporte de Tendline tiene acceso a su agencia",
+    preheader: (until) => `Termina antes de ${until}.`,
+    heading: (write) => (write ? "Alguien de Tendline puede ver y cambiar los datos de su agencia" : "Alguien de Tendline puede ver los datos de su agencia"),
+    lede: (who, write) => `${who}, del soporte de Tendline, puede ${write ? "ver y cambiar" : "ver"} los expedientes de su agencia por poco tiempo. Cada página que abra queda en su registro de auditoría.`,
+    who: "Quién",
+    approvedBy: "Aprobado por",
+    access: "Acceso",
+    read: "Solo lectura",
+    readWrite: "Lectura y cambios",
+    reason: "Motivo",
+    ends: "Termina",
+    button: "Ver el registro de auditoría",
+    unexpected: "¿No lo esperaba? Avise al soporte de Tendline.",
+    why: "Se envía a los dueños de la agencia cada vez que personal de Tendline puede ver sus datos. Este correo no se puede desactivar.",
+  },
+};
+
+export function mailWords(lang: Lang): MailWords {
+  return lang === "es" ? es : en;
+}

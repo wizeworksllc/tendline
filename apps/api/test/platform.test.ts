@@ -143,8 +143,10 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await json<TenantList>(await call("/platform/tenants", ops.support))).openBreakGlass).toBe(1);
 
     const mail = email.sent.find((m) => m.to === "olga@demo.example.test")!;
-    expect(mail.subject).toBe("Tendline support has access to your agency");
-    expect(mail.text).toContain("Billing export fails for March");
+    // The demo agency speaks Spanish by default, and this Owner chose no language of their own (PLAT-10).
+    expect(mail.subject).toBe("El soporte de Tendline tiene acceso a su agencia");
+    expect(mail.fromName).toBe("Tendline");
+    expect(mail.text).toContain("Motivo: Billing export fails for March");
     const [audit] = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
       tx.execute<{ actor_type: string; detail: { reason: string } }>(sql`select actor_type, detail from app.audit_events where action = 'break_glass' order by at desc limit 1`),
     );
@@ -185,6 +187,8 @@ describe("MKT-07 walkthrough requests", () => {
     expect(mail).toHaveLength(1);
     expect(mail[0]).toMatchObject({ to: "hello@ops.example.test", replyTo: "rosa@agency.example.test", subject: "Walkthrough request: Sunrise Behavior Services" });
     expect(mail[0]!.text).not.toContain("40 consultants");
+    expect(mail[0]!.html).not.toContain("40 consultants");
+    expect(mail[0]!.text).toContain("Rosa Diaz at Sunrise Behavior Services asked for a walkthrough");
 
     expect((await call("/platform/walkthroughs", null)).status).toBe(401);
     const list = await json<WalkthroughList>(await call("/platform/walkthroughs", ops.support));

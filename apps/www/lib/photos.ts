@@ -1,4 +1,4 @@
-// MKT-02, D-37: photographs of the kind of work Tendline supports. Every one is
+// MKT-02, D-39: photographs of the kind of work Tendline supports. Every one is
 // public domain (CC0 1.0) from StockSnap, found through Openverse, and credited
 // on /photo-credits and in each page's structured data. The people are
 // photographers' models, never an agency's clients.

@@ -48,7 +48,7 @@ Tendline is a HIPAA platform used by consultants in the field, supervisors, bill
 | Three equal feature cards; stat-tile rows across every dashboard | Lead with the thing the role acts on: the flagged-visit queue, today's schedule, held billing lines |
 | Coloured left-border accent cards | A status label in words |
 | "Live" badges, pulsing dots, sparkle ✨ "AI" icons | Status only when it is true and useful. AI features are labelled plainly ("Drafted from your voice note") |
-| Decorative illustrations, blobs, floating shapes, stock photos | No decoration. Real product screenshots on the platform site; there, and only there, openly licensed photographs of the real kind of work, credited and never shown as clients ([D-37](../06-decisions/decision-log.md)) |
+| Decorative illustrations, blobs, floating shapes, stock photos | No decoration. Real product screenshots on the platform site; there, and only there, openly licensed photographs of the real kind of work, credited and never shown as clients ([D-39](../06-decisions/decision-log.md)) |
 | Emoji as icons or in headings | One icon set (pick once in `@tendline/ui`, for example Lucide), one stroke weight, only where it speeds recognition |
 | Several primary button styles | One primary (Cobalt), the default `btn` for everything else, one tertiary (text). One primary per view. Outline, dashed and the other styles are flavour: add one only when there is a reason, never as the default |
 | Two equal-weight hero CTAs on the site | One primary action |

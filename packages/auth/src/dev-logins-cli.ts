@@ -6,7 +6,7 @@
 // or support access needs a second one to approve it, and one support person. Nobody gets a second factor: the
 // two-step setup page asks for one on first sign-in (unless AUTH_REQUIRE_MFA=0).
 // Safe to run again.
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { memoryEmail } from "@tendline/adapter-email";
 import { connect, staff, syntheticDataAllowed, tenants, withTenant } from "@tendline/db";
 import { addMember, createAuth, MIN_PASSWORD_LENGTH } from "./index.ts";
@@ -39,7 +39,8 @@ const hash = await ctx.password.hash(password);
 
 for (const tenant of await db.select({ id: tenants.id, slug: tenants.slug }).from(tenants)) {
   const people = await withTenant(db, { tenantId: tenant.id }, (tx) =>
-    tx.select({ id: staff.id, name: staff.name, email: staff.email }).from(staff).where(eq(staff.active, true)),
+    // The agency is named, not left to row-level security: on Azure the owner has BYPASSRLS.
+    tx.select({ id: staff.id, name: staff.name, email: staff.email }).from(staff).where(and(eq(staff.tenantId, tenant.id), eq(staff.active, true))),
   );
   for (const person of people) {
     const userId = await addMember(auth, db, { tenantId: tenant.id, email: person.email, name: person.name, role: "staff" });

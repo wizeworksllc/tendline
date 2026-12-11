@@ -7,6 +7,8 @@ import { BARE_HEADER } from "@/lib/bare";
 import { TENDLINE } from "@/lib/brand";
 import { fontsHref } from "@tendline/ui/theme";
 import { consoleWords } from "@tendline/i18n";
+import { hudOn } from "@tendline/adapter-hud";
+import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,6 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href={fontsHref(TENDLINE)} />
       </head>
       <body className="font-sans text-base-content antialiased">
+        <Hud on={hudOn()} />
         <TimeZone />
         {operator ? (
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">

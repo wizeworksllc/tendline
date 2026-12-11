@@ -33,7 +33,7 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <AppBar start={<BackLink href="/" label={t.visit.backToToday} />} title={running ? t.visit.titleRunning : t.visit.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-32 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-32 md:gap-5 md:pb-12`}>
         {/* A phone reads one column. From 1024 px the plan steps sit beside the visit, to follow while it runs. */}
         <div className={`flex flex-col gap-4 ${mine.plan ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl md:gap-5"}`}>
         <div className="contents lg:flex lg:flex-col lg:gap-5">

@@ -11,7 +11,7 @@ import { imageObject, pageGraph, pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata(photoCredits);
 
 /**
- * MKT-02, D-37: every photograph, who took it, where it came from and its
+ * MKT-02, D-39: every photograph, who took it, where it came from and its
  * licence. The people in them are photographers' models, not anyone's clients.
  */
 export default function PhotoCreditsPage() {

@@ -29,6 +29,15 @@ resource "random_password" "dev_staff" {
   special = false
 }
 
+# D-37: the dev WizeLens hub asks for this on every call: the services that
+# send it traces, and the HUD (open /_wizelens/ on a dev address once and
+# give it). Dev only.
+resource "random_password" "dev_hud" {
+  count   = contains(var.environments, "dev") ? 1 : 0
+  length  = 40
+  special = false
+}
+
 resource "random_password" "caddy" {
   length           = 32
   special          = true
@@ -67,6 +76,10 @@ locals {
     "DEV-STAFF-PASSWORD" = {
       value = random_password.dev_staff[0].result
       type  = "password; every synthetic person in dev, and the synthetic console operators"
+    }
+    "DEV-HUD-TOKEN" = {
+      value = random_password.dev_hud[0].result
+      type  = "token; the dev WizeLens hub and its HUD (D-37)"
     }
   } : {}
 

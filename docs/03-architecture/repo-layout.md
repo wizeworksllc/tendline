@@ -27,6 +27,7 @@ packages/             Libraries. No package imports an app.
   i18n/               English and Spanish, terminology overrides
   telemetry/          OpenTelemetry and the PHI scrubber
   documents/          PDFs and spreadsheets: cards, worksheets, invoices
+  mail/               Every email: templates, the agency frame, HTML and plain text
   adapters/           The ONLY place a vendor SDK may appear
     storage/ email/ sms/ geocoding/ routing/ payroll/ model/ telephony/
 tenants/              Per-agency configuration as data (no code, no client data)
@@ -55,7 +56,7 @@ The [architecture](architecture.md) draws one Next.js container for web and API.
 - **The console never sees client data.** Its own app, on its own domain, with no route that could return a client, is easier to prove than a guarded section of a shared app.
 - **The consultant app is offline-first.** Its service worker and cache are simplest to reason about when nothing else shares its origin.
 - **The site is public.** It caches differently and must never load staff code.
-- **Tendline's own website is not an agency's.** `www` has no tenant, no database and no sign-in, so it can never show one agency's data or another agency's brand (D-37).
+- **Tendline's own website is not an agency's.** `www` has no tenant, no database of its own and no sign-in (its one form goes to the API, MKT-07), so it can never show one agency's data or another agency's brand (D-39).
 
 If memory is short on the nonprod cluster, `staff`, `portal` and `console` can be served by one container in early development. The folders stay separate.
 

@@ -113,3 +113,4 @@ export { portalWords, type PortalWords } from "./portal.ts";
 export { certificateWords, type CertificateWords } from "./certificate.ts";
 export { fieldWords, fieldFormat, type FieldWords, type FieldFormat } from "./field/index.ts";
 export { consoleWords, type ConsoleWords } from "./console.ts";
+export { mailWords, type MailWords } from "./mail.ts";

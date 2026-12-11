@@ -52,6 +52,9 @@ secret "$ns" migrate-secrets DATABASE_OWNER_URL=db_admin_url APP_DB_PASSWORD=app
 if [ "$env" = "dev" ]; then
   fetch dev_staff_password "DEV-STAFF-PASSWORD"
   secret "$ns" seed-secrets DEV_STAFF_PASSWORD=dev_staff_password
+  # D-37: the dev HUD's hub token.
+  fetch dev_hud_token "DEV-HUD-TOKEN"
+  secret "$ns" hud-secrets TENDLINE_HUD_TOKEN=dev_hud_token
 fi
 secret tendline-platform caddy-db url=caddy_url password=caddy_password
 secret tendline-platform caddy-db-admin url=caddy_admin_url password=caddy_password

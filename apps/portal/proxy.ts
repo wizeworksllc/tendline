@@ -3,6 +3,7 @@
 // cookie that is old or from another agency gets a 401 there.
 import { NextResponse, type NextRequest } from "next/server";
 import { BARE_HEADER, PATH_HEADER } from "@/lib/bare";
+import { withHudTiming } from "@tendline/adapter-hud";
 
 /** The pages that work signed out, drawn without the dock. */
 const OPEN = ["/sign-in"]; // slop-ok: this app's own signed-out paths
@@ -10,7 +11,7 @@ const COOKIES = ["tendline.session_token", "__Secure-tendline.session_token"]; /
 
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(`${p}/`));
 
-export function proxy(req: NextRequest) {
+function route(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // The layout reads this to leave the dock off. Set here, never trusted from the browser.
   const headers = new Headers(req.headers);
@@ -26,6 +27,11 @@ export function proxy(req: NextRequest) {
   to.pathname = "/sign-in";
   to.search = path === "/" ? "" : `?next=${encodeURIComponent(path + req.nextUrl.search)}`;
   return NextResponse.redirect(to);
+}
+
+// D-37: in dev, tells the HUD which trace drew the page.
+export function proxy(req: NextRequest) {
+  return withHudTiming(route(req));
 }
 
 export const config = {

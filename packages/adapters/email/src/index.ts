@@ -1,6 +1,7 @@
 // Email for notifications and confirmations (PLAT-10). The provider must sign
 // a BAA, and a body never carries client details: a reference number and a
-// date, not a name (rules in CLAUDE.md). Locally, SMTP goes to Mailpit; in
+// date, not a name (rules in CLAUDE.md). A message is plain text, with an HTML
+// twin when the caller has one (D-38); opens and clicks are never tracked. Locally, SMTP goes to Mailpit; in
 // Azure, mail goes through Azure Communication Services (D-34), whose requests
 // this signs itself, so no vendor SDK is needed.
 import { createHash, createHmac } from "node:crypto";
@@ -14,8 +15,10 @@ export interface EmailMessage {
   /** Where a reply goes: the agency's own inbox. */
   replyTo?: string | undefined;
   subject: string;
-  /** Plain text. No HTML: nothing to render, nothing to track. */
+  /** Always sent: the whole message as plain text, for clients that show no HTML. */
   text: string;
+  /** The same message as HTML (D-38). Inline styles only, no tracking pixel, no remote script. */
+  html?: string | undefined;
   /** Files sent with it, such as an invoice PDF. Never a client record. */
   attachments?: EmailAttachment[] | undefined;
 }
@@ -58,6 +61,7 @@ export function smtpEmail(opts: SmtpOptions): EmailAdapter {
         replyTo: m.replyTo,
         subject: m.subject,
         text: m.text,
+        ...(m.html ? { html: m.html } : {}),
         attachments: m.attachments?.map((a) => ({ filename: a.filename, contentType: a.contentType, content: Buffer.from(a.content) })),
       });
     },
@@ -122,7 +126,7 @@ export function acsEmail(o: AcsOptions): EmailAdapter {
       const body = JSON.stringify({
         senderAddress: o.from,
         recipients: { to: [{ address: m.to }] },
-        content: { subject: m.subject, plainText: m.text },
+        content: { subject: m.subject, plainText: m.text, ...(m.html ? { html: m.html } : {}) },
         ...(m.replyTo ? { replyTo: [{ address: m.replyTo }] } : {}),
         ...(m.attachments?.length
           ? { attachments: m.attachments.map((a) => ({ name: a.filename, contentType: a.contentType, contentInBase64: Buffer.from(a.content).toString("base64") })) }

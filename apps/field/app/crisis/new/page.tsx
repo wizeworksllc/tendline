@@ -30,7 +30,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AppBar start={<BackLink href="/crisis" label={t.crisis.backToLine} />} title={t.crisis.logTitle} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5 md:pb-12`}>
         {/* A phone reads one column: client, plan, call log, last calls.
             From 1024 px the plan to follow is on the left and the call log on the right. */}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">

@@ -25,7 +25,7 @@ export default function HomePage() {
       <JsonLd data={pageGraph(home, [softwareApplication([...s.visits.items, ...s.apps.items])])} />
 
       {/*
-        D-37: the first screen is the words and a real photograph of the work,
+        D-39: the first screen is the words and a real photograph of the work,
         nothing else. On a wide screen the words sit on solid Graphite and the
         photo fills the right half to the edge; on a phone the photo follows
         the words. One primary action; the second is a plain link (do-not-do).

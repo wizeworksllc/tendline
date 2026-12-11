@@ -153,7 +153,8 @@ describe("portal invites (PORTAL-01)", () => {
     const letter = mail.sent.at(-1)!;
     expect(letter.to).toBe("rosa.sample@example.test");
     expect(letter.text).toContain("http://portal.demo.localhost:3003");
-    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|Sample, |crisis/i);
+    // Every family email carries the agency's own crisis line at its foot (PLAT-10); nothing says which service the client gets.
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|Sample, |crisis (plan|services|h\.e\.l\.p)|plan de crisis/i);
     expect((await staffCall(`/clients/${clientId}/contacts/${rosaId}/portal`, "POST")).status).toBe(400);
     // Changing the email while the portal is on would leave the old address signed in.
     const changed = await staffCall(`/clients/${clientId}/contacts/${rosaId}`, "PUT", { name: "Rosa Sample", relationship: "guardian", email: "new.rosa@example.test", contactBy: ["email"] });
@@ -176,6 +177,15 @@ describe("portal invites (PORTAL-01)", () => {
     // A portal session is not a staff session.
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
+  });
+
+  it("PLAT-10 the sign-in code comes from the portal's agency, in the contact's language, as text and HTML, and names no client", async () => {
+    expect((await browser().call("/auth/email-otp/send-verification-otp", PORTAL, { body: { email: "rosa.sample@example.test", type: "sign-in" } })).status).toBe(200);
+    const letter = mail.sent.at(-1)!;
+    expect(letter.subject).toMatch(/^Su código para entrar: \d{6}$/);
+    expect(letter.text).toContain(`Se lo enviamos porque alguien pidió entrar al portal de ${letter.fromName}`);
+    expect(letter.html).toContain("<!doctype html>");
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|Sample/);
   });
 });
 
@@ -209,7 +219,8 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect(mail.sent.length).toBe(before + 1);
     const letter = mail.sent.at(-1)!;
     expect(letter.to).toBe("rosa.sample@example.test");
-    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|crisis|safety plan/i);
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|crisis (plan|h\.e\.l\.p)|plan de crisis|safety plan|Loud rooms/i);
+    expect(letter.html).toContain("<!doctype html>");
     // Staff never record a portal signature for someone.
     expect((await staffCall(`/plans/${planId}/signers/${sent.signers[1]!.id}/sign`, "POST", { method: "portal", signedOn: agencyToday() })).status).toBe(400);
   });

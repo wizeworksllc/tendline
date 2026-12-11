@@ -40,6 +40,7 @@ import type {
 } from "@tendline/contracts";
 import { clientScopeOf } from "@tendline/contracts";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { courseFamily, courseStaff, mailLanguage, sendMail, type MailBrand } from "@tendline/mail";
 import type { StorageAdapter } from "@tendline/adapter-storage";
 import { certificateCode, certificatePdf } from "@tendline/documents";
 import { certificateWords, LOCALES, localize, type Lang } from "@tendline/i18n";
@@ -61,7 +62,7 @@ export interface TrainingOptions {
   email: EmailAdapter;
   storage: StorageAdapter;
   /** The agency's portal address (null when it has none) and the name its email comes from. */
-  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string }>;
+  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
   /** The staff app's address this request came through, for a staff member's course email. */
   staffApp: (c: Context<Env>) => string;
 }
@@ -499,7 +500,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (staffId) return assignStaff(c, id, staffId);
     const contactId = pick(raw?.contactId);
     if (!contactId) throw new Invalid("Choose who takes the course");
-    const { link, agency } = await opts.portal(c);
+    const { link, brand } = await opts.portal(c);
     const result = await inTenant(c, async (tx) => {
       const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNull(courses.archivedAt)));
       if (!course) return null;
@@ -517,33 +518,19 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
         .values({ courseId: id, clientId: k.clientId, contactId, assignedBy: c.var.userId })
         .returning({ id: courseEnrollments.id });
       await tx.insert(auditEvents).values(audit(c, "create", "enrollment", row!.id, k.clientId, { course: id }));
-      return { detail: (await detailOf(tx, id, office(c)))!, to: k.email, name: k.name, title: k.language === "es" && course.title.es ? course.title.es : course.title.en };
+      const spanish = k.language === "es" && course.title.es;
+      return { detail: (await detailOf(tx, id, office(c)))!, to: k.email, language: spanish ? ("es" as const) : mailLanguage(k.language), title: spanish ? course.title.es! : course.title.en };
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
     if (link) {
-      await opts.email
-        .send({
-          to: result.to,
-          fromName: agency,
-          subject: `A course for you from ${agency}`,
-          text: [
-            `Hi ${result.name},`,
-            "",
-            `${agency} added a course for you in the family portal: ${result.title}. Each lesson is short. Watch it, then answer a few questions.`,
-            "",
-            `${link}/training`,
-            "",
-            "Sign in with this email address. We email you a code each time.",
-          ].join("\n"),
-        })
-        .catch(() => process.stderr.write("api: a course email failed\n"));
+      await sendMail(opts.email, courseFamily, { title: result.title, link: `${link}/training` }, { to: result.to, brand, language: result.language });
     }
     return c.json(result.detail);
   });
 
   async function assignStaff(c: Context<Env>, id: string, staffId: string) {
     if (!office(c)) return fail(c, 403, "FORBIDDEN", "Only the office gives courses to staff");
-    const { agency } = await opts.portal(c);
+    const { brand } = await opts.portal(c);
     const result = await inTenant(c, async (tx) => {
       const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNull(courses.archivedAt)));
       if (!course) return null;
@@ -558,23 +545,12 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
       if (open) throw new Invalid(`${p.name} already has this course`);
       const [row] = await tx.insert(courseEnrollments).values({ courseId: id, staffId, assignedBy: c.var.userId }).returning({ id: courseEnrollments.id });
       await tx.insert(auditEvents).values(audit(c, "create", "enrollment", row!.id, null, { course: id }));
-      return { detail: (await detailOf(tx, id, true))!, to: p.email, name: p.name, title: course.title.en };
+      const [pref] = await tx.execute<{ language: string | null }>(sql`select language from app.user_preferences where staff_id = ${staffId}`);
+      const language = mailLanguage(pref?.language);
+      return { detail: (await detailOf(tx, id, true))!, to: p.email, language, title: language === "es" && course.title.es ? course.title.es : course.title.en };
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
-    await opts.email
-      .send({
-        to: result.to,
-        fromName: agency,
-        subject: `A course for you from ${agency}`,
-        text: [
-          `Hi ${result.name},`,
-          "",
-          `${agency} added a course for you: ${result.title}. Each lesson is short. Watch it, then answer a few questions.`,
-          "",
-          `${opts.staffApp(c)}/my-training`,
-        ].join("\n"),
-      })
-      .catch(() => process.stderr.write("api: a course email failed\n"));
+    await sendMail(opts.email, courseStaff, { title: result.title, link: `${opts.staffApp(c)}/my-training` }, { to: result.to, brand, language: result.language });
     return c.json(result.detail);
   }
 

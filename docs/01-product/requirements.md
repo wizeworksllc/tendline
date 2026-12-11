@@ -168,7 +168,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 ## MKT: Tendline's own website
 
-Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` in production, `dev.tendline.app` and `staging.tendline.app` before it, with `www.` forwarding to each. Each agency's own public site is WEB. Decision: [D-37](../06-decisions/decision-log.md).
+Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` in production, `dev.tendline.app` and `staging.tendline.app` before it, with `www.` forwarding to each. Each agency's own public site is WEB. Decision: [D-39](../06-decisions/decision-log.md).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |

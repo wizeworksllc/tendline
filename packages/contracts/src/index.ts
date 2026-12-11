@@ -2233,6 +2233,8 @@ export interface AgencyProfile {
   mainPhone: string | null;
   /** REF-01: where notices of a new referral go. */
   referralEmail: string | null;
+  /** PLAT-10: the office address on one line, in every email's footer. */
+  mailingAddress: string | null;
 }
 
 /** GET /api/v1/settings/general. The name, crisis line and language come with the agency's branding. */

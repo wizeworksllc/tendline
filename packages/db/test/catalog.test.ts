@@ -80,7 +80,7 @@ describe("the service role", () => {
 
   // D-32: the console reaches platform tables as the app role, but only these
   // grants exist, and each table's row-level security needs an operator.
-  it("D-32 has only the console's grants on platform tables, each behind row-level security", async () => {
+  it("D-32 MKT-07 has only the console's grants on platform tables, each behind row-level security", async () => {
     const r = await rows<{ grant: string }>(sql`
       select table_name || ':' || privilege_type as grant from information_schema.role_table_grants
       where table_schema = 'platform' and grantee = 'tendline_rw' order by 1`);
@@ -90,10 +90,12 @@ describe("the service role", () => {
       "tenant_branding:INSERT", "tenant_branding:SELECT",
       "tenant_domains:DELETE", "tenant_domains:INSERT", "tenant_domains:SELECT", "tenant_domains:UPDATE",
       "tenants:INSERT", "tenants:SELECT", "tenants:UPDATE",
+      // MKT-07: read and mark answered; a new request comes only through platform.add_walkthrough_request.
+      "walkthrough_requests:SELECT", "walkthrough_requests:UPDATE",
     ]);
     const open = await rows<{ table: string }>(sql`
       select c.relname as table from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'platform' and c.relname in ('tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_requests')
+      where n.nspname = 'platform' and c.relname in ('tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_requests', 'walkthrough_requests')
         and not c.relrowsecurity`);
     expect(open).toEqual([]);
   });

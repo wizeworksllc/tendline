@@ -7,6 +7,7 @@
 #                   AZURE_STORAGE_KEY = AZURE-STORAGE-KEY
 #   worker-secrets  DATABASE_URL = DEV-DATABASE-URL
 #                   ACS_CONNECTION_STRING = ACS-CONNECTION-STRING
+#   hud-secrets     TENDLINE_HUD_TOKEN = DEV-HUD-TOKEN (the dev HUD, D-37)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: tendline-dev
@@ -22,6 +23,7 @@ resources:
   - ../../base/site
   - ../../base/console
   - ../../base/www
+  - hud
 
 configMapGenerator:
   # PLAT-11: every app sends traces and metrics to the cluster's collector,
@@ -30,6 +32,11 @@ configMapGenerator:
     literals:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.tendline-platform.svc.cluster.local:4318
       - TENDLINE_ENV=dev
+      # D-37: the WizeLens HUD. Each service also sends its scrubbed traces to
+      # the dev hub (hud/), and each page shows the HUD to whoever has the
+      # hub's token. Dev only.
+      - TENDLINE_HUD=on
+      - TENDLINE_HUD_URL=http://wizelens-hub:5960
   - name: api-settings
     literals:
       - TRUST_FORWARDED_HOST=1
@@ -102,3 +109,18 @@ images:
   - name: tendline-www
     newName: crtendlinenonprodcus.azurecr.io/tendline-www
     newTag: latest
+  - name: tendline-wizelens-hub
+    newName: crtendlinenonprodcus.azurecr.io/tendline-wizelens-hub
+    newTag: latest
+
+patches:
+  # D-37: every service sends traces to the dev hub with its token.
+  - target:
+      kind: Deployment
+      labelSelector: tendline.app/role in (front,api,worker)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/envFrom/-
+        value:
+          secretRef:
+            name: hud-secrets
