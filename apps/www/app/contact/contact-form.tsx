@@ -23,6 +23,8 @@ function check(name: FieldName, form: FormData): string | null {
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  /* One key for this visit's request, made at the first send. A retry sends it again, so the API keeps and emails it once. */
+  const keyRef = useRef<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -50,8 +52,9 @@ export function ContactForm() {
     }
     setSending(true);
     setFailure(null);
+    keyRef.current ??= crypto.randomUUID();
     try {
-      const res = await fetch("/contact/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) });
+      const res = await fetch("/contact/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(form), key: keyRef.current }) });
       if (res.ok) {
         setSentTo(String(form.get("email")).trim());
         requestAnimationFrame(() => alertRef.current?.focus());

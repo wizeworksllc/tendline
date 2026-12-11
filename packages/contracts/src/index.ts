@@ -3320,6 +3320,8 @@ export const WALKTHROUGH_MAX = { name: 120, email: 200, phone: 40, agency: 160, 
 
 /** POST /api/v1/walkthrough-requests: what the website sends. */
 export interface WalkthroughAsk {
+  /** A UUID the form makes once when it opens. Sent again, it is the same request: saved and emailed once. */
+  key?: string | null;
   name: string;
   email: string;
   agency: string;
