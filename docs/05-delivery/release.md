@@ -47,7 +47,7 @@ Requirement IDs go in commit messages, test names and PR titles, as for every ot
 
 | Environment | Data | Who signs in |
 | --- | --- | --- |
-| Dev | Synthetic, from the seed Job on every dev release (`deploy/k8s/jobs/seed`) | Every synthetic person and the synthetic operators, with the password in the vault: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-STAFF-PASSWORD --query value -o tsv`. Also the real operator |
+| Dev | Synthetic, from the seed task on every dev release (`deploy/release/task.sh`, after the apps) | Every synthetic person and the synthetic operators, with the password in the vault: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-STAFF-PASSWORD --query value -o tsv`. Also the real operator |
 | Staging, production | None until people enter it | The real operator, added once; then each agency's Owner, invited from the console |
 
 Add an operator (any environment, signed in to its cluster):

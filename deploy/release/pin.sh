@@ -4,9 +4,8 @@
 # commit stops the release: staging and production deploy only what main built.
 #
 #   deploy/release/pin.sh <env> <commit> <registry>
-# Writes deploy/k8s/releases/<env>/apps, deploy/k8s/releases/<env>/migrate,
-# deploy/k8s/releases/<env>/seed (dev only) and deploy/k8s/releases/platform.
-# Git ignores deploy/k8s/releases.
+# Writes deploy/k8s/releases/<env>/apps, deploy/k8s/releases/<env>/migrate and
+# deploy/k8s/releases/platform. Git ignores deploy/k8s/releases.
 set -euo pipefail
 env="$1" commit="$2" registry="$3"
 name="${registry%%.*}"
@@ -41,15 +40,6 @@ mkdir -p "$out/$env/apps" "$out/$env/migrate" "$out/platform"
   printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../../overlays/%s/migrate\nimages:\n' "$env"
   image_entry api
 } > "$out/$env/migrate/kustomization.yaml"
-
-# Only an environment with a seed overlay (dev) gets synthetic data.
-if [ -d "deploy/k8s/overlays/$env/seed" ]; then
-  mkdir -p "$out/$env/seed"
-  {
-    printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../../overlays/%s/seed\nimages:\n' "$env"
-    image_entry api
-  } > "$out/$env/seed/kustomization.yaml"
-fi
 
 {
   printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../platform/nonprod\nimages:\n'
