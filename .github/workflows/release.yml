@@ -210,6 +210,13 @@ jobs:
           kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
       - name: Database (REL-07)
         run: bash deploy/release/run-job.sh "tendline-$TARGET_ENV" migrate 900 -- -k "deploy/k8s/releases/$TARGET_ENV/migrate"
+      - name: Synthetic data (dev only, REL-11)
+        run: |
+          if [ -d "deploy/k8s/releases/$TARGET_ENV/seed" ]; then
+            bash deploy/release/run-job.sh "tendline-$TARGET_ENV" seed 900 -- -k "deploy/k8s/releases/$TARGET_ENV/seed"
+          else
+            echo "No synthetic data in $TARGET_ENV"
+          fi
       - name: Apps (REL-09)
         run: |
           kubectl apply -k "deploy/k8s/releases/$TARGET_ENV/apps"

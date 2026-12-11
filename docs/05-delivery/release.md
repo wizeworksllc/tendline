@@ -43,6 +43,21 @@ Both run on GitHub Actions and sign in to Azure by OIDC. No cloud key is stored 
 
 Requirement IDs go in commit messages, test names and PR titles, as for every other requirement.
 
+## Accounts in each environment (D-36)
+
+| Environment | Data | Who signs in |
+| --- | --- | --- |
+| Dev | Synthetic, from the seed Job on every dev release (`deploy/k8s/jobs/seed`) | Every synthetic person and the synthetic operators, with the password in the vault: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-STAFF-PASSWORD --query value -o tsv`. Also the real operator |
+| Staging, production | None until people enter it | The real operator, added once; then each agency's Owner, invited from the console |
+
+Add an operator (any environment, signed in to its cluster):
+
+```bash
+deploy/release/add-operator.sh dev "<name>" <email> platform_admin
+```
+
+It emails a "Set your password" link to that environment's console. The console asks for a second factor on first sign-in. A suspension or support access needs a second platform admin to approve it, so a real team needs two.
+
 ## Before the first release (nonprod)
 
 - [x] Where nonprod lives: the existing WizeWorks subscription, own resource groups (D-29).

@@ -1,4 +1,4 @@
-// pnpm --filter @tendline/db seed-dev   (local development only)
+// pnpm --filter @tendline/db seed-dev   (a local database, or tendline_dev)
 import { storageFromEnv } from "@tendline/adapter-storage";
 import { seedDev } from "./dev-seed/seed.ts";
 

@@ -194,3 +194,5 @@ export async function memberRoleByEmail(db: Db, input: { tenantId: string; email
     .where(and(eq(authSchema.member.organizationId, input.tenantId), eq(authSchema.user.email, input.email.trim().toLowerCase())));
   return row?.role ?? null;
 }
+
+export { addOperator, type NewOperator } from "./operators.ts";

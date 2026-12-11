@@ -1,0 +1,14 @@
+# Synthetic data for tendline-dev (deploy/k8s/jobs/seed/job.yaml). Dev only:
+# staging and production start empty, and people come in by invitation
+# (deploy/release/add-operator.sh). Not part of ../kustomization.yaml: a Job is
+# made new each release.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tendline-dev
+resources:
+  - ../../../jobs/seed
+
+images:
+  - name: tendline-api
+    newName: crtendlinenonprodcus.azurecr.io/tendline-api
+    newTag: latest

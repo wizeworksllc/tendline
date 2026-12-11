@@ -1,0 +1,79 @@
+# Synthetic data for the dev cluster only (REL-11). Run by the dev release
+# after the migration Job, from the API image:
+#   1. seed: fills each agency with synthetic staff, clients, visits and
+#      documents (packages/db/src/dev-seed). Skips what is already there.
+#   2. logins: gives every synthetic person, and the synthetic console
+#      operators, a sign-in with DEV_STAFF_PASSWORD
+#      (packages/auth/src/dev-logins-cli.ts).
+# Both refuse any database but tendline_dev (packages/db/src/synthetic.ts),
+# so this cannot fill staging or production even if applied there.
+#
+# Secrets, written by deploy/release/secrets.sh: migrate-secrets
+# (DATABASE_OWNER_URL), api-secrets (BETTER_AUTH_SECRET, AZURE_STORAGE_KEY)
+# and seed-secrets (DEV_STAFF_PASSWORD = vault DEV-STAFF-PASSWORD).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    app.kubernetes.io/name: seed
+    tendline.app/role: task
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seed
+        app.kubernetes.io/part-of: tendline
+        tendline.app/role: task
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: seed
+          image: tendline-api
+          command: ["node", "packages/db/src/seed-dev-cli.ts"]
+          envFrom: &env
+            - configMapRef:
+                name: api-settings
+            - secretRef:
+                name: api-secrets
+            - secretRef:
+                name: migrate-secrets
+            - secretRef:
+                name: seed-secrets
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts: &tmp
+            - name: tmp
+              mountPath: /tmp
+          resources: &size
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 768Mi
+      containers:
+        - name: logins
+          image: tendline-api
+          command: ["node", "packages/auth/src/dev-logins-cli.ts"]
+          envFrom: *env
+          securityContext: *locked
+          volumeMounts: *tmp
+          resources: *size
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
