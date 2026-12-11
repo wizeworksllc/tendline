@@ -3841,6 +3841,69 @@ export interface BreakGlassPage {
   /** Ended or declined in the last 30 days. */
   recent: OperatorRequest[];
 }
+
+/**
+ * TEN-06, TEN-10: what an operator changed through the console (0066). One
+ * row per change; never client data. What an operator does inside an agency
+ * under support access is in that agency's own audit log instead (PLAT-03).
+ */
+export const OPERATOR_EVENT_ACTIONS = [
+  "tenant_created", "tenant_renamed", "plan_changed", "flag_changed", "went_live",
+  "domain_added", "domain_verified", "domain_made_main", "domain_removed",
+  "owner_invited",
+  "request_made", "request_approved", "request_declined", "access_ended",
+  "restore_test_logged", "walkthrough_answered",
+] as const;
+export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
+/** Rows on one page of the operator audit log. */
+export const OPERATOR_EVENT_PAGE_SIZE = 25;
+
+/** What a change was. Only the keys its action uses are set. */
+export interface OperatorEventDetail {
+  /** tenant_renamed, plan_changed: the value before and after. A plan may be cleared (null). */
+  from?: string | null;
+  to?: string | null;
+  /** flag_changed */
+  flag?: TenantFlag;
+  on?: boolean;
+  /** domain_*: the address and which app it opens. */
+  host?: string;
+  domainKind?: DomainKind;
+  /** request_*, access_ended: which request, and what it asked for. */
+  requestId?: string;
+  requestKind?: OperatorRequestKind;
+  access?: BreakGlassAccess;
+  hours?: number;
+  ticket?: string;
+  /** restore_test_logged */
+  testedOn?: string;
+  passed?: boolean;
+}
+
+/** One row of GET /api/v1/platform/audit. `at` is ISO 8601. */
+export interface OperatorEvent {
+  id: string;
+  at: string;
+  operator: { id: string; name: string };
+  action: OperatorEventAction;
+  /** Null for a change to the platform itself (a restore test, a walkthrough request). */
+  tenant: TenantRef | null;
+  detail: OperatorEventDetail;
+}
+
+/** GET /api/v1/platform/audit?tenant=&page= : newest first, OPERATOR_EVENT_PAGE_SIZE a page. */
+export interface OperatorEventPage {
+  items: OperatorEvent[];
+  /** 1-based. */
+  page: number;
+  pageSize: number;
+  /** Rows in the log, with the filter. */
+  total: number;
+  /** The agency filtered on, or null for all. */
+  tenantId: string | null;
+  /** Every agency, to filter by. */
+  tenants: TenantRef[];
+}
 /** TEN-07: the clocks a new agency can start on. Any IANA zone is accepted by the API; these are the ones offered. */
 export const AGENCY_TIME_ZONES = ["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu"] as const;
 export type AgencyTimeZone = (typeof AGENCY_TIME_ZONES)[number];

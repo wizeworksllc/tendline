@@ -10,6 +10,7 @@ import {
   authSchema,
   getMailBranding,
   normalizeHost,
+  operatorEvents,
   operatorForUser,
   operatorRequests,
   operators,
@@ -29,6 +30,7 @@ import {
   BREAK_GLASS_ACCESS,
   BREAK_GLASS_HOURS,
   DOMAIN_KINDS,
+  OPERATOR_EVENT_PAGE_SIZE,
   OPERATOR_REASON_MIN,
   OPERATOR_REQUEST_KINDS,
   TENANT_FLAGS,
@@ -36,6 +38,10 @@ import {
   type BreakGlassPage,
   type DomainKind,
   type Operator,
+  type OperatorEvent,
+  type OperatorEventAction,
+  type OperatorEventDetail,
+  type OperatorEventPage,
   type OperatorRequest,
   type OperatorRequestKind,
   type OperatorRequestState,
@@ -167,6 +173,9 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 
   const admin = (c: Context<PlatformEnv>) => c.var.operator.roles.includes("platform_admin");
   const asOperator = <T>(c: Context<PlatformEnv>, fn: (tx: Tx) => Promise<T>) => withOperator(db, c.var.operator.id, fn);
+  /** TEN-06: one row in the operator audit log, in the same transaction as the change it records. Never client data. */
+  const logEvent = (tx: Tx, c: Context<PlatformEnv>, action: OperatorEventAction, tenantId: string | null, detail: OperatorEventDetail = {}) =>
+    tx.insert(operatorEvents).values({ operatorId: c.var.operator.id, action, tenantId, detail });
 
   // ---------------------------------------------------------------------------
   // Counts, made in each agency's own scope.
@@ -363,6 +372,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         await tx.insert(tenantBranding).values({ tenantId: t!.id, displayName: name });
         await tx.insert(authSchema.organization).values({ id: t!.id, name, slug });
         await tx.update(tenants).set({ authOrgId: t!.id }).where(eq(tenants.id, t!.id));
+        await logEvent(tx, c, "tenant_created", t!.id);
         return t!.id;
       });
       return c.json(await detailOf(c, id), 201);
@@ -419,7 +429,19 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         throw new Invalid("An agency goes live from setting up. Suspending needs a second operator");
       }
     }
-    if (Object.keys(set).length) await asOperator(c, (tx) => tx.update(tenants).set(set).where(eq(tenants.id, id)));
+    if (Object.keys(set).length) {
+      await asOperator(c, async (tx) => {
+        await tx.update(tenants).set(set).where(eq(tenants.id, id));
+        // One audit row per thing that changed; a value sent again unchanged is not a change.
+        if (set.name !== undefined && set.name !== current.name) await logEvent(tx, c, "tenant_renamed", id, { from: current.name, to: set.name });
+        if (set.plan !== undefined && set.plan !== current.plan) await logEvent(tx, c, "plan_changed", id, { from: current.plan, to: set.plan });
+        for (const f of TENANT_FLAGS) {
+          const on = set.featureFlags?.[f];
+          if (on !== undefined && on !== current.flags[f]) await logEvent(tx, c, "flag_changed", id, { flag: f, on });
+        }
+        if (set.status === "active") await logEvent(tx, c, "went_live", id);
+      });
+    }
     return c.json(await detailOf(c, id));
   });
 
@@ -440,6 +462,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         if (!t) throw new Invalid("Not found");
         const [first] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, id), eq(tenantDomains.kind, kind), eq(tenantDomains.isPrimary, true)));
         await tx.insert(tenantDomains).values({ tenantId: id, host, kind, isPrimary: !first, verifiedAt: host.endsWith(".localhost") ? new Date() : null });
+        await logEvent(tx, c, "domain_added", id, { host, domainKind: kind });
       });
     } catch (e) {
       if (pgCode(e) === "23505") throw new Invalid("Another agency or app already uses that address");
@@ -459,6 +482,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     await asOperator(c, async (tx) => {
       await tx.update(tenantDomains).set({ isPrimary: false }).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind)));
       await tx.update(tenantDomains).set({ isPrimary: true }).where(eq(tenantDomains.id, d.id));
+      await logEvent(tx, c, "domain_made_main", d.tenantId, { host: d.host, domainKind: d.kind });
     });
     return c.json(await detailOf(c, d.tenantId));
   });
@@ -474,6 +498,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     }
     await asOperator(c, async (tx) => {
       await tx.delete(tenantDomains).where(eq(tenantDomains.id, d.id));
+      await logEvent(tx, c, "domain_removed", d.tenantId, { host: d.host, domainKind: d.kind });
       // The next address of the kind becomes the main one.
       if (d.isPrimary) {
         const [next] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind))).orderBy(tenantDomains.createdAt).limit(1);
@@ -496,7 +521,10 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       const pointsAtEdge = names.map((n) => normalizeHost(n)).includes(edge) || (await sameAddress(d.host, edge));
       if (!pointsAtEdge) throw new Invalid(`${d.host} does not point at ${edge} yet. Add a CNAME record for it, then check again. DNS can take an hour to update`);
     }
-    await asOperator(c, (tx) => tx.update(tenantDomains).set({ verifiedAt: new Date() }).where(eq(tenantDomains.id, d.id)));
+    await asOperator(c, async (tx) => {
+      await tx.update(tenantDomains).set({ verifiedAt: new Date() }).where(eq(tenantDomains.id, d.id));
+      await logEvent(tx, c, "domain_verified", d.tenantId, { host: d.host, domainKind: d.kind });
+    });
     return c.json(await detailOf(c, d.tenantId));
   });
 
@@ -537,6 +565,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       tx.execute(sql`insert into app.audit_events (actor_id, actor_type, action, entity, entity_id, detail)
         values (${c.var.operator.id}, 'platform', 'create', 'staff', ${staffId}, ${JSON.stringify({ operator: c.var.operator.name, invited: "owner" })}::jsonb)`),
     );
+    // The Owner's name and email stay in the agency's own log; the console's log says only that one was invited.
+    await asOperator(c, (tx) => logEvent(tx, c, "owner_invited", id));
     return c.json(await detailOf(c, id), 201);
   });
 
@@ -571,10 +601,12 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   r.post("/walkthroughs/:id/answered", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
-    const done = await asOperator(c, (tx) =>
-      tx.execute<{ id: string }>(sql`update platform.walkthrough_requests set answered_by = ${c.var.operator.id}, answered_at = now()
-        where id = ${id} and answered_at is null returning id`),
-    );
+    const done = await asOperator(c, async (tx) => {
+      const rows = await tx.execute<{ id: string }>(sql`update platform.walkthrough_requests set answered_by = ${c.var.operator.id}, answered_at = now()
+        where id = ${id} and answered_at is null returning id`);
+      if (rows.length) await logEvent(tx, c, "walkthrough_answered", null);
+      return rows;
+    });
     if (!done.length) return fail(c, 409, "ALREADY_ANSWERED", "Someone already marked this request answered, or it is gone");
     return c.body(null, 204);
   });
@@ -634,6 +666,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       if (day!.future) throw new Invalid("The test day can't be in the future");
       if (day!.old) throw new Invalid(`Log a test within ${RESTORE_TEST_BACKDATE_DAYS} days of running it`);
       await tx.execute(sql`insert into platform.restore_tests (tested_on, passed, note, recorded_by) values (${testedOn}::date, ${raw.passed as boolean}, ${note}, ${c.var.operator.id})`);
+      await logEvent(tx, c, "restore_test_logged", null, { testedOn, passed: raw.passed as boolean });
     });
     return c.json({ ok: true }, 201);
   });
@@ -676,7 +709,11 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (kind === "resume" && detail.status !== "suspended") throw new Invalid("Only a suspended agency can be resumed");
     if (kind === "break_glass" && !["onboarding", "active"].includes(detail.status)) throw new Invalid("A suspended or closed agency gets no support access");
     try {
-      await asOperator(c, (tx) => tx.insert(operatorRequests).values({ tenantId, kind, reason, ticket, access, hours, requestedBy: c.var.operator.id }));
+      await asOperator(c, async (tx) => {
+        const [made] = await tx.insert(operatorRequests).values({ tenantId, kind, reason, ticket, access, hours, requestedBy: c.var.operator.id }).returning({ id: operatorRequests.id });
+        // The reason and ticket stay on the request: they are the operator's own words.
+        await logEvent(tx, c, "request_made", tenantId, requestDetail({ id: made!.id, kind, access, hours }));
+      });
     } catch (e) {
       if (pgCode(e) === "23505") throw new Invalid("A request like this already waits for this agency");
       throw e;
@@ -727,6 +764,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       await tx.update(operatorRequests).set({ decision: "approved", decidedBy: c.var.operator.id, decidedAt: now, endsAt }).where(eq(operatorRequests.id, id));
       if (req.kind === "suspend") await tx.update(tenants).set({ status: "suspended" }).where(eq(tenants.id, req.tenantId));
       if (req.kind === "resume") await tx.update(tenants).set({ status: "active" }).where(eq(tenants.id, req.tenantId));
+      await logEvent(tx, c, "request_approved", req.tenantId, requestDetail(req));
     });
     // TEN-06: suspending signs everyone out; the API and the edge refuse the agency's addresses from now on.
     if (req.kind === "suspend") await db.execute(sql`delete from auth.session where active_organization_id = ${req.tenantId}`);
@@ -755,7 +793,10 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
     if (req.decision) throw new Invalid("This request is already decided");
     if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Ask a second operator to decide, or leave it to run out");
-    await asOperator(c, (tx) => tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id)));
+    await asOperator(c, async (tx) => {
+      await tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id));
+      await logEvent(tx, c, "request_declined", req.tenantId, requestDetail(req));
+    });
     return c.json({ ok: true });
   });
 
@@ -792,12 +833,52 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
     if (req.kind !== "break_glass" || requestState(req, new Date()) !== "running") throw new Invalid("Only running support access can be ended");
     if (req.requestedBy !== c.var.operator.id && !admin(c)) return fail(c, 403, "FORBIDDEN", "Only the operator who has it, or a platform admin, can end it");
-    await asOperator(c, (tx) => tx.update(operatorRequests).set({ endedAt: new Date() }).where(eq(operatorRequests.id, id)));
+    await asOperator(c, async (tx) => {
+      await tx.update(operatorRequests).set({ endedAt: new Date() }).where(eq(operatorRequests.id, id));
+      await logEvent(tx, c, "access_ended", req.tenantId, requestDetail(req));
+    });
     await breakGlassAudit(req.tenantId, req.requestedBy, { event: "ended", endedBy: c.var.operator.name });
     return c.json({ ok: true });
   });
 
+  // TEN-06: the operator audit log. Every operator reads it, support too; nobody changes it.
+  r.get("/audit", async (c) => {
+    const asked = c.req.query("tenant") ?? "";
+    const tenantId = UUID.test(asked) ? asked : null;
+    const page = Math.max(1, Math.min(10_000, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
+    const body = await asOperator(c, async (tx): Promise<OperatorEventPage> => {
+      const rows = await tx.execute<{
+        id: string; at: string; operator_id: string; operator_name: string; action: OperatorEventAction;
+        tenant_id: string | null; slug: string | null; tenant_name: string | null; detail: OperatorEventDetail;
+      }>(sql`
+        select e.id, e.at, e.operator_id, o.name as operator_name, e.action, e.tenant_id, t.slug, t.name as tenant_name, e.detail
+        from platform.operator_events e
+        join platform.operators o on o.id = e.operator_id
+        left join platform.tenants t on t.id = e.tenant_id
+        ${tenantId ? sql`where e.tenant_id = ${tenantId}` : sql``}
+        order by e.at desc, e.id desc
+        limit ${OPERATOR_EVENT_PAGE_SIZE} offset ${(page - 1) * OPERATOR_EVENT_PAGE_SIZE}`);
+      const [count] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events e ${tenantId ? sql`where e.tenant_id = ${tenantId}` : sql``}`);
+      const list = await tx.select({ id: tenants.id, slug: tenants.slug, name: tenants.name }).from(tenants).orderBy(tenants.name);
+      const items: OperatorEvent[] = rows.map((x) => ({
+        id: x.id,
+        at: iso(x.at)!,
+        operator: { id: x.operator_id, name: x.operator_name },
+        action: x.action,
+        tenant: x.tenant_id ? { id: x.tenant_id, slug: x.slug!, name: x.tenant_name! } : null,
+        detail: x.detail,
+      }));
+      return { items, page, pageSize: OPERATOR_EVENT_PAGE_SIZE, total: count!.n, tenantId, tenants: list };
+    });
+    return c.json(body);
+  });
+
   return r;
+}
+
+/** What the audit log keeps about a two-person request: its kind and, for support access, how much and how long. */
+function requestDetail(req: { id: string; kind: OperatorRequestKind; access: "read" | "write" | null; hours: number | null }): OperatorEventDetail {
+  return { requestId: req.id, requestKind: req.kind, ...(req.access ? { access: req.access } : {}), ...(req.hours ? { hours: req.hours } : {}) };
 }
 
 /** True when two names resolve to a shared IPv4 address. */

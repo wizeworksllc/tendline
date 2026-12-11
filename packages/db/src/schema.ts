@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
 import {
   BREAK_GLASS_ACCESS,
+  OPERATOR_EVENT_ACTIONS,
+  type OperatorEventDetail,
   OPERATOR_REQUEST_KINDS,
   OPERATOR_ROLES,
   NOTIFICATION_KINDS,
@@ -126,6 +128,16 @@ export const operatorRequests = platform.table("operator_requests", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   endedAt: timestamp("ended_at", { withTimezone: true }),
+});
+
+/** TEN-06, TEN-10: every change an operator makes through the console. Append-only (0066). */
+export const operatorEvents = platform.table("operator_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  operatorId: uuid("operator_id").notNull(),
+  action: text("action", { enum: OPERATOR_EVENT_ACTIONS }).notNull(),
+  tenantId: uuid("tenant_id").references(() => tenants.id),
+  detail: jsonb("detail").$type<OperatorEventDetail>().notNull().default({}),
 });
 
 /** MKT-07: a walkthrough asked for on Tendline's own website (0047). Added only through platform.add_walkthrough_request. */

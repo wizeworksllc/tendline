@@ -27,9 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** One section of the page: a heading, an optional action, and its body. */
-function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, action, className, children }: { title: string; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <Card>
+    <Card className={`min-w-0 ${className ?? ""}`}>
       <CardBody className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Heading level={2} size={5}>{title}</Heading>
@@ -54,7 +54,7 @@ export default async function TenantPage({ params }: Props) {
   const ratio = tenant.branding.primary ? contrastRatio(tenant.branding.primary, TENDLINE_COLORS["primary-content"]) : null;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Breadcrumb>
           <li><Link href="/tenants">Tenants</Link></li>
@@ -115,9 +115,16 @@ export default async function TenantPage({ params }: Props) {
         </Card>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Section title="Domains" action={isAdmin && <AddDomainDialog tenant={tenant} first={!hasApp} />}>
+      {/*
+        Three layouts. Phone: one column, Status first (a request may wait on this operator), then the agency's set-up.
+        Tablet (768 px): Status, Contract, People and Branding two across, then Domains at full width and Features
+        beside Where the data lives. Desktop (1024 px): the set-up on the left and a side column. Wide (1536 px):
+        Domains across the top of the left side, Features and Where the data lives two across under it.
+        Below 1024 px both columns dissolve into one grid (max-lg:contents), so the order classes place each card.
+      */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents 2xl:grid 2xl:grid-cols-2 2xl:items-start">
+          <Section title="Domains" className="order-2 md:order-5 md:col-span-2 lg:order-none" action={isAdmin && <AddDomainDialog tenant={tenant} first={!hasApp} />}>
             {tenant.domains.length ? (
               <div className="@container -mx-6">
                 <Table stack="md" size="sm">
@@ -156,7 +163,7 @@ export default async function TenantPage({ params }: Props) {
             )}
           </Section>
 
-          <Section title="Features" action={isAdmin ? <span className="text-sm text-secondary">Changes apply at once</span> : undefined}>
+          <Section title="Features" className="order-3 md:order-6 lg:order-none" action={isAdmin ? <span className="text-sm text-secondary">Changes apply at once</span> : undefined}>
             <div className="flex flex-col">
               {TENANT_FLAGS.map((f) => (
                 <FlagSwitch key={f} tenantId={tenant.id} flag={f} on={tenant.flags[f]} disabled={!isAdmin} />
@@ -165,7 +172,7 @@ export default async function TenantPage({ params }: Props) {
             {!isAdmin && <p className="text-sm text-secondary">Only a platform admin can turn add-ons on or off.</p>}
           </Section>
 
-          <Section title="Where the data lives">
+          <Section title="Where the data lives" className="order-4 md:order-7 lg:order-none">
             {tenant.movingSince && (
               <Alert color="warning" variant="soft" className="mb-3">
                 <AlertContent>
@@ -186,8 +193,8 @@ export default async function TenantPage({ params }: Props) {
           </Section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <Section title="Status">
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
+          <Section title="Status" className="order-1 lg:order-none">
             <div className="flex flex-col gap-3">
               <p className="text-sm text-secondary">
                 {tenant.status === "suspended"
@@ -240,7 +247,7 @@ export default async function TenantPage({ params }: Props) {
             </div>
           </Section>
 
-          <Section title="Contract" action={isAdmin && <EditTenantDialog tenant={tenant} />}>
+          <Section title="Contract" className="order-5 md:order-2 lg:order-none" action={isAdmin && <EditTenantDialog tenant={tenant} />}>
             <MetadataList>
               <MetadataItem label="Plan">{tenant.plan ?? <span className="text-secondary">Not set</span>}</MetadataItem>
               <MetadataItem label="Language">{language[tenant.defaultLanguage]}</MetadataItem>
@@ -248,7 +255,7 @@ export default async function TenantPage({ params }: Props) {
             </MetadataList>
           </Section>
 
-          <Section title="People">
+          <Section title="People" className="order-6 md:order-3 lg:order-none">
             <MetadataList>
               <MetadataItem label="Owners">{num(tenant.owners)}</MetadataItem>
               <MetadataItem label="Active staff">{num(tenant.activeStaff)}</MetadataItem>
@@ -258,7 +265,7 @@ export default async function TenantPage({ params }: Props) {
             {isAdmin && tenant.status !== "onboarding" && <div><InviteOwnerDialog tenant={tenant} /></div>}
           </Section>
 
-          <Section title="Branding">
+          <Section title="Branding" className="order-7 md:order-4 lg:order-none">
             <div className="flex items-center gap-3">
               {tenant.branding.mark ? (
                 <img src={tenant.branding.mark} alt="" className="size-11 rounded-lg object-contain" />

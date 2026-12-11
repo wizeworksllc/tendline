@@ -25,7 +25,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
   const months = page.months.map((m) => ({ value: m, label: monthName(m) }));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Usage"
         description="What each agency used in the month. Use it for invoices and to see what grows the hosting bill."
@@ -94,7 +94,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
             <dt className="font-semibold">Files stored</dt>
             <dd className="text-secondary">Everything the agency keeps today: photos, documents and signed PDFs. Storage cost grows with it.</dd>
             <dt className="font-semibold">Route lookups</dt>
-            <dd className="text-secondary">Road-distance lookups for mileage, one per trip. The routing service is billed per lookup.</dd>
+            <dd className="text-secondary">Road-distance lookups for mileage, one per trip. Routing runs on our own server (D-16), so there is no fee for each lookup; many lookups only add load to that server.</dd>
           </dl>
         </CardBody>
       </Card>

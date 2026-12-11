@@ -3,6 +3,7 @@
 import type {
   AgencyTimeZone,
   BreakGlassAccess,
+  OperatorEventAction,
   OperatorRequestKind,
   OperatorRequestState,
   OperatorRole,
@@ -12,7 +13,7 @@ import type {
 
 export const consoleWords = {
   product: "Operator console",
-  nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator" },
+  nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
   noClientData: "No client data is shown here.",
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
@@ -31,6 +32,25 @@ export const consoleWords = {
     ended: "Ended",
   } satisfies Record<OperatorRequestState, string>,
   access: { read: "Read only", write: "Read and change" } satisfies Record<BreakGlassAccess, string>,
+  /** TEN-06: what an operator did, as the console's audit log says it. */
+  operatorEvent: {
+    tenant_created: "Added the agency",
+    tenant_renamed: "Changed the name",
+    plan_changed: "Changed the plan",
+    flag_changed: "Switched an add-on",
+    went_live: "Took the agency live",
+    domain_added: "Added an address",
+    domain_verified: "Checked an address's DNS",
+    domain_made_main: "Made an address the main one",
+    domain_removed: "Removed an address",
+    owner_invited: "Invited an Owner",
+    request_made: "Asked a second operator",
+    request_approved: "Approved a request",
+    request_declined: "Declined a request",
+    access_ended: "Ended support access",
+    restore_test_logged: "Logged a restore test",
+    walkthrough_answered: "Marked a walkthrough request answered",
+  } satisfies Record<OperatorEventAction, string>,
   /** TEN-11: how a backup restore test went. */
   restoreResult: { passed: "It worked", failed: "It failed" } satisfies Record<"passed" | "failed", string>,
   placement: {

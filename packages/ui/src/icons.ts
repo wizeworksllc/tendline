@@ -66,6 +66,7 @@ export {
   QrCode,
   Receipt,
   Route,
+  ScrollText,
   Search,
   Smartphone,
   Send,
