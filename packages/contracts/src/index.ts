@@ -223,6 +223,27 @@ export interface StaffSummary extends StaffMember {
   twoStep: boolean;
   /** DASH-04: hours this month (visits and facility sessions) and the month target; null for someone who delivers no visits. */
   month: { hours: number; target: number | null } | null;
+  /** PLAT-01: when they last used Tendline (their newest sign-in session or audited action), as an ISO time; null when never. */
+  lastActive: string | null;
+}
+
+/** PORTAL-01: one person who signs in to the family portal. One person may be a contact for several clients. */
+export interface PortalUser {
+  userId: string;
+  name: string;
+  email: string | null;
+  language: Language;
+  /** The clients they are a contact for, with how they are related to each. */
+  clients: Array<{ id: string; firstName: string; lastName: string; relationship: ContactRelationship }>;
+  /** When the first portal invite went out, as an ISO time. */
+  invitedAt: string | null;
+  /** When they last used the portal, as an ISO time; null when they have not signed in yet. */
+  lastActive: string | null;
+}
+
+/** GET /api/v1/settings/portal-users, by name. */
+export interface PortalUserList {
+  items: PortalUser[];
 }
 
 export interface StaffCounts {
@@ -371,9 +392,50 @@ export interface Authorization {
   status: AuthorizationStatus;
   /** The day renewal was asked for, in the agency's time zone. */
   renewalRequestedOn: string | null;
+  /** AUTH-06: what the newest renewal request asked for; null when none was written down. */
+  renewalRequest: RenewalRequest | null;
   version: number;
   supersedesId: string | null;
 }
+
+/** AUTH-06: what a renewal request asks the Regional Center for. */
+export interface RenewalRequestInput {
+  units: number;
+  startDate: string;
+  endDate: string;
+  /** Why the client still needs the service. */
+  reason: string;
+}
+
+/** AUTH-06: a renewal request as written down, with who asked and when. */
+export interface RenewalRequest extends RenewalRequestInput {
+  id: string;
+  /** ISO time. */
+  requestedAt: string;
+  requestedBy: { id: string; name: string } | null;
+}
+
+/**
+ * GET /api/v1/clients/:id/authorizations/:authId/renewal-draft: a suggestion
+ * to start the renewal panel from, and the words to send. Tendline never
+ * emails it: the request names the client, so staff send it the way the
+ * Regional Center takes client details (D-54).
+ */
+export interface RenewalDraft {
+  /** Units for the new period at the rate used so far. */
+  units: number;
+  /** The day after the current end, and a period as long as the current one. */
+  startDate: string;
+  endDate: string;
+  /** About how many units a week were used so far; null before any were used. */
+  weeklyRate: number | null;
+  coordinator: { name: string | null; email: string | null; phone: string | null };
+  /** The words to send, in English, from the request (or this suggestion when none was written down). */
+  text: string;
+}
+
+/** AUTH-06 limits. */
+export const RENEWAL_REASON_MAX = 2000;
 
 /** A row of GET /api/v1/clients. */
 export interface ClientSummary {
@@ -954,6 +1016,8 @@ export interface VisitCounts {
 export interface VisitWeek {
   /** The Monday that starts the week. */
   week: string;
+  /** VISIT-01: the regions staff work in, for the Region filter (?region=). */
+  regions: string[];
   /** The agency's date. */
   today: string;
   /** Every visit in the week, cancelled ones too, in time order. */
@@ -998,6 +1062,8 @@ export type VisitMapQuery = Partial<Record<(typeof VISIT_MAP_QUERY)[number], str
 export interface VisitList {
   /** The agency's day shown. */
   day: string;
+  /** VISIT-01: the regions staff work in, for the Region filter (?region=). */
+  regions: string[];
   /** The agency's today, so the page can say "Today". */
   today: string;
   items: VisitSummary[];
@@ -1005,11 +1071,11 @@ export interface VisitList {
 }
 
 /** The query keys GET /api/v1/visits reads, also the visits page's URL. Never a client name. */
-export const VISIT_LIST_QUERY = ["day", "view", "staff"] as const;
+export const VISIT_LIST_QUERY = ["day", "view", "staff", "region"] as const;
 export type VisitListQuery = Partial<Record<(typeof VISIT_LIST_QUERY)[number], string>>;
 
 /** The query keys GET /api/v1/visits/range reads, also the List view's URL. Never a client name. */
-export const VISIT_RANGE_QUERY = ["from", "to", "view", "staff", "page"] as const;
+export const VISIT_RANGE_QUERY = ["from", "to", "view", "staff", "region", "client", "page"] as const;
 export type VisitRangeQuery = Partial<Record<(typeof VISIT_RANGE_QUERY)[number], string>>;
 /** The longest period the List view and its export cover, in days: one quarter. */
 export const VISIT_RANGE_MAX_DAYS = 92;
@@ -1018,6 +1084,8 @@ export const VISIT_RANGE_PAGE = 50;
 /** GET /api/v1/visits/range: visits from one day to another, oldest first, for the List view and payroll checks. */
 export interface VisitRange {
   from: string;
+  /** VISIT-01: the regions staff work in, for the Region filter (?region=). */
+  regions: string[];
   to: string;
   today: string;
   items: VisitSummary[];
@@ -1387,6 +1455,11 @@ export interface PlanList {
   byType: Record<PlanType, number>;
   /** The agency's today, for "due in 12 days". */
   today: string;
+}
+
+/** GET /api/v1/plans/to-sign (CLIENT-02): plans out for signature that wait for the signed-in person, oldest sent first. */
+export interface PlansToSign {
+  items: PlanSummary[];
 }
 
 /** GET /api/v1/plans/:id. Every read is audited (PLAT-03). */

@@ -16,6 +16,7 @@ import {
   websiteTeam,
   websiteBlocks,
   jobOpenings,
+  renewalRequests,
   trips,
   approvals,
   auditEvents,
@@ -130,6 +131,15 @@ export const fixtures: Record<string, Fixture> = {
       .insert(authorizations)
       .values({ clientId: client, vendorServiceId: service, number: "10000001", startDate: "2026-01-01", endDate: "2026-06-30", unitsAuthorized: 40, ...withTenantId(tenantId) })
       .returning({ id: authorizations.id });
+    return r!.id;
+  },
+  renewal_requests: async (tx, tenantId) => {
+    const auth = await fixtures.authorizations!(tx, tenantId);
+    const [{ clientId }] = (await tx.select({ clientId: authorizations.clientId }).from(authorizations).where(eq(authorizations.id, auth))) as [{ clientId: string }];
+    const [r] = await tx
+      .insert(renewalRequests)
+      .values({ authorizationId: auth, clientId, units: 40, startDate: "2026-07-01", endDate: "2026-12-31", reason: "Fixture reason", ...withTenantId(tenantId) })
+      .returning({ id: renewalRequests.id });
     return r!.id;
   },
   cards: async (tx, tenantId) => {

@@ -10,6 +10,7 @@ import {
   facilities,
   plans,
   regionalCenters,
+  renewalRequests,
   staff,
   vendorServices,
   visits,
@@ -31,10 +32,12 @@ import {
   type ClientSearch,
   type ClientStatus,
   type ClientSummary,
+  type RenewalDraft,
+  type RenewalRequest,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
+import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient, parseRenewalRequest } from "./parse.ts";
 import { guardAssignment } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
@@ -44,7 +47,7 @@ import { dayOf, local, split, viewerTodayStart } from "./time.ts";
 
 type ClientRow = typeof clients.$inferSelect;
 type CenterRow = Pick<typeof regionalCenters.$inferSelect, "id" | "name" | "shortName">;
-type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; renewalRequestedOn: string | null };
+type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; renewalRequestedOn: string | null; renewalRequest: RenewalRequest | null };
 
 const authOut = (a: AuthRow): Authorization => ({
   id: a.id,
@@ -63,6 +66,7 @@ const authOut = (a: AuthRow): Authorization => ({
   unitsUsed: a.unitsUsed,
   status: a.status,
   renewalRequestedOn: a.renewalRequestedOn,
+  renewalRequest: a.renewalRequest,
   version: a.version,
   supersedesId: a.supersedesId,
 });
@@ -115,7 +119,53 @@ async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
     .from(authorizations)
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(inArray(authorizations.clientId, clientIds));
-  return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn }));
+  const newest = await renewalRequestsFor(tx, rows.map((r) => r.a.id));
+  return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequest: newest.get(r.a.id) ?? null }));
+}
+
+/** AUTH-06: the newest written renewal request of each authorization. */
+async function renewalRequestsFor(tx: Tx, authIds: string[]): Promise<Map<string, RenewalRequest>> {
+  if (!authIds.length) return new Map();
+  const rows = await tx
+    .selectDistinctOn([renewalRequests.authorizationId], { r: renewalRequests, by: { id: staff.id, name: staff.name } })
+    .from(renewalRequests)
+    .leftJoin(staff, eq(staff.id, renewalRequests.requestedBy))
+    .where(inArray(renewalRequests.authorizationId, authIds))
+    .orderBy(renewalRequests.authorizationId, desc(renewalRequests.requestedAt));
+  return new Map(
+    rows.map(({ r, by }) => [
+      r.authorizationId,
+      { id: r.id, units: r.units, startDate: r.startDate, endDate: r.endDate, reason: r.reason, requestedAt: r.requestedAt.toISOString(), requestedBy: by?.id ? { id: by.id, name: by.name } : null },
+    ]),
+  );
+}
+
+const plusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * AUTH-06, D-54: the words of a renewal request, for staff to send the way the
+ * Regional Center takes client details. Tendline does not email it.
+ */
+function renewalText(x: {
+  client: { firstName: string; lastName: string; uci: string | null };
+  auth: { number: string; startDate: string; endDate: string; unitsAuthorized: number; unitsUsed: number };
+  service: { name: string; serviceCode: string; subCode: string | null };
+  ask: { units: number; startDate: string; endDate: string; reason: string | null };
+  coordinator: string | null;
+}): string {
+  const code = x.service.subCode ? `${x.service.serviceCode}-${x.service.subCode}` : x.service.serviceCode;
+  return [
+    `${x.coordinator ? `Dear ${x.coordinator},` : "Hello,"}`,
+    "",
+    `We ask to renew authorization ${x.auth.number} for ${x.client.firstName} ${x.client.lastName}${x.client.uci ? ` (UCI ${x.client.uci})` : ""}.`,
+    "",
+    `Service: ${x.service.name}, code ${code}`,
+    `Now: ${x.auth.startDate} to ${x.auth.endDate}, ${x.auth.unitsAuthorized} units, ${x.auth.unitsUsed} used`,
+    `Asked for: ${x.ask.startDate} to ${x.ask.endDate}, ${x.ask.units} units`,
+    "",
+    `Why: ${x.ask.reason ?? "[Why the client still needs this service]"}`,
+  ].join("\n");
 }
 
 function clientQuery(tx: Tx, where: SQL | undefined) {
@@ -501,17 +551,63 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
   r.post("/clients/:id/authorizations/:authId/renewal", async (c) => {
     const { id, authId } = c.req.param();
     if (!UUID.test(id) || !UUID.test(authId)) return fail(c, 404, "NOT_FOUND", "No authorization with that ID");
+    // An empty body only marks the request. A body writes down what was asked for, and may be sent again to change it.
+    const ask = parseRenewalRequest(await c.req.json().catch(() => null));
     const detail = await inTenant(c, async (tx) => {
       const [row] = await tx
         .update(authorizations)
-        .set({ status: "renewal_requested", renewalRequestedAt: new Date(), renewalRequestedBy: c.var.userId })
-        .where(and(eq(authorizations.id, authId), eq(authorizations.clientId, id), eq(authorizations.status, "active")))
+        .set({
+          status: "renewal_requested",
+          renewalRequestedAt: sql`coalesce(${authorizations.renewalRequestedAt}, now())`,
+          renewalRequestedBy: sql`coalesce(${authorizations.renewalRequestedBy}, ${c.var.userId}::uuid)`,
+        })
+        .where(
+          and(
+            eq(authorizations.id, authId),
+            eq(authorizations.clientId, id),
+            ask ? ne(authorizations.status, "ended") : eq(authorizations.status, "active"),
+          ),
+        )
         .returning({ id: authorizations.id });
       if (!row) return null;
-      await tx.insert(auditEvents).values(audit(c, "update", "authorization", authId, id, { status: "renewal_requested" }));
+      if (ask) await tx.insert(renewalRequests).values({ authorizationId: authId, clientId: id, ...ask, requestedBy: c.var.userId });
+      await tx.insert(auditEvents).values(audit(c, "update", "authorization", authId, id, { status: "renewal_requested", ...(ask ? { request: true } : {}) }));
       return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "No active authorization with that ID");
+  });
+
+  // AUTH-06, D-54: a starting point for the renewal panel: units at the rate used so far, the next period, the coordinator, and the words to send.
+  r.get("/clients/:id/authorizations/:authId/renewal-draft", async (c) => {
+    const { id, authId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(authId)) return fail(c, 404, "NOT_FOUND", "No authorization with that ID");
+    const body = await inTenant(c, async (tx): Promise<RenewalDraft | null> => {
+      const [row] = await tx
+        .select({ a: authorizations, service: vendorServices, client: clients })
+        .from(authorizations)
+        .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+        .innerJoin(clients, eq(clients.id, authorizations.clientId))
+        .where(and(eq(authorizations.id, authId), eq(authorizations.clientId, id)));
+      if (!row) return null;
+      const [d] = await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`);
+      const { a, service, client } = row;
+      const length = daysBetween(a.startDate, a.endDate) + 1;
+      const usedDays = Math.min(daysBetween(a.startDate, d!.today) + 1, length);
+      const weeklyRate = a.unitsUsed > 0 && usedDays > 0 ? Math.round((a.unitsUsed / usedDays) * 7 * 10) / 10 : null;
+      const suggested = weeklyRate ? Math.ceil(((a.unitsUsed / usedDays) * length) * 4) / 4 : a.unitsAuthorized;
+      const asked = (await renewalRequestsFor(tx, [a.id])).get(a.id) ?? null;
+      const ask = asked ?? { units: suggested, startDate: plusDays(a.endDate, 1), endDate: plusDays(a.endDate, length), reason: null };
+      await tx.insert(auditEvents).values(audit(c, "view", "authorization", authId, id, { renewalDraft: true }));
+      return {
+        units: suggested,
+        startDate: plusDays(a.endDate, 1),
+        endDate: plusDays(a.endDate, length),
+        weeklyRate,
+        coordinator: { name: client.coordinatorName, email: client.coordinatorEmail, phone: client.coordinatorPhone },
+        text: renewalText({ client, auth: a, service, ask, coordinator: client.coordinatorName }),
+      };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No authorization with that ID");
   });
 
   // AUTH-07: terms are never overwritten. A change adds a new version, ends the old one and

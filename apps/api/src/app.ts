@@ -23,6 +23,7 @@ import { generalRoutes } from "./general.ts";
 import { siteImageRoutes } from "./site-images.ts";
 import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
+import { portalUserRoutes } from "./portal-users.ts";
 import { mileageRoutes } from "./mileage.ts";
 import { verificationRoutes } from "./verification.ts";
 import { noteTemplateRoutes } from "./note-templates.ts";
@@ -255,6 +256,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", siteImageRoutes(db, storage));
   app.route("/settings", websiteBlockRoutes(db));
   app.route("/settings", jobOpeningRoutes(db));
+  app.route("/settings", portalUserRoutes(db));
   app.route("/settings", mileageRoutes(db));
   app.route("/settings", verificationRoutes(db));
   app.route("/settings", noteTemplateRoutes(db));

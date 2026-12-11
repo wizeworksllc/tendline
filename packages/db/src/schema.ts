@@ -290,6 +290,20 @@ export const clients = app.table("clients", {
   ...audit,
 });
 
+/** AUTH-06: what a renewal request asked for (migration 0067). Never emailed (D-54). */
+export const renewalRequests = app.table("renewal_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  authorizationId: uuid("authorization_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  units: numeric("units", { precision: 8, scale: 2, mode: "number" }).notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  reason: text("reason").notNull(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  requestedBy: uuid("requested_by"),
+});
+
 /** AUTH-07: terms never change (database trigger); a change is a new version. */
 export const authorizations = app.table("authorizations", {
   id: uuid("id").primaryKey().defaultRandom(),
