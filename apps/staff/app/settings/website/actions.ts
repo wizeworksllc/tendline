@@ -113,3 +113,8 @@ export async function removeRole(id: string): Promise<string | null> {
   revalidatePath("/settings/website");
   return null;
 }
+
+/** WEB-12: the ZIP codes served, typed as a list. Blank turns the ZIP check off. */
+export async function updateServiceZips(prev: FormState, form: FormData): Promise<FormState> {
+  return (await submit(prev, form, { path: "/settings/website/zips", method: "PUT", body: { serviceZips: text(form, "serviceZips") }, refresh: "/settings/website" })).state;
+}

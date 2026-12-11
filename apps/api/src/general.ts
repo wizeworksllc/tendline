@@ -7,7 +7,7 @@ import { agencySettings, auditEvents, domainsOf, withTenant, type Db, type Tx } 
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseProfile, parseWebsite } from "./parse.ts";
+import { parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -30,7 +30,7 @@ async function general(tx: Tx): Promise<GeneralSettings> {
 /** WEB-07: the footer's own details. Also read by the public site. */
 export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
   const [row] = await tx
-    .select({ publicEmail: agencySettings.publicEmail, phoneHours: agencySettings.phoneHours, tagline: agencySettings.tagline, bcbaCertificate: agencySettings.bcbaCertificate })
+    .select({ publicEmail: agencySettings.publicEmail, phoneHours: agencySettings.phoneHours, tagline: agencySettings.tagline, bcbaCertificate: agencySettings.bcbaCertificate, serviceZips: agencySettings.serviceZips })
     .from(agencySettings);
   return {
     publicEmail: row?.publicEmail ?? null,
@@ -41,6 +41,7 @@ export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
     team: await teamOf(tx),
     blocks: await blocksOf(tx),
     roles: await rolesOf(tx),
+    serviceZips: row?.serviceZips ?? [],
   };
 }
 
@@ -81,6 +82,16 @@ export function generalRoutes(db: Db) {
     const changes = parseWebsite(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx) => {
       await saveSettings(c, tx, changes);
+      return websiteOf(tx);
+    });
+    return c.json(body);
+  });
+
+  // WEB-12: { serviceZips }, the whole list each time.
+  r.put("/website/zips", async (c) => {
+    const serviceZips = parseServiceZips(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      await saveSettings(c, tx, { serviceZips });
       return websiteOf(tx);
     });
     return c.json(body);

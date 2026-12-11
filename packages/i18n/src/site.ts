@@ -66,6 +66,14 @@ export interface SiteWords {
   applyOnline: string;
   applyByPhone: (phone: string) => string;
   allOpenRoles: string;
+  /** WEB-12: "Do we come to you?", checked in the browser. */
+  zipTitle: string;
+  zipBody: string;
+  zipLabel: string;
+  zipCheck: string;
+  zipYes: string;
+  zipNo: (phone: string | null) => string;
+  zipInvalid: string;
   /** Referral form */
   referralTitle: string;
   referralLede: string;
@@ -331,6 +339,13 @@ const en: SiteWords = {
   applyOnline: "Apply online",
   applyByPhone: (phone) => `Call us at ${phone} to apply.`,
   allOpenRoles: "All open roles",
+  zipTitle: "Do we come to you?",
+  zipBody: "Type a ZIP code to check.",
+  zipLabel: "ZIP code",
+  zipCheck: "Check",
+  zipYes: "Yes, we serve that area. Ask your service coordinator to refer you.",
+  zipNo: (phone) => (phone ? `That is outside our area, but call us at ${phone} and we will tell you who can help.` : "That is outside our area. Your service coordinator can tell you who serves it."),
+  zipInvalid: "Enter a 5-digit ZIP code.",
   referralTitle: "Make a referral",
   referralLede: "For Regional Center Service Coordinators. It takes about 5 minutes.",
   you: "You",
@@ -852,6 +867,13 @@ const es: SiteWords = {
   applyOnline: "Solicitar en línea",
   applyByPhone: (phone) => `Llámenos al ${phone} para solicitar.`,
   allOpenRoles: "Todos los puestos abiertos",
+  zipTitle: "¿Vamos a donde usted está?",
+  zipBody: "Escriba un código postal para saberlo.",
+  zipLabel: "Código postal",
+  zipCheck: "Revisar",
+  zipYes: "Sí, atendemos esa zona. Pida a su coordinador de servicios que le refiera.",
+  zipNo: (phone) => (phone ? `Esa zona está fuera de nuestra área, pero llámenos al ${phone} y le diremos quién puede ayudar.` : "Esa zona está fuera de nuestra área. Su coordinador de servicios le puede decir quién la atiende."),
+  zipInvalid: "Escriba un código postal de 5 dígitos.",
   referralTitle: "Enviar un referido",
   referralLede: "Para coordinadores de servicios de los Centros Regionales. Toma unos 5 minutos.",
   you: "Sus datos",

@@ -79,6 +79,7 @@ import {
   type WebsiteSettings,
   type WebsiteTeamInput,
   type WebsiteBlockInput,
+  MAX_SERVICE_ZIPS,
   type JobOpeningInput,
   JOB_SCHEDULES,
   JOB_TITLE_MAX,
@@ -904,9 +905,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -916,6 +917,18 @@ export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "image
   if (b.bcbaCertificate !== undefined) out.bcbaCertificate = optionalText(b.bcbaCertificate, "BCBA certificate number", 20);
   if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
+}
+
+/** WEB-12: the ZIP codes served, as a list or as text split by spaces, commas or lines. Sorted, without repeats. */
+export function parseServiceZips(raw: unknown): string[] {
+  const v = asBody(raw).serviceZips;
+  const items = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[\s,;]+/) : null;
+  if (!items) throw new Invalid("Send the ZIP codes as a list");
+  const zips = [...new Set(items.map((z) => String(z).trim()).filter(Boolean))].sort();
+  const bad = zips.find((z) => !/^(\d{3}|\d{5})$/.test(z));
+  if (bad) throw new Invalid(`"${bad.slice(0, 12)}" is not a ZIP code. Use 5 digits, or the first 3 for every ZIP that starts with them`);
+  if (zips.length > MAX_SERVICE_ZIPS) throw new Invalid(`List ${MAX_SERVICE_ZIPS} ZIP codes at most. Use 3-digit starts to cover more`);
+  return zips;
 }
 
 /** EXP-04: a rate per mile in thousandths of a dollar, and the day it starts. */

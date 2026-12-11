@@ -730,6 +730,8 @@ export const agencySettings = app.table("agency_settings", {
   phoneHours: jsonb("phone_hours").$type<LocalText>(),
   tagline: jsonb("tagline").$type<LocalText>(),
   bcbaCertificate: text("bcba_certificate"),
+  /** WEB-12: the ZIP codes served, 5 digits or a 3-digit start (migration 0065). */
+  serviceZips: text("service_zips").array().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });

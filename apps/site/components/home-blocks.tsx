@@ -20,6 +20,7 @@ import type { Lang, SiteWords, Terms } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { Check, PhoneCall } from "@tendline/ui/icons";
 import { longDay, telHref } from "@/lib/format";
+import { ZipCheck } from "./zip-check";
 
 export const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -276,24 +277,44 @@ function How({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
 /** WEB-01: the Regional Centers and counties the agency works with. */
 function Area({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, lang, site } = ctx;
-  if (site.regionalCenters.length === 0) return null;
+  const zips = site.website.serviceZips;
+  if (site.regionalCenters.length === 0 && zips.length === 0) return null;
   const counties = [...new Set(site.regionalCenters.flatMap((c) => c.counties))];
+  const words = (
+    <div className="flex flex-col gap-3 text-lg">
+      {own(block.body, lang) && <p>{own(block.body, lang)}</p>}
+      {site.regionalCenters.length > 0 && <p>{t.whereBody(site.regionalCenters.map((c) => c.name))}</p>}
+      {counties.length > 0 && (
+        <p className="text-base text-secondary">
+          <span className="font-semibold text-base-content">{t.countiesServed}: </span>
+          {counties.join(", ")}
+        </p>
+      )}
+      {zips.length === 0 && <p className="text-base text-secondary">{t.outsideArea}</p>}
+    </div>
+  );
   return (
     <section id="where" aria-labelledby="where-title" className="scroll-mt-4 py-14">
-      <div className={`${SHELL} flex flex-wrap gap-x-10 gap-y-4`}>
-        <Heading level={2} id="where-title" className="flex-[1_1_18rem]">{own(block.title, lang) ?? t.whereWeWork}</Heading>
-        <div className="flex flex-[2_1_30rem] flex-col gap-3 text-lg">
-          {own(block.body, lang) && <p>{own(block.body, lang)}</p>}
-          <p>{t.whereBody(site.regionalCenters.map((c) => c.name))}</p>
-          {counties.length > 0 && (
-            <p className="text-base text-secondary">
-              <span className="font-semibold text-base-content">{t.countiesServed}: </span>
-              {counties.join(", ")}
-            </p>
-          )}
-          <p className="text-base text-secondary">{t.outsideArea}</p>
+      {zips.length === 0 ? (
+        <div className={`${SHELL} flex flex-wrap gap-x-10 gap-y-4`}>
+          <Heading level={2} id="where-title" className="flex-[1_1_18rem]">{own(block.title, lang) ?? t.whereWeWork}</Heading>
+          <div className="flex-[2_1_30rem]">{words}</div>
         </div>
-      </div>
+      ) : (
+        <div className={`${SHELL} flex flex-wrap items-start gap-x-14 gap-y-8`}>
+          <div className="flex flex-[1.3_1_24rem] flex-col gap-4">
+            <Heading level={2} id="where-title">{own(block.title, lang) ?? t.whereWeWork}</Heading>
+            {words}
+          </div>
+          {/* WEB-12: checked in the browser; the ZIP code typed is not sent anywhere. */}
+          <div className="flex-[1_1_20rem]">
+            <ZipCheck
+              zips={zips}
+              words={{ title: t.zipTitle, body: t.zipBody, label: t.zipLabel, check: t.zipCheck, yes: t.zipYes, no: t.zipNo(site.mainPhone), invalid: t.zipInvalid }}
+            />
+          </div>
+        </div>
+      )}
     </section>
   );
 }
