@@ -5,6 +5,7 @@
 import type { Lang } from "../index.ts";
 import { checkin } from "./checkin.ts";
 import { checkout } from "./checkout.ts";
+import { clients } from "./clients.ts";
 import { frame } from "./frame.ts";
 import { library } from "./library.ts";
 import { crisis } from "./crisis.ts";
@@ -27,6 +28,7 @@ const pick = (lang: Lang) => ({
   training: training[lang],
   notices: notices[lang],
   library: library[lang],
+  clients: clients[lang],
 });
 
 export type FieldWords = ReturnType<typeof pick>;

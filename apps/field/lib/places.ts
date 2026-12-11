@@ -1,8 +1,9 @@
-import { CalendarDays, PhoneCall, UserRound, type LucideIcon } from "@tendline/ui/icons";
+import { CalendarDays, PhoneCall, UserRound, Users, type LucideIcon } from "@tendline/ui/icons";
 
 /** The consultant app's places, for the phone dock and the wide-screen header. Their words are t.places[key]. */
-export const PLACES: { href: string; key: "today" | "crisis" | "me"; icon: LucideIcon }[] = [
+export const PLACES: { href: string; key: "today" | "clients" | "crisis" | "me"; icon: LucideIcon }[] = [
   { href: "/", key: "today", icon: CalendarDays },
+  { href: "/clients", key: "clients", icon: Users },
   { href: "/crisis", key: "crisis", icon: PhoneCall },
   { href: "/me", key: "me", icon: UserRound },
 ];

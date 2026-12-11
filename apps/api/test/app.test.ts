@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
+import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1338,6 +1338,25 @@ describe("visits (VISIT-01)", () => {
       await tx.execute(sql`update app.staff set start_lat = ${was!.slat}, start_lng = ${was!.slng} where id = ${consultant}`);
       await tx.execute(sql`update app.clients set address_line = ${was!.line}, address_lat = ${was!.lat}, address_lng = ${was!.lng} where id = ${clientId}`);
     });
+  });
+
+  it("VISIT-15 lists the consultant's own clients and opens one with only what the field needs", async () => {
+    const visit = await json<VisitDetail>(await book({ day: inDays(2), start: "06:00", end: "06:30" }));
+    const list = await json<MyClientList>(await call(app(), "/me/clients", host, { headers: asStaff(consultant) }));
+    const row: MyClientRow | undefined = list.items.find((k) => k.id === clientId);
+    expect(row).toBeTruthy();
+    expect(row!.nextVisit).not.toBeNull();
+    const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
+    expect(one.client.id).toBe(clientId);
+    expect(one.upcoming.map((v) => v.id)).toContain(visit.id);
+    expect(one.upcoming.every((v) => v.staff.id === consultant)).toBe(true);
+    // Minimum necessary: no birth date and no authorization numbers.
+    expect(JSON.stringify(one)).not.toMatch(/"dob"|"number"/);
+    expect(one.units.every((u) => u.left >= 0)).toBe(true);
+    // Someone who is not on the client's team and has no visit with them gets nothing.
+    expect((await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(biller) })).status).toBe(404);
+    expect((await call(app(), "/me/clients", host)).status).toBe(401);
+    await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 
   it("VISIT-07 does not show or change another agency's note", async () => {

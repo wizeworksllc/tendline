@@ -74,7 +74,7 @@ Language (VISIT-11, built): every consultant screen reads in English or Spanish.
 
 ## Consultant app (`apps/field`)
 
-Canvas: [Tendline Consultant app](https://claude.ai/artifact/XpVqPfrR8ZxEmqjXMyaYgq). Screens are drawn at 390 × 844; Play any one to click through a visit. Consultants also use a tablet or laptop, so every screen has three layouts: a phone (one column, dock or footer action at the bottom), a tablet from 768 px (a header with Today, Crisis and Me; footer buttons at their natural width on the right), and a laptop from 1024 px (Today puts notes to finish beside the day; a visit and a crisis call put the plan steps beside the visit or the call log; the camera sits beside what check-in checks; a note's fields keep a form's width with the visit beside them).
+Canvas: [Tendline Consultant app](https://claude.ai/artifact/XpVqPfrR8ZxEmqjXMyaYgq). Screens are drawn at 390 × 844; Play any one to click through a visit. Consultants also use a tablet or laptop, so every screen has three layouts: a phone (one column, dock or footer action at the bottom), a tablet from 768 px (a header with Today, Clients, Crisis and Me; footer buttons at their natural width on the right), and a laptop from 1024 px (Today puts notes to finish beside the day; a visit and a crisis call put the plan steps beside the visit or the call log; the camera sits beside what check-in checks; a note's fields keep a form's width with the visit beside them).
 
 | Screen | Route | Mockup | Requirements | Notes |
 | --- | --- | --- | --- | --- |

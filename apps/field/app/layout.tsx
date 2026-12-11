@@ -107,7 +107,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<Ret
     },
     user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "" },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
-    places: { today: nav("today"), crisis: nav("crisis"), me: t.places.me },
+    places: { today: nav("today"), clients: nav("clients"), crisis: nav("crisis"), me: t.places.me },
     labels: {
       nav: t.places.main,
       collapse: nav("collapse"),
