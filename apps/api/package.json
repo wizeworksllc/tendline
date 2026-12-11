@@ -26,7 +26,8 @@
     "@tendline/mail": "workspace:*",
     "@tendline/telemetry": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.24"
+    "hono": "^4.13.24",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "pdf-lib": "^1.17.1"

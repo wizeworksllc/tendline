@@ -39,6 +39,7 @@ const detailId = (key: string) => sql`case when a.detail->>${key} ~* '^[0-9a-f-]
 /** The record's own name, looked up by kind. Client data is never named here, only initials. */
 const NAME = sql`case a.entity
   when 'staff' then (select s.name from app.staff s where s.id = a.entity_id)
+  when 'website_team' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'hour_target' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'credential' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
   when 'facility' then (select f.name from app.facilities f where f.id = a.entity_id)

@@ -30,6 +30,8 @@ export function who(e: AuditEntry): string {
 /** The settings page that changes these agency settings fields. Entries from before fields were kept are the holiday rule. */
 function settingsPage(fields: string[]): string {
   if (fields.some((f) => f.startsWith("mileage"))) return "/settings/mileage";
+  // WEB-07: the website footer's own details.
+  if (fields.some((f) => f === "publicEmail" || f === "phoneHours" || f === "tagline" || f === "bcbaCertificate")) return "/settings/website";
   if (fields.length && !fields.includes("holidaysLowerTargets")) return "/settings/general";
   return "/settings/holidays";
 }
@@ -88,6 +90,10 @@ export function what(e: AuditEntry): { text: string; href: string | null } {
       return { text: kind, href: "/crisis" };
     case "note_template":
       return { text: kind, href: "/settings/note-templates" };
+    case "site_image":
+      return { text: kind, href: "/settings/website" };
+    case "website_team":
+      return { text: `${kind} · ${e.name ?? "staff member"}`, href: "/settings/website" };
     case "audit_log":
       return { text: kind, href: null };
     case "tenant_data":

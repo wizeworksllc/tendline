@@ -30,6 +30,9 @@ export const receiptKey = (tenantId: string, visitId: string, expenseId: string)
 /** The key for a file sent with a referral (REF-01). IDs only. */
 export const referralFileKey = (tenantId: string, referralId: string, fileId: string) => `tenants/${tenantId}/referrals/${referralId}/files/${fileId}`;
 
+/** The key for an image on the agency's public website (WEB-08). IDs only. */
+export const siteImageKey = (tenantId: string, imageId: string) => `tenants/${tenantId}/site/${imageId}`;
+
 /** In memory, for tests. */
 export function memoryStorage(): StorageAdapter & { keys(): string[] } {
   const files = new Map<string, StoredFile>();

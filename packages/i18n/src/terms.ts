@@ -74,6 +74,7 @@ import type {
   ReportName,
   SignInState,
   NotificationKind,
+  SiteImageSlot,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -151,6 +152,8 @@ export interface Terms {
   contactRelationship: Record<ContactRelationship, string>;
   contactMethod: Record<ContactMethod, string>;
   documentKind: Record<DocumentKind, string>;
+  /** WEB-08: the places for an image on the agency's website. */
+  siteImageSlot: Record<SiteImageSlot, string>;
   /** Why a view of the calls page is empty. */
   crisisCallViewEmpty: Record<CrisisCallView, string>;
   referralSource: Record<ReferralSource, string>;
@@ -386,6 +389,18 @@ const en: Terms = {
     report: "Report",
     other: "Other",
   },
+  siteImageSlot: {
+    logo: "Logo",
+    logo_dark: "Logo for dark backgrounds",
+    icon: "Icon",
+    wordmark: "Wordmark",
+    wordmark_dark: "Wordmark for dark backgrounds",
+    hero: "Home page photo",
+    service_crisis: "Crisis services photo",
+    service_fbs: "Behavior services photo",
+    service_consulting: "Consulting photo",
+    service_training: "Training photo",
+  },
   crisisCallViewEmpty: { open: "Every follow-up is done.", all: "No calls logged yet." },
   referralSource: { form: "Website form", email: "Email", phone: "Phone" },
   referralStatus: { new: "New", contacted: "Contacted", accepted: "Accepted", declined: "Declined", waitlisted: "Waitlisted" },
@@ -558,6 +573,8 @@ const en: Terms = {
     support_access: "Tendline support access",
     card: "Card",
     content: "News and library item",
+    site_image: "Website image",
+    website_team: "Team on the website",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -777,6 +794,18 @@ const es: Terms = {
     report: "Informe",
     other: "Otro",
   },
+  siteImageSlot: {
+    logo: "Logotipo",
+    logo_dark: "Logotipo para fondos oscuros",
+    icon: "Ícono",
+    wordmark: "Nombre en letras",
+    wordmark_dark: "Nombre en letras para fondos oscuros",
+    hero: "Foto de la página de inicio",
+    service_crisis: "Foto de servicios de crisis",
+    service_fbs: "Foto de servicios de conducta",
+    service_consulting: "Foto de consultoría",
+    service_training: "Foto de capacitación",
+  },
   crisisCallViewEmpty: { open: "Todos los seguimientos están hechos.", all: "Aún no hay llamadas registradas." },
   referralSource: { form: "Formulario web", email: "Correo", phone: "Teléfono" },
   referralStatus: { new: "Nuevo", contacted: "Contactado", accepted: "Aceptado", declined: "Rechazado", waitlisted: "En lista de espera" },
@@ -949,6 +978,8 @@ const es: Terms = {
     support_access: "Acceso del soporte de Tendline",
     card: "Tarjeta",
     content: "Aviso de noticias y biblioteca",
+    site_image: "Imagen del sitio web",
+    website_team: "Equipo en el sitio web",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",
