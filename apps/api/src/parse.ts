@@ -37,6 +37,9 @@ import {
   REFERRAL_MOVES,
   REFERRAL_SOURCES,
   REFERRAL_URGENCIES,
+  REFERRAL_RISKS,
+  LIVING_SITUATIONS,
+  GUARDIAN_ROLES,
   SERVICE_UNITS,
   SIGN_METHODS,
   SIGNER_ROLES,
@@ -57,6 +60,7 @@ import {
   type ReferralAcceptInput,
   type ReferralInput,
   type PublicReferralInput,
+  type ReferralFacts,
   type ReferralMoveInput,
   type SignerRole,
   type SignMethod,
@@ -633,6 +637,24 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
 }
 
 /** REF-03: a referral that came by email or phone. The public form will use the same fields. */
+const blank = (v: unknown) => v === undefined || v === null || v === "";
+
+/** REF-02 (D-48): the optional rest of a crisis referral. A form sends ticked boxes as repeated fields. */
+function parseReferralFacts(b: Record<string, unknown>): ReferralFacts {
+  const risks = blank(b.risks) ? [] : Array.isArray(b.risks) ? b.risks : [b.risks];
+  return {
+    diagnosis: optionalText(b.diagnosis, "Diagnosis", 300),
+    behaviors: optionalText(b.behaviors, "Behaviors of concern", 2000),
+    risks: [...new Set(risks.map((x) => oneOf(x, REFERRAL_RISKS, "What happened lately")))],
+    living: blank(b.living) ? null : oneOf(b.living, LIVING_SITUATIONS, "Where they live"),
+    school: optionalText(b.school, "School or day program", 200),
+    guardianName: optionalText(b.guardianName, "Parent or guardian's name", 120),
+    guardianRole: blank(b.guardianRole) ? null : oneOf(b.guardianRole, GUARDIAN_ROLES, "Parent or guardian"),
+    guardianPhone: optionalText(b.guardianPhone, "Parent or guardian's phone", 40),
+    interpreter: b.interpreter === true || b.interpreter === "on" || b.interpreter === "true",
+  };
+}
+
 export function parseReferral(raw: unknown): ReferralInput {
   const b = asBody(raw);
   const email = optionalText(b.coordinatorEmail, "Coordinator email", 200);
@@ -655,6 +677,7 @@ export function parseReferral(raw: unknown): ReferralInput {
     language: oneOf(b.language ?? "en", LANGUAGES, "Language"),
     service: oneOf(b.service, CLIENT_SERVICES, "Service"),
     reason: requiredText(b.reason, "Reason for referral", 1, 4000),
+    ...parseReferralFacts(b),
   };
 }
 
@@ -681,6 +704,7 @@ export function parsePublicReferral(raw: unknown): PublicReferralInput {
     service: base.service,
     urgency: oneOf(b.urgency, REFERRAL_URGENCIES, "How soon"),
     reason: base.reason,
+    ...parseReferralFacts(b),
   };
 }
 

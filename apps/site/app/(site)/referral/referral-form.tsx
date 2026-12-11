@@ -8,6 +8,8 @@ import {
   Button,
   Card,
   CardBody,
+  CheckboxGroup,
+  CheckboxOption,
   Field,
   FieldControl,
   FieldDescription,
@@ -21,7 +23,21 @@ import {
   RadioOption,
   Textarea,
 } from "@wizeworks/silicaui-react";
-import { DOCUMENT_MAX_BYTES, DOCUMENT_TYPES, LANGUAGES, REFERRAL_URGENCIES, type ClientService, type Language, type ReferralUrgency } from "@tendline/contracts";
+import {
+  DOCUMENT_MAX_BYTES,
+  DOCUMENT_TYPES,
+  GUARDIAN_ROLES,
+  LANGUAGES,
+  LIVING_SITUATIONS,
+  REFERRAL_RISKS,
+  REFERRAL_URGENCIES,
+  type ClientService,
+  type GuardianRole,
+  type Language,
+  type LivingSituation,
+  type ReferralRisk,
+  type ReferralUrgency,
+} from "@tendline/contracts";
 import { siteWords, type Lang, type SiteWords } from "@tendline/i18n";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic";
@@ -72,12 +88,18 @@ export function ReferralForm({
   services,
   languages,
   urgencies,
+  risks: riskWords,
+  livings,
+  guardianRoles,
 }: {
   lang: Lang;
   centers: { id: string; name: string }[];
   services: { kind: ClientService; label: string }[];
   languages: Record<Language, string>;
   urgencies: Record<ReferralUrgency, string>;
+  risks: Record<ReferralRisk, string>;
+  livings: Record<LivingSituation, string>;
+  guardianRoles: Record<GuardianRole, string>;
 }) {
   const t = siteWords(lang);
   const router = useRouter();
@@ -85,6 +107,7 @@ export function ReferralForm({
   const alertRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [files, setFiles] = useState<File[]>([]);
+  const [risks, setRisks] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const file = files[0] ?? null;
@@ -253,6 +276,66 @@ export function ReferralForm({
       <Card>
         <CardBody className="p-5 sm:p-6">
       <Fieldset className={SECTION}>
+        <FieldsetLegend className="float-left mb-1 w-full p-0 text-lg font-semibold">{t.needs}</FieldsetLegend>
+        <div className={ROW}>
+          <Field>
+            <FieldLabel>{t.diagnosis} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
+            <FieldControl name="diagnosis" maxLength={300} autoComplete="off" />
+            <FieldDescription>{t.diagnosisHint}</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>{t.living} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
+            <FieldControl
+              name="living"
+              defaultValue=""
+              render={
+                <NativeSelect>
+                  <option value="">{t.chooseLiving}</option>
+                  {LIVING_SITUATIONS.map((l) => <option key={l} value={l}>{livings[l]}</option>)}
+                </NativeSelect>
+              }
+            />
+          </Field>
+          <Field>
+            <FieldLabel>{t.school} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
+            <FieldControl name="school" maxLength={200} autoComplete="off" />
+          </Field>
+          <label className="flex min-h-11 items-center gap-3 self-end">
+            <input type="checkbox" name="interpreter" className="checkbox checkbox-primary" />
+            <span>{t.interpreter}</span>
+          </label>
+        </div>
+        <span id="guardian-label" className="font-semibold">{t.guardian} <span className="font-normal text-secondary">{t.optional}</span></span>
+        <div role="group" aria-labelledby="guardian-label" className="grid gap-4 sm:grid-cols-3">
+          <Field>
+            <FieldLabel>{t.guardianName}</FieldLabel>
+            <FieldControl name="guardianName" maxLength={120} autoComplete="off" />
+          </Field>
+          <Field>
+            <FieldLabel>{t.guardianRole}</FieldLabel>
+            <FieldControl
+              name="guardianRole"
+              defaultValue=""
+              render={
+                <NativeSelect>
+                  <option value="">{t.chooseRole}</option>
+                  {GUARDIAN_ROLES.map((g) => <option key={g} value={g}>{guardianRoles[g]}</option>)}
+                </NativeSelect>
+              }
+            />
+          </Field>
+          <Field>
+            <FieldLabel>{t.guardianPhone}</FieldLabel>
+            <FieldControl name="guardianPhone" type="tel" maxLength={40} autoComplete="off" />
+          </Field>
+        </div>
+      </Fieldset>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardBody className="p-5 sm:p-6">
+      <Fieldset className={SECTION}>
         <FieldsetLegend className="float-left mb-1 w-full p-0 text-lg font-semibold">{t.request}</FieldsetLegend>
         <div className="flex flex-col gap-1.5">
           <span id="service-label" className="font-semibold">{t.service}</span>
@@ -275,6 +358,26 @@ export function ReferralForm({
             {REFERRAL_URGENCIES.map((u) => <RadioOption key={u} value={u} className="min-h-11">{urgencies[u]}</RadioOption>)}
           </RadioGroup>
         </div>
+        <div className="flex flex-col gap-1.5">
+          <span id="risks-label" className="font-semibold">{t.risks} <span className="font-normal text-secondary">{t.optional}</span></span>
+          <span id="risks-hint" className="text-sm text-secondary">{t.risksHint}</span>
+          <CheckboxGroup
+            aria-labelledby="risks-label"
+            aria-describedby="risks-hint"
+            value={risks}
+            onValueChange={setRisks}
+            color="primary"
+            className="grid gap-x-6 gap-y-1 sm:grid-cols-2"
+          >
+            {REFERRAL_RISKS.map((r) => <CheckboxOption key={r} value={r} className="min-h-11">{riskWords[r]}</CheckboxOption>)}
+          </CheckboxGroup>
+          {risks.map((r) => <input key={r} type="hidden" name="risks" value={r} />)}
+        </div>
+        <Field>
+          <FieldLabel>{t.behaviors} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
+          <FieldControl name="behaviors" maxLength={2000} render={<Textarea rows={4} />} />
+          <FieldDescription>{t.behaviorsHint}</FieldDescription>
+        </Field>
         <Field {...status("reason")}>
           <FieldLabel>{t.reason}</FieldLabel>
           <FieldControl name="reason" maxLength={4000} aria-invalid={Boolean(errors.reason)} render={<Textarea rows={5} />} />

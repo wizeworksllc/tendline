@@ -17,7 +17,7 @@ import {
   FieldLabel,
 } from "@wizeworks/silicaui-react";
 import { Check, Copy, ExternalLink } from "@tendline/ui/icons";
-import { STAFF_REFERRAL_SOURCES, type LocalTime, type ReferralDetail, type ReferralMove, type StaffMember } from "@tendline/contracts";
+import { GUARDIAN_ROLES, LIVING_SITUATIONS, REFERRAL_RISKS, STAFF_REFERRAL_SOURCES, type LocalTime, type ReferralDetail, type ReferralMove, type StaffMember } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
 import { words } from "@/lib/words";
 import { acceptReferral, addReferral, moveReferral } from "./actions";
@@ -126,6 +126,19 @@ export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; n
             />
           </div>
           <TextAreaField label="Reason for referral" name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
+          <TextAreaField label="Behaviors of concern" name="behaviors" defaultValue={v?.behaviors} maxLength={2000} rows={3} hint="What they do, how often, and where" />
+          <CheckboxesField legend="In the last 90 days" name="risks" options={pick(REFERRAL_RISKS, words.referralRisk)} checked={picked(v?.risks)} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <TextField label="Diagnosis" name="diagnosis" defaultValue={v?.diagnosis} maxLength={300} />
+            <ChoiceField label="Where they live" name="living" options={{ "": "Not given", ...pick(LIVING_SITUATIONS, words.livingSituation) }} defaultValue={v?.living ?? ""} />
+            <TextField label="School or day program" name="school" defaultValue={v?.school} maxLength={200} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <TextField label="Parent or guardian" name="guardianName" defaultValue={v?.guardianName} maxLength={120} />
+            <ChoiceField label="Their role" name="guardianRole" options={{ "": "Not given", ...pick(GUARDIAN_ROLES, words.guardianRole) }} defaultValue={v?.guardianRole ?? ""} />
+            <TextField label="Their phone" name="guardianPhone" type="tel" defaultValue={v?.guardianPhone} maxLength={40} />
+          </div>
+          <CheckboxesField legend="Interpreter" name="interpreter" options={{ yes: "The family needs an interpreter" }} checked={picked(v?.interpreter)} />
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField label="Service Coordinator" name="coordinatorName" defaultValue={v?.coordinatorName} required maxLength={120} />
             <TextField label="Coordinator phone" name="coordinatorPhone" type="tel" defaultValue={v?.coordinatorPhone} maxLength={40} />

@@ -4,6 +4,7 @@ import {
   AlertContent,
   AlertDescription,
   AlertTitle,
+  Badge,
   Card,
   CardBody,
   Heading,
@@ -128,6 +129,67 @@ export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: R
           </dd>
           <dt className="text-secondary">Reason</dt>
           <dd className="whitespace-pre-line">{r.reason}</dd>
+          {r.risks.length > 0 && (
+            <>
+              <dt className="text-secondary">Last 90 days</dt>
+              <dd>
+                <ul className="flex flex-wrap gap-1.5">
+                  {r.risks.map((k) => (
+                    <li key={k}>
+                      <Badge color="warning" variant="soft" className="h-auto min-h-5 whitespace-normal py-0.5">
+                        <AlertTriangle aria-hidden />
+                        {words.referralRisk[k]}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )}
+          {r.behaviors && (
+            <>
+              <dt className="text-secondary">Behaviors</dt>
+              <dd className="whitespace-pre-line">{r.behaviors}</dd>
+            </>
+          )}
+          {r.diagnosis && (
+            <>
+              <dt className="text-secondary">Diagnosis</dt>
+              <dd>{r.diagnosis}</dd>
+            </>
+          )}
+          {r.living && (
+            <>
+              <dt className="text-secondary">Lives</dt>
+              <dd>{words.livingSituation[r.living]}</dd>
+            </>
+          )}
+          {r.school && (
+            <>
+              <dt className="text-secondary">School or program</dt>
+              <dd>{r.school}</dd>
+            </>
+          )}
+          {(r.guardianName || r.guardianPhone) && (
+            <>
+              <dt className="text-secondary">Parent or guardian</dt>
+              <dd className="flex flex-col gap-0.5">
+                {r.guardianName && (
+                  <span>
+                    {r.guardianName}
+                    {r.guardianRole && <span className="text-secondary"> · {words.guardianRole[r.guardianRole]}</span>}
+                  </span>
+                )}
+                {r.guardianPhone && <a href={`tel:${r.guardianPhone.replace(/[^d+]/g, "")}`} className="link link-hover">{r.guardianPhone}</a>}
+              </dd>
+            </>
+          )}
+          {r.interpreter && (
+            <>
+              <dt className="text-secondary">Interpreter</dt>
+              <dd>Needed for the family</dd>
+            </>
+          )}
           {r.files.length > 0 && (
             <>
               <dt className="text-secondary">Files</dt>

@@ -25,6 +25,16 @@ export async function addReferral(prev: FormState, form: FormData): Promise<Form
     language: text(form, "language") as ReferralInput["language"],
     service: text(form, "service") as ReferralInput["service"],
     reason: text(form, "reason"),
+    // REF-02: the rest of the crisis referral form, all optional.
+    diagnosis: orNull(text(form, "diagnosis")),
+    behaviors: orNull(text(form, "behaviors")),
+    risks: form.getAll("risks").map((v) => String(v)) as ReferralInput["risks"],
+    living: orNull(text(form, "living")) as ReferralInput["living"],
+    school: orNull(text(form, "school")),
+    guardianName: orNull(text(form, "guardianName")),
+    guardianRole: orNull(text(form, "guardianRole")) as ReferralInput["guardianRole"],
+    guardianPhone: orNull(text(form, "guardianPhone")),
+    interpreter: form.get("interpreter") === "yes",
   };
   const { state, res } = await submit(prev, form, { path: "/referrals", method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
