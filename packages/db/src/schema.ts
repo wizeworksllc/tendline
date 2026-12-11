@@ -112,6 +112,19 @@ export const operatorRequests = platform.table("operator_requests", {
   endedAt: timestamp("ended_at", { withTimezone: true }),
 });
 
+/** MKT-07: a walkthrough asked for on Tendline's own website (0047). Added only through platform.add_walkthrough_request. */
+export const walkthroughRequests = platform.table("walkthrough_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  agency: text("agency").notNull(),
+  message: text("message"),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  answeredBy: uuid("answered_by"),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+});
+
 const audit = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),

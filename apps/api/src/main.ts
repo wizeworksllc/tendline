@@ -45,6 +45,7 @@ const app = createApp({
   consoleHost: process.env.CONSOLE_HOST ?? null,
   edgeHost: process.env.EDGE_HOST,
   staffOrigin: process.env.STAFF_APP_ORIGIN,
+  walkthroughEmail: process.env.WALKTHROUGH_EMAIL ?? null,
   requireMfa: process.env.AUTH_REQUIRE_MFA !== "0" || process.env.NODE_ENV === "production",
 });
 const port = Number(process.env.API_PORT ?? 4000);

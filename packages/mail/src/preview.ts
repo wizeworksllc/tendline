@@ -10,6 +10,7 @@ import { setPassword } from "./templates/set-password.ts";
 import { courseFamily, courseStaff } from "./templates/course.ts";
 import { invoice } from "./templates/invoice.ts";
 import { notices } from "./templates/notices.ts";
+import { walkthroughRequest } from "./templates/walkthrough-request.ts";
 import type { Template } from "./render.ts";
 
 export const SAMPLE_AGENCIES: Record<string, BrandInput> = {
@@ -62,6 +63,7 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
       auditLog: "https://app.tk.example.test/settings/audit-log",
     },
   },
+  { template: walkthroughRequest as Template<never>, data: { name: "Rosa Diaz", agency: "Sunrise Behavior Services", email: "rosa@sunrise.example.test", phone: "(555) 010-0142" } },
   { template: newReferral as Template<never>, data: { reference: "REF-27-0142", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" } },
   { template: setPassword as Template<never>, data: { link: "https://app.tk.example.test/set-password?token=sample", hours: 72 } },
   { template: courseFamily as Template<never>, data: { title: "Calm mornings", link: "https://portal.tk.example.test/training" } },

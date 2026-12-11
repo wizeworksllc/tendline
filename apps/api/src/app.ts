@@ -46,6 +46,7 @@ import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { platformRoutes } from "./platform.ts";
 import { publicRoutes } from "./public.ts";
+import { walkthroughRoutes } from "./walkthroughs.ts";
 import { portalRoutes } from "./portal.ts";
 import { trainingRoutes } from "./training.ts";
 import type { Auth } from "@tendline/auth";
@@ -83,6 +84,8 @@ export interface AppOptions {
   edgeHost?: string | undefined;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
+  /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
+  walkthroughEmail?: string | null;
 }
 
 /** The route template that answers this request, such as /api/v1/clients/:id. Middleware (method ALL) is skipped. */
@@ -132,6 +135,9 @@ export function createApp(opts: AppOptions) {
 
   // Public: the agency's website, with no sign-in (REF-01, WEB-06). No client data comes back.
   app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf, staffOrigin: opts.staffOrigin }));
+
+  // MKT-07: a walkthrough asked for on Tendline's own website. No sign-in, no agency.
+  app.route("/walkthrough-requests", walkthroughRoutes(db, { email: opts.email ?? memoryEmail(), notify: opts.walkthroughEmail ?? null, clientAddress }));
 
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;

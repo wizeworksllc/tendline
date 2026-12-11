@@ -68,8 +68,8 @@ A budget of $150 a month covers the three resource groups. The subscription's ow
 - The API answers two questions for Caddy on its **internal port** (`INTERNAL_PORT`, 4001), which a NetworkPolicy opens to Caddy only (TEN-02):
   - `GET /tls-ask?domain=<host>`: 200 only when the host is in `tenant_domains` and its agency is `onboarding` or `active`. A suspended or closed agency gets no new certificate.
   - `GET /route` (host in `X-Forwarded-Host`): 200 with `X-Tendline-App` naming the app that serves the host (`staff`, `field`, `portal` or `site`), from the address's kind in `tenant_domains`; or 404, which goes straight back to the browser.
-- Caddy removes any `X-Tendline-App` the browser sends, asks `/route`, and sends the request to that app's Service. So an agency's own domains need no naming rule: `portal.agency.com` and `clients.agency.com` both work. The console has no agency; its host is written in `routes.caddy`. The browser never reaches the API.
-- Nonprod hosts are `app.<agency>.dev.tendline.app`, `field.`, `portal.`, `<agency>.dev.tendline.app` (website), `console.dev.tendline.app`, and the same under `staging.tendline.app`. Caddy picks the namespace from the suffix. The tenant import adds these addresses with `--domain-suffix=dev.tendline.app`.
+- Caddy removes any `X-Tendline-App` the browser sends, asks `/route`, and sends the request to that app's Service. So an agency's own domains need no naming rule: `portal.agency.com` and `clients.agency.com` both work. The console and Tendline's own website (the bare `dev.`, `staging.` and, in production, `tendline.app`) have no agency; their hosts are written in `routes.caddy`. Agencies can't take those names as short names (`RESERVED_TENANT_SLUGS`). The browser never reaches the API.
+- Nonprod hosts are `app.<agency>.dev.tendline.app`, `field.`, `portal.`, `<agency>.dev.tendline.app` (website), `console.dev.tendline.app`, `dev.tendline.app` itself (Tendline's own website, never indexed outside prod; `www.dev.tendline.app` forwards to it), and the same under `staging.tendline.app`. Caddy picks the namespace from the suffix. The tenant import adds these addresses with `--domain-suffix=dev.tendline.app`.
 - **Two Caddy copies** share their certificates and locks through Postgres (the `caddy` database, D-33), so either copy can get an agency's certificate and the other sees it.
 - Coraza blocks requests that match the OWASP Core Rule Set, in every environment, so a false positive shows up in staging before it reaches production. Caddy is built with the Coraza module into Tendline's own image. Settings:
   - PUT, PATCH and DELETE are allowed (the rule set allows only GET, HEAD, POST and OPTIONS by default).
@@ -125,7 +125,7 @@ The workloads (Deployments, Services, Caddy, NetworkPolicies) are Kustomize in `
 
 ## DNS
 
-`tendline.app` is registered at Cloudflare, and its DNS is there. Nonprod needs two **DNS-only** (grey cloud, not proxied) wildcard A records pointing at the reserved IP `20.40.223.161`: `*.dev.tendline.app` and `*.staging.tendline.app`. A wildcard covers names of any depth below it, so `app.tk.dev.tendline.app` needs no record of its own. Nothing of Tendline's is in `wize-infrastructure`.
+`tendline.app` is registered at Cloudflare, and its DNS is there. Nonprod needs four **DNS-only** (grey cloud, not proxied) A records pointing at the reserved IP `20.40.223.161`: the wildcards `*.dev.tendline.app` and `*.staging.tendline.app`, and the bare `dev.tendline.app` and `staging.tendline.app` for Tendline's own website, which a wildcard does not cover. A wildcard covers names of any depth below it, so `app.tk.dev.tendline.app` needs no record of its own. Nothing of Tendline's is in `wize-infrastructure`.
 
 ## Moving to another owner, subscription or cloud
 

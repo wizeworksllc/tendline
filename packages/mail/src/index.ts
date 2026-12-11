@@ -13,3 +13,4 @@ export { setPassword } from "./templates/set-password.ts";
 export { courseFamily, courseStaff } from "./templates/course.ts";
 export { invoice, type InvoiceData } from "./templates/invoice.ts";
 export { notices } from "./templates/notices.ts";
+export { walkthroughRequest, type WalkthroughRequestData } from "./templates/walkthrough-request.ts";

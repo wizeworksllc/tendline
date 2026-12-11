@@ -3053,6 +3053,54 @@ export const BREAK_GLASS_HOURS = [1, 4, 24] as const;
 export const OPERATOR_REASON_MIN = 10;
 /** How many months back the usage page goes. */
 export const USAGE_MONTHS = 12;
+/**
+ * TEN-07: short names no agency may take. An agency's website is
+ * `<slug>.tendline.app` (and `<slug>.dev.tendline.app`), so these would land on
+ * an address Tendline itself uses: its own website and its www alias (MKT-01),
+ * the console, the edge name agency domains point at, and the nonprod sites
+ * `dev.` and `staging.tendline.app` as seen from production. The app
+ * prefixes are kept too, so `app.app.tendline.app` never happens.
+ */
+export const RESERVED_TENANT_SLUGS = [
+  "www", "console", "edge", "dev", "staging", "prod",
+  "app", "field", "portal", "api", "mail", "status",
+] as const;
+export const isReservedSlug = (slug: string): boolean => (RESERVED_TENANT_SLUGS as readonly string[]).includes(slug.toLowerCase());
+
+/**
+ * MKT-07: an agency asks for a walkthrough on Tendline's own website. Contact
+ * details only, never client data. The longest each answer may be.
+ */
+export const WALKTHROUGH_MAX = { name: 120, email: 200, phone: 40, agency: 160, message: 2000 } as const;
+
+/** POST /api/v1/walkthrough-requests: what the website sends. */
+export interface WalkthroughAsk {
+  name: string;
+  email: string;
+  agency: string;
+  phone?: string | null;
+  message?: string | null;
+}
+
+/** One request in GET /api/v1/platform/walkthroughs. Moments are ISO 8601. */
+export interface WalkthroughRequest {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  agency: string;
+  message: string | null;
+  receivedAt: string;
+  /** Null until an operator marks it answered. */
+  answered: { at: string; by: string } | null;
+}
+
+/** GET /api/v1/platform/walkthroughs: newest first, the last 200. */
+export interface WalkthroughList {
+  items: WalkthroughRequest[];
+  /** How many are not answered yet. */
+  waiting: number;
+}
 
 /** GET /api/v1/platform/me */
 export interface Operator {

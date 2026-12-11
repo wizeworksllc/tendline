@@ -46,6 +46,11 @@ export async function goLive(tenantId: string): Promise<string | null> {
   return act(`/platform/tenants/${tenantId}`, "PATCH", { status: "active" });
 }
 
+/** MKT-07: someone wrote back to an agency that asked for a walkthrough. */
+export async function markWalkthroughAnswered(id: string): Promise<string | null> {
+  return act(`/platform/walkthroughs/${id}/answered`);
+}
+
 export async function makePrimary(domainId: string): Promise<string | null> {
   return act(`/platform/domains/${domainId}/primary`);
 }

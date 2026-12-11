@@ -22,7 +22,7 @@ Caddy asks the API which app serves a host (`GET /route` on the API's internal p
 | `portal` | portal |
 | `website`, `card` | site |
 
-The console host has no agency and is written in `routes.caddy`. In nonprod the suffix picks the namespace: `*.dev.tendline.app` is `tendline-dev`, `*.staging.tendline.app` is `tendline-staging`. The browser never reaches the API.
+The console and Tendline's own website have no agency, so their hosts are written in `routes.caddy`: `console.<env>.tendline.app`, and the bare `dev.tendline.app` and `staging.tendline.app` for the website, with `www.` forwarding to each (MKT-01). In nonprod the suffix picks the namespace: `*.dev.tendline.app` is `tendline-dev`, `*.staging.tendline.app` is `tendline-staging`. The browser never reaches the API.
 
 Two Caddy copies share certificates through the `caddy` database (D-33). The `caddy-db-role` Job in `jobs/` makes its login; it is not part of the kustomization.
 

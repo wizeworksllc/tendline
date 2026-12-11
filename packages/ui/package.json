@@ -15,6 +15,7 @@
     "./agency-mark": "./src/components/agency-mark/agency-mark.tsx",
     "./app-sidebar": "./src/components/app-sidebar/app-sidebar.tsx",
     "./auth": "./src/components/auth/index.ts",
+    "./brand-colours": "./src/tokens/brand.ts",
     "./auth-forward": "./src/components/auth/forward.ts",
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",
@@ -23,6 +24,7 @@
     "./qr-image": "./src/components/qr-image/qr-image.tsx",
     "./search-palette": "./src/components/search-palette/search-palette.tsx",
     "./tendline.css": "./src/tokens/tendline.css",
+    "./site.css": "./src/tokens/site.css",
     "./theme": "./src/theme.ts",
     "./time-zone-sync": "./src/components/time-zone/time-zone-sync.tsx"
   },

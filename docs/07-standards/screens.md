@@ -123,6 +123,23 @@ Canvas: [Tendline Public site](https://claude.ai/artifact/Y3UjoQLCVgqdwejg4k5zm2
 
 Card page on a computer: [CardDesktop](https://claude.ai/artifact/Y3UjoQLCVgqdwejg4k5zm2#artboard-CardDesktop).
 
+## Tendline's own site (`apps/www`)
+
+Canvas: [tendline.app landing page](https://claude.ai/artifact/HQFypxSnfjXnegq2gYXhzf). Pages are drawn at 1440 wide; on a phone they stack and the pages move to a bottom dock. Openly licensed photographs sit beside the product pictures ([D-39](../06-decisions/decision-log.md)). Words live in `apps/www/content`, so `/llms-full.txt` says the same as the pages.
+
+| Screen | Route | Mockup | Requirements | Notes |
+| --- | --- | --- | --- | --- |
+| Home | `/` | [Main](https://claude.ai/artifact/HQFypxSnfjXnegq2gYXhzf) | MKT-01 to MKT-04 | Built. Differs from the mockup on purpose: the hero is the words on Graphite beside a photograph of the work, with no Approvals card (Brandon, Dec 11, 2026); the card stays on How it works. The mockup's "Note" check is drawn as Authorization, the real fourth check (VISIT_CHECKS). A band of photographs of the work after the hero |
+| How it works | `/how-it-works` | [HowItWorks](https://claude.ai/artifact/HQFypxSnfjXnegq2gYXhzf) | MKT-01 | Built. Six steps, each with its screen; HowTo structured data |
+| For your agency | `/for-agencies` | [ForAgencies](https://claude.ai/artifact/HQFypxSnfjXnegq2gYXhzf) | MKT-01 | Built. Three made-up agencies (themes `showcase-one` to `-three` in `@tendline/ui/site.css`), one in Spanish |
+| Apps | `/apps` | [Apps](https://claude.ai/artifact/HQFypxSnfjXnegq2gYXhzf) | MKT-01 | Built |
+| Security | `/security` | none: the home page's security band, in full | MKT-01 | Built |
+| Questions | `/questions` | none | MKT-04 | Built. Every answer open on the page; FAQPage structured data |
+| Privacy, Accessibility, Photo credits | `/privacy`, `/accessibility`, `/photo-credits` | none | MKT-02, MKT-06 | Built |
+| Contact | `/contact` | none | MKT-07 | Built. "Book a walkthrough": the form (name, work email, agency, phone and message optional) beside what happens next and the email address. Every "Book a walkthrough" button opens it. There is no sign-in page: each agency signs in at its own address (TEN-02) |
+
+The mockup's footer link to Status is left out until there is a status page.
+
 ## Operator console (`apps/console`)
 
 Canvas: [Tendline Operator console](https://claude.ai/artifact/Xb3rqCHcoar8g1HicrCNX3). Operator-only; WizeWorks staff.
@@ -133,6 +150,7 @@ Canvas: [Tendline Operator console](https://claude.ai/artifact/Xb3rqCHcoar8g1Hic
 | Tenants | `/tenants` | [Tenants](https://claude.ai/artifact/Xb3rqCHcoar8g1HicrCNX3#artboard-Main) | TEN-06, TEN-07 | Built. Four counts, then every agency with status, main address, data placement, staff, active clients and last sign-in. "New tenant" (platform admin) opens the agency's page next. No client data |
 | Tenant detail | `/tenants/[slug]` | [Tenant detail](https://claude.ai/artifact/Xb3rqCHcoar8g1HicrCNX3#artboard-TenantDetail) | TEN-06 to TEN-09 | Built. A setup checklist until live (address, first Owner, Go live). Domains with DNS check, main and remove; add-on switches that save at once; where the data lives (moving: not built, TEN-09); status with suspend or resume asked of a second operator; contract, people and read-only branding. The design's tabs are one page: every part fits without them |
 | Usage | `/usage` | [Usage](https://claude.ai/artifact/Xb3rqCHcoar8g1HicrCNX3#artboard-Usage) | TEN-11 | Built. Month picker (12 months), counts per agency with a totals row, and what each column counts. Health is not built |
+| Walkthroughs | `/walkthroughs` | none: a list, like Tenants | MKT-07 | Built. Requests from tendline.app, newest first: when, agency, name with email and phone links, message, and state. "Mark answered…" asks first and can't be undone. The sidebar counts what is not answered |
 | Break-glass | `/break-glass` | [Break-glass](https://claude.ai/artifact/Xb3rqCHcoar8g1HicrCNX3#artboard-BreakGlass) | TEN-10 | Built. Open now (every request waiting for a second operator, and support access running), the ask form, what gets recorded, and the last 30 days. The sidebar counts what is waiting |
 
 ## Still to mock up

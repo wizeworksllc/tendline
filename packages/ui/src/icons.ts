@@ -4,6 +4,7 @@
 export {
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Bell,
   Building2,
@@ -53,7 +54,9 @@ export {
   Plus,
   QrCode,
   Receipt,
+  Route,
   Search,
+  Smartphone,
   Send,
   LogOut,
   Settings2,
