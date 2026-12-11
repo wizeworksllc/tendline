@@ -1831,6 +1831,9 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     const due = `${r.respondBy.day}T${r.respondBy.time}`;
     expect(due >= respondBy(received, new Set())).toBe(true);
     expect(r.minutesLeft).toBeGreaterThan(0);
+    // The badge counts new referrals due within a day, or overdue. One made now
+    // on a Friday is due Monday, so the badge uses one that is overdue on any day.
+    expect((await refer({ receivedAt: agencyNow(10 * 24 * 60) })).status).toBe(201);
     expect((await get<NavCounts>("/me/nav-counts")).referrals).toBeGreaterThan(0);
 
     const future = agencyNow(-120);

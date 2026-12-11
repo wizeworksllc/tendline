@@ -76,5 +76,8 @@ jobs:
             kubectl kustomize "$dir" >/dev/null && echo "ok $dir"
           done
           yq e . deploy/k8s/platform/jobs/caddy-db-role.yaml >/dev/null
+          # The platform folder sets no namespace of its own: every object must name one.
+          missing="$(kubectl kustomize deploy/k8s/platform/nonprod | yq -N 'select(.kind != "Namespace" and .metadata.namespace == null) | .kind + "/" + .metadata.name')"
+          if [ -n "$missing" ]; then echo "No namespace on: $missing" >&2; exit 1; fi
       - name: Release scripts parse
         run: for f in deploy/release/*.sh; do bash -n "$f"; done
