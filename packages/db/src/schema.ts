@@ -290,7 +290,7 @@ export const clients = app.table("clients", {
   ...audit,
 });
 
-/** AUTH-06: what a renewal request asked for (migration 0067). Never emailed (D-54). */
+/** AUTH-06: what a renewal request asked for (migration 0068). Never emailed (D-54). */
 export const renewalRequests = app.table("renewal_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
