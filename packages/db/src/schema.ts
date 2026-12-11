@@ -14,6 +14,7 @@ import {
   CASE_ROLES,
   CONTACT_METHODS,
   CONTACT_RELATIONSHIPS,
+  CRISIS_CONCERNS,
   CRISIS_OUTCOMES,
   DOCUMENT_KINDS,
   DOCUMENT_TYPES,
@@ -259,6 +260,8 @@ export const clients = app.table("clients", {
   /** 0023: the address as a map point, for the location check. Null until geocoded. */
   addressLat: numeric("address_lat", { precision: 9, scale: 6, mode: "number" }),
   addressLng: numeric("address_lng", { precision: 9, scale: 6, mode: "number" }),
+  /** 0062: set by the database when the address line, city or ZIP changes. */
+  addressChangedAt: timestamp("address_changed_at", { withTimezone: true }),
   /** 0023: this address's own check-in radius; null uses the agency's. */
   addressRadiusM: integer("address_radius_m"),
   coordinatorName: text("coordinator_name"),
@@ -429,6 +432,7 @@ export const crisisCalls = app.table("crisis_calls", {
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
   minutes: integer("minutes"),
   caller: text("caller").notNull(),
+  concerns: text("concerns", { enum: CRISIS_CONCERNS }).array().notNull().default(sql`'{}'`),
   situation: text("situation").notNull(),
   actions: text("actions").notNull().default(""),
   outcome: text("outcome", { enum: CRISIS_OUTCOMES }).notNull(),

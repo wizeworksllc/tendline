@@ -85,6 +85,45 @@ async function unseal(db: IDBDatabase, s: Sealed): Promise<OutboxEntry> {
 
 const changed = () => window.dispatchEvent(new Event(OUTBOX_EVENT));
 
+// When this device last sent something, and since when it has had no signal.
+// Times only, never what was sent, so they sit in plain local storage.
+const LAST_SENT = "tl_last_sent";
+const OFFLINE_SINCE = "tl_offline_since";
+
+/** Storage turned off (SecurityError) or full (QuotaExceededError): the screens show no time, and nothing else changes. */
+const storageOff = (e: unknown) => e instanceof DOMException && (e.name === "SecurityError" || e.name === "QuotaExceededError");
+
+function remember(key: string, at: number | null) {
+  try {
+    if (at === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(at));
+  } catch (e) {
+    if (!storageOff(e)) throw e;
+  }
+}
+
+function recall(key: string): number | null {
+  try {
+    const v = Number(localStorage.getItem(key));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch (e) {
+    if (!storageOff(e)) throw e;
+    return null;
+  }
+}
+
+/** The sync times the outbox screen and the sync state show (milliseconds since 1970), or null. */
+export function syncTimes(): { lastSent: number | null; offlineSince: number | null } {
+  return { lastSent: recall(LAST_SENT), offlineSince: recall(OFFLINE_SINCE) };
+}
+
+/** Called when the signal goes or comes back. Keeps the first moment it went. */
+export function markOffline(offline: boolean) {
+  if (offline && recall(OFFLINE_SINCE) !== null) return;
+  remember(OFFLINE_SINCE, offline ? Date.now() : null);
+  changed();
+}
+
 /** Everything waiting or refused, in the order it happened. */
 export async function listOutbox(): Promise<OutboxEntry[]> {
   const db = await open();
@@ -152,6 +191,7 @@ export async function sendOutbox(): Promise<SendResult> {
       await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
     }
   }
+  if (sent) remember(LAST_SENT, Date.now());
   changed();
   return { sent, refused, waiting: waiting.length - sent - refused };
 }

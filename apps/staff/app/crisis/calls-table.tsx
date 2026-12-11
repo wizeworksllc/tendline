@@ -46,6 +46,7 @@ export function CallsTable({ items, today, wide = false, canMark }: { items: Cri
                 <td data-label="Caller" className="align-top">{k.caller}</td>
                 <td data-label="What happened" className="align-top">
                   <span className="flex max-w-prose flex-col gap-0.5">
+                    {k.concerns.length > 0 && <span className="font-semibold">{k.concerns.map((c) => words.crisisConcern[c]).join(", ")}</span>}
                     <span>{k.situation}</span>
                     {k.actions && <span className="text-secondary">{k.actions}</span>}
                   </span>

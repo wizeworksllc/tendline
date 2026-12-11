@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button, Card, CardBody } from "@wizeworks/silicaui-react";
-import type { MyVisit, VisitDetail } from "@tendline/contracts";
+import type { MyVisit, SessionNotePage, VisitDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, FileText, MapPin, PhoneCall, QrCode } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PlanSteps } from "@/components/plan-steps";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { getBranding } from "@/lib/api";
+import { api, getBranding } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
+import { readerToday } from "@/lib/zone";
+import { NoteForm } from "./note/note-form";
 import { BehaviorCard } from "./behavior-card";
 import { Elapsed } from "./elapsed";
 
@@ -26,17 +28,21 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
   const v = mine.visit;
   const running = v.status === "in_progress" && !v.checkOut;
   if (v.status !== "scheduled" && !running) redirect(`/visits/${id}/note`);
-  const [branding, w] = await Promise.all([getBranding(), getWords()]);
+  const [branding, w, note, today] = await Promise.all([getBranding(), getWords(), running ? notePage(id) : null, readerToday()]);
+  // From 1024 px the note sits on this screen while the visit runs, beside the plan (the mockup's desktop visit).
+  const inline = note?.template && !note.lock ? note : null;
   const { t, terms, f } = w;
   const crisisLine = branding!.crisisLineNumber;
 
   return (
     <>
-      <AppBar start={<BackLink href="/" label={t.visit.backToToday} />} title={running ? t.visit.titleRunning : t.visit.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-32 md:gap-5 md:pb-12`}>
-        {/* A phone reads one column. From 1024 px the plan steps sit beside the visit, to follow while it runs. */}
-        <div className={`flex flex-col gap-4 ${mine.plan ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl md:gap-5"}`}>
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
+      <AppBar start={<BackLink href="/" label={t.visit.backToToday} />} title={running ? t.visit.titleRunning : t.visit.title} sync />
+      <main className={`${PAGE} flex flex-col gap-4 pb-32 md:gap-5 lg:pb-12`}>
+        {/* A phone reads one column: the visit, its behaviors, the plan, the crisis line. From 1024 px the
+            plan steps sit beside the visit; while it runs the note joins them, and from 1280 px it is
+            plan, note and visit side by side. */}
+        <div className={`flex flex-col gap-4 ${inline && mine.plan ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]" : inline ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start lg:gap-6" : mine.plan ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl md:gap-5"}`}>
+        <div className={`contents lg:flex lg:flex-col lg:gap-5 ${inline ? `lg:col-start-1 lg:row-start-1 ${mine.plan ? "xl:col-start-3" : ""}` : ""}`}>
         <Card className={`order-1 ${running ? "" : "border-primary"}`}>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
@@ -71,8 +77,14 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {mine.plan && (
-          <div className="order-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+          <div className={`order-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto ${inline ? "lg:col-start-1 lg:row-start-2 xl:row-start-1" : ""}`}>
             <PlanSteps plan={mine.plan} />
+          </div>
+        )}
+
+        {inline && (
+          <div className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block">
+            <NoteForm key={`${inline.note?.version ?? 0}`} initial={inline} today={today} inVisit />
           </div>
         )}
         </div>
@@ -80,8 +92,8 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
 
       <ActionFooter>
         {running ? (
-          <div className="grid grid-cols-2 gap-2">
-            <Button render={<Link href={`/visits/${id}/note`} />} size="lg">
+          <div className={`grid grid-cols-2 gap-2 ${inline ? "lg:flex" : ""}`}>
+            <Button render={<Link href={`/visits/${id}/note`} />} size="lg" className={inline ? "lg:hidden" : ""}>
               <FileText aria-hidden />
               {t.visit.writeNote}
             </Button>
@@ -98,6 +110,12 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
       </ActionFooter>
     </>
   );
+}
+
+/** The session note for a running visit, or null when the visit has none to write. */
+async function notePage(id: string): Promise<SessionNotePage | null> {
+  const res = await api(`/visits/${id}/note`);
+  return res.ok ? ((await res.json()) as SessionNotePage) : null;
 }
 
 /** When the visit is booked, and whether the consultant is early or late for it. */

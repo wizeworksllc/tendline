@@ -1,14 +1,14 @@
 /**
- * A task screen's one main action. On a phone it is fixed to the bottom,
- * where the dock would be. On a tablet or computer it is the bottom strip of
- * the page panel (navigation.md §5), with the button at its natural width on
- * the right; `inline` puts it at the end of the form instead. `tablet` hides
+ * A task screen's one main action. Under 1024 px it is fixed to the bottom,
+ * where the dock would be, with the button at its natural width on the right
+ * from 768 px. From 1024 px it is the page panel's bottom strip beside the
+ * sidebar (navigation.md §5); `inline` puts it at the end of the form instead. `tablet` hides
  * it from 1024 px, where the page shows the action beside the content.
  */
 export function ActionFooter({ children, inline = false, tablet = false }: { children: React.ReactNode; inline?: boolean; tablet?: boolean }) {
   const wide = inline
     ? "md:static md:z-auto md:flex-row md:justify-end md:border-0 md:bg-transparent md:px-8 md:pt-0 md:pb-12 lg:px-10"
-    : "md:inset-x-2 md:bottom-2 md:h-(--action-footer-h) md:flex-row md:items-center md:justify-end md:rounded-b-box md:border md:px-8 md:py-0 lg:px-10";
+    : "md:flex-row md:items-center md:justify-end md:px-8 lg:sticky lg:inset-x-auto lg:mt-auto lg:h-(--action-footer-h) lg:shrink-0 lg:rounded-b-box lg:px-10 lg:py-0";
   return (
     <footer
       data-action-footer={inline ? undefined : tablet ? "tablet" : "all"}

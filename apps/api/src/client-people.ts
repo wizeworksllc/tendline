@@ -69,7 +69,7 @@ const contactOut = (r: typeof clientContacts.$inferSelect, invitedOn: string | n
   portalInvitedOn: r.userId ? invitedOn : null,
 });
 
-async function contactsOf(tx: Tx, clientId: string): Promise<ClientContacts | null> {
+export async function contactsOf(tx: Tx, clientId: string): Promise<ClientContacts | null> {
   if (!(await clientExists(tx, clientId))) return null;
   const rows = await tx
     .select({ c: clientContacts, invitedOn: dayOf(clientContacts.portalInvitedAt) })

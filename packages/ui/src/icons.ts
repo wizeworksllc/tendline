@@ -71,6 +71,7 @@ export {
   LogOut,
   Settings2,
   Sheet,
+  Siren,
   Timer,
   TimerOff,
   ShieldCheck,

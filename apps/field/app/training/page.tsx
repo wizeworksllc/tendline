@@ -21,7 +21,7 @@ export default async function TrainingPage() {
   return (
     <>
       <AppBar start={<BackLink href="/me" label={t.training.backToMe} />} title={t.training.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {training.items.length ? (
           <>
             <p className="max-w-prose text-sm text-base-content/70 md:text-base">{t.training.lede}</p>

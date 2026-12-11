@@ -10,8 +10,10 @@ import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayStart, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 import { sessionsOnDay } from "./facility-sessions.ts";
+import { drivesFor, newAddressFor, weekMinutes } from "./my-day.ts";
+import type { RoutingAdapter } from "@tendline/adapter-routing";
 
-export function meRoutes(db: Db) {
+export function meRoutes(db: Db, routing: RoutingAdapter) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
@@ -62,7 +64,16 @@ export function meRoutes(db: Db) {
         ),
       );
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_day", count: todays.length + earlier.length }));
-      return { today: day, person, visits: todays.map(summaryOut), notesToFinish: earlier.map(summaryOut), sessions: await sessionsOnDay(tx, me, day) };
+      return {
+        today: day,
+        person,
+        visits: todays.map(summaryOut),
+        drives: await drivesFor(tx, routing, me, todays),
+        newAddress: await newAddressFor(tx, me, todays),
+        week: { minutes: await weekMinutes(tx, me) },
+        notesToFinish: earlier.map(summaryOut),
+        sessions: await sessionsOnDay(tx, me, day),
+      };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No active staff member with that ID");
   });

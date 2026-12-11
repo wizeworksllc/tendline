@@ -3,10 +3,11 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
+import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
+import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { memoryStorage } from "@tendline/adapter-storage";
 
@@ -1305,6 +1306,59 @@ describe("visits (VISIT-01)", () => {
     expect((await call(app(), "/me/day", host)).status).toBe(401);
   });
 
+  it("VISIT-01 shows the drive, when to leave, a new address and this week's hours on the consultant's Today", async () => {
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    // A visit with this client last week, checked in, then the family moves.
+    const { id: past } = await finished({ status: "in_progress", flagged: false });
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.visits set scheduled_start = scheduled_start - interval '14 days', scheduled_end = scheduled_end - interval '14 days',
+        check_in_at = check_in_at - interval '14 days', check_out_at = check_out_at - interval '14 days' where id = ${past}`),
+    );
+    const visit = await json<VisitDetail>(await book({ day: inDays(0), start: "23:00", end: "23:30" }));
+    const [was] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ line: string | null; lat: number | null; lng: number | null; slat: number | null; slng: number | null }>(sql`select c.address_line as line, c.address_lat as lat, c.address_lng as lng, s.start_lat as slat, s.start_lng as slng
+        from app.clients c, app.staff s where c.id = ${clientId} and s.id = ${consultant}`),
+    );
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      await tx.execute(sql`update app.staff set start_lat = 36.73, start_lng = -119.79 where id = ${consultant}`);
+      await tx.execute(sql`update app.clients set address_line = '22 New Street', address_lat = 36.81, address_lng = -119.79 where id = ${clientId}`);
+    });
+    const day = await json<MyDay>(await call(app(), "/me/day", host, { headers: asStaff(consultant) }));
+    const drive = day.drives.find((d) => d.visitId === visit.id);
+    // The straight-line estimate: about 7.2 miles, 17 minutes, so leave by 22:35 for 23:00.
+    expect(drive).toMatchObject({ estimated: true, minutes: 17, leaveBy: "22:35" });
+    expect(drive!.miles).toBeCloseTo(7.2, 0);
+    expect(day.newAddress).toContain(visit.id);
+    expect(day.week.minutes).toBeGreaterThanOrEqual(0);
+    expect(leaveBy("08:00", 5)).toBe("07:50");
+    expect(leaveBy("00:05", 30)).toBe("00:00");
+    await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
+    // Put the address and start point back for the tests after this one.
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      await tx.execute(sql`update app.staff set start_lat = ${was!.slat}, start_lng = ${was!.slng} where id = ${consultant}`);
+      await tx.execute(sql`update app.clients set address_line = ${was!.line}, address_lat = ${was!.lat}, address_lng = ${was!.lng} where id = ${clientId}`);
+    });
+  });
+
+  it("VISIT-15 lists the consultant's own clients and opens one with only what the field needs", async () => {
+    const visit = await json<VisitDetail>(await book({ day: inDays(2), start: "06:00", end: "06:30" }));
+    const list = await json<MyClientList>(await call(app(), "/me/clients", host, { headers: asStaff(consultant) }));
+    const row: MyClientRow | undefined = list.items.find((k) => k.id === clientId);
+    expect(row).toBeTruthy();
+    expect(row!.nextVisit).not.toBeNull();
+    const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
+    expect(one.client.id).toBe(clientId);
+    expect(one.upcoming.map((v) => v.id)).toContain(visit.id);
+    expect(one.upcoming.every((v) => v.staff.id === consultant)).toBe(true);
+    // Minimum necessary: no birth date and no authorization numbers.
+    expect(JSON.stringify(one)).not.toMatch(/"dob"|"number"/);
+    expect(one.units.every((u) => u.left >= 0)).toBe(true);
+    // Someone who is not on the client's team and has no visit with them gets nothing.
+    expect((await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(biller) })).status).toBe(404);
+    expect((await call(app(), "/me/clients", host)).status).toBe(401);
+    await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
+  });
+
   it("VISIT-07 does not show or change another agency's note", async () => {
     const { id } = await finished({ status: "in_progress", flagged: false });
     const tk = "app.tk.localhost";
@@ -1831,6 +1885,7 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
       receivedAt: agencyNow(),
       minutes: 12,
       caller: "Mother",
+      concerns: ["other", "elopement", "elopement"],
       situation: "Upset after a schedule change",
       actions: "Plan steps 1 to 3",
       outcome: "calmed",
@@ -1840,6 +1895,8 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     });
     expect(res.status).toBe(201);
     const logged = await json<CrisisCall>(res);
+    // The kinds come back once each, in list order.
+    expect(logged.concerns).toEqual(["elopement", "other"]);
     expect(logged).toMatchObject({ caller: "Mother", outcome: "calmed", takenBy: { id: a }, followUp: { kind: "task", staff: { id: b }, doneOn: null } });
     const open = await get<CrisisCallList>("/crisis-calls?view=open");
     expect(open.items.map((x) => x.id)).toContain(logged.id);
@@ -1856,6 +1913,8 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
     const change = withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.crisis_calls set situation = 'changed' where id = ${logged.id}`));
     await expect(change).rejects.toThrow();
+    const kinds = withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.crisis_calls set concerns = '{property}' where id = ${logged.id}`));
+    await expect(kinds).rejects.toThrow();
   });
 
   it("CRISIS-05 shows a BCBA the calls for their own clients, and not another BCBA's", async () => {
@@ -1863,7 +1922,7 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await send(`/clients/${clientId}`, "PATCH", { bcbaId: own })).status).toBe(200);
     const logged = await json<CrisisCall>(
       await send("/crisis-calls", "POST", {
-        clientId, takenBy: a, receivedAt: agencyNow(30), minutes: 8, caller: "Father", situation: "Woke up upset at night",
+        clientId, takenBy: a, receivedAt: agencyNow(30), minutes: 8, caller: "Father", concerns: ["self_harm"], situation: "Woke up upset at night",
         actions: "Plan step 1", outcome: "calmed", followUp: "none",
       }),
     );
@@ -1873,8 +1932,8 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await as(b)).items.map((x) => x.id)).not.toContain(logged.id);
   });
 
-  it("CRISIS-02 refuses a call in the future, a follow-up with nobody to do it, and an unknown outcome", async () => {
-    const base = { clientId, takenBy: a, caller: "Father", situation: "Shouting", outcome: "calmed" };
+  it("CRISIS-02 refuses a call in the future, a follow-up with nobody to do it, an unknown outcome, and no or an unknown kind", async () => {
+    const base = { clientId, takenBy: a, caller: "Father", concerns: ["harm_others"], situation: "Shouting", outcome: "calmed" };
     const later = new Date(Date.now() + 2 * 3_600_000);
     const future = {
       day: later.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }),
@@ -1883,6 +1942,8 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: future })).status).toBe(400);
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), followUp: "visit" })).status).toBe(400);
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), outcome: "fine" })).status).toBe(400);
+    expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), concerns: [] })).status).toBe(400);
+    expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), concerns: ["tantrum"] })).status).toBe(400);
   });
 
   it("CRISIS-03 opens the client's plan and last calls for the call screen, in this agency only", async () => {

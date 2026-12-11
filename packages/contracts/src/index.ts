@@ -1426,6 +1426,9 @@ export interface PlanSignInput {
 /** How a call ended. */
 export const CRISIS_OUTCOMES = ["calmed", "coached", "returned", "emergency", "other"] as const;
 export type CrisisOutcome = (typeof CRISIS_OUTCOMES)[number];
+/** CRISIS-02: what is happening on a call, one or more, so reports can count calls by kind. The words live in i18n. */
+export const CRISIS_CONCERNS = ["elopement", "harm_others", "self_harm", "property", "other"] as const;
+export type CrisisConcern = (typeof CRISIS_CONCERNS)[number];
 /** What happens after a call: nothing, a visit, or a task for someone. */
 export const FOLLOW_UP_KINDS = ["none", "visit", "task"] as const;
 export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
@@ -1478,6 +1481,8 @@ export interface CrisisCall {
   client: { id: string; firstName: string; lastName: string; uci: string | null };
   takenBy: { id: string; name: string };
   caller: string;
+  /** What is happening, in CRISIS_CONCERNS order. Empty on calls logged before migration 0061. */
+  concerns: CrisisConcern[];
   situation: string;
   actions: string;
   outcome: CrisisOutcome;
@@ -1497,6 +1502,8 @@ export interface CrisisCallInput {
   receivedAt: LocalTime;
   minutes: number | null;
   caller: string;
+  /** At least one. */
+  concerns: CrisisConcern[];
   situation: string;
   actions: string;
   outcome: CrisisOutcome;
@@ -2854,11 +2861,78 @@ export interface PinnedClientRow {
 }
 
 /** GET /api/v1/me/day: the signed-in consultant's Today screen (VISIT-01, VISIT-07). */
+/**
+ * GET /api/v1/me/clients (VISIT-15): the consultant's own clients, the ones
+ * they are on the team of or have a visit with from 30 days ago on. Only
+ * what the field needs: no birth date, no authorization numbers.
+ */
+export interface MyClientRow {
+  id: string;
+  firstName: string;
+  lastName: string;
+  city: string | null;
+  facility: string | null;
+  /** A final plan with crisis steps on the card. */
+  plan: boolean;
+  /** The next visit with this person, not cancelled. */
+  nextVisit: LocalTime | null;
+}
+
+/** GET /api/v1/me/clients: the list, and the agency's today to show the next visit against. */
+export interface MyClientList {
+  items: MyClientRow[];
+  today: string;
+}
+
+/** GET /api/v1/me/clients/:id (VISIT-15): one of the consultant's clients, audited as a view. */
+export interface MyClient {
+  /** The agency's today, to show visit times against. */
+  today: string;
+  client: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    uci: string | null;
+    language: Language;
+    addressLine: string | null;
+    city: string | null;
+    zip: string | null;
+    facility: string | null;
+  };
+  /** Who to call: name, who they are and how to reach them. */
+  contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail" | "phone" | "language" | "contactBy">>;
+  /** The steps of the client's most important final plan (crisis first), as on the visit screen; null when no plan has steps. */
+  plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
+  /** Units left on each open authorization (the consultant's own_units_left scope). */
+  units: Array<{ service: string; unit: ServiceUnit; left: number; endDate: string }>;
+  /** Visits with this person: the next ones and the last ones, at most 5 each. */
+  upcoming: VisitSummary[];
+  recent: VisitSummary[];
+}
+
+/** The drive to one of today's visits, from the stop before it or the person's start point (VISIT-01). */
+export interface MyDrive {
+  visitId: string;
+  miles: number;
+  /** Driving time in whole minutes. */
+  minutes: number;
+  /** Straight-line estimate (local development only). */
+  estimated: boolean;
+  /** "07:50": when to leave to arrive on time, the drive plus 5 minutes, rounded down to 5 minutes. */
+  leaveBy: string;
+}
+
 export interface MyDay {
   today: string;
   person: { id: string; name: string };
   /** Today's visits, not cancelled, in time order. */
   visits: VisitSummary[];
+  /** The drive to each of today's visits not started yet, where both ends are on the map. */
+  drives: MyDrive[];
+  /** Today's visits whose client's address changed after this person's last visit with them. */
+  newAddress: string[];
+  /** This week, Monday to Sunday: minutes of checked-in work, visits and facility sessions, the one under way so far. */
+  week: { minutes: number };
   /** Earlier visits checked out whose note is not signed yet, oldest first. */
   notesToFinish: VisitSummary[];
   /** VISIT-10: today's facility sessions, not cancelled, in time order. */

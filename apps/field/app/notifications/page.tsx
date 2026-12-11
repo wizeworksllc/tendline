@@ -39,7 +39,7 @@ export default async function NotificationsPage() {
   return (
     <>
       <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.notices.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-prose text-sm text-base-content/70 md:text-base">
             {list.unread ? t.notices.unread(list.unread) : t.notices.noneUnread}. {t.notices.lede}

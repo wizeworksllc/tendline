@@ -11,16 +11,18 @@ describe("EXP-01 road distance", () => {
     // 0.08° of latitude is about 5.5 miles; a third longer by road.
     expect(d!.miles).toBeGreaterThan(7);
     expect(d!.miles).toBeLessThan(7.4);
+    // About 7.2 miles at 25 miles an hour.
+    expect(d!.minutes).toBe(17);
   });
 
-  it("asks Valhalla for a driving route in miles", async () => {
+  it("asks Valhalla for a driving route in miles and minutes", async () => {
     let sent: { url: string; body: Record<string, unknown> } | null = null;
     const fake: Fetch = async (url, init) => {
       sent = { url, body: JSON.parse(String(init.body)) };
-      return new Response(JSON.stringify({ trip: { summary: { length: 6.234 } } }));
+      return new Response(JSON.stringify({ trip: { summary: { length: 6.234, time: 731 } } }));
     };
     const d = await valhalla("http://valhalla:8002/", { fetch: fake }).roadMiles(a, b);
-    expect(d).toEqual({ miles: 6.2, estimated: false });
+    expect(d).toEqual({ miles: 6.2, minutes: 12, estimated: false });
     expect(sent!.url).toBe("http://valhalla:8002/route");
     expect(sent!.body).toMatchObject({ costing: "auto", units: "miles", locations: [{ lat: 36.73, lon: -119.79 }, { lat: 36.81, lon: -119.79 }] });
   });

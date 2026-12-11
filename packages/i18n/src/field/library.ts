@@ -23,6 +23,10 @@ const en = {
   allRead: "All read",
   meText: "Announcements and library articles from the office",
   published: (day: string) => `Sent ${day}`,
+  /** Who sent it, by role, never by name. */
+  from: (role: string) => `From the ${role.toLowerCase()}`,
+  /** Ticked before Confirm, so a confirmation is a choice and not a stray tap. */
+  confirmTick: "I read all of this",
   until: (day: string) => `Shown until ${day}`,
   fallback: "There is no Spanish version of this item yet, so it shows in English.",
   /** Each language's link written in that language. */
@@ -64,6 +68,8 @@ const es: typeof en = {
   allRead: "Todo leído",
   meText: "Anuncios y artículos de la biblioteca de la oficina",
   published: (day) => `Enviado el ${day}`,
+  from: (role) => `De: ${role}`,
+  confirmTick: "Lo leí todo",
   until: (day) => `Visible hasta el ${day}`,
   fallback: "Este artículo aún no tiene versión en español, así que se muestra en inglés.",
   readIn: { en: "Read in English", es: "Leer en español" },

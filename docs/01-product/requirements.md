@@ -37,7 +37,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| VISIT-01 | M | Today view | Shows today's visits in order with client initials, service, location, drive time and authorization units left |
+| VISIT-01 | M | Today view | Shows today's visits in order with client initials, service, location, drive time and authorization units left; when to leave, a mark on a visit whose address changed since the last visit, and this week's hours |
 | VISIT-02 | M | QR check-in | Scanning the client's card or site placard checks in the visit, recording time and GPS (see [Visit verification](../03-architecture/visit-verification.md)) |
 | VISIT-03 | M | QR check-out | Second scan checks out and computes duration |
 | VISIT-04 | M | Verification result | Each visit gets Verified, or Flagged with the failed check named (card mismatch, outside distance, outside authorized time, no scan) |
@@ -51,6 +51,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
 | VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
 | VISIT-14 | P4 | NFC tap check-in | Signed NFC card tap as an alternative to QR |
+| VISIT-15 | M | My clients | A Clients tab lists the consultant's own clients (on the team, or a visit in the last 30 days). One client shows the address, who to call (only people who speak for the client or have a current release), the plan steps, units left and the visits with this consultant. No birth date and no authorization numbers |
 
 ## EXP: Mileage and expenses
 
@@ -111,7 +112,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | CRISIS-01 | M | On-call roster | Weekly roster with handoffs; "on call now" shown to supervisors |
-| CRISIS-02 | M | Call log | On-call consultant logs each call to the client record in under a minute: time, caller, situation, actions, outcome |
+| CRISIS-02 | M | Call log | On-call consultant logs each call to the client record in under a minute: time, caller, what is happening (one or more of elopement, aggression toward others, self-injury, property destruction, something else, so reports can count calls by kind), situation, actions, outcome. The call screen shows "Danger to life: tell the caller to call 911" beside the plan steps |
 | CRISIS-03 | M | Plan at hand | On-call consultant can open any crisis client's plan and H.E.L.P. card from the log screen |
 | CRISIS-04 | M | Follow-ups | A call can create a follow-up visit or task, assigned and tracked |
 | CRISIS-05 | M | Supervisor visibility | BCBA sees calls for their clients the next morning |

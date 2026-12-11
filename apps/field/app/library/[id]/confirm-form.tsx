@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { useActionState, useState } from "react";
+import { Alert, AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
 import { useWords } from "@/components/lang";
 import { ActionFooter } from "@/components/action-footer";
 import { confirmItem } from "./actions";
@@ -10,6 +10,7 @@ import { confirmItem } from "./actions";
 export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
   const { t } = useWords();
   const [state, send, pending] = useActionState(confirmItem.bind(null, id), null);
+  const [read, setRead] = useState(false);
   return (
     <ActionFooter>
       {state?.error ? (
@@ -19,8 +20,11 @@ export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
       ) : (
         <p className="text-sm font-semibold">{t.library.confirmTitle}</p>
       )}
+      <Checkbox color="primary" checked={read} onChange={(e) => setRead(e.target.checked)} className="min-h-11">
+        {t.library.confirmTick}
+      </Checkbox>
       <form action={send} className="contents">
-        <Button type="submit" color="primary" size="lg" disabled={pending} className="w-full md:w-auto md:px-8">
+        <Button type="submit" color="primary" size="lg" disabled={pending || !read} className="w-full md:w-auto md:px-8">
           {pending ? t.library.confirming : again ? t.library.confirmAgain : t.library.confirmButton}
         </Button>
       </form>

@@ -10,6 +10,9 @@ export const PLACES: { href: string; key: Place; icon: LucideIcon }[] = [
   { href: "/help", key: "help", icon: CircleHelp },
 ];
 
+/** The sidebar's folded or open choice on this device. */
+export const SIDEBAR_COOKIE = "tl_sidebar";
+
 export const placesFor = (training: boolean) => PLACES.filter((p) => training || p.key !== "training");
 
 /** A news or library page opens from Documents, so Documents stays lit there. */

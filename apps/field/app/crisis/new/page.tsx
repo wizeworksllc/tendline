@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { PlanStep } from "@tendline/contracts";
-import { AlertTriangle } from "@tendline/ui/icons";
+import { AlertTriangle, Siren } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PlanSteps } from "@/components/plan-steps";
@@ -30,7 +30,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AppBar start={<BackLink href="/crisis" label={t.crisis.backToLine} />} title={t.crisis.logTitle} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
         {/* A phone reads one column: client, plan, call log, last calls.
             From 1024 px the plan to follow is on the left and the call log on the right. */}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -46,8 +46,16 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
         </Card>
 
         {plan && steps.length > 0 ? (
-          <div className="order-2">
+          <div className="order-2 flex flex-col gap-4 lg:gap-5">
             <PlanSteps plan={{ version: plan.version, title: section!.title, steps }} />
+            {/* Beside the steps, so the line between coaching and sending help is always in view. */}
+            <Alert color="error" variant="soft">
+              <Siren aria-hidden />
+              <AlertContent>
+                <AlertTitle>{t.crisis.dangerTitle}</AlertTitle>
+                <AlertDescription>{t.crisis.dangerText}</AlertDescription>
+              </AlertContent>
+            </Alert>
           </div>
         ) : (
           <Alert color="warning" variant="soft" className="order-2">
@@ -69,6 +77,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
                     <span className="font-semibold">
                       {f.shortDay(k.receivedAt.day)}, {f.clock(k.receivedAt.time)} · {terms.crisisOutcome[k.outcome]}
                     </span>
+                    {k.concerns.length > 0 && <span className="text-sm">{k.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</span>}
                     <span className="text-sm text-base-content/70">{k.situation}</span>
                   </ListRow>
                 ))}

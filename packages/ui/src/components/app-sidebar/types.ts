@@ -29,6 +29,16 @@ export type SidebarProps = {
   /** Ends the session. The sign-out control shows only when this is given. */
   onSignOut?: () => void;
   poweredBy: boolean;
+  /**
+   * A live line above "you" in the footer, such as the consultant app's
+   * sync state ("Everything sent", "3 waiting to send"). A link when href is given.
+   */
+  status?: { text: string; tone: "success" | "warning" | "error"; href?: string } | undefined;
+  /**
+   * False when the app draws its own phone navigation (the consultant app's
+   * dock steps aside on task screens). Default true.
+   */
+  phoneNav?: boolean;
   labels: {
     nav: string;
     collapse: string;

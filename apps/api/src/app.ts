@@ -34,6 +34,7 @@ import { reportRoutes } from "./reports.ts";
 import { visitRoutes } from "./visits.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
 import { meRoutes } from "./me.ts";
+import { myClientRoutes } from "./my-clients.ts";
 import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
 import { checkInRoutes } from "./check-in.ts";
@@ -282,7 +283,8 @@ export function createApp(opts: AppOptions) {
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db));
   app.route("/", behaviorRoutes(db));
-  app.route("/", meRoutes(db));
+  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate()));
+  app.route("/", myClientRoutes(db));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", approvalRoutes(db));

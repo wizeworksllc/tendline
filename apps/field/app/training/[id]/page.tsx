@@ -44,7 +44,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   return (
     <>
       <AppBar start={<BackLink href={many ? "/training" : "/me"} label={many ? t.training.backToTraining : t.training.backToMe} />} title={title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

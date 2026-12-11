@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { ContentToday, FacilitySession, MyDay, VisitSummary } from "@tendline/contracts";
-import { AlertTriangle, Bell, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, MapPin, QrCode } from "@tendline/ui/icons";
+import type { ContentToday, FacilitySession, MyDay, MyDrive, VisitSummary } from "@tendline/contracts";
+import { AlertTriangle, Bell, Car, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, MapPin, QrCode } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { StateLabel, visitState } from "@/components/state-label";
@@ -22,7 +22,12 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.home.title };
 }
 
-const what = (v: VisitSummary, w: Words) => `${v.service.name} · ${w.terms.visitLocation[v.location]}`;
+/** "Crisis visit · Home · 2.4 mi": the miles when the drive is known. */
+const what = (v: VisitSummary, w: Words, drive?: MyDrive) =>
+  [v.service.name, w.terms.visitLocation[v.location], drive && w.f.miles(drive.miles)].filter(Boolean).join(" · ");
+
+/** What a row needs beyond the visit: its drive, and whether the client moved since the last visit. */
+type Extra = { drive?: MyDrive | undefined; moved: boolean };
 
 export default async function TodayPage() {
   const res = await api("/me/day");
@@ -37,12 +42,14 @@ export default async function TodayPage() {
   const next =
     day.visits.find((v) => v.status === "in_progress" && !v.checkOut) ?? day.visits.find((v) => v.status === "scheduled");
   const rest = day.visits.filter((v) => v !== next);
+  const extra = (v: VisitSummary): Extra => ({ drive: day.drives.find((d) => d.visitId === v.id), moved: day.newAddress.includes(v.id) });
   const owed = [...day.notesToFinish, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))];
 
   return (
     <>
       <AppBar mark={<TenantTile branding={branding!} />} title={f.longDay(day.today)} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:pb-12 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
+        {day.visits.length > 0 && <p className="-mt-2 hidden text-base-content/70 lg:block">{t.home.summary(day.visits.length)}</p>}
         <OutboxNotice />
         {/* PLAT-04: new notices, one tap from the day. */}
         {notices.unread > 0 && (
@@ -60,7 +67,7 @@ export default async function TodayPage() {
             From 1024 px the day is on the left and notes to finish on the right. */}
         <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="contents lg:flex lg:flex-col lg:gap-5">
-        {next && <div className="order-1"><NextVisit v={next} w={w} /></div>}
+        {next && <div className="order-1"><NextVisit v={next} w={w} {...extra(next)} /></div>}
         {day.visits.length === 0 && day.sessions.length === 0 ? (
           <Card className="order-3">
             <CardBody>
@@ -75,7 +82,7 @@ export default async function TodayPage() {
                 <List className="-mx-1">
                   {rest.map((v) => (
                     <ListRow key={v.id} className="p-0">
-                      <VisitRow v={v} w={w} />
+                      <VisitRow v={v} w={w} {...extra(v)} />
                     </ListRow>
                   ))}
                 </List>
@@ -100,6 +107,16 @@ export default async function TodayPage() {
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-5">
+        {/* What this week's work adds up to, from check-in to check-out. */}
+        <Card className="order-2">
+          <CardBody className="gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <Heading level={2} size={6}>{t.home.thisWeek}</Heading>
+              <span className="font-semibold tabular-nums">{t.home.hours(f.number(day.week.minutes / 60, 1))}</span>
+            </div>
+            <p className="text-sm text-base-content/70">{t.home.hoursText}</p>
+          </CardBody>
+        </Card>
         {/* CONTENT-03: what the office sent that is new, changed or waits for a confirmation. After the next visit on a phone. */}
         {news && news.cards.length > 0 && <div className="order-2"><NewsCards news={news} agency={branding!.displayName} w={w} /></div>}
         {owed.length > 0 && (
@@ -197,7 +214,7 @@ function NewsCards({ news, agency, w }: { news: ContentToday; agency: string; w:
   );
 }
 
-function NextVisit({ v, w }: { v: VisitSummary; w: Words }) {
+function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra) {
   const { t, f } = w;
   const now = v.status === "in_progress";
   return (
@@ -216,14 +233,22 @@ function NextVisit({ v, w }: { v: VisitSummary; w: Words }) {
               </span>
             )}
             <span className="truncate text-xl font-semibold">{clientName(v.client)}</span>
-            <span className="text-sm text-base-content/70">{what(v, w)}</span>
+            <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
           </div>
-          <Shown v={v} w={w} />
+          <Shown v={v} w={w} moved={moved} />
         </div>
-        <p className="flex items-center gap-2 text-sm text-base-content/70">
-          <Clock aria-hidden className="size-4 shrink-0" />
-          {t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}
-        </p>
+        <div className="flex flex-col gap-1 text-sm text-base-content/70">
+          <p className="flex items-center gap-2">
+            <Clock aria-hidden className="size-4 shrink-0" />
+            {t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}
+          </p>
+          {drive && !now && !v.late && (
+            <p className="flex items-center gap-2">
+              <Car aria-hidden className="size-4 shrink-0" />
+              {t.home.leaveBy(f.clock(drive.leaveBy))}
+            </p>
+          )}
+        </div>
         {now ? (
           <Button render={<Link href={`/visits/${v.id}`} />} color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8">
             {t.home.openVisit}
@@ -239,16 +264,16 @@ function NextVisit({ v, w }: { v: VisitSummary; w: Words }) {
   );
 }
 
-function VisitRow({ v, w }: { v: VisitSummary; w: Words }) {
+function VisitRow({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra) {
   const { f } = w;
   const inner = (
     <>
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(v.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{clientName(v.client)}</span>
-        <span className="truncate text-sm text-base-content/70">{what(v, w)}</span>
+        <span className="truncate text-sm text-base-content/70">{what(v, w, drive)}</span>
       </span>
-      <Shown v={v} w={w} />
+      <Shown v={v} w={w} moved={moved} />
     </>
   );
   return (
@@ -283,8 +308,17 @@ function SessionRow({ s, w }: { s: FacilitySession; w: Words }) {
   );
 }
 
-/** A visit's state, left out while it is only scheduled: that is every later visit, so it says nothing. */
-function Shown({ v, w }: { v: VisitSummary; w: Words }) {
-  const state = visitState(v, w.t.state);
-  return v.status === "scheduled" ? null : <StateLabel {...state} />;
+/**
+ * A visit's state, left out while it is only scheduled: that is every later
+ * visit, so it says nothing. A scheduled visit whose client moved says so instead.
+ */
+function Shown({ v, w, moved = false }: { v: VisitSummary; w: Words; moved?: boolean }) {
+  if (v.status === "scheduled") {
+    return moved ? (
+      <Badge color="warning" variant="soft" className="shrink-0">
+        {w.t.home.newAddress}
+      </Badge>
+    ) : null;
+  }
+  return <StateLabel {...visitState(v, w.t.state)} />;
 }

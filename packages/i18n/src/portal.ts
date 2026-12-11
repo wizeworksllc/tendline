@@ -9,6 +9,9 @@ export interface PortalWords {
   otherLanguage: string;
   poweredBy: string;
   mainNav: string;
+  /** Under the person's name in the sidebar: who they are to the agency. */
+  roleFamily: string;
+  roleFacility: string;
   home: string;
   documents: string;
   help: string;
@@ -203,6 +206,8 @@ const en: PortalWords = {
   otherLanguage: "Español",
   poweredBy: "Powered by",
   mainNav: "Main",
+  roleFamily: "Family",
+  roleFacility: "Home staff",
   home: "Home",
   documents: "Documents",
   help: "Help",
@@ -380,6 +385,8 @@ const es: PortalWords = {
   otherLanguage: "English",
   poweredBy: "Con la tecnología de",
   mainNav: "Principal",
+  roleFamily: "Familia",
+  roleFacility: "Personal del hogar",
   home: "Inicio",
   documents: "Documentos",
   help: "Ayuda",

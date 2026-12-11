@@ -7,10 +7,10 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card,
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import type { CheckInRequest } from "@tendline/contracts";
 import type { FieldFormat, FieldWords } from "@tendline/i18n";
-import { CircleCheck, CloudOff, Inbox } from "@tendline/ui/icons";
+import { CircleCheck, CloudOff, Inbox, Lock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
-import { useOutbox } from "@/components/outbox-sync";
+import { useSync } from "@/components/outbox-sync";
 import { locate } from "@/lib/geo";
 import { isOffline, queue, removeFromOutbox, sendOutbox, whyRefused, type OutboxEntry } from "@/lib/outbox";
 
@@ -52,7 +52,8 @@ function underWay(entries: OutboxEntry[]) {
  */
 export function Outbox() {
   const { t, f } = useWords();
-  const entries = useOutbox();
+  const sync = useSync();
+  const entries = sync.entries;
   const [online, setOnline] = useState(true);
   const [sending, setSending] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
@@ -105,13 +106,16 @@ export function Outbox() {
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40 md:pb-12`}>
+      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40 lg:pb-12`}>
         {!online && (
           <Alert color="warning" variant="soft">
             <CloudOff aria-hidden />
             <AlertContent>
               <AlertTitle>{t.outbox.noSignal}</AlertTitle>
-              <AlertDescription>{t.outbox.noSignalText}</AlertDescription>
+              <AlertDescription>
+                {sync.offlineSince !== null && <>{t.outbox.sync.offlineSince(at(new Date(sync.offlineSince).toISOString(), f))}. </>}
+                {t.outbox.noSignalText}
+              </AlertDescription>
             </AlertContent>
           </Alert>
         )}
@@ -155,6 +159,7 @@ export function Outbox() {
           <Card>
             <CardBody className="gap-1 pb-2">
               <Heading level={2} size={6}>{t.outbox.title}</Heading>
+              {sync.lastSent !== null && <p className="text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
               <List className="-mx-1">
                 {waiting.map((e) => (
                   <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
@@ -178,9 +183,17 @@ export function Outbox() {
                   description={t.outbox.allSentText}
                   actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
                 />
+                {sync.lastSent !== null && <p className="text-center text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
               </CardBody>
             </Card>
           )
+        )}
+
+        {entries.length > 0 && (
+          <p className="flex items-start gap-2 text-sm text-base-content/70">
+            <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t.outbox.sync.encrypted}
+          </p>
         )}
       </main>
 

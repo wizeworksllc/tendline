@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { Alert, Button, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
-import { CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type FollowUpKind, type LocalTime } from "@tendline/contracts";
-import { TextAreaField, TextField } from "@/components/form-dialog";
+import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type FollowUpKind, type LocalTime } from "@tendline/contracts";
+import { CheckboxesField, picked, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import { words } from "@/lib/words";
 import { logCall } from "./actions";
 
 /**
- * CRISIS-02: one call, in under a minute. Only who called, what happened and
- * how it ended are needed; the time starts as now and the person who took it
+ * CRISIS-02: one call, in under a minute. Only who called, what is happening,
+ * what happened and how it ended are needed; the time starts as now and the person who took it
  * as whoever is on call.
  */
 export function CallForm({
@@ -50,6 +50,7 @@ export function CallForm({
           </NativeSelect>
         </div>
       </div>
+      <CheckboxesField legend="What’s happening" name="concerns" options={Object.fromEntries(CRISIS_CONCERNS.map((k) => [k, words.crisisConcern[k]]))} checked={picked(v?.concerns)} />
       <TextAreaField label="What happened" name="situation" defaultValue={v?.situation} maxLength={2000} rows={3} required />
       <TextAreaField label="What you did" name="actions" defaultValue={v?.actions} maxLength={2000} rows={3} hint="The plan steps you used, and what you told the caller." />
 

@@ -61,7 +61,7 @@ export function AppSidebar(props: SidebarProps) {
 
   return (
     <>
-      <PhoneNav {...props} />
+      {props.phoneNav !== false && <PhoneNav {...props} />}
 
       <div className="sticky top-0 hidden h-dvh shrink-0 lg:block">
         <SidebarProvider collapsed={isRail} onCollapsedChange={onCollapsedChange}>
@@ -141,6 +141,7 @@ function Panel(props: PanelProps) {
       </SidebarContent>
 
       <SidebarFooter>
+        {props.status && <FooterStatus status={props.status} isRail={isRail} Link={Link} />}
         <div className={isRail ? "flex flex-col items-center gap-2" : "flex items-center gap-2.5 px-1"}>
           <Avatar size="sm" aria-hidden>
             {user.initials}
@@ -194,6 +195,30 @@ function Panel(props: PanelProps) {
         )}
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+/** The footer's live line: a status dot and its words, or the dot alone in the rail. */
+function FooterStatus({ status, isRail, Link }: { status: NonNullable<SidebarProps["status"]>; isRail: boolean; Link: ElementType }) {
+  const inner = (
+    <>
+      <Status color={status.tone} size="sm" aria-hidden />
+      <span className={isRail ? "sr-only" : "truncate"}>{status.text}</span>
+    </>
+  );
+  const look = isRail ? "flex min-h-11 items-center justify-center" : "flex min-h-9 items-center gap-2 px-1 text-sm";
+  return (
+    <RailTip show={isRail} content={status.text}>
+      {status.href ? (
+        <Link href={status.href} className={`${look} rounded-field font-medium text-base-content no-underline hover:bg-base-300/40`}>
+          {inner}
+        </Link>
+      ) : (
+        <p role="status" className={`${look} m-0 text-secondary`}>
+          {inner}
+        </p>
+      )}
+    </RailTip>
   );
 }
 

@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useState } from "react";
+import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
+import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place } from "@/lib/places";
+
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+/** What the server sends: the words, the agency and the person. Icons and handlers stay on this side. */
+export interface PortalSidebarData {
+  tenant: SidebarProps["tenant"];
+  user: SidebarProps["user"];
+  /** The saved choice on this device, or null so the viewport decides (navigation.md §11). */
+  collapsed: boolean | null;
+  training: boolean;
+  places: Record<Place, string>;
+  labels: SidebarProps["labels"];
+}
+
+/**
+ * The portal's sidebar from 1024 px: the agency, Home, Documents, Training
+ * when a course is assigned, and Help, then the person. Under 1024 px the
+ * portal dock takes its place. Sign-out stays on Help, and the other language
+ * at the end of each page's heading.
+ */
+export function PortalSidebar({ data }: { data: PortalSidebarData }) {
+  const path = usePathname();
+  const [collapsed, setCollapsed] = useState(data.collapsed);
+
+  // Kept on this device only: a cookie, so the server paints the right width first.
+  const onCollapsedChange = useCallback((next: boolean) => {
+    setCollapsed(next);
+    document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+  }, []);
+
+  const sections: SidebarProps["sections"] = [
+    {
+      id: "places",
+      items: placesFor(data.training).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path) })),
+    },
+  ];
+
+  return (
+    <AppSidebar
+      tenant={data.tenant}
+      sections={sections}
+      user={data.user}
+      collapsed={collapsed}
+      onCollapsedChange={onCollapsedChange}
+      phoneNav={false}
+      poweredBy
+      labels={data.labels}
+      linkAs={Link}
+    />
+  );
+}

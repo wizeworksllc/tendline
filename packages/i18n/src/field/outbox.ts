@@ -52,6 +52,17 @@ const en = {
   noticeRefused: "See why, then tell the office what happened.",
   noticeWaiting: "Saved on this device. It sends when you have signal.",
   open: "Open Waiting to send",
+  /** The sync state on every main screen: the sidebar's footer and the phone's top bar. Counts and times only. */
+  sync: {
+    sent: "Everything sent",
+    synced: "Synced",
+    waiting: (n: number) => `${n} waiting to send`,
+    refused: (n: number) => (n === 1 ? "1 not accepted" : `${n} not accepted`),
+    offline: "No signal",
+    lastSent: (time: string) => `Last sent ${time}`,
+    offlineSince: (time: string) => `Offline since ${time}`,
+    encrypted: "Saved items are locked so only this app can read them, and cleared once they send.",
+  },
 };
 
 const es: typeof en = {
@@ -100,6 +111,16 @@ const es: typeof en = {
   noticeRefused: "Vea por qué y luego dígale a la oficina qué pasó.",
   noticeWaiting: "Guardado en este dispositivo. Se envía cuando tenga señal.",
   open: "Abrir Por enviar",
+  sync: {
+    sent: "Todo enviado",
+    synced: "Sincronizado",
+    waiting: (n) => `${n} por enviar`,
+    refused: (n) => (n === 1 ? "1 no aceptado" : `${n} no aceptados`),
+    offline: "Sin señal",
+    lastSent: (time) => `Último envío ${time}`,
+    offlineSince: (time) => `Sin conexión desde ${time}`,
+    encrypted: "Lo guardado está protegido para que solo esta app lo lea, y se borra cuando se envía.",
+  },
 };
 
 export const outbox = { en, es };
