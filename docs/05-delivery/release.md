@@ -58,6 +58,8 @@ deploy/release/add-operator.sh dev "<name>" <email> platform_admin
 
 It emails a "Set your password" link to that environment's console. The console asks for a second factor on first sign-in. A suspension or support access needs a second platform admin to approve it, so a real team needs two.
 
+To see the WizeLens HUD on a dev page, open `/_wizelens/` on that address once and give the token: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-HUD-TOKEN --query value -o tsv`.
+
 ## Before the first release (nonprod)
 
 - [x] Where nonprod lives: the existing WizeWorks subscription, own resource groups (D-29).

@@ -4,6 +4,8 @@ import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
 import { siteLang } from "@/lib/lang";
+import { hudOn } from "@tendline/adapter-hud";
+import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-base-200 font-sans text-base-content antialiased">
+        <Hud on={hudOn()} />
         <TimeZone />
         {children}
       </body>

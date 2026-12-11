@@ -96,6 +96,16 @@ The release builds one image per app per commit on `main` and pushes it to Azure
 
 The API and the worker send through Azure Communication Services (`EMAIL_DRIVER=acs`, D-34), from `donotreply@<env>.tendline.app`. Each sending domain is verified in Azure through DNS records at Cloudflare (`tofu output email_dns_records`). A message never carries client details. Microsoft retires ACS Email on Sep 30, 2028; the replacement is Q-30. Locally, mail goes to Mailpit over SMTP.
 
+## The dev HUD
+
+Dev pages can show the WizeLens HUD: each request a page makes, with its trace through the app, the API and the database (D-37).
+
+- A WizeLens hub runs in `tendline-dev` (`deploy/k8s/overlays/dev/hud`, image `tendline-wizelens-hub`). It keeps traces in memory for 24 hours and calls nothing.
+- Each dev service sends its scrubbed spans to the hub as well as to the collector (`packages/telemetry`, `hudExport`). The hub gets nothing the collector does not.
+- Caddy sends `/_wizelens` on any dev address to the hub, and answers 404 for it everywhere else.
+- The hub asks for its token (`DEV-HUD-TOKEN` in the vault) on every call. To see the HUD, open `https://<a dev address>/_wizelens/` once and give the token; the hub keeps it in a cookie for that address. A visitor without it gets no HUD.
+- Staging and production run no hub, set no `TENDLINE_HUD`, and the code checks `TENDLINE_ENV=dev` as well.
+
 ## Files
 
 The browser never gets a link to a file: the API reads it and sends it on after the tenant and role checks. So the storage account accepts traffic only from the cluster's subnet and has no CORS rules. Each environment has its own container; objects live under `tenants/<tenant_id>/`. Versioning and soft delete are on (7 days nonprod, 35 days prod).
