@@ -3,7 +3,7 @@ import { useRef, useState, useTransition, type PointerEvent } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Card, CardBody, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { ActionFooter } from "@/components/action-footer";
-import { PAGE } from "@/components/top-bar";
+import { PAGE, READING } from "@/lib/page";
 import { signPlan } from "./actions";
 
 /** The pad's drawing box. The API accepts moves and lines inside it, whole numbers only. */
@@ -12,9 +12,26 @@ const H = 120;
 
 /**
  * PORTAL-03: the summary, "I've read it", the person's typed name and a
- * signature drawn with a finger, a pen or a mouse.
+ * signature drawn with a finger, a pen or a mouse. From 1024 px the summary
+ * moves to the side panel the page sends (what they agree to, what changed).
  */
-export function SignForm({ lang, planId, signerId, heading, sub, agree }: { lang: Lang; planId: string; signerId: string; heading: string; sub: string; agree: string }) {
+export function SignForm({
+  lang,
+  planId,
+  signerId,
+  heading,
+  sub,
+  agree,
+  aside,
+}: {
+  lang: Lang;
+  planId: string;
+  signerId: string;
+  heading: string;
+  sub: string;
+  agree: string;
+  aside: React.ReactNode;
+}) {
   const t = portalWords(lang);
   const [agreed, setAgreed] = useState(false);
   const [name, setName] = useState("");
@@ -72,11 +89,12 @@ export function SignForm({ lang, planId, signerId, heading, sub, agree }: { lang
 
   return (
     <>
-      <main className={`${PAGE} flex flex-col gap-3.5 pb-32 md:pb-6`}>
-        {/* From 1024 px: what they sign and their name on the left, the pad on the right. */}
-        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 pb-32 md:pb-6`}>
+        <p className="hidden text-secondary lg:block">{sub}</p>
+        {/* From 1024 px: the form on the left, what they agree to and what changed on the right. */}
+        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-3.5 md:gap-5">
-        <Card>
+        <Card className="lg:hidden">
           <CardBody className="gap-1 px-4 py-3 md:px-5 md:py-4">
             <span className="font-semibold">{heading}</span>
             <span className="text-sm text-secondary">{sub}</span>
@@ -130,11 +148,13 @@ export function SignForm({ lang, planId, signerId, heading, sub, agree }: { lang
             aria-invalid={Boolean(errors.name)}
           />
         </Field>
-        </div>
 
-        <div className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-1.5">
-          <span id="pad-label" className="field-label">{t.signHere}</span>
+          {/* A computer is likelier to have a mouse than a finger on the screen. */}
+          <span id="pad-label" className="field-label">
+            <span className="lg:hidden">{t.signHere}</span>
+            <span className="hidden lg:inline">{t.signHereWide}</span>
+          </span>
           {/* Silica's input box, so the border, focus ring and error colour match the name field. */}
           <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0" data-status={errors.signature ? "error" : undefined}>
             <svg
@@ -169,6 +189,7 @@ export function SignForm({ lang, planId, signerId, heading, sub, agree }: { lang
 
         <p className="text-[13px] text-secondary">{t.keptNote}</p>
         </div>
+        <aside className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-5">{aside}</aside>
         </div>
       </main>
       <ActionFooter inline>

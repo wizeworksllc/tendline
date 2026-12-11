@@ -3357,11 +3357,41 @@ export interface PortalVisit {
 /** The role a family sees for the person who comes to a visit. */
 export type VisitRole = "bcba" | "consultant" | "crisis" | "staff";
 
+/** PORTAL-02: a visit a family sees as having happened: finished and sent on, or sent back for its note. */
+export const PORTAL_PAST_VISIT_STATUSES = [...VISIT_DONE_STATUSES, "sent_back"] as const satisfies readonly VisitStatus[];
+
+/** A visit that happened: the day, who came and how long they stayed. Never what it was for. */
+export interface PortalPastVisit {
+  clientId: string;
+  /** The day it started, on the reader's clock. */
+  day: string;
+  staff: string;
+  /** From check-in to check-out. */
+  minutes: number;
+}
+
+/**
+ * Who works with a client, as a family sees them: the client's BCBA supervisor
+ * and the current team (CLIENT-05), in this order.
+ */
+export const PORTAL_TEAM_ROLES = ["consultant", "bcba", "supervisor", "crisis_backup"] as const;
+export type PortalTeamRole = (typeof PORTAL_TEAM_ROLES)[number];
+
+export interface PortalTeamMember {
+  clientId: string;
+  name: string;
+  role: PortalTeamRole;
+}
+
 /** GET /api/v1/portal/home. */
 export interface PortalHome {
   me: PortalMe;
   toSign: PortalToSign[];
   nextVisits: PortalVisit[];
+  /** PORTAL-02: a family's last 5 visits that happened, newest first. Empty for a facility. */
+  recentVisits: PortalPastVisit[];
+  /** PORTAL-02: each client's team. Empty for a facility. */
+  team: PortalTeamMember[];
   /** PORTAL-04: each course assigned to them, open ones first. */
   training: PortalCourse[];
   /** Every plan in use, newest first: a family's quick list, and the newest per client on a facility's list. */

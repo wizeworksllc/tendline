@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@wizeworks/silicaui-react";
 import type { ContentPage } from "@tendline/contracts";
 import { ContentBody } from "@tendline/ui/content-body";
 import { Languages } from "@tendline/ui/icons";
-import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
+import { ARTICLE, LanguageLink, PAGE, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -45,8 +45,9 @@ export default async function LibraryPage({ params }: Params) {
         back={{ href: "/documents", label: t.backToDocuments }}
         title={page.title}
         language={<LanguageLink to={other} label={t.otherLanguage} back={`/library/${page.id}`} />}
+        className={ARTICLE}
       />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5`}>
+      <main className={`${PAGE} ${ARTICLE} flex flex-col gap-4 md:gap-5`}>
         <p className="text-sm text-secondary">{line}</p>
         {page.fallback && (
           <Alert color="info" variant="soft" className="max-w-prose">

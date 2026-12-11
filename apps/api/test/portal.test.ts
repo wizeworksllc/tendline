@@ -329,6 +329,79 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
   });
 });
 
+describe("portal home: recent visits and the team (PORTAL-02)", () => {
+  let consultant: StaffDetail;
+  let other: ReturnType<typeof browser>;
+
+  /** A visit that happened `daysAgo`, from `from` for `minutes`, on the reader's clock in Los Angeles. */
+  const visitFor = (client: string, staffId: string, daysAgo: number, from: string, minutes: number, status = "approved") => sql`
+    insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, check_in_method, verification, status)
+    select ${client}, ${staffId}, a.id, s, s + interval '1 hour', s, s + make_interval(mins => ${minutes}), 'qr', 'verified', ${status}
+      from app.authorizations a,
+           lateral (select ((current_date - ${daysAgo}::int) + ${from}::time) at time zone 'America/Los_Angeles' as s) t
+     where a.client_id = ${client}`;
+
+  beforeAll(async () => {
+    consultant = await json<StaffDetail>(await staffCall("/staff", "POST", { name: "Daniela Ortiz", email: "portal.consultant@demo.example.test", roles: ["consultant"], title: "Consultant" }));
+    expect((await staffCall(`/clients/${clientId}/team`, "POST", { staffId: consultant.id, role: "consultant", note: "Weekday visits", acknowledge: true })).status).toBe(201);
+    expect((await staffCall(`/clients/${otherClientId}/team`, "POST", { staffId: bcba.id, role: "bcba", acknowledge: true })).status).toBe(201);
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      for (const c of [clientId, otherClientId]) {
+        await tx.execute(sql`insert into app.authorizations (client_id, vendor_service_id, number, start_date, end_date, units_authorized)
+          select ${c}, id, '5550' || substr(md5(${c}), 1, 4), current_date - 60, current_date + 60, 100 from app.vendor_services limit 1`);
+      }
+      // Adrian: the newest visit still going, then six that happened. One visit for another client.
+      for (let d = 1; d <= 6; d++) await tx.execute(visitFor(clientId, consultant.id, d, "09:00", 60 + d));
+      await tx.execute(sql`update app.visits set check_out_at = null, status = 'in_progress'
+        where id = (select id from app.visits where client_id = ${clientId} order by check_in_at desc limit 1)`);
+      await tx.execute(visitFor(clientId, consultant.id, 7, "09:00", 30));
+      await tx.execute(visitFor(otherClientId, bcba.id, 1, "10:00", 45));
+    });
+    // Another family: the other client's parent, with their own portal sign-in.
+    const others = await json<ClientContacts>(await staffCall(`/clients/${otherClientId}/contacts`));
+    const parent = others.items.find((k) => k.name === "Other Parent")!;
+    expect((await staffCall(`/clients/${otherClientId}/contacts/${parent.id}/portal`, "POST")).status).toBe(200);
+    other = browser();
+    expect((await signIn(other, "other.parent@example.test")).status).toBe(200);
+  });
+
+  it("PORTAL-02 home lists the family's last 5 visits that happened: the day, who came and how long", async () => {
+    const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(home.recentVisits).toHaveLength(5);
+    expect(home.recentVisits[0]).toEqual({ clientId, day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), staff: "Daniela Ortiz", minutes: 62 });
+    expect(home.recentVisits.map((v) => v.minutes)).toEqual([62, 63, 64, 65, 66]);
+    expect(home.recentVisits.every((v) => v.clientId === clientId)).toBe(true);
+    // Nothing about what the visit was for.
+    expect(Object.keys(home.recentVisits[0]!).sort()).toEqual(["clientId", "day", "minutes", "staff"]);
+  });
+
+  it("PORTAL-02 home lists the client's team: the people on it now, then the BCBA supervisor, with no staff notes", async () => {
+    const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(home.team).toEqual([
+      { clientId, name: "Daniela Ortiz", role: "consultant" },
+      { clientId, name: "Portal Test BCBA", role: "supervisor" },
+    ]);
+    expect(JSON.stringify(home.team)).not.toContain("Weekday visits");
+    // Someone who left the team is no longer listed.
+    const leave = (ended: boolean) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`update app.client_team set ended_on = ${ended ? sql`current_date` : null} where client_id = ${clientId} and staff_id = ${consultant.id}`),
+      );
+    await leave(true);
+    const after = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(after.team).toEqual([{ clientId, name: "Portal Test BCBA", role: "supervisor" }]);
+    await leave(false);
+  });
+
+  it("PORTAL-02 another family sees only their own client's visits and team", async () => {
+    const home = await json<PortalHome>(await other.call("/portal/home", PORTAL));
+    expect(home.recentVisits).toEqual([{ clientId: otherClientId, day: expect.any(String), staff: "Portal Test BCBA", minutes: 45 }]);
+    // The BCBA is both supervisor and on the team: one line, in their team role.
+    expect(home.team).toEqual([{ clientId: otherClientId, name: "Portal Test BCBA", role: "bcba" }]);
+    expect(JSON.stringify(home)).not.toMatch(/Daniela|Adrian/);
+  });
+});
+
 describe("portal row-level security (PORTAL-01)", () => {
   it("PORTAL-01 a portal session reads only its own contact rows and none of the closed tables, and writes nothing else", async () => {
     const [user] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ user_id: string }>(sql`select user_id from app.client_contacts where id = ${rosaId}`));
@@ -338,7 +411,10 @@ describe("portal row-level security (PORTAL-01)", () => {
       expect(contacts.map((r) => r.id)).toEqual([rosaId]);
       const clients = await tx.execute<{ id: string }>(sql`select id from app.clients`);
       expect(clients.map((r) => r.id)).toEqual([clientId]);
-      for (const table of ["authorizations", "visit_notes", "crisis_calls", "client_team", "referrals"]) {
+      // 0067: the team is readable, only their own client's and only who is on it now.
+      const team = await tx.execute<{ client_id: string; ended_on: string | null }>(sql`select client_id, ended_on from app.client_team`);
+      expect(team.every((r) => r.client_id === clientId && r.ended_on === null)).toBe(true);
+      for (const table of ["authorizations", "visit_notes", "crisis_calls", "referrals"]) {
         const exists = await tx.execute<{ n: number }>(sql`select count(*)::int as n from information_schema.tables where table_schema = 'app' and table_name = ${table}`);
         if (exists[0]!.n === 0) continue;
         const rows = await tx.execute<{ n: number }>(sql.raw(`select count(*)::int as n from app.${table}`));
@@ -353,6 +429,7 @@ describe("portal row-level security (PORTAL-01)", () => {
     const [name] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ first_name: string }>(sql`select first_name from app.clients where id = ${clientId}`));
     expect(name!.first_name).toBe("Adrian");
     await expect(withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.client_contacts set name = 'X' where id = ${rosaId}`))).rejects.toThrow();
+    await expect(withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.client_team set note = 'X' where client_id = ${clientId}`))).rejects.toThrow();
   });
 });
 

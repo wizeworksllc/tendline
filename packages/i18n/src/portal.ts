@@ -37,6 +37,13 @@ export interface PortalWords {
   failed: string;
   signedOut: string;
   ended: (agency: string) => string;
+  /** The sign-in page's side panel on a computer. */
+  noPasswordTitle: string;
+  noPasswordBody: string;
+  helpNow: string;
+  helpNowBody: string;
+  /** "Crisis line (559) 555-0100": in each page's heading from 1024 px, and on sign-in. */
+  crisisLine: (phone: string) => string;
 
   /** Home */
   hi: (name: string) => string;
@@ -44,13 +51,24 @@ export interface PortalWords {
   callCrisis: string;
   crisisAnyTime: string;
   signThe: (title: string) => string;
-  requestedBy: (name: string) => string;
+  /** "Requested by Renata Alvarez on March 1", or "Sent March 1" when no BCBA is named. */
+  requestedBy: (name: string | null, date: string) => string;
   nextVisit: string;
   today: string;
   nextVisits: string;
   plansInUse: string;
   noVisit: string;
   cantMakeIt: string;
+  recentVisits: string;
+  noRecentVisits: string;
+  colDate: string;
+  colWho: string;
+  colLength: string;
+  /** "1h 12m": how long a visit lasted. */
+  visitLength: (minutes: number) => string;
+  yourTeam: string;
+  /** The client's BCBA supervisor; other team roles use terms().caseRole. */
+  teamSupervisor: string;
   /** "Sofía Cárdenas, behavior consultant". */
   with: (name: string, role: VisitRole) => string;
   /** Facility home */
@@ -58,6 +76,12 @@ export interface PortalWords {
   residentPlan: (version: number) => string;
   noPlanYet: string;
   readUpdate: string;
+  /** Column names of the residents table on a computer. */
+  colResident: string;
+  colPlan: string;
+  colNextVisit: string;
+  planVersion: (n: number) => string;
+  notBooked: string;
   visitToday: (time: string) => string;
   visitOn: (when: string) => string;
   facilityNote: string;
@@ -89,9 +113,10 @@ export interface PortalWords {
   added: string;
   removed: string;
   reworded: string;
-  /** The mark on a changed section and a new item in the whole plan. */
+  /** The mark on a changed section in the whole plan. */
   changedMark: string;
-  newMark: string;
+  /** The mark on an item or step added in this version. */
+  newIn: (version: number) => string;
   /** "Being rushed in the morning and 4 more". */
   andMore: (first: string, more: number) => string;
   noChanges: string;
@@ -118,7 +143,11 @@ export interface PortalWords {
   fullName: string;
   fullNameMissing: string;
   signHere: string;
+  /** The pad's label on a computer, where a mouse is likelier than a finger. */
+  signHereWide: string;
   signHereHint: string;
+  agreeTitle: string;
+  changesTitle: string;
   signMissing: string;
   clear: string;
   keptNote: string;
@@ -226,30 +255,48 @@ const en: PortalWords = {
   newCode: "Send a new code",
   codeSent: "We sent a new code.",
   otherEmail: "Use a different email",
-  noPassword: "There is no password. You get a new code each time you sign in.",
+  noPassword: "There is no password. You get a new code each time you sign in. Never share it, even with our staff.",
   notHere: (agency) => `This email can't sign in here. Call ${agency} if you think it should.`,
   tooMany: "Too many tries. Wait a minute, then try again.",
   failed: "We couldn't reach the server. Check your connection and try again.",
   signedOut: "You signed out.",
   ended: (agency) => `Your portal access has ended. Call ${agency} if you think this is a mistake.`,
+  noPasswordTitle: "No password to remember",
+  noPasswordBody: "Each time you sign in, we email you a new code. Never share it, even with our staff.",
+  helpNow: "Need help right now?",
+  helpNowBody: "Day or night. You don't need to sign in.",
+  crisisLine: (phone) => `Crisis line ${phone}`,
 
   hi: (name) => `Hi, ${name}`,
   signedInFor: "You're signed in for",
   callCrisis: "Call the crisis line",
   crisisAnyTime: "any time, day or night",
   signThe: (title) => `Sign the ${title.toLowerCase()}`,
-  requestedBy: (name) => `Requested by ${name}`,
+  requestedBy: (name, date) => (name ? `Requested by ${name} on ${date}` : `Sent ${date}`),
   nextVisit: "Next visit",
   today: "Today",
   nextVisits: "Next visits",
   plansInUse: "Plans in use",
   noVisit: "No visit booked yet.",
   cantMakeIt: "Can't make it?",
+  recentVisits: "Recent visits",
+  noRecentVisits: "No visits yet. Each visit shows here once it happens.",
+  colDate: "Date",
+  colWho: "Who",
+  colLength: "Length",
+  visitLength: (minutes) => (minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`),
+  yourTeam: "Your team",
+  teamSupervisor: "BCBA supervisor",
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "behavior consultant", crisis: "crisis team", staff: "team member" }[role]}`,
   residents: (agency) => `Residents ${agency} supports`,
   residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "No final plan yet",
-  readUpdate: "Read update",
+  readUpdate: "Read the update",
+  colResident: "Resident",
+  colPlan: "Plan",
+  colNextVisit: "Next visit",
+  planVersion: (n) => `Version ${n}`,
+  notBooked: "Not booked yet",
   visitToday: (time) => `next visit today ${time}`,
   visitOn: (when) => `next visit ${when}`,
   facilityNote: "Your shift staff see the same list when they sign in.",
@@ -278,7 +325,7 @@ const en: PortalWords = {
   removed: "Taken out",
   reworded: "The wording changed.",
   changedMark: "Changed",
-  newMark: "New",
+  newIn: (version) => `New in version ${version}`,
   andMore: (first, more) => `${first} and ${more} more`,
   noChanges: "The words are the same as the last version.",
   inThisPlan: "In this plan",
@@ -304,7 +351,10 @@ const en: PortalWords = {
   fullName: "Your full name",
   fullNameMissing: "Type your full name.",
   signHere: "Sign with your finger",
+  signHereWide: "Sign with your mouse, finger or stylus",
   signHereHint: "Draw your signature in the box.",
+  agreeTitle: "What you're agreeing to",
+  changesTitle: "Changes in this version",
   signMissing: "Sign in the box first.",
   clear: "Clear",
   keptNote: "We keep the signed copy in Documents.",
@@ -405,30 +455,48 @@ const es: PortalWords = {
   newCode: "Enviar un código nuevo",
   codeSent: "Le enviamos un código nuevo.",
   otherEmail: "Usar otro correo",
-  noPassword: "No hay contraseña. Recibe un código nuevo cada vez que entra.",
+  noPassword: "No hay contraseña. Recibe un código nuevo cada vez que entra. Nunca lo comparta, ni siquiera con nuestro personal.",
   notHere: (agency) => `Este correo no puede entrar aquí. Llame a ${agency} si cree que debería.`,
   tooMany: "Demasiados intentos. Espere un minuto y vuelva a intentarlo.",
   failed: "No pudimos conectar con el servidor. Revise su conexión e inténtelo de nuevo.",
   signedOut: "Cerró la sesión.",
   ended: (agency) => `Su acceso al portal terminó. Llame a ${agency} si cree que es un error.`,
+  noPasswordTitle: "No hay contraseña que recordar",
+  noPasswordBody: "Cada vez que entra, le enviamos un código nuevo por correo. Nunca lo comparta, ni siquiera con nuestro personal.",
+  helpNow: "¿Necesita ayuda ahora mismo?",
+  helpNowBody: "De día o de noche. No necesita iniciar sesión.",
+  crisisLine: (phone) => `Línea de crisis ${phone}`,
 
   hi: (name) => `Hola, ${name}`,
   signedInFor: "Está viendo la información de",
   callCrisis: "Llamar a la línea de crisis",
   crisisAnyTime: "a cualquier hora, de día o de noche",
   signThe: (title) => `Firmar: ${title}`,
-  requestedBy: (name) => `Lo pide ${name}`,
+  requestedBy: (name, date) => (name ? `Lo pidió ${name} el ${date}` : `Enviado el ${date}`),
   nextVisit: "Próxima visita",
   today: "Hoy",
   nextVisits: "Próximas visitas",
   plansInUse: "Planes en uso",
   noVisit: "Todavía no hay visita programada.",
   cantMakeIt: "¿No puede?",
+  recentVisits: "Visitas recientes",
+  noRecentVisits: "Todavía no hay visitas. Cada visita aparece aquí cuando ocurre.",
+  colDate: "Fecha",
+  colWho: "Quién",
+  colLength: "Duración",
+  visitLength: (minutes) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`),
+  yourTeam: "Su equipo",
+  teamSupervisor: "Supervisor BCBA",
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "consultor de conducta", crisis: "equipo de crisis", staff: "miembro del equipo" }[role]}`,
   residents: (agency) => `Residentes que apoya ${agency}`,
   residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "Todavía no hay plan final",
-  readUpdate: "Leer cambio",
+  readUpdate: "Leer el cambio",
+  colResident: "Residente",
+  colPlan: "Plan",
+  colNextVisit: "Próxima visita",
+  planVersion: (n) => `Versión ${n}`,
+  notBooked: "Todavía sin programar",
   visitToday: (time) => `próxima visita hoy ${time}`,
   visitOn: (when) => `próxima visita ${when}`,
   facilityNote: "El personal de su turno ve la misma lista al entrar.",
@@ -457,7 +525,7 @@ const es: PortalWords = {
   removed: "Se quitó",
   reworded: "Cambió la redacción.",
   changedMark: "Cambió",
-  newMark: "Nuevo",
+  newIn: (version) => `Nuevo en la versión ${version}`,
   andMore: (first, more) => `${first} y ${more} más`,
   noChanges: "El texto es igual al de la versión anterior.",
   inThisPlan: "En este plan",
@@ -482,7 +550,10 @@ const es: PortalWords = {
   fullName: "Su nombre completo",
   fullNameMissing: "Escriba su nombre completo.",
   signHere: "Firme con el dedo",
+  signHereWide: "Firme con el mouse, el dedo o un lápiz digital",
   signHereHint: "Dibuje su firma en el recuadro.",
+  agreeTitle: "Lo que acepta",
+  changesTitle: "Cambios en esta versión",
   signMissing: "Primero firme en el recuadro.",
   clear: "Borrar",
   keptNote: "Guardamos la copia firmada en Documentos.",

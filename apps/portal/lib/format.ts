@@ -11,9 +11,9 @@ export function longDay(day: string, lang: Lang, today: string): string {
   return asDate(day).toLocaleDateString(LOCALES[lang], { month: "long", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" });
 }
 
-/** "Wed, March 3". */
+/** "Wed, March 3" in English; the day in full in Spanish ("miércoles, 3 de marzo"), as the Spanish mockups write it. */
 export function weekday(day: string, lang: Lang): string {
-  return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: "short", month: "long", day: "numeric", timeZone: "UTC" });
+  return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: lang === "es" ? "long" : "short", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 /** "8:00 AM" in English, "8:00 a. m." in Spanish. */
