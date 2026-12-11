@@ -7,7 +7,9 @@ export function GET(req: NextRequest) {
   const back = req.nextUrl.searchParams.get("back") ?? "/";
   // Only a path on this site: never another host.
   const safe = back.startsWith("/") && !back.startsWith("//") && !back.includes("\\") ? back : "/";
-  const res = NextResponse.redirect(new URL(safe, req.nextUrl.origin), 303);
+  // WEB-02, TEN-02: a relative Location, so the browser stays on the agency's own
+  // host. req.nextUrl.origin is the server's bind address, which no agency owns.
+  const res = new NextResponse(null, { status: 303, headers: { Location: safe } });
   res.cookies.set(LANG_COOKIE, to, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   return res;
 }
