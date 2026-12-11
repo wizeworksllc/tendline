@@ -2,7 +2,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getBranding, getSite } from "@/lib/api";
 import { words } from "@/lib/lang";
-import { staffHref } from "@/lib/links";
+import { portalHref, staffHref } from "@/lib/links";
 
 /** The website's frame: skip link, header, content, footer. The card page has its own, smaller frame. */
 export async function SiteFrame({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       </a>
       <SiteHeader branding={branding!} t={t} lang={lang} />
       <main id="content" className="flex-1">{children}</main>
-      <SiteFooter branding={branding!} site={site} t={t} staffHref={await staffHref(site)} />
+      <SiteFooter branding={branding!} site={site} t={t} staffHref={await staffHref(site)} portalHref={await portalHref(site)} />
     </>
   );
 }

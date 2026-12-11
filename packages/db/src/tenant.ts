@@ -38,7 +38,9 @@ async function visibleClients(tx: Tx, me: string, roles: readonly StaffRole[]): 
        where (t.ended_on is null or t.ended_on > current_date)
          and (t.staff_id = ${me} or (${supervises} and t.staff_id in (select s.id from app.staff s where s.supervisor_id = ${me})))
       union
-      select v.client_id from app.visits v where v.staff_id = ${me} and v.scheduled_start > now() - interval '30 days'
+      select v.client_id from app.visits v
+       where (v.staff_id = ${me} or (${supervises} and v.staff_id in (select s.id from app.staff s where s.supervisor_id = ${me})))
+         and v.scheduled_start > now() - interval '30 days'
     ) x`);
   const [onCall] = crisis
     ? await tx.execute<{ ids: string | null }>(sql`

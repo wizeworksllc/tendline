@@ -36,6 +36,8 @@ import {
   BOOKABLE_ROLES,
   CRISIS_OUTCOMES,
   NO_REGION,
+  NOTE_OPEN_STATUSES,
+  NOTE_OVERDUE_HOURS,
   REPORT_BILLING_MONTHS,
   REPORT_ENDING_DAYS,
   REPORT_MONTHS,
@@ -50,6 +52,7 @@ import {
   type CrisisReport,
   type HoursReport,
   type HoursRow,
+  type NotesOverdueReport,
   type ReferralMonthRow,
   type ReferralsReport,
   type ReportMonth,
@@ -141,10 +144,11 @@ export function reportRoutes(db: Db) {
     return tx.insert(auditEvents).values(audit(c, exported ? "export" : "view", "report", null, null, { report, ...detail, ...(exported ? { format } : {}) }));
   };
 
-  // DASH-01, DASH-04 ?month=YYYY-MM  ?region=<name>|none  ?staff=<id>
+  // DASH-01, DASH-03, DASH-04 ?month=YYYY-MM  ?region=<name>|none  ?staff=<id>  ?team=me
   r.get("/reports/hours", async (c) => {
     const regionParam = c.req.query("region")?.slice(0, 80) || null;
     const staffParam = c.req.query("staff");
+    const teamParam = c.req.query("team") === "me";
     const body = await inTenant(c, async (tx): Promise<HoursReport> => {
       const m = await reportMonth(tx, c.req.query("month"));
       const { holidaysLowerTargets } = await agencyRules(tx);
@@ -275,6 +279,7 @@ export function reportRoutes(db: Db) {
         return {
           ...m,
           holidaysLowerTargets,
+          team: false,
           region: regionKey(person.region),
           person: { id: person.id, name: person.name, region: person.region, monthTarget: row.monthTarget, targetToDate: row.targetToDate },
           rows: [],
@@ -282,6 +287,13 @@ export function reportRoutes(db: Db) {
           visits: items,
           sessions,
         };
+      }
+
+      // DASH-03: a supervisor's own people, one row each.
+      if (teamParam) {
+        const mine = all.filter(({ p }) => p.supervisorId !== null && p.supervisorId === c.var.userId).map(({ row }) => row);
+        await seen(c, tx, "hours", { month: m.month, region: "team", count: mine.length });
+        return { ...m, holidaysLowerTargets, team: true, region: null, person: null, rows: mine, totals: add("total", "Team total", mine), visits: [], sessions: [] };
       }
 
       const region = regionParam && all.some(({ p }) => regionKey(p.region) === regionParam) ? regionParam : null;
@@ -296,7 +308,48 @@ export function reportRoutes(db: Db) {
           .sort((a, b) => (a.key === NO_REGION ? 1 : b.key === NO_REGION ? -1 : a.label.localeCompare(b.label)));
       }
       await seen(c, tx, "hours", { month: m.month, region: region ? "one" : "all", count: rows.length });
-      return { ...m, holidaysLowerTargets, region, person: null, rows, totals: add("total", region ? "Region total" : "All regions", rows), visits: [], sessions: [] };
+      return { ...m, holidaysLowerTargets, team: false, region, person: null, rows, totals: add("total", region ? "Region total" : "All regions", rows), visits: [], sessions: [] };
+    });
+    return c.json(body);
+  });
+
+  // DASH-03 ?team=me: checked-out visits whose note is not signed NOTE_OVERDUE_HOURS later, oldest first.
+  // Without team, every one the reader may see.
+  r.get("/reports/notes-overdue", async (c) => {
+    const team = c.req.query("team") === "me";
+    const body = await inTenant(c, async (tx): Promise<NotesOverdueReport> => {
+      const rows = await tx
+        .select({
+          visitId: visits.id,
+          staffId: staff.id,
+          staffName: staff.name,
+          firstName: clients.firstName,
+          lastName: clients.lastName,
+          checkedOut: local(visits.checkOutAt),
+          status: visits.status,
+        })
+        .from(visits)
+        .innerJoin(staff, eq(staff.id, visits.staffId))
+        .innerJoin(clients, eq(clients.id, visits.clientId))
+        .where(
+          and(
+            inArray(visits.status, [...NOTE_OPEN_STATUSES]),
+            sql`${visits.checkOutAt} < now() - make_interval(hours => ${NOTE_OVERDUE_HOURS})`,
+            team ? (c.var.userId ? eq(staff.supervisorId, c.var.userId) : sql`false`) : undefined,
+          ),
+        )
+        .orderBy(asc(visits.checkOutAt))
+        .limit(200);
+      await seen(c, tx, "notes_overdue", { region: team ? "team" : "all", count: rows.length });
+      return {
+        items: rows.map((x) => ({
+          visitId: x.visitId,
+          staff: { id: x.staffId, name: x.staffName },
+          client: initialsOf(x.firstName, x.lastName),
+          checkedOut: split(x.checkedOut)!,
+          sentBack: x.status === "sent_back",
+        })),
+      };
     });
     return c.json(body);
   });

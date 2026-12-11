@@ -70,7 +70,7 @@ describe("operator console (TEN-06, D-32)", () => {
     for (const c of clientNames) expect(JSON.stringify(list)).not.toContain(c.last_name);
   });
 
-  it("TEN-07 adds an agency, its address and first Owner, then takes it live; support staff can't", async () => {
+  it("TEN-07 TEN-08 adds an agency, its address and first Owner, then takes it live with its own add-ons; support staff can't", async () => {
     const body = { slug: "riverbend", name: "Riverbend Care Partners", defaultLanguage: "en", timeZone: "America/Los_Angeles" };
     expect((await call("/platform/tenants", ops.support, { method: "POST", body })).status).toBe(403);
     expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body: { ...body, slug: "Bad Slug" } }))).toMatch(/short name/);

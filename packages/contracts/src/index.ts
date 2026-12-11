@@ -1604,6 +1604,8 @@ export interface PublicSite {
   services: { kind: ClientService; codes: string[] }[];
   /** The staff app's primary address, for "Staff sign in" (WEB-04). */
   staffHost: string | null;
+  /** The family portal's primary address, for "Family sign in" (WEB-04). */
+  portalHost: string | null;
 }
 
 /**
@@ -1778,6 +1780,28 @@ export type ReportEndingDays = (typeof REPORT_ENDING_DAYS)[number];
 export const REPORT_BILLING_MONTHS = [6, 12] as const;
 export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
 
+/**
+ * DASH-03: a visit's note not signed this many hours after check-out is overdue.
+ * Working answer until T&K confirms it (D-39).
+ */
+export const NOTE_OVERDUE_HOURS = 24;
+
+/** One overdue note: the visit, who owes it, the client as initials. */
+export interface OverdueNote {
+  visitId: string;
+  staff: { id: string; name: string };
+  /** "A.S.": no full name on a dashboard list. */
+  client: string;
+  checkedOut: LocalTime;
+  /** Sent back notes wait on their consultant too. */
+  sentBack: boolean;
+}
+
+/** GET /api/v1/reports/notes-overdue?team=me (DASH-03): oldest first. */
+export interface NotesOverdueReport {
+  items: OverdueNote[];
+}
+
 /** In a region filter, the value that means "staff with no region". */
 export const NO_REGION = "none";
 
@@ -1846,6 +1870,8 @@ export interface ReportVisit {
 export interface HoursReport extends ReportMonth {
   /** PLAT-07: holidays lower the month's targets. Off, they count as working days. */
   holidaysLowerTargets: boolean;
+  /** DASH-03: with ?team=me, the rows are the people the reader supervises. */
+  team: boolean;
   /** The region shown, when the rows are its people. */
   region: string | null;
   /** The person shown, when the page lists their visits. */

@@ -84,6 +84,7 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         legalName: settings?.legalName ?? null,
         mainPhone: settings?.mainPhone ?? null,
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
+        portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         regionalCenters: centers,
         services: CLIENT_SERVICES.filter((k) => vendored.some((v) => v.kind === k)).map((kind) => ({
           kind,

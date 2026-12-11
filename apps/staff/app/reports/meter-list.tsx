@@ -18,14 +18,16 @@ export interface Meter {
  * against its own limit with the figure beside it. Bars line up from 640 px;
  * below that the bar drops under the name. One colour: the figure and the
  * table beside it carry the meaning, so no reader depends on colour.
+ * compact: always the stacked rows, for a narrow card such as Today's side column.
  */
-export function MeterList({ meters, label }: { meters: Meter[]; label: string }) {
+export function MeterList({ meters, label, compact = false }: { meters: Meter[]; label: string; compact?: boolean }) {
+  const wide = !compact;
   return (
     <ul aria-label={label} className="flex flex-col gap-3.5">
       {meters.map((m) => (
-        <li key={m.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_9rem]">
+        <li key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 ${wide ? "sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_9rem]" : ""}`}>
           <Link href={m.href} className="link link-hover truncate font-medium">{m.label}</Link>
-          <span className="text-end tabular-nums sm:order-last">{m.figure}</span>
+          <span className={`text-end tabular-nums ${wide ? "sm:order-last" : ""}`}>{m.figure}</span>
           {m.max !== null && m.max > 0 ? (
             <Progress
               value={Math.min(m.value, m.max)}
@@ -33,10 +35,10 @@ export function MeterList({ meters, label }: { meters: Meter[]; label: string })
               color="primary"
               size="xl"
               aria-label={`${m.label}: ${m.figure}`}
-              className="col-span-2 w-full sm:col-span-1"
+              className={`col-span-2 w-full ${wide ? "sm:col-span-1" : ""}`}
             />
           ) : (
-            <span className="col-span-2 text-sm text-secondary sm:col-span-1">{m.missing}</span>
+            <span className={`col-span-2 text-sm text-secondary ${wide ? "sm:col-span-1" : ""}`}>{m.missing}</span>
           )}
         </li>
       ))}
