@@ -1,0 +1,3201 @@
+// Shapes the API returns and the front ends read, and the fixed lists of values
+// they use. The generated OpenAPI document joins in sprint 1.
+
+export interface ApiError {
+  error: { code: string; message: string; details?: Record<string, unknown> };
+}
+
+/** GET /api/v1/branding: public, no client data (TEN-03). */
+export interface Branding {
+  tenantSlug: string;
+  domainKind: DomainKind;
+  defaultLanguage: "en" | "es";
+  displayName: string;
+  shortName: string | null;
+  /** A Silica UI Theme object: { name, tokens, dark?, fonts? }. */
+  theme: {
+    name?: string;
+    tokens?: Record<string, string>;
+    dark?: Record<string, string>;
+    fonts?: { sans?: { family: string; source: "system" | "google"; weights?: number[] } };
+  };
+  logoLight: string | null;
+  logoDark: string | null;
+  mark: string | null;
+  supportEmail: string | null;
+  supportPhone: string | null;
+  crisisLineNumber: string | null;
+  privacyUrl: string | null;
+  termsUrl: string | null;
+  terminology: Record<string, { en: string; es: string }>;
+}
+
+// Every fixed list of values lives here once. The API validates against these,
+// the database schema reads them, and @tendline/i18n holds their words.
+
+export const INVOICE_METHODS = ["ebilling", "paper"] as const;
+export type InvoiceMethod = (typeof INVOICE_METHODS)[number];
+export const WORKSHEET_GROUPINGS = ["client_authorization", "client", "service"] as const;
+export type WorksheetGrouping = (typeof WORKSHEET_GROUPINGS)[number];
+export const UNIT_ROUNDINGS = ["per_visit", "per_month"] as const;
+export type UnitRounding = (typeof UNIT_ROUNDINGS)[number];
+export const SERVICE_UNITS = ["15min", "hour", "day", "visit"] as const;
+export type ServiceUnit = (typeof SERVICE_UNITS)[number];
+
+/**
+ * Languages a client or staff member can speak, as language codes (BCP 47:
+ * ISO 639 with a script or region only where needed). California's DDS
+ * threshold languages, plus Portuguese and American Sign Language. Names are
+ * in @tendline/i18n. Add a code here and its names there, in the same change.
+ */
+export const LANGUAGES = [
+  "en", "es", "ar", "hy", "km", "yue", "cmn", "fa", "hi", "hmn", "ja", "ko",
+  "lo", "ium", "pa", "pt", "ru", "tl", "th", "uk", "vi", "ase",
+] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** A Regional Center the agency is vendored with (PLAT-07). Dates are YYYY-MM-DD. */
+export interface RegionalCenter {
+  id: string;
+  name: string;
+  shortName: string | null;
+  counties: string[];
+  invoiceMethod: InvoiceMethod;
+  worksheetGrouping: WorksheetGrouping;
+  unitRounding: UnitRounding;
+  /** The day billing staff checked the worksheet layout against a sample invoice. Null: not checked yet. */
+  layoutCheckedOn: string | null;
+  vendorContactName: string | null;
+  vendorContactPhone: string | null;
+  ebillingNotes: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /api/v1/settings/regional-centers */
+export interface RegionalCenterSummary extends RegionalCenter {
+  serviceCount: number;
+  /** Clients with status active whose Regional Center this is. */
+  activeClients: number;
+}
+
+export interface VendorRate {
+  id: string;
+  rateCents: number;
+  effectiveFrom: string;
+}
+
+export interface VendorService {
+  id: string;
+  regionalCenterId: string;
+  name: string;
+  vendorNumber: string;
+  serviceCode: string;
+  subCode: string | null;
+  unit: ServiceUnit;
+  /** Which note template a visit for this service uses; null until set. */
+  kind: ClientService | null;
+  active: boolean;
+  /** The rate in effect today; null when every rate starts later. */
+  currentRate: VendorRate | null;
+  /** The next rate that starts after today, if one is set. */
+  nextRate: VendorRate | null;
+  /** Every rate, newest start date first. */
+  rates: VendorRate[];
+}
+
+/** GET /api/v1/settings/regional-centers/:id */
+export interface RegionalCenterDetail extends RegionalCenterSummary {
+  services: VendorService[];
+  /** Authorizations not yet ended whose end date is within 30 days (AUTH-04). */
+  authorizationsEnding: number;
+  /** Clients with an authorization here that has not ended. The center can be deactivated only when this is 0. */
+  clientsWithOpenAuthorizations: number;
+  /** Service Coordinators named on this center's active clients, by name. */
+  coordinators: { name: string; email: string | null; phone: string | null; clients: number }[];
+  /** BILL-01, BILL-05: this month's worksheet so far and last month's invoice. */
+  billing: RegionalCenterBilling;
+}
+
+/** A center's billing now: this month's worksheet so far, and last month's. */
+export interface RegionalCenterBilling {
+  /** YYYY-MM */
+  month: string;
+  current: BillingCenterMonth;
+  lastMonth: string;
+  last: BillingCenterMonth;
+}
+
+/** POST and PATCH /api/v1/settings/regional-centers. PATCH changes only the fields sent. */
+export type RegionalCenterInput = Partial<Omit<RegionalCenter, "id" | "createdAt" | "updatedAt">>;
+
+/** POST /api/v1/settings/regional-centers/:id/services: the service and its first rate. */
+export interface VendorServiceInput {
+  name: string;
+  vendorNumber: string;
+  serviceCode: string;
+  subCode?: string | null;
+  unit: ServiceUnit;
+  kind: ClientService;
+  rateCents: number;
+  effectiveFrom: string;
+}
+
+/** POST /api/v1/settings/vendor-services/:id/rates */
+export interface VendorRateInput {
+  rateCents: number;
+  effectiveFrom: string;
+}
+
+export const CLIENT_STATUSES = ["active", "on_hold", "discharged"] as const;
+export type ClientStatus = (typeof CLIENT_STATUSES)[number];
+export const CLIENT_SERVICES = ["crisis", "fbs", "consulting", "training"] as const;
+export type ClientService = (typeof CLIENT_SERVICES)[number];
+export const AUTHORIZATION_STATUSES = ["active", "renewal_requested", "ended"] as const;
+export type AuthorizationStatus = (typeof AUTHORIZATION_STATUSES)[number];
+/** PLAT-01: where a staff member's sign-in stands. none: not invited; invited: the set-password email went out; ready: they have a password. */
+export const SIGN_IN_STATES = ["none", "invited", "ready"] as const;
+export type SignInState = (typeof SIGN_IN_STATES)[number];
+
+export const STAFF_ROLES = ["owner", "operations", "billing", "bcba", "consultant", "crisis"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** The query keys GET /api/v1/staff reads, also the staff page's URL. */
+export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "page"] as const;
+export type StaffListQuery = Partial<Record<(typeof STAFF_LIST_QUERY)[number], string>>;
+
+/** GET /api/v1/staff (STAFF-01). */
+export interface StaffMember {
+  id: string;
+  name: string;
+  title: string;
+  roles: StaffRole[];
+  region: string | null;
+}
+
+/** How one required credential stands today (STAFF-03). */
+export const CREDENTIAL_STATES = ["current", "expiring", "expired", "missing"] as const;
+export type CredentialState = (typeof CREDENTIAL_STATES)[number];
+
+export interface CredentialType {
+  id: string;
+  name: string;
+  requiredFor: StaffRole[];
+  expires: boolean;
+}
+
+export interface Credential {
+  id: string;
+  type: { id: string; name: string; expires: boolean };
+  number: string | null;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  /** current, expiring (within 30 days) or expired, for this row on its own. */
+  state: Exclude<CredentialState, "missing">;
+  /** Days until it expires on the agency's calendar (negative once expired); null if it does not expire. */
+  daysLeft: number | null;
+  /** False when a newer credential of the same type replaced it. */
+  latest: boolean;
+}
+
+/** The worst required credential, for list rows and the sidebar count. */
+export interface CredentialSummary {
+  state: CredentialState;
+  /** The credential the state is about; null when all are current. */
+  typeName: string | null;
+  /** Days until it expires (negative once expired); null when missing or not dated. */
+  days: number | null;
+  /** How many required credentials are not current. */
+  problems: number;
+}
+
+/** A row of GET /api/v1/staff. */
+export interface StaffSummary extends StaffMember {
+  email: string;
+  active: boolean;
+  supervisor: { id: string; name: string } | null;
+  credentials: CredentialSummary;
+  /** Clients with this person as BCBA. */
+  caseload: number;
+  /** PLAT-01: their sign-in, and whether two-step sign-in is on. */
+  signIn: SignInState;
+  twoStep: boolean;
+}
+
+export interface StaffCounts {
+  active: number;
+  inactive: number;
+}
+
+/** GET /api/v1/staff. Without ?page every match is returned (for pickers). */
+export interface StaffList {
+  items: StaffSummary[];
+  counts: StaffCounts;
+  /** Among the current status: someone's credential expires within 30 days, or one has lapsed or is missing. */
+  attention: { expiring: number; lapsed: number };
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** GET /api/v1/staff/:id */
+export interface StaffDetail extends StaffSummary {
+  phone: string | null;
+  languages: Language[];
+  startDate: string | null;
+  /** Each credential type this person's roles require, with where it stands. */
+  required: { type: CredentialType; state: CredentialState; credential: Credential | null }[];
+  /** Every credential on file, newest first, including replaced ones. */
+  history: Credential[];
+  clients: { id: string; firstName: string; lastName: string; status: ClientStatus }[];
+  /** People who report to this person. */
+  reports: { id: string; name: string; title: string }[];
+  /** DASH-04: monthly hour targets, newest first. Empty for roles that do not deliver visits. */
+  hourTargets: HourTarget[];
+}
+
+/** POST and PATCH /api/v1/staff. PATCH changes only the fields sent. */
+export interface StaffInput {
+  name?: string;
+  email?: string;
+  roles?: StaffRole[];
+  title?: string;
+  region?: string | null;
+  phone?: string | null;
+  supervisorId?: string | null;
+  languages?: Language[];
+  startDate?: string | null;
+  active?: boolean;
+}
+
+/**
+ * PLAT-01: what each staff role can do, as in docs/01-product/roles-and-permissions.md
+ * (a test keeps the two the same). Roles are fixed; an agency may rename them.
+ */
+export const ROLE_CAPABILITIES = [
+  "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
+  "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
+  "staff_records", "user_management", "audit_log", "settings", "training", "data_export",
+] as const;
+export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
+export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
+export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+/** Narrows an access level to some clients, records or views. */
+export const ACCESS_SCOPES = [
+  "own", "crisis", "own_team", "self", "billing_fields", "own_units_left", "non_owner_roles",
+  "owner_dashboard", "operations_dashboard", "supervisor_dashboard",
+] as const;
+export type AccessScope = (typeof ACCESS_SCOPES)[number];
+export interface RoleAccess {
+  can: AccessLevel[];
+  scope?: AccessScope;
+}
+
+const grant = (...can: AccessLevel[]): RoleAccess => ({ can });
+const only = (scope: AccessScope, ...can: AccessLevel[]): RoleAccess => ({ can, scope });
+
+/** A role missing from a capability has no access to it. */
+export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleAccess>>> = {
+  referrals: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: grant("read") },
+  client_details: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read"), crisis: only("crisis", "read") },
+  authorizations: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: only("own", "read"), consultant: only("own_units_left", "read") },
+  schedule: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write") },
+  check_in: { bcba: only("own", "write"), consultant: only("own", "write") },
+  session_notes: { owner: grant("read"), operations: grant("read"), billing: only("billing_fields", "read"), bcba: only("own", "read", "write", "approve"), consultant: only("own", "read", "write"), crisis: only("crisis", "read") },
+  behavior_data: { owner: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write") },
+  approve_visits: { owner: grant("approve"), bcba: only("own", "approve") },
+  plans: { owner: grant("read", "write"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read"), crisis: only("crisis", "read") },
+  signatures: { owner: grant("read"), operations: grant("read", "write"), bcba: grant("read", "write") },
+  crisis_log: { owner: grant("read"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write"), crisis: grant("read", "write") },
+  billing_worksheets: { owner: grant("read"), operations: grant("read", "write"), billing: grant("read", "write") },
+  payroll_export: { owner: grant("read", "write"), operations: grant("read", "write") },
+  dashboards: { owner: only("owner_dashboard", "read"), operations: only("operations_dashboard", "read"), billing: only("operations_dashboard", "read"), bcba: only("supervisor_dashboard", "read") },
+  staff_records: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read"), consultant: only("self", "read"), crisis: only("self", "read") },
+  user_management: { owner: grant("write"), operations: only("non_owner_roles", "write") },
+  audit_log: { owner: grant("read"), operations: grant("read") },
+  settings: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read") },
+  training: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
+  // PLAT-06: every record and file the agency holds, in one download. The Owner alone.
+  data_export: { owner: grant("read") },
+};
+
+/** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
+export const roleCan = (roles: readonly StaffRole[], cap: RoleCapability, level: AccessLevel): boolean =>
+  roles.some((r) => ROLE_ACCESS[cap][r]?.can.includes(level) ?? false);
+
+/** Whose clients a role sees (HIPAA minimum necessary). */
+export const CLIENT_SCOPES = ["all", "supervised_and_own", "crisis_on_call", "assigned"] as const;
+export type ClientScope = (typeof CLIENT_SCOPES)[number];
+export const ROLE_CLIENT_SCOPE: Record<StaffRole, ClientScope> = {
+  owner: "all",
+  operations: "all",
+  billing: "all",
+  bcba: "supervised_and_own",
+  consultant: "assigned",
+  crisis: "crisis_on_call",
+};
+/** The widest scope a person's roles give; CLIENT_SCOPES runs widest first. */
+export const clientScopeOf = (roles: readonly StaffRole[]): ClientScope =>
+  CLIENT_SCOPES.find((scope) => roles.some((role) => ROLE_CLIENT_SCOPE[role] === scope)) ?? "assigned";
+
+/** POST /api/v1/staff/:id/credentials: a new credential, or a renewal of one on file. */
+export interface CredentialInput {
+  credentialTypeId: string;
+  number?: string | null;
+  issuedOn?: string | null;
+  expiresOn?: string | null;
+}
+
+/** One authorization (AUTH-01). Its terms never change; a change is a new version (AUTH-07). */
+export interface Authorization {
+  id: string;
+  number: string;
+  service: { id: string; name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit };
+  startDate: string;
+  endDate: string;
+  unitsAuthorized: number;
+  unitsUsed: number;
+  status: AuthorizationStatus;
+  /** The day renewal was asked for, in the agency's time zone. */
+  renewalRequestedOn: string | null;
+  version: number;
+  supersedesId: string | null;
+}
+
+/** A row of GET /api/v1/clients. */
+export interface ClientSummary {
+  id: string;
+  firstName: string;
+  lastName: string;
+  preferredName: string | null;
+  uci: string | null;
+  status: ClientStatus;
+  services: ClientService[];
+  city: string | null;
+  regionalCenter: { id: string; name: string; shortName: string | null };
+  bcba: { id: string; name: string } | null;
+  /** The open authorization that ends first, for the list's burn-down column. */
+  nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status"> & {
+    serviceName: string;
+    unit: ServiceUnit;
+  } | null;
+  /** The first booked visit from today on that has not been checked into, or null. */
+  nextVisit: { id: string; start: LocalTime } | null;
+  /**
+   * True when the reader sees this client only because they are on the crisis line now.
+   * Authorizations stay hidden from them, so a null nextAuthorization means nothing here.
+   */
+  crisisOnly: boolean;
+}
+
+export interface ClientCounts {
+  active: number;
+  on_hold: number;
+  discharged: number;
+}
+
+/** GET /api/v1/clients: one page of the list, and the counts its tabs and filters show. */
+export interface ClientList {
+  items: ClientSummary[];
+  /** Clients per status, with search and Regional Center applied. */
+  counts: ClientCounts;
+  /** In the current status: next authorization ends within 30 days, or there is none open. */
+  attention: { ending: number; unauthorized: number };
+  /** Rows matching every filter, across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The agency's date, to say "Today" or "Tomorrow" for the next visit. */
+  today: string;
+}
+
+/** The query keys GET /api/v1/clients reads, also the clients page's URL. Never a search word: a name in a URL is PHI. */
+export const CLIENT_LIST_QUERY = ["status", "rc", "attention", "sort", "page"] as const;
+export type ClientListQuery = Partial<Record<(typeof CLIENT_LIST_QUERY)[number], string>>;
+/** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
+export type ClientSearch = ClientListQuery & { q?: string };
+
+/** GET /api/v1/clients/:id (CLIENT-01). Every read is audited (PLAT-03). */
+export interface ClientDetail extends ClientSummary {
+  dob: string;
+  language: Language;
+  addressLine: string | null;
+  zip: string | null;
+  coordinatorName: string | null;
+  coordinatorEmail: string | null;
+  coordinatorPhone: string | null;
+  /** VISIT-10: the group home, day program or supported living site the client belongs to. */
+  facility: { id: string; name: string } | null;
+  /** False until the geocoder finds the home address; until then a check-in there can't check the location. */
+  mapped: boolean;
+  dischargedAt: string | null;
+  authorizations: Authorization[];
+  /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */
+  counts: { visits: number; plans: number; crisisCalls: number };
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The tabs of a client's record (CLIENT-01). Each is its own URL under /clients/[id]. */
+export const CLIENT_TABS = ["overview", "visits", "plans", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
+export type ClientTab = (typeof CLIENT_TABS)[number];
+
+/** The client's card that consultants scan at check-in (VISIT-02, CLIENT-04). */
+export interface ClientCard {
+  shortCode: string;
+  /** The agency's day it was issued. */
+  since: string;
+  lastScan: LocalTime | null;
+}
+
+/** GET /api/v1/clients/:id/overview: the record's first tab. Audited as a view of the client. */
+export interface ClientOverview {
+  card: ClientCard | null;
+  /** The last four visits that have started or were due, newest first. */
+  recentVisits: VisitSummary[];
+  /** The current version of each plan: a draft or one out for signature when there is one, else the final one. */
+  plans: PlanSummary[];
+  /**
+   * Units used a week over the last four weeks on the open authorization that
+   * ends first, so the office can see if it will run out before it ends. Null
+   * with no open authorization.
+   */
+  pace: { authorizationId: string; unitsPerWeek: number } | null;
+}
+
+/** A role on a client's team, besides their BCBA supervisor (CLIENT-05). */
+export const CASE_ROLES = ["consultant", "crisis_backup", "bcba"] as const;
+export type CaseRole = (typeof CASE_ROLES)[number];
+
+export interface TeamMember {
+  id: string;
+  staff: { id: string; name: string; title: string };
+  role: CaseRole;
+  /** What they do on this case: "Weekday visits". */
+  note: string;
+  startedOn: string;
+  /** Set once they left the team; the row stays as history. */
+  endedOn: string | null;
+}
+
+/** GET /api/v1/clients/:id/team. Current members first, then past ones, newest first. */
+export interface ClientTeam {
+  bcba: { id: string; name: string } | null;
+  members: TeamMember[];
+}
+
+/** POST /api/v1/clients/:id/team: add someone, or change their role note (PATCH .../team/:memberId). */
+export interface TeamMemberInput {
+  staffId: string;
+  role: CaseRole;
+  note: string;
+  /** STAFF-04: go ahead though the person is missing a required credential. */
+  acknowledge?: boolean;
+}
+
+/** Who a contact is to the client. A guardian, parent or conservator speaks for the client; anyone else needs a release. */
+export const CONTACT_RELATIONSHIPS = ["guardian", "parent", "conservator", "family", "facility", "school", "other"] as const;
+export type ContactRelationship = (typeof CONTACT_RELATIONSHIPS)[number];
+/** The relationships that speak for the client, so need no release. */
+export const LEGAL_REPRESENTATIVES: readonly ContactRelationship[] = ["guardian", "parent", "conservator"];
+/** How a contact may be reached. A text never names the client or their care. */
+export const CONTACT_METHODS = ["text", "call", "email"] as const;
+export type ContactMethod = (typeof CONTACT_METHODS)[number];
+
+export interface ClientContact {
+  id: string;
+  name: string;
+  relationship: ContactRelationship;
+  /** "Aunt", "Ms. Carter, case manager". */
+  detail: string;
+  phone: string | null;
+  email: string | null;
+  language: Language;
+  contactBy: ContactMethod[];
+  /** The last day a signed release lets the agency share with them; null when there is none or none is needed. */
+  releaseExpiresOn: string | null;
+  /** PORTAL-01: when they were let into the portal, or null. */
+  portalInvitedOn: string | null;
+}
+
+/** GET /api/v1/clients/:id/contacts: the client's contacts, those who speak for the client first. */
+export interface ClientContacts {
+  items: ClientContact[];
+  /** The agency's today, to tell a current release from an expired one. */
+  today: string;
+}
+
+/** POST /api/v1/clients/:id/contacts and PATCH .../contacts/:contactId. */
+export interface ContactInput {
+  name: string;
+  relationship: ContactRelationship;
+  detail: string;
+  phone: string | null;
+  email: string | null;
+  language: Language;
+  contactBy: ContactMethod[];
+  releaseExpiresOn: string | null;
+}
+
+/** What an uploaded file on a client's record is (CLIENT-07). Plans are listed beside them but are their own records. */
+export const DOCUMENT_KINDS = ["consent", "authorization", "assessment", "referral", "report", "other"] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+/** The file types the record takes: PDFs and photos of paper. */
+export const DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/heic"] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+/** The largest file the record takes, in bytes (20 MB). */
+export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+export interface ClientDocument {
+  id: string;
+  kind: DocumentKind;
+  title: string;
+  fileName: string;
+  contentType: DocumentType;
+  sizeBytes: number;
+  familyCanSee: boolean;
+  uploadedOn: string;
+  uploadedBy: { id: string; name: string } | null;
+}
+
+/** GET /api/v1/clients/:id/documents: uploads newest first. Plans are read from /clients/:id/plans. */
+export interface ClientDocuments {
+  items: ClientDocument[];
+}
+
+/** PATCH /api/v1/documents/:id: what staff can change after the upload. The file itself never changes. */
+export interface DocumentChanges {
+  title?: string;
+  kind?: DocumentKind;
+  familyCanSee?: boolean;
+}
+
+/** The periods the client's visits tab can show. */
+export const CLIENT_VISIT_RANGES = ["authorization", "90d", "all"] as const;
+export type ClientVisitRange = (typeof CLIENT_VISIT_RANGES)[number];
+
+/** GET /api/v1/clients/:id/visits?range=&page= (VISIT, CLIENT-01). Newest first. */
+export interface ClientVisits {
+  range: ClientVisitRange;
+  /** The first day counted, or null for every visit. */
+  since: string | null;
+  /** The authorization the default range follows: the open one that ends first. */
+  authorization: { id: string; number: string; unitsAuthorized: number; unitsUsed: number; unit: ServiceUnit } | null;
+  summary: {
+    /** Visits that started, not counting cancelled ones. */
+    visits: number;
+    units: number;
+    /** Percent of checked-out visits that passed every check, or null with none. */
+    verifiedFirstPass: number | null;
+    cancelled: number;
+  };
+  items: VisitSummary[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+/** GET /api/v1/clients/:id/plans: every version of every plan, newest version first within each plan. */
+export interface ClientPlans {
+  items: PlanSummary[];
+}
+
+/** POST and PATCH /api/v1/clients. PATCH changes only the fields sent. */
+export interface ClientInput {
+  firstName?: string;
+  lastName?: string;
+  preferredName?: string | null;
+  dob?: string;
+  uci?: string | null;
+  regionalCenterId?: string;
+  services?: ClientService[];
+  status?: ClientStatus;
+  language?: Language;
+  addressLine?: string | null;
+  city?: string | null;
+  zip?: string | null;
+  coordinatorName?: string | null;
+  coordinatorEmail?: string | null;
+  coordinatorPhone?: string | null;
+  bcbaId?: string | null;
+  facilityId?: string | null;
+  /** STAFF-04: go ahead though the BCBA is missing a required credential. */
+  acknowledge?: boolean;
+}
+
+/** POST /api/v1/clients/:id/authorizations */
+export interface AuthorizationInput {
+  vendorServiceId: string;
+  number: string;
+  startDate: string;
+  endDate: string;
+  unitsAuthorized: number;
+}
+
+/**
+ * GET /api/v1/me/nav-counts: the sidebar badges (navigation.md §8). A key is
+ * present only once the module behind it is built.
+ */
+/**
+ * GET /api/v1/search-index (PLAT-05): the people the search palette can jump
+ * to. Small on purpose: names, UCI and status, no clinical data. The palette
+ * filters it in the browser, so the words typed never leave the page.
+ */
+export interface SearchIndex {
+  clients: Array<{ id: string; firstName: string; lastName: string; preferredName: string | null; uci: string | null; status: ClientStatus }>;
+  staff: Array<{ id: string; name: string; title: string; active: boolean }>;
+}
+
+export interface NavCounts {
+  approvals?: number;
+  /** New referrals with less than 24 hours left to respond, or overdue (REF-04). */
+  referrals?: number;
+  billingHolds?: number;
+  /** Required credentials of active staff that are expiring, expired or missing. */
+  expiringCredentials?: number;
+  /** LMS-02: the signed-in person's own courses not finished yet. Missing when they have no course at all. */
+  myTraining?: number;
+  /** NAV-07: when the signed-in person's current on-call shift ends, in the agency's time. Missing when they are not on call. */
+  onCallUntil?: LocalTime;
+  /** PLAT-04: the signed-in person's unread notices. */
+  notices?: number;
+}
+
+// Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
+
+export const FACILITY_TYPES = ["group_home", "day_program", "supported_living", "other"] as const;
+export type FacilityType = (typeof FACILITY_TYPES)[number];
+
+export interface Facility {
+  id: string;
+  name: string;
+  type: FacilityType;
+  addressLine: string;
+  city: string;
+  zip: string;
+  phone: string | null;
+  /** False until the geocoder finds the address; check-in there can't verify the location until then. */
+  mapped: boolean;
+  radiusMeters: number | null;
+  customer: { id: string; name: string } | null;
+  active: boolean;
+  /** Active clients who belong to it. */
+  clients: number;
+}
+
+/** GET /facilities */
+export interface FacilityList {
+  items: Facility[];
+}
+
+/** POST /facilities, PATCH /facilities/:id */
+export interface FacilityInput {
+  name?: string;
+  type?: FacilityType;
+  addressLine?: string;
+  city?: string;
+  zip?: string;
+  phone?: string | null;
+  radiusMeters?: number | null;
+  customerId?: string | null;
+  active?: boolean;
+}
+
+/**
+ * VISIT-10: training or consulting at a facility for its staff. No client, so
+ * no card and no note. Checked into by the facility's address, billed to the
+ * facility's private-pay customer by the hours from check-in to check-out.
+ */
+export const FACILITY_SESSION_STATUSES = ["scheduled", "in_progress", "done", "cancelled"] as const;
+export type FacilitySessionStatus = (typeof FACILITY_SESSION_STATUSES)[number];
+export interface FacilitySession {
+  id: string;
+  facility: { id: string; name: string; mapped: boolean };
+  staff: { id: string; name: string };
+  service: PrivatePayService;
+  /** What is taught or reviewed. Never a person's name. */
+  topic: string | null;
+  status: FacilitySessionStatus;
+  scheduledStart: LocalTime;
+  scheduledEnd: LocalTime;
+  checkIn: LocalTime | null;
+  checkOut: LocalTime | null;
+  /** Minutes from check-in to check-out; null until checked out. */
+  minutes: number | null;
+  verification: VisitVerification | null;
+  flags: VisitFlag[];
+  cancelReason: string | null;
+  /** The invoice that bills it; a void invoice does not count. */
+  invoice: { id: string; number: string | null } | null;
+}
+/** GET /api/v1/facility-sessions?facility&from&to. */
+export interface FacilitySessionList {
+  today: string;
+  items: FacilitySession[];
+}
+/** POST /api/v1/facility-sessions; PATCH moves it (any field) or cancels it (status and cancelReason). */
+export interface FacilitySessionInput {
+  facilityId?: string;
+  staffId?: string;
+  service?: PrivatePayService;
+  topic?: string | null;
+  day?: string;
+  start?: string;
+  end?: string;
+  status?: "cancelled";
+  cancelReason?: string;
+  /** STAFF-04: book even though the person has an expired credential. */
+  acknowledge?: boolean;
+}
+/** GET /api/v1/me/facility-sessions/:id: the session screen in the consultant app. */
+export interface MySession {
+  session: FacilitySession;
+  limits: { gpsAccuracyMeters: number; scheduleWindowMinutes: number };
+  minutesFromStart: number;
+  minutesSoFar: number | null;
+  addressOnMap: boolean;
+}
+/** A done session not billed yet, offered on a draft private-pay invoice of the facility's customer. */
+export interface SessionToBill {
+  id: string;
+  day: string;
+  facility: string;
+  service: PrivatePayService;
+  topic: string | null;
+  staff: string;
+  minutes: number;
+}
+
+// Visits (VISIT-01, VISIT-04, docs/03-architecture/visit-verification.md).
+
+/** Where a visit's lifecycle stands. Cancelled visits stay on record with their reason. */
+export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled"] as const;
+export type VisitStatus = (typeof VISIT_STATUSES)[number];
+export const VISIT_VERIFICATIONS = ["verified", "flagged"] as const;
+export type VisitVerification = (typeof VISIT_VERIFICATIONS)[number];
+export const VISIT_LOCATIONS = ["home", "community", "facility"] as const;
+export type VisitLocation = (typeof VISIT_LOCATIONS)[number];
+/** `site`: at a facility with no card, by the phone's location only (VISIT-10). */
+export const CHECK_IN_METHODS = ["qr", "manual", "nfc", "site"] as const;
+export type CheckInMethod = (typeof CHECK_IN_METHODS)[number];
+/** Why a consultant checked in by hand (VISIT-05). The words live in i18n. */
+export const MANUAL_REASONS = ["card_missing", "code_unreadable", "camera_broken", "other"] as const;
+export type ManualReason = (typeof MANUAL_REASONS)[number];
+/** The checks a visit can fail (visit-verification.md, "Checks at check-in and check-out"). */
+export const VISIT_FLAG_CODES = [
+  "CARD_MISMATCH",
+  "CARD_INACTIVE",
+  "OUTSIDE_RADIUS",
+  "LOW_GPS_ACCURACY",
+  "OUTSIDE_AUTH_DATES",
+  "UNITS_EXCEEDED",
+  "OFF_SCHEDULE",
+  "DURATION_UNUSUAL",
+  "MANUAL_CHECKIN",
+  "CLOCK_SKEW",
+  "MILEAGE_EDITED",
+  "NO_LOCATION",
+  "NO_ADDRESS_POINT",
+] as const;
+export type VisitFlagCode = (typeof VISIT_FLAG_CODES)[number];
+/** The checks a visit record lists, and the flags that fail each one. Mileage shows only as a flag. */
+export const VISIT_CHECKS = ["card", "location", "time", "authorization"] as const;
+export type VisitCheck = (typeof VISIT_CHECKS)[number];
+export const VISIT_CHECK_FLAGS: Record<VisitCheck, readonly VisitFlagCode[]> = {
+  card: ["CARD_MISMATCH", "CARD_INACTIVE", "MANUAL_CHECKIN"],
+  location: ["OUTSIDE_RADIUS", "LOW_GPS_ACCURACY", "NO_LOCATION", "NO_ADDRESS_POINT"],
+  time: ["OFF_SCHEDULE", "DURATION_UNUSUAL", "CLOCK_SKEW"],
+  authorization: ["OUTSIDE_AUTH_DATES", "UNITS_EXCEEDED"],
+};
+/** The views of the visits page: which visits a day shows. */
+export const VISIT_VIEWS = ["all", "attention", "upcoming", "done", "cancelled"] as const;
+export type VisitView = (typeof VISIT_VIEWS)[number];
+/** A visit its consultant has finished and sent on. */
+export const VISIT_DONE_STATUSES = ["submitted", "approved", "billed", "locked"] as const satisfies readonly VisitStatus[];
+/** A visit a supervisor can still act on when it is flagged. */
+/** PAY-01: approved visits, paid once in the first pay period exported after approval. */
+export const VISIT_PAYABLE_STATUSES = ["approved", "billed", "locked"] as const satisfies readonly VisitStatus[];
+/** Visits that delivered a service, so they bill or are held (BILL-03). */
+export const VISIT_DELIVERED_STATUSES = ["approved", "submitted", "sent_back"] as const satisfies readonly VisitStatus[];
+
+export const VISIT_REVIEWABLE_STATUSES = ["in_progress", "submitted", "sent_back"] as const satisfies readonly VisitStatus[];
+/** The roles a visit can be booked for. */
+export const BOOKABLE_ROLES = ["consultant", "bcba"] as const satisfies readonly StaffRole[];
+
+/** One failed check, with the numbers that explain it. Never client details. */
+export interface VisitFlag {
+  code: VisitFlagCode;
+  /** OUTSIDE_RADIUS: how far from the address, and the radius allowed. */
+  meters?: number;
+  radiusMeters?: number;
+  /** LOW_GPS_ACCURACY: the accuracy the phone reported. */
+  accuracyMeters?: number;
+  /** OFF_SCHEDULE: minutes early (negative) or late. DURATION_UNUSUAL: the visit's minutes and the usual range. */
+  minutes?: number;
+  usualMinutes?: [number, number];
+  /** UNITS_EXCEEDED: units past the authorization. */
+  units?: number;
+  /** MILEAGE_EDITED: the miles worked out (null when none could be) and the miles claimed. */
+  workedOutMiles?: number | null;
+  claimedMiles?: number;
+}
+
+/**
+ * A moment on the reader's own clock: "2026-12-10" and "09:04" (D-26). The
+ * API turns the stored UTC moment into the zone the reader's device sent, and
+ * reads a LocalTime it is sent in that same zone. With no zone it uses the
+ * agency's.
+ */
+export interface LocalTime {
+  day: string;
+  time: string;
+}
+
+/** D-26: the cookie each app keeps the device's zone in, and the header it sends the API. */
+export const TIME_ZONE_COOKIE = "tz";
+export const TIME_ZONE_HEADER = "x-time-zone";
+
+/**
+ * An IANA zone name ("America/Los_Angeles") this runtime knows, or null.
+ * Offsets and POSIX strings ("+05:00", "EST5EDT") are refused: their signs
+ * differ between JavaScript and Postgres.
+ */
+export function cleanZone(value: string | null | undefined): string | null {
+  if (!value || value.length > 64 || !/^(UTC|[A-Za-z]+(\/[A-Za-z0-9_+-]+){1,2})$/.test(value)) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return value;
+  } catch (e) {
+    // Intl throws RangeError for a zone it does not know.
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+/** GET /api/v1/visits (VISIT-01): one row of the visits page. */
+export interface VisitSummary {
+  id: string;
+  status: VisitStatus;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  staff: { id: string; name: string };
+  /** kind: which note template the visit uses; null until the service has one (0021). */
+  service: { name: string; unit: ServiceUnit; kind: ClientService | null };
+  location: VisitLocation;
+  scheduledStart: LocalTime;
+  scheduledEnd: LocalTime;
+  checkIn: LocalTime | null;
+  checkOut: LocalTime | null;
+  /** Minutes from check-in to check-out, from the stored moments; null until checked out. */
+  minutes: number | null;
+  /** Minutes from the scheduled start to the scheduled end. */
+  scheduledMinutes: number;
+  verification: VisitVerification | null;
+  flags: VisitFlag[];
+  /** Billable units, worked out at check-out in the service's unit. */
+  units: number | null;
+  /** Still not checked into 15 minutes after its start. */
+  late: boolean;
+}
+
+export interface VisitCounts {
+  all: number;
+  attention: number;
+  upcoming: number;
+  done: number;
+  cancelled: number;
+}
+
+/** GET /api/v1/visits/week: one Monday-to-Sunday week of visits, for the week board. */
+export interface VisitWeek {
+  /** The Monday that starts the week. */
+  week: string;
+  /** The agency's date. */
+  today: string;
+  /** Every visit in the week, cancelled ones too, in time order. */
+  items: VisitSummary[];
+  /** Over the whole week; "all" leaves out cancelled visits. */
+  counts: VisitCounts;
+}
+
+export interface VisitList {
+  /** The agency's day shown. */
+  day: string;
+  /** The agency's today, so the page can say "Today". */
+  today: string;
+  items: VisitSummary[];
+  counts: VisitCounts;
+}
+
+/** The query keys GET /api/v1/visits reads, also the visits page's URL. Never a client name. */
+export const VISIT_LIST_QUERY = ["day", "view", "staff"] as const;
+export type VisitListQuery = Partial<Record<(typeof VISIT_LIST_QUERY)[number], string>>;
+
+/** The query keys GET /api/v1/visits/range reads, also the List view's URL. Never a client name. */
+export const VISIT_RANGE_QUERY = ["from", "to", "view", "staff", "page"] as const;
+export type VisitRangeQuery = Partial<Record<(typeof VISIT_RANGE_QUERY)[number], string>>;
+/** The longest period the List view and its export cover, in days: one quarter. */
+export const VISIT_RANGE_MAX_DAYS = 92;
+export const VISIT_RANGE_PAGE = 50;
+
+/** GET /api/v1/visits/range: visits from one day to another, oldest first, for the List view and payroll checks. */
+export interface VisitRange {
+  from: string;
+  to: string;
+  today: string;
+  items: VisitSummary[];
+  /** In the view shown. */
+  total: number;
+  page: number;
+  pages: number;
+  /** Over the whole period; "all" leaves out cancelled visits. */
+  counts: VisitCounts;
+  /** Over the visits in the view shown. */
+  totals: {
+    /** Minutes between check-in and check-out, for visits checked out. */
+    minutes: number;
+    units: number;
+  };
+}
+
+/** GET /api/v1/visits/:id. Every read is audited (PLAT-03). */
+export interface VisitDetail extends VisitSummary {
+  /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
+  facility: { id: string; name: string; mapped: boolean } | null;
+  authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
+  checkInMethod: CheckInMethod | null;
+  /** The trip that arrived at this visit; null until check-in. */
+  trip: VisitTrip | null;
+  /** EXP-03: other money spent for the visit, oldest first. */
+  expenses: VisitExpense[];
+  /** A manual check-in's reason, and the consultant's own words (optional). */
+  manualReasonCode: ManualReason | null;
+  manualReason: string | null;
+  /** The printed card ID, e.g. "TK-4F7Q". Never the token. */
+  checkInCard: string | null;
+  checkInAccuracyMeters: number | null;
+  checkOutAccuracyMeters: number | null;
+  offline: boolean;
+  cancelReason: string | null;
+  /** The consultant's words on why a flagged visit is still right. */
+  explanation: string | null;
+  /** Every approval decision, oldest first (APPR-03). */
+  history: ApprovalEntry[];
+  /** VISIT-08: the behaviors counted or timed in the visit; only those with a count or a time. */
+  behaviors: BehaviorTally[];
+}
+
+/** VISIT-08: one target behavior in a visit: how many times it happened, and for how long in all. */
+export interface BehaviorTally {
+  /** The behavior's name as the client's plan lists it. */
+  behavior: string;
+  count: number;
+  seconds: number;
+}
+export const BEHAVIOR_MAX_COUNT = 999;
+/** A day: the most time one behavior can add up to in a visit. */
+export const BEHAVIOR_MAX_SECONDS = 86_400;
+
+/** PUT /api/v1/visits/:id/behavior: the tallies as they stand; the answer is the same shape, with every target behavior. */
+export interface VisitBehavior {
+  items: BehaviorTally[];
+}
+
+/** Where the trip to a visit started (EXP-01): the person's start point, the visit before, or none counted. */
+export const TRIP_STARTS = ["home", "visit", "none"] as const;
+export type TripStart = (typeof TRIP_STARTS)[number];
+
+/** The trip that arrived at a visit, and the miles claimed for it (EXP-01, EXP-02, EXP-04). */
+export interface VisitTrip {
+  from: TripStart;
+  /** The visit the trip came from, as the phone names clients. Null unless `from` is visit. */
+  fromClient: { firstName: string; lastName: string } | null;
+  /** Road miles, or null when no route could be worked out. */
+  roadMiles: number | null;
+  /** The road miles are a straight-line estimate (local development only). */
+  estimated: boolean;
+  /** The usual commute taken off a first trip from home. */
+  commuteMiles: number;
+  calculatedMiles: number | null;
+  claimedMiles: number;
+  editReason: string | null;
+  /** The rate on the visit's day in thousandths of a dollar, and what the claimed miles pay in cents. Null with no rate. */
+  rateMills: number | null;
+  amountCents: number | null;
+}
+
+/** PUT /api/v1/visits/:id/mileage (EXP-02): different miles with a reason; back to the worked-out miles needs none. */
+export interface MileageClaim {
+  claimedMiles: number;
+  reason?: string;
+}
+
+/** A phone's location at check-in or check-out. Kept for verification and mileage only. */
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+  accuracyMeters: number;
+}
+
+/**
+ * POST /api/v1/visits/:id/check-in (VISIT-02, VISIT-05, VISIT-10). Only the
+ * visit's own consultant. `token` is the card's token from its QR code, never
+ * a name. "site" is a visit at a facility: no card, the point is checked
+ * against the facility's address.
+ * `point` is null when the phone gave no location: the visit is flagged.
+ */
+export interface CheckInRequest {
+  method: "qr" | "manual" | "site";
+  token?: string;
+  reason?: ManualReason;
+  /** Optional words for the supervisor on a manual check-in, at most 500 characters. */
+  note?: string;
+  point: GeoPoint | null;
+  /** The phone's clock, ISO 8601, to catch a wrong clock (CLOCK_SKEW). */
+  deviceTime: string;
+}
+
+/**
+ * GET /api/v1/me/visits/:id: one of the signed-in consultant's own visits, as
+ * the visit, check-in and check-out screens show it. Another person's visit is
+ * not found.
+ */
+export interface MyVisit {
+  visit: VisitDetail;
+  /** The agency's limits the screens explain against. */
+  limits: { gpsAccuracyMeters: number; scheduleWindowMinutes: number; mileageFlagPercent: number };
+  /** Minutes from the scheduled start to now: negative is early. */
+  minutesFromStart: number;
+  /** After check-in: minutes so far (to check-out once checked out), and the units that makes. */
+  minutesSoFar: number | null;
+  unitsSoFar: number | null;
+  /** The address the visit is checked against (the client's home, or the facility for a visit there) is on the map. */
+  addressOnMap: boolean;
+  /** The steps of the client's final plan for this kind of service, to follow during the visit. */
+  plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
+  /** VISIT-08: every target behavior of the client's final plans, with what is counted so far. Empty when the plans list none. */
+  behaviors: BehaviorTally[];
+}
+
+/** POST /api/v1/visits/:id/check-out. Works out units and the last checks. */
+/** EXP-03: what a visit's other expenses can be for. */
+export const EXPENSE_CATEGORIES = ["parking", "tolls", "supplies", "meal", "other"] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+/** The most one expense can be: $1,000. */
+export const EXPENSE_MAX_CENTS = 100_000;
+/** A receipt photo or PDF: at most 10 MB. */
+export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
+export interface VisitExpense {
+  id: string;
+  category: ExpenseCategory;
+  amountCents: number;
+  /** What it was for; required for "other". Never a client's name. */
+  note: string | null;
+  /** The receipt, opened through GET /api/v1/expenses/:id/receipt. */
+  receipt: { type: string; bytes: number } | null;
+}
+
+/** VISIT-06: what the phone can save with no signal and send later. Signing and mileage changes need a connection. */
+export const SYNC_KINDS = ["check_in", "check_out", "note", "behavior", "session_check_in", "session_check_out"] as const;
+export type SyncKind = (typeof SYNC_KINDS)[number];
+/** One saved action: the request it would have sent, and the phone's clock when it happened. */
+export interface SyncItem {
+  /** Made on the phone; the result names it. */
+  id: string;
+  kind: SyncKind;
+  visitId: string;
+  /** The phone's clock when it happened, ISO 8601. */
+  at: string;
+  /** The body the online request sends: CheckInRequest, CheckOutRequest, or { answers }. */
+  body: object;
+}
+/** POST /api/v1/sync/batch. Items in the order they happened. */
+export interface SyncBatch {
+  /** The phone's clock as it sends, to work out how far off it is. */
+  deviceNow: string;
+  items: SyncItem[];
+}
+/** sent: done. refused: the server will not take it, with why. later: not tried yet; send it again. */
+export interface SyncItemResult {
+  id: string;
+  status: "sent" | "refused" | "later";
+  error: string | null;
+}
+
+export interface CheckOutRequest {
+  point: GeoPoint | null;
+  deviceTime: string;
+}
+
+/** What a reviewer, or the auto-approval rule, decided about a visit. Rows are never changed. */
+export const APPROVAL_DECISIONS = ["approved", "auto_approved", "sent_back", "reopened"] as const;
+export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
+
+export interface ApprovalEntry {
+  decision: ApprovalDecision;
+  comment: string | null;
+  /** Who decided. Null for an automatic approval, and until sign-in names the person. */
+  by: { id: string; name: string } | null;
+  at: LocalTime;
+}
+
+/** The views of the approvals page. */
+export const APPROVAL_VIEWS = ["review", "sent_back", "auto"] as const;
+export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
+/** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
+export const APPROVAL_LIST_QUERY = ["view", "staff"] as const;
+export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
+/** How far back the auto-approved view looks. */
+export const AUTO_APPROVED_DAYS = 7;
+
+export interface ApprovalItem extends VisitSummary {
+  /** The latest decision, if any: the send-back comment, or when it was approved automatically. */
+  last: ApprovalEntry | null;
+}
+
+/** GET /api/v1/approvals. Every read is audited (PLAT-03). */
+export interface ApprovalList {
+  items: ApprovalItem[];
+  counts: Record<ApprovalView, number>;
+}
+
+/** POST /api/v1/visits/:id/approve, /send-back and /reopen. */
+export interface ApprovalInput {
+  comment?: string;
+}
+
+/** POST /api/v1/visits and PATCH /api/v1/visits/:id. Times are the agency's local day and time. */
+export interface VisitInput {
+  clientId?: string;
+  authorizationId?: string;
+  staffId?: string;
+  day?: string;
+  start?: string;
+  end?: string;
+  location?: VisitLocation;
+  /** VISIT-10: needed when the location is a facility; ignored otherwise. */
+  facilityId?: string | null;
+  status?: "cancelled";
+  cancelReason?: string;
+  /** AUTH-05: book anyway after a NEEDS_OK warning (outside the authorization's dates, or past its units). */
+  acknowledge?: boolean;
+}
+
+/** GET /api/v1/visits/options: who and what a new visit can be booked for. */
+export interface VisitOptions {
+  clients: Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    uci: string | null;
+    /** The client's own facility, offered first for a visit there. */
+    facilityId: string | null;
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number }>;
+  }>;
+  staff: Array<{ id: string; name: string; title: string }>;
+  /** VISIT-10: the agency's active facilities. */
+  facilities: Array<{ id: string; name: string }>;
+}
+
+// Plans (CLIENT-02, CLIENT-03, CLIENT-04). Each plan is built from the agency's
+// template for its type (tenants/<agency>/templates/plans.json) and keeps a copy
+// of that template's sections, so an old version always reads as it was signed.
+
+/** The kinds of plan the platform knows. The agency's template names each one and lists its sections. */
+export const PLAN_TYPES = ["crisis", "deescalation", "fbs", "assessment", "progress_report"] as const;
+export type PlanType = (typeof PLAN_TYPES)[number];
+/** draft: being written. signing: sent, waiting for signatures. final: everyone signed; locked. superseded: a newer version is final. */
+export const PLAN_STATUSES = ["draft", "signing", "final", "superseded"] as const;
+export type PlanStatus = (typeof PLAN_STATUSES)[number];
+/** The tabs of the plans page. */
+export const PLAN_VIEWS = ["action", "due", "drafts", "all"] as const;
+export type PlanView = (typeof PLAN_VIEWS)[number];
+/** The query keys GET /api/v1/plans reads, also the plans page's URL. Never a client name. */
+export const PLAN_LIST_QUERY = ["view", "type", "bcba"] as const;
+export type PlanListQuery = Partial<Record<(typeof PLAN_LIST_QUERY)[number], string>>;
+/** How a template section is filled: a paragraph, a list of lines, numbered steps (title, do, say), or labelled rows. */
+export const PLAN_SECTION_KINDS = ["text", "list", "steps", "rows"] as const;
+export type PlanSectionKind = (typeof PLAN_SECTION_KINDS)[number];
+/** Who signs a plan. */
+export const SIGNER_ROLES = ["bcba", "guardian", "facility", "consultant", "other"] as const;
+export type SignerRole = (typeof SIGNER_ROLES)[number];
+/** Roles held by staff. They sign in the app; the others sign in the portal (PORTAL-03) or on paper. */
+export const STAFF_SIGNER_ROLES: readonly SignerRole[] = ["bcba", "consultant"];
+/** in_app: signed here by the staff member named. paper: signed on paper; staff record the date. portal: signed in the portal by the contact named (PORTAL-03); staff never record it. */
+export const SIGN_METHODS = ["in_app", "paper", "portal"] as const;
+export type SignMethod = (typeof SIGN_METHODS)[number];
+/** A final plan whose review date is this many days away or less is due for review. */
+export const PLAN_DUE_DAYS = 30;
+
+/** One section of a plan template. Titles and hints are the agency's own words. */
+export interface PlanSectionTemplate {
+  key: string;
+  title: string;
+  kind: PlanSectionKind;
+  /** One line under the title that says what goes here. */
+  hint?: string;
+  /** The plan cannot be sent for signature while this is empty. */
+  required?: boolean;
+  /** For steps: how many print on the H.E.L.P. card. */
+  onCard?: number;
+  /** For rows: the client's target behaviors, offered by a session note's behaviors field (VISIT-07). */
+  targets?: boolean;
+}
+
+export interface PlanStep {
+  title: string;
+  do: string;
+  say: string;
+}
+export interface PlanRow {
+  label: string;
+  detail: string;
+}
+export type PlanSectionValue = string | string[] | PlanStep[] | PlanRow[];
+/** A plan's words, by section key. */
+export type PlanContent = Record<string, PlanSectionValue>;
+
+/** GET /api/v1/plan-templates: the agency's template for each type it uses. */
+export interface PlanTemplate {
+  type: PlanType;
+  name: string;
+  sections: PlanSectionTemplate[];
+  /** Who signs a new plan of this type, in signing order. */
+  signerRoles: SignerRole[];
+  /** Months from final to the next review, or null when the type is never reviewed. */
+  reviewMonths: number | null;
+}
+
+export interface PlanSigner {
+  id: string;
+  role: SignerRole;
+  name: string;
+  /** Set when the signer is a staff member. */
+  staffId: string | null;
+  /** Set when the signer is one of the client's contacts. */
+  contactId: string | null;
+  /** The contact can sign in the portal now: they were invited and still are. */
+  portal: boolean;
+  signedOn: string | null;
+  method: SignMethod | null;
+}
+
+/** One row of the plans page. */
+export interface PlanSummary {
+  id: string;
+  type: PlanType;
+  /** The template's name when the plan was made: "Crisis Prevention & Intervention Plan". */
+  title: string;
+  version: number;
+  status: PlanStatus;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  bcba: { id: string; name: string } | null;
+  signatures: { signed: number; total: number };
+  updatedAt: LocalTime;
+  sentOn: string | null;
+  finalOn: string | null;
+  /** When a final plan is next reviewed. */
+  reviewDue: string | null;
+}
+
+/** GET /api/v1/plans. Every read is audited (PLAT-03). */
+export interface PlanList {
+  items: PlanSummary[];
+  counts: Record<PlanView, number>;
+  /** Current plans of each type, for the side list. */
+  byType: Record<PlanType, number>;
+  /** The agency's today, for "due in 12 days". */
+  today: string;
+}
+
+/** GET /api/v1/plans/:id. Every read is audited (PLAT-03). */
+export interface PlanDetail extends PlanSummary {
+  regionalCenter: string;
+  sections: PlanSectionTemplate[];
+  content: PlanContent;
+  signers: PlanSigner[];
+  /** The version this one was started from, to mark what changed. */
+  previous: { id: string; version: number; status: PlanStatus; content: PlanContent } | null;
+  /** Every version for this client and type, newest first. */
+  versions: Array<{ id: string; version: number; status: PlanStatus; createdOn: string; finalOn: string | null; signers: number }>;
+  /** The newest version, when this one is not it. */
+  latestId: string | null;
+  /** The client's active H.E.L.P. card, for plans that print on it. Never the token. */
+  card: { shortCode: string } | null;
+  /** Who the template says signs this type, for the signers form. */
+  suggestedSigners: SignerRole[];
+}
+
+/** POST /api/v1/plans. */
+export interface PlanCreateInput {
+  clientId: string;
+  type: PlanType;
+}
+/** PATCH /api/v1/plans/:id: one section's new words. Drafts only. */
+export interface PlanSectionInput {
+  key: string;
+  value: PlanSectionValue;
+}
+/** PUT /api/v1/plans/:id/signers. Drafts only. */
+export interface PlanSignersInput {
+  signers: Array<{ role: SignerRole; name: string; staffId?: string; contactId?: string }>;
+}
+/** POST /api/v1/plans/:id/signers/:signerId/sign. */
+export interface PlanSignInput {
+  method: SignMethod;
+  signedOn: string;
+}
+
+// Crisis line (CRISIS-01 to CRISIS-04, docs/01-product/user-flows.md #6).
+
+/** How a call ended. */
+export const CRISIS_OUTCOMES = ["calmed", "coached", "returned", "emergency", "other"] as const;
+export type CrisisOutcome = (typeof CRISIS_OUTCOMES)[number];
+/** What happens after a call: nothing, a visit, or a task for someone. */
+export const FOLLOW_UP_KINDS = ["none", "visit", "task"] as const;
+export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
+/** open: calls whose follow-up is not done. */
+export const CRISIS_CALL_VIEWS = ["open", "all"] as const;
+export type CrisisCallView = (typeof CRISIS_CALL_VIEWS)[number];
+/** The query keys GET /crisis-calls reads, also the calls page's URL. Never a client name. */
+export const CRISIS_CALL_QUERY = ["view", "bcba", "page"] as const;
+/** The crisis line page lists calls from this many days back. */
+export const RECENT_CALL_DAYS = 7;
+
+export interface OnCallShift {
+  id: string;
+  staff: { id: string; name: string };
+  start: LocalTime;
+  end: LocalTime;
+  /** It has ended, so it stays as it was. */
+  past: boolean;
+}
+
+/** One week of the roster, Monday to Monday in the agency's time zone. */
+export interface OnCallWeek {
+  /** The Monday that starts the week. */
+  week: string;
+  shifts: OnCallShift[];
+  /** Times in the week with nobody on call. */
+  gaps: Array<{ start: LocalTime; end: LocalTime }>;
+  /** The shift running now, or null. */
+  now: OnCallShift | null;
+  /** The agency's date and time now. */
+  today: LocalTime;
+}
+
+export interface OnCallShiftInput {
+  staffId: string;
+  start: LocalTime;
+  end: LocalTime;
+}
+
+/** Replaces the week's shifts that have not ended. */
+export interface OnCallWeekInput {
+  week: string;
+  shifts: OnCallShiftInput[];
+}
+
+export interface CrisisCall {
+  id: string;
+  receivedAt: LocalTime;
+  minutes: number | null;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  takenBy: { id: string; name: string };
+  caller: string;
+  situation: string;
+  actions: string;
+  outcome: CrisisOutcome;
+  followUp: { kind: FollowUpKind; staff: { id: string; name: string } | null; note: string; doneOn: string | null };
+}
+
+export interface CrisisCallList {
+  items: CrisisCall[];
+  counts: Record<CrisisCallView, number>;
+  page: number;
+  pages: number;
+}
+
+export interface CrisisCallInput {
+  clientId: string;
+  takenBy: string;
+  receivedAt: LocalTime;
+  minutes: number | null;
+  caller: string;
+  situation: string;
+  actions: string;
+  outcome: CrisisOutcome;
+  followUp: FollowUpKind;
+  followUpStaffId: string | null;
+  followUpNote: string;
+}
+
+/** What the call screen shows beside the form (CRISIS-03): the client's final plan for a crisis, and their card. */
+export interface CrisisClient {
+  client: { id: string; firstName: string; lastName: string; uci: string | null; status: ClientStatus };
+  /** A final plan with a section that prints on the card, or null. */
+  plan: PlanDetail | null;
+  card: { shortCode: string } | null;
+  /** The last calls for this client, newest first. */
+  calls: CrisisCall[];
+}
+
+// Referral intake (REF-03 to REF-07, docs/01-product/user-flows.md #1).
+
+/** How a referral arrived. The public form adds "form"; staff log the others. */
+export const REFERRAL_SOURCES = ["form", "email", "phone"] as const;
+export type ReferralSource = (typeof REFERRAL_SOURCES)[number];
+/** The sources staff can log by hand (REF-03). */
+export const STAFF_REFERRAL_SOURCES = ["email", "phone"] as const satisfies readonly ReferralSource[];
+/** REF-05: new, then contacted, then accepted, declined or waitlisted. Accepted and declined are final. */
+export const REFERRAL_STATUSES = ["new", "contacted", "accepted", "declined", "waitlisted"] as const;
+export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
+/** The statuses a referral can move to by hand. Accepting has its own call, since it makes a client. */
+export const REFERRAL_MOVES = ["contacted", "waitlisted", "declined"] as const satisfies readonly ReferralStatus[];
+export type ReferralMove = (typeof REFERRAL_MOVES)[number];
+/** open: new and contacted. */
+export const REFERRAL_VIEWS = ["open", "waitlisted", "accepted", "declined"] as const;
+export type ReferralView = (typeof REFERRAL_VIEWS)[number];
+/** The query keys GET /referrals reads, also the page's URL. Never a person's name. */
+export const REFERRAL_LIST_QUERY = ["view", "page"] as const;
+/** REF-04: hours to respond, not counting weekends and holidays. */
+export const REFERRAL_CLOCK_HOURS = 24;
+/** REF-04: under this many hours left, the clock turns amber. */
+/** A referral in one of these statuses does not change again. */
+export const REFERRAL_FINAL: readonly ReferralStatus[] = ["accepted", "declined"];
+
+/** REF-01: how soon the public form says help is needed. */
+export const REFERRAL_URGENCIES = ["week", "month", "planning"] as const;
+export type ReferralUrgency = (typeof REFERRAL_URGENCIES)[number];
+
+/** Referrals on one page of the list. */
+export const REFERRAL_PAGE_SIZE = 50;
+
+export const REFERRAL_WARN_HOURS = 4;
+
+export interface ReferralSummary {
+  id: string;
+  receivedAt: LocalTime;
+  source: ReferralSource;
+  regionalCenter: { id: string; name: string; shortName: string | null };
+  firstName: string;
+  lastName: string;
+  dob: string;
+  service: ClientService;
+  coordinator: { name: string; email: string | null; phone: string | null };
+  status: ReferralStatus;
+  respondBy: LocalTime;
+  respondedAt: LocalTime | null;
+  /** Minutes until the clock runs out, below zero when overdue. Null once answered. */
+  minutesLeft: number | null;
+  /** Once answered: minutes from received to the answer, and past the due time (0 when on time). From the stored moments, so a clock change counts right. */
+  answeredInMinutes: number | null;
+  answeredLateMinutes: number | null;
+  /** REF-07: the service's youngest age when this person is younger, so the referral needs a case-by-case review. */
+  reviewAge: number | null;
+  /** The latest note on a status change, such as why it was waitlisted. */
+  lastNote: string | null;
+}
+
+export interface ReferralEvent {
+  status: ReferralStatus;
+  note: string;
+  at: LocalTime;
+}
+
+/** A file sent with a referral, such as the authorization (REF-01). */
+export interface ReferralFile {
+  id: string;
+  fileName: string;
+  contentType: DocumentType;
+  sizeBytes: number;
+  uploadedAt: LocalTime;
+}
+
+export interface ReferralDetail extends ReferralSummary {
+  /** What the coordinator quotes: "R-4F7Q-2A1B". From the ID; never a name. */
+  reference: string;
+  uci: string | null;
+  language: Language;
+  /** From the public form (REF-01); null when staff logged it. */
+  city: string | null;
+  urgency: ReferralUrgency | null;
+  reason: string;
+  files: ReferralFile[];
+  /** Every status change, oldest first (REF-05). */
+  events: ReferralEvent[];
+  /** The client the referral became, once accepted. */
+  clientId: string | null;
+  /** A client already on file with the same UCI: accepting links to them. */
+  existingClient: { id: string; firstName: string; lastName: string; services: ClientService[] } | null;
+}
+
+export interface ReferralList {
+  items: ReferralSummary[];
+  counts: Record<ReferralView, number>;
+  page: number;
+  pages: number;
+  /** This calendar month's response times. */
+  month: { answered: number; averageMinutes: number | null; late: number };
+  /** The agency's local time now, for "Today" and the time to prefill. */
+  now: LocalTime;
+}
+
+/** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
+export interface ReferralInput {
+  source: ReferralSource;
+  receivedAt: LocalTime;
+  regionalCenterId: string;
+  coordinatorName: string;
+  coordinatorEmail: string | null;
+  coordinatorPhone: string | null;
+  firstName: string;
+  lastName: string;
+  dob: string;
+  uci: string | null;
+  language: Language;
+  service: ClientService;
+  reason: string;
+}
+
+/**
+ * GET /api/v1/public/site: what the agency's website shows, all from its own
+ * settings (WEB-01). No client data. Null where the agency has not said yet:
+ * the site leaves that part out rather than show a placeholder (WEB-02).
+ */
+export interface PublicSite {
+  legalName: string | null;
+  mainPhone: string | null;
+  /** The Regional Centers the agency is vendored with, and the counties each one serves. */
+  regionalCenters: { id: string; name: string; counties: string[] }[];
+  /** The services the agency is vendored for, in the shared order, with their Regional Center service codes. */
+  services: { kind: ClientService; codes: string[] }[];
+  /** The staff app's primary address, for "Staff sign in" (WEB-04). */
+  staffHost: string | null;
+}
+
+/**
+ * POST /api/v1/public/referrals (multipart): the public form, with an
+ * optional file. "website" is a field people never see: a form that fills it
+ * is a robot, and is answered as if it worked.
+ */
+export interface PublicReferralInput {
+  coordinatorName: string;
+  coordinatorEmail: string;
+  coordinatorPhone: string | null;
+  regionalCenterId: string;
+  firstName: string;
+  lastName: string;
+  dob: string;
+  uci: string | null;
+  language: Language;
+  city: string | null;
+  service: ClientService;
+  urgency: ReferralUrgency;
+  reason: string;
+}
+
+/** What the confirmation shows and emails: a reference and a date, never the person's name. */
+export interface PublicReferralSent {
+  reference: string;
+  respondBy: LocalTime;
+}
+
+/** GET /api/v1/public/cards/:token: only what a stranger who scans the card may see (WEB-06). */
+export interface PublicCard {
+  /** Null when the card is no longer in use: the page still shows the crisis line. */
+  shortCode: string | null;
+}
+
+/** POST /api/v1/referrals/:id/status. A decline or a waitlist needs a note. */
+export interface ReferralMoveInput {
+  status: ReferralMove;
+  note: string;
+}
+
+/** POST /api/v1/referrals/:id/accept (REF-06). The person's details come from the referral. */
+export interface ReferralAcceptInput {
+  bcbaId: string | null;
+  services: ClientService[];
+  note: string;
+  /** STAFF-04: go ahead though the BCBA is missing a required credential. */
+  acknowledge?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Billing (BILL-01 to BILL-06). A worksheet is built from the month's visits
+// every time it is read; it is stored only once it is entered in eBilling.
+
+/** Why a visit is not on the worksheet (BILL-03). */
+export const BILLING_HOLD_REASONS = ["not_approved", "outside_dates", "over_units", "no_rate", "after_entry"] as const;
+export type BillingHoldReason = (typeof BILLING_HOLD_REASONS)[number];
+
+/** Where one center's month stands. */
+export const BILLING_STATES = ["draft", "ready", "entered", "paid"] as const;
+export type BillingState = (typeof BILLING_STATES)[number];
+
+/** Months shown as tabs on the billing page: this month and the ones before it. */
+export const BILLING_MONTH_TABS = 3;
+
+/** An invoice as entered in eBilling (BILL-05), with its payment (BILL-06). */
+export interface InvoiceSummary {
+  id: string;
+  /** The day it was entered in eBilling. */
+  enteredOn: string;
+  enteredBy: string | null;
+  lines: number;
+  units: number;
+  amountCents: number;
+  paidCents: number | null;
+  paidOn: string | null;
+  paymentNote: string | null;
+}
+
+/** One Regional Center's month. */
+export interface BillingCenterMonth {
+  center: { id: string; name: string; shortName: string | null; layoutChecked: boolean };
+  state: BillingState;
+  lines: number;
+  /** Visits held back, with units, across the month. */
+  held: number;
+  units: number;
+  amountCents: number;
+  invoice: InvoiceSummary | null;
+}
+
+/** A visit that is not billed, and why (BILL-03). */
+export interface HeldLine {
+  visitId: string;
+  client: { id: string; firstName: string; lastName: string };
+  center: { id: string; shortName: string | null; name: string };
+  authorization: { id: string; number: string; startDate: string; endDate: string };
+  day: string;
+  units: number;
+  reason: BillingHoldReason;
+  /** The visit's status, so the fix opens in the right place. */
+  visitStatus: VisitStatus;
+}
+
+/** GET /api/v1/billing?month=YYYY-MM */
+export interface BillingOverview {
+  month: string;
+  /** The agency's local day today. */
+  today: string;
+  /** True once the month has ended and its worksheets can be entered. */
+  monthOver: boolean;
+  centers: BillingCenterMonth[];
+  held: HeldLine[];
+  /** The month before, for its entry and payment status. */
+  previous: { month: string; centers: BillingCenterMonth[] };
+}
+
+export interface WorksheetLineOut {
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  authorization: { id: string; number: string; startDate: string; endDate: string; unitsAuthorized: number };
+  service: { name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit };
+  days: { day: string; units: number }[];
+  units: number;
+  rateCents: number | null;
+  amountCents: number;
+  /** BILL-02: the visits behind the line. */
+  visits: { id: string; day: string; units: number }[];
+  duplicateDays: string[];
+}
+
+/** GET /api/v1/billing/:centerId?month=YYYY-MM (BILL-01, BILL-02). */
+export interface Worksheet {
+  month: string;
+  today: string;
+  monthOver: boolean;
+  center: { id: string; name: string; shortName: string | null; layoutChecked: boolean; ebillingNotes: string | null };
+  state: BillingState;
+  lines: WorksheetLineOut[];
+  held: HeldLine[];
+  totals: { lines: number; units: number; amountCents: number };
+  invoice: InvoiceSummary | null;
+}
+
+/** POST /api/v1/billing/:centerId/:month/enter (BILL-05). */
+export interface InvoiceEnterInput {
+  enteredOn: string;
+}
+
+/** POST /api/v1/billing/:centerId/:month/payment (BILL-06). */
+export interface PaymentInput {
+  paidCents: number;
+  paidOn: string;
+  note: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Reports (DASH-01 to DASH-04). Every number links to the records behind it.
+// ---------------------------------------------------------------------------
+
+/** The reports, in the order the Reports menu lists them. */
+export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training"] as const;
+export type ReportName = (typeof REPORTS)[number];
+
+/** How many months back a monthly report's month picker reaches, this month included. */
+export const REPORT_MONTHS = 6;
+
+/** How far ahead "Authorizations ending" can look, in days. The first is the default. */
+export const REPORT_ENDING_DAYS = [60, 30, 90] as const;
+export type ReportEndingDays = (typeof REPORT_ENDING_DAYS)[number];
+
+/** How many months "Billing by Regional Center" covers. The first is the default. */
+export const REPORT_BILLING_MONTHS = [6, 12] as const;
+export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
+
+/** In a region filter, the value that means "staff with no region". */
+export const NO_REGION = "none";
+
+/** A month in a report: which month, and how much of it has passed. */
+export interface ReportMonth {
+  /** YYYY-MM */
+  month: string;
+  today: string;
+  monthOver: boolean;
+  /**
+   * Working days (Monday to Friday, not an agency holiday) passed so far, today included, and in the whole month,
+   * and the agency's holidays that fall on a weekday: in the month, and passed so far.
+   */
+  workingDays: { passed: number; total: number; holidays: number; holidaysPassed: number };
+}
+
+/** One row of "Hours against target": a region or one person. */
+export interface HoursRow {
+  /** The region (NO_REGION for none) or the staff ID. */
+  key: string;
+  label: string;
+  /** Hours from check-in to check-out on delivered visits and done facility sessions (VISIT-10). */
+  hours: number;
+  /** The target for the month so far: the monthly target times the share of working days passed. Null when no target is set. */
+  targetToDate: number | null;
+  /** The whole month's target. Null when no target is set. */
+  monthTarget: number | null;
+  /** Consultants and BCBAs counted. 1 on a person's row. */
+  people: number;
+  visits: number;
+  /** Done facility sessions: no client, no note, no review. */
+  sessions: number;
+  /** Delivered visits that passed every check without a manual review. */
+  verified: number;
+}
+
+/** A done facility session, for the list behind a person's hours (VISIT-10). */
+export interface ReportSession {
+  id: string;
+  day: string;
+  start: string;
+  end: string;
+  hours: number;
+  facility: { id: string; name: string };
+  service: PrivatePayService;
+  topic: string | null;
+  verification: VisitVerification | null;
+  flags: VisitFlagCode[];
+}
+
+/** A delivered visit, for the list behind a person's hours. */
+export interface ReportVisit {
+  id: string;
+  day: string;
+  start: string;
+  end: string;
+  hours: number;
+  client: { id: string; firstName: string; lastName: string };
+  service: string;
+  status: VisitStatus;
+  verification: VisitVerification | null;
+  flags: VisitFlagCode[];
+}
+
+/** GET /api/v1/reports/hours?month=&region=&staff= (DASH-01, DASH-04). */
+export interface HoursReport extends ReportMonth {
+  /** PLAT-07: holidays lower the month's targets. Off, they count as working days. */
+  holidaysLowerTargets: boolean;
+  /** The region shown, when the rows are its people. */
+  region: string | null;
+  /** The person shown, when the page lists their visits. */
+  person: { id: string; name: string; region: string | null; monthTarget: number | null; targetToDate: number | null } | null;
+  rows: HoursRow[];
+  totals: HoursRow;
+  visits: ReportVisit[];
+  /** The person's done facility sessions, when the page shows a person. */
+  sessions: ReportSession[];
+}
+
+/** One person's verification in a month (VISIT-03). */
+export interface VerificationRow {
+  staff: { id: string; name: string; region: string | null };
+  visits: number;
+  verified: number;
+  flagged: number;
+  /** Visits checked in by hand, not by scanning the card. */
+  manual: number;
+}
+
+/** GET /api/v1/reports/verification?month= */
+export interface VerificationReport extends ReportMonth {
+  rows: VerificationRow[];
+  totals: Omit<VerificationRow, "staff">;
+  /** How often each check failed, most first. */
+  flags: { code: VisitFlagCode; count: number }[];
+}
+
+/** One month of referrals (REF-05). */
+export interface ReferralMonthRow {
+  month: string;
+  received: number;
+  /** Answered by the respond-by time. */
+  onTime: number;
+  /** Answered after it, or not answered and past it. */
+  late: number;
+  /** Not answered yet, and not due yet. */
+  waiting: number;
+  /** Average minutes from received to first answer. Null when none were answered. */
+  averageMinutes: number | null;
+  accepted: number;
+  declined: number;
+  waitlisted: number;
+}
+
+/** A referral in the list behind a month. Initials only: this list can be exported. */
+export interface ReportReferral {
+  id: string;
+  initials: string;
+  center: string;
+  receivedAt: LocalTime;
+  respondedAt: LocalTime | null;
+  minutes: number | null;
+  onTime: boolean | null;
+  status: ReferralStatus;
+}
+
+/** GET /api/v1/reports/referrals?month= */
+export interface ReferralsReport {
+  today: string;
+  months: ReferralMonthRow[];
+  /** The month whose referrals are listed. */
+  month: string | null;
+  referrals: ReportReferral[];
+}
+
+/** An authorization ending soon (AUTH-04). */
+export interface EndingAuthorization {
+  id: string;
+  number: string;
+  endDate: string;
+  daysLeft: number;
+  unitsAuthorized: number;
+  unitsUsed: number;
+  unit: ServiceUnit;
+  service: string;
+  client: { id: string; firstName: string; lastName: string };
+  center: { id: string; name: string; shortName: string | null };
+  bcba: { id: string; name: string } | null;
+  /** A later authorization for the same client and service is already on file. */
+  renewed: boolean;
+  /** The day someone asked the Regional Center for a renewal. */
+  renewalRequestedOn: string | null;
+}
+
+/** GET /api/v1/reports/authorizations?days= */
+export interface AuthorizationsReport {
+  today: string;
+  days: ReportEndingDays;
+  items: EndingAuthorization[];
+}
+
+/** One Regional Center over the months covered (BILL-05, BILL-06). */
+export interface BillingCenterRow {
+  center: { id: string; name: string; shortName: string | null };
+  /** Months entered in eBilling. */
+  entered: number;
+  /** Ended months (YYYY-MM, oldest first) with approved visits not entered yet. */
+  notEntered: string[];
+  billedCents: number;
+  paidCents: number;
+  /** Entered and not paid yet. */
+  awaitingCents: number;
+  /** Paid less than billed. */
+  shortCents: number;
+  /** Average days from the day entered to the day paid. Null when nothing is paid. */
+  averageDaysToPay: number | null;
+}
+
+/** One entered month of a center, for the list behind its row. */
+export interface ReportInvoice {
+  month: string;
+  amountCents: number;
+  enteredOn: string;
+  paidCents: number | null;
+  paidOn: string | null;
+  note: string | null;
+}
+
+/** GET /api/v1/reports/billing?months=&center= */
+export interface BillingReport {
+  today: string;
+  months: ReportBillingMonths;
+  /** The first month covered, YYYY-MM. */
+  from: string;
+  rows: BillingCenterRow[];
+  totals: Omit<BillingCenterRow, "center">;
+  /** The center whose months are listed. */
+  center: { id: string; name: string } | null;
+  invoices: ReportInvoice[];
+}
+
+/** A crisis call, for the list behind a number (CRISIS-04). Initials only. */
+export interface ReportCrisisCall {
+  id: string;
+  receivedAt: LocalTime;
+  initials: string;
+  clientId: string;
+  takenBy: string;
+  minutes: number | null;
+  outcome: CrisisOutcome;
+  followUp: FollowUpKind;
+  followUpDone: boolean;
+}
+
+/** GET /api/v1/reports/crisis?month=&outcome= */
+export interface CrisisReport extends ReportMonth {
+  calls: number;
+  averageMinutes: number | null;
+  outcomes: { outcome: CrisisOutcome; count: number }[];
+  followUps: { open: number; done: number };
+  /** The outcome whose calls are listed, or "all". */
+  outcome: CrisisOutcome | "all" | null;
+  list: ReportCrisisCall[];
+}
+
+/** One credential type across active staff (STAFF-02). */
+export interface CredentialTypeRow {
+  type: { id: string; name: string; expires: boolean };
+  /** Active staff whose roles require it. */
+  required: number;
+  current: number;
+  expiring: number;
+  expired: number;
+  missing: number;
+}
+
+/** GET /api/v1/reports/credentials?type= */
+export interface CredentialsReport {
+  today: string;
+  rows: CredentialTypeRow[];
+  /** The type whose people are listed. */
+  type: { id: string; name: string } | null;
+  people: { id: string; name: string; title: string; state: CredentialState; expiresOn: string | null }[];
+}
+
+/** One course on the training report: its open assignments, by how far people are. */
+export interface TrainingCourseRow {
+  course: { id: string; title: string };
+  lessons: number;
+  /** Open assignments. */
+  assigned: number;
+  /** Of those, the ones given to staff. */
+  staff: number;
+  finished: number;
+  /** At least one lesson done, not finished. */
+  started: number;
+  notStarted: number;
+}
+
+/** One person who has the course. A contact's client shows as initials. */
+export interface TrainingPersonRow {
+  enrollmentId: string;
+  person: { kind: "staff"; id: string; name: string; title: string | null } | { kind: "contact"; name: string; relationship: ContactRelationship; clientId: string; client: string };
+  done: number;
+  assignedOn: string;
+  /** The day of the latest lesson done. */
+  lastDoneOn: string | null;
+  completedOn: string | null;
+}
+
+/** GET /api/v1/reports/training?course= (LMS-02: track completion). */
+export interface TrainingReport {
+  today: string;
+  rows: TrainingCourseRow[];
+  /** The course whose people are listed. */
+  course: { id: string; title: string; lessons: number } | null;
+  people: TrainingPersonRow[];
+}
+
+/** POST /api/v1/staff/:id/hour-target (DASH-04). */
+export interface HourTargetInput {
+  /** YYYY-MM: the first month it holds. */
+  startsOn: string;
+  hours: number;
+}
+
+/** A person's hour targets, newest first. */
+export interface HourTarget {
+  startsOn: string;
+  hours: number;
+}
+
+// ---------------------------------------------------------------------------
+// Settings: holidays (PLAT-07)
+// ---------------------------------------------------------------------------
+
+/** A day the agency is closed. */
+export interface Holiday {
+  id: string;
+  /** YYYY-MM-DD */
+  day: string;
+  name: string;
+  /** Visits booked or done that day, cancelled ones left out. */
+  visits: number;
+}
+
+/** GET /api/v1/settings/holidays?year= */
+export interface HolidaysPage {
+  year: number;
+  /** Years with holidays, with this year and next year always there, oldest first. */
+  years: number[];
+  /** The agency's today, YYYY-MM-DD. Only later holidays can change. */
+  today: string;
+  holidays: Holiday[];
+  /** "Copy last year": the year before's holidays on their dates in this year. */
+  copy: HolidayCopy[];
+  rules: AgencyRules;
+}
+
+/** Why a copied holiday is not added: its date already has one, or it is today or earlier. */
+export const HOLIDAY_COPY_SKIPS = ["taken", "past"] as const;
+export type HolidayCopySkip = (typeof HOLIDAY_COPY_SKIPS)[number];
+
+/** One of last year's holidays, moved to this year. */
+export interface HolidayCopy {
+  day: string;
+  name: string;
+  /** Its date last year. */
+  from: string;
+  /** No rule is known for the name, so the month and day were kept. Worth a check. */
+  kept: boolean;
+  /** Why it is not added, or null when it is. */
+  skip: HolidayCopySkip | null;
+}
+
+/** POST /api/v1/settings/holidays and PATCH /api/v1/settings/holidays/:id. */
+export interface HolidayInput {
+  day: string;
+  name: string;
+}
+
+/** The rules the settings pages switch (PATCH /api/v1/settings/rules, only the fields sent change). */
+export interface AgencyRules {
+  /** DASH-04: a holiday lowers a month's hour target by its share of the working days. */
+  holidaysLowerTargets: boolean;
+  /** EXP-01: where the day's first trip starts. */
+  mileageStart: MileageStart;
+  /** EXP-01: the day's first trip from the person's start point takes off their usual commute. */
+  mileageDeductCommute: boolean;
+  /** EXP-02: an edit that changes the worked-out miles by more than this percent flags the visit. */
+  mileageFlagPercent: number;
+  /** A check-in this far from the client's address flags OUTSIDE_RADIUS. */
+  checkInRadiusMeters: number;
+  /** A reported GPS accuracy worse than this flags LOW_GPS_ACCURACY. */
+  gpsAccuracyMeters: number;
+  /** A check-in this far before or after the scheduled time flags OFF_SCHEDULE. */
+  scheduleWindowMinutes: number;
+  /** A phone clock this far from the server's flags CLOCK_SKEW. */
+  clockSkewMinutes: number;
+  /** APPR-01: a visit that passes every check is approved without a supervisor. */
+  autoApprove: boolean;
+  /** A client's first this-many visits go to a supervisor even when they pass. 0 is off. */
+  reviewFirstVisits: number;
+}
+
+/** The whole-number rules and the range each may take; the database checks the same ranges. */
+export const RULE_RANGES = {
+  mileageFlagPercent: [1, 100],
+  checkInRadiusMeters: [25, 1000],
+  gpsAccuracyMeters: [10, 500],
+  scheduleWindowMinutes: [5, 240],
+  clockSkewMinutes: [1, 60],
+  reviewFirstVisits: [0, 10],
+} as const satisfies Partial<Record<keyof AgencyRules, readonly [number, number]>>;
+export type NumberRule = keyof typeof RULE_RANGES;
+
+// ---------------------------------------------------------------------------
+// Session note templates (VISIT-07, PLAT-07)
+
+/** The kinds of field a session note can have. */
+export const NOTE_FIELD_KINDS = ["short_text", "long_text", "choice", "multi_choice", "number", "yes_no", "behaviors"] as const;
+export type NoteFieldKind = (typeof NOTE_FIELD_KINDS)[number];
+/** The kinds that need a list of options. */
+export const NOTE_CHOICE_KINDS = ["choice", "multi_choice"] as const satisfies readonly NoteFieldKind[];
+
+/** Limits on a template, checked by the API and shown in the editor. */
+export const NOTE_TEMPLATE_LIMITS = { fields: 40, label: 80, hint: 160, options: 20, option: 60, name: 80 } as const;
+
+/** One field of a session note. The key stays the same across versions, so answers line up. */
+export interface NoteField {
+  key: string;
+  label: string;
+  kind: NoteFieldKind;
+  required: boolean;
+  /** One line under the label that says what goes here. */
+  hint?: string;
+  /** For choice and multi_choice: what can be picked. */
+  options?: string[];
+}
+
+/** VISIT-07: the current version of one service's note template. Each save is a new version; notes keep theirs. */
+export interface NoteTemplate {
+  id: string;
+  service: ClientService;
+  name: string;
+  version: number;
+  fields: NoteField[];
+  /** The day this version was saved, in the agency's time zone. */
+  savedOn: string;
+  savedBy: { id: string; name: string } | null;
+}
+
+/** GET /api/v1/settings/note-templates. */
+export interface NoteTemplatesPage {
+  templates: NoteTemplate[];
+}
+
+/** POST /api/v1/settings/note-templates (a service's first version) and PUT /api/v1/settings/note-templates/:service (a new version). */
+export interface NoteTemplateInput {
+  service?: ClientService;
+  name: string;
+  fields: NoteField[];
+}
+
+/** What a web address serves. */
+export const DOMAIN_KINDS = ["app", "field", "portal", "website", "card"] as const;
+export type DomainKind = (typeof DOMAIN_KINDS)[number];
+
+/** TEN-02: the app that serves each kind of address. The edge (Caddy) sends a request to this app's Service. */
+export const DOMAIN_KIND_APP = {
+  app: "staff",
+  field: "field",
+  portal: "portal",
+  website: "site",
+  card: "site",
+} as const satisfies Record<DomainKind, string>;
+export type EdgeApp = (typeof DOMAIN_KIND_APP)[DomainKind];
+
+/** TEN-03: one of the agency's web addresses. Set up by Tendline. */
+export interface AgencyDomain {
+  host: string;
+  kind: DomainKind;
+  primary: boolean;
+  /** The agency's DNS points at Tendline and the address is checked. */
+  verified: boolean;
+}
+
+/** GET /api/v1/settings/branding. The rest of the branding is GET /api/v1/branding. */
+export interface BrandingSettings {
+  domains: AgencyDomain[];
+}
+
+/** GET /api/v1/settings/verification. */
+export interface VerificationPage {
+  rules: AgencyRules;
+  /** APPR-01: last calendar month's approved visits, and how many were approved automatically. */
+  lastMonth: { month: string; approved: number; automatic: number };
+}
+
+/** EXP-01: the day's first trip starts at the person's home address, or at the first visit (no miles). */
+export const MILEAGE_STARTS = ["home", "first_visit"] as const;
+export type MileageStart = (typeof MILEAGE_STARTS)[number];
+
+/** EXP-04: a rate per mile and the day it starts. */
+export interface MileageRate {
+  id: string;
+  /** Thousandths of a dollar: $0.725 is 725. */
+  rateMills: number;
+  effectiveFrom: string;
+}
+
+/** GET /api/v1/settings/mileage. Rates newest first. */
+export interface MileagePage {
+  today: string;
+  rates: MileageRate[];
+  /** The rate in effect today, if any. */
+  currentRateId: string | null;
+  rules: AgencyRules;
+}
+
+/** PLAT-07: the details the agency keeps itself (PATCH /api/v1/settings/general, only the fields sent change). */
+export interface AgencyProfile {
+  /** On invoices. */
+  legalName: string | null;
+  mainPhone: string | null;
+  /** REF-01: where notices of a new referral go. */
+  referralEmail: string | null;
+}
+
+/** GET /api/v1/settings/general. The name, crisis line and language come with the agency's branding. */
+export interface GeneralSettings {
+  profile: AgencyProfile;
+  /** IANA name, for example America/Los_Angeles. Set when Tendline sets the agency up. */
+  timeZone: string;
+}
+
+// ---------------------------------------------------------------------------
+// Settings: audit log (PLAT-03)
+// ---------------------------------------------------------------------------
+
+/** What an audit entry records. The database holds the same list. */
+export const AUDIT_ACTIONS = ["view", "create", "update", "export", "share", "sign", "sign_in", "break_glass"] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** The kinds of record an audit entry is about. */
+export const AUDIT_ENTITIES = [
+  "client",
+  "authorization",
+  "staff",
+  "credential",
+  "visit",
+  "plan",
+  "on_call",
+  "crisis_call",
+  "referral",
+  "invoice",
+  "report",
+  "hour_target",
+  "holiday",
+  "agency_settings",
+  "regional_center",
+  "vendor_service",
+  "audit_log",
+  "session",
+  "note_template",
+  "team_member",
+  "contact",
+  "document",
+  "pay_period",
+  "customer",
+  "private_invoice",
+  "course",
+  "enrollment",
+  "facility",
+  "facility_session",
+  "tenant_data",
+  "support_access",
+] as const;
+export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
+
+/** The audit log's action filter. "change" is any add, change or signature. */
+export const AUDIT_VIEWS = ["all", "view", "change", "export", "sign_in", "break_glass"] as const;
+export type AuditView = (typeof AUDIT_VIEWS)[number];
+
+/** How many days back the audit log looks. */
+export const AUDIT_RANGES = [7, 30, 90] as const;
+export type AuditRange = (typeof AUDIT_RANGES)[number];
+export const AUDIT_PAGE_SIZE = 50;
+
+/** Where an entry came from: a person in the staff or field app, Tendline support's console, or the system itself. */
+export const AUDIT_SOURCES = ["staff", "field", "console", "system"] as const;
+export type AuditSource = (typeof AUDIT_SOURCES)[number];
+
+/** The query the audit log and its export take. */
+export const AUDIT_QUERY = ["view", "days", "staff", "client", "page"] as const;
+
+/** One audit entry. Client data appears as initials only. */
+/** PLAT-04: what a notice is about. The words come from the screens; the row holds none. */
+export const NOTIFICATION_KINDS = [
+  "authorization_ending",
+  "authorization_units_low",
+  "credential_expiring",
+  "referral_due_soon",
+  "referral_overdue",
+  "visit_sent_back",
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** AUTH-04: an authorization alerts this many days before its end date. */
+export const AUTH_ENDING_ALERT_DAYS = 30;
+/** AUTH-04: and when the units left fall under this share of the units authorized. */
+export const AUTH_UNITS_LOW_SHARE = 0.2;
+/** STAFF-03: a credential alerts this many days before it expires. */
+export const CREDENTIAL_ALERT_DAYS = [60, 30] as const;
+/** REF-04: a referral alerts when less than this many hours are left to answer it. */
+export const REFERRAL_DUE_SOON_HOURS = 4;
+/** How many notices the list shows. */
+export const NOTIFICATION_PAGE_SIZE = 50;
+/** PLAT-04: a person whose every role is one of these works in the consultant app, so the email about their notices links there. */
+export const FIELD_APP_ROLES: readonly StaffRole[] = ["consultant"];
+
+/** One notice, as the reader may see it. Clients show as initials only. */
+export interface Notification {
+  id: string;
+  kind: NotificationKind;
+  at: LocalTime;
+  read: boolean;
+  /** Where to open the record. */
+  href: string;
+  /** What the notice is about, in a few words: a client's initials "D.K.", or "CPR certificate · Jerome Batiste". Null when the record is gone. */
+  subject: string | null;
+  /** The service of an authorization notice. */
+  service: ClientService | null;
+  /** Days left, for a credential. */
+  days: number | null;
+}
+
+/** GET /api/v1/me/notifications */
+export interface NotificationList {
+  unread: number;
+  items: Notification[];
+}
+
+/** GET /api/v1/settings/data-export/history: PLAT-06, the last downloads of all agency data, newest first. */
+export interface DataExportRecord {
+  at: LocalTime;
+  /** The person, or null when they no longer have a staff record. */
+  by: string | null;
+}
+/** How many past downloads the data export page lists. */
+export const DATA_EXPORT_HISTORY = 10;
+
+export interface AuditEntry {
+  id: string;
+  at: LocalTime;
+  /** The person, or null for Tendline support and the system. */
+  actor: { id: string; name: string } | null;
+  source: AuditSource;
+  action: AuditAction;
+  entity: AuditEntity;
+  entityId: string | null;
+  client: { id: string; initials: string } | null;
+  /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
+  name: string | null;
+  /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string };
+}
+
+/** GET /api/v1/settings/audit */
+export interface AuditLog {
+  /** The agency's today, YYYY-MM-DD. */
+  today: string;
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+  view: AuditView;
+  days: AuditRange;
+  /** Filters on one person or one client, with what to call them. */
+  staff: { id: string; name: string } | null;
+  client: { id: string; initials: string } | null;
+  /** Entries in the range for each action filter, with the person and client filters applied. */
+  counts: Record<AuditView, number>;
+  /** Tendline support's break-glass entries in the last `days` days: the range, or 30 days when the range is shorter. */
+  breakGlass: { days: number; count: number; last: LocalTime | null };
+  /** People who have entries, to filter by. */
+  people: { id: string; name: string }[];
+}
+
+/**
+ * VISIT-07: one answer on a session note. Text for short and long text and a
+ * choice; a list for several choices and behaviors; a number; true or false for yes/no.
+ */
+export type NoteAnswer = string | string[] | number | boolean;
+/** A note's answers, by field key. A field with no answer is left out. */
+export type NoteAnswers = Record<string, NoteAnswer>;
+export const NOTE_ANSWER_LIMITS = { shortText: 200, longText: 5000, behaviors: 30, behavior: 80 } as const;
+
+export interface SessionNote {
+  /** 1, then one more each time the visit is sent back and the note is changed. */
+  version: number;
+  answers: NoteAnswers;
+  savedAt: LocalTime;
+  signedAt: LocalTime | null;
+  signedBy: { id: string; name: string } | null;
+  aiDrafted: boolean;
+}
+
+/** Visit statuses whose note the consultant can still write. A sent-back visit reopens its note as a new version. */
+export const NOTE_OPEN_STATUSES = ["in_progress", "sent_back"] as const satisfies readonly VisitStatus[];
+
+/** Why a visit's note can't be changed now. */
+export const NOTE_LOCKS = ["no_kind", "no_template", "not_started", "signed", "closed"] as const;
+export type NoteLock = (typeof NOTE_LOCKS)[number];
+
+/** GET /api/v1/visits/:id/note. Every read is audited (PLAT-03). */
+/**
+ * How much one effect in a consequence list matters (components.md,
+ * ConsequenceDialog): a main effect, something that must be resolved, or
+ * what does not change.
+ */
+export const IMPACT_TONES = ["main", "resolve", "none"] as const;
+export type ImpactTone = (typeof IMPACT_TONES)[number];
+
+/** One effect: a short bold result and a plain detail. */
+export interface ImpactLine {
+  tone: ImpactTone;
+  result: string;
+  detail: string;
+}
+
+/** GET …/impact: what an action will do, worked out on the server before the person confirms it. Always ends with what does not change. */
+export interface Impact {
+  lines: ImpactLine[];
+}
+
+export interface SessionNotePage {
+  visit: VisitSummary;
+  /** The template version the note is written on: the note's own, or the current one for a new note. */
+  template: NoteTemplate | null;
+  note: SessionNote | null;
+  /** Target behaviors from the client's newest final plan, for a behaviors field. */
+  behaviors: string[];
+  /** Null when the note can be changed. */
+  lock: NoteLock | null;
+  /** APPR-02: the latest send-back while the visit is sent back, so the consultant sees what to fix. */
+  sentBack: ApprovalEntry | null;
+}
+
+/** PUT /api/v1/visits/:id/note: the draft as it stands. POST .../note/sign takes no body. */
+export interface SessionNoteInput {
+  answers: NoteAnswers;
+}
+
+/** PLAT-01: staff passwords are long enough that a phrase works. */
+export const MIN_PASSWORD_LENGTH = 12;
+/** PLAT-01: a set-password link from an invite or a reset lasts a day. */
+export const SET_PASSWORD_HOURS = 24;
+/** PORTAL-01: a sign-in code lasts 10 minutes and allows 5 tries. */
+export const CODE_MINUTES = 10;
+
+/** GET /api/v1/me: the signed-in staff member (PLAT-01). */
+export interface Me {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+  roles: StaffRole[];
+}
+
+/** GET and PATCH /api/v1/me/preferences (NAV-05, NAV-08): the person's sidebar choices. */
+export interface MyPreferences {
+  /** null until the person chooses, so the screen width decides. */
+  sidebarCollapsed: boolean | null;
+  showPinned: boolean;
+  /** VISIT-11, PLAT-02: the language the apps show. null until the person chooses: the agency's default language. */
+  language: "en" | "es" | null;
+}
+export type MyPreferencesInput = Partial<MyPreferences>;
+
+/** The most clients one person can pin to the sidebar (NAV-08). */
+export const MAX_PINS = 5;
+
+/**
+ * GET /api/v1/me/pins (NAV-08): the person's pinned clients still in their scope,
+ * oldest pin first. Initials and services only: no name, address or diagnosis.
+ */
+export interface PinnedClientRow {
+  clientId: string;
+  initials: string;
+  services: ClientService[];
+}
+
+/** GET /api/v1/me/day: the signed-in consultant's Today screen (VISIT-01, VISIT-07). */
+export interface MyDay {
+  today: string;
+  person: { id: string; name: string };
+  /** Today's visits, not cancelled, in time order. */
+  visits: VisitSummary[];
+  /** Earlier visits checked out whose note is not signed yet, oldest first. */
+  notesToFinish: VisitSummary[];
+  /** VISIT-10: today's facility sessions, not cancelled, in time order. */
+  sessions: FacilitySession[];
+}
+
+/** PAY-02: a pay period is open until it is exported; then it is locked. */
+export const PAY_PERIOD_STATUSES = ["open", "exported"] as const;
+export type PayPeriodStatus = (typeof PAY_PERIOD_STATUSES)[number];
+
+/**
+ * A row of GET /api/v1/payroll. For an open period the totals are what an
+ * export would hold now; for an exported one, what it held.
+ */
+export interface PayPeriodSummary {
+  id: string;
+  startsOn: string;
+  endsOn: string;
+  status: PayPeriodStatus;
+  exportedOn: string | null;
+  exportedBy: { id: string; name: string } | null;
+  staff: number;
+  visits: number;
+  /** Facility sessions paid by their hours (VISIT-10). */
+  sessions: number;
+  hours: number;
+  miles: number;
+  mileageCents: number;
+  expensesCents: number;
+}
+
+/** VISIT-10: a facility session's pay code starts with this, then its service: "FACILITY-TRAINING". */
+export const SESSION_PAY_CODE_PREFIX = "FACILITY-";
+/** The pay code a facility session is paid under until the payroll format is known (Q-09). */
+export const sessionPayCode = (service: PrivatePayService) => `${SESSION_PAY_CODE_PREFIX}${service.toUpperCase()}`;
+/** The line pays facility sessions, not visits. */
+export const isSessionLine = (l: { payCode: string }) => l.payCode.startsWith(SESSION_PAY_CODE_PREFIX);
+
+/** PAY-01: one line of the export, per staff member, day and pay code. */
+export interface PayLine {
+  staff: { id: string; name: string };
+  day: string;
+  /** The service's Regional Center code until T&K's payroll pay codes are known (Q-09); a session line's is sessionPayCode. */
+  payCode: string;
+  /** The visits on the line, or the facility sessions on a session line. */
+  visits: number;
+  hours: number;
+  miles: number;
+  mileageCents: number;
+  expensesCents: number;
+  /** Dated before the period: approved after its own period was exported (PAY-02). */
+  late: boolean;
+}
+
+/** GET /api/v1/payroll/:id: the period and its lines, oldest day first. */
+export interface PayPeriodDetail extends PayPeriodSummary {
+  lines: PayLine[];
+  /** Visits in the period that have happened but are not approved yet: they wait for a later period. */
+  waiting: number;
+  /** Facility sessions in the period checked into and never ended: they are not paid until they end. */
+  openSessions: number;
+  /** The agency's today. A period can be exported once it has ended. */
+  today: string;
+}
+
+/** GET /api/v1/payroll: every period, newest first, and the dates the next one would cover. */
+export interface PayrollOverview {
+  periods: PayPeriodSummary[];
+  next: { startsOn: string; endsOn: string };
+  today: string;
+}
+
+/** POST /api/v1/payroll: open a pay period. At most 32 days; periods can't overlap. */
+export interface PayPeriodInput {
+  startsOn: string;
+  endsOn: string;
+}
+
+/** BILL-07: the services billed to a facility or agency directly, not to a Regional Center. */
+export const PRIVATE_PAY_SERVICES = ["consulting", "training"] as const satisfies readonly ClientService[];
+export type PrivatePayService = (typeof PRIVATE_PAY_SERVICES)[number];
+/** What a customer's rate is for: an hour of work, or a whole session such as a training. */
+export const PRIVATE_PAY_UNITS = ["hour", "session"] as const;
+export type PrivatePayUnit = (typeof PRIVATE_PAY_UNITS)[number];
+/** A draft until issued; then it is paid or void. */
+export const PRIVATE_INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
+export type PrivateInvoiceStatus = (typeof PRIVATE_INVOICE_STATUSES)[number];
+/** The tabs of the private-pay list. Open is drafts and issued invoices not paid yet. */
+export const PRIVATE_INVOICE_VIEWS = ["open", "paid", "void"] as const;
+export type PrivateInvoiceView = (typeof PRIVATE_INVOICE_VIEWS)[number];
+
+/** A customer as a choice in a form. */
+export interface CustomerOption {
+  id: string;
+  name: string;
+  email: string | null;
+  termsDays: number;
+}
+
+/** A customer's rate for a service from a day on. */
+export interface CustomerRateOut {
+  id: string;
+  service: PrivatePayService;
+  unit: PrivatePayUnit;
+  rateCents: number;
+  effectiveFrom: string;
+  /** The rate in effect today for its service. */
+  current: boolean;
+  /** Starts after today, so it can still be removed. */
+  upcoming: boolean;
+}
+
+/** A row of GET /api/v1/private-pay/customers. */
+export interface CustomerSummary extends CustomerOption {
+  contactName: string | null;
+  city: string | null;
+  active: boolean;
+  /** The rates in effect today, one per service at most. */
+  rates: CustomerRateOut[];
+  /** Issued and not paid, and the part of it past due. */
+  openCents: number;
+  overdueCents: number;
+}
+
+export interface CustomerList {
+  customers: CustomerSummary[];
+  today: string;
+}
+
+export interface CustomerDetail extends CustomerSummary {
+  phone: string | null;
+  addressLine: string | null;
+  state: string | null;
+  zip: string | null;
+  /** Every rate, newest first. */
+  allRates: CustomerRateOut[];
+  invoices: PrivateInvoiceSummary[];
+  today: string;
+}
+
+/** POST and PATCH /api/v1/private-pay/customers. A blank field clears it. */
+export interface CustomerInput {
+  name?: string;
+  contactName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip?: string | null;
+  termsDays?: number;
+  active?: boolean;
+}
+
+/** POST /api/v1/private-pay/customers/:id/rates. The first can start any day; later ones start after today. */
+export interface CustomerRateInput {
+  service: PrivatePayService;
+  unit: PrivatePayUnit;
+  rateCents: number;
+  effectiveFrom: string;
+}
+
+/** A row of the private-pay list. */
+export interface PrivateInvoiceSummary {
+  id: string;
+  /** Null while a draft. */
+  number: number | null;
+  status: PrivateInvoiceStatus;
+  customer: { id: string; name: string };
+  memo: string | null;
+  issuedOn: string | null;
+  dueOn: string | null;
+  amountCents: number;
+  paidCents: number | null;
+  paidOn: string | null;
+  emailedTo: string | null;
+  emailedOn: string | null;
+  /** Issued, not paid, and past its due date. */
+  overdue: boolean;
+  lineCount: number;
+}
+
+export interface PrivateInvoiceLineOut {
+  id: string;
+  day: string;
+  service: PrivatePayService;
+  unit: PrivatePayUnit;
+  description: string;
+  quantity: number;
+  rateCents: number;
+  amountCents: number;
+}
+
+/** GET /api/v1/private-pay/invoices/:id. */
+export interface PrivateInvoiceDetail extends PrivateInvoiceSummary {
+  lines: PrivateInvoiceLineOut[];
+  customer: CustomerOption & { contactName: string | null; addressLine: string | null; city: string | null; state: string | null; zip: string | null };
+  /** The customer's rates, for adding a line: the one in effect on its day is used. */
+  rates: CustomerRateOut[];
+  /** VISIT-10: done facility sessions at this customer's facilities not billed yet. Empty once issued. */
+  sessions: SessionToBill[];
+  issuedBy: string | null;
+  paymentNote: string | null;
+  voidedOn: string | null;
+  voidReason: string | null;
+  today: string;
+}
+
+/** GET /api/v1/private-pay?view=. */
+export interface PrivatePayOverview {
+  view: PrivateInvoiceView;
+  invoices: PrivateInvoiceSummary[];
+  counts: Record<PrivateInvoiceView, number>;
+  openCents: number;
+  overdueCents: number;
+  /** Drafts not issued yet, whatever the view. */
+  drafts: number;
+  /** Active customers, for a new invoice. */
+  customers: CustomerOption[];
+  today: string;
+}
+
+/** POST /api/v1/private-pay/invoices: a new draft. */
+export interface PrivateInvoiceInput {
+  customerId: string;
+  memo: string | null;
+}
+
+/** POST /api/v1/private-pay/invoices/:id/lines. The rate comes from the customer's rate on that day. */
+export interface PrivateInvoiceLineInput {
+  day: string;
+  service: PrivatePayService;
+  description: string;
+  quantity: number;
+}
+
+/** POST /api/v1/private-pay/invoices/:id/issue. Numbers it, locks its lines, and emails it when asked. */
+export interface PrivateInvoiceIssueInput {
+  issuedOn: string;
+  email: boolean;
+}
+
+/** POST /api/v1/private-pay/invoices/:id/void. */
+export interface PrivateInvoiceVoidInput {
+  reason: string;
+}
+
+// Family and facility portal (PORTAL-01 to PORTAL-05). A portal person sees
+// only the clients they are a contact for, and of those only what staff
+// shared: files marked for the family, and plans sent for signature or final.
+
+/** A client as the portal names them: first name and last initial. */
+export interface PortalClient {
+  id: string;
+  /** "Adrian S." */
+  name: string;
+  /** How this person is related to the client. */
+  relationship: ContactRelationship;
+}
+
+/** GET /api/v1/portal/me: who is signed in to the portal, and for whom. */
+export interface PortalMe {
+  name: string;
+  email: string;
+  /** The language their contact record gives, when it is one the portal speaks. */
+  language: "en" | "es" | null;
+  clients: PortalClient[];
+  /** A facility contact: the home lists every resident they support. */
+  facility: boolean;
+  /** PORTAL-04: a course is assigned to them, so the portal shows Training. */
+  training: boolean;
+}
+
+/** A plan version that waits for this person's signature. */
+export interface PortalToSign {
+  planId: string;
+  title: string;
+  version: number;
+  client: PortalClient;
+  sentOn: string;
+  /** The client's BCBA, who sent it. */
+  requestedBy: string | null;
+}
+
+/** A client's next booked visit. Never what it is for. */
+export interface PortalVisit {
+  clientId: string;
+  start: LocalTime;
+  /** Who comes, by role: a job title is free text staff type and has no Spanish. */
+  staff: { name: string; role: VisitRole };
+}
+
+/** The role a family sees for the person who comes to a visit. */
+export type VisitRole = "bcba" | "consultant" | "crisis" | "staff";
+
+/** GET /api/v1/portal/home. */
+export interface PortalHome {
+  me: PortalMe;
+  toSign: PortalToSign[];
+  nextVisits: PortalVisit[];
+  /** PORTAL-04: each course assigned to them, open ones first. */
+  training: PortalCourse[];
+  /** Every plan in use, newest first: a family's quick list, and the newest per client on a facility's list. */
+  plans: Array<{ clientId: string; planId: string; title: string; version: number; finalOn: string }>;
+  today: string;
+}
+
+/** to_sign: waits for this person. waiting: sent, waiting for someone else. final: in use. file: a shared file. */
+export const PORTAL_DOCUMENT_STATES = ["to_sign", "waiting", "final", "file"] as const;
+export type PortalDocumentState = (typeof PORTAL_DOCUMENT_STATES)[number];
+
+/** One row of the portal's Documents page: a plan version or a shared file. */
+export interface PortalDocument {
+  kind: "plan" | "file";
+  id: string;
+  title: string;
+  client: PortalClient;
+  /** When it was sent, made final or shared. */
+  date: string;
+  state: PortalDocumentState;
+  /** Files only: what it is (Consent, Report ...) and its size. */
+  fileKind: DocumentKind | null;
+  sizeBytes: number | null;
+  /** Plans only: the version number, so two versions of one plan read apart. */
+  version: number | null;
+}
+
+/** GET /api/v1/portal/documents. Newest first; things to sign at the top. */
+export interface PortalDocuments {
+  items: PortalDocument[];
+}
+
+/** One changed section of a plan, against the version it replaces. */
+export interface PortalPlanChange {
+  key: string;
+  title: string;
+  added: string[];
+  removed: string[];
+}
+
+/** GET /api/v1/portal/plans/:id: a plan version as the family reads it. */
+export interface PortalPlan {
+  id: string;
+  title: string;
+  version: number;
+  status: "signing" | "final";
+  client: PortalClient;
+  bcba: string | null;
+  sentOn: string | null;
+  finalOn: string | null;
+  sections: PlanSectionTemplate[];
+  content: PlanContent;
+  /**
+   * The version this one replaces and the sections that changed: list items added
+   * and taken out, by their words. Both empty means only the wording changed.
+   * Null for a first version.
+   */
+  changes: { version: number; sections: PortalPlanChange[] } | null;
+  signers: Array<{ name: string; role: SignerRole; signedOn: string | null; you: boolean }>;
+  /** The signature this person owes on it, while the plan waits for it. */
+  mySigner: { id: string; name: string } | null;
+}
+
+/** POST /api/v1/portal/plans/:id/sign. */
+export interface PortalSignInput {
+  signerId: string;
+  /** Their full name, typed. */
+  name: string;
+  /** The signature as drawn: SVG path data in a 300 × 120 box. */
+  signature: string;
+  /** They ticked "I have read the plan". */
+  agreed: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Training courses (PORTAL-04, LMS-01, LMS-02, LMS-04)
+// ---------------------------------------------------------------------------
+
+/** Words a course carries: English always, Spanish where the agency has it. */
+export interface Localized {
+  en: string;
+  es?: string;
+}
+
+export const LESSON_KINDS = ["video", "document"] as const;
+export type LessonKind = (typeof LESSON_KINDS)[number];
+
+/** The languages a lesson's captions come in. */
+export const CAPTION_LANGUAGES = ["en", "es"] as const;
+export type CaptionLanguage = (typeof CAPTION_LANGUAGES)[number];
+
+/** One question after a lesson. `answer` is the index of the right choice; the portal never receives it. */
+export interface QuizQuestion {
+  question: Localized;
+  choices: Localized[];
+  answer: number;
+}
+
+/** GET /api/v1/courses: the agency's course library. */
+export interface CourseSummary {
+  id: string;
+  title: Localized;
+  summary: Localized | null;
+  lessons: number;
+  minutes: number;
+  /** Open assignments, and how many of those are finished, among the clients this person sees. */
+  assigned: number;
+  finished: number;
+}
+export interface Courses {
+  items: CourseSummary[];
+}
+
+export interface CourseLessonInfo {
+  id: string;
+  position: number;
+  kind: LessonKind;
+  title: Localized;
+  minutes: number | null;
+  questions: number;
+  captions: CaptionLanguage[];
+}
+
+/** Who a course is assigned to: a client's contact, who takes it in the family portal, or a staff member, who takes it in the staff app. */
+export type CoursePerson =
+  | { kind: "contact"; id: string; name: string; relationship: ContactRelationship }
+  | { kind: "staff"; id: string; name: string; title: string | null };
+
+/** One person a course is assigned to. */
+export interface CourseEnrollment {
+  id: string;
+  person: CoursePerson;
+  /** The contact's client. Null for a staff member. */
+  client: { id: string; name: string } | null;
+  assignedOn: string;
+  assignedBy: string | null;
+  /** Lessons done, of the course's lessons. */
+  done: number;
+  completedOn: string | null;
+}
+
+/** A contact who can be given the course: they have the family portal and it is not already theirs. */
+export interface CourseAssignee {
+  contactId: string;
+  name: string;
+  relationship: ContactRelationship;
+  client: { id: string; name: string };
+}
+
+/** A staff member who can be given the course: active, and it is not already theirs. */
+export interface StaffAssignee {
+  staffId: string;
+  name: string;
+  title: string | null;
+}
+
+/** GET /api/v1/courses/:id. */
+export interface CourseDetail {
+  id: string;
+  title: Localized;
+  summary: Localized | null;
+  loadedOn: string;
+  lessons: CourseLessonInfo[];
+  enrollments: CourseEnrollment[];
+  assignable: CourseAssignee[];
+  /** Empty unless this person may give courses to staff (the office: no limited client scope). */
+  assignableStaff: StaffAssignee[];
+}
+
+/** POST /api/v1/courses/:id/enrollments: to a contact, or to a staff member. */
+export type AssignCourseInput = { contactId: string } | { staffId: string };
+
+export const LESSON_STATES = ["done", "open", "locked"] as const;
+export type LessonState = (typeof LESSON_STATES)[number];
+
+/** A lesson as the portal shows it: the questions without their answers. */
+export interface PortalLesson {
+  id: string;
+  position: number;
+  kind: LessonKind;
+  title: Localized;
+  summary: Localized | null;
+  minutes: number | null;
+  captions: CaptionLanguage[];
+  questions: Array<{ question: Localized; choices: Localized[] }>;
+  /** Lessons open in order: the first not done is open, the rest wait. */
+  state: LessonState;
+  doneOn: string | null;
+}
+
+/** One course assigned to this person. */
+export interface PortalCourse {
+  enrollmentId: string;
+  title: Localized;
+  summary: Localized | null;
+  /** The client the course is about. Null for a staff member's own course. */
+  client: PortalClient | null;
+  assignedOn: string;
+  lessons: PortalLesson[];
+  done: number;
+  completedOn: string | null;
+}
+
+/** GET /api/v1/portal/training. Open courses first, then finished ones. */
+export interface PortalTraining {
+  items: PortalCourse[];
+  /** The agency's day, for dates that leave out this year. */
+  today: string;
+}
+
+/** GET /api/v1/me/training: a staff member's own courses, the same shape as the portal's. */
+export type MyTraining = PortalTraining;
+
+/** POST /api/v1/portal/training/:enrollmentId/lessons/:lessonId/done. One answer per question, in order. */
+export interface PortalLessonDoneInput {
+  answers: number[];
+}
+
+/** The lesson is done when every answer is right; otherwise `wrong` lists the questions to try again. */
+export interface PortalLessonResult {
+  passed: boolean;
+  wrong: number[];
+  course: PortalCourse;
+}
+
+// Operator console (TEN-06 to TEN-11, D-32). WizeWorks staff who run the
+// platform. Nothing here carries client data: agencies, addresses, settings
+// and counts only.
+
+export const OPERATOR_ROLES = ["platform_admin", "platform_support"] as const;
+export type OperatorRole = (typeof OPERATOR_ROLES)[number];
+export const TENANT_STATUSES = ["onboarding", "active", "suspended", "closed"] as const;
+export type TenantStatus = (typeof TENANT_STATUSES)[number];
+/** TEN-08: add-ons and Phase 4 features, off until an operator turns them on for an agency. */
+export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards"] as const;
+export type TenantFlag = (typeof TENANT_FLAGS)[number];
+export const OPERATOR_REQUEST_KINDS = ["suspend", "resume", "break_glass"] as const;
+export type OperatorRequestKind = (typeof OPERATOR_REQUEST_KINDS)[number];
+export const BREAK_GLASS_ACCESS = ["read", "write"] as const;
+export type BreakGlassAccess = (typeof BREAK_GLASS_ACCESS)[number];
+/** TEN-10: the lengths an operator may ask for; never more than a day. */
+export const BREAK_GLASS_HOURS = [1, 4, 24] as const;
+/** A reason long enough to mean something in the agency's audit log. */
+export const OPERATOR_REASON_MIN = 10;
+/** How many months back the usage page goes. */
+export const USAGE_MONTHS = 12;
+
+/** GET /api/v1/platform/me */
+export interface Operator {
+  id: string;
+  name: string;
+  email: string;
+  roles: OperatorRole[];
+}
+
+export interface TenantRef {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+/** One agency in GET /api/v1/platform/tenants. Moments are ISO 8601. */
+export interface TenantRow extends TenantRef {
+  status: TenantStatus;
+  placement: "shared" | "dedicated";
+  /** The staff app's main address, else any address. */
+  host: string | null;
+  otherHosts: number;
+  activeStaff: number;
+  activeClients: number;
+  /** The last time anyone in the agency was signed in. */
+  lastActivity: string | null;
+}
+
+export interface TenantList {
+  items: TenantRow[];
+  live: number;
+  settingUp: number;
+  /** People signed in to any agency in the last 7 days. */
+  activeStaff7d: number;
+  /** Break-glass grants running now. */
+  openBreakGlass: number;
+}
+
+export interface TenantDomainRow {
+  id: string;
+  host: string;
+  kind: DomainKind;
+  isPrimary: boolean;
+  verifiedAt: string | null;
+}
+
+export type OperatorRequestState = "waiting" | "approved" | "declined" | "running" | "ended";
+
+export interface OperatorRequest {
+  id: string;
+  tenant: TenantRef;
+  kind: OperatorRequestKind;
+  reason: string;
+  ticket: string | null;
+  access: BreakGlassAccess | null;
+  hours: number | null;
+  requestedBy: { id: string; name: string };
+  requestedAt: string;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  endsAt: string | null;
+  endedAt: string | null;
+  state: OperatorRequestState;
+}
+
+/** GET /api/v1/platform/tenants/:id */
+export interface TenantDetail extends TenantRow {
+  plan: string | null;
+  defaultLanguage: "en" | "es";
+  timeZone: string;
+  createdAt: string;
+  flags: Record<TenantFlag, boolean>;
+  domains: TenantDomainRow[];
+  branding: { displayName: string; shortName: string | null; primary: string | null; mark: string | null };
+  /** Active staff with the Owner role. Going live needs one. */
+  owners: number;
+  /** Suspend and resume requests, newest first. */
+  requests: OperatorRequest[];
+}
+
+/** POST /api/v1/platform/tenants */
+export interface NewTenantInput {
+  slug: string;
+  name: string;
+  defaultLanguage: "en" | "es";
+  timeZone: string;
+}
+
+/** PATCH /api/v1/platform/tenants/:id */
+export interface TenantPatch {
+  name?: string;
+  plan?: string | null;
+  status?: "onboarding" | "active";
+  flags?: Partial<Record<TenantFlag, boolean>>;
+}
+
+/** POST /api/v1/platform/tenants/:id/domains */
+export interface DomainInput {
+  host: string;
+  kind: DomainKind;
+}
+
+/** POST /api/v1/platform/tenants/:id/owner: the agency's first Owner, invited by email. */
+export interface OwnerInviteInput {
+  name: string;
+  email: string;
+}
+
+/** POST /api/v1/platform/requests */
+export interface OperatorRequestInput {
+  tenantId: string;
+  kind: OperatorRequestKind;
+  reason: string;
+  ticket?: string | null;
+  access?: BreakGlassAccess;
+  hours?: number;
+}
+
+export interface UsageRow {
+  tenant: TenantRef;
+  /** People signed in during the month. */
+  activeStaff: number;
+  visits: number;
+  notesSigned: number;
+  fileBytes: number;
+  /** Road-distance lookups: one per trip. */
+  routeLookups: number;
+}
+
+/** GET /api/v1/platform/usage?month=YYYY-MM (TEN-11) */
+export interface UsagePage {
+  month: string;
+  months: string[];
+  items: UsageRow[];
+  totals: Omit<UsageRow, "tenant">;
+}
+
+/** GET /api/v1/platform/break-glass */
+export interface BreakGlassPage {
+  tenants: TenantRef[];
+  /** Every request waiting for a second operator (suspend and resume too), and support access running now. */
+  open: OperatorRequest[];
+  /** Ended or declined in the last 30 days. */
+  recent: OperatorRequest[];
+}
+/** TEN-07: the clocks a new agency can start on. Any IANA zone is accepted by the API; these are the ones offered. */
+export const AGENCY_TIME_ZONES = ["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu"] as const;
+export type AgencyTimeZone = (typeof AGENCY_TIME_ZONES)[number];

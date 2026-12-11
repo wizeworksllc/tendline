@@ -1,0 +1,73 @@
+# Makes or updates the `caddy` login on the cluster's database server: owner of
+# nothing, CONNECT on the `caddy` database only, allowed to make its tables in
+# that database's public schema (D-33). Safe to run again; it also sets the
+# password, so run it after the password changes in the vault.
+#
+# Not part of the platform kustomization (a Job cannot be changed in place).
+# The release runs it before the platform when the vault's CADDY-DB-PASSWORD
+# changes, and once on a new cluster:
+#
+#   kubectl -n tendline-platform delete job caddy-db-role --ignore-not-found
+#   kubectl apply -f deploy/k8s/platform/jobs/caddy-db-role.yaml
+#   kubectl -n tendline-platform wait --for=condition=complete job/caddy-db-role --timeout=120s
+#
+# Needs the Secret caddy-db-admin (url = CADDY-DATABASE-ADMIN-URL,
+# password = CADDY-DB-PASSWORD) and the cluster's allow-postgres policy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: caddy-db-role
+  namespace: tendline-platform
+  labels:
+    app.kubernetes.io/name: caddy-db-role
+    app.kubernetes.io/part-of: tendline
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: caddy-db-role
+        app.kubernetes.io/part-of: tendline
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: psql
+          image: postgres:18.1-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: ADMIN_URL
+              valueFrom:
+                secretKeyRef: { name: caddy-db-admin, key: url }
+            - name: CADDY_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: caddy-db-admin, key: password }
+          command:
+            - sh
+            - -c
+            - |
+              psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -v pw="$CADDY_DB_PASSWORD" <<'SQL'
+              SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'caddy') AS missing \gset
+              \if :missing
+                CREATE ROLE caddy;
+              \endif
+              ALTER ROLE caddy WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'pw';
+              REVOKE ALL ON DATABASE caddy FROM PUBLIC;
+              GRANT CONNECT, TEMPORARY ON DATABASE caddy TO caddy;
+              GRANT USAGE, CREATE ON SCHEMA public TO caddy;
+              SQL
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }

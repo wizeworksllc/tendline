@@ -1,0 +1,196 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
+import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts";
+import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
+import { PageHeader } from "@/components/page-header";
+import { listStaff } from "@/app/clients/data";
+import { at, handoffs, span, weekLabel } from "@/lib/crisis";
+import { currentUser } from "@/lib/session";
+import { shiftDay } from "@/lib/visits";
+import { CallsTable } from "./calls-table";
+import { crisisClients, listCalls, onCallWeek } from "./data";
+import { RosterDialog } from "./dialogs";
+import { PickClient } from "./pick-client";
+
+export const metadata: Metadata = { title: "Crisis line" };
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** CRISIS-01 to CRISIS-04: who is on call, the calls of the last days, and where to log a new one. */
+export default async function CrisisPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const raw = await searchParams;
+  const asked = raw.week && /^\d{4}-\d{2}-\d{2}$/.test(raw.week) ? raw.week : undefined;
+  const roles = (await currentUser())?.roles ?? [];
+  // The roster is a staff record: Owner and Operations set it.
+  const canRoster = roleCan(roles, "staff_records", "write");
+  // Owner and Operations read the log; the people who take calls write it.
+  const canLog = roleCan(roles, "crisis_log", "write");
+  const [week, recent, clients, team] = await Promise.all([
+    onCallWeek(asked),
+    listCalls({ view: "all", recent: true }),
+    canLog ? crisisClients() : Promise.resolve([]),
+    canRoster ? listStaff() : Promise.resolve([]),
+  ]);
+  const thisWeek = asked ? (await onCallWeek()).week : week.week;
+  const today = week.today.day;
+  const onCall = team.filter((s) => s.roles.includes("consultant") || s.roles.includes("bcba")).map((s) => ({ id: s.id, name: s.name }));
+  const now = week.now;
+  const open = recent.counts.open;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Crisis line"
+        description={
+          now
+            ? `The 24/7 line for clients with crisis plans. ${now.staff.name} is on call until ${at(now.end)}.`
+            : "The 24/7 line for clients with crisis plans."
+        }
+        actions={
+          <>
+            {canRoster && <RosterDialog key={week.week} week={week} staff={onCall} />}
+            {canLog && (
+              <Link href="/crisis/new" className="btn btn-primary">
+                <PhoneCall aria-hidden />
+                Log a call
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      {raw.logged && (
+        <Alert color="success" variant="soft" role="status">
+          <CircleCheck aria-hidden />
+          <AlertContent>
+            <AlertTitle>Call logged</AlertTitle>
+            <AlertDescription>It is on the client&apos;s record, and their BCBA sees it with the recent calls.</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+      {!now && (
+        <Alert color="error" variant="soft">
+          <AlertTriangle aria-hidden />
+          <AlertContent>
+            <AlertTitle>Nobody is on call now</AlertTitle>
+            <AlertDescription>
+              Calls to the crisis line have nobody to answer them. {canRoster ? "Add a shift to the roster." : "Tell an Owner or Operations manager."}
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+
+      <Roster week={week} thisWeek={thisWeek} />
+
+      <div className={canLog ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col"}>
+        <section aria-labelledby="recent" className="flex min-w-0 flex-col gap-3 @container">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Heading id="recent" size={5}>Calls in the last 7 days</Heading>
+            <span className="flex flex-wrap gap-x-4">
+              {open > 0 && (
+                <Link href="/crisis/calls" className="link link-primary font-semibold">
+                  {plural(open, "follow-up", "follow-ups")} open
+                </Link>
+              )}
+              <Link href="/crisis/calls?view=all" className="link link-primary font-semibold">All calls</Link>
+            </span>
+          </div>
+          {recent.items.length ? (
+            <CallsTable items={recent.items} today={today} canMark={canLog} />
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState icon={<PhoneCall aria-hidden />} title="No calls in the last 7 days" description={canLog ? "Calls logged from this page show here, newest first." : "Calls the on-call staff log show here, newest first."} />
+              </CardBody>
+            </Card>
+          )}
+        </section>
+
+        {canLog && (
+        <aside aria-labelledby="log">
+          <Card>
+            <CardBody className="gap-3">
+              <Heading id="log" size={5}>Log a call</Heading>
+              <PickClient clients={clients} />
+            </CardBody>
+          </Card>
+        </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** CRISIS-01: the week's shifts and the gaps between them, in time order. */
+function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
+  type Slot = { kind: "shift"; s: OnCallShift } | { kind: "gap"; s: OnCallWeek["gaps"][number] };
+  const key = (x: Slot) => `${x.s.start.day}T${x.s.start.time}`;
+  const slots: Slot[] = [...week.shifts.map((s): Slot => ({ kind: "shift", s })), ...week.gaps.map((s): Slot => ({ kind: "gap", s }))].sort((a, b) =>
+    key(a).localeCompare(key(b)),
+  );
+  const handoff = handoffs(week.shifts);
+  const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
+  return (
+    <section aria-labelledby="roster">
+      <Card>
+        <CardBody className="gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Heading id="roster" size={5}>
+                On-call roster, {week.week === thisWeek ? "this week" : weekLabel(week.week)}
+              </Heading>
+              <span className="text-secondary">
+                {week.week === thisWeek ? weekLabel(week.week) : ""}
+                {handoff ? `${week.week === thisWeek ? " · " : ""}${handoff}` : ""}
+              </span>
+            </div>
+            <nav aria-label="Roster weeks" className="flex items-center gap-1">
+              <Link href={link(shiftDay(week.week, -7))} className="btn btn-ghost btn-square btn-sm" aria-label="Previous week">
+                <ChevronLeft aria-hidden />
+              </Link>
+              {week.week !== thisWeek && (
+                <Link href="/crisis" className="btn btn-sm">This week</Link>
+              )}
+              <Link href={link(shiftDay(week.week, 7))} className="btn btn-ghost btn-square btn-sm" aria-label="Next week">
+                <ChevronRight aria-hidden />
+              </Link>
+            </nav>
+          </div>
+          {slots.length ? (
+            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+              {slots.map((x) => {
+                const current = x.kind === "shift" && week.now?.id === x.s.id;
+                return (
+                  <li key={`${x.kind}-${key(x)}`}>
+                    <Card className={current ? "h-full border-primary" : "h-full"}>
+                      <CardBody className="gap-0.5 p-3">
+                        <span className="text-secondary">{span(x.s, week.week)}</span>
+                        {x.kind === "shift" ? (
+                          <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
+                        ) : (
+                          <span className="font-semibold">Nobody on call</span>
+                        )}
+                        {current && (
+                          <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">On call now</Badge>
+                        )}
+                        {x.kind === "gap" && (
+                          <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start">
+                            <AlertTriangle aria-hidden />
+                            Needs someone
+                          </Badge>
+                        )}
+                      </CardBody>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="text-secondary">No shifts this week.</p>
+          )}
+        </CardBody>
+      </Card>
+    </section>
+  );
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@tendline/checks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build checks: portability, RLS, PHI in logs, AI slop",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "node src/no-slop.mjs ../.."
+  }
+}

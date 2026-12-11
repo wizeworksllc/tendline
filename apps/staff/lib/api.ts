@@ -1,0 +1,117 @@
+// Server-side calls to the Tendline API. The browser never calls the API
+// directly from this app: every request carries the agency's host forward as
+// X-Forwarded-Host, so the API resolves the same tenant the browser asked for
+// (TEN-02), and carries the browser's sign-in cookie (PLAT-01).
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { PATH_HEADER } from "@/lib/bare";
+import { readerZone } from "@/lib/zone";
+import { TIME_ZONE_HEADER, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
+
+export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
+
+/** Where a person goes when the API says they are not signed in, or have no second step yet. */
+export const SIGN_IN_PATH = "/sign-in";
+export const TWO_STEP_PATH = "/two-step";
+export const NO_ACCESS_PATH = "/no-access";
+
+/**
+ * The address the browser asked for. Prefer X-Forwarded-Host: the ingress sets
+ * it, and so does Next.js when it renders the page a server action redirects to
+ * through its own internal request, whose Host is the server's own address.
+ */
+export async function requestHost(): Promise<string> {
+  const h = await headers();
+  return h.get("x-forwarded-host")?.split(",")[0]?.trim() || h.get("host") || "";
+}
+
+/** A sign-in or two-step address that comes back to the page asked for once done. */
+export async function returning(to: string): Promise<string> {
+  const from = (await headers()).get(PATH_HEADER);
+  return from && from !== "/" ? `${to}?next=${encodeURIComponent(from)}` : to;
+}
+
+/** The headers every call to the API carries from the browser's request. */
+export async function forwardedHeaders(): Promise<Record<string, string>> {
+  const h = await headers();
+  const out: Record<string, string> = { "x-forwarded-host": await requestHost() };
+  const cookie = h.get("cookie");
+  if (cookie) out.cookie = cookie;
+  const agent = h.get("user-agent");
+  if (agent) out["user-agent"] = agent;
+  const from = h.get("x-forwarded-for");
+  if (from) out["x-forwarded-for"] = from;
+  // D-26: the API shows and reads times on the reader's own clock.
+  const zone = await readerZone();
+  if (zone) out[TIME_ZONE_HEADER] = zone;
+  return out;
+}
+
+/** One API call, as it came back: no redirects. For the pages that work signed out. */
+export async function apiRaw(path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${API}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: { "content-type": "application/json", ...(await forwardedHeaders()), ...init.headers },
+  });
+}
+
+/**
+ * One API call for a signed-in page. A 401 sends the person to sign in; a 403
+ * MFA_REQUIRED sends them to turn on two-step sign-in. Any other answer comes back.
+ */
+export async function api(path: string, init: RequestInit = {}): Promise<Response> {
+  const res = await apiRaw(path, init);
+  if (res.status === 401) redirect(await returning(SIGN_IN_PATH));
+  if (res.status === 403) {
+    const body = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === "MFA_REQUIRED") redirect(await returning(TWO_STEP_PATH));
+    // PLAT-01: a page this person's roles can't see says so, rather than failing to load.
+    if (body?.error?.code === "FORBIDDEN") redirect(NO_ACCESS_PATH);
+  }
+  return res;
+}
+
+/** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
+export const getBranding = cache(async (): Promise<Branding | null> => {
+  const res = await apiRaw("/branding");
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /branding failed with ${res.status}`);
+  return (await res.json()) as Branding;
+});
+
+/** The sidebar badges. A failure shows no badges rather than breaking every page. */
+export async function getNavCounts(): Promise<NavCounts> {
+  try {
+    const res = await apiRaw("/me/nav-counts");
+    return res.ok ? ((await res.json()) as NavCounts) : {};
+    // slop-ok: the badges are a hint; every page must still load when the API is down.
+  } catch {
+    return {};
+  }
+}
+
+const NO_PREFERENCES: MyPreferences = { sidebarCollapsed: null, showPinned: true, language: null };
+
+/** NAV-05: the person's saved sidebar choices. The defaults when the API can't answer. */
+export const getPreferences = cache(async (): Promise<MyPreferences> => {
+  try {
+    const res = await apiRaw("/me/preferences");
+    return res.ok ? ((await res.json()) as MyPreferences) : NO_PREFERENCES;
+    // slop-ok: the sidebar must still draw when the API is down.
+  } catch {
+    return NO_PREFERENCES;
+  }
+});
+
+/** NAV-08: the person's pinned clients, oldest first. None when the API can't answer. */
+export const getPins = cache(async (): Promise<PinnedClientRow[]> => {
+  try {
+    const res = await apiRaw("/me/pins");
+    return res.ok ? ((await res.json()) as PinnedClientRow[]) : [];
+    // slop-ok: pins are a shortcut; every page must still load when the API is down.
+  } catch {
+    return [];
+  }
+});

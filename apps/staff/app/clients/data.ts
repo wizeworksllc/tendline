@@ -1,0 +1,58 @@
+import { cache } from "react";
+import type {
+  ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, StaffMember,
+} from "@tendline/contracts";
+import { api } from "@/lib/api";
+
+export type ClientFilters = ClientListQuery;
+
+export async function listClients(f: ClientFilters): Promise<ClientList> {
+  const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+  const res = await api(`/clients?${params}`);
+  if (!res.ok) throw new Error(`GET /clients failed with ${res.status}`);
+  return (await res.json()) as ClientList;
+}
+
+/** One client, or null when this agency has none with that ID. The API audits the read (PLAT-03). */
+export const getClient = cache(async (id: string): Promise<ClientDetail | null> => {
+  const res = await api(`/clients/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /clients/:id failed with ${res.status}`);
+  return (await res.json()) as ClientDetail;
+});
+
+export const listStaff = cache(async (role?: string): Promise<StaffMember[]> => {
+  const res = await api(`/staff${role ? `?role=${encodeURIComponent(role)}` : ""}`);
+  if (!res.ok) throw new Error(`GET /staff failed with ${res.status}`);
+  return ((await res.json()) as { items: StaffMember[] }).items;
+});
+
+async function read<T>(path: string): Promise<T | null> {
+  const res = await api(path);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET ${path.split("?")[0]} failed with ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/** The record's first tab: the card, recent visits, current plans and the pace of units (CLIENT-01). */
+export const getOverview = cache((id: string) => read<ClientOverview>(`/clients/${encodeURIComponent(id)}/overview`));
+
+/** The client's visits for a period, newest first. */
+export const getClientVisits = cache((id: string, range: ClientVisitRange | undefined, page: string | undefined) => {
+  const p = new URLSearchParams();
+  if (range) p.set("range", range);
+  if (page) p.set("page", page);
+  return read<ClientVisits>(`/clients/${encodeURIComponent(id)}/visits${p.size ? `?${p}` : ""}`);
+});
+
+/** Every version of the client's plans (CLIENT-02). */
+export const getClientPlans = cache((id: string) => read<ClientPlans>(`/clients/${encodeURIComponent(id)}/plans`));
+
+/** The client's team besides the BCBA supervisor, current and past (CLIENT-05). */
+export const getTeam = cache((id: string) => read<ClientTeam>(`/clients/${encodeURIComponent(id)}/team`));
+
+/** The people the agency may reach about the client (CLIENT-01). */
+export const getContacts = cache((id: string) => read<ClientContacts>(`/clients/${encodeURIComponent(id)}/contacts`));
+
+/** Files on the record, newest first (CLIENT-07). The API audits the read. */
+export const getDocuments = cache((id: string) => read<ClientDocuments>(`/clients/${encodeURIComponent(id)}/documents`));

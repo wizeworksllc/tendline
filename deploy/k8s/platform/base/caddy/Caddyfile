@@ -1,0 +1,98 @@
+# Tendline's edge. Two Caddy copies per cluster, in namespace tendline-platform.
+#
+# This file is the same on every cluster. What differs (hostnames, which
+# namespace a host goes to) is in routes.caddy, which each cluster's folder
+# supplies (deploy/k8s/platform/<cluster>/routes.caddy).
+#
+# Certificates: every hostname gets its own, on its first HTTPS visit, but only
+# after the API's certificate check says yes (GET /tls-ask on the API's
+# internal port, TEN-02). An agency's domain works the moment it is added in
+# the console (REL-14); a stranger pointing a domain at this IP gets nothing.
+{
+	admin off
+
+	# Unprivileged ports: the pod runs as a non-root user with no added
+	# capabilities. The Service maps 80 and 443 to these.
+	http_port 8080
+	https_port 8443
+
+	# Coraza runs before anything else in every site block.
+	order coraza_waf first
+
+	# Certificates live in Postgres (database `caddy`, role `caddy`), so every
+	# Caddy copy sees the same certificates and locks (D-33).
+	storage postgresql {
+		dsn {$CADDY_DATABASE_URL}
+	}
+
+	on_demand_tls {
+		ask http://127.0.0.1:9001/ask
+	}
+
+	# Coraza's own log lines quote the text that matched a rule, and that text
+	# can be part of a session note. They are written nowhere. A blocked request
+	# still shows in the access log, as a 403 or 413.
+	log default {
+		output stderr
+		format json
+		exclude http.handlers.waf
+	}
+}
+
+# The firewall (D-30): the OWASP Core Rule Set at its default paranoia level,
+# blocking.
+#
+#   Methods: the rule set allows only GET, HEAD, POST and OPTIONS unless told
+#   otherwise; the API also uses PUT, PATCH and DELETE. Set before the rules load.
+#   Size: 25 MiB for any body (documents are up to 20 MB), refused (413) above
+#   that, never checked in part. A body that is not a file upload (JSON, such
+#   as offline sync batches) is held to 5 MiB by Caddy: Coraza does not apply
+#   SecRequestBodyNoFilesLimit.
+#   The audit log is OFF and must stay off: it writes whole requests.
+(waf) {
+	coraza_waf {
+		load_owasp_crs
+		directives `
+			Include @coraza.conf-recommended
+			SecRuleEngine On
+			SecRequestBodyAccess On
+			SecRequestBodyLimit 26214400
+			SecRequestBodyLimitAction Reject
+			SecResponseBodyAccess Off
+			SecAuditEngine Off
+			Include @crs-setup.conf.example
+			SecAction "id:900200,phase:1,pass,t:none,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"
+			Include @owasp_crs/*.conf
+		`
+	}
+
+	@not_upload not header Content-Type multipart/form-data*
+	request_body @not_upload {
+		max_size 5MiB
+	}
+}
+
+# Access log: host, method, path, status, size and timing. No headers (they
+# carry session cookies) and no query strings. URLs never carry client data by
+# design (hipaa-compliance.md); this keeps a mistake from reaching the log.
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri regexp \?.*$ ""
+				resp_headers delete
+				request>tls delete
+			}
+		}
+	}
+}
+
+# Plain HTTP only ever redirects. ACME's HTTP challenge is answered before this.
+http:// {
+	redir https://{host}{uri} 308
+}
+
+import /etc/caddy/routes.caddy

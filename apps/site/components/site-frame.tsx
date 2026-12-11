@@ -1,0 +1,20 @@
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { getBranding, getSite } from "@/lib/api";
+import { words } from "@/lib/lang";
+import { staffHref } from "@/lib/links";
+
+/** The website's frame: skip link, header, content, footer. The card page has its own, smaller frame. */
+export async function SiteFrame({ children }: { children: React.ReactNode }) {
+  const [branding, site, { t, lang }] = await Promise.all([getBranding(), getSite(), words()]);
+  return (
+    <>
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-base-100 focus:px-4 focus:py-2">
+        {t.skipToContent}
+      </a>
+      <SiteHeader branding={branding!} t={t} lang={lang} />
+      <main id="content" className="flex-1">{children}</main>
+      <SiteFooter branding={branding!} site={site} t={t} staffHref={await staffHref(site)} />
+    </>
+  );
+}

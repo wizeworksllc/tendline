@@ -1,0 +1,295 @@
+// VISIT-10: a visit at a facility checks in with no client card, by the
+// phone's location against the facility's address. Addresses become map
+// points through the geocoder when they are saved. Synthetic places only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import type { ClientDetail, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
+import { memoryStorage } from "@tendline/adapter-storage";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+let tenantId: string;
+const host = "app.demo.localhost";
+const AGENCY = "America/Los_Angeles";
+/** Every street on Fake Lane is found; anything else is not. */
+const PLACE = { lat: 36.7377, lng: -119.7871 };
+const geocoding: GeocodingAdapter = {
+  async locate(a) {
+    return a.line.includes("Fake Lane") ? PLACE : null;
+  },
+};
+const storage = memoryStorage();
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, geocoding, storage });
+/** A multipart request, as the consultant app sends an expense with its receipt. */
+const upload = (path: string, fields: Record<string, string | Blob>, staff: string) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  return app().request(`http://x/api/v1${path}`, { method: "POST", headers: { host, "x-tendline-dev-staff": staff }, body: form });
+};
+const call = (path: string, init: { method?: string; body?: object; staff?: string } = {}) =>
+  app().request(`http://x/api/v1${path}`, {
+    method: init.method ?? "GET",
+    headers: { host, "content-type": "application/json", ...(init.staff ? { "x-tendline-dev-staff": init.staff } : {}) },
+    ...(init.body ? { body: JSON.stringify(init.body) } : {}),
+  });
+const json = <T>(res: Response) => res.json() as Promise<T>;
+const message = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
+const inDays = (n: number) => {
+  const d = new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: AGENCY })}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** A point m meters north of the facility. */
+const near = (m: number) => ({ lat: PLACE.lat + m / 111_195, lng: PLACE.lng, accuracyMeters: 10 });
+
+let clientId: string;
+let authorizationId: string;
+let consultant: string;
+let facilityId: string;
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+  const center = (await json<{ items: RegionalCenterSummary[] }>(await call("/settings/regional-centers"))).items[0]!;
+  const svc = (await json<RegionalCenterDetail>(await call(`/settings/regional-centers/${center.id}`))).services[0]!;
+  const client = await json<ClientDetail>(
+    await call("/clients", { method: "POST", body: { firstName: "Fay", lastName: "Fixture", dob: "2012-03-04", regionalCenterId: center.id, services: ["consulting"] } }),
+  );
+  clientId = client.id;
+  authorizationId = (
+    await json<ClientDetail>(
+      await call(`/clients/${clientId}/authorizations`, {
+        method: "POST",
+        body: { vendorServiceId: svc.id, number: "55500091", startDate: inDays(-10), endDate: inDays(30), unitsAuthorized: 80 },
+      }),
+    )
+  ).authorizations[0]!.id;
+  consultant = (
+    await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Site Consultant", email: "site1@demo.example.test", roles: ["consultant"], title: "Consultant" } }))
+  ).id;
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("facilities (VISIT-10)", () => {
+  it("VISIT-10 adds a facility and finds its address on the map", async () => {
+    const res = await call("/settings/facilities", {
+      method: "POST",
+      body: { name: "Oak Street Home", type: "group_home", addressLine: "10 Fake Lane", city: "Fresno", zip: "93721" },
+    });
+    expect(res.status).toBe(201);
+    const made = (await json<FacilityList>(res)).items.find((f) => f.name === "Oak Street Home")!;
+    expect(made).toMatchObject({ type: "group_home", mapped: true, clients: 0, active: true });
+    facilityId = made.id;
+    const again = await call("/settings/facilities", { method: "POST", body: { name: "oak street home", type: "day_program", addressLine: "1 Main St", city: "Fresno", zip: "93721" } });
+    expect(again.status).toBe(400);
+    const lost = await json<FacilityList>(await call(`/settings/facilities/${facilityId}`, { method: "PATCH", body: { addressLine: "99 Nowhere Rd" } }));
+    expect(lost.items.find((f) => f.id === facilityId)!.mapped).toBe(false);
+    const found = await json<FacilityList>(await call(`/settings/facilities/${facilityId}`, { method: "PATCH", body: { addressLine: "10 Fake Lane" } }));
+    expect(found.items.find((f) => f.id === facilityId)!.mapped).toBe(true);
+  });
+
+  it("VISIT-03 VISIT-10 geocodes a client's home address when it changes, and names their facility", async () => {
+    const before = await json<ClientDetail>(await call(`/clients/${clientId}`));
+    expect(before.mapped).toBe(false);
+    const after = await json<ClientDetail>(
+      await call(`/clients/${clientId}`, { method: "PATCH", body: { addressLine: "12 Fake Lane", city: "Fresno", zip: "93721", facilityId } }),
+    );
+    expect(after.mapped).toBe(true);
+    expect(after.facility).toEqual({ id: facilityId, name: "Oak Street Home" });
+    const options = await json<VisitOptions>(await call("/visits/options"));
+    expect(options.facilities).toContainEqual({ id: facilityId, name: "Oak Street Home" });
+    expect(options.clients.find((c) => c.id === clientId)!.facilityId).toBe(facilityId);
+  });
+
+  it("VISIT-10 books a visit at a facility only with the facility named", async () => {
+    const book = (body: object) =>
+      call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: consultant, day: inDays(3), start: "09:00", end: "10:00", location: "facility", ...body } });
+    const missing = await book({});
+    expect(missing.status).toBe(400);
+    expect(await message(missing)).toBe("Choose the facility the visit is at");
+    const booked = await json<VisitDetail>(await book({ facilityId }));
+    expect(booked.facility).toEqual({ id: facilityId, name: "Oak Street Home", mapped: true });
+    const home = await json<VisitDetail>(await call(`/visits/${booked.id}`, { method: "PATCH", body: { location: "home" } }));
+    expect(home.facility).toBeNull();
+    await call(`/visits/${booked.id}`, { method: "PATCH", body: { status: "cancelled", cancelReason: "Test clean-up" } });
+  });
+
+  it("VISIT-10 checks in at the facility with no card, verified by its address, and flags a phone far from it", async () => {
+    const startNow = async (location: "facility" | "home", start: string) => {
+      const v = await json<VisitDetail>(
+        await call("/visits", {
+          method: "POST",
+          body: { clientId, authorizationId, staffId: consultant, day: inDays(4), start, end: `${start.slice(0, 2)}:45`, location, ...(location === "facility" ? { facilityId } : {}) },
+        }),
+      );
+      await withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`update app.visits set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '40 minutes' where id = ${v.id}`),
+      );
+      return v.id;
+    };
+    const checkIn = (id: string, point: object) =>
+      call(`/visits/${id}/check-in`, { method: "POST", staff: consultant, body: { method: "site", point, deviceTime: new Date().toISOString() } });
+
+    const there = await checkIn(await startNow("facility", "06:00"), near(40));
+    expect(there.status).toBe(200);
+    const done = await json<VisitDetail>(there);
+    expect(done).toMatchObject({ checkInMethod: "site", verification: "verified", flags: [], checkInCard: null });
+
+    const away = await json<VisitDetail>(await checkIn(await startNow("facility", "07:00"), near(2000)));
+    expect(away.flags.map((f) => f.code)).toEqual(["OUTSIDE_RADIUS"]);
+    expect(away.flags.map((f) => f.code)).not.toContain("MANUAL_CHECKIN");
+
+    const notThere = await checkIn(await startNow("home", "08:00"), near(10));
+    expect(notThere.status).toBe(400);
+    expect(await message(notThere)).toMatch(/not at a facility/);
+  });
+});
+
+describe("facility sessions (VISIT-10)", () => {
+  let sessionId: string;
+  const book = (body: object) =>
+    call("/facility-sessions", { method: "POST", body: { facilityId, staffId: consultant, service: "training", topic: "De-escalation basics", day: inDays(6), start: "13:00", end: "15:00", ...body } });
+
+  it("VISIT-10 books a session with no client, and never double-books a person", async () => {
+    const made = await book({});
+    expect(made.status).toBe(201);
+    const session = await json<FacilitySession>(made);
+    expect(session).toMatchObject({ status: "scheduled", service: "training", facility: { id: facilityId, name: "Oak Street Home" }, invoice: null });
+    sessionId = session.id;
+
+    const overlap = await book({ start: "14:00", end: "16:00" });
+    expect(overlap.status).toBe(400);
+    expect(await message(overlap)).toBe("Site Consultant already has a session at Oak Street Home from 13:00 to 15:00 that day");
+    const visit = await call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: consultant, day: inDays(6), start: "14:30", end: "15:30", location: "home" } });
+    expect(visit.status).toBe(400);
+    expect(await message(visit)).toMatch(/already has a session at Oak Street Home/);
+
+    const list = await json<FacilitySessionList>(await call(`/facility-sessions?facility=${facilityId}`));
+    expect(list.items.map((x) => x.id)).toContain(sessionId);
+  });
+
+  it("VISIT-10 checks in and out of a session by the facility's address, and shows it on the person's day", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.facility_sessions set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '1 hour' where id = ${sessionId}`),
+    );
+    const other = (
+      await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Other Consultant", email: "site2@demo.example.test", roles: ["consultant"], title: "Consultant" } }))
+    ).id;
+    const someoneElse = await call(`/facility-sessions/${sessionId}/check-in`, { method: "POST", staff: other, body: { point: near(10), deviceTime: new Date().toISOString() } });
+    expect(someoneElse.status).toBe(400);
+    expect(await message(someoneElse)).toBe("Only the person booked for this session can check in or out of it");
+
+    const mine = await json<MySession>(await call(`/me/facility-sessions/${sessionId}`, { staff: consultant }));
+    expect(mine).toMatchObject({ addressOnMap: true, minutesSoFar: null });
+    const day = await json<MyDay>(await call("/me/day", { staff: consultant }));
+    expect(day.sessions.map((x) => x.id)).toContain(sessionId);
+
+    const inn = await json<FacilitySession>(await call(`/facility-sessions/${sessionId}/check-in`, { method: "POST", staff: consultant, body: { point: near(30), deviceTime: new Date().toISOString() } }));
+    expect(inn).toMatchObject({ status: "in_progress", verification: "verified", flags: [] });
+    const out = await json<FacilitySession>(await call(`/facility-sessions/${sessionId}/check-out`, { method: "POST", staff: consultant, body: { point: near(30), deviceTime: new Date().toISOString() } }));
+    expect(out.status).toBe("done");
+    expect(out.flags.map((f) => f.code)).toEqual(["DURATION_UNUSUAL"]);
+
+    const moved = await call(`/facility-sessions/${sessionId}`, { method: "PATCH", body: { start: "10:00" } });
+    expect(moved.status).toBe(400);
+  });
+
+  it("BILL-07 VISIT-10 bills a done session to the facility's customer by its hours, once", async () => {
+    const customer = await json<{ id: string }>(await call("/private-pay/customers", { method: "POST", body: { name: "Oak Street Home LLC (fictional)" } }));
+    await call(`/private-pay/customers/${customer.id}/rates`, { method: "POST", body: { service: "training", unit: "hour", rateCents: 12000, effectiveFrom: "2026-01-01" } });
+    await call(`/settings/facilities/${facilityId}`, { method: "PATCH", body: { customerId: customer.id } });
+
+    const draft = await json<PrivateInvoiceDetail>(await call("/private-pay/invoices", { method: "POST", body: { customerId: customer.id } }));
+    expect(draft.sessions.map((x) => x.id)).toEqual([sessionId]);
+    const billed = await call(`/private-pay/invoices/${draft.id}/sessions`, { method: "POST", body: { ids: [sessionId] } });
+    expect(billed.status).toBe(201);
+    const after = await json<PrivateInvoiceDetail>(billed);
+    expect(after.sessions).toEqual([]);
+    expect(after.lines).toHaveLength(1);
+    expect(after.lines[0]).toMatchObject({ service: "training", unit: "hour", description: "Training at Oak Street Home: De-escalation basics", rateCents: 12000 });
+    expect(after.lines[0]!.quantity).toBeGreaterThan(0);
+
+    const twice = await call(`/private-pay/invoices/${draft.id}/sessions`, { method: "POST", body: { ids: [sessionId] } });
+    expect(twice.status).toBe(400);
+
+    await call(`/private-pay/invoices/${draft.id}/lines/${after.lines[0]!.id}`, { method: "DELETE" });
+    const freed = await json<PrivateInvoiceDetail>(await call(`/private-pay/invoices/${draft.id}`));
+    expect(freed.sessions.map((x) => x.id)).toEqual([sessionId]);
+  });
+
+  it("PAY-01 PAY-02 VISIT-10 pays a done session by its hours under its own pay code, and locks it once exported", async () => {
+    // The session took place yesterday, so a period ending yesterday can be exported.
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.facility_sessions set scheduled_start = scheduled_start - interval '1 day', scheduled_end = scheduled_end - interval '1 day',
+        check_in_at = check_in_at - interval '1 day', check_out_at = check_out_at - interval '1 day' where id = ${sessionId}`),
+    );
+    const yesterday = inDays(-1);
+    const made = await call("/payroll", { method: "POST", body: { startsOn: yesterday, endsOn: yesterday } });
+    expect(made.status).toBe(201);
+    const period = await json<PayPeriodDetail>(made);
+    const line = period.lines.find((l) => l.payCode === "FACILITY-TRAINING");
+    expect(line).toMatchObject({ day: yesterday, visits: 1, miles: 0, mileageCents: 0, expensesCents: 0, late: false });
+    expect(period).toMatchObject({ sessions: 1, openSessions: 0 });
+
+    // DASH-01: its hours count on the person's hours, listed apart from visits.
+    const report = await json<HoursReport>(await call(`/reports/hours?month=${yesterday.slice(0, 7)}&staff=${consultant}`));
+    expect(report.totals.sessions).toBe(1);
+    expect(report.sessions).toMatchObject([{ id: sessionId, facility: { id: facilityId, name: "Oak Street Home" }, service: "training" }]);
+
+    const exported = await call(`/payroll/${period.id}/export`, { method: "POST" });
+    expect(exported.status).toBe(200);
+    const csv = await (await call(`/payroll/${period.id}/file`)).text();
+    expect(csv).toContain("FACILITY-TRAINING");
+
+    // Paid once: the session is stamped, and its times can't change.
+    const next = await json<PayPeriodDetail>(await call("/payroll", { method: "POST", body: { startsOn: inDays(0), endsOn: inDays(0) } }));
+    expect(next.sessions).toBe(0);
+    await expect(
+      withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.facility_sessions set check_out_at = check_out_at + interval '1 hour' where id = ${sessionId}`)),
+    ).rejects.toThrow();
+  });
+});
+
+describe("visit expenses (EXP-03)", () => {
+  it("EXP-03 adds an expense with a receipt photo on the consultant's own visit, opens the receipt, and removes it", async () => {
+    const v = await json<VisitDetail>(
+      await call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: consultant, day: inDays(5), start: "06:00", end: "06:45", location: "facility", facilityId } }),
+    );
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.visits set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '40 minutes' where id = ${v.id}`),
+    );
+    const early = await upload(`/visits/${v.id}/expenses`, { category: "parking", amount: "4.00" }, consultant);
+    expect(await message(early)).toBe("Check in before you add an expense");
+    await call(`/visits/${v.id}/check-in`, { method: "POST", staff: consultant, body: { method: "site", point: near(10), deviceTime: new Date().toISOString() } });
+
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])], { type: "image/jpeg" });
+    const added = await upload(`/visits/${v.id}/expenses`, { category: "parking", amount: "$12.50", note: "Garage on 5th", receipt: jpeg }, consultant);
+    expect(added.status).toBe(201);
+    const withOne = await json<VisitDetail>(added);
+    expect(withOne.expenses).toEqual([{ id: expect.any(String), category: "parking", amountCents: 1250, note: "Garage on 5th", receipt: { type: "image/jpeg", bytes: 8 } }]);
+
+    expect(await message(await upload(`/visits/${v.id}/expenses`, { category: "other", amount: "3" }, consultant))).toBe("Say what an Other expense was for");
+    expect(await message(await upload(`/visits/${v.id}/expenses`, { category: "tolls", amount: "abc" }, consultant))).toMatch(/dollars and cents/);
+    const notAPhoto = await upload(`/visits/${v.id}/expenses`, { category: "tolls", amount: "2", receipt: new Blob(["hello"], { type: "image/jpeg" }) }, consultant);
+    expect(await message(notAPhoto)).toMatch(/not a photo or a PDF/);
+
+    const receipt = await call(`/expenses/${withOne.expenses[0]!.id}/receipt`);
+    expect(receipt.status).toBe(200);
+    expect(receipt.headers.get("content-type")).toBe("image/jpeg");
+    expect(receipt.headers.get("cache-control")).toBe("private, no-store");
+
+    const removed = await json<VisitDetail>(await call(`/visits/${v.id}/expenses/${withOne.expenses[0]!.id}`, { method: "DELETE", staff: consultant }));
+    expect(removed.expenses).toEqual([]);
+  });
+});

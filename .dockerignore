@@ -1,0 +1,27 @@
+# Every app image builds from the repository root (apps/<app>/Dockerfile).
+# Nothing secret, local or built goes into the build context.
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/.terraform
+
+# Local data: the compose stack's database and file store
+deploy
+
+# Installed and built output; the image installs and builds its own
+**/node_modules
+**/.next
+**/.next-*
+**/.turbo
+**/tsconfig.tsbuildinfo
+**/coverage
+
+# Not part of any image
+.git
+docs
+**/*.log

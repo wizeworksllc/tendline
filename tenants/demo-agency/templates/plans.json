@@ -1,0 +1,23 @@
+[
+  {
+    "type": "crisis",
+    "name": "Safety plan",
+    "signerRoles": ["bcba", "guardian"],
+    "reviewMonths": 6,
+    "sections": [
+      { "key": "triggers", "title": "Triggers", "kind": "list", "required": true },
+      { "key": "deescalation", "title": "What to do", "kind": "steps", "required": true, "onCard": 4 },
+      { "key": "when_to_call", "title": "Who to call", "kind": "rows", "required": true }
+    ]
+  },
+  {
+    "type": "progress_report",
+    "name": "Quarterly progress report",
+    "signerRoles": ["bcba"],
+    "reviewMonths": null,
+    "sections": [
+      { "key": "summary", "title": "Summary", "kind": "text", "required": true },
+      { "key": "goal_progress", "title": "Goals", "kind": "rows", "required": true }
+    ]
+  }
+]

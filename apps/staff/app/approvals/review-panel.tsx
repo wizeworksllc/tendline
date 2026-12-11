@@ -1,0 +1,162 @@
+import Link from "next/link";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import type { ApprovalView, SessionNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
+import { ChevronLeft } from "@tendline/ui/icons";
+import { UnitsBar } from "@/components/units-bar";
+import { clientInitials } from "@/lib/clients";
+import { formatShortDay } from "@/lib/format";
+import { clockRange, duration, flagNote, flagReason, shortWeekday, unitsText } from "@/lib/visits";
+import { words } from "@/lib/words";
+import { NoteAnswers } from "@/app/visits/session-note";
+import { VisitChecks } from "@/app/visits/visit-checks";
+import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
+
+/**
+ * APPR-02: one visit beside the queue. Everything needed to decide is here:
+ * what failed and by how much, the consultant's words, every check, and the units.
+ */
+export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+  const title = `${clientInitials(v.client)} · ${v.service.name}`;
+  const from = v.checkIn ?? v.scheduledStart;
+  const to = v.checkOut ?? v.scheduledEnd;
+  const length = v.minutes !== null ? duration(v.minutes) : null;
+  // The latest time someone sent it back or reopened it: the reviewer should see that comment first.
+  const note = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
+
+  // On wide screens the panel fits the window under the page header: the evidence scrolls, the decision stays in view.
+  return (
+    <Card className="overflow-visible xl:max-h-[calc(100dvh-14rem)] xl:overflow-hidden">
+      <CardBody className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
+        <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
+          <ChevronLeft aria-hidden className="size-4" />
+          Back to the list
+        </Link>
+        <header className="flex flex-col gap-1">
+          <h2 id="review-title">{title}</h2>
+          <span className="text-sm text-secondary">
+            {[shortWeekday(v.scheduledStart.day), clockRange(from.time, to.time), length, v.units != null ? unitsText(v.units, v.service.unit) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span className="text-sm">{v.staff.name}</span>
+          <Link href={`/visits/${v.id}`} className="link link-primary w-fit text-sm font-semibold">Open visit record</Link>
+        </header>
+
+        {view !== "auto" &&
+          v.flags.map((f) => (
+            <Alert key={f.code} color="warning" variant="soft">
+              <AlertContent>
+                <AlertTitle>{flagReason(f)}</AlertTitle>
+                {(flagNote(f) || context(f, v)) && <AlertDescription>{[flagNote(f), context(f, v)].filter(Boolean).join(" ")}</AlertDescription>}
+              </AlertContent>
+            </Alert>
+          ))}
+
+        {view !== "auto" && v.flags.map((f) => (f.code === "OUTSIDE_RADIUS" && f.meters ? <RadiusDrawing key="radius" flag={f} /> : null))}
+
+        {view !== "auto" && note && (
+          <Alert variant="soft">
+            <AlertContent>
+              <AlertTitle>
+                {words.approvalDecision[note.decision]} {formatShortDay(note.at.day)}
+                {note.by ? ` by ${note.by.name}` : ""}
+              </AlertTitle>
+              <AlertDescription>{note.comment}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+
+        {v.verification === "flagged" && (
+          <section aria-labelledby="explanation" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="explanation">Consultant's explanation</Heading>
+            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{v.staff.name} did not add one.</p>}
+          </section>
+        )}
+
+        <section aria-labelledby="review-checks" className="flex flex-col gap-1.5">
+          <Heading level={3} size={6} id="review-checks">Checks</Heading>
+          <div className="-mx-4">
+            <VisitChecks visit={v} brief />
+          </div>
+        </section>
+
+        {sessionNote && (
+          <section aria-labelledby="review-note" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="review-note">Session note</Heading>
+            <NoteAnswers page={sessionNote} />
+          </section>
+        )}
+
+        <section aria-labelledby="review-auth" className="flex flex-col gap-1.5">
+          <Heading level={3} size={6} id="review-auth">
+            Authorization {v.authorization.number}, ends {formatShortDay(v.authorization.endDate)}
+          </Heading>
+          <UnitsBar used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} />
+        </section>
+
+        {v.history.length > 0 && (
+          <section aria-labelledby="review-history" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="review-history">History</Heading>
+            <ol className="flex flex-col gap-1 text-sm">
+              {v.history.map((h, i) => (
+                <li key={i}>
+                  <span className="font-medium">{words.approvalDecision[h.decision]}</span>
+                  <span className="text-secondary"> · {formatShortDay(h.at.day)}{h.by ? ` · ${h.by.name}` : ""}</span>
+                  {h.comment && <span className="block">{h.comment}</span>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </CardBody>
+      {/* Below xl the panel is the page: the decision sticks above the dock (lg and up has no dock). */}
+      <CardBody className="sticky bottom-16 z-10 shrink-0 rounded-b-box border-t border-base-300 bg-base-100 py-3 lg:bottom-0 xl:static">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {view === "review" && (
+            <>
+              <ApproveButton id={v.id} next={next} />
+              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} />
+            </>
+          )}
+          {view === "auto" && <ReopenDialog id={v.id} />}
+          {view === "sent_back" && <p className="basis-full text-sm text-secondary">Waiting for {v.staff.name} to fix the visit and send it again.</p>}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** What else the reviewer needs for a location flag: was it the right card, and how sure was the phone. */
+function context(f: VisitFlag, v: VisitDetail): string | null {
+  if (f.code !== "OUTSIDE_RADIUS") return null;
+  const parts = [
+    v.checkInCard ? `The scanned card was the client's own (${v.checkInCard})` : null,
+    v.checkInAccuracyMeters != null ? `GPS accuracy was ${v.checkInAccuracyMeters} m` : null,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(" and ")}.` : null;
+}
+
+/**
+ * A drawing, not a map: the address with its radius, and how far away the
+ * check-in was. No coordinates, so nothing about where the client lives leaves the record.
+ */
+function RadiusDrawing({ flag }: { flag: VisitFlag }) {
+  const radius = flag.radiusMeters ?? 150;
+  const meters = flag.meters!;
+  const r = 40;
+  const cx = 100;
+  const cy = 74;
+  const x = cx + Math.min(250, Math.max(r + 40, (meters / radius) * r));
+  return (
+    <svg viewBox="0 0 400 150" role="img" aria-label={`Checked in ${meters} m from the address. The radius is ${radius} m.`} className="block h-auto w-full rounded-field bg-base-200">
+      <circle cx={cx} cy={cy} r={r} fill="none" className="stroke-base-content/40" strokeWidth="1.5" strokeDasharray="5 5" />
+      <circle cx={cx} cy={cy} r="6" className="fill-base-content" />
+      <path d={`M${cx + 6} ${cy} L${x - 8} ${cy}`} className="stroke-warning" strokeWidth="1.5" strokeDasharray="3 4" />
+      <circle cx={x} cy={cy} r="7" className="fill-primary stroke-base-100" strokeWidth="3" />
+      <text x={cx} y={cy - r - 10} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">Address on file</text>
+      <text x={cx} y={cy + r + 18} textAnchor="middle" fontSize="10" className="fill-base-content/70">{radius} m radius</text>
+      <text x={x} y={cy + 24} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">Check-in</text>
+      <text x={(cx + r + x) / 2} y={cy - 8} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-base-content">{meters} m</text>
+    </svg>
+  );
+}

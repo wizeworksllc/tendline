@@ -1,0 +1,130 @@
+// Settings: Facilities (VISIT-10, CLIENT-01). Group homes, day programs and
+// supported living sites. A visit at one checks in by the phone's location
+// against the facility's address, so each address is geocoded when it is
+// saved or changed. The list is open to all staff, to name a client's
+// facility and book visits there; only those who change settings change it.
+import { Hono, type Context } from "hono";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { auditEvents, clients, customers, facilities, withTenant, type Db, type Tx } from "@tendline/db";
+import type { Facility, FacilityList } from "@tendline/contracts";
+import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
+import { audit } from "./audit.ts";
+import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
+import { Invalid, parseFacility } from "./parse.ts";
+
+const NOT_FOUND = "No facility with that ID";
+const DUPLICATE = "There is already a facility with that name";
+
+async function listFacilities(tx: Tx): Promise<Facility[]> {
+  const rows = await tx
+    .select({
+      f: facilities,
+      customerName: customers.name,
+      clients: sql<number>`(select count(*)::int from ${clients} where ${clients.facilityId} = ${facilities.id} and ${clients.status} = 'active')`,
+    })
+    .from(facilities)
+    .leftJoin(customers, eq(customers.id, facilities.customerId))
+    .orderBy(desc(facilities.active), asc(facilities.name));
+  return rows.map(({ f, customerName, clients: count }) => ({
+    id: f.id,
+    name: f.name,
+    type: f.type,
+    addressLine: f.addressLine,
+    city: f.city,
+    zip: f.zip,
+    phone: f.phone,
+    mapped: f.addressLat !== null,
+    radiusMeters: f.addressRadiusM,
+    customer: f.customerId && customerName ? { id: f.customerId, name: customerName } : null,
+    active: f.active,
+    clients: count,
+  }));
+}
+
+async function customerExists(tx: Tx, id: string | null | undefined) {
+  if (!id) return;
+  const [found] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, id));
+  if (!found) throw new Invalid("Choose one of the agency's private-pay customers");
+}
+
+export function facilityRoutes(db: Db, geocoding: GeocodingAdapter) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) =>
+    withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  const pointOf = async (a: { addressLine: string; city: string; zip: string }) => {
+    const p = await geocoding.locate({ line: a.addressLine, city: a.city, zip: a.zip });
+    return { addressLat: p?.lat ?? null, addressLng: p?.lng ?? null };
+  };
+
+  r.get("/facilities", async (c) => {
+    const items = await inTenant(c, listFacilities);
+    return c.json({ items } satisfies FacilityList);
+  });
+
+  r.post("/facilities", async (c) => {
+    const input = parseFacility(await c.req.json().catch(() => null), true);
+    const point = await pointOf({ addressLine: input.addressLine!, city: input.city!, zip: input.zip! });
+    try {
+      const items = await inTenant(c, async (tx) => {
+        await customerExists(tx, input.customerId);
+        const { radiusMeters, ...rest } = input;
+        const [made] = await tx
+          .insert(facilities)
+          .values({
+            ...rest,
+            name: input.name!,
+            type: input.type!,
+            addressLine: input.addressLine!,
+            city: input.city!,
+            zip: input.zip!,
+            addressRadiusM: radiusMeters ?? null,
+            ...point,
+            createdBy: c.var.userId,
+            updatedBy: c.var.userId,
+          })
+          .returning({ id: facilities.id });
+        await tx.insert(auditEvents).values(audit(c, "create", "facility", made!.id, null, { fields: Object.keys(input) }));
+        return listFacilities(tx);
+      });
+      return c.json({ items } satisfies FacilityList, 201);
+    } catch (e) {
+      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", DUPLICATE);
+      throw e;
+    }
+  });
+
+  // Only the fields sent change. A changed address is geocoded again; until it is found, check-in there is flagged.
+  r.patch("/facilities/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const input = parseFacility(await c.req.json().catch(() => null), false);
+    try {
+      const items = await inTenant(c, async (tx) => {
+        const [was] = await tx.select().from(facilities).where(eq(facilities.id, id));
+        if (!was) return null;
+        await customerExists(tx, input.customerId);
+        const { radiusMeters, ...rest } = input;
+        const next = { addressLine: input.addressLine ?? was.addressLine, city: input.city ?? was.city, zip: input.zip ?? was.zip };
+        const moved = next.addressLine !== was.addressLine || next.city !== was.city || next.zip !== was.zip;
+        await tx
+          .update(facilities)
+          .set({
+            ...rest,
+            ...(radiusMeters !== undefined ? { addressRadiusM: radiusMeters } : {}),
+            ...(moved ? await pointOf(next) : {}),
+            updatedAt: new Date(),
+            updatedBy: c.var.userId,
+          })
+          .where(eq(facilities.id, id));
+        await tx.insert(auditEvents).values(audit(c, "update", "facility", id, null, { fields: Object.keys(input) }));
+        return listFacilities(tx);
+      });
+      return items ? c.json({ items } satisfies FacilityList) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    } catch (e) {
+      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", DUPLICATE);
+      throw e;
+    }
+  });
+
+  return r;
+}

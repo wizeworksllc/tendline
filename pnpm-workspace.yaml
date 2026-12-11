@@ -1,0 +1,8 @@
+# Every folder here is a workspace that can later move to its own repository.
+# See docs/03-architecture/repo-layout.md.
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "packages/adapters/*"
+  - "tests/*"
+  - "tooling/*"

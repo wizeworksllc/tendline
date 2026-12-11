@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
+import { TimeZone } from "@/components/time-zone";
+import { UnknownHost } from "@/components/unknown-host";
+import { getBranding, requestHost } from "@/lib/api";
+import { currentUser } from "@/lib/session";
+import { BARE_HEADER } from "@/lib/bare";
+import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import "./globals.css";
+
+const isLocal = process.env.NODE_ENV !== "production";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getBranding();
+  return {
+    title: branding
+      ? { default: branding.displayName, template: `%s | ${branding.displayName}` }
+      : "Unknown address",
+    icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const branding = await getBranding();
+  // Sign-in pages have no sidebar even for someone signed in (PLAT-01).
+  const bare = (await headers()).get(BARE_HEADER) === "1";
+  const user = bare ? null : await currentUser();
+
+  if (!branding) {
+    const host = await requestHost();
+    return (
+      <html lang="en">
+        <body className="font-sans text-base-content antialiased">
+          <UnknownHost host={host} local={isLocal} />
+        </body>
+      </html>
+    );
+  }
+
+  // Screens are English-only until @tendline/i18n lands, so lang stays "en"
+  // even for an agency whose default language is Spanish.
+  return (
+    <html lang="en" data-theme="tenant">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href={fontsHref(branding)} />
+        <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
+      </head>
+      <body className="font-sans text-base-content antialiased">
+        <TimeZone />
+        {user ? (
+          <div className="min-h-dvh bg-base-200 lg:flex">
+            <StaffSidebar branding={branding} user={user} />
+            {/* pb-24 keeps the last row clear of the phone dock. */}
+            <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
+          </div>
+        ) : (
+          // Signed out: the sign-in pages draw their own frame (PLAT-01).
+          children
+        )}
+      </body>
+    </html>
+  );
+}

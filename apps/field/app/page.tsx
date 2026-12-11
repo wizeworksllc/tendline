@@ -1,0 +1,254 @@
+import Link from "next/link";
+import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import type { FacilitySession, MyDay, VisitSummary } from "@tendline/contracts";
+import { AlertTriangle, Bell, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, MapPin, QrCode } from "@tendline/ui/icons";
+import { AppBar, PAGE } from "@/components/app-bar";
+import { OutboxNotice } from "@/components/outbox-sync";
+import { StateLabel, visitState } from "@/components/state-label";
+import { TenantTile } from "@/components/tenant-tile";
+import { api, getBranding } from "@/lib/api";
+import { clientName } from "@/lib/format";
+import { getWords } from "@/lib/lang";
+import { visitPath } from "@/lib/visit";
+import { localize } from "@tendline/i18n";
+import { getNotifications } from "./notifications/data";
+import { getMyTraining } from "./training/data";
+
+type Words = Awaited<ReturnType<typeof getWords>>;
+
+export async function generateMetadata() {
+  return { title: (await getWords()).t.home.title };
+}
+
+const what = (v: VisitSummary, w: Words) => `${v.service.name} · ${w.terms.visitLocation[v.location]}`;
+
+export default async function TodayPage() {
+  const res = await api("/me/day");
+  if (!res.ok) throw new Error(`GET /me/day failed with ${res.status}`);
+  const day = (await res.json()) as MyDay;
+  const [branding, training, notices, w] = await Promise.all([getBranding(), getMyTraining(), getNotifications(), getWords()]);
+  const { t, f } = w;
+  // LMS-02: a course the office gave this person, still to finish.
+  const course = training.items.find((c) => !c.completedOn);
+
+  // The visit to look at now: the one under way, else the next one not started.
+  const next =
+    day.visits.find((v) => v.status === "in_progress" && !v.checkOut) ?? day.visits.find((v) => v.status === "scheduled");
+  const rest = day.visits.filter((v) => v !== next);
+  const owed = [...day.notesToFinish, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))];
+
+  return (
+    <>
+      <AppBar mark={<TenantTile branding={branding!} />} title={f.longDay(day.today)} />
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:pb-12 md:gap-5`}>
+        <OutboxNotice />
+        {/* PLAT-04: new notices, one tap from the day. */}
+        {notices.unread > 0 && (
+          <Card>
+            <CardBody className="p-0">
+              <Link href="/notifications" className="flex min-h-12 items-center gap-3 rounded-box px-4 py-3 font-semibold text-base-content no-underline hover:bg-base-200">
+                <Bell aria-hidden className="size-5 shrink-0 text-primary" />
+                <span className="flex-1">{t.notices.homeNew(notices.unread)}</span>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+              </Link>
+            </CardBody>
+          </Card>
+        )}
+        {/* A phone reads one column: next visit, notes to finish, later today.
+            From 1024 px the day is on the left and notes to finish on the right. */}
+        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+        {next && <div className="order-1"><NextVisit v={next} w={w} /></div>}
+        {day.visits.length === 0 && day.sessions.length === 0 ? (
+          <Card className="order-3">
+            <CardBody>
+              <EmptyState size="sm" title={t.home.noVisits} description={t.home.noVisitsText} />
+            </CardBody>
+          </Card>
+        ) : (
+          rest.length > 0 && (
+            <Card className="order-3">
+              <CardBody className="gap-1 pb-2">
+                <Heading level={2} size={6}>{next ? t.home.laterToday : t.home.title}</Heading>
+                <List className="-mx-1">
+                  {rest.map((v) => (
+                    <ListRow key={v.id} className="p-0">
+                      <VisitRow v={v} w={w} />
+                    </ListRow>
+                  ))}
+                </List>
+              </CardBody>
+            </Card>
+          )
+        )}
+        {day.sessions.length > 0 && (
+          <Card className="order-3">
+            <CardBody className="gap-1 pb-2">
+              <Heading level={2} size={6}>{t.home.atFacility}</Heading>
+              <List className="-mx-1">
+                {day.sessions.map((x) => (
+                  <ListRow key={x.id} className="p-0">
+                    <SessionRow s={x} w={w} />
+                  </ListRow>
+                ))}
+              </List>
+            </CardBody>
+          </Card>
+        )}
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+        {owed.length > 0 && (
+          <Card className="order-2">
+            <CardBody className="gap-1 pb-2">
+              <div className="flex items-center gap-2">
+                <Heading level={2} size={6}>{t.home.notesToFinish}</Heading>
+                <Badge color="warning" variant="soft">{owed.length}</Badge>
+              </div>
+              <p className="text-sm text-base-content/70">{t.home.notesToFinishText}</p>
+              <List className="-mx-1 mt-1">
+                {owed.map((v) => (
+                  <ListRow key={v.id} className="p-0">
+                    <Link href={`/visits/${v.id}/note`} className="flex min-h-14 w-full items-center gap-3 rounded-field px-1 py-2 hover:bg-base-200">
+                      <FileText aria-hidden className="size-5 shrink-0 text-base-content/60" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-semibold">{clientName(v.client)}</span>
+                        <span className="truncate text-sm text-base-content/70">
+                          {v.status === "sent_back" ? `${t.home.sentBack} · ` : ""}
+                          {v.scheduledStart.day === day.today ? t.home.title : f.shortDay(v.scheduledStart.day)} · {v.service.name}
+                        </span>
+                      </span>
+                      
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                    </Link>
+                  </ListRow>
+                ))}
+              </List>
+            </CardBody>
+          </Card>
+        )}
+        {owed.length === 0 && day.visits.length > 0 && (
+          <Card className="order-2 hidden lg:flex">
+            <CardBody className="flex-row items-center gap-3">
+              <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
+              <span className="flex flex-col">
+                <span className="font-semibold">{t.home.noNotes}</span>
+                <span className="text-sm text-base-content/70">{t.home.noNotesText}</span>
+              </span>
+            </CardBody>
+          </Card>
+        )}
+        {course && (
+          <Card className="order-4">
+            <CardBody className="p-0">
+              <Link href={`/training/${course.enrollmentId}`} className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
+                <GraduationCap aria-hidden className="size-5 shrink-0 text-primary" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate font-semibold">{localize(course.title, w.lang)}</span>
+                  <span className="text-sm text-base-content/70">
+                    {t.home.training(course.done, course.lessons.length)}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+              </Link>
+            </CardBody>
+          </Card>
+        )}
+        </div>
+        </div>
+      </main>
+    </>
+  );
+}
+
+function NextVisit({ v, w }: { v: VisitSummary; w: Words }) {
+  const { t, f } = w;
+  const now = v.status === "in_progress";
+  return (
+    <Card className="border-primary">
+      <CardBody className="gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            {v.late && !now ? (
+              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                <AlertTriangle aria-hidden className="size-4 shrink-0 text-warning" />
+                {t.home.late(f.clock(v.scheduledStart.time))}
+              </span>
+            ) : (
+              <span className="text-sm font-semibold text-primary">
+                {now ? t.home.nowSince(f.clock(v.checkIn!.time)) : t.home.next(f.clock(v.scheduledStart.time))}
+              </span>
+            )}
+            <span className="truncate text-xl font-semibold">{clientName(v.client)}</span>
+            <span className="text-sm text-base-content/70">{what(v, w)}</span>
+          </div>
+          <Shown v={v} w={w} />
+        </div>
+        <p className="flex items-center gap-2 text-sm text-base-content/70">
+          <Clock aria-hidden className="size-4 shrink-0" />
+          {t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}
+        </p>
+        {now ? (
+          <Button render={<Link href={`/visits/${v.id}`} />} color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8">
+            {t.home.openVisit}
+          </Button>
+        ) : (
+          <Button render={<Link href={`/visits/${v.id}/check-in`} />} color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8">
+            {v.location === "facility" ? <MapPin aria-hidden /> : <QrCode aria-hidden />}
+            {t.home.checkIn}
+          </Button>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+function VisitRow({ v, w }: { v: VisitSummary; w: Words }) {
+  const { f } = w;
+  const inner = (
+    <>
+      <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(v.scheduledStart.time)}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-semibold">{clientName(v.client)}</span>
+        <span className="truncate text-sm text-base-content/70">{what(v, w)}</span>
+      </span>
+      <Shown v={v} w={w} />
+    </>
+  );
+  return (
+    <Link
+      href={visitPath(v)}
+      className="flex min-h-14 w-full items-start gap-3 rounded-field px-1 py-2.5 hover:bg-base-200"
+    >
+      {inner}
+    </Link>
+  );
+}
+
+/** VISIT-10: a session at a facility, with no client. Opens its own screen to check in and out. */
+function SessionRow({ s, w }: { s: FacilitySession; w: Words }) {
+  const { t, f, terms } = w;
+  return (
+    <Link
+      href={`/sessions/${s.id}`}
+      className="flex min-h-14 w-full items-start gap-3 rounded-field px-1 py-2.5 hover:bg-base-200"
+    >
+      <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(s.scheduledStart.time)}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-semibold">{s.facility.name}</span>
+        <span className="truncate text-sm text-base-content/70">
+          {terms.service[s.service]}
+          {s.topic ? ` · ${s.topic}` : ""}
+        </span>
+      </span>
+      {s.status === "in_progress" && <StateLabel text={t.state.inProgress} tone="muted" />}
+      {s.status === "done" && <StateLabel text={t.state.done} tone="ok" />}
+    </Link>
+  );
+}
+
+/** A visit's state, left out while it is only scheduled: that is every later visit, so it says nothing. */
+function Shown({ v, w }: { v: VisitSummary; w: Words }) {
+  const state = visitState(v, w.t.state);
+  return v.status === "scheduled" ? null : <StateLabel {...state} />;
+}

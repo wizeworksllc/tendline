@@ -1,0 +1,52 @@
+# Integrations
+
+Status: **Draft**
+
+Every outside service sits behind an interface in `packages/adapters/*`, so it can be swapped without touching the rest of the code (see the portability rule in [Architecture](architecture.md)). Any service that touches client data needs a signed BAA before it sees real data; the BAA status for each is tracked in [HIPAA compliance](../04-security/hipaa-compliance.md).
+
+Integrations are configured **per tenant** where the tenant has its own account (identity provider, payroll provider, email sender domain, SMS sender) and **per platform** where the operator holds the account (cloud, monitoring, routing).
+
+| Integration | Purpose | Interface | Default choice | In March 1 scope | Touches client data |
+| --- | --- | --- | --- | --- | --- |
+| Tenant identity provider | Staff single sign-on and MFA | Better Auth SSO (OIDC / SAML) | T&K: Microsoft 365 | Yes | Names and emails only |
+| Cloud building blocks | Database, object storage, containers, edge | Postgres, `StorageAdapter`, container images | Azure (first deployment) | Yes | Yes: cloud BAA |
+| Routing | Road miles between visits | `RoutingAdapter` (`@tendline/adapter-routing`, built) | Valhalla, self-hosted, set with `VALHALLA_URL`. Without it, development uses a straight-line × 1.3 estimate that is marked `estimated`; production refuses to start | Yes | Coordinates only, never leaves our network |
+| Geocoding | Address to coordinates, once per address | `GeocodingAdapter` | Built: self-hosted Nominatim (D-27), at `NOMINATIM_URL` | Yes | Addresses (treated as client data) |
+| Map display | Staff map views | MapLibre GL | Any tile provider | Yes | No: tiles only |
+| Email | Notifications, portal invites, private-pay invoices | `EmailAdapter` | Provider that signs a BAA | Yes | Minimal; no client details in email bodies |
+| Text messages | Portal sign-in codes, reminders | `SmsAdapter` | Provider that signs a BAA | Yes | No, by design; still under a BAA |
+| Monitoring | Traces, errors, metrics, alerts | OpenTelemetry | WizeLens | Yes | No: scrubbed before export |
+| Payroll | Approved hours, mileage, expenses | `PayrollExporter` (file) | Format set by each tenant's payroll provider | Yes (file) | Staff data |
+| DDS eBilling | Monthly Regional Center invoices | Worksheet export | Entry-ready worksheet per center | Worksheet only | Yes |
+| E-signature | Plans and consents | Built in | Signed PDF with audit trail | Yes | Yes |
+| Spreadsheet export | Billing worksheets, reports | Built in | Excel and PDF | Yes | Yes |
+| SharePoint (one time) | T&K data migration | Microsoft Graph export | — | Yes | Yes. See [Data migration](../05-delivery/data-migration.md) |
+
+## Add-ons
+
+### AI pack ($7,500 once + $300/month)
+
+- Behind a `ModelAdapter`, so any model provider that signs a BAA can be used. While the platform runs on Azure, the default is Azure OpenAI and Azure speech under Microsoft's BAA.
+- **Voice-to-note:** speech is transcribed by a BAA-covered service, then drafted into the tenant's note template. The consultant edits and signs; drafts are marked `ai_drafted`.
+- **AI note checks:** notes are checked for documentation gaps before billing; results are suggestions for the BCBA.
+- **Referral reading:** PDF referrals are converted to text by a BAA-covered service first.
+- No client data is used to train models. Prompts and outputs are logged without client data.
+- Feature flag: `ai_pack`, per tenant.
+
+### Crisis line phone integration ($12,000 setup + $400/month, plus carrier costs)
+
+- Behind a `TelephonyAdapter`. Calls to the tenant's crisis number route to whoever is on that tenant's roster.
+- Each call creates a pre-filled crisis call log with time and caller number.
+- Requires a telephony provider that signs a BAA. Moving T&K's existing number may take weeks.
+- Depends on how the crisis line is answered today (open question).
+- Feature flag: `phone_integration`, per tenant.
+
+### Direct payroll integration ($6,000 to $10,000 once)
+
+- A `PayrollExporter` that pushes approved hours and mileage to the provider's API instead of a file.
+- Depends on the provider offering an API. Built once per provider, then reusable by any tenant on that provider.
+- Feature flag: `payroll_direct`, per tenant.
+
+## Phase 4: NFC cards
+
+See [Visit verification](visit-verification.md). Hardware sourcing and field testing drive the schedule. Feature flag: `nfc_cards`.

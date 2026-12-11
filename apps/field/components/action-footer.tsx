@@ -1,0 +1,12 @@
+/**
+ * The fixed footer of a task screen, where the dock would be: the screen's
+ * one main action. On a phone the button is full width; from 768 px it keeps
+ * its natural width on the right, with any note or error on the left.
+ */
+export function ActionFooter({ children }: { children: React.ReactNode }) {
+  return (
+    <footer className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex-row md:items-center md:justify-end md:gap-6 md:px-8 md:pb-4 lg:px-10 md:[&>p]:mr-auto md:[&>[role=alert]]:mr-auto">
+      {children}
+    </footer>
+  );
+}

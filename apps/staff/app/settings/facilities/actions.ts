@@ -1,0 +1,78 @@
+"use server";
+
+import type { FacilityInput, FacilitySessionInput } from "@tendline/contracts";
+import type { FormState } from "@/lib/form-state";
+import { acknowledged, refused, submit } from "@/lib/submit";
+
+const BASE = "/settings/facilities";
+const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+
+/** The facility in a form, or null when the check-in distance is not a whole number. */
+function facility(form: FormData): FacilityInput | null {
+  const radius = text(form, "radiusMeters").replace(/[,\s]/g, "");
+  if (radius !== "" && !/^\d{1,4}$/.test(radius)) return null;
+  return {
+    name: text(form, "name"),
+    type: text(form, "type") as FacilityInput["type"],
+    addressLine: text(form, "addressLine"),
+    city: text(form, "city"),
+    zip: text(form, "zip"),
+    phone: text(form, "phone") || null,
+    radiusMeters: radius === "" ? null : Number(radius),
+    ...(form.has("customerId") ? { customerId: text(form, "customerId") || null } : {}),
+    ...(form.has("active") ? { active: form.get("active") === "true" } : {}),
+  };
+}
+
+const NOT_A_NUMBER = "Enter the check-in distance as a whole number of meters, or leave it empty";
+
+/** VISIT-10: a group home, day program or supported living site. */
+export async function addFacility(prev: FormState, form: FormData): Promise<FormState> {
+  const body = facility(form);
+  if (!body) return refused(prev, form, NOT_A_NUMBER);
+  return (await submit(prev, form, { path: BASE, method: "POST", body, refresh: BASE })).state;
+}
+
+/** VISIT-10: change a facility. A new address is found on the map again. */
+export async function updateFacility(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = facility(form);
+  if (!body) return refused(prev, form, NOT_A_NUMBER);
+  return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}`, method: "PATCH", body, refresh: BASE })).state;
+}
+
+const SESSIONS = "/facility-sessions";
+
+/** VISIT-10: book training or consulting at a facility. STAFF-04 warns about an expired credential. */
+export async function scheduleSession(facilityId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: FacilitySessionInput = {
+    facilityId,
+    staffId: text(form, "staffId"),
+    service: text(form, "service") as FacilitySessionInput["service"],
+    topic: text(form, "topic") || null,
+    day: text(form, "day"),
+    start: text(form, "start"),
+    end: text(form, "end"),
+    acknowledge: acknowledged(form),
+  };
+  return (await submit(prev, form, { path: SESSIONS, method: "POST", body, refresh: `${BASE}/${facilityId}` })).state;
+}
+
+/** Move a booked session: another day, time, person, service or topic. */
+export async function moveSession(id: string, facilityId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: FacilitySessionInput = {
+    staffId: text(form, "staffId"),
+    service: text(form, "service") as FacilitySessionInput["service"],
+    topic: text(form, "topic") || null,
+    day: text(form, "day"),
+    start: text(form, "start"),
+    end: text(form, "end"),
+    acknowledge: acknowledged(form),
+  };
+  return (await submit(prev, form, { path: `${SESSIONS}/${encodeURIComponent(id)}`, method: "PATCH", body, refresh: `${BASE}/${facilityId}` })).state;
+}
+
+/** Cancel a booked session. The reason stays on the record. */
+export async function cancelSession(id: string, facilityId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: FacilitySessionInput = { status: "cancelled", cancelReason: text(form, "cancelReason") };
+  return (await submit(prev, form, { path: `${SESSIONS}/${encodeURIComponent(id)}`, method: "PATCH", body, refresh: `${BASE}/${facilityId}` })).state;
+}

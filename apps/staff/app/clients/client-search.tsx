@@ -1,0 +1,69 @@
+"use client";
+
+import { createContext, use, useEffect, useState, useTransition } from "react";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import type { ClientList, ClientListQuery } from "@tendline/contracts";
+import { ClientsTable } from "./clients-table";
+import { findClients } from "./search-actions";
+
+// The search box sits beside the tabs and the list sits below, so they share the words typed.
+// The words stay out of the address: a client's name in a URL is PHI.
+const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
+
+export function ClientSearchProvider({ children }: { children: React.ReactNode }) {
+  const state = useState("");
+  return <SearchContext value={state}>{children}</SearchContext>;
+}
+
+export const useClientSearch = () => use(SearchContext);
+
+/**
+ * The list the page rendered, or, once something is typed, the clients that
+ * match it under the same tab and filters.
+ */
+export function ClientResults({ filters, flagMissing, children }: { filters: ClientListQuery; flagMissing: boolean; children: React.ReactNode }) {
+  const [q] = useClientSearch();
+  const words = q.trim();
+  const [found, setFound] = useState<{ words: string; list: ClientList } | null>(null);
+  const [pending, start] = useTransition();
+  const key = JSON.stringify(filters);
+
+  // Search after a short pause in typing.
+  useEffect(() => {
+    if (!words) return;
+    const t = setTimeout(() => {
+      start(async () => {
+        // Results always start from the top of the list, so the page number is left out.
+        const rest = JSON.parse(key) as ClientListQuery;
+        delete rest.page;
+        const list = await findClients({ ...rest, q: words });
+        setFound({ words, list });
+      });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [words, key]);
+
+  if (!words) return children;
+  // Keep the last results on screen while the next search runs, so the list does not jump.
+  const list = found?.list ?? null;
+  const current = found?.words === words;
+  return (
+    <div aria-busy={pending || !current} className="flex flex-col gap-3">
+      <p role="status" className="text-sm text-secondary">
+        {!list || !current
+          ? "Searching…"
+          : list.total === 0
+            ? "No clients match."
+            : `${list.total} ${list.total === 1 ? "client matches" : "clients match"}${list.total > list.items.length ? `. Showing the first ${list.items.length}; type more to narrow it` : ""}.`}
+      </p>
+      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} />}
+      {list && list.items.length === 0 && (
+        <Card>
+          <CardBody>
+            <EmptyState size="sm" title="No clients match" description="Check the spelling, try the 7-digit UCI, or look under another tab." />
+          </CardBody>
+        </Card>
+      )}
+    </div>
+  );
+}

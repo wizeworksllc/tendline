@@ -1,0 +1,245 @@
+"use client";
+
+import { PAGE } from "@/components/app-bar";
+import jsQR from "jsqr";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
+import type { MyVisit } from "@tendline/contracts";
+import { AlertTriangle, CameraOff, CircleAlert, CircleCheck, Clock, MapPin } from "@tendline/ui/icons";
+import { tokenFrom } from "@/lib/card";
+import { useWords } from "@/components/lang";
+import { clientName } from "@/lib/format";
+import { locate, type Located } from "@/lib/geo";
+import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { checkIn } from "../actions";
+
+type Camera = "starting" | "on" | "off";
+/** The four corners of the frame the code is held inside. */
+const CORNERS = [ // slop-ok: CSS classes for the frame drawing, not values or words
+  "top-0 left-0 rounded-tl-field border-t-3 border-l-3",
+  "top-0 right-0 rounded-tr-field border-t-3 border-r-3",
+  "bottom-0 left-0 rounded-bl-field border-b-3 border-l-3",
+  "right-0 bottom-0 rounded-br-field border-r-3 border-b-3",
+];
+/** How often a camera frame is read for a code. */
+const READ_EVERY_MS = 150;
+
+/**
+ * VISIT-02: point the camera at the client's card. The code holds a token
+ * only; the server matches it to the client. Location is read once, now.
+ */
+export function Scanner({ mine }: { mine: MyVisit }) {
+  const v = mine.visit;
+  const { t } = useWords();
+  const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const reading = useRef(true);
+  const place = useRef<Promise<Located> | null>(null);
+  const [camera, setCamera] = useState<Camera>("starting");
+  const [located, setLocated] = useState<Located | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const findPlace = useCallback(() => {
+    setLocated(null);
+    place.current = locate().then((l) => (setLocated(l), l));
+  }, []);
+
+  const send = useCallback(
+    async (token: string) => {
+      reading.current = false;
+      setBusy(true);
+      setError(null);
+      const where = await (place.current ?? locate());
+      const body = { method: "qr" as const, token, point: where.point, deviceTime: new Date().toISOString() };
+      const sent = await sendOrQueue(() => checkIn(v.id, body), "check_in", v.id, body, { client: clientName(v.client), what: t.checkin.outboxWhat });
+      if (sent.queued) return openOutbox();
+      const result = sent.result;
+      if (result.error !== null) {
+        setError(result.error);
+        setBusy(false);
+        reading.current = true;
+        return;
+      }
+      router.replace(`/visits/${v.id}`);
+    },
+    [router, v.id, t.checkin.outboxWhat],
+  );
+  const notACard = t.checkin.scanner.notACard;
+
+  useEffect(() => {
+    findPlace();
+    let stream: MediaStream | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+    let lastBad = "";
+
+    const read = () => {
+      const el = video.current;
+      if (stopped || !el) return;
+      if (reading.current && el.readyState >= el.HAVE_ENOUGH_DATA) {
+        const c = (canvas.current ??= document.createElement("canvas"));
+        const scale = Math.min(1, 640 / el.videoWidth);
+        c.width = Math.round(el.videoWidth * scale);
+        c.height = Math.round(el.videoHeight * scale);
+        const ctx = c.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(el, 0, 0, c.width, c.height);
+        const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+        if (code?.data) {
+          const token = tokenFrom(code.data);
+          if (token) void send(token);
+          else if (code.data !== lastBad) {
+            lastBad = code.data;
+            setError(notACard);
+          }
+        }
+      }
+      timer = setTimeout(read, READ_EVERY_MS);
+    };
+
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        if (stopped) return stream.getTracks().forEach((t) => t.stop());
+        const el = video.current!;
+        el.srcObject = stream;
+        await el.play();
+        setCamera("on");
+        read();
+      } catch {
+        setCamera("off");
+      }
+    })();
+
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [findPlace, send, notACard]);
+
+  return (
+    <main className={`${PAGE} flex flex-col gap-4 pb-8 md:pb-12`}>
+      {/* A phone reads one column. From 1024 px the camera is on the left and the rest beside it. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="order-1 flex flex-col gap-0.5 lg:order-none lg:col-start-2 lg:row-start-1">
+        <p className="text-lg font-semibold">{t.checkin.scanner.scanCard(v.client.firstName)}</p>
+        <p className="text-sm text-base-content/70">{t.checkin.scanner.cardText}</p>
+      </div>
+
+      <div className="relative order-2 aspect-square w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:max-w-lg lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:max-w-none">
+        <video ref={video} muted playsInline aria-label={t.checkin.scanner.cameraView} className={camera === "on" ? "size-full object-cover" : "hidden"} />
+        {camera === "on" && (
+          <div aria-hidden className="absolute inset-[18%]">
+            {CORNERS.map((c) => (
+              <span key={c} className={`absolute size-9 border-neutral-content ${c}`} />
+            ))}
+          </div>
+        )}
+        {camera !== "on" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+            {camera === "starting" ? (
+              <>
+                <span className="loading loading-spinner loading-lg" aria-hidden />
+                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraStarting}</p>
+              </>
+            ) : (
+              <>
+                <CameraOff aria-hidden className="size-8" />
+                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff}</p>
+              </>
+            )}
+          </div>
+        )}
+        <p className="absolute inset-x-0 bottom-3 text-center text-sm" aria-live="polite">
+          {busy ? t.checkin.checkingIn : camera === "on" ? t.checkin.scanner.holdInFrame : ""}
+        </p>
+      </div>
+
+      <Card className="order-3 lg:col-start-2">
+        <CardBody className="gap-2.5 py-3 text-sm">
+          <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} />
+          <TimeLine mine={mine} />
+          {!mine.addressOnMap && (
+            <p className="flex items-start gap-2">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+              {t.checkin.scanner.notOnMap}
+            </p>
+          )}
+        </CardBody>
+      </Card>
+
+      {error && (
+        <Alert color="error" variant="soft" role="alert" className="order-4 lg:col-start-2">
+          <CircleAlert aria-hidden />
+          <AlertContent>
+            <AlertDescription>{error}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+
+      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 w-full md:w-auto md:self-start lg:col-start-2 lg:justify-self-start">
+        {t.checkin.scanner.byHand}
+      </Button>
+      </div>
+    </main>
+  );
+}
+
+/** `what`, `who` and `act` default to the visit's words; the session screen passes its own. */
+export function PlaceLine({ located, limit, onRetry, ...say }: { located: Located | null; limit: number; onRetry: () => void; what?: string; who?: string; act?: string }) {
+  const { t, f } = useWords();
+  const w = t.checkin.place;
+  const what = say.what ?? w.what;
+  const who = say.who ?? w.who;
+  const act = say.act ?? w.act;
+  if (!located) {
+    return (
+      <p className="flex items-center gap-2 text-base-content/70">
+        <MapPin aria-hidden className="size-4 shrink-0" />
+        {t.checkin.findingLocation}
+      </p>
+    );
+  }
+  if (located.point) {
+    const rough = located.point.accuracyMeters > limit;
+    const Icon = rough ? AlertTriangle : CircleCheck;
+    return (
+      <p className="flex items-start gap-2">
+        <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${rough ? "text-warning" : "text-success"}`} />
+        {rough
+          ? w.rough(f.number(located.point.accuracyMeters))
+          : w.found(f.number(located.point.accuracyMeters))}
+      </p>
+    );
+  }
+  return (
+    <div className="flex items-start gap-2">
+      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+      <span className="flex flex-1 flex-col gap-1">
+        {located.why === "blocked"
+          ? w.blocked(act, who, what)
+          : w.notFound(act, who, what)}
+        <Button size="sm" variant="link" className="h-auto min-h-0 self-start p-0" onClick={onRetry}>
+          {w.tryAgain}
+        </Button>
+      </span>
+    </div>
+  );
+}
+
+export function TimeLine({ mine }: { mine: MyVisit }) {
+  const { t, f } = useWords();
+  const off = mine.minutesFromStart;
+  const booked = f.clock(mine.visit.scheduledStart.time);
+  const onTime = Math.abs(off) <= mine.limits.scheduleWindowMinutes;
+  return (
+    <p className="flex items-start gap-2">
+      {onTime ? <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
+      {onTime ? t.checkin.time.onTime(booked) : off < 0 ? t.checkin.time.early(f.duration(-off), booked) : t.checkin.time.late(f.duration(off), booked)}
+    </p>
+  );
+}

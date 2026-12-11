@@ -1,0 +1,127 @@
+# Namespace tendline-platform: default deny, then only what each piece needs.
+# App namespaces carry the label tendline.app/tier: app (deploy/k8s/base).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# Caddy: open to the internet on its two ports. Out: the front apps and the
+# API's certificate check in app namespaces, and the internet for ACME.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: caddy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: caddy
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 8443 }
+        - { protocol: UDP, port: 8443 }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              tendline.app/tier: app
+          podSelector:
+            matchExpressions:
+              - { key: tendline.app/role, operator: In, values: [front, api] }
+      ports:
+        - { protocol: TCP, port: http }
+    # The API's internal port: the certificate check and the app lookup.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              tendline.app/tier: app
+          podSelector:
+            matchLabels:
+              tendline.app/role: api
+      ports:
+        - { protocol: TCP, port: internal }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+        - { protocol: TCP, port: 80 }
+---
+# Valhalla: asked by the API and the worker. Out: the internet, to download
+# map data on its first start.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valhalla
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: valhalla
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              tendline.app/tier: app
+          podSelector:
+            matchExpressions:
+              - { key: tendline.app/role, operator: In, values: [api, worker] }
+      ports:
+        - { protocol: TCP, port: 8002 }
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+# The collector: any Tendline pod may send to it. Out: WizeLens over HTTPS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: otel-collector
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: otel-collector
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              tendline.app/tier: app
+      ports:
+        - { protocol: TCP, port: 4317 }
+        - { protocol: TCP, port: 4318 }
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }

@@ -1,0 +1,160 @@
+# Components
+
+Status: **Locked**. Read before building any overlay, message, form or table. Drawings for every rule are on the [Tendline Components canvas](https://claude.ai/artifact/5n5SkMtDVprD6pyjuUNPr3). If the canvas and this file disagree, this file wins and the canvas gets fixed.
+
+Build with `@wizeworks/silicaui-react` (0.62) through `@tendline/ui`. Don't hand-roll a component Silica already has. Components take the tenant's primary colour from tokens, so never hard-code a colour. Every rule in [Do not do](do-not-do.md) still applies.
+
+## Tendline's own components
+
+These six live in `@tendline/ui`, built on Silica. They are what makes the product recognisable; build them once and use them everywhere they apply. Drawings: [Tendline Components](https://claude.ai/artifact/5n5SkMtDVprD6pyjuUNPr3).
+
+### Verification strip (`VerifyStrip`)
+
+- Four cells, always in this order: card, location, time, note. Each cell is passed, failed, missing or not yet.
+- How each state looks:
+  - Failed adds a corner dot, so it reads without colour.
+  - Missing has a dashed outline.
+- The strip is one `role="img"` with an aria-label listing all four checks. Hovering or focusing a cell shows the threshold used and the measured value.
+- In tables, add a short label for the first failure ("380 m away"). On phones, use size 32 with labels under each cell.
+- The strip explains, it never blocks: Approve stays enabled. Thresholds come from Settings › Visit verification.
+- Used in Approvals, Visits (list, day, detail), the client Visits tab, the drawer and the consultant check-out screen.
+
+### Units meter (`UnitsMeter`)
+
+- How to read the bar:
+  - Solid: units from approved visits.
+  - Hatched: the forecast to the end date at the last 3 weeks' pace.
+  - Dark tick: the authorized total.
+  - If the forecast passes the total, the hatching past the tick turns amber.
+- The label always states the outcome in words ("On pace: about 51 by Mar 12" or "Runs out about Mar 9").
+- A timeline under the bar marks the start, today and the end date.
+- The forecast needs at least 2 weeks of visits; until then, show "Not enough visits to forecast".
+- Never colour the used part red. Clicking the meter opens the visits behind it.
+- A compact version (6 px tall, no timeline) is used in tables and lists.
+
+### Undo in the row (`useRowUndo()`)
+
+- Covers reversible row actions: approve, send back, assign, archive.
+- The sequence:
+  1. The row turns green and says the outcome and its effect ("Approved by you · billing line released"), with an Undo button.
+  2. A 3 px countdown bar runs for 8 s.
+  3. Then the row collapses out of the queue, and a quiet line counts what was done.
+- The server commits at once; Undo sends the reverse action. Leaving the page ends the undo window.
+- Announce it with `aria-live="polite"`. With reduced motion there's no countdown bar.
+
+### Crisis mode (`CrisisFrame`)
+
+- Starts with "Log crisis call" and ends only with "End call and save".
+- A graphite band runs across the top with a running timer, the client's initials, the caller, "Send a consultant" and "End call".
+  - This is the only dark band in the product; never reuse it for anything else.
+- The client's signed plan steps are pinned beside the form at 20 px. The current step is outlined, and ticked steps show "Tried at".
+- Navigation is dimmed but still works. Leaving asks "Call still running. Leave anyway?"
+- Notes autosave every 2 s. If the connection drops, typing continues locally and the band says so.
+- The phone app uses the same frame: band first, then steps, then the form.
+
+### Consequence confirm (`ConsequenceDialog`)
+
+- Used for destructive or far-reaching actions: removing people, signing, voiding or replacing plans, changing rates or codes, suspending a tenant.
+- The title is the question, with the object named. The body is a list of changes, never a paragraph.
+- Each change is a bold result plus a plain detail, with a dot:
+  - graphite for a main effect
+  - amber for something that must be resolved
+  - grey for "nothing else"
+- If an effect would leave something broken, the fix goes inside the dialog and the button says it ("Remove and assign Keisha").
+- Always end with what does not change.
+- The list of changes comes from the server (`GET …/impact`), never guessed in the browser.
+
+### Arc loader (`Loader`)
+
+- The only loading indicator: the approved "Held" mark, geometry untouched. It sits in a pale base and fills with the agency's primary colour (white on primary buttons).
+- Determinate (fills to the real percentage) for uploads and exports. Indeterminate (a sweep) for other waits.
+- Show it after 300 ms and keep it for at least 500 ms. Always pair it with words.
+- With reduced motion the mark shows static at 60%.
+- First loads of tables use skeleton rows instead.
+
+## Overlays
+
+| Need | Use | Rules |
+| --- | --- | --- |
+| A short task: 1 to 4 fields, one decision | `Dialog` | 460 px wide, full width under 520 px. Focus starts on the first field and goes back to the trigger when it closes. Escape and the X close it. If anything was typed, ask "Discard changes?" before closing. Never open a dialog from a dialog. Anything longer than one screen gets its own page. |
+| A destructive or hard-to-reverse action | `ConsequenceDialog` (ours, on `AlertDialog`) | The title is the question and names the object ("Remove Tomás Reyes from this case?"). The body states the consequence. Buttons name the outcomes ("Remove" / "Keep him"), never Yes/No/OK. Focus starts on the safe button. For irreversible tenant-wide actions, the person types a word to confirm, plus a second operator where the spec requires one. |
+| A reversible action | No confirm | Do it, then offer Undo in the row (see Undo in the row below). |
+| A quick look at one row | `Drawer`, `side="right"` | 360 to 480 px, full width under 640 px. The list behind keeps its scroll and selection. Always link to the full page. Don't use it for anything that needs its own URL. |
+| Explaining one element, or 1 to 2 actions on it | `Popover` | Escape or a click outside closes it. Never put a form in one. |
+| Naming an icon-only button | `Tooltip` | Appears after 400 ms on hover and on keyboard focus. The button still needs an `aria-label`. Never on a disabled button. Never the only place something a person needs is written. |
+| 3 to 7 secondary actions | `DropdownMenu` | Destructive items go last, in red, ending with "…" because a confirm follows. No menus inside menus. Primary actions get a visible button instead. |
+| Jump to a client, page or action | `CommandPalette` via `search-palette` | Ctrl+K. Search results never show a full name the person can't see elsewhere. |
+
+## Messages
+
+| Need | Use | Rules |
+| --- | --- | --- |
+| Background work finishing (offline items sent, export ready) | Toast: `useToast().add()` | Title in the past tense and specific ("3 visits sent"). 5 s; errors stay until closed. Bottom-right on desktop, top on phones, at most 3 at once. Actions the person just took on a row get Undo in the row instead. |
+| A condition on this page to know or fix | `Alert` | Placed where the problem is. Title states the fact, the body says what to do, one link at most. After a failed submit, the error alert takes focus. |
+| The state of one thing | `Status`, with an icon and a word | The six fixed statuses: Verified, Needs review, Missed, Waiting for you, In progress, Scheduled. Add a new one here before using it. Use the same word in every app. |
+| A category or label | `Badge` (chip) | Not clickable. If it does something, make it a button. |
+| A count waiting | Count badge | Counts above 99 show "99+". |
+
+**No PHI in toasts.** Toasts show on shared and projected screens: use initials and dates only. Never show a toast and an inline alert for the same thing. Errors that block work belong next to the problem, not in a toast.
+
+## Loading and empty
+
+- `Skeleton` on first load, shaped like the real rows. Show nothing for the first 300 ms. Once shown, keep it for at least 500 ms.
+- `Loader` (the arc loader above) for uploads, exports and other waits; never a spinner.
+- A busy button is disabled and says what it's doing ("Sending…").
+- Set `aria-busy="true"` on the loading region. Never use a full-page spinner.
+- `EmptyState` says what would appear here and when.
+  - When it's empty because of a filter, offer "Clear search".
+  - When loading failed, say what failed and offer Retry.
+  - No illustrations, no "All caught up!", no exclamation marks.
+
+## Forms
+
+- Use `Field` with `FieldLabel`, `FieldDescription` and `FieldError`.
+- Every field has a visible label above it. Mark optional fields "(optional)", not required ones with an asterisk. Never use a placeholder as the label.
+- Validate when the person leaves a field. Once an error shows, re-check on every keystroke. The error goes under the field and says what to do; set `aria-invalid` on the field. Keep what was typed.
+- Choosing a control:
+  - `NativeSelect` for up to about 10 fixed choices.
+  - `Combobox` for long lists such as clients or staff. Show 8 results, then "Keep typing to narrow".
+  - Radios for 2 to 4 choices that should all be visible.
+  - `Checkbox` for any number of choices, or for a single yes/no that is saved with the form.
+  - `Switch` only for a setting that applies at once, with no Save button.
+- Each group of choices sits in a `fieldset` with a `legend`. The whole row is clickable and at least 40 px tall.
+- Dates:
+  - `DateInput` (typed MM/DD/YYYY) for known dates such as birthdays.
+  - `DatePicker` for dates coming up soon.
+  - Display dates as "Mar 2, 2027".
+- `FileUpload` states the size and type limits before anyone picks a file. It shows progress, can be cancelled, and explains a rejected file in the field error.
+
+## Buttons
+
+- One primary button per screen or dialog. Use secondary for the other choices, ghost for toasts and empty states, and danger only inside a confirm.
+- Labels are verbs ("Approve", "Send request"), never "Submit" or "OK".
+- Buttons perform actions and links go to other pages; never swap the two.
+- Prefer an enabled button that explains the error after a click over a disabled one. If a button must be disabled, say why next to it.
+- Buttons are at least 44 px tall, or 40 px in dense tables.
+
+## Data
+
+- `Table`:
+  - The first column is the row header (`th scope="row"`).
+  - Clicking a header sorts, shown by an arrow and `aria-sort`.
+  - Selecting rows shows a bar of bulk actions above the table.
+  - 25 rows a page, with `Pagination`.
+  - Wide tables scroll inside their box, never the whole page.
+  - Numbers are right-aligned in DM Mono.
+  - Use a list for fewer than 4 rows of mixed facts. Never use a grid of cards for data that belongs in a table.
+- `Tabs`:
+  - Only for different views of the same thing. Each tab has its own URL.
+  - 8 tabs at most.
+  - A count in a tab is the number of items, never "new".
+- `Breadcrumb` on any page more than one level deep.
+- `Stats`: up to 4 numbers per page. Each says what it counts and over what period, and links to the records behind it.
+- `MetadataList` for pairs of labels and values about one record.
+
+## Tests
+
+- `VerifyStrip`, `UnitsMeter` and `ConsequenceDialog` get unit tests for every state shown on the canvas.
+- A Playwright test for each overlay checks three things: focus moves into it, Escape closes it, and focus returns to what opened it.
+- Each toast type has an a11y test checking its role (`status`, or `alert` for errors).
+- `pnpm check:slop` must pass.

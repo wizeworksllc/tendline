@@ -1,0 +1,60 @@
+// PLAT-01: what the signed-in person may change, worked out once per request
+// from ROLE_ACCESS. Pages hide a control the API would refuse; the API still
+// checks every request (apps/api/src/access.ts), so this is about not offering
+// a button that can only fail.
+import { cache } from "react";
+import { clientScopeOf, roleCan } from "@tendline/contracts";
+import { currentUser } from "./session";
+
+export interface Rights {
+  /** Opening a new client record: intake, Owner and Operations. */
+  intake: boolean;
+  /** Profile, coordinator, status and contacts of a client. */
+  clientEdit: boolean;
+  authorizations: boolean;
+  schedule: boolean;
+  plans: boolean;
+  signatures: boolean;
+  crisisLog: boolean;
+  /** Staff records, the on-call roster and client teams. */
+  staff: boolean;
+  /** Worksheets, private-pay customers and invoices: Billing and Operations. The Owner reads them. */
+  billing: boolean;
+  /** Opening, exporting and deleting pay periods: Owner and Operations. */
+  payroll: boolean;
+  /** Giving training courses to a client's contacts, and taking them back. */
+  training: boolean;
+  /** PLAT-06: downloading every record and file the agency holds. The Owner alone. */
+  dataExport: boolean;
+  /** Sees every client, so filters by BCBA or person make sense. */
+  everyone: boolean;
+  /** What the reader may open at all, for tabs and links. */
+  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean };
+}
+
+export const rights = cache(async (): Promise<Rights> => {
+  const roles = (await currentUser())?.roles ?? [];
+  const w = (cap: Parameters<typeof roleCan>[1]) => roleCan(roles, cap, "write");
+  return {
+    intake: w("referrals"),
+    clientEdit: w("client_details"),
+    authorizations: w("authorizations"),
+    schedule: w("schedule"),
+    plans: w("plans"),
+    signatures: w("signatures"),
+    crisisLog: w("crisis_log"),
+    staff: w("staff_records"),
+    billing: w("billing_worksheets"),
+    payroll: w("payroll_export"),
+    training: w("training"),
+    dataExport: roleCan(roles, "data_export", "read"),
+    everyone: clientScopeOf(roles) === "all",
+    see: {
+      visits: roleCan(roles, "schedule", "read"),
+      plans: roleCan(roles, "plans", "read"),
+      authorizations: roleCan(roles, "authorizations", "read"),
+      crisisCalls: roleCan(roles, "crisis_log", "read"),
+      reports: roleCan(roles, "dashboards", "read"),
+    },
+  };
+});

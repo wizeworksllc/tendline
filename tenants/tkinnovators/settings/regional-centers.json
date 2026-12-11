@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Central Valley Regional Center",
+    "shortName": "CVRC",
+    "counties": ["Fresno", "Kings", "Madera", "Mariposa", "Merced", "Tulare"],
+    "invoiceMethod": "ebilling",
+    "layoutCheckedOn": "2026-11-18",
+    "vendorContactName": "Lorena Saucedo",
+    "vendorContactPhone": "(559) 555-0142",
+    "ebillingNotes": "Enter FBS sub-code 01 on every line. Corrections for a closed month go through a separate adjustment invoice.",
+    "services": [
+      { "name": "Crisis behavior consultation", "kind": "crisis", "vendorNumber": "PX2041", "serviceCode": "620", "unit": "15min",
+        "rates": [{ "rateCents": 2790, "effectiveFrom": "2025-07-01" }, { "rateCents": 2875, "effectiveFrom": "2026-07-01" }] },
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PX2042", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9350, "effectiveFrom": "2025-07-01" }, { "rateCents": 9620, "effectiveFrom": "2026-07-01" }, { "rateCents": 9910, "effectiveFrom": "2027-07-01" }] },
+      { "name": "Parent and caregiver training", "kind": "training", "vendorNumber": "PX2043", "serviceCode": "048", "unit": "hour",
+        "rates": [{ "rateCents": 8840, "effectiveFrom": "2026-07-01" }] }
+    ]
+  },
+  {
+    "name": "Kern Regional Center",
+    "shortName": "KRC",
+    "counties": ["Kern", "Inyo", "Mono"],
+    "invoiceMethod": "ebilling",
+    "vendorContactName": "Dwayne Holloway",
+    "vendorContactPhone": "(661) 555-0118",
+    "services": [
+      { "name": "Crisis behavior consultation", "kind": "crisis", "vendorNumber": "HK7710", "serviceCode": "620", "unit": "15min",
+        "rates": [{ "rateCents": 2810, "effectiveFrom": "2026-07-01" }] },
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "HK7711", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9480, "effectiveFrom": "2026-07-01" }] }
+    ]
+  },
+  {
+    "name": "North Los Angeles County Regional Center",
+    "shortName": "NLACRC",
+    "counties": ["Los Angeles (north)"],
+    "invoiceMethod": "ebilling",
+    "layoutCheckedOn": "2026-10-02",
+    "vendorContactName": "Ani Sarkissian",
+    "vendorContactPhone": "(818) 555-0163",
+    "services": [
+      { "name": "Crisis behavior consultation", "kind": "crisis", "vendorNumber": "PL5530", "serviceCode": "620", "unit": "15min",
+        "rates": [{ "rateCents": 2950, "effectiveFrom": "2026-07-01" }] },
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PL5531", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9840, "effectiveFrom": "2026-07-01" }] }
+    ]
+  },
+  {
+    "name": "Eastern Los Angeles Regional Center",
+    "shortName": "ELARC",
+    "counties": ["Los Angeles (east)"],
+    "invoiceMethod": "ebilling",
+    "vendorContactName": "Rubén Echeverría",
+    "vendorContactPhone": "(626) 555-0177",
+    "services": [
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PE3302", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9790, "effectiveFrom": "2026-07-01" }] }
+    ]
+  }
+]

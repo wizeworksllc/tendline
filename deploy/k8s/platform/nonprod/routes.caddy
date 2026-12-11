@@ -1,0 +1,72 @@
+# Nonprod routing: aks-tendline-nonprod-cus, namespaces tendline-dev and
+# tendline-staging. Imported by the shared Caddyfile.
+#
+# The host's suffix picks the namespace: *.dev.tendline.app goes to
+# tendline-dev, *.staging.tendline.app to tendline-staging. Which app serves a
+# host comes from that namespace's database (tenant_domains), by asking its API.
+# The console has no agency, so its two hosts are written here.
+
+# The certificate check. Caddy asks http://127.0.0.1:9001/ask?domain=<host>;
+# this hands the question to the right namespace's API (internal port 4001),
+# which answers 200 only for an address of an onboarding or active agency.
+http://127.0.0.1:9001 {
+	bind 127.0.0.1
+
+	@console expression `{query.domain} in ["console.dev.tendline.app", "console.staging.tendline.app"]`
+	@dev expression `{query.domain}.endsWith(".dev.tendline.app")`
+	@staging expression `{query.domain}.endsWith(".staging.tendline.app")`
+
+	handle @console {
+		respond 200
+	}
+	handle @dev {
+		rewrite * /tls-ask?{query}
+		reverse_proxy api.tendline-dev.svc.cluster.local:4001
+	}
+	handle @staging {
+		rewrite * /tls-ask?{query}
+		reverse_proxy api.tendline-staging.svc.cluster.local:4001
+	}
+	handle {
+		respond 403
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+
+	import waf
+	import access_log
+
+	map {host} {ns} {
+		~\.dev\.tendline\.app$       tendline-dev
+		~\.staging\.tendline\.app$   tendline-staging
+		default                      ""
+	}
+
+	# Written order, not Caddy's default order: the browser's copy of the app
+	# header must be gone BEFORE the lookup adds the real one.
+	route {
+		request_header -X-Tendline-App
+
+		@nowhere vars {ns} ""
+		respond @nowhere 404
+
+		@console host console.dev.tendline.app console.staging.tendline.app
+		reverse_proxy @console console.{ns}.svc.cluster.local:80
+
+		# Which app serves this host? The API answers 200 with X-Tendline-App,
+		# or 404, which goes straight back to the browser.
+		forward_auth api.{ns}.svc.cluster.local:4001 {
+			uri /route
+			copy_headers X-Tendline-App
+		}
+
+		@app header_regexp X-Tendline-App ^(staff|field|portal|site)$
+		reverse_proxy @app {http.request.header.X-Tendline-App}.{ns}.svc.cluster.local:80
+
+		respond 404
+	}
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@tendline/console",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Platform console",
+  "scripts": {
+    "dev": "node scripts/copy-brand.mjs && next dev --port 3004 --hostname 127.0.0.1",
+    "build": "node scripts/copy-brand.mjs && next build",
+    "start": "next start --port 3004",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tendline/contracts": "workspace:*",
+    "@tendline/i18n": "workspace:*",
+    "@tendline/telemetry": "workspace:*",
+    "@tendline/ui": "workspace:*",
+    "@wizeworks/silicaui": "^0.62.0",
+    "@wizeworks/silicaui-html": "^0.62.0",
+    "@wizeworks/silicaui-react": "^0.62.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

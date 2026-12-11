@@ -1,0 +1,164 @@
+// The signed-in person's own day (VISIT-01, VISIT-07): the consultant app's
+// Today screen. Reads only that person's visits, and is audited like the
+// visits list.
+import { Hono, type Context } from "hono";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { auditEvents, clients, staff, userPinnedClients, userPreferences, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { MAX_PINS, type Me, type MyDay, type MyPreferences, type MyPreferencesInput, type PinnedClientRow } from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
+import { dayStart, viewerToday } from "./time.ts";
+import { rowsQuery, summaryOut } from "./visits.ts";
+import { sessionsOnDay } from "./facility-sessions.ts";
+
+export function meRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  // PLAT-01: who is signed in, for the staff app's sidebar and its role-based navigation.
+  r.get("/me", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const [person] = await inTenant(c, (tx) =>
+      tx
+        .select({ id: staff.id, name: staff.name, email: staff.email, title: staff.title, roles: staff.roles })
+        .from(staff)
+        .where(and(eq(staff.id, me), eq(staff.active, true))),
+    );
+    if (!person) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    return c.json(person satisfies Me);
+  });
+
+  r.get("/me/day", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your day");
+    const body = await inTenant(c, async (tx): Promise<MyDay | null> => {
+      const [person] = await tx.select({ id: staff.id, name: staff.name }).from(staff).where(and(eq(staff.id, me), eq(staff.active, true)));
+      if (!person) return null;
+      const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      const day = today!.d;
+      const todays = await rowsQuery(
+        tx,
+        and(
+          eq(visits.staffId, me),
+          ne(visits.status, "cancelled"),
+          sql`${visits.scheduledStart} >= ${dayStart(day)}`,
+          sql`${visits.scheduledStart} < ${dayStart(day, 1)}`,
+        ),
+      );
+      const earlier = await rowsQuery(
+        tx,
+        and(
+          eq(visits.staffId, me),
+          inArray(visits.status, ["in_progress", "sent_back"]),
+          isNotNull(visits.checkOutAt),
+          sql`${visits.scheduledStart} < ${dayStart(day)}`,
+        ),
+      );
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_day", count: todays.length + earlier.length }));
+      return { today: day, person, visits: todays.map(summaryOut), notesToFinish: earlier.map(summaryOut), sessions: await sessionsOnDay(tx, me, day) };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No active staff member with that ID");
+  });
+
+  // NAV-05: the sidebar choice follows the person to every device.
+  r.get("/me/preferences", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const [row] = await inTenant(c, (tx) => tx.select().from(userPreferences).where(eq(userPreferences.staffId, me)));
+    return c.json({ sidebarCollapsed: row?.sidebarCollapsed ?? null, showPinned: row?.showPinned ?? true, language: row?.language ?? null } satisfies MyPreferences);
+  });
+
+  r.patch("/me/preferences", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const input = parsePreferences(await c.req.json().catch(() => null));
+    if (!input) return fail(c, 400, "VALIDATION", "Send sidebarCollapsed (true, false or null), showPinned (true or false) or language (en, es or null)");
+    const row = await inTenant(c, async (tx) => {
+      const [saved] = await tx
+        .insert(userPreferences)
+        .values({ staffId: me, ...input })
+        .onConflictDoUpdate({ target: [userPreferences.tenantId, userPreferences.staffId], set: { ...input, updatedAt: sql`now()` } })
+        .returning();
+      return saved!;
+    });
+    return c.json({ sidebarCollapsed: row.sidebarCollapsed, showPinned: row.showPinned, language: row.language } satisfies MyPreferences);
+  });
+
+  // NAV-08: pinned clients. Initials and services only; the client page view is what is audited.
+  r.get("/me/pins", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    return c.json(await inTenant(c, (tx) => pinsOf(tx, me)));
+  });
+
+  r.put("/me/pins/:clientId", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const clientId = c.req.param("clientId");
+    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No client with that ID");
+    try {
+      const pins = await inTenant(c, async (tx) => {
+        // A client outside the person's scope is not visible here, so it can't be pinned.
+        const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, clientId));
+        if (!client) return null;
+        await tx.insert(userPinnedClients).values({ staffId: me, clientId }).onConflictDoNothing();
+        return pinsOf(tx, me);
+      });
+      return pins ? c.json(pins) : fail(c, 404, "NOT_FOUND", "No client with that ID");
+    } catch (e) {
+      if (pgCode(e) === "23514") return fail(c, 400, "PIN_LIMIT", `You can pin up to ${MAX_PINS} clients. Unpin one first`);
+      throw e;
+    }
+  });
+
+  r.delete("/me/pins/:clientId", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const clientId = c.req.param("clientId");
+    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No client with that ID");
+    return c.json(
+      await inTenant(c, async (tx) => {
+        await tx.delete(userPinnedClients).where(and(eq(userPinnedClients.staffId, me), eq(userPinnedClients.clientId, clientId)));
+        return pinsOf(tx, me);
+      }),
+    );
+  });
+
+  return r;
+}
+
+/** Only the keys sent, each of the right type; null when nothing usable was sent. */
+function parsePreferences(body: unknown): MyPreferencesInput | null {
+  if (typeof body !== "object" || body === null) return null;
+  const b = body as Record<string, unknown>;
+  const out: MyPreferencesInput = {};
+  if ("sidebarCollapsed" in b) {
+    if (b.sidebarCollapsed !== null && typeof b.sidebarCollapsed !== "boolean") return null;
+    out.sidebarCollapsed = b.sidebarCollapsed;
+  }
+  if ("showPinned" in b) {
+    if (typeof b.showPinned !== "boolean") return null;
+    out.showPinned = b.showPinned;
+  }
+  if ("language" in b) {
+    if (b.language !== null && b.language !== "en" && b.language !== "es") return null;
+    out.language = b.language;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** The person's pins still in their scope (RLS hides the rest), oldest first. */
+async function pinsOf(tx: Tx, me: string): Promise<PinnedClientRow[]> {
+  const rows = await tx
+    .select({ clientId: clients.id, firstName: clients.firstName, lastName: clients.lastName, services: clients.services, status: clients.status })
+    .from(userPinnedClients)
+    .innerJoin(clients, eq(clients.id, userPinnedClients.clientId))
+    .where(eq(userPinnedClients.staffId, me))
+    .orderBy(asc(userPinnedClients.pinnedAt));
+  // A discharged client drops off the sidebar; the pin stays, should they come back.
+  return rows
+    .filter((x) => x.status !== "discharged")
+    .slice(0, MAX_PINS)
+    .map((x) => ({ clientId: x.clientId, initials: `${x.firstName.charAt(0)}${x.lastName.charAt(0)}`, services: x.services }));
+}

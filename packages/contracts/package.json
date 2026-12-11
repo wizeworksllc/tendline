@@ -1,0 +1,16 @@
+{
+  "name": "@tendline/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API contracts",
+  "scripts": {
+    "build": "echo \"not built yet\"",
+    "lint": "echo \"not built yet\"",
+    "typecheck": "echo \"not built yet\"",
+    "test": "echo \"not built yet\""
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

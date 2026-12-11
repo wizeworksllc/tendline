@@ -1,0 +1,201 @@
+// What the agency's website calls with no sign-in (REF-01, WEB-03, WEB-06).
+// The tenant comes from the host, as everywhere else. Nothing here returns
+// client data: the form's choices, a referral's reference and due time, and a
+// card's short code. A referral is client data all the same, so it is written
+// under the tenant's row-level security and audited as a system action.
+import { createHash, randomUUID } from "node:crypto";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { auditEvents, cards, agencySettings, getPublicBranding, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { referralReference } from "@tendline/domain";
+import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
+import type { EmailAdapter } from "@tendline/adapter-email";
+import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { cleanName, sniff } from "./documents.ts";
+import { type Env, fail, zoneOf } from "./http.ts";
+import { zonedWords } from "./time.ts";
+import { Invalid, parsePublicReferral } from "./parse.ts";
+import { insertReferral, nowLocal } from "./referrals.ts";
+
+/** A card's token: 26 characters of base32 (VISIT-02). */
+const TOKEN = /^[A-Z2-7]{26}$/;
+
+/** Sends allowed from one address in one window, per agency. Enough for a coordinator with a caseload. */
+const SEND_LIMIT = 10;
+const WINDOW_MS = 60 * 60 * 1000;
+
+
+export interface PublicOptions {
+  storage: StorageAdapter;
+  email: EmailAdapter;
+  /** The address a request came from, to limit how often one sender can send. */
+  clientAddress: (c: Context) => string;
+  hostOf: (c: Context) => string;
+}
+
+export function publicRoutes(db: Db, opts: PublicOptions) {
+  const r = new Hono<Env>();
+  const sends = new Map<string, number[]>();
+
+  /** True when this sender may send now; counts the send. */
+  const allowed = (key: string) => {
+    const now = Date.now();
+    const recent = (sends.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
+    if (recent.length >= SEND_LIMIT) {
+      sends.set(key, recent);
+      return false;
+    }
+    recent.push(now);
+    sends.set(key, recent);
+    // Keep the map small: drop senders with nothing recent.
+    if (sends.size > 5000) for (const [k, v] of sends) if (!v.some((t) => now - t < WINDOW_MS)) sends.delete(k);
+    return true;
+  };
+
+  // Every public route: the tenant from the host, no user.
+  r.use("/*", async (c, next) => {
+    const tenant = await resolveTenant(db, opts.hostOf(c));
+    if (!tenant || !["onboarding", "active"].includes(tenant.tenantStatus)) return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    c.set("tenantId", tenant.tenantId);
+    c.set("userId", null);
+    c.set("replayAt", null);
+    await next();
+  });
+
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  r.get("/site", async (c) => {
+    const body = await inTenant(c, async (tx): Promise<PublicSite> => {
+      const centers = await tx
+        .select({ id: regionalCenters.id, name: regionalCenters.name, counties: regionalCenters.counties })
+        .from(regionalCenters)
+        .where(eq(regionalCenters.active, true))
+        .orderBy(asc(regionalCenters.name));
+      const vendored = await tx
+        .select({ kind: vendorServices.kind, code: vendorServices.serviceCode })
+        .from(vendorServices)
+        .innerJoin(regionalCenters, eq(regionalCenters.id, vendorServices.regionalCenterId))
+        .where(and(eq(regionalCenters.active, true), eq(vendorServices.active, true)));
+      const [settings] = await tx.select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone }).from(agencySettings);
+      const domains = await tx.execute<{ host: string; kind: string; is_primary: boolean }>(sql`select host, kind, is_primary from platform.current_tenant_domains()`);
+      return {
+        legalName: settings?.legalName ?? null,
+        mainPhone: settings?.mainPhone ?? null,
+        staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
+        regionalCenters: centers,
+        services: CLIENT_SERVICES.filter((k) => vendored.some((v) => v.kind === k)).map((kind) => ({
+          kind,
+          codes: [...new Set(vendored.filter((v) => v.kind === kind).map((v) => v.code))].sort(),
+        })),
+      };
+    });
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json(body);
+  });
+
+  // REF-01: the public form. Multipart, so the authorization can come with it.
+  r.post(
+    "/referrals",
+    bodyLimit({ maxSize: DOCUMENT_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "The file must be 20 MB or smaller") }),
+    async (c) => {
+      if (!allowed(`${c.var.tenantId}:${opts.clientAddress(c)}`)) {
+        return fail(c, 429, "TOO_MANY", "Too many referrals from here in the last hour. Email or call us instead.");
+      }
+      const form = await c.req.parseBody().catch(() => null);
+      if (!form) throw new Invalid("Send the form again");
+      const fields = Object.fromEntries(Object.entries(form).filter(([, v]) => typeof v === "string"));
+      // A robot fills the field people never see: answer as if it worked, and keep nothing.
+      if (typeof form.website === "string" && form.website.trim() !== "") {
+        const t = await inTenant(c, (tx) => nowLocal(tx));
+        return c.json({ reference: "R-0000-0000", respondBy: { day: t.today, time: "17:00" } } satisfies PublicReferralSent, 201);
+      }
+      const input = parsePublicReferral(fields);
+      const file = form.file instanceof File && form.file.size > 0 ? form.file : null;
+      if (file && file.size > DOCUMENT_MAX_BYTES) throw new Invalid("The file must be 20 MB or smaller");
+      const bytes = file ? new Uint8Array(await file.arrayBuffer()) : null;
+      const contentType = bytes ? sniff(bytes) : null;
+      if (bytes && !contentType) throw new Invalid("The file is not a PDF or a photo. Attach a PDF, or a JPEG, PNG or HEIC photo.");
+
+      const sent = await inTenant(c, async (tx) => {
+        const t = await nowLocal(tx);
+        const [day, time] = t.now.split("T") as [string, string];
+        const [offered] = await tx
+          .select({ id: vendorServices.id })
+          .from(vendorServices)
+          .where(and(eq(vendorServices.regionalCenterId, input.regionalCenterId), eq(vendorServices.kind, input.service), eq(vendorServices.active, true)))
+          .limit(1);
+        if (!offered) throw new Invalid("We don't offer that service through that Regional Center. Choose another service, or call us.");
+        const { id, respondBy, due, agencyZone } = await insertReferral(tx, { ...input, source: "form", receivedAt: { day, time } }, null);
+        if (bytes && contentType && file) {
+          const fileId = randomUUID();
+          const blobKey = referralFileKey(c.var.tenantId, id, fileId);
+          await opts.storage.put(blobKey, bytes, contentType);
+          await tx.insert(referralFiles).values({
+            id: fileId,
+            referralId: id,
+            fileName: cleanName(file.name),
+            contentType,
+            sizeBytes: bytes.byteLength,
+            sha256: createHash("sha256").update(bytes).digest("hex"),
+            blobKey,
+          });
+        }
+        await tx.insert(auditEvents).values(audit(c, "create", "referral", id, null, { source: "form", service: input.service, file: Boolean(bytes) }));
+        const [settings] = await tx.select({ referralEmail: agencySettings.referralEmail }).from(agencySettings);
+        return { reference: referralReference(id), respondBy, due, agencyZone, inbox: settings?.referralEmail ?? null };
+      });
+
+      // Mail never blocks the referral: it is saved, and staff see it in the queue either way.
+      const branding = await getPublicBranding(db, opts.hostOf(c));
+      const agency = branding?.displayName ?? "The agency";
+      // An email has no reader's device: the agency's clock, with its zone named (D-26).
+      const due = zonedWords(sent.due, sent.agencyZone);
+      const mail = [
+        opts.email.send({
+          to: input.coordinatorEmail,
+          fromName: agency,
+          replyTo: sent.inbox ?? undefined,
+          subject: `Referral received: ${sent.reference}`,
+          text: [
+            `We received your referral. Its reference is ${sent.reference}.`,
+            `We will reply by ${due}.`,
+            "",
+            "To add something, such as the authorization, reply to this email and quote the reference.",
+            "This email does not name the person you referred, for their privacy.",
+            "",
+            agency,
+          ].join("\n"),
+        }),
+        sent.inbox
+          ? opts.email.send({
+              to: sent.inbox,
+              fromName: "Tendline",
+              subject: `New referral from the website: ${sent.reference}`,
+              text: [`A referral came in from the website. Reference ${sent.reference}.`, `The reply is due by ${due}.`, "", "Open Referrals in Tendline to read it."].join("\n"),
+            })
+          : Promise.resolve(),
+      ];
+      for (const result of await Promise.allSettled(mail)) {
+        if (result.status === "rejected") process.stderr.write("referral email not sent\n");
+      }
+      return c.json({ reference: sent.reference, respondBy: sent.respondBy } satisfies PublicReferralSent, 201);
+    },
+  );
+
+  // WEB-06: a card someone scanned with a phone camera. The short code only, never who it belongs to.
+  r.get("/cards/:token", async (c) => {
+    const token = c.req.param("token");
+    if (!TOKEN.test(token)) return fail(c, 404, "NOT_FOUND", "No card with that code");
+    const card = await inTenant(c, async (tx) => {
+      const [row] = await tx.select({ shortCode: cards.shortCode, deactivatedAt: cards.deactivatedAt }).from(cards).where(eq(cards.token, token));
+      return row ?? null;
+    });
+    if (!card) return fail(c, 404, "NOT_FOUND", "No card with that code");
+    c.header("Cache-Control", "no-store");
+    return c.json({ shortCode: card.deactivatedAt ? null : card.shortCode } satisfies PublicCard);
+  });
+
+  return r;
+}

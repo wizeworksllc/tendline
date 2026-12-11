@@ -1,0 +1,10 @@
+// PLAT-01: the signed-out screens every staff-facing app shares (staff and
+// field). Each app gives them its own pages at the same paths: /sign-in,
+// /forgot-password, /set-password and /two-step.
+export { authCall, EMAIL, safeNext, signOut, type AuthResult } from "./auth-call";
+export { AuthFrame } from "./auth-frame";
+export { ForgotForm } from "./forgot-form";
+export { SetPasswordForm } from "./set-password-form";
+export { SignInForm } from "./sign-in-form";
+export { SignOutLink } from "./sign-out-link";
+export { TwoStepSetup } from "./two-step-setup";

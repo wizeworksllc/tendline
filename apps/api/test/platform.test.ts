@@ -1,0 +1,160 @@
+// TEN-06 to TEN-11 (D-32): the operator console's API. Synthetic agencies and
+// operators only. Every answer is checked for client data it must not carry.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { memoryEmail } from "@tendline/adapter-email";
+import type { BreakGlassPage, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+const CONSOLE = "console.localhost";
+const email = memoryEmail();
+const ops: Record<"admin" | "second" | "support", string> = { admin: "", second: "", support: "" };
+let demoId: string;
+
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email });
+const call = (path: string, as: string | null, init: { method?: string; body?: unknown; host?: string } = {}) =>
+  app().request(`http://x/api/v1${path}`, {
+    method: init.method ?? "GET",
+    headers: { host: init.host ?? CONSOLE, "content-type": "application/json", ...(as ? { "x-tendline-dev-operator": as } : {}) },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+const json = <T>(res: Response) => res.json() as Promise<T>;
+const message = async (res: Response) => ((await res.json()) as { error: { message: string } }).error.message;
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  demoId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+  const add = async (name: string, mail: string, roles: string) =>
+    (await t.owner.db.execute<{ id: string }>(sql`insert into platform.operators (name, email, roles) values (${name}, ${mail}, ${roles}::text[]) returning id`))[0]!.id;
+  ops.admin = await add("Ada Admin", "ada@ops.example.test", "{platform_admin}");
+  ops.second = await add("Sam Second", "sam@ops.example.test", "{platform_admin}");
+  ops.support = await add("Pat Support", "pat@ops.example.test", "{platform_support}");
+  await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+    tx.execute(sql`insert into app.staff (name, email, roles, title) values ('Olga Owner', 'olga@demo.example.test', '{owner}', 'Owner')`),
+  );
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("operator console (TEN-06, D-32)", () => {
+  it("TEN-06 answers only on the console address, and only to an operator", async () => {
+    expect((await call("/platform/tenants", ops.admin, { host: "app.demo.localhost" })).status).toBe(404);
+    expect((await call("/platform/tenants", null)).status).toBe(401);
+    expect((await call("/platform/tenants", "00000000-0000-4000-8000-000000000000")).status).toBe(401);
+    // The app role sees no platform rows without an operator.
+    expect(await t.app.db.execute(sql`select id from platform.tenants`)).toEqual([]);
+    expect(await t.app.db.execute(sql`select id from platform.operators`)).toEqual([]);
+    // And the console address answers no agency route.
+    expect((await call("/me", ops.admin)).status).toBe(404);
+  });
+
+  it("TEN-06 lists every agency with counts and addresses, and no client data", async () => {
+    const res = await call("/platform/tenants", ops.support);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const list = await json<TenantList>(res);
+    const demo = list.items.find((x) => x.slug === "demo")!;
+    expect(demo).toMatchObject({ status: expect.any(String), host: expect.stringContaining("demo.localhost") });
+    expect(demo.activeStaff).toBeGreaterThan(0);
+    const clientNames = await withTenant(t.app.db, { tenantId: demoId }, (tx) => tx.execute<{ last_name: string }>(sql`select last_name from app.clients`));
+    for (const c of clientNames) expect(JSON.stringify(list)).not.toContain(c.last_name);
+  });
+
+  it("TEN-07 adds an agency, its address and first Owner, then takes it live; support staff can't", async () => {
+    const body = { slug: "riverbend", name: "Riverbend Care Partners", defaultLanguage: "en", timeZone: "America/Los_Angeles" };
+    expect((await call("/platform/tenants", ops.support, { method: "POST", body })).status).toBe(403);
+    expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body: { ...body, slug: "Bad Slug" } }))).toMatch(/short name/);
+    const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body }));
+    expect(made).toMatchObject({ slug: "riverbend", status: "onboarding", owners: 0, domains: [] });
+    expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body }))).toMatch(/already uses/);
+
+    expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active" } }))).toMatch(/staff app address/);
+    const withHost = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.riverbend.localhost", kind: "app" } }));
+    expect(withHost.domains).toEqual([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]);
+    expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.demo.localhost", kind: "app" } }))).toMatch(/already uses/);
+    expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "https://x", kind: "app" } }))).toMatch(/without https/);
+    // The new address resolves to the new agency at once: no deploy (TEN-07).
+    expect((await resolveTenant(t.app.db, "app.riverbend.localhost"))?.tenantId).toBe(made.id);
+
+    expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active" } }))).toMatch(/first Owner/);
+    const invited = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/owner`, ops.admin, { method: "POST", body: { name: "Rita River", email: "rita@riverbend.example.test" } }));
+    expect(invited.owners).toBe(1);
+    // The console's page address uses the short name.
+    expect((await json<TenantDetail>(await call("/platform/tenants/riverbend", ops.support))).id).toBe(made.id);
+    expect((await call("/platform/tenants/no-such-agency", ops.support)).status).toBe(404);
+    const live = await json<TenantDetail>(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active", plan: "Option A", flags: { nfc_cards: true } } }));
+    expect(live).toMatchObject({ status: "active", plan: "Option A", flags: { nfc_cards: true, ai_pack: false } });
+    expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { flags: { made_up: true } } }))).toMatch(/Unknown add-on/);
+    // A live agency keeps its staff app address.
+    expect(await message(await call(`/platform/domains/${live.domains[0]!.id}`, ops.admin, { method: "DELETE" }))).toMatch(/keeps at least one/);
+  });
+
+  it("TEN-06 suspends only with a second operator, and signs the agency out", async () => {
+    const riverbend = (await json<TenantList>(await call("/platform/tenants", ops.admin))).items.find((x) => x.slug === "riverbend")!;
+    expect(await message(await call("/platform/requests", ops.admin, { method: "POST", body: { tenantId: riverbend.id, kind: "suspend", reason: "short" } }))).toMatch(/at least 10/);
+    expect((await call("/platform/requests", ops.admin, { method: "POST", body: { tenantId: riverbend.id, kind: "suspend", reason: "Contract ended on schedule" } })).status).toBe(201);
+    expect(await message(await call("/platform/requests", ops.admin, { method: "POST", body: { tenantId: riverbend.id, kind: "suspend", reason: "Contract ended on schedule" } }))).toMatch(/already waits/);
+    const waiting = (await json<TenantDetail>(await call(`/platform/tenants/${riverbend.id}`, ops.admin))).requests[0]!;
+    expect(waiting).toMatchObject({ kind: "suspend", state: "waiting", requestedBy: { name: "Ada Admin" } });
+    expect((await call(`/platform/requests/${waiting.id}/approve`, ops.admin, { method: "POST" })).status).toBe(403);
+    expect((await call(`/platform/requests/${waiting.id}/approve`, ops.support, { method: "POST" })).status).toBe(403);
+    expect((await call(`/platform/requests/${waiting.id}/approve`, ops.second, { method: "POST" })).status).toBe(200);
+    expect((await json<TenantDetail>(await call(`/platform/tenants/${riverbend.id}`, ops.admin))).status).toBe("suspended");
+    expect((await resolveTenant(t.app.db, "app.riverbend.localhost"))?.tenantStatus).toBe("suspended");
+    // A decision is final, even in the database.
+    await expect(t.owner.db.execute(sql`update platform.operator_requests set decision = 'declined' where id = ${waiting.id}`)).rejects.toThrow();
+  });
+
+  it("TEN-10 gives support access only with a reason, a second operator and a time limit, and tells the Owner", async () => {
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Billing export fails for March", ticket: "SUP-118", access: "read", hours: 4 };
+    expect(await message(await call("/platform/requests", ops.support, { method: "POST", body: { ...ask, hours: 48 } }))).toMatch(/how long/);
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const page = await json<BreakGlassPage>(await call("/platform/break-glass", ops.support));
+    const grant = page.open.find((x) => x.tenant.id === demoId)!;
+    expect(grant).toMatchObject({ state: "waiting", access: "read", hours: 4, ticket: "SUP-118" });
+
+    expect((await call(`/platform/requests/${grant.id}/approve`, ops.admin, { method: "POST" })).status).toBe(200);
+    const running = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.id === grant.id)!;
+    expect(running.state).toBe("running");
+    expect(new Date(running.endsAt!).getTime() - new Date(running.decidedAt!).getTime()).toBe(4 * 3_600_000);
+    expect((await json<TenantList>(await call("/platform/tenants", ops.support))).openBreakGlass).toBe(1);
+
+    const mail = email.sent.find((m) => m.to === "olga@demo.example.test")!;
+    expect(mail.subject).toBe("Tendline support has access to your agency");
+    expect(mail.text).toContain("Billing export fails for March");
+    const [audit] = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute<{ actor_type: string; detail: { reason: string } }>(sql`select actor_type, detail from app.audit_events where action = 'break_glass' order by at desc limit 1`),
+    );
+    expect(audit).toMatchObject({ actor_type: "platform", detail: { reason: "Billing export fails for March" } });
+
+    expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
+    const after = await json<BreakGlassPage>(await call("/platform/break-glass", ops.support));
+    expect(after.recent.find((x) => x.id === grant.id)?.state).toBe("ended");
+    // Only an approved grant can be ended, so nobody writes a decision and an end in one step.
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const next = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting")!;
+    await expect(t.owner.db.execute(sql`update platform.operator_requests set ended_at = now() where id = ${next.id}`)).rejects.toThrow();
+  });
+
+  it("TEN-11 counts use per agency for a month, with totals", async () => {
+    const usage = await json<UsagePage>(await call("/platform/usage", ops.support));
+    expect(usage.months).toHaveLength(12);
+    expect(usage.month).toBe(usage.months[0]);
+    const demo = usage.items.find((x) => x.tenant.slug === "demo")!;
+    expect(demo).toMatchObject({ visits: expect.any(Number), notesSigned: expect.any(Number), fileBytes: expect.any(Number), routeLookups: expect.any(Number) });
+    expect(usage.totals.visits).toBe(usage.items.reduce((n, x) => n + x.visits, 0));
+    // A suspended agency is still counted; a month not offered falls back to this one.
+    expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");
+    expect((await json<UsagePage>(await call("/platform/usage?month=1999-01", ops.support))).month).toBe(usage.months[0]);
+  });
+});

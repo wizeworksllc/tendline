@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { currentUser } from "@/lib/session";
+import { getVisit, getVisitNote, visitOptions } from "../data";
+import { VisitRecord } from "../visit-record";
+
+interface Props {
+  params: Promise<{ id: string }>;
+}
+
+// The tab title stays generic: the client's name is PHI and browser history keeps titles.
+export const metadata: Metadata = { title: "Visit" };
+
+export default async function VisitPage({ params }: Props) {
+  const visit = await getVisit((await params).id);
+  if (!visit) notFound();
+  const [options, note, user] = await Promise.all([
+    visit.status === "scheduled" ? visitOptions() : null,
+    visit.status === "scheduled" || visit.status === "cancelled" ? null : getVisitNote(visit.id),
+    currentUser(),
+  ]);
+  return <VisitRecord visit={visit} staff={options?.staff ?? []} facilities={options?.facilities ?? []} note={note} me={user?.id ?? null} />;
+}

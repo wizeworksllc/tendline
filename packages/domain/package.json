@@ -1,0 +1,19 @@
+{
+  "name": "@tendline/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain rules",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tendline/contracts": "workspace:*"
+  }
+}

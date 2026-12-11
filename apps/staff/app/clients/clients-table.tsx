@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { Card, Table } from "@wizeworks/silicaui-react";
+import type { ClientSummary } from "@tendline/contracts";
+import { StateLabel } from "@/components/state-label";
+import { UnitsBar } from "@/components/units-bar";
+import { authState, listName } from "@/lib/clients";
+import { words } from "@/lib/words";
+import { formatShortDay } from "@/lib/format";
+import { upcoming } from "@/lib/visits";
+
+/**
+ * CLIENT-01 list. A narrow screen stacks each client into a block with their next authorization; a wide one adds the rest.
+ * The next visit shows from 56rem; services, which the units column already names, only on the widest screens.
+ * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed.
+ */
+export function ClientsTable({ clients, flagMissing, today }: { clients: ClientSummary[]; flagMissing: boolean; today: string }) {
+  return (
+    <Card>
+      <Table hover stack="xl">
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col" className="hidden @3xl:table-cell">Regional Center</th>
+            <th scope="col" className="hidden @6xl:table-cell">Services</th>
+            <th scope="col" className="hidden @5xl:table-cell">BCBA</th>
+            <th scope="col">Units used</th>
+            <th scope="col">Authorization</th>
+            <th scope="col" className="hidden @4xl:table-cell">Next visit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clients.map((c) => {
+            const next = c.nextAuthorization;
+            const state = next ? authState(next, today) : null;
+            return (
+              <tr key={c.id}>
+                <th scope="row">
+                  <Link href={`/clients/${c.id}`} className="link link-hover">{listName(c)}</Link>
+                  <div className="font-normal text-secondary">
+                    {c.uci && <span className="font-mono">UCI {c.uci}</span>}
+                    {c.uci && c.city && ", "}
+                    {c.city}
+                  </div>
+                </th>
+                <td className="hidden font-mono @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
+                <td className="hidden @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
+                <td className="hidden @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">Not assigned</span>}</td>
+                <td>
+                  {next ? (
+                    <div className="flex flex-col gap-0.5">
+                      <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} />
+                      <span className="text-secondary">{next.serviceName}</span>
+                    </div>
+                  ) : c.crisisOnly ? (
+                    <span className="text-secondary">Crisis line</span>
+                  ) : flagMissing ? (
+                    <StateLabel text="No open authorization" tone="warning" />
+                  ) : (
+                    <span className="text-secondary">No open authorization</span>
+                  )}
+                </td>
+                <td>
+                  {next && state && (
+                    <div className="flex flex-col items-start gap-1">
+                      <StateLabel {...state} />
+                      <span className="text-secondary">Ends {formatShortDay(next.endDate)}</span>
+                    </div>
+                  )}
+                </td>
+                <td className="hidden whitespace-nowrap @4xl:table-cell">
+                  {c.nextVisit ? (
+                    <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover">
+                      {upcoming(c.nextVisit.start, today)}
+                    </Link>
+                  ) : (
+                    <span className="text-secondary">None booked</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}

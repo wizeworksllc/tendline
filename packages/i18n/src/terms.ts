@@ -1,0 +1,877 @@
+// The words for every fixed list in @tendline/contracts, in English and Spanish.
+// A screen shows a value through these, never through its own copy of the list.
+
+import type {
+  CaseRole,
+  ContactMethod,
+  DocumentKind,
+  ContactRelationship,
+  ClientTab,
+  ClientVisitRange,
+  AuditAction,
+  AuditEntity,
+  AuditSource,
+  AuditView,
+  HolidayCopySkip,
+  MileageStart,
+  DomainKind,
+  NoteFieldKind,
+  NoteLock,
+  ManualReason,
+  RoleCapability,
+  AccessLevel,
+  AccessScope,
+  ClientScope,
+  ReferralSource,
+  ReferralStatus,
+  ReferralUrgency,
+  ReferralView,
+  ApprovalDecision,
+  CrisisCallView,
+  CrisisOutcome,
+  FollowUpKind,
+  ApprovalView,
+  ClientService,
+  CheckInMethod,
+  ClientStatus,
+  InvoiceMethod,
+  Language,
+  PlanStatus,
+  PlanType,
+  PlanView,
+  ServiceUnit,
+  SignerRole,
+  SignMethod,
+  StaffRole,
+  UnitRounding,
+  VisitCheck,
+  VisitFlagCode,
+  VisitLocation,
+  ExpenseCategory,
+  FacilitySessionStatus,
+  FacilityType,
+  VisitStatus,
+  VisitView,
+  WorksheetGrouping,
+  BillingHoldReason,
+  BillingState,
+  PrivateInvoiceStatus,
+  PrivateInvoiceView,
+  PrivatePayUnit,
+  ReportName,
+  SignInState,
+  NotificationKind,
+} from "@tendline/contracts";
+import type { Lang } from "./index.ts";
+
+export interface Terms {
+  staffRole: Record<StaffRole, string>;
+  clientStatus: Record<ClientStatus, string>;
+  /** Short, for tables: "FBS". */
+  service: Record<ClientService, string>;
+  /** Full, for sentences and forms: "Focus Based Services". */
+  serviceLong: Record<ClientService, string>;
+  unit: Record<ServiceUnit, string>;
+  /** How one unit of a service is counted, as a sentence. */
+  unitRule: Record<ServiceUnit, string>;
+  /** Short, for a choice: "Paper invoice". */
+  invoiceMethod: Record<InvoiceMethod, string>;
+  /** Full, for a sentence: "Monthly paper invoice". */
+  invoiceMethodLong: Record<InvoiceMethod, string>;
+  grouping: Record<WorksheetGrouping, string>;
+  rounding: Record<UnitRounding, string>;
+  language: Record<Language, string>;
+  visitStatus: Record<VisitStatus, string>;
+  visitView: Record<VisitView, string>;
+  visitLocation: Record<VisitLocation, string>;
+  facilityType: Record<FacilityType, string>;
+  facilitySessionStatus: Record<FacilitySessionStatus, string>;
+  /** The check a flagged visit failed, as a short phrase: "Outside the address radius". */
+  visitFlag: Record<VisitFlagCode, string>;
+  /** PLAT-04: what a notice says. A credential's takes the days left. */
+  notification: Record<NotificationKind, (days: number | null) => string>;
+  /** The checks on a visit record: "Card", "Location". */
+  visitCheck: Record<VisitCheck, string>;
+  checkInMethod: Record<CheckInMethod, string>;
+  /** Why a consultant checked in by hand, as a choice: "The card isn't here". */
+  manualReason: Record<ManualReason, string>;
+  expenseCategory: Record<ExpenseCategory, string>;
+  /** What each check looks at, in one sentence. */
+  visitCheckAsks: Record<VisitCheck, string>;
+  /** Why a view of the visits page is empty. */
+  visitViewEmpty: Record<VisitView, string>;
+  approvalView: Record<ApprovalView, string>;
+  /** Why a view of the approvals page is empty. */
+  approvalViewEmpty: Record<ApprovalView, string>;
+  approvalDecision: Record<ApprovalDecision, string>;
+  /** The heading of the approvals table's last column, which changes with the view. */
+  approvalReasonHeading: Record<ApprovalView, string>;
+  /** Short, for a table cell or a choice: "Crisis plan". */
+  planType: Record<PlanType, string>;
+  /** For the side list of the plans page: "Crisis plans". */
+  planTypePlural: Record<PlanType, string>;
+  planStatus: Record<PlanStatus, string>;
+  planView: Record<PlanView, string>;
+  /** Why a view of the plans page is empty. */
+  planViewEmpty: Record<PlanView, string>;
+  signerRole: Record<SignerRole, string>;
+  signMethod: Record<SignMethod, string>;
+  crisisOutcome: Record<CrisisOutcome, string>;
+  followUpKind: Record<FollowUpKind, string>;
+  crisisCallView: Record<CrisisCallView, string>;
+  clientTab: Record<ClientTab, string>;
+  clientVisitRange: Record<ClientVisitRange, string>;
+  caseRole: Record<CaseRole, string>;
+  contactRelationship: Record<ContactRelationship, string>;
+  contactMethod: Record<ContactMethod, string>;
+  documentKind: Record<DocumentKind, string>;
+  /** Why a view of the calls page is empty. */
+  crisisCallViewEmpty: Record<CrisisCallView, string>;
+  referralSource: Record<ReferralSource, string>;
+  referralStatus: Record<ReferralStatus, string>;
+  referralUrgency: Record<ReferralUrgency, string>;
+  referralView: Record<ReferralView, string>;
+  billingHold: Record<BillingHoldReason, string>;
+  billingState: Record<BillingState, string>;
+  payUnit: Record<PrivatePayUnit, string>;
+  privateInvoiceStatus: Record<PrivateInvoiceStatus, string>;
+  privateInvoiceView: Record<PrivateInvoiceView, string>;
+  /** Why a view of the private-pay list is empty. */
+  privateInvoiceViewEmpty: Record<PrivateInvoiceView, string>;
+  report: Record<ReportName, string>;
+  /** The question each report answers, under its title. */
+  reportAbout: Record<ReportName, string>;
+  /** Why a view of the referrals page is empty. */
+  referralViewEmpty: Record<ReferralView, string>;
+  /** Why "Copy last year" leaves a holiday out. */
+  holidayCopySkip: Record<HolidayCopySkip, string>;
+  /** EXP-01: where the day's first trip starts. */
+  mileageStart: Record<MileageStart, string>;
+  /** What each start means for the day's first trip. */
+  mileageStartNote: Record<MileageStart, string>;
+  /** TEN-03: what each of the agency's web addresses serves. */
+  domainKind: Record<DomainKind, string>;
+  /** VISIT-07: the kinds of field a session note can have. */
+  noteFieldKind: Record<NoteFieldKind, string>;
+  /** VISIT-07: why a session note can't be changed now, as one sentence. */
+  noteLock: Record<NoteLock, string>;
+  /** PLAT-01: the rows of the roles table. */
+  roleCapability: Record<RoleCapability, string>;
+  accessLevel: Record<AccessLevel, string>;
+  /** What an access level is narrowed to. */
+  accessScope: Record<AccessScope, string>;
+  /** Whose clients a role sees. */
+  clientScope: Record<ClientScope, string>;
+  /** PLAT-03: what an audit entry records, in the past tense. */
+  auditAction: Record<AuditAction, string>;
+  /** The kind of record an audit entry is about. */
+  auditEntity: Record<AuditEntity, string>;
+  auditView: Record<AuditView, string>;
+  auditSource: Record<AuditSource, string>;
+  signInState: Record<SignInState, string>;
+}
+
+const en: Terms = {
+  staffRole: {
+    owner: "Owner",
+    operations: "Operations",
+    billing: "Billing",
+    bcba: "BCBA",
+    consultant: "Consultant",
+    crisis: "Crisis line",
+  },
+  clientStatus: { active: "Active", on_hold: "On hold", discharged: "Discharged" },
+  service: { crisis: "Crisis", fbs: "FBS", consulting: "Consulting", training: "Training" },
+  serviceLong: {
+    crisis: "Crisis behavior management",
+    fbs: "Focus Based Services",
+    consulting: "Behavior consulting",
+    training: "Training",
+  },
+  unit: { "15min": "15 min", hour: "Hour", day: "Day", visit: "Visit" },
+  unitRule: {
+    "15min": "One unit is 15 minutes of verified visit time.",
+    hour: "One unit is an hour of verified visit time.",
+    day: "One unit is a day with a verified visit.",
+    visit: "One unit is one verified visit.",
+  },
+  invoiceMethod: { ebilling: "DDS eBilling", paper: "Paper invoice" },
+  invoiceMethodLong: { ebilling: "Monthly invoice through DDS eBilling", paper: "Monthly paper invoice" },
+  grouping: { client_authorization: "Client, then authorization", client: "Client", service: "Service, then client" },
+  rounding: { per_visit: "Per visit, to the service unit", per_month: "Per month, to the service unit" },
+  language: {
+    en: "English",
+    es: "Spanish",
+    ar: "Arabic",
+    hy: "Armenian",
+    km: "Khmer (Cambodian)",
+    yue: "Cantonese",
+    cmn: "Mandarin",
+    fa: "Farsi",
+    hi: "Hindi",
+    hmn: "Hmong",
+    ja: "Japanese",
+    ko: "Korean",
+    lo: "Lao",
+    ium: "Mien",
+    pa: "Punjabi",
+    pt: "Portuguese",
+    ru: "Russian",
+    tl: "Tagalog",
+    th: "Thai",
+    uk: "Ukrainian",
+    vi: "Vietnamese",
+    ase: "American Sign Language",
+  },
+  visitStatus: {
+    scheduled: "Scheduled",
+    in_progress: "In progress",
+    submitted: "Waiting for review",
+    approved: "Approved",
+    sent_back: "Sent back",
+    billed: "Billed",
+    locked: "Locked",
+    cancelled: "Cancelled",
+  },
+  visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
+  visitLocation: { home: "Home", community: "Community", facility: "Facility" },
+  facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
+  facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
+  notification: {
+    authorization_ending: () => "Authorization ends within 30 days",
+    authorization_units_low: () => "Authorization is low on units",
+    credential_expiring: (days) => (days ? `Credential expires in ${days} days` : "Credential expires soon"),
+    referral_due_soon: () => "Referral needs an answer within 4 hours",
+    referral_overdue: () => "Referral is past its answer time",
+    visit_sent_back: () => "Visit sent back to you",
+  },
+  visitFlag: {
+    CARD_MISMATCH: "Card belongs to another client",
+    CARD_INACTIVE: "Card is no longer active",
+    OUTSIDE_RADIUS: "Checked in away from the address",
+    LOW_GPS_ACCURACY: "Location too rough to check",
+    OUTSIDE_AUTH_DATES: "Outside the authorization dates",
+    UNITS_EXCEEDED: "Goes past the authorized units",
+    OFF_SCHEDULE: "Far from the scheduled time",
+    DURATION_UNUSUAL: "Not the usual length",
+    MANUAL_CHECKIN: "Card not scanned: manual check-in",
+    CLOCK_SKEW: "Phone clock was wrong",
+    MILEAGE_EDITED: "Miles changed by hand",
+    NO_LOCATION: "No location from the phone",
+    NO_ADDRESS_POINT: "Address not on the map",
+  },
+  visitCheck: { card: "Card", location: "Location", time: "Time", authorization: "Authorization" },
+  checkInMethod: { qr: "Card scan", manual: "Manual", nfc: "Card tap", site: "At the facility" },
+  expenseCategory: { parking: "Parking", tolls: "Tolls", supplies: "Supplies", meal: "Meal", other: "Other" },
+  manualReason: {
+    card_missing: "The card isn't here",
+    code_unreadable: "The code won't scan",
+    camera_broken: "My camera isn't working",
+    other: "Something else",
+  },
+  visitCheckAsks: {
+    card: "Was the client's card scanned at the visit?",
+    location: "Was the phone near the address on file?",
+    time: "Did the visit start near its time and last a usual length?",
+    authorization: "Is the day inside the authorization, with units left?",
+  },
+  visitViewEmpty: {
+    all: "Nothing is booked for this day.",
+    attention: "Every visit so far has checked in and passed its checks.",
+    upcoming: "Every visit booked for this day has started.",
+    done: "No visit has been finished and sent for review yet.",
+    cancelled: "No visit was cancelled on this day.",
+  },
+  approvalView: { review: "Needs review", sent_back: "Sent back", auto: "Auto-approved" },
+  approvalViewEmpty: {
+    review: "Every submitted visit has been reviewed.",
+    sent_back: "No visit is waiting for a consultant to fix it.",
+    auto: "No visit was approved automatically in the last 7 days.",
+  },
+  approvalDecision: { approved: "Approved", auto_approved: "Approved automatically", sent_back: "Sent back", reopened: "Reopened for review" },
+  approvalReasonHeading: { review: "Why it needs review", sent_back: "What needs fixing", auto: "Checks" },
+  planType: { crisis: "Crisis plan", deescalation: "De-escalation guide", fbs: "FBS plan", assessment: "Assessment", progress_report: "Progress report" },
+  planTypePlural: { crisis: "Crisis plans", deescalation: "De-escalation guides", fbs: "FBS plans", assessment: "Assessments", progress_report: "Progress reports" },
+  planStatus: { draft: "Draft", signing: "Waiting for signatures", final: "Final", superseded: "Replaced" },
+  planView: { action: "Needs action", due: "Due for review", drafts: "Drafts", all: "All plans" },
+  planViewEmpty: {
+    action: "No plan is being written or waiting for signatures.",
+    due: "No final plan reaches its review date in the next 30 days.",
+    drafts: "No plan is being written.",
+    all: "No plans yet. Start one from a template with New plan.",
+  },
+  signerRole: { bcba: "BCBA", guardian: "Guardian", facility: "Facility", consultant: "Consultant", other: "Other" },
+  signMethod: { in_app: "Signed in the app", paper: "Signed on paper", portal: "Signed in the portal" },
+  crisisOutcome: {
+    calmed: "Calmed by phone",
+    coached: "Staff or family coached",
+    returned: "Client returned or found",
+    emergency: "911 called",
+    other: "Other",
+  },
+  followUpKind: { none: "None", visit: "Visit", task: "Task" },
+  crisisCallView: { open: "Open follow-ups", all: "All calls" },
+  clientTab: {
+    overview: "Overview",
+    visits: "Visits",
+    plans: "Plans",
+    authorizations: "Authorizations",
+    documents: "Documents",
+    "crisis-calls": "Crisis calls",
+    team: "Team",
+    contacts: "Contacts",
+  },
+  clientVisitRange: { authorization: "This authorization", "90d": "Last 90 days", all: "All" },
+  caseRole: { consultant: "Behavior consultant", crisis_backup: "Crisis line backup", bcba: "BCBA" },
+  contactRelationship: {
+    guardian: "Guardian",
+    parent: "Parent",
+    conservator: "Conservator",
+    family: "Family",
+    facility: "Facility",
+    school: "School",
+    other: "Other",
+  },
+  contactMethod: { text: "Texts", call: "Calls", email: "Email" },
+  documentKind: {
+    consent: "Consent",
+    authorization: "Authorization",
+    assessment: "Assessment",
+    referral: "Referral",
+    report: "Report",
+    other: "Other",
+  },
+  crisisCallViewEmpty: { open: "Every follow-up is done.", all: "No calls logged yet." },
+  referralSource: { form: "Website form", email: "Email", phone: "Phone" },
+  referralStatus: { new: "New", contacted: "Contacted", accepted: "Accepted", declined: "Declined", waitlisted: "Waitlisted" },
+  referralUrgency: { week: "Within a week", month: "This month", planning: "Planning ahead" },
+  referralView: { open: "Open", waitlisted: "Waitlisted", accepted: "Accepted", declined: "Declined" },
+  billingHold: {
+    not_approved: "Visit not approved",
+    outside_dates: "Outside the authorization's dates",
+    over_units: "Over the authorized units",
+    no_rate: "No rate for the day",
+    after_entry: "Approved after entry",
+  },
+  billingState: { draft: "Draft", ready: "Ready to enter", entered: "Entered, awaiting payment", paid: "Paid" },
+  payUnit: { hour: "hour", session: "session" },
+  privateInvoiceStatus: { draft: "Draft", issued: "Awaiting payment", paid: "Paid", void: "Void" },
+  privateInvoiceView: { open: "Open", paid: "Paid", void: "Void" },
+  privateInvoiceViewEmpty: { open: "No drafts and nothing awaiting payment.", paid: "No paid invoices yet.", void: "No void invoices." },
+  report: {
+    hours: "Hours against target",
+    verification: "Visit verification",
+    referrals: "Referral response times",
+    authorizations: "Authorizations ending",
+    billing: "Billing by Regional Center",
+    crisis: "Crisis calls",
+    credentials: "Credentials",
+    training: "Training completion",
+  },
+  reportAbout: {
+    hours: "Hours delivered by each region and person, against their monthly target.",
+    verification: "How many visits passed every check, and which checks fail most.",
+    referrals: "How fast referrals got an answer, month by month.",
+    authorizations: "Authorizations that end soon, and whether a renewal is on file.",
+    billing: "What each Regional Center was billed and has paid.",
+    crisis: "Crisis calls in the month, how they ended, and follow-ups still open.",
+    credentials: "Required credentials across active staff, and who is missing one.",
+    training: "Who has each course, how far they are, and who finished.",
+  },
+  holidayCopySkip: {
+    taken: "Already on the list",
+    past: "Date has passed",
+  },
+  mileageStart: {
+    home: "Home address on file",
+    first_visit: "The first visit of the day",
+  },
+  mileageStartNote: {
+    home: "The trip from home to the first visit is paid.",
+    first_visit: "Miles count from the first visit, so the trip from home is not paid.",
+  },
+  domainKind: {
+    app: "Staff app",
+    field: "Field app",
+    portal: "Family and facility portal",
+    website: "Website and referral form",
+    card: "H.E.L.P. card page",
+  },
+  roleCapability: {
+    referrals: "Referrals",
+    client_details: "Client details",
+    authorizations: "Authorizations",
+    schedule: "Schedule visits",
+    check_in: "Check in and out",
+    session_notes: "Session notes",
+    behavior_data: "Behavior data",
+    approve_visits: "Approve visits and expenses",
+    plans: "Client plans and documents",
+    signatures: "E-signatures",
+    crisis_log: "Crisis call log",
+    billing_worksheets: "Billing worksheets",
+    payroll_export: "Payroll export",
+    dashboards: "Dashboard",
+    staff_records: "Staff records and credentials",
+    user_management: "Users and roles",
+    audit_log: "Audit log",
+    settings: "Settings: rates, service codes, Regional Centers",
+    training: "Training courses",
+    data_export: "Export all agency data",
+  },
+  accessLevel: { read: "See", write: "Change", approve: "Approve" },
+  accessScope: {
+    own: "Own clients",
+    crisis: "Crisis clients",
+    own_team: "Own team",
+    self: "Self only",
+    billing_fields: "Billing fields only",
+    own_units_left: "Own clients, units left only",
+    non_owner_roles: "Not the Owner role",
+    owner_dashboard: "Owner dashboard",
+    operations_dashboard: "Operations dashboard",
+    supervisor_dashboard: "Supervisor dashboard",
+  },
+  clientScope: {
+    all: "All clients",
+    supervised_and_own: "Their team's clients and their own",
+    crisis_on_call: "Crisis clients while on call, otherwise their own",
+    assigned: "Clients assigned to them",
+  },
+  noteFieldKind: {
+    short_text: "Short text",
+    long_text: "Long text",
+    choice: "One choice",
+    multi_choice: "Several choices",
+    number: "Number",
+    yes_no: "Yes or no",
+    behaviors: "Plan's target behaviors",
+  },
+  noteLock: {
+    no_kind: "This visit's service has no kind set, so it has no note. Ask the office to set the kind under Regional Centers.",
+    no_template: "This service has no note template yet. Ask the office to add one under Note templates.",
+    not_started: "Check in first. You can write the note once the visit starts.",
+    signed: "You signed this note. It can change only if the visit is sent back.",
+    closed: "This visit is closed. Its note can't change.",
+  },
+  auditAction: {
+    view: "Viewed",
+    create: "Added",
+    update: "Changed",
+    export: "Exported",
+    share: "Shared",
+    sign: "Signed",
+    sign_in: "Signed in",
+    break_glass: "Break-glass",
+  },
+  auditEntity: {
+    client: "Client",
+    authorization: "Authorization",
+    staff: "Staff record",
+    credential: "Credential",
+    visit: "Visit",
+    plan: "Plan",
+    on_call: "On-call roster",
+    crisis_call: "Crisis call",
+    referral: "Referral",
+    invoice: "Billing",
+    report: "Report",
+    hour_target: "Hour target",
+    holiday: "Holiday",
+    agency_settings: "Agency rules",
+    regional_center: "Regional Center",
+    vendor_service: "Vendored service",
+    audit_log: "Audit log",
+    tenant_data: "All agency data",
+    support_access: "Tendline support access",
+    session: "Session",
+    note_template: "Note template",
+    team_member: "Care team",
+    contact: "Contact",
+    document: "Document",
+    pay_period: "Pay period",
+    customer: "Customer",
+    private_invoice: "Private-pay invoice",
+    course: "Training course",
+    enrollment: "Course assignment",
+    facility: "Facility",
+    facility_session: "Facility session",
+  },
+  auditView: {
+    all: "All actions",
+    view: "Viewed",
+    change: "Changed",
+    export: "Exported",
+    sign_in: "Sign-ins",
+    break_glass: "Break-glass",
+  },
+  signInState: { none: "Not invited", invited: "Invited", ready: "Can sign in" },
+  auditSource: {
+    staff: "Staff app",
+    field: "Field app",
+    console: "Tendline console",
+    system: "System",
+  },
+  referralViewEmpty: {
+    open: "Every referral has an answer.",
+    waitlisted: "Nobody is waiting for an opening.",
+    accepted: "No referral has been accepted yet.",
+    declined: "No referral has been declined.",
+  },
+};
+
+const es: Terms = {
+  staffRole: {
+    owner: "Propietario",
+    operations: "Operaciones",
+    billing: "Facturación",
+    bcba: "BCBA",
+    consultant: "Consultor",
+    crisis: "Línea de crisis",
+  },
+  clientStatus: { active: "Activo", on_hold: "En pausa", discharged: "Dado de alta" },
+  service: { crisis: "Crisis", fbs: "FBS", consulting: "Consultoría", training: "Capacitación" },
+  serviceLong: {
+    crisis: "Manejo de conducta en crisis",
+    fbs: "Focus Based Services",
+    consulting: "Consultoría de conducta",
+    training: "Capacitación",
+  },
+  unit: { "15min": "15 min", hour: "Hora", day: "Día", visit: "Visita" },
+  unitRule: {
+    "15min": "Una unidad son 15 minutos de visita verificada.",
+    hour: "Una unidad es una hora de visita verificada.",
+    day: "Una unidad es un día con una visita verificada.",
+    visit: "Una unidad es una visita verificada.",
+  },
+  invoiceMethod: { ebilling: "DDS eBilling", paper: "Factura en papel" },
+  invoiceMethodLong: { ebilling: "Factura mensual por DDS eBilling", paper: "Factura mensual en papel" },
+  grouping: { client_authorization: "Cliente y luego autorización", client: "Cliente", service: "Servicio y luego cliente" },
+  rounding: { per_visit: "Por visita, a la unidad del servicio", per_month: "Por mes, a la unidad del servicio" },
+  language: {
+    en: "Inglés",
+    es: "Español",
+    ar: "Árabe",
+    hy: "Armenio",
+    km: "Jemer (camboyano)",
+    yue: "Cantonés",
+    cmn: "Mandarín",
+    fa: "Farsi",
+    hi: "Hindi",
+    hmn: "Hmong",
+    ja: "Japonés",
+    ko: "Coreano",
+    lo: "Lao",
+    ium: "Mien",
+    pa: "Panyabí",
+    pt: "Portugués",
+    ru: "Ruso",
+    tl: "Tagalo",
+    th: "Tailandés",
+    uk: "Ucraniano",
+    vi: "Vietnamita",
+    ase: "Lengua de señas americana",
+  },
+  visitStatus: {
+    scheduled: "Programada",
+    in_progress: "En curso",
+    submitted: "En espera de revisión",
+    approved: "Aprobada",
+    sent_back: "Devuelta",
+    billed: "Facturada",
+    locked: "Cerrada",
+    cancelled: "Cancelada",
+  },
+  visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
+  visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
+  facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
+  facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },
+  notification: {
+    authorization_ending: () => "La autorización termina en menos de 30 días",
+    authorization_units_low: () => "A la autorización le quedan pocas unidades",
+    credential_expiring: (days) => (days ? `La credencial vence en ${days} días` : "La credencial vence pronto"),
+    referral_due_soon: () => "El referido necesita respuesta en menos de 4 horas",
+    referral_overdue: () => "El referido pasó su hora de respuesta",
+    visit_sent_back: () => "Le devolvieron una visita",
+  },
+  visitFlag: {
+    CARD_MISMATCH: "La tarjeta es de otro cliente",
+    CARD_INACTIVE: "La tarjeta ya no está activa",
+    OUTSIDE_RADIUS: "Registro lejos de la dirección",
+    LOW_GPS_ACCURACY: "Ubicación poco precisa",
+    OUTSIDE_AUTH_DATES: "Fuera de las fechas de la autorización",
+    UNITS_EXCEEDED: "Supera las unidades autorizadas",
+    OFF_SCHEDULE: "Lejos de la hora programada",
+    DURATION_UNUSUAL: "Duración fuera de lo normal",
+    MANUAL_CHECKIN: "Tarjeta no escaneada: registro manual",
+    CLOCK_SKEW: "El reloj del teléfono estaba mal",
+    MILEAGE_EDITED: "Millas cambiadas a mano",
+    NO_LOCATION: "El teléfono no dio la ubicación",
+    NO_ADDRESS_POINT: "La dirección no está en el mapa",
+  },
+  visitCheck: { card: "Tarjeta", location: "Ubicación", time: "Hora", authorization: "Autorización" },
+  checkInMethod: { qr: "Tarjeta escaneada", manual: "Manual", nfc: "Tarjeta acercada", site: "En el centro" },
+  expenseCategory: { parking: "Estacionamiento", tolls: "Peajes", supplies: "Materiales", meal: "Comida", other: "Otro" },
+  manualReason: {
+    card_missing: "La tarjeta no está aquí",
+    code_unreadable: "El código no se puede escanear",
+    camera_broken: "Mi cámara no funciona",
+    other: "Otra razón",
+  },
+  visitCheckAsks: {
+    card: "¿Se escaneó la tarjeta del cliente en la visita?",
+    location: "¿Estaba el teléfono cerca de la dirección registrada?",
+    time: "¿Empezó la visita cerca de su hora y duró lo normal?",
+    authorization: "¿Está el día dentro de la autorización, con unidades disponibles?",
+  },
+  visitViewEmpty: {
+    all: "No hay nada programado para este día.",
+    attention: "Todas las visitas hasta ahora se registraron y pasaron sus controles.",
+    upcoming: "Todas las visitas programadas para este día ya empezaron.",
+    done: "Todavía no se ha terminado ni enviado ninguna visita para revisión.",
+    cancelled: "No se canceló ninguna visita este día.",
+  },
+  approvalView: { review: "Por revisar", sent_back: "Devueltas", auto: "Aprobadas automáticamente" },
+  approvalViewEmpty: {
+    review: "Todas las visitas enviadas ya se revisaron.",
+    sent_back: "Ninguna visita espera una corrección del consultor.",
+    auto: "Ninguna visita se aprobó automáticamente en los últimos 7 días.",
+  },
+  approvalDecision: { approved: "Aprobada", auto_approved: "Aprobada automáticamente", sent_back: "Devuelta", reopened: "Reabierta para revisión" },
+  approvalReasonHeading: { review: "Por qué necesita revisión", sent_back: "Qué hay que corregir", auto: "Controles" },
+  planType: { crisis: "Plan de crisis", deescalation: "Guía de desescalada", fbs: "Plan FBS", assessment: "Evaluación", progress_report: "Informe de progreso" },
+  planTypePlural: { crisis: "Planes de crisis", deescalation: "Guías de desescalada", fbs: "Planes FBS", assessment: "Evaluaciones", progress_report: "Informes de progreso" },
+  planStatus: { draft: "Borrador", signing: "Esperando firmas", final: "Final", superseded: "Reemplazado" },
+  planView: { action: "Requieren acción", due: "Revisión pendiente", drafts: "Borradores", all: "Todos los planes" },
+  planViewEmpty: {
+    action: "Ningún plan se está redactando ni espera firmas.",
+    due: "Ningún plan final llega a su fecha de revisión en los próximos 30 días.",
+    drafts: "Ningún plan se está redactando.",
+    all: "Todavía no hay planes. Empiece uno desde una plantilla con Nuevo plan.",
+  },
+  signerRole: { bcba: "BCBA", guardian: "Tutor", facility: "Centro", consultant: "Consultor", other: "Otro" },
+  signMethod: { in_app: "Firmado en la aplicación", paper: "Firmado en papel", portal: "Firmado en el portal" },
+  crisisOutcome: {
+    calmed: "Se calmó por teléfono",
+    coached: "Se orientó al personal o la familia",
+    returned: "El cliente volvió o fue encontrado",
+    emergency: "Se llamó al 911",
+    other: "Otro",
+  },
+  followUpKind: { none: "Ninguno", visit: "Visita", task: "Tarea" },
+  crisisCallView: { open: "Seguimientos abiertos", all: "Todas las llamadas" },
+  clientTab: {
+    overview: "Resumen",
+    visits: "Visitas",
+    plans: "Planes",
+    authorizations: "Autorizaciones",
+    documents: "Documentos",
+    "crisis-calls": "Llamadas de crisis",
+    team: "Equipo",
+    contacts: "Contactos",
+  },
+  clientVisitRange: { authorization: "Esta autorización", "90d": "Últimos 90 días", all: "Todas" },
+  caseRole: { consultant: "Consultor de conducta", crisis_backup: "Respaldo de la línea de crisis", bcba: "BCBA" },
+  contactRelationship: {
+    guardian: "Tutor legal",
+    parent: "Padre o madre",
+    conservator: "Curador",
+    family: "Familia",
+    facility: "Centro",
+    school: "Escuela",
+    other: "Otro",
+  },
+  contactMethod: { text: "Mensajes de texto", call: "Llamadas", email: "Correo electrónico" },
+  documentKind: {
+    consent: "Consentimiento",
+    authorization: "Autorización",
+    assessment: "Evaluación",
+    referral: "Remisión",
+    report: "Informe",
+    other: "Otro",
+  },
+  crisisCallViewEmpty: { open: "Todos los seguimientos están hechos.", all: "Aún no hay llamadas registradas." },
+  referralSource: { form: "Formulario web", email: "Correo", phone: "Teléfono" },
+  referralStatus: { new: "Nuevo", contacted: "Contactado", accepted: "Aceptado", declined: "Rechazado", waitlisted: "En lista de espera" },
+  referralUrgency: { week: "En una semana", month: "Este mes", planning: "Con tiempo" },
+  referralView: { open: "Abiertos", waitlisted: "En lista de espera", accepted: "Aceptados", declined: "Rechazados" },
+  billingHold: {
+    not_approved: "Visita sin aprobar",
+    outside_dates: "Fuera de las fechas de la autorización",
+    over_units: "Más de las unidades autorizadas",
+    no_rate: "Sin tarifa para el día",
+    after_entry: "Aprobada después de registrar",
+  },
+  billingState: { draft: "Borrador", ready: "Lista para registrar", entered: "Registrada, en espera de pago", paid: "Pagada" },
+  payUnit: { hour: "hora", session: "sesión" },
+  privateInvoiceStatus: { draft: "Borrador", issued: "En espera de pago", paid: "Pagada", void: "Anulada" },
+  privateInvoiceView: { open: "Abiertas", paid: "Pagadas", void: "Anuladas" },
+  privateInvoiceViewEmpty: { open: "No hay borradores ni facturas en espera de pago.", paid: "Todavía no hay facturas pagadas.", void: "No hay facturas anuladas." },
+  report: {
+    hours: "Horas frente a la meta",
+    verification: "Verificación de visitas",
+    referrals: "Tiempos de respuesta a referidos",
+    authorizations: "Autorizaciones por vencer",
+    billing: "Facturación por Centro Regional",
+    crisis: "Llamadas de crisis",
+    credentials: "Credenciales",
+    training: "Capacitación terminada",
+  },
+  reportAbout: {
+    hours: "Horas dadas por cada región y persona, frente a su meta mensual.",
+    verification: "Cuántas visitas pasaron todas las revisiones, y cuáles fallan más.",
+    referrals: "Qué tan rápido se respondió a los referidos, mes a mes.",
+    authorizations: "Autorizaciones que vencen pronto, y si ya hay una renovación.",
+    billing: "Lo facturado a cada Centro Regional y lo que ha pagado.",
+    crisis: "Llamadas de crisis del mes, cómo terminaron y los seguimientos pendientes.",
+    credentials: "Credenciales requeridas del personal activo, y a quién le falta una.",
+    training: "Quién tiene cada curso, cuánto avanzó y quién lo terminó.",
+  },
+  holidayCopySkip: {
+    taken: "Ya está en la lista",
+    past: "La fecha ya pasó",
+  },
+  mileageStart: {
+    home: "Domicilio registrado",
+    first_visit: "La primera visita del día",
+  },
+  mileageStartNote: {
+    home: "Se paga el viaje de la casa a la primera visita.",
+    first_visit: "Las millas cuentan desde la primera visita, así que el viaje desde la casa no se paga.",
+  },
+  domainKind: {
+    app: "App del personal",
+    field: "App de campo",
+    portal: "Portal para familias e instalaciones",
+    website: "Sitio web y formulario de referidos",
+    card: "Página de la tarjeta H.E.L.P.",
+  },
+  roleCapability: {
+    referrals: "Referidos",
+    client_details: "Datos del cliente",
+    authorizations: "Autorizaciones",
+    schedule: "Programar visitas",
+    check_in: "Registrar entrada y salida",
+    session_notes: "Notas de sesión",
+    behavior_data: "Datos de conducta",
+    approve_visits: "Aprobar visitas y gastos",
+    plans: "Planes y documentos del cliente",
+    signatures: "Firmas electrónicas",
+    crisis_log: "Registro de llamadas de crisis",
+    billing_worksheets: "Hojas de facturación",
+    payroll_export: "Exportación de nómina",
+    dashboards: "Panel",
+    staff_records: "Expedientes y credenciales del personal",
+    user_management: "Usuarios y roles",
+    audit_log: "Registro de auditoría",
+    settings: "Configuración: tarifas, códigos de servicio, Centros Regionales",
+    training: "Cursos de capacitación",
+    data_export: "Exportar todos los datos de la agencia",
+  },
+  accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
+  accessScope: {
+    own: "Sus clientes",
+    crisis: "Clientes de crisis",
+    own_team: "Su equipo",
+    self: "Solo lo suyo",
+    billing_fields: "Solo campos de facturación",
+    own_units_left: "Sus clientes, solo unidades restantes",
+    non_owner_roles: "Excepto el rol de Propietario",
+    owner_dashboard: "Panel del propietario",
+    operations_dashboard: "Panel de operaciones",
+    supervisor_dashboard: "Panel del supervisor",
+  },
+  clientScope: {
+    all: "Todos los clientes",
+    supervised_and_own: "Los clientes de su equipo y los suyos",
+    crisis_on_call: "Clientes de crisis durante la guardia; si no, los suyos",
+    assigned: "Clientes asignados a esta persona",
+  },
+  noteFieldKind: {
+    short_text: "Texto corto",
+    long_text: "Texto largo",
+    choice: "Una opción",
+    multi_choice: "Varias opciones",
+    number: "Número",
+    yes_no: "Sí o no",
+    behaviors: "Conductas meta del plan",
+  },
+  noteLock: {
+    no_kind: "El servicio de esta visita no tiene tipo, así que no tiene nota. Pida a la oficina que lo indique en Centros regionales.",
+    no_template: "Este servicio aún no tiene plantilla de nota. Pida a la oficina que agregue una en Plantillas de notas.",
+    not_started: "Primero registre la llegada. Puede escribir la nota cuando empiece la visita.",
+    signed: "Usted firmó esta nota. Solo puede cambiar si la visita se devuelve.",
+    closed: "Esta visita está cerrada. Su nota no puede cambiar.",
+  },
+  auditAction: {
+    view: "Vio",
+    create: "Agregó",
+    update: "Cambió",
+    export: "Exportó",
+    share: "Compartió",
+    sign: "Firmó",
+    sign_in: "Inició sesión",
+    break_glass: "Acceso de emergencia",
+  },
+  auditEntity: {
+    client: "Cliente",
+    authorization: "Autorización",
+    staff: "Expediente de personal",
+    credential: "Credencial",
+    visit: "Visita",
+    plan: "Plan",
+    on_call: "Turnos de guardia",
+    crisis_call: "Llamada de crisis",
+    referral: "Referido",
+    invoice: "Facturación",
+    report: "Informe",
+    hour_target: "Meta de horas",
+    holiday: "Día festivo",
+    agency_settings: "Reglas de la agencia",
+    regional_center: "Centro Regional",
+    vendor_service: "Servicio contratado",
+    audit_log: "Registro de auditoría",
+    tenant_data: "Todos los datos de la agencia",
+    support_access: "Acceso del soporte de Tendline",
+    session: "Sesión",
+    note_template: "Plantilla de nota",
+    team_member: "Equipo de atención",
+    contact: "Contacto",
+    document: "Documento",
+    pay_period: "Período de pago",
+    customer: "Cliente de pago privado",
+    private_invoice: "Factura de pago privado",
+    course: "Curso de capacitación",
+    enrollment: "Asignación de curso",
+    facility: "Centro",
+    facility_session: "Sesión en un centro",
+  },
+  auditView: {
+    all: "Todas las acciones",
+    view: "Vistas",
+    change: "Cambios",
+    export: "Exportaciones",
+    sign_in: "Inicios de sesión",
+    break_glass: "Acceso de emergencia",
+  },
+  signInState: { none: "Sin invitar", invited: "Invitado", ready: "Puede entrar" },
+  auditSource: {
+    staff: "App del personal",
+    field: "App de campo",
+    console: "Consola de Tendline",
+    system: "Sistema",
+  },
+  referralViewEmpty: {
+    open: "Todas las referencias tienen respuesta.",
+    waitlisted: "Nadie espera un lugar.",
+    accepted: "Aún no se ha aceptado ninguna referencia.",
+    declined: "No se ha rechazado ninguna referencia.",
+  },
+};
+
+const all: Record<Lang, Terms> = { en, es };
+
+/** The words for every fixed list, in `lang`. */
+export function terms(lang: Lang): Terms {
+  return all[lang];
+}

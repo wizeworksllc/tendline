@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AppSidebar, type SidebarProps } from "../src/components/app-sidebar/app-sidebar";
+import { SheetBody } from "../src/components/app-sidebar/phone-nav";
+import { CalendarDays, ClipboardCheck, PhoneCall, Users } from "../src/icons";
+
+const base: SidebarProps = {
+  tenant: { name: "Harbor Behavioral (Demo)", initials: "HB", switchable: false, href: "/today" },
+  sections: [
+    {
+      id: "primary",
+      items: [
+        { id: "today", label: "Today", href: "/today", icon: CalendarDays, current: true },
+        { id: "approvals", label: "Approvals", href: "/approvals", icon: ClipboardCheck, current: false, count: 4, countLabel: "need review" },
+      ],
+    },
+    { id: "caseload", label: "Caseload", items: [{ id: "clients", label: "Clients", href: "/clients", icon: Users, current: false }] },
+    { id: "operations", label: "Operations", items: [] },
+  ],
+  user: { name: "Dev user", role: "Owner", initials: "DU", settingsHref: "/settings" },
+  collapsed: false,
+  onCollapsedChange: () => {},
+  poweredBy: true,
+  labels: {
+    nav: "Main",
+    collapse: "Collapse sidebar",
+    expand: "Expand sidebar",
+    search: "Search or jump to…",
+    switchAgency: "Switch agency",
+    settings: "Settings",
+    poweredBy: "Powered by",
+    close: "Close",
+    more: "More",
+  },
+};
+
+const html = (over: Partial<SidebarProps> = {}) => renderToStaticMarkup(<AppSidebar {...base} {...over} />);
+
+describe("AppSidebar", () => {
+  it("NAV-01 renders sections in order and hides an empty one", () => {
+    const out = html();
+    expect(out.indexOf("Today")).toBeLessThan(out.indexOf("Caseload"));
+    expect(out).toContain("Caseload");
+    expect(out).not.toContain("Operations");
+    expect(out).not.toContain("Search or jump to"); // no onSearch: hidden until the palette exists
+  });
+
+  it("NAV-06 shows a count with its words for screen readers, and none for 0", () => {
+    expect(html()).toContain(", 4 need review");
+    const zero = html({
+      sections: [{ id: "p", items: [{ id: "a", label: "Approvals", href: "/a", icon: ClipboardCheck, current: false, count: 0 }] }],
+    });
+    expect(zero).not.toMatch(/>0</);
+    const many = html({
+      sections: [{ id: "p", items: [{ id: "a", label: "Approvals", href: "/a", icon: ClipboardCheck, current: false, count: 140 }] }],
+    });
+    expect(many).toContain("99+");
+  });
+
+  it("NAV-07 adds on-call status to the item's name", () => {
+    const out = html({
+      sections: [
+        {
+          id: "o",
+          items: [{ id: "crisis", label: "Crisis line", href: "/crisis", icon: PhoneCall, current: false, status: { text: "On call until 8 PM", tone: "success" } }],
+        },
+      ],
+    });
+    expect(out).toContain(", On call until 8 PM");
+  });
+
+  it("NAV-10 uses an aside with one labelled nav, labelled lists and aria-current", () => {
+    const out = html();
+    expect(out).toMatch(/<aside[^>]*data-sidebar="expanded"/);
+    // The sidebar's nav, and the phone dock's; only one shows at a time.
+    expect(out.match(/<nav [^>]*aria-label="Main"/g)).toHaveLength(2);
+    expect(out).toMatch(/<ul aria-labelledby="[^"]+-caseload"/);
+    expect(out).toMatch(/aria-current="page"[^>]*>|href="\/today"[^>]*aria-current="page"/);
+    expect(out).toMatch(/aria-label="Collapse sidebar"[^>]*aria-expanded="true"|aria-expanded="true"[^>]*aria-label="Collapse sidebar"/);
+  });
+
+  it("NAV-11 marks the viewport default when the user has not chosen", () => {
+    expect(html({ collapsed: null })).toMatch(/<aside[^>]*data-sidebar="auto"/);
+    expect(html({ collapsed: true })).toMatch(/<aside[^>]*data-sidebar="collapsed"/);
+  });
+
+  it("NAV-11 docks the first four places on a phone, then More", () => {
+    const items = ["today", "approvals", "clients", "visits", "plans"].map((id) => ({
+      id,
+      label: id,
+      href: `/${id}`,
+      icon: Users,
+      current: id === "plans",
+    }));
+    const out = html({ sections: [{ id: "p", items }] });
+    const from = out.indexOf("data-app-dock");
+    const dock = out.slice(from, out.indexOf("</nav>", from));
+    expect(dock).toContain('href="/visits"');
+    expect(dock).not.toContain('href="/plans"');
+    expect(dock).toMatch(/dock-item-active[^>]*>.*More/);
+  });
+
+  it("NAV-11 the More sheet lists only what the dock has no room for, then pinned clients and Settings", () => {
+    const items = ["today", "approvals", "clients", "visits", "plans"].map((id) => ({
+      id,
+      label: id,
+      href: `/${id}`,
+      icon: Users,
+      current: id === "plans",
+    }));
+    const props: SidebarProps = {
+      ...base,
+      sections: [{ id: "p", items: items.slice(0, 4) }, { id: "c", label: "Care", items: items.slice(4) }],
+      pinned: { label: "Pinned", items: [{ id: "c1", initials: "AB", detail: "Next visit Thu", href: "/clients/c1" }] },
+    };
+    const out = renderToStaticMarkup(<SheetBody {...props} rest={items.slice(4)} close={() => {}} />);
+    expect(out).toContain('href="/plans"');
+    expect(out).not.toContain('href="/today"');
+    expect(out).toContain(">Care<");
+    expect(out).toMatch(/href="\/plans"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/plans"/);
+    expect(out).toContain('href="/clients/c1"');
+    expect(out).toContain('href="/settings"');
+  });
+
+  it("NAV-13 shows the tenant's initials and the Tendline credit", () => {
+    const out = html();
+    expect(out).toContain(">HB<");
+    expect(out).toContain('src="/brand/tendline-horizontal.svg"');
+    expect(html({ poweredBy: false })).not.toContain("tendline-horizontal");
+  });
+});

@@ -1,0 +1,287 @@
+"use client";
+
+import { useActionState, useEffect, useId, useMemo, useState } from "react";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldLabel,
+  Fieldset,
+  FieldsetLegend,
+  Label,
+  MultiSelect,
+  NativeSelect,
+  Textarea,
+} from "@wizeworks/silicaui-react";
+import { initialFormState, type FormState } from "@/lib/form-state";
+
+type Action = (prev: FormState, form: FormData) => Promise<FormState>;
+
+const WIDTH = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
+
+interface Props {
+  /** The button that opens the dialog. Leave out to open it from elsewhere with open and onOpenChange. */
+  trigger?: React.ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: string;
+  description?: React.ReactNode;
+  action: Action;
+  submitLabel: string;
+  /** The dialog is as wide as its fields need. */
+  size?: keyof typeof WIDTH;
+  /** Fields. `values` holds what was typed when a save was refused, to put back. */
+  children: (values: Record<string, string> | null) => React.ReactNode;
+  /** Shown above the form, for example a service's rate history. */
+  before?: React.ReactNode;
+  /** The words on the close button, when "Cancel" would read as the action itself. */
+  closeLabel?: string;
+  /** "error" for a save that removes or stops something. */
+  submitColor?: "primary" | "error";
+}
+
+/** A dialog with one form. It closes when the save works and keeps what was typed when it does not. */
+export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel = "Cancel", submitColor = "primary", ...control }: Props) {
+  const [own, setOwn] = useState(false);
+  const open = control.open ?? own;
+  const setOpen = control.onOpenChange ?? setOwn;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
+      <DialogContent className={`w-full ${WIDTH[size]}`}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        {description && <DialogDescription>{description}</DialogDescription>}
+        {before}
+        {/* Mounted only while open, so each opening starts clean. */}
+        {open && (
+          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel} submitColor={submitColor} onSaved={() => setOpen(false)}>
+            {children}
+          </DialogForm>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DialogForm({
+  action,
+  submitLabel,
+  closeLabel,
+  submitColor,
+  onSaved,
+  children,
+}: Pick<Props, "action" | "submitLabel" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
+  const [state, formAction, pending] = useActionState(action, initialFormState);
+  useEffect(() => {
+    if (state.saved > 0) onSaved();
+  }, [state.saved, onSaved]);
+  return (
+    <form action={formAction} className="mt-2 flex flex-col gap-4">
+      {children(state.values)}
+      {state.warning && (
+        <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
+          <span>{state.warning}</span>
+          {/* AUTH-05: the next save goes ahead only with this ticked. */}
+          <Checkbox name="acknowledge" value="yes" required color="warning">
+            I understand. Save it anyway.
+          </Checkbox>
+        </Alert>
+      )}
+      {state.error && (
+        <Alert role="alert" color="error" variant="soft">
+          {state.error}
+        </Alert>
+      )}
+      <DialogFooter>
+        <DialogClose>
+          <Button type="button" variant="ghost" color="neutral">{closeLabel}</Button>
+        </DialogClose>
+        <Button type="submit" color={submitColor} loading={pending}>{submitLabel}</Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** A labelled text input. */
+export function TextField({
+  label,
+  name,
+  defaultValue,
+  hint,
+  required,
+  mono,
+  type = "text",
+  maxLength,
+  inputMode,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string | null;
+  hint?: string;
+  required?: boolean;
+  mono?: boolean;
+  type?: "text" | "date" | "time" | "tel" | "email";
+  maxLength?: number;
+  inputMode?: "decimal" | "numeric";
+}) {
+  return (
+    <Field>
+      <FieldLabel required={required}>{label}</FieldLabel>
+      <FieldControl
+        name={name}
+        type={type}
+        defaultValue={defaultValue ?? ""}
+        required={required}
+        maxLength={maxLength}
+        inputMode={inputMode}
+        autoComplete="off"
+        className={mono ? "font-mono" : undefined}
+      />
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+    </Field>
+  );
+}
+
+/** A labelled choice from a short fixed list. */
+export function ChoiceField({
+  label,
+  name,
+  options,
+  defaultValue,
+  hint,
+}: {
+  label: string;
+  name: string;
+  options: Record<string, string>;
+  defaultValue: string;
+  hint?: string;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {/* A failed save resets the form; the key makes the select take the value that was sent, not its first one. */}
+      <NativeSelect key={defaultValue} id={id} name={name} defaultValue={defaultValue} aria-describedby={hint ? `${id}-hint` : undefined}>
+        {Object.entries(options).map(([value, text]) => (
+          <option key={value} value={value}>{text}</option>
+        ))}
+      </NativeSelect>
+      {hint && <p id={`${id}-hint`} className="field-description">{hint}</p>}
+    </div>
+  );
+}
+
+/** The boxes ticked when the form was last sent, from its kept values. */
+export const picked = (sent: string | undefined): string[] => (sent ? sent.split("\n") : []);
+
+/** A labelled set of checkboxes sharing one name; the form sends every checked value. */
+export function CheckboxesField({
+  legend,
+  name,
+  options,
+  checked,
+}: {
+  legend: string;
+  name: string;
+  options: Record<string, string>;
+  checked: string[];
+}) {
+  return (
+    <Fieldset>
+      <FieldsetLegend>{legend}</FieldsetLegend>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {Object.entries(options).map(([value, text]) => (
+          <Checkbox key={value} name={name} value={value} defaultChecked={checked.includes(value)} color="primary">
+            {text}
+          </Checkbox>
+        ))}
+      </div>
+    </Fieldset>
+  );
+}
+
+/** A labelled pick of several values from a long list: type to filter, picks show as chips. The form sends every picked value. */
+export function MultiSelectField({
+  label,
+  name,
+  options,
+  defaultValue,
+  placeholder,
+}: {
+  label: string;
+  name: string;
+  options: Record<string, string>;
+  defaultValue: string[];
+  placeholder?: string;
+}) {
+  const id = useId();
+  const items = useMemo(() => Object.entries(options).map(([value, text]) => ({ value, label: text })), [options]);
+  const [initial] = useState(() => items.filter((i) => defaultValue.includes(i.value)));
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <MultiSelect id={id} name={name} items={items} defaultValue={initial} color="primary" {...(placeholder ? { placeholder } : {})} />
+    </div>
+  );
+}
+
+/** A labelled multi-line text input. */
+export function TextAreaField({
+  label,
+  name,
+  defaultValue,
+  maxLength,
+  required,
+  hint,
+  rows = 5,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string | null;
+  maxLength?: number;
+  required?: boolean;
+  hint?: string;
+  rows?: number;
+}) {
+  return (
+    <Field>
+      <FieldLabel required={required}>{label}</FieldLabel>
+      <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} />
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+    </Field>
+  );
+}
+
+/** A dialog that only shows something, with one Close button. */
+export function ViewDialog({ trigger, title, description, size = "md", children }: { trigger: React.ReactElement; title: string; description?: React.ReactNode; size?: keyof typeof WIDTH; children: React.ReactNode }) {
+  return (
+    <Dialog>
+      <DialogTrigger>{trigger}</DialogTrigger>
+      <DialogContent className={`w-full ${WIDTH[size]}`}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        {description && <DialogDescription>{description}</DialogDescription>}
+        <div className="mt-2 flex flex-col gap-4">{children}</div>
+        <DialogFooter>
+          <DialogClose>
+            <Button type="button">Close</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

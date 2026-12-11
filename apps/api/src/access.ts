@@ -1,0 +1,117 @@
+// PLAT-01: what each role may do, route by route. The capabilities and who has
+// them are ROLE_ACCESS in @tendline/contracts (the same table as
+// docs/01-product/roles-and-permissions.md). This file only says which
+// capability each route needs. A route missing here is refused, so a new route
+// can never skip the check.
+//
+// This is the first gate. Scopes such as a consultant seeing only their own
+// clients are narrower still, and are applied where the rows are read.
+import { roleCan, type AccessLevel, type RoleCapability, type StaffRole } from "@tendline/contracts";
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+/** "signed_in": every staff member, for their own things (their day, their badges, their sync). */
+type Need = { cap: RoleCapability; level: AccessLevel } | "signed_in";
+type Rule = [methods: Method[] | "*", path: RegExp, need: Need];
+
+const READ: Method[] = ["GET"]; // slop-ok: HTTP methods
+const WRITE: Method[] = ["POST", "PUT", "PATCH", "DELETE"]; // slop-ok: HTTP methods
+const need = (cap: RoleCapability, level: AccessLevel): Need => ({ cap, level });
+const ID = "[^/]+";
+const p = (path: string) => new RegExp(`^(?:${path.replaceAll(":id", ID)})$`);
+
+/** First match wins, so narrow paths come before the wide ones they sit under. */
+const RULES: Rule[] = [ // slop-ok: the route table, not a value list
+  // The person's own things.
+  ["*", p("/me(/.*)?"), "signed_in"],
+  [["POST"], p("/sync/batch"), "signed_in"],
+
+  // Search reads client names.
+  [READ, p("/search-index"), need("client_details", "read")],
+
+  // Clients and what hangs off them.
+  [["POST"], p("/clients/search"), need("client_details", "read")],
+  // A new client is intake, like accepting a referral: a BCBA edits their own clients but does not open records.
+  [["POST"], p("/clients"), need("referrals", "write")],
+  [WRITE, p("/clients/:id/authorizations(/.*)?"), need("authorizations", "write")],
+  [READ, p("/clients/:id/plans"), need("plans", "read")],
+  [READ, p("/clients/:id/visits"), need("schedule", "read")],
+  [READ, p("/clients(/.*)?"), need("client_details", "read")],
+  [WRITE, p("/clients(/.*)?"), need("client_details", "write")],
+  [READ, p("/documents/:id(/.*)?"), need("client_details", "read")],
+  [WRITE, p("/documents/:id(/.*)?"), need("client_details", "write")],
+
+  // Referrals.
+  [READ, p("/referrals(/.*)?|/referral-files/:id"), need("referrals", "read")],
+  [WRITE, p("/referrals(/.*)?"), need("referrals", "write")],
+
+  // Visits: booking, the visit itself, notes, data, review.
+  [["POST"], p("/visits/:id/(check-in|check-out)"), need("check_in", "write")],
+  [["PUT"], p("/visits/:id/mileage"), need("check_in", "write")],
+  [["POST", "DELETE"], p("/visits/:id/expenses(/:id)?"), need("check_in", "write")],
+  [READ, p("/expenses/:id/receipt"), need("schedule", "read")],
+  [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
+  [READ, p("/visits/:id/note(/impact)?"), need("session_notes", "read")],
+  [WRITE, p("/visits/:id/note(/sign)?"), need("session_notes", "write")],
+  [["POST"], p("/visits/:id/(approve|send-back|reopen)"), need("approve_visits", "approve")],
+  [READ, p("/approvals"), need("approve_visits", "approve")],
+  [READ, p("/visits/export"), need("dashboards", "read")],
+  [READ, p("/visits(/.*)?"), need("schedule", "read")],
+  [WRITE, p("/visits(/.*)?"), need("schedule", "write")],
+
+  // VISIT-10: sessions at a facility. The office books them; the person booked checks in and out.
+  [["POST"], p("/facility-sessions/:id/(check-in|check-out)"), need("check_in", "write")],
+  [READ, p("/facility-sessions(/.*)?"), need("schedule", "read")],
+  [WRITE, p("/facility-sessions(/.*)?"), need("settings", "write")],
+
+  // Plans and their signatures.
+  [READ, p("/plan-templates"), need("plans", "read")],
+  [WRITE, p("/plans/:id/(signers|signers/:id/sign|send|draft)"), need("signatures", "write")],
+  [READ, p("/plans(/.*)?"), need("plans", "read")],
+  [WRITE, p("/plans(/.*)?"), need("plans", "write")],
+
+  // Crisis line. The roster is the office's to set.
+  [["PUT"], p("/on-call"), need("staff_records", "write")],
+  [READ, p("/on-call|/crisis-calls|/crisis-clients(/.*)?"), need("crisis_log", "read")],
+  [WRITE, p("/crisis-calls(/.*)?"), need("crisis_log", "write")],
+
+  // Billing.
+  [READ, p("/billing(/.*)?"), need("billing_worksheets", "read")],
+  [WRITE, p("/billing(/.*)?"), need("billing_worksheets", "write")],
+  [READ, p("/private-pay(/.*)?"), need("billing_worksheets", "read")],
+  [WRITE, p("/private-pay(/.*)?"), need("billing_worksheets", "write")],
+
+  // Staff. Changing roles and invites are user management.
+  [["POST"], p("/staff/:id/invite"), need("user_management", "write")],
+  [READ, p("/staff(/.*)?|/credential-types"), need("staff_records", "read")],
+  [WRITE, p("/staff(/.*)?"), need("staff_records", "write")],
+
+  // Payroll (PAY-01, PAY-02).
+  [READ, p("/payroll(/.*)?"), need("payroll_export", "read")],
+  [WRITE, p("/payroll(/.*)?"), need("payroll_export", "write")],
+
+  // Reports.
+  [READ, p("/reports(/.*)?"), need("dashboards", "read")],
+
+  // Training courses (LMS-01, LMS-02). Assigning follows the client's scope.
+  [READ, p("/courses(/.*)?"), need("training", "read")],
+  [WRITE, p("/courses(/.*)?"), need("training", "write")],
+
+  // Settings. The lists every screen needs to name things are open to all staff.
+  [READ, p("/settings/(regional-centers|holidays|note-templates|facilities)(/.*)?"), "signed_in"],
+  [READ, p("/settings/audit"), need("audit_log", "read")],
+  [READ, p("/settings/data-export(/history)?"), need("data_export", "read")],
+  [READ, p("/settings(/.*)?"), need("settings", "read")],
+  [WRITE, p("/settings(/.*)?"), need("settings", "write")],
+];
+
+/** Does any of these roles have this capability at this level? Scope is checked later, where rows are read. */
+export const can = roleCan;
+
+/** Null when the roles may make this request; otherwise why not. `path` is without /api/v1. */
+export function refusal(method: string, path: string, roles: readonly StaffRole[]): string | null {
+  const rule = RULES.find(([methods, re]) => (methods === "*" || methods.includes(method as Method)) && re.test(path));
+  if (!rule) return "This request is not open to staff";
+  const [, , n] = rule;
+  if (n === "signed_in" || can(roles, n.cap, n.level)) return null;
+  return "Your role can't do this. Ask an Owner or Operations manager if you need it";
+}

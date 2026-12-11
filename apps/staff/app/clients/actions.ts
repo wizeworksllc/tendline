@@ -1,0 +1,59 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import type { ClientDetail, ClientInput } from "@tendline/contracts";
+import type { FormState } from "@/lib/form-state";
+import { refused, submit } from "@/lib/submit";
+
+const BASE = "/clients";
+
+/** The client fields present in a form. Each dialog sends only its own fields. */
+function clientBody(form: FormData): ClientInput {
+  const body: Record<string, unknown> = {};
+  for (const key of new Set(form.keys())) {
+    if (key.startsWith("$")) continue;
+    if (key === "acknowledge") body.acknowledge = form.get(key) === "yes";
+    else if (key === "services") body.services = form.getAll("services").map(String);
+    else body[key] = String(form.get(key) ?? "").trim();
+  }
+  // A dialog that shows the services boxes sends "services-shown", so none ticked means none.
+  if (form.has("services-shown")) {
+    body.services ??= [];
+    delete body["services-shown"];
+  }
+  return body as ClientInput;
+}
+
+/** CLIENT-01: add a client, then open their page. */
+export async function createClient(prev: FormState, form: FormData): Promise<FormState> {
+  const { state, res } = await submit(prev, form, { path: BASE, method: "POST", body: clientBody(form), refresh: BASE });
+  if (state.error || state.warning) return state;
+  redirect(`${BASE}/${((await res.json()) as ClientDetail).id}`);
+}
+
+/** CLIENT-01, CLIENT-05, CLIENT-06: change what a dialog sent, including status. */
+export async function updateClient(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const path = `${BASE}/${encodeURIComponent(id)}`;
+  return (await submit(prev, form, { path, method: "PATCH", body: clientBody(form), refresh: BASE })).state;
+}
+
+/** AUTH-01: record an authorization. */
+export async function addAuthorization(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, "Enter the units authorized, for example 60");
+  const body = {
+    vendorServiceId: form.get("vendorServiceId"),
+    number: String(form.get("number") ?? "").trim(),
+    startDate: form.get("startDate"),
+    endDate: form.get("endDate"),
+    unitsAuthorized: units,
+  };
+  const path = `${BASE}/${encodeURIComponent(id)}/authorizations`;
+  return (await submit(prev, form, { path, method: "POST", body, refresh: BASE })).state;
+}
+
+/** AUTH-06: record that a renewal was requested. */
+export async function requestRenewal(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal`;
+  return (await submit(prev, form, { path, method: "POST", refresh: BASE })).state;
+}

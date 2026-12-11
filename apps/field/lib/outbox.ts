@@ -1,0 +1,162 @@
+// VISIT-06: what the phone saved with no signal, waiting to send. Kept in
+// IndexedDB and encrypted with AES-GCM under a key the browser keeps and never
+// lets out (non-extractable), so client details are never stored as plain text
+// on the phone (hipaa-compliance.md). Only the ID, order and time stay
+// readable. Sent items are deleted; items the server refuses stay, with why,
+// until the consultant removes them.
+import type { SyncItem, SyncItemResult, SyncKind } from "@tendline/contracts";
+
+const DB = "tendline-outbox";
+const ITEMS = "items";
+const KEYS = "keys";
+const KEY_ID = "outbox";
+/** Saved when the server refused an item without saying why; screens show whyRefused() instead. Older entries hold the same text. */
+export const NO_REASON = "The server refused it";
+/** Why the office refused an item, with the reader's own words when the server gave none. */
+export const whyRefused = (refused: string | null, noReason: string) => (refused === NO_REASON ? noReason : refused);
+/** Fired on window whenever the outbox changes, so every screen showing it can read it again. */
+export const OUTBOX_EVENT = "tendline:outbox";
+
+/**
+ * What the outbox screen shows for an item, kept inside the encrypted part.
+ * The screen names the item from its kind, in the reader's language (VISIT-11).
+ */
+export interface OutboxLabel {
+  /** "Yesenia R." */
+  client: string;
+  /** "Check-in", "Note": English words saved before VISIT-11, shown only for a kind the app no longer knows. */
+  what?: string;
+}
+export interface OutboxEntry {
+  id: string;
+  seq: number;
+  item: SyncItem;
+  label: OutboxLabel;
+  /** Set when the server refused it. */
+  refused: string | null;
+}
+interface Sealed {
+  id: string;
+  seq: number;
+  iv: Uint8Array<ArrayBuffer>;
+  data: ArrayBuffer;
+}
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(ITEMS, { keyPath: "id" });
+      req.result.createObjectStore(KEYS);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function run<T>(db: IDBDatabase, store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const req = fn(db.transaction(store, mode).objectStore(store));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function key(db: IDBDatabase): Promise<CryptoKey> {
+  const found = await run<CryptoKey | undefined>(db, KEYS, "readonly", (s) => s.get(KEY_ID));
+  if (found) return found;
+  const made = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  await run(db, KEYS, "readwrite", (s) => s.put(made, KEY_ID));
+  return made;
+}
+
+async function seal(db: IDBDatabase, e: OutboxEntry): Promise<Sealed> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify({ item: e.item, label: e.label, refused: e.refused }));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(db), plain);
+  return { id: e.id, seq: e.seq, iv, data };
+}
+
+async function unseal(db: IDBDatabase, s: Sealed): Promise<OutboxEntry> {
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: s.iv }, await key(db), s.data);
+  const { item, label, refused } = JSON.parse(new TextDecoder().decode(plain)) as Omit<OutboxEntry, "id" | "seq">;
+  return { id: s.id, seq: s.seq, item, label, refused };
+}
+
+const changed = () => window.dispatchEvent(new Event(OUTBOX_EVENT));
+
+/** Everything waiting or refused, in the order it happened. */
+export async function listOutbox(): Promise<OutboxEntry[]> {
+  const db = await open();
+  const sealed = await run<Sealed[]>(db, ITEMS, "readonly", (s) => s.getAll());
+  const entries = await Promise.all(sealed.map((s) => unseal(db, s)));
+  return entries.sort((a, b) => a.seq - b.seq);
+}
+
+/**
+ * Keep an action to send later. A note or behavior save replaces a waiting save
+ * of the same kind for the same visit: only the latest one matters.
+ */
+export async function queue(kind: SyncKind, visitId: string, body: object, label: OutboxLabel): Promise<void> {
+  const db = await open();
+  const now = new Date();
+  if (kind === "note" || kind === "behavior") {
+    for (const e of await listOutbox()) {
+      if (e.item.kind === kind && e.item.visitId === visitId && !e.refused) await run(db, ITEMS, "readwrite", (s) => s.delete(e.id));
+    }
+  }
+  const entry: OutboxEntry = { id: crypto.randomUUID(), seq: now.getTime(), item: { id: "", kind, visitId, at: now.toISOString(), body }, label, refused: null };
+  entry.item.id = entry.id;
+  // Encrypt first: an IndexedDB transaction closes if it waits on anything else.
+  const sealed = await seal(db, entry);
+  await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
+  changed();
+}
+
+/** Take an item out: sent, or a refused one the consultant has dealt with. */
+export async function removeFromOutbox(id: string): Promise<void> {
+  const db = await open();
+  await run(db, ITEMS, "readwrite", (s) => s.delete(id));
+  changed();
+}
+
+export interface SendResult {
+  sent: number;
+  refused: number;
+  waiting: number;
+}
+
+/** Send what is waiting, in order, through this app's server. Throws when there is still no connection. */
+export async function sendOutbox(): Promise<SendResult> {
+  const waiting = (await listOutbox()).filter((e) => !e.refused);
+  if (!waiting.length) return { sent: 0, refused: 0, waiting: 0 };
+  const res = await fetch("/sync", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ deviceNow: new Date().toISOString(), items: waiting.map((e) => e.item) }),
+  });
+  if (!res.ok) throw new Error(`Sending failed with ${res.status}`);
+  const { results } = (await res.json()) as { results: SyncItemResult[] };
+  const db = await open();
+  let sent = 0;
+  let refused = 0;
+  for (const r of results) {
+    const e = waiting.find((x) => x.id === r.id);
+    if (!e) continue;
+    if (r.status === "sent") {
+      sent += 1;
+      await run(db, ITEMS, "readwrite", (s) => s.delete(e.id));
+    } else if (r.status === "refused") {
+      refused += 1;
+      const sealed = await seal(db, { ...e, refused: r.error ?? NO_REASON });
+      await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
+    }
+  }
+  changed();
+  return { sent, refused, waiting: waiting.length - sent - refused };
+}
+
+/** No connection: the phone says it is offline, or the request never reached the server. */
+export function isOffline(e?: unknown): boolean {
+  return (typeof navigator !== "undefined" && !navigator.onLine) || e instanceof TypeError;
+}

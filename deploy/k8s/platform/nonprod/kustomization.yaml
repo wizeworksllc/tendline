@@ -1,0 +1,40 @@
+# The platform on aks-tendline-nonprod-cus. Applied by the release before the
+# apps (REL-01 runs OpenTofu first, then this, then the app overlays).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../base
+  - allow-postgres.yaml
+
+configMapGenerator:
+  - name: caddy-config
+    namespace: tendline-platform
+    behavior: merge
+    files:
+      - routes.caddy
+  - name: platform-settings
+    namespace: tendline-platform
+    literals:
+      - CLUSTER_NAME=aks-tendline-nonprod-cus
+      # WizeLens Cloud. The ingest key is in the Secret wizelens-otlp.
+      - WIZELENS_OTLP_ENDPOINT=https://app.wizelens.com
+
+images:
+  # The release sets the tag it built (REL-02).
+  - name: tendline-caddy
+    newName: ghcr.io/wizeworksllc/tendline-caddy
+    newTag: latest
+
+patches:
+  # The reserved IP from deploy/opentofu/azure (outputs ingress_ip_name and
+  # resource_group).
+  - target:
+      kind: Service
+      name: caddy
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          service.beta.kubernetes.io/azure-pip-name: pip-ingress-tendline-nonprod-cus
+          service.beta.kubernetes.io/azure-load-balancer-resource-group: rg-tendline-nonprod-cus

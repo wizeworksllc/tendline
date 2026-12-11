@@ -1,0 +1,56 @@
+# The timed jobs: one pass over every onboarding or active agency every 15
+# minutes (D-31). One copy only: two would make each pass twice.
+#
+# Settings: the ConfigMap worker-settings. Secrets: the Secret worker-secrets
+# (DATABASE_URL), written by the deploy from the vault (REL-10).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+    tendline.app/role: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: worker
+        app.kubernetes.io/part-of: tendline
+        tendline.app/role: worker
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: tendline-worker
+          envFrom:
+            # PLAT-11: where traces go (the collector) and the environment's name.
+            - configMapRef:
+                name: telemetry-settings
+            - configMapRef:
+                name: worker-settings
+            - secretRef:
+                name: worker-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 384Mi

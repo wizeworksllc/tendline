@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { Heading } from "@wizeworks/silicaui-react";
+import Link from "next/link";
+import type { PublicCard } from "@tendline/contracts";
+import { PhoneCall } from "@tendline/ui/icons";
+import { AgencyMark } from "@tendline/ui/agency-mark";
+import { LanguageLink } from "@/components/language-link";
+import { api, getBranding, getSite } from "@/lib/api";
+import { telHref } from "@/lib/format";
+import { words } from "@/lib/lang";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getBranding();
+  return { title: { absolute: branding?.displayName ?? "Card" }, robots: { index: false, follow: false } };
+}
+
+/** The card's short code, null when it was turned off, or "unknown" when no card has this token. */
+async function lookUp(token: string): Promise<string | null | "unknown"> {
+  const res = await api(`/public/cards/${encodeURIComponent(token)}`);
+  if (res.status === 404) return "unknown";
+  if (!res.ok) throw new Error(`GET /public/cards failed with ${res.status}`);
+  return ((await res.json()) as PublicCard).shortCode;
+}
+
+/**
+ * WEB-06: the page a phone opens when someone scans a client's card. A
+ * stranger (a teacher, a store clerk, a police officer) learns who to call
+ * and what to say; they never learn who the person is. Staff scan the same
+ * card from the field app to check in, which never opens this page.
+ */
+export default async function CardPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const [branding, site, { t, lang }, code] = await Promise.all([getBranding(), getSite(), words(), lookUp(token)]);
+  if (!branding) return null;
+  const phone = branding.crisisLineNumber ?? site.mainPhone;
+  const shortName = branding.shortName ?? branding.displayName;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="border-b border-base-300 bg-base-100">
+        <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 px-5 py-2.5">
+          <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center gap-2.5 text-base-content no-underline">
+            <AgencyMark branding={branding} size="sm" />
+            <span className="truncate font-semibold">{branding.displayName}</span>
+          </Link>
+          <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className="flex min-h-11 items-center text-sm font-semibold" />
+        </div>
+      </header>
+
+      <main id="content" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 pt-6 pb-5">
+        <Heading level={1} size={2} className="text-balance">{t.cardTitle(branding.displayName)}</Heading>
+        <p className="text-base text-secondary">{t.cardBody}</p>
+
+        {phone && (
+          <a
+            href={telHref(phone)}
+            className="flex min-h-18 items-center gap-3 rounded-box bg-primary px-5 py-3 text-primary-content no-underline hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <PhoneCall aria-hidden className="size-7 shrink-0" />
+            <span className="flex flex-col">
+              <span className="whitespace-nowrap text-lg font-semibold">{t.call(phone)}</span>
+              <span className="text-sm opacity-90">{t.dayOrNight}</span>
+            </span>
+          </a>
+        )}
+        <a href="tel:911" className="btn btn-lg w-full border-base-300 bg-base-100 font-semibold text-error">
+          {t.call911}
+        </a>
+
+        {code === "unknown" ? (
+          <p>{t.cardUnknown}</p>
+        ) : code === null ? (
+          <p>{t.cardInactive}</p>
+        ) : (
+          <p>
+            {t.cardCode(code).split(code).flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="font-mono font-medium">{code}</span>, part]))}
+          </p>
+        )}
+
+        <div className="mt-auto flex sm:mt-6 flex-col gap-1 rounded-xl border border-base-300 bg-base-100 p-4 text-sm">
+          <span className="font-semibold">{t.cardStaffTitle(shortName)}</span>
+          <span className="text-secondary">{t.cardStaffBody}</span>
+        </div>
+      </main>
+    </div>
+  );
+}

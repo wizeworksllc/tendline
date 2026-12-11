@@ -1,0 +1,959 @@
+// Drizzle table definitions. The SQL migrations in ../migrations are the
+// source of truth; these mirror them for typed queries.
+import { sql } from "drizzle-orm";
+import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint } from "drizzle-orm/pg-core";
+import {
+  BREAK_GLASS_ACCESS,
+  OPERATOR_REQUEST_KINDS,
+  OPERATOR_ROLES,
+  NOTIFICATION_KINDS,
+  APPROVAL_DECISIONS,
+  PRIVATE_INVOICE_STATUSES,
+  PRIVATE_PAY_SERVICES,
+  PRIVATE_PAY_UNITS,
+  CASE_ROLES,
+  CONTACT_METHODS,
+  CONTACT_RELATIONSHIPS,
+  CRISIS_OUTCOMES,
+  DOCUMENT_KINDS,
+  DOCUMENT_TYPES,
+  FOLLOW_UP_KINDS,
+  REFERRAL_SOURCES,
+  REFERRAL_STATUSES,
+  REFERRAL_URGENCIES,
+  AUTHORIZATION_STATUSES,
+  CHECK_IN_METHODS,
+  EXPENSE_CATEGORIES,
+  FACILITY_SESSION_STATUSES,
+  FACILITY_TYPES,
+  MANUAL_REASONS,
+  TRIP_STARTS,
+  CLIENT_SERVICES,
+  type NoteField,
+  type NoteAnswers,
+  CLIENT_STATUSES,
+  INVOICE_METHODS,
+  LANGUAGES,
+  PLAN_STATUSES,
+  PLAN_TYPES,
+  SERVICE_UNITS,
+  SIGN_METHODS,
+  SIGNER_ROLES,
+  STAFF_ROLES,
+  UNIT_ROUNDINGS,
+  VISIT_LOCATIONS,
+  VISIT_STATUSES,
+  VISIT_VERIFICATIONS,
+  WORKSHEET_GROUPINGS,
+  type PlanContent,
+  type PlanSectionTemplate,
+  LESSON_KINDS,
+  type CaptionLanguage,
+  type Localized,
+  type QuizQuestion,
+  type VisitFlag,
+} from "@tendline/contracts";
+
+export const platform = pgSchema("platform");
+export const app = pgSchema("app");
+
+export const tenants = platform.table("tenants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  status: text("status", { enum: ["onboarding", "active", "suspended", "closed"] }).notNull().default("onboarding"),
+  plan: text("plan"),
+  placement: text("placement", { enum: ["shared", "dedicated"] }).notNull().default("shared"),
+  databaseRef: text("database_ref"),
+  defaultLanguage: text("default_language", { enum: ["en", "es"] }).notNull().default("en"),
+  timeZone: text("time_zone").notNull().default("America/Los_Angeles"),
+  featureFlags: jsonb("feature_flags").$type<Record<string, boolean>>().notNull().default({}),
+  authOrgId: text("auth_org_id").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tenantDomains = platform.table("tenant_domains", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  host: text("host").notNull().unique(),
+  kind: text("kind", { enum: ["app", "field", "portal", "website", "card"] }).notNull(),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  certificateStatus: text("certificate_status"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** D-32: WizeWorks staff who run the console. Readable only while an operator acts (0045). */
+export const operators = platform.table("operators", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").unique(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  roles: text("roles", { enum: OPERATOR_ROLES }).array().notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** TEN-06, TEN-10: suspend, resume and break-glass, asked by one operator and decided by another (0045). */
+export const operatorRequests = platform.table("operator_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  kind: text("kind", { enum: OPERATOR_REQUEST_KINDS }).notNull(),
+  reason: text("reason").notNull(),
+  ticket: text("ticket"),
+  access: text("access", { enum: BREAK_GLASS_ACCESS }),
+  hours: integer("hours"),
+  requestedBy: uuid("requested_by").notNull(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  decision: text("decision", { enum: ["approved", "declined"] }),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+});
+
+const audit = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+};
+
+// tenant_id defaults to the transaction's tenant (app.current_tenant_id()), so
+// inserts omit it. Row-level security rejects any other value.
+const tenantId = () => uuid("tenant_id").notNull().default(sql`app.current_tenant_id()`);
+
+export const regionalCenters = app.table("regional_centers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  shortName: text("short_name"),
+  ebillingNotes: text("ebilling_notes"),
+  counties: text("counties").array().notNull().default(sql`'{}'`),
+  invoiceMethod: text("invoice_method", { enum: INVOICE_METHODS }).notNull().default("ebilling"),
+  worksheetGrouping: text("worksheet_grouping", { enum: WORKSHEET_GROUPINGS })
+    .notNull()
+    .default("client_authorization"),
+  unitRounding: text("unit_rounding", { enum: UNIT_ROUNDINGS }).notNull().default("per_visit"),
+  layoutCheckedOn: date("layout_checked_on"),
+  vendorContactName: text("vendor_contact_name"),
+  vendorContactPhone: text("vendor_contact_phone"),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+export const vendorServices = app.table("vendor_services", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  regionalCenterId: uuid("regional_center_id").notNull(),
+  name: text("name").notNull(),
+  vendorNumber: text("vendor_number").notNull(),
+  serviceCode: text("service_code").notNull(),
+  subCode: text("sub_code"),
+  unit: text("unit", { enum: SERVICE_UNITS }).notNull(),
+  /** 0021: which note template a visit for this service uses. Null until set. */
+  kind: text("kind", { enum: CLIENT_SERVICES }),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+/** Append-only (0003): a new rate is a new row with its start date. */
+export const vendorServiceRates = app.table("vendor_service_rates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  vendorServiceId: uuid("vendor_service_id").notNull(),
+  rateCents: integer("rate_cents").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+export const staff = app.table("staff", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  roles: text("roles", { enum: STAFF_ROLES }).array().notNull(),
+  title: text("title").notNull(),
+  region: text("region"),
+  active: boolean("active").notNull().default(true),
+  phone: text("phone"),
+  supervisorId: uuid("supervisor_id"),
+  languages: text("languages", { enum: LANGUAGES }).array().notNull().default(sql`'{en}'`),
+  startDate: date("start_date"),
+  /** 0024: where the person's day starts, for the first trip's miles. */
+  startLat: numeric("start_lat", { precision: 9, scale: 6, mode: "number" }),
+  startLng: numeric("start_lng", { precision: 9, scale: 6, mode: "number" }),
+  /** 0024: the person's usual commute, taken off the first trip from the start point (Q-10). */
+  commuteMiles: numeric("commute_miles", { precision: 5, scale: 1, mode: "number" }).notNull().default(0),
+  /** 0030: their sign-in (PLAT-01); empty until they are invited. */
+  userId: uuid("user_id"),
+  ...audit,
+});
+
+export const credentialTypes = app.table("credential_types", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  requiredFor: text("required_for", { enum: STAFF_ROLES }).array().notNull().default(sql`'{}'`),
+  expires: boolean("expires").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+export const credentials = app.table("credentials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  credentialTypeId: uuid("credential_type_id").notNull(),
+  number: text("number"),
+  issuedOn: date("issued_on"),
+  expiresOn: date("expires_on"),
+  ...audit,
+});
+
+export const clients = app.table("clients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  preferredName: text("preferred_name"),
+  dob: date("dob").notNull(),
+  uci: text("uci"),
+  regionalCenterId: uuid("regional_center_id").notNull(),
+  services: text("services", { enum: CLIENT_SERVICES }).array().notNull().default(sql`'{}'`),
+  status: text("status", { enum: CLIENT_STATUSES }).notNull().default("active"),
+  dischargedAt: date("discharged_at"),
+  language: text("language", { enum: LANGUAGES }).notNull().default("en"),
+  addressLine: text("address_line"),
+  city: text("city"),
+  zip: text("zip"),
+  /** 0023: the address as a map point, for the location check. Null until geocoded. */
+  addressLat: numeric("address_lat", { precision: 9, scale: 6, mode: "number" }),
+  addressLng: numeric("address_lng", { precision: 9, scale: 6, mode: "number" }),
+  /** 0023: this address's own check-in radius; null uses the agency's. */
+  addressRadiusM: integer("address_radius_m"),
+  coordinatorName: text("coordinator_name"),
+  coordinatorEmail: text("coordinator_email"),
+  coordinatorPhone: text("coordinator_phone"),
+  bcbaId: uuid("bcba_id"),
+  facilityId: uuid("facility_id"),
+  ...audit,
+});
+
+/** AUTH-07: terms never change (database trigger); a change is a new version. */
+export const authorizations = app.table("authorizations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  vendorServiceId: uuid("vendor_service_id").notNull(),
+  number: text("number").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  unitsAuthorized: numeric("units_authorized", { precision: 8, scale: 2, mode: "number" }).notNull(),
+  unitsUsed: numeric("units_used", { precision: 8, scale: 2, mode: "number" }).notNull().default(0),
+  status: text("status", { enum: AUTHORIZATION_STATUSES }).notNull().default("active"),
+  renewalRequestedAt: timestamp("renewal_requested_at", { withTimezone: true }),
+  renewalRequestedBy: uuid("renewal_requested_by"),
+  version: integer("version").notNull().default(1),
+  supersedesId: uuid("supersedes_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** A client's card: a random token printed as a QR code, never client data (visit-verification.md). */
+export const cards = app.table("cards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  kind: text("kind", { enum: ["qr_card", "site_placard", "nfc"] }).notNull().default("qr_card"),
+  token: text("token").notNull(),
+  shortCode: text("short_code").notNull(),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+  deactivatedReason: text("deactivated_reason", { enum: ["lost", "damaged", "discharged", "reissued"] }),
+  createdBy: uuid("created_by"),
+});
+
+/** VISIT-01 to VISIT-05: a visit, booked against one of its client's authorizations. */
+export const visits = app.table("visits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  authorizationId: uuid("authorization_id").notNull(),
+  scheduledStart: timestamp("scheduled_start", { withTimezone: true }).notNull(),
+  scheduledEnd: timestamp("scheduled_end", { withTimezone: true }).notNull(),
+  locationType: text("location_type", { enum: VISIT_LOCATIONS }).notNull().default("home"),
+  facilityId: uuid("facility_id"),
+  checkInAt: timestamp("check_in_at", { withTimezone: true }),
+  checkInLat: numeric("check_in_lat", { precision: 9, scale: 6, mode: "number" }),
+  checkInLng: numeric("check_in_lng", { precision: 9, scale: 6, mode: "number" }),
+  checkInAccuracyM: integer("check_in_accuracy_m"),
+  checkInCardId: uuid("check_in_card_id"),
+  checkInMethod: text("check_in_method", { enum: CHECK_IN_METHODS }),
+  /** 0023: why a check-in was manual; required for one, and only then. */
+  manualReasonCode: text("manual_reason_code", { enum: MANUAL_REASONS }),
+  manualReason: text("manual_reason"),
+  checkOutAt: timestamp("check_out_at", { withTimezone: true }),
+  checkOutLat: numeric("check_out_lat", { precision: 9, scale: 6, mode: "number" }),
+  checkOutLng: numeric("check_out_lng", { precision: 9, scale: 6, mode: "number" }),
+  checkOutAccuracyM: integer("check_out_accuracy_m"),
+  checkOutCardId: uuid("check_out_card_id"),
+  deviceId: text("device_id"),
+  offline: boolean("offline").notNull().default(false),
+  verification: text("verification", { enum: VISIT_VERIFICATIONS }),
+  flags: jsonb("flags").$type<VisitFlag[]>().notNull().default([]),
+  units: numeric("units", { precision: 8, scale: 2, mode: "number" }),
+  status: text("status", { enum: VISIT_STATUSES }).notNull().default("scheduled"),
+  cancelReason: text("cancel_reason"),
+  explanation: text("explanation"),
+  /** BILL-02: the invoice line this visit was billed on. Once set, the visit is locked (APPR-06). */
+  invoiceLineId: uuid("invoice_line_id"),
+  /** PAY-02: the pay period this visit was paid in. Set when the period is exported; never changes after. */
+  payPeriodId: uuid("pay_period_id"),
+  ...audit,
+});
+
+/** APPR-01 to APPR-05: every decision on a visit. Insert only. */
+export const approvals = app.table("approvals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  visitId: uuid("visit_id").notNull(),
+  decision: text("decision", { enum: APPROVAL_DECISIONS }).notNull(),
+  comment: text("comment"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** CLIENT-03: the agency's template for each plan type. */
+export const planTemplates = app.table("plan_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  type: text("type", { enum: PLAN_TYPES }).notNull(),
+  name: text("name").notNull(),
+  sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
+  signerRoles: text("signer_roles", { enum: SIGNER_ROLES }).array().notNull().default(sql`'{}'`),
+  reviewMonths: integer("review_months"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** CLIENT-02: one row per version. A final version is locked (database trigger). */
+export const plans = app.table("plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  templateId: uuid("template_id").notNull(),
+  type: text("type", { enum: PLAN_TYPES }).notNull(),
+  title: text("title").notNull(),
+  version: integer("version").notNull(),
+  status: text("status", { enum: PLAN_STATUSES }).notNull().default("draft"),
+  sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
+  content: jsonb("content").$type<PlanContent>().notNull().default({}),
+  supersedesId: uuid("supersedes_id"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  finalAt: timestamp("final_at", { withTimezone: true }),
+  reviewDue: date("review_due"),
+  ...audit,
+});
+
+export const planSigners = app.table("plan_signers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  planId: uuid("plan_id").notNull(),
+  position: integer("position").notNull(),
+  role: text("role", { enum: SIGNER_ROLES }).notNull(),
+  name: text("name").notNull(),
+  staffId: uuid("staff_id"),
+  signedOn: date("signed_on"),
+  method: text("method", { enum: SIGN_METHODS }),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }),
+  recordedBy: uuid("recorded_by"),
+  /** 0035, PORTAL-03: the contact who signs in the portal, and what they signed with. */
+  contactId: uuid("contact_id"),
+  signedName: text("signed_name"),
+  signature: text("signature"),
+  signedAt: timestamp("signed_at", { withTimezone: true }),
+});
+
+export const onCallShifts = app.table("on_call_shifts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+export const crisisCalls = app.table("crisis_calls", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  takenBy: uuid("taken_by").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+  minutes: integer("minutes"),
+  caller: text("caller").notNull(),
+  situation: text("situation").notNull(),
+  actions: text("actions").notNull().default(""),
+  outcome: text("outcome", { enum: CRISIS_OUTCOMES }).notNull(),
+  followUp: text("follow_up", { enum: FOLLOW_UP_KINDS }).notNull().default("none"),
+  followUpStaffId: uuid("follow_up_staff_id"),
+  followUpNote: text("follow_up_note").notNull().default(""),
+  followUpDoneAt: timestamp("follow_up_done_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** CLIENT-05: who works on a client besides their BCBA supervisor, and when (migration 0025). */
+export const clientTeam = app.table("client_team", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  role: text("role", { enum: CASE_ROLES }).notNull(),
+  note: text("note").notNull().default(""),
+  startedOn: date("started_on").notNull().default(sql`current_date`),
+  endedOn: date("ended_on"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  endedBy: uuid("ended_by"),
+});
+
+/** CLIENT-01: the people and places the agency may reach about a client (migration 0025). */
+export const clientContacts = app.table("client_contacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  name: text("name").notNull(),
+  relationship: text("relationship", { enum: CONTACT_RELATIONSHIPS }).notNull(),
+  detail: text("detail").notNull().default(""),
+  phone: text("phone"),
+  email: text("email"),
+  language: text("language", { enum: LANGUAGES }).notNull().default("en"),
+  contactBy: text("contact_by", { enum: CONTACT_METHODS }).array().notNull().default(sql`'{}'::text[]`),
+  releaseExpiresOn: date("release_expires_on"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  /** 0030: their portal sign-in (PORTAL-01). One person may be a contact for several clients. */
+  userId: uuid("user_id"),
+  portalInvitedAt: timestamp("portal_invited_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** VISIT-08: how often each target behavior happened in a visit, and for how long (migration 0027). */
+export const visitBehaviors = app.table(
+  "visit_behaviors",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    visitId: uuid("visit_id").notNull(),
+    behavior: text("behavior").notNull(),
+    count: integer("count").notNull().default(0),
+    seconds: integer("seconds").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by"),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.visitId, t.behavior] })],
+);
+
+/** CLIENT-07: a file on a client's record; the bytes are in object storage (migration 0026). */
+export const documents = app.table("documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  kind: text("kind", { enum: DOCUMENT_KINDS }).notNull(),
+  title: text("title").notNull(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type", { enum: DOCUMENT_TYPES }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  blobKey: text("blob_key").notNull(),
+  familyCanSee: boolean("family_can_see").notNull().default(false),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  uploadedBy: uuid("uploaded_by"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+export const holidays = app.table("holidays", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  day: date("day").notNull(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const serviceEligibility = app.table("service_eligibility", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  service: text("service", { enum: CLIENT_SERVICES }).notNull(),
+  minAge: integer("min_age").notNull(),
+});
+
+export const referrals = app.table("referrals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+  source: text("source", { enum: REFERRAL_SOURCES }).notNull(),
+  regionalCenterId: uuid("regional_center_id").notNull(),
+  coordinatorName: text("coordinator_name").notNull(),
+  coordinatorEmail: text("coordinator_email"),
+  coordinatorPhone: text("coordinator_phone"),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  dob: date("dob").notNull(),
+  uci: text("uci"),
+  language: text("language", { enum: LANGUAGES }).notNull().default("en"),
+  service: text("service", { enum: CLIENT_SERVICES }).notNull(),
+  reason: text("reason").notNull(),
+  city: text("city"),
+  urgency: text("urgency", { enum: REFERRAL_URGENCIES }),
+  status: text("status", { enum: REFERRAL_STATUSES }).notNull().default("new"),
+  respondBy: timestamp("respond_by", { withTimezone: true }).notNull(),
+  respondedAt: timestamp("responded_at", { withTimezone: true }),
+  clientId: uuid("client_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** REF-01: a file sent with a referral. The bytes are in object storage; IDs only in the key. */
+export const referralFiles = app.table("referral_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  referralId: uuid("referral_id").notNull(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type", { enum: DOCUMENT_TYPES }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  blobKey: text("blob_key").notNull(),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const referralEvents = app.table("referral_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  referralId: uuid("referral_id").notNull(),
+  status: text("status", { enum: REFERRAL_STATUSES }).notNull(),
+  note: text("note").notNull().default(""),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** BILL-05, BILL-06: a center's month as entered in eBilling, and its payment. Only the payment changes. */
+export const invoices = app.table("invoices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  regionalCenterId: uuid("regional_center_id").notNull(),
+  month: date("month").notNull(),
+  lines: integer("lines").notNull(),
+  units: numeric("units", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  enteredOn: date("entered_on").notNull(),
+  enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
+  enteredBy: uuid("entered_by"),
+  paidCents: bigint("paid_cents", { mode: "number" }),
+  paidOn: date("paid_on"),
+  paymentNote: text("payment_note"),
+});
+
+/** BILL-01, BILL-02: one line per client and authorization, as entered. Insert only. */
+export const invoiceLines = app.table("invoice_lines", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  invoiceId: uuid("invoice_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  authorizationId: uuid("authorization_id").notNull(),
+  days: jsonb("days").$type<{ day: string; units: number }[]>().notNull(),
+  units: numeric("units", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  rateCents: integer("rate_cents"),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+});
+
+/** DASH-04: monthly hour target per consultant or BCBA, from its first month until a newer one starts. */
+export const hourTargets = app.table("hour_targets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  startsOn: date("starts_on").notNull(),
+  hours: numeric("hours", { precision: 5, scale: 1, mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** One row per agency: the rules its settings pages switch (PLAT-07). No row means every default. */
+export const agencySettings = app.table("agency_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  holidaysLowerTargets: boolean("holidays_lower_targets").notNull().default(true),
+  legalName: text("legal_name"),
+  mainPhone: text("main_phone"),
+  referralEmail: text("referral_email"),
+  mileageStart: text("mileage_start", { enum: ["home", "first_visit"] }).notNull().default("home"),
+  mileageDeductCommute: boolean("mileage_deduct_commute").notNull().default(true),
+  mileageFlagPercent: integer("mileage_flag_percent").notNull().default(10),
+  checkInRadiusMeters: integer("check_in_radius_meters").notNull().default(150),
+  gpsAccuracyMeters: integer("gps_accuracy_meters").notNull().default(100),
+  scheduleWindowMinutes: integer("schedule_window_minutes").notNull().default(60),
+  clockSkewMinutes: integer("clock_skew_minutes").notNull().default(5),
+  autoApprove: boolean("auto_approve").notNull().default(true),
+  reviewFirstVisits: integer("review_first_visits").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** VISIT-07: one row per version of a service's session note template. Rows are never changed. */
+export const noteTemplates = app.table("note_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  service: text("service", { enum: CLIENT_SERVICES }).notNull(),
+  version: integer("version").notNull(),
+  name: text("name").notNull(),
+  fields: jsonb("fields").$type<NoteField[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** 0022 (VISIT-07, VISIT-09): a visit's note. A signed row is never changed; a send-back adds a version. */
+export const sessionNotes = app.table("session_notes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  visitId: uuid("visit_id").notNull(),
+  version: integer("version").notNull().default(1),
+  templateId: uuid("template_id").notNull(),
+  answers: jsonb("answers").$type<NoteAnswers>().notNull().default({}),
+  aiDrafted: boolean("ai_drafted").notNull().default(false),
+  signedAt: timestamp("signed_at", { withTimezone: true }),
+  signedBy: uuid("signed_by"),
+  ...audit,
+});
+
+export const mileageRates = app.table("mileage_rates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  rateMills: integer("rate_mills").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** EXP-01, EXP-02: the trip that arrived at a visit, and the miles claimed for it (0024). */
+export const trips = app.table("trips", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  visitId: uuid("visit_id").notNull(),
+  fromKind: text("from_kind", { enum: TRIP_STARTS }).notNull(),
+  fromVisitId: uuid("from_visit_id"),
+  fromLat: numeric("from_lat", { precision: 9, scale: 6, mode: "number" }),
+  fromLng: numeric("from_lng", { precision: 9, scale: 6, mode: "number" }),
+  toLat: numeric("to_lat", { precision: 9, scale: 6, mode: "number" }),
+  toLng: numeric("to_lng", { precision: 9, scale: 6, mode: "number" }),
+  roadMiles: numeric("road_miles", { precision: 6, scale: 1, mode: "number" }),
+  estimated: boolean("estimated").notNull().default(false),
+  commuteMiles: numeric("commute_miles", { precision: 5, scale: 1, mode: "number" }).notNull().default(0),
+  calculatedMiles: numeric("calculated_miles", { precision: 6, scale: 1, mode: "number" }),
+  claimedMiles: numeric("claimed_miles", { precision: 6, scale: 1, mode: "number" }).notNull(),
+  editReason: text("edit_reason"),
+  rateMills: integer("rate_mills"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+export const auditEvents = app.table("audit_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actorId: uuid("actor_id"),
+  actorType: text("actor_type", { enum: ["staff", "portal", "platform", "system"] }).notNull(),
+  action: text("action", {
+    enum: ["view", "create", "update", "export", "share", "sign", "sign_in", "break_glass"],
+  }).notNull(),
+  entity: text("entity").notNull(),
+  entityId: uuid("entity_id"),
+  clientId: uuid("client_id"),
+  ip: inet("ip"),
+  deviceId: text("device_id"),
+  detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+});
+
+export const tenantBranding = platform.table("tenant_branding", {
+  tenantId: uuid("tenant_id").primaryKey().references(() => tenants.id),
+  displayName: text("display_name").notNull(),
+  shortName: text("short_name"),
+  theme: jsonb("theme").$type<Record<string, unknown>>().notNull().default({}),
+  logoLight: text("logo_light"),
+  logoDark: text("logo_dark"),
+  mark: text("mark"),
+  supportEmail: text("support_email"),
+  supportPhone: text("support_phone"),
+  crisisLineNumber: text("crisis_line_number"),
+  privacyUrl: text("privacy_url"),
+  termsUrl: text("terms_url"),
+  terminology: jsonb("terminology").$type<Record<string, { en: string; es: string }>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** NAV-05: one person's sidebar choices; only their own row is visible (migration 0032). */
+/** PLAT-04: one notice for one staff member. Kind and record only: no words, no client data (0044). */
+export const notifications = app.table(
+  "notifications",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    staffId: uuid("staff_id").notNull(),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    entityId: uuid("entity_id").notNull(),
+    detail: jsonb("detail").$type<{ days?: number }>().notNull().default({}),
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.id] })],
+);
+
+export const userPreferences = app.table(
+  "user_preferences",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    staffId: uuid("staff_id").notNull(),
+    sidebarCollapsed: boolean("sidebar_collapsed"),
+    showPinned: boolean("show_pinned").notNull().default(true),
+    language: text("language", { enum: ["en", "es"] }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.staffId] })],
+);
+
+/** NAV-08: up to 5 clients a person keeps in the sidebar; pins out of their client scope are hidden (migration 0032). */
+export const userPinnedClients = app.table(
+  "user_pinned_clients",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    staffId: uuid("staff_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    pinnedAt: timestamp("pinned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.staffId, t.clientId] })],
+);
+
+/** PAY-01, PAY-02: a pay period; exporting it snapshots its lines and locks it (migration 0033). */
+export const payPeriods = app.table("pay_periods", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(),
+  status: text("status", { enum: ["open", "exported"] }).notNull().default("open"),
+  exportedAt: timestamp("exported_at", { withTimezone: true }),
+  exportedBy: uuid("exported_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** PAY-01: one exported line, per staff member, day and pay code. Insert only. */
+export const payExportLines = app.table("pay_export_lines", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  payPeriodId: uuid("pay_period_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  day: date("day").notNull(),
+  payCode: text("pay_code").notNull(),
+  visits: integer("visits").notNull(),
+  hours: numeric("hours", { precision: 6, scale: 2, mode: "number" }).notNull(),
+  miles: numeric("miles", { precision: 7, scale: 1, mode: "number" }).notNull().default(0),
+  mileageCents: integer("mileage_cents").notNull().default(0),
+  expensesCents: integer("expenses_cents").notNull().default(0),
+  late: boolean("late").notNull().default(false),
+});
+
+/** BILL-07: a facility or agency billed directly for consulting and training (migration 0034). */
+export const customers = app.table("customers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  contactName: text("contact_name"),
+  email: text("email"),
+  phone: text("phone"),
+  addressLine: text("address_line"),
+  city: text("city"),
+  state: text("state"),
+  zip: text("zip"),
+  termsDays: integer("terms_days").notNull().default(30),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** VISIT-10: a group home, day program or supported living site. A visit there checks in by location, with no card. */
+export const facilities = app.table("facilities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  type: text("type", { enum: FACILITY_TYPES }).notNull(),
+  addressLine: text("address_line").notNull(),
+  city: text("city").notNull(),
+  zip: text("zip").notNull(),
+  addressLat: numeric("address_lat", { precision: 9, scale: 6, mode: "number" }),
+  addressLng: numeric("address_lng", { precision: 9, scale: 6, mode: "number" }),
+  addressRadiusM: integer("address_radius_m"),
+  phone: text("phone"),
+  customerId: uuid("customer_id"),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+/** EXP-03: money spent for a visit besides mileage, with an optional receipt photo (migration 0041). Insert and delete only. */
+export const visitExpenses = app.table("visit_expenses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  visitId: uuid("visit_id").notNull(),
+  category: text("category", { enum: EXPENSE_CATEGORIES }).notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  note: text("note"),
+  receiptKey: text("receipt_key"),
+  receiptType: text("receipt_type"),
+  receiptBytes: integer("receipt_bytes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** VISIT-10: training or consulting at a facility for its staff (migration 0040). No client. */
+export const facilitySessions = app.table("facility_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  facilityId: uuid("facility_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  service: text("service", { enum: PRIVATE_PAY_SERVICES }).notNull(),
+  topic: text("topic"),
+  scheduledStart: timestamp("scheduled_start", { withTimezone: true }).notNull(),
+  scheduledEnd: timestamp("scheduled_end", { withTimezone: true }).notNull(),
+  status: text("status", { enum: FACILITY_SESSION_STATUSES }).notNull().default("scheduled"),
+  checkInAt: timestamp("check_in_at", { withTimezone: true }),
+  checkInLat: numeric("check_in_lat", { precision: 9, scale: 6, mode: "number" }),
+  checkInLng: numeric("check_in_lng", { precision: 9, scale: 6, mode: "number" }),
+  checkInAccuracyM: integer("check_in_accuracy_m"),
+  checkOutAt: timestamp("check_out_at", { withTimezone: true }),
+  checkOutLat: numeric("check_out_lat", { precision: 9, scale: 6, mode: "number" }),
+  checkOutLng: numeric("check_out_lng", { precision: 9, scale: 6, mode: "number" }),
+  checkOutAccuracyM: integer("check_out_accuracy_m"),
+  offline: boolean("offline").notNull().default(false),
+  verification: text("verification", { enum: VISIT_VERIFICATIONS }),
+  flags: jsonb("flags").$type<VisitFlag[]>().notNull().default([]),
+  cancelReason: text("cancel_reason"),
+  invoiceLineId: uuid("invoice_line_id"),
+  payPeriodId: uuid("pay_period_id"),
+  ...audit,
+});
+
+/** BILL-07: a customer's rate for a service from a day on. Insert and delete only. */
+export const customerRates = app.table("customer_rates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  customerId: uuid("customer_id").notNull(),
+  service: text("service", { enum: PRIVATE_PAY_SERVICES }).notNull(),
+  unit: text("unit", { enum: PRIVATE_PAY_UNITS }).notNull(),
+  rateCents: integer("rate_cents").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** BILL-07: a private-pay invoice. A draft until issued; then only payment, void and email change. */
+export const privateInvoices = app.table("private_invoices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  customerId: uuid("customer_id").notNull(),
+  status: text("status", { enum: PRIVATE_INVOICE_STATUSES }).notNull().default("draft"),
+  memo: text("memo"),
+  number: integer("number"),
+  issuedOn: date("issued_on"),
+  dueOn: date("due_on"),
+  issuedAt: timestamp("issued_at", { withTimezone: true }),
+  issuedBy: uuid("issued_by"),
+  emailedTo: text("emailed_to"),
+  emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  paidCents: bigint("paid_cents", { mode: "number" }),
+  paidOn: date("paid_on"),
+  paymentNote: text("payment_note"),
+  voidedAt: timestamp("voided_at", { withTimezone: true }),
+  voidReason: text("void_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** BILL-07: a line of a private-pay invoice. Added and removed only while it is a draft. */
+export const privateInvoiceLines = app.table("private_invoice_lines", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  invoiceId: uuid("invoice_id").notNull(),
+  day: date("day").notNull(),
+  service: text("service", { enum: PRIVATE_PAY_SERVICES }).notNull(),
+  unit: text("unit", { enum: PRIVATE_PAY_UNITS }).notNull(),
+  description: text("description").notNull(),
+  quantity: numeric("quantity", { precision: 7, scale: 2, mode: "number" }).notNull(),
+  rateCents: integer("rate_cents").notNull(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** LMS-01, LMS-04 (0036): a course loaded from the agency's folder. */
+export const courses = app.table("courses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  key: text("key").notNull(),
+  title: jsonb("title").$type<Localized>().notNull(),
+  summary: jsonb("summary").$type<Partial<Localized>>().notNull().default({}),
+  loadedAt: timestamp("loaded_at", { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+});
+
+/** One lesson of a course: a video or a PDF, with captions and questions. */
+export const courseLessons = app.table("course_lessons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  courseId: uuid("course_id").notNull(),
+  key: text("key").notNull(),
+  position: integer("position").notNull(),
+  kind: text("kind", { enum: LESSON_KINDS }).notNull(),
+  title: jsonb("title").$type<Localized>().notNull(),
+  summary: jsonb("summary").$type<Partial<Localized>>().notNull().default({}),
+  minutes: integer("minutes"),
+  fileKey: text("file_key").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  captions: text("captions").array().$type<CaptionLanguage[]>().notNull().default(sql`'{}'`),
+  quiz: jsonb("quiz").$type<QuizQuestion[]>().notNull().default([]),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+});
+
+/** LMS-02, PORTAL-04: a course assigned to a client's contact. */
+export const courseEnrollments = app.table("course_enrollments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  courseId: uuid("course_id").notNull(),
+  clientId: uuid("client_id"),
+  contactId: uuid("contact_id"),
+  /** Set for a staff member's course, instead of a contact and their client (0037). */
+  staffId: uuid("staff_id"),
+  assignedBy: uuid("assigned_by"),
+  assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  endedBy: uuid("ended_by"),
+});
+
+/** A lesson the person finished. Insert only. */
+export const lessonCompletions = app.table("lesson_completions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  enrollmentId: uuid("enrollment_id").notNull(),
+  lessonId: uuid("lesson_id").notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,0 +1,36 @@
+"use client";
+
+import Link from "next/link";
+import { Badge, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
+
+export interface StatusTab {
+  label: string;
+  href: string;
+  /** Left out when a count would mean nothing, as on month tabs. */
+  count?: number;
+  current: boolean;
+}
+
+/** Status tabs with counts above a list (Approvals mockup). Each tab is a link, so the status lives in the URL. */
+export function StatusTabs({ label, tabs, children }: { label: string; tabs: StatusTab[]; children?: React.ReactNode }) {
+  const current = tabs.find((t) => t.current)?.href;
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <Tabs value={current} className="min-w-0 flex-1">
+        <TabsList aria-label={label}>
+          {tabs.map((t) => (
+            <TabsTab key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />} className="gap-1.5">
+              {t.label}
+              {t.count !== undefined && (
+                <Badge size="sm" variant="soft" color={t.current ? "primary" : undefined}>
+                  {t.count}
+                </Badge>
+              )}
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
+      {children && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">{children}</div>}
+    </div>
+  );
+}

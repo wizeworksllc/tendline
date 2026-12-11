@@ -1,0 +1,37 @@
+"use server";
+
+import type { FormState } from "@/lib/form-state";
+import { millsFrom } from "@/lib/format";
+import { refused, submit } from "@/lib/submit";
+
+const PAGE = "/settings/mileage";
+
+const send = async (prev: FormState, form: FormData, path: string, method: string, body?: unknown) =>
+  (await submit(prev, form, { path, method, body, refresh: PAGE })).state;
+
+/** EXP-04: a rate per mile and the day it starts. */
+export async function addMileageRate(prev: FormState, form: FormData): Promise<FormState> {
+  const rateMills = millsFrom(String(form.get("rate") ?? ""));
+  if (rateMills === null || rateMills === 0) return refused(prev, form, "Enter the rate per mile in dollars, for example 0.725");
+  return send(prev, form, `${PAGE}/rates`, "POST", { rateMills, effectiveFrom: String(form.get("effectiveFrom") ?? "") });
+}
+
+/** EXP-04: remove a rate that has not started. */
+export async function removeMileageRate(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  return send(prev, form, `${PAGE}/rates/${encodeURIComponent(id)}`, "DELETE");
+}
+
+/** EXP-01, EXP-02: where the first trip starts, and the edit that flags a visit. */
+export async function updateMileageRules(prev: FormState, form: FormData): Promise<FormState> {
+  const percent = String(form.get("mileageFlagPercent") ?? "").replace(/[%\s]/g, "");
+  if (!/^\d{1,3}$/.test(percent)) return refused(prev, form, "Enter a whole percent from 1 to 100");
+  return send(prev, form, "/settings/rules", "PATCH", {
+    mileageStart: String(form.get("mileageStart") ?? ""),
+    mileageFlagPercent: Number(percent),
+  });
+}
+
+/** EXP-01: whether the first and last trips take off the usual commute. */
+export async function setDeductCommute(prev: FormState, form: FormData): Promise<FormState> {
+  return send(prev, form, "/settings/rules", "PATCH", { mileageDeductCommute: form.get("on") === "true" });
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "tk",
+  "name": "T&K Innovators",
+  "defaultLanguage": "en",
+  "timeZone": "America/Los_Angeles",
+  "domains": [],
+  "flags": {
+    "ai_pack": false,
+    "phone_integration": false,
+    "payroll_direct": false,
+    "nfc_cards": false
+  },
+  "_open": [
+    "Domains: Q-21",
+    "Regional Centers and vendor numbers: Q-04",
+    "Add-ons: Q-03",
+    "Holidays the referral clock skips: the list is a placeholder until T&K confirms its own"
+  ]
+}

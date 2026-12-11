@@ -1,0 +1,502 @@
+// Plans (CLIENT-02, CLIENT-03, CLIENT-04): each client's plans in versions,
+// built from the agency's templates. A draft is written, sent for signature,
+// and becomes final when everyone listed has signed. A final plan is locked
+// (database trigger): a change starts a new version. Plans hold client data, so
+// every read and change writes an audit event (PLAT-03).
+import { Hono, type Context } from "hono";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import type { EmailAdapter } from "@tendline/adapter-email";
+import {
+  PLAN_DUE_DAYS,
+  PLAN_TYPES,
+  PLAN_VIEWS,
+  type PlanContent,
+  type PlanDetail,
+  type PlanList,
+  type PlanSectionTemplate,
+  type PlanSigner,
+  type PlanSummary,
+  type PlanTemplate,
+  type PlanType,
+  type PlanView,
+} from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { Invalid, parsePlanCreate, parsePlanSection, parsePlanSign, parsePlanSigners } from "./parse.ts";
+import { addDays, dayOf, local, split } from "./time.ts";
+
+const day = dayOf;
+const NOT_FOUND = "No plan with that ID";
+function summaryQuery(tx: Tx) {
+  return tx
+    .select({
+      p: {
+        id: plans.id,
+        clientId: plans.clientId,
+        type: plans.type,
+        title: plans.title,
+        version: plans.version,
+        status: plans.status,
+        reviewDue: plans.reviewDue,
+      },
+      client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci, bcbaId: clients.bcbaId },
+      bcbaName: staff.name,
+      updated: local(plans.updatedAt),
+      sentOn: day(plans.sentAt),
+      finalOn: day(plans.finalAt),
+      signed: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id} and s.signed_on is not null)`,
+      total: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id})`,
+    })
+    .from(plans)
+    .innerJoin(clients, eq(clients.id, plans.clientId))
+    .leftJoin(staff, eq(staff.id, clients.bcbaId));
+}
+type SummaryRow = Awaited<ReturnType<ReturnType<typeof summaryQuery>["where"]>>[number];
+
+function summaryOut(r: SummaryRow): PlanSummary {
+  const { bcbaId, ...client } = r.client;
+  return {
+    id: r.p.id,
+    type: r.p.type,
+    title: r.p.title,
+    version: r.p.version,
+    status: r.p.status,
+    client,
+    bcba: bcbaId && r.bcbaName ? { id: bcbaId, name: r.bcbaName } : null,
+    signatures: { signed: r.signed, total: r.total },
+    updatedAt: split(r.updated)!,
+    sentOn: r.sentOn,
+    finalOn: r.finalOn,
+    reviewDue: r.p.reviewDue,
+  };
+}
+
+/** Every version of a client's plans: plan types in the agency's order, newest version first in each. */
+export async function clientPlans(tx: Tx, clientId: string): Promise<PlanSummary[]> {
+  const rows = await summaryQuery(tx).where(eq(plans.clientId, clientId));
+  return rows
+    .map(summaryOut)
+    .sort((a, b) => PLAN_TYPES.indexOf(a.type) - PLAN_TYPES.indexOf(b.type) || b.version - a.version);
+}
+
+/** Of every version, the one that is current for each plan: a version being written or signed, else the final one. */
+export function currentPlans(all: PlanSummary[]): PlanSummary[] {
+  return PLAN_TYPES.flatMap((t) => {
+    const mine = all.filter((p) => p.type === t);
+    return mine.filter((p) => p.status === "draft" || p.status === "signing").concat(mine.filter((p) => p.status === "final")).slice(0, 1);
+  });
+}
+
+const isEmpty = (v: PlanContent[string] | undefined) => v === undefined || (Array.isArray(v) ? v.length === 0 : v.trim() === "");
+
+/** The agency's today (D-26): a review due date is on the agency's calendar. */
+async function today(tx: Tx): Promise<string> {
+  const [t] = await tx.execute<{ d: string }>(sql`select current_date::text as d`);
+  return t!.d;
+}
+
+
+/** A contact who can sign in to the portal now: invited, signed up, not archived. Use with client_contacts joined. */
+export const portalOpen = sql<boolean>`coalesce(${clientContacts.userId} is not null and ${clientContacts.portalInvitedAt} is not null and ${clientContacts.archivedAt} is null, false)`;
+
+/**
+ * Makes a plan final when nobody is left to sign: the previous final version of
+ * its type is superseded and the review date is set. Staff and the portal both
+ * end here. Returns true when the plan became final.
+ */
+export async function finalizeIfSigned(
+  tx: Tx,
+  p: { id: string; clientId: string; type: PlanType; templateId: string; version: number },
+  auditRow: (detail: Record<string, unknown>) => typeof auditEvents.$inferInsert,
+): Promise<boolean> {
+  const [left] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(planSigners)
+    .where(and(eq(planSigners.planId, p.id), isNull(planSigners.signedOn)));
+  if (left!.n > 0) return false;
+  const [template] = await tx.select({ reviewMonths: planTemplates.reviewMonths }).from(planTemplates).where(eq(planTemplates.id, p.templateId));
+  await tx
+    .update(plans)
+    .set({ status: "superseded" })
+    .where(and(eq(plans.clientId, p.clientId), eq(plans.type, p.type), eq(plans.status, "final")));
+  await tx
+    .update(plans)
+    .set({
+      status: "final",
+      finalAt: sql`now()`,
+      reviewDue: template?.reviewMonths ? sql`(current_date + make_interval(months => ${template.reviewMonths}))::date` : null,
+      updatedAt: sql`now()`,
+    })
+    .where(eq(plans.id, p.id));
+  await tx.insert(auditEvents).values(auditRow({ status: "final", version: p.version }));
+  return true;
+}
+
+/** One plan version with everything the plan page shows, or null. */
+export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null> {
+  const [row] = await summaryQuery(tx).where(eq(plans.id, id));
+  if (!row) return null;
+  const [full] = await tx
+    .select({ sections: plans.sections, content: plans.content, supersedesId: plans.supersedesId, templateId: plans.templateId, center: regionalCenters.name, centerShort: regionalCenters.shortName })
+    .from(plans)
+    .innerJoin(clients, eq(clients.id, plans.clientId))
+    .innerJoin(regionalCenters, eq(regionalCenters.id, clients.regionalCenterId))
+    .where(eq(plans.id, id));
+  const signers = await tx
+    .select({ s: planSigners, portal: portalOpen })
+    .from(planSigners)
+    .leftJoin(clientContacts, eq(clientContacts.id, planSigners.contactId))
+    .where(eq(planSigners.planId, id))
+    .orderBy(asc(planSigners.position));
+  const [previous] = full!.supersedesId
+    ? await tx.select({ id: plans.id, version: plans.version, status: plans.status, content: plans.content }).from(plans).where(eq(plans.id, full!.supersedesId))
+    : [];
+  const versions = await tx
+    .select({
+      id: plans.id,
+      version: plans.version,
+      status: plans.status,
+      createdOn: day(plans.createdAt),
+      finalOn: day(plans.finalAt),
+      signers: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = app.plans.id and s.signed_on is not null)`,
+    })
+    .from(plans)
+    .where(and(eq(plans.clientId, row.p.clientId), eq(plans.type, row.p.type)))
+    .orderBy(desc(plans.version));
+  // A plan with a section marked onCard prints on the client's H.E.L.P. card (CLIENT-04).
+  const [card] = (full!.sections as PlanSectionTemplate[]).some((s) => s.onCard)
+    ? await tx
+        .select({ shortCode: cards.shortCode })
+        .from(cards)
+        .where(and(eq(cards.clientId, row.p.clientId), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)))
+        .limit(1)
+    : [];
+  const [template] = await tx.select({ signerRoles: planTemplates.signerRoles }).from(planTemplates).where(eq(planTemplates.id, full!.templateId));
+  const latest = versions[0]!;
+  return {
+    ...summaryOut(row),
+    regionalCenter: full!.centerShort ?? full!.center,
+    sections: full!.sections,
+    content: full!.content,
+    signers: signers.map(
+      ({ s, portal }): PlanSigner => ({ id: s.id, role: s.role, name: s.name, staffId: s.staffId, contactId: s.contactId, portal, signedOn: s.signedOn, method: s.method }),
+    ),
+    previous: previous ?? null,
+    versions: versions.map((v) => ({ ...v, createdOn: v.createdOn!, finalOn: v.finalOn })),
+    latestId: latest.id === id ? null : latest.id,
+    card: card ?? null,
+    suggestedSigners: template?.signerRoles ?? [],
+  };
+}
+
+export interface PlanOptions {
+  email: EmailAdapter;
+  /** The agency's portal address, or null when it has none; and the name its email comes from. */
+  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string }>;
+}
+
+export function planRoutes(db: Db, opts: PlanOptions) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  /**
+   * Emails each portal signer that something waits in the portal. The email
+   * names no client and no document (no PHI in email): only the agency and the link.
+   */
+  async function tellPortalSigners(c: Context<Env>, people: Array<{ email: string | null; name: string }>) {
+    const to = people.filter((x): x is { email: string; name: string } => Boolean(x.email));
+    if (!to.length) return;
+    const { link, agency } = await opts.portal(c);
+    if (!link) return;
+    for (const person of to) {
+      await opts.email
+        .send({
+          to: person.email,
+          fromName: agency,
+          subject: "Something is ready for you to sign",
+          text: [`Hi ${person.name},`, "", `${agency} sent you something to read and sign in the family portal:`, link, "", "Sign in with this email address. We will email you a code."].join("\n"),
+        })
+        // The plan is sent either way; staff see the portal status on the plan.
+        .catch(() => process.stderr.write("api: a portal notice email failed\n"));
+    }
+  }
+
+  /** The plan, in this agency, or a 404. */
+  async function planOr404(tx: Tx, id: string) {
+    if (!UUID.test(id)) return null;
+    const [p] = await tx.select().from(plans).where(eq(plans.id, id));
+    return p ?? null;
+  }
+
+  r.get("/plan-templates", async (c) => {
+    const rows = await inTenant(c, (tx) => tx.select().from(planTemplates).orderBy(asc(planTemplates.type)));
+    const items: PlanTemplate[] = rows
+      .sort((a, b) => PLAN_TYPES.indexOf(a.type) - PLAN_TYPES.indexOf(b.type))
+      .map((t) => ({ type: t.type, name: t.name, sections: t.sections, signerRoles: t.signerRoles, reviewMonths: t.reviewMonths }));
+    return c.json({ items });
+  });
+
+  // ?view=action|due|drafts|all  ?type=<plan type>  ?bcba=<staff id>. The current version of each plan.
+  r.get("/plans", async (c) => {
+    const view = PLAN_VIEWS.find((v) => v === c.req.query("view")) ?? "action";
+    const type = PLAN_TYPES.find((t) => t === c.req.query("type")) ?? null;
+    const bcba = c.req.query("bcba");
+    const body = await inTenant(c, async (tx): Promise<PlanList> => {
+      const now = await today(tx);
+      const rows = await summaryQuery(tx).where(
+        and(ne(plans.status, "superseded"), bcba && UUID.test(bcba) ? eq(clients.bcbaId, bcba) : undefined),
+      );
+      const open = new Set(rows.filter((x) => x.p.status === "draft" || x.p.status === "signing").map((x) => `${x.p.clientId}:${x.p.type}`));
+      // A final plan with a newer version being written shows as that newer version.
+      const current = rows.filter((x) => x.p.status !== "final" || !open.has(`${x.p.clientId}:${x.p.type}`));
+      const soon = addDays(now, PLAN_DUE_DAYS);
+      const inView = (x: SummaryRow, v: PlanView) => {
+        switch (v) {
+          case "action":
+            return x.p.status === "draft" || x.p.status === "signing";
+          case "due":
+            return x.p.status === "final" && x.p.reviewDue !== null && x.p.reviewDue <= soon;
+          case "drafts":
+            return x.p.status === "draft";
+          case "all":
+            return true;
+        }
+      };
+      const byType = Object.fromEntries(PLAN_TYPES.map((t) => [t, current.filter((x) => x.p.type === t).length])) as Record<PlanType, number>;
+      const typed = type ? current.filter((x) => x.p.type === type) : current;
+      const counts = Object.fromEntries(PLAN_VIEWS.map((v) => [v, typed.filter((x) => inView(x, v)).length])) as Record<PlanView, number>;
+      const items = typed.filter((x) => inView(x, view)).map(summaryOut);
+      const name = (p: PlanSummary) => `${p.client.lastName} ${p.client.firstName} ${PLAN_TYPES.indexOf(p.type)}`;
+      if (view === "due") items.sort((a, b) => (a.reviewDue ?? "").localeCompare(b.reviewDue ?? ""));
+      else if (view === "all") items.sort((a, b) => name(a).localeCompare(name(b)));
+      else items.sort((a, b) => `${b.updatedAt.day}T${b.updatedAt.time}`.localeCompare(`${a.updatedAt.day}T${a.updatedAt.time}`));
+      await tx.insert(auditEvents).values(audit(c, "view", "plan", null, null, { list: view, count: items.length }));
+      return { items, counts, byType, today: now };
+    });
+    return c.json(body);
+  });
+
+  r.get("/plans/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const detail = await inTenant(c, async (tx) => {
+      const d = await loadDetail(tx, id);
+      if (d) await tx.insert(auditEvents).values(audit(c, "view", "plan", id, d.client.id));
+      return d;
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: start a client's first plan of a type, from the agency's template.
+  r.post("/plans", async (c) => {
+    const input = parsePlanCreate(await c.req.json().catch(() => null));
+    const id = await inTenant(c, async (tx) => {
+      const [client] = await tx.select({ status: clients.status, bcbaId: clients.bcbaId, bcbaName: staff.name }).from(clients).leftJoin(staff, eq(staff.id, clients.bcbaId)).where(eq(clients.id, input.clientId));
+      if (!client) throw new Invalid("Choose the client");
+      if (client.status === "discharged") throw new Invalid("This client is discharged. Make them active again before starting a plan");
+      const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.type, input.type));
+      if (!template) throw new Invalid("This agency has no template for that kind of plan");
+      const existing = await tx
+        .select({ status: plans.status })
+        .from(plans)
+        .where(and(eq(plans.clientId, input.clientId), eq(plans.type, input.type), ne(plans.status, "superseded")));
+      if (existing.some((x) => x.status === "draft" || x.status === "signing")) {
+        throw new Invalid(`This client already has a ${template.name} being written. Open it from the plans list`);
+      }
+      if (existing.some((x) => x.status === "final")) {
+        throw new Invalid(`This client already has a final ${template.name}. Open it and start a review to make a new version`);
+      }
+      const [plan] = await tx
+        .insert(plans)
+        .values({
+          clientId: input.clientId,
+          templateId: template.id,
+          type: input.type,
+          title: template.name,
+          version: 1,
+          sections: template.sections,
+          createdBy: c.var.userId,
+          updatedBy: c.var.userId,
+        })
+        .returning({ id: plans.id });
+      // The client's BCBA signs first. Others are named on the plan, from the template's roles.
+      if (template.signerRoles.includes("bcba") && client.bcbaId && client.bcbaName) {
+        await tx.insert(planSigners).values({ planId: plan!.id, position: 1, role: "bcba", name: client.bcbaName, staffId: client.bcbaId });
+      }
+      await tx.insert(auditEvents).values(audit(c, "create", "plan", plan!.id, input.clientId, { type: input.type, version: 1 }));
+      return plan!.id;
+    });
+    return c.json(await inTenant(c, (tx) => loadDetail(tx, id)), 201);
+  });
+
+  // A final plan's review: a new draft version, copied from it, on the current template.
+  r.post("/plans/:id/revise", async (c) => {
+    const id = c.req.param("id");
+    const newId = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "final") throw new Invalid("Only the final version can be reviewed. Open the newest version");
+      const [open] = await tx
+        .select({ id: plans.id })
+        .from(plans)
+        .where(and(eq(plans.clientId, p.clientId), eq(plans.type, p.type), inArray(plans.status, ["draft", "signing"])));
+      if (open) throw new Invalid("A new version of this plan is already being written");
+      const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.type, p.type));
+      const sections: PlanSectionTemplate[] = template?.sections ?? p.sections;
+      const content = Object.fromEntries(Object.entries(p.content).filter(([k]) => sections.some((s) => s.key === k)));
+      const [next] = await tx
+        .insert(plans)
+        .values({
+          clientId: p.clientId,
+          templateId: template?.id ?? p.templateId,
+          type: p.type,
+          title: template?.name ?? p.title,
+          version: p.version + 1,
+          sections,
+          content,
+          supersedesId: p.id,
+          createdBy: c.var.userId,
+          updatedBy: c.var.userId,
+        })
+        .returning({ id: plans.id });
+      const signers = await tx.select().from(planSigners).where(eq(planSigners.planId, p.id)).orderBy(asc(planSigners.position));
+      if (signers.length) {
+        await tx
+          .insert(planSigners)
+          .values(signers.map((s) => ({ planId: next!.id, position: s.position, role: s.role, name: s.name, staffId: s.staffId, contactId: s.contactId })));
+      }
+      await tx.insert(auditEvents).values(audit(c, "create", "plan", next!.id, p.clientId, { type: p.type, version: p.version + 1, from: p.version }));
+      return next!.id;
+    });
+    if (!newId) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    return c.json(await inTenant(c, (tx) => loadDetail(tx, newId)), 201);
+  });
+
+  // One section's words. Drafts only.
+  r.patch("/plans/:id", async (c) => {
+    const id = c.req.param("id");
+    const raw = await c.req.json().catch(() => null);
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft") throw new Invalid("Only a draft can be changed. Take it back to draft, or start a new version");
+      const { key, value } = parsePlanSection(raw, p.sections);
+      await tx
+        .update(plans)
+        .set({ content: { ...p.content, [key]: value }, updatedAt: sql`now()`, updatedBy: c.var.userId })
+        .where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { section: key }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // Who signs, in order. Drafts only.
+  r.put("/plans/:id/signers", async (c) => {
+    const id = c.req.param("id");
+    const list = parsePlanSigners(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft") throw new Invalid("Signers change only while the plan is a draft");
+      const staffIds = list.map((s) => s.staffId).filter((x): x is string => x !== null);
+      if (staffIds.length) {
+        const found = await tx.select({ id: staff.id }).from(staff).where(inArray(staff.id, staffIds));
+        if (found.length !== new Set(staffIds).size) throw new Invalid("Choose a staff member who works here");
+      }
+      const contactIds = list.map((s) => s.contactId).filter((x): x is string => x !== null);
+      if (new Set(contactIds).size !== contactIds.length) throw new Invalid("A contact can sign a plan only once");
+      if (contactIds.length) {
+        const found = await tx
+          .select({ id: clientContacts.id })
+          .from(clientContacts)
+          .where(and(inArray(clientContacts.id, contactIds), eq(clientContacts.clientId, p.clientId), isNull(clientContacts.archivedAt)));
+        if (found.length !== contactIds.length) throw new Invalid("Choose one of this client's contacts");
+      }
+      await tx.delete(planSigners).where(eq(planSigners.planId, id));
+      await tx.insert(planSigners).values(list.map((s, i) => ({ planId: id, position: i + 1, ...s })));
+      await tx.update(plans).set({ updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { signers: list.length }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // Draft to waiting for signatures. Every required section must have words.
+  r.post("/plans/:id/send", async (c) => {
+    const id = c.req.param("id");
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft") throw new Invalid("Only a draft can be sent for signature");
+      const missing = p.sections.filter((s) => s.required && isEmpty(p.content[s.key])).map((s) => s.title);
+      if (missing.length) throw new Invalid(`Fill in ${missing.join(", ")} before sending`);
+      const [signer] = await tx.select({ id: planSigners.id }).from(planSigners).where(eq(planSigners.planId, id)).limit(1);
+      if (!signer) throw new Invalid("Add at least one person to sign before sending");
+      await tx.update(plans).set({ status: "signing", sentAt: sql`now()`, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "signing" }));
+      const tell = await tx
+        .select({ email: clientContacts.email, name: clientContacts.name })
+        .from(planSigners)
+        .innerJoin(clientContacts, eq(clientContacts.id, planSigners.contactId))
+        .where(and(eq(planSigners.planId, id), portalOpen));
+      return { detail: await loadDetail(tx, id), tell };
+    });
+    if (!detail) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    await tellPortalSigners(c, detail.tell);
+    return c.json(detail.detail);
+  });
+
+  // Back to draft, to change the words. Signatures already recorded are taken off.
+  r.post("/plans/:id/draft", async (c) => {
+    const id = c.req.param("id");
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "signing") throw new Invalid("Only a plan waiting for signatures can go back to draft");
+      await tx
+        .update(planSigners)
+        .set({ signedOn: null, method: null, recordedAt: null, recordedBy: null, signedName: null, signature: null, signedAt: null })
+        .where(eq(planSigners.planId, id));
+      await tx.update(plans).set({ status: "draft", updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "draft" }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // Record one signature. The last one makes the plan final and replaces the previous final version.
+  r.post("/plans/:id/signers/:signerId/sign", async (c) => {
+    const id = c.req.param("id");
+    const signerId = c.req.param("signerId");
+    const input = parsePlanSign(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p || !UUID.test(signerId)) return null;
+      const [s] = await tx.select().from(planSigners).where(and(eq(planSigners.id, signerId), eq(planSigners.planId, id)));
+      if (!s) return null;
+      if (p.status !== "signing") throw new Invalid("Signatures are recorded only while the plan waits for them");
+      if (s.signedOn) throw new Invalid(`${s.name} has already signed`);
+      if (input.method === "in_app" && !s.staffId) throw new Invalid("Only a staff member signs in the app. Record a paper signature for others");
+      // A date the reader typed: not past the latest today, theirs or the agency's, and not before the day it was sent on their clock (D-26).
+      const [w] = await tx.execute<{ now: string; sent: string }>(
+        sql`select greatest(current_date, app.viewer_today())::text as now, ${dayOf(sql`${p.sentAt!.toISOString()}::timestamptz`)} as sent`,
+      );
+      const { now, sent } = w!;
+      if (input.signedOn > now) throw new Invalid("The date signed cannot be in the future");
+      if (input.signedOn < addDays(sent, -1)) throw new Invalid("The date signed cannot be before the plan was sent");
+      await tx
+        .update(planSigners)
+        .set({ signedOn: input.signedOn, method: input.method, recordedAt: sql`now()`, recordedBy: c.var.userId })
+        .where(eq(planSigners.id, signerId));
+      await tx.insert(auditEvents).values(audit(c, "sign", "plan", id, p.clientId, { signer: s.role, method: input.method }));
+
+      await finalizeIfSigned(tx, p, (detail) => audit(c, "update", "plan", id, p.clientId, detail));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  return r;
+}

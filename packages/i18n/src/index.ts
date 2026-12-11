@@ -1,0 +1,115 @@
+// English and Spanish strings, with each tenant's terminology layered on top
+// (TEN-04): the navigation keys (navigation.md §12) and the words for every
+// fixed list in @tendline/contracts (terms.ts).
+
+import type { Localized } from "@tendline/contracts";
+
+export type Lang = "en" | "es";
+
+/** A course's words in this language; English when there is no Spanish. */
+export function localize(text: Localized, lang: Lang): string {
+  return (lang === "es" && text.es) || text.en;
+}
+
+/** The locale each language formats dates and numbers in. */
+export const LOCALES: Record<Lang, string> = { en: "en-US", es: "es-US" };
+
+/** A tenant's overrides: { "<key>": { en, es } }, from tenants/<slug>/branding. */
+export type Terminology = Record<string, { en: string; es: string }>;
+
+const nav = {
+  en: {
+    main: "Main",
+    today: "Today",
+    approvals: "Approvals",
+    approvalsCount: "need review",
+    myTraining: "My training",
+    myTrainingCount: "to finish",
+    notices: "Notices",
+    noticesCount: "unread",
+    caseload: "Caseload",
+    referrals: "Referrals",
+    referralsCount: "due within a day",
+    clients: "Clients",
+    visits: "Visits",
+    plans: "Plans",
+    operations: "Operations",
+    crisis: "Crisis line",
+    staff: "Staff",
+    staffCount: "people with credentials to renew",
+    training: "Training",
+    billing: "Billing",
+    billingCount: "visits on hold",
+    reports: "Reports",
+    pinned: "Pinned clients",
+    collapse: "Collapse sidebar",
+    expand: "Expand sidebar",
+    search: "Search or jump to…",
+    switchAgency: "Switch agency",
+    settings: "Settings",
+    poweredBy: "Powered by",
+    close: "Close",
+    more: "More",
+    goTo: "Go to",
+    searchPlaceholder: "Search clients, staff or pages",
+    searchEmpty: "No matches. Try a last name or a UCI.",
+    inactive: "Inactive",
+    onCallUntil: "On call until",
+  },
+  es: {
+    main: "Principal",
+    today: "Hoy",
+    approvals: "Aprobaciones",
+    approvalsCount: "por revisar",
+    myTraining: "Mi capacitación",
+    myTrainingCount: "por terminar",
+    notices: "Avisos",
+    noticesCount: "sin leer",
+    caseload: "Casos",
+    referrals: "Referencias",
+    referralsCount: "vencen en un día",
+    clients: "Clientes",
+    visits: "Visitas",
+    plans: "Planes",
+    operations: "Operaciones",
+    crisis: "Línea de crisis",
+    staff: "Personal",
+    staffCount: "personas con credenciales por renovar",
+    training: "Capacitación",
+    billing: "Facturación",
+    billingCount: "visitas retenidas",
+    reports: "Informes",
+    pinned: "Clientes fijados",
+    collapse: "Contraer barra lateral",
+    expand: "Expandir barra lateral",
+    search: "Buscar o ir a…",
+    switchAgency: "Cambiar de agencia",
+    settings: "Configuración",
+    poweredBy: "Con la tecnología de",
+    close: "Cerrar",
+    more: "Más",
+    goTo: "Ir a",
+    searchPlaceholder: "Buscar clientes, personal o páginas",
+    searchEmpty: "Sin resultados. Pruebe un apellido o un UCI.",
+    inactive: "Inactivo",
+    onCallUntil: "De guardia hasta",
+  },
+} as const satisfies Record<Lang, Record<string, string>>;
+
+export type NavKey = keyof (typeof nav)["en"];
+
+/** A navigation string in `lang`, replaced by the tenant's own word when it has one for `key`. */
+export function navText(key: NavKey, lang: Lang, terminology: Terminology = {}): string {
+  return terminology[key]?.[lang] ?? nav[lang][key];
+}
+
+export const NAV_KEYS = Object.keys(nav.en) as NavKey[];
+export const navStrings = nav;
+
+export { terms, type Terms } from "./terms.ts";
+export { siteWords, type SiteWords } from "./site.ts";
+export { authWords, type AuthWords } from "./auth.ts";
+export { portalWords, type PortalWords } from "./portal.ts";
+export { certificateWords, type CertificateWords } from "./certificate.ts";
+export { fieldWords, fieldFormat, type FieldWords, type FieldFormat } from "./field/index.ts";
+export { consoleWords, type ConsoleWords } from "./console.ts";

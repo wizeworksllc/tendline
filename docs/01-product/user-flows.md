@@ -1,0 +1,115 @@
+# User flows
+
+Status: **Draft**
+
+The flows the platform must support from end to end. Requirement IDs refer to [Functional requirements](requirements.md).
+
+## 1. Referral to first visit
+
+```mermaid
+flowchart LR
+  A[Service Coordinator submits referral] --> B[Referral created, 24-hr clock starts]
+  B --> C[Operations reviews and contacts]
+  C -->|Accept| D[Client record created]
+  C -->|Decline / waitlist| X[Reason recorded, coordinator notified]
+  D --> E[Authorization entered]
+  E --> F[BCBA and consultant assigned]
+  F --> G[H.E.L.P. card generated and printed]
+  G --> H[First visit scheduled]
+```
+
+1. Coordinator submits the online form (REF-01) or emails intake (REF-03).
+2. The clock starts (REF-04). Operations sees it at the top of the referral queue.
+3. Operations contacts the coordinator and records the outcome (REF-05).
+4. Accepting creates the client with the referral documents attached (REF-06).
+5. Operations enters the authorization when it arrives (AUTH-01, AUTH-02).
+6. Operations assigns the BCBA and consultant (CLIENT-05).
+7. The BCBA writes the plan; the H.E.L.P. card and its QR token are generated (CLIENT-04).
+
+## 2. A field visit
+
+```mermaid
+flowchart LR
+  A[Open Today] --> B[Scan card: check in]
+  B --> C[Session]
+  C --> D[Scan card: check out]
+  D --> E[Note + behavior data]
+  E --> F[Mileage auto-filled]
+  F --> G[Sign and submit]
+  G --> H{All checks pass?}
+  H -->|Yes| I[Auto-approved]
+  H -->|No| J[BCBA review queue]
+```
+
+1. Consultant opens Today and sees units left on the authorization (VISIT-01).
+2. Scans the card at arrival (VISIT-02). Works with no signal (VISIT-06).
+3. Scans again on the way out (VISIT-03).
+4. Completes the note and behavior data (VISIT-07, VISIT-08). With the AI pack, dictates instead (VISIT-13).
+5. Mileage from the previous visit is filled in (EXP-01).
+6. Signs and submits (VISIT-09). Verified visits that pass every check are auto-approved (APPR-01); the rest go to the queue (APPR-02).
+
+**Card missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to reprint the card.
+
+## 3. Supervisor review
+
+1. BCBA opens Approvals and sees only flagged visits, each with its reason (APPR-02).
+2. Approves, or sends back with a comment (APPR-03).
+3. Once a week, spot-checks auto-approved visits (APPR-04).
+
+## 4. Month-end billing
+
+```mermaid
+flowchart LR
+  A[Month closes] --> B[Worksheet built per Regional Center]
+  B --> C{Held lines?}
+  C -->|Yes| D[Fix: approve visit / renew auth / correct]
+  D --> B
+  C -->|No| E[Enter into each center's eBilling]
+  E --> F[Mark entered]
+  F --> G[Record payment when received]
+```
+
+1. On the first business day, Billing opens the worksheet for each Regional Center (BILL-01).
+2. Held lines show their reasons (BILL-03); billing checks flag anything unusual (BILL-04).
+3. Billing enters the lines into each center's eBilling portal, then marks the invoice entered (BILL-05).
+4. The month locks (APPR-06).
+5. Payment is recorded when it arrives (BILL-06).
+
+## 5. Payroll
+
+1. At the end of each pay period, Operations exports approved hours, mileage and expenses (PAY-01).
+2. The period locks (PAY-02). Corrections go to the next period.
+
+## 6. Crisis call
+
+1. The family calls the crisis line on the H.E.L.P. card. The on-call consultant answers (roster: CRISIS-01).
+2. The consultant opens the client's crisis plan from the call screen (CRISIS-03) and supports the caller.
+3. Logs the call in under a minute (CRISIS-02) and creates a follow-up visit if needed (CRISIS-04).
+4. The client's BCBA sees the call the next morning (CRISIS-05).
+
+With the phone add-on, step 1 routes automatically and step 3 starts pre-filled (CRISIS-06).
+
+## 7. Authorization running out
+
+1. Units left fall under the threshold, or the end date is 30 days out (AUTH-04).
+2. Operations and the BCBA are alerted; the client shows amber on Today and dashboards.
+3. Operations requests renewal from the Service Coordinator and marks it (AUTH-06).
+4. The new authorization is entered as a new version (AUTH-07).
+
+## 8. Lost or damaged card
+
+1. Family or consultant reports it.
+2. Operations deactivates the old token and prints a new card in one action (see [Visit verification](../03-architecture/visit-verification.md)).
+3. Scans of the old card are rejected and flagged.
+
+## 9. Family or facility signs a plan
+
+1. BCBA shares the plan to the portal (CLIENT-07).
+2. The family or facility contact gets an invite or notification (PORTAL-01).
+3. They read and sign (PORTAL-03). The signed copy lands on the client record.
+
+## 10. Staff member leaves
+
+1. Operations deactivates the staff account.
+2. Sessions end and cached data on their phone is wiped at next contact.
+3. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.

@@ -1,0 +1,228 @@
+# Navigation: the sidebar
+
+Status: **Draft**. Build to this spec exactly. If something here is wrong or missing, change this doc in the same PR as the code (see [CLAUDE.md](../../CLAUDE.md)).
+
+Reference mockup: [Tendline Staff: Approvals](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx). Open it in Play and use the panel button to see both states. Where the mockup and this doc disagree, this doc wins.
+
+Requirements: NAV-01 to NAV-14 (bottom of this doc, and in [requirements](../01-product/requirements.md)). Put the IDs in commit messages and test names.
+
+## 1. Where it is used
+
+| App | Navigation |
+| --- | --- |
+| `apps/staff` | This sidebar, with tenant branding |
+| `apps/console` | This sidebar, with the Tendline theme. No pinned clients, no on-call status |
+| `apps/field` | Not this. Under 768 px a `Dock` at the bottom (Today, Crisis, Me); task screens have a footer action instead. From 768 px one header with the agency and the same places (`field-header.tsx`) |
+| `apps/portal` | Not this. Under 768 px a top bar per page and a `Dock` at the bottom (Home, Documents, Training when they have a course, Help). From 768 px one header instead: the agency, the same places, and the other language; pages use the full width (`portal-header.tsx`) |
+| `apps/site` | None |
+
+## 2. Where the code goes
+
+| Piece | Location | Rules |
+| --- | --- | --- |
+| `AppSidebar` component | `packages/ui/src/components/app-sidebar/` | Presentational only: props in, events out. No fetching, no routing imports, no role logic |
+| Nav item registry | `apps/staff/lib/nav.ts` (and `apps/console/lib/nav.ts`) | One typed array: id, label key, href, icon, required permission, count key, requirement ID |
+| Data wiring | `apps/staff/components/sidebar/` | Server component reads session, permissions, counts, on-call, pins, preference; passes props to `AppSidebar` |
+| Icons | `@tendline/ui/icons` | Add each Lucide icon there first (see §6) |
+| Strings | `@tendline/i18n` | Keys under `nav.*`; terminology overrides apply (TEN-04) |
+| Tokens | `packages/ui/src/tokens/tendline.css` | New tokens in §5 go here, nowhere else |
+
+`AppSidebar` props (TypeScript, exact names):
+
+```ts
+type SidebarProps = {
+  tenant: { name: string; initials: string; logoUrl?: string; switchable: boolean; href: string };
+  sections: Array<{ id: string; label?: string; items: SidebarItem[] }>;
+  pinned?: { label: string; items: PinnedClient[] };       // omitted = section hidden
+  user: { name: string; role: string; initials: string; settingsHref?: string; settingsCurrent?: boolean };
+  collapsed: boolean | null;                                 // null = no saved choice yet; the viewport decides (§11)
+  onCollapsedChange: (collapsed: boolean) => void;
+  onSearch?: () => void;                                     // omitted = search button hidden
+  poweredBy: boolean;                                        // false in apps/console
+  labels: { nav: string; collapse: string; expand: string; search: string;
+            switchAgency: string; settings: string; menu: string;
+            poweredBy: string };                             // the words only ("Powered by"); the logo follows
+  linkAs?: ElementType;                                      // the app's link (Next's Link); default <a>
+};
+type SidebarItem = {
+  id: string; label: string; href: string; icon: LucideIcon;
+  current: boolean; count?: number;
+  countLabel?: string;                                       // added to the accessible name: "4 need review"
+  status?: { text: string; tone: "success" };
+};
+type PinnedClient = { id: string; initials: string; detail: string; href: string };
+```
+
+## 3. Anatomy (top to bottom)
+
+1. **Header**: agency tile + agency name, and the collapse button on the right.
+   - Tile: 32 × 32, radius 8. The tenant logo (`logoUrl`, `object-fit: contain` on white) if set; otherwise the tenant initials, 13 px bold, white on tenant primary.
+   - Name: 15 px, weight 700, one line, ellipsis.
+   - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
+2. **Search**: a full-width button, "Search or jump to…" with a `Ctrl K` key hint (`⌘K` on macOS). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
+3. **Primary group** (no heading): Today, Approvals.
+4. **Caseload**: Referrals, Clients, Visits, Plans, Training.
+5. **Operations**: Crisis line, Staff, Billing, Reports.
+6. **Pinned clients** (staff app only, §9).
+7. **Footer**, pinned to the bottom: the user's avatar (initials on tenant tint), name, role and a settings button; under a Stone divider, the "Powered by Tendline" credit.
+
+Section headings are sentence case, 13 px, weight 600, Slate. Never uppercase, never tracked (see [Do not do](do-not-do.md) §2).
+
+The nav list scrolls on its own if it is taller than the window; the header and footer stay in place.
+
+## 4. Items, by role
+
+Items a user may not open are **not rendered**: never shown disabled, never shown with a lock. Filter on the server from the same permission map `@tendline/auth` uses for the API (see [Roles and permissions](../01-product/roles-and-permissions.md)).
+
+| Item | Icon | Route | Shown to | Count | Requirement |
+| --- | --- | --- | --- | --- | --- |
+| Today | `CalendarDays` | `/today` | All staff roles | – | DASH-01 |
+| Notices | `Bell` | `/notifications` | All staff roles | Their unread notices | PLAT-04 |
+| Approvals | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner | Visits needing review in the user's scope | APPR-01 |
+| My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
+| Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
+| Clients | `Users` | `/clients` | All staff roles | – | CLIENT-01 |
+| Visits | `MapPin` | `/visits` | Owner, Ops, BCBA | – | VISIT-01 |
+| Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
+| Training | `GraduationCap` | `/training` | Owner, Ops, BCBA, Consultant | – | LMS-02 |
+| Crisis line | `PhoneCall` | `/crisis` | Owner, Ops, BCBA, Crisis line consultant | – (status, §8) | CRISIS-01 |
+| Staff | `IdCard` | `/staff` | Owner, Ops | People with a credential that is lapsed, missing or expiring within 30 days | STAFF-01 |
+| Billing | `Receipt` | `/billing` | Owner, Ops, Billing | Visits on hold: this month's, plus last month's for Regional Centers not marked entered | BILL-01 |
+| Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
+
+A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list.
+
+## 5. Visual spec
+
+The sidebar is Silica's `Sidebar` from `@wizeworks/silicaui-react` (`SidebarProvider`, `SidebarHeader`, `SidebarGroup`, `SidebarItem`, `SidebarFooter`). On a phone it is Silica's `Navbar`, `Dock`, and a bottom `Drawer` with `Menu` lists (`phone-nav.tsx`). The look below is the design canvas, and it is set once, in the theme (`packages/ui/src/tokens/tendline.css`, the "Silica's Sidebar" block), never with class strings in the component. Silica's own default (white panel, uppercase headings, tinted current item) breaks the rules at the end of this section, which is why the theme sets it.
+
+| Part | Silica piece | Look |
+| --- | --- | --- |
+| Panel | `Sidebar` | 264 px wide, 68 px as a rail. Warm surface (`--sidebar-surface`, mixed from Stone and Paper), Stone line on the right. 14 px by 12 px padding, 18 px between regions, no lines between them |
+| Tenant tile | `Avatar` (rounded, primary) or the logo, then the name, in `SidebarHeaderBrand` | 32 px tile with an 8 px radius. In the rail the tile stays, above the collapse button |
+| Collapse button | `SidebarTrigger` | 32 px, quiet text colour |
+| Search | `Button` (the plain default) with `Kbd` | Full width, white with a Stone border. In the rail: a square icon button |
+| Group heading | `SidebarGroupLabel` | 13 px, semibold, Slate, sentence case. In the rail a 1 px Stone line stands in for it |
+| Item | `SidebarItem` rendered as the app's link | 36 px tall, 8 px radius, 18 px icon, quiet text (`--sidebar-muted`). Hover: a light Stone wash. Current: white, Graphite, semibold, a 1 px Stone inset outline, the icon in primary. In the rail: 44 by 40 px, centred |
+| Count | `Badge` (primary, small) in `trailing`; in the rail a smaller one on the icon's corner (`Indicator`) | |
+| On-call status | `Status` (success) and the words under the label; in the rail a dot on the icon's corner | |
+| You | `Avatar` on the primary tint, name and role, and a Settings icon `Button` (ghost; the plain button while on Settings) | In the rail: the avatar above the Settings button |
+| Credit | `Divider`, then "Powered by" and the Tendline logo; in the rail the symbol alone | |
+
+Not allowed here (in addition to [Do not do](do-not-do.md)): a coloured bar on the left of the current item, filled coloured backgrounds on items, shadows, gradients, glass, uppercase headings, emoji, hover fly-out menus, and nested sub-menus. Sub-navigation lives in the page as tabs.
+
+## 6. Icons
+
+Use Lucide through `@tendline/ui/icons` only. Before building, add the missing exports there: `Inbox` (already exported), `MapPin`, `FileText`, `ChartColumn`, `Search`, `PanelLeftClose`, `PanelLeftOpen`, `ChevronsUpDown`, `Settings2`, `Pin`. Icons are always `aria-hidden`; the label carries the meaning.
+
+## 7. Collapse and expand (NAV-03, NAV-04, NAV-05)
+
+- The collapse button sits at the header's right edge. Icon `PanelLeftClose` when expanded, `PanelLeftOpen` when collapsed. It has `aria-controls` pointing at the `<nav>` and `aria-expanded`.
+- Keyboard: **Ctrl + [** toggles on every platform (not ⌘[, which is Back in macOS browsers). Ignore it while focus is in an input, textarea, select or contenteditable.
+- Animation: `width` and `flex-basis` over 200 ms, `cubic-bezier(.2,.7,.2,1)`. Labels are removed from view at the start of collapsing and shown at the end of expanding, so text never wraps mid-animation. Under `prefers-reduced-motion: reduce`, no transition.
+- No hover-to-expand. Collapsed items show a tooltip with the label on hover (300 ms delay) and immediately on keyboard focus, placed to the right.
+
+**Remembering the choice (decided default):**
+- Stored per staff member in `user_preferences.sidebar_collapsed` (tenant-owned table, RLS, migration 0032) through `PATCH /api/v1/me/preferences`. Built.
+- Mirrored in a `tl_sidebar` cookie (`1` collapsed, `0` expanded; path `/`, SameSite=Lax, one year) so the server renders the right width on the first paint. No layout shift on load.
+- On a device with no cookie yet, the server paints from the stored preference and the browser then writes the cookie, so the choice follows the user across devices.
+
+## 8. Live data (NAV-06, NAV-07)
+
+- Counts come from one call, `GET /api/v1/me/nav-counts`, returning only the keys the user may see: `{ "notices": 3, "approvals": 4, "referrals": 2, "billingHolds": 2, "expiringCredentials": 1, "myTraining": 1 }`. `myTraining` is there only when the person has a course; My training shows only then, even at 0. Refresh on page load, when the window regains focus, and every 60 s while visible. Never more often.
+- A count of 0 shows no badge. Over 99 shows `99+`. Counts carry no client data.
+- **On-call status** comes with `GET /api/v1/me/nav-counts` as `onCallUntil` (the end of the signed-in person's current shift, local time). When the signed-in user has a current shift, the Crisis line item shows a second line: a 7 px success dot and "On call until 8 PM" in `--color-success`, 12 px, weight 500 (time in the tenant's time zone, i18n formatted). When collapsed, the dot sits on the icon's top-right and the text moves into the item's accessible name. No shift: show nothing.
+
+## 9. Pinned clients (NAV-08, NAV-09)
+
+Decided default: included in the staff app, because supervisors return to the same few clients all day. It shows the minimum: no full names, no addresses, no cities, no diagnoses.
+
+- Each pin shows the client's initials (26 px circle, white with a Stone border) and the service (`Crisis`, `FBS`). Nothing else.
+- Up to 5 pins per user, ordered by when they were pinned. Users pin and unpin from the client page ("Pin to sidebar" / "Unpin") and from Settings, Sidebar, which lists the pins. The pin button is not offered once 5 are pinned.
+- Stored in `user_pinned_clients` (`tenant_id`, `staff_id`, `client_id`, `pinned_at`), with RLS (migration 0032). Built. The API returns only pins for clients still in the user's scope; a pin whose client leaves the user's scope (reassigned or discharged) disappears without an error.
+- Users can hide the whole section in Settings, Sidebar (`user_preferences.show_pinned`).
+- Collapsed: initials only, with the initials and service in the tooltip.
+- Opening a pin is a normal client page view, audited there.
+
+## 10. Accessibility (NAV-10)
+
+- Markup: `<aside>` holding one `<nav aria-label={labels.nav}>`. Group headings are real text, and each group is a `<ul>` with an `aria-labelledby` pointing at its heading.
+- Every item is an `<a href>`, with `aria-current="page"` on the current one.
+- In the collapsed state the label stays in the DOM, visually hidden (`sr-only`), so screen readers and translations use the same text. Don't use `aria-label` for item names. Counts and on-call status are added to the hidden text: "Approvals, 4 need review"; "Crisis line, on call until 8 PM".
+- Tab order follows the visual order. The collapse button is reachable by keyboard and has a visible focus ring.
+- Targets are at least 44 × 44 in the rail and at least 36 px tall when expanded (touch devices expanded: 44).
+- All text meets 4.5:1 (the values in §5 are checked). Status is never colour alone.
+
+## 11. Responsive (NAV-11)
+
+| Viewport width | Default | Behaviour |
+| --- | --- | --- |
+| 1280 px and up | Expanded (or the user's saved choice) | Sidebar pushes content |
+| 1024 to 1279 px | Collapsed rail (the saved choice applies once the user has made one) | Expanding pushes content |
+| Under 1024 px | Hidden | A top bar with the agency tile, and a `Dock` fixed to the bottom, where the thumb is. The dock holds the first four places this role sees, in sidebar order, each with its count, then **More**. More opens a bottom sheet made for the phone, not the desktop sidebar (Silica `Drawer` from the bottom, as tall as its contents up to 85% of the screen, rounded on top, over a scrim). Under its "More" title and close button it holds search, then only the places the dock has no room for, under their section headings, then pinned clients, then you and Settings, then the credit. Rows are 44 px high. The current page is the white tile with a primary icon, as in the sidebar. More shows as current when the page is not one of the four, and carries a dot when a place behind it has a count. Focus is trapped in the sheet; Esc, a scrim tap, the close button or choosing an item closes it. The dock clears the phone's home indicator, and pages keep their last row clear of it |
+
+## 12. Language and white-label (NAV-12, NAV-13)
+
+- Every string comes from `@tendline/i18n` (`nav.today`, `nav.approvals`, …). Labels pass through the tenant's terminology overrides (for example "Clients" becomes "Individuals").
+- Design for Spanish at about 30% longer: labels are one line with an ellipsis, and the full text appears in a tooltip only when truncated.
+- The consultant app is bilingual (VISIT-11, built): the person picks English or Español on Me. Times keep a no-break space before AM and inside "a. m.", so a line never splits them.
+- Tenant primary colour, tint, logo and name come from tenant branding at runtime. Nothing agency-specific is in code.
+- "Powered by Tendline" always uses the Tendline mark and wordmark from `/brand` in their own colours, never the tenant's. In the rail, only the mark shows, with "Powered by Tendline" in its tooltip.
+
+## 13. Search palette (PLAT-05)
+
+One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette` in `packages/ui/src/components/search-palette/`. It opens from the search button at the top of the sidebar, from `Ctrl K` (`⌘K` on macOS) on any page, from the search button in the phone top bar, and from the top of the More sheet.
+
+| Part | Behavior |
+|---|---|
+| Opening | Lists **Go to**: the places this role sees, in sidebar order, then Settings. Nothing else, so it opens short |
+| Typing | Adds the people who match, under **Clients** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
+| Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) |
+| Privacy | `GET /api/v1/search-index` returns names, UCI and status only, and writes one audit event per read (PLAT-03). The words typed stay in the browser: never in a URL, a log or a request |
+| Choosing | Enter or a click opens the record's page and closes the palette. Esc or a backdrop click closes it |
+| Look | Sentence-case group headings, 44 px rows, a Stone tint on the highlighted row with a primary icon, white initials avatars for people |
+
+## 14. Tests
+
+| Test | Kind | Covers |
+| --- | --- | --- |
+| `NAV-01 renders sections and hides empty ones` | Unit (`AppSidebar`) | Structure |
+| `NAV-02 shows only items the role may open` | Unit (registry) + e2e per role | §4 |
+| `NAV-03 collapses and expands from the button` | e2e | §7 |
+| `NAV-04 Ctrl+[ toggles, but not inside inputs` | e2e | §7 |
+| `NAV-05 remembers the choice across reloads and devices with no layout shift` | e2e | §7 |
+| `NAV-06 shows counts in scope only, and none for 0` | API + e2e | §8 |
+| `NAV-07 shows on-call status only during a shift` | API + e2e | §8 |
+| `NAV-08 pins show initials and service only` | Unit + e2e | §9 |
+| `NAV-09 pins never return another tenant's or out-of-scope client` | `tests/isolation` | §9 |
+| `NAV-10 has no axe violations in both states, keyboard only` | e2e (axe) | §10 |
+| `NAV-11 becomes a dock and a More sheet under 1024 px with focus trap` | e2e at 390 and 1100 px | §11 |
+| `NAV-12 Spanish labels fit or truncate with a tooltip` | e2e (es) | §12 |
+| `NAV-13 paints with a second tenant's colours and logo` | e2e (demo-agency) | §12 |
+| `NAV-14 no PHI in nav-counts or on-call responses or logs` | API + PHI check | §8 |
+
+## 15. Done when
+
+- [ ] Every NAV test above passes in CI.
+- [ ] `pnpm check:slop` is clean for the files touched.
+- [ ] It looks like the reference mockup at 1440 px in both states for T&K and for `demo-agency` in Spanish.
+- [ ] Screenshots of expanded, collapsed, phone dock and More sheet states are in the PR.
+
+## Requirements
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| NAV-01 | M | Sidebar structure | Header, search, primary, Caseload, Operations, pinned clients, footer, in that order; empty sections hidden |
+| NAV-02 | M | Role-filtered items | Only items the user may open are rendered, from the shared permission map |
+| NAV-03 | M | Collapsible | A button toggles between 264 px and a 68 px icon rail |
+| NAV-04 | M | Keyboard toggle | Ctrl + [ toggles, except while typing |
+| NAV-05 | M | Remembered per user | The preference persists across sessions and devices with no layout shift on load |
+| NAV-06 | M | Counts | Approvals, referrals, billing holds and expiring credentials counts, scoped, refreshed at most every 60 s |
+| NAV-07 | M | On-call status | Shown on Crisis line only during the user's current shift |
+| NAV-08 | S | Pinned clients | Up to 5 per user; initials and service only; can be hidden |
+| NAV-09 | M | Pins respect scope | Pins never expose a client outside the user's tenant or scope |
+| NAV-10 | M | Accessible | WCAG 2.1 AA in both states; keyboard and screen reader complete |
+| NAV-11 | M | Responsive | Rail at 1024–1279 px by default; dock and More sheet under 1024 px |
+| NAV-12 | M | Bilingual | English and Spanish with terminology overrides; long labels truncate with a tooltip |
+| NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
+| NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |

@@ -1,0 +1,181 @@
+"use client";
+import { useRef, useState, useTransition, type PointerEvent } from "react";
+import { Alert, AlertContent, AlertTitle, Button, Card, CardBody, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
+import { portalWords, type Lang } from "@tendline/i18n";
+import { ActionFooter } from "@/components/action-footer";
+import { PAGE } from "@/components/top-bar";
+import { signPlan } from "./actions";
+
+/** The pad's drawing box. The API accepts moves and lines inside it, whole numbers only. */
+const W = 300;
+const H = 120;
+
+/**
+ * PORTAL-03: the summary, "I've read it", the person's typed name and a
+ * signature drawn with a finger, a pen or a mouse.
+ */
+export function SignForm({ lang, planId, signerId, heading, sub, agree }: { lang: Lang; planId: string; signerId: string; heading: string; sub: string; agree: string }) {
+  const t = portalWords(lang);
+  const [agreed, setAgreed] = useState(false);
+  const [name, setName] = useState("");
+  const [strokes, setStrokes] = useState<string[]>([]);
+  const [errors, setErrors] = useState<{ agreed?: string; name?: string; signature?: string }>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const pad = useRef<SVGSVGElement>(null);
+  const drawing = useRef(false);
+
+  const point = (e: PointerEvent<SVGSVGElement>) => {
+    const box = pad.current!.getBoundingClientRect();
+    const x = Math.round(Math.min(W, Math.max(0, ((e.clientX - box.left) / box.width) * W)));
+    const y = Math.round(Math.min(H, Math.max(0, ((e.clientY - box.top) / box.height) * H)));
+    return `${x} ${y}`;
+  };
+
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    pad.current!.setPointerCapture(e.pointerId);
+    drawing.current = true;
+    setStrokes((s) => [...s, `M${point(e)}`]);
+    if (errors.signature) setErrors((x) => ({ ...x, signature: undefined }));
+  };
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    if (!drawing.current) return;
+    const p = point(e);
+    setStrokes((s) => {
+      const last = s.at(-1)!;
+      // Skip a point the same as the one before: it adds length and nothing to see.
+      return last.endsWith(p) ? s : [...s.slice(0, -1), `${last} L${p}`];
+    });
+  };
+  const up = () => {
+    drawing.current = false;
+  };
+
+  const path = strokes.join(" ");
+  const lines = (path.match(/L/g) ?? []).length;
+
+  const submit = () => {
+    const found = {
+      agreed: agreed ? undefined : t.readItMissing,
+      name: name.trim().length >= 2 ? undefined : t.fullNameMissing,
+      signature: lines >= 4 ? undefined : t.signMissing,
+    };
+    setErrors(found);
+    if (found.agreed || found.name || found.signature) return;
+    setFailure(null);
+    start(async () => {
+      const problem = await signPlan(planId, { signerId, name: name.trim(), signature: path, agreed });
+      if (problem) setFailure(problem);
+    });
+  };
+
+  return (
+    <>
+      <main className={`${PAGE} flex flex-col gap-3.5 pb-32 md:pb-6`}>
+        {/* From 1024 px: what they sign and their name on the left, the pad on the right. */}
+        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-3.5 md:gap-5">
+        <Card>
+          <CardBody className="gap-1 px-4 py-3 md:px-5 md:py-4">
+            <span className="font-semibold">{heading}</span>
+            <span className="text-sm text-secondary">{sub}</span>
+            <span className="mt-1.5 text-sm">{agree}</span>
+          </CardBody>
+        </Card>
+
+        {failure && (
+          <Alert color="error" variant="soft" role="alert">
+            <AlertContent>
+              <AlertTitle>{failure}</AlertTitle>
+            </AlertContent>
+          </Alert>
+        )}
+
+        <div className="flex flex-col gap-1">
+          {/* The whole row is the tap target, at least 44px tall. */}
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <Checkbox
+              color={errors.agreed ? "error" : "primary"}
+              size="lg"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                if (errors.agreed) setErrors((x) => ({ ...x, agreed: undefined }));
+              }}
+              aria-invalid={Boolean(errors.agreed)}
+              aria-describedby={errors.agreed ? "agreed-error" : undefined}
+            />
+            <span>{t.readIt}</span>
+          </label>
+          {errors.agreed && (
+            <FieldStatus id="agreed-error" status="error" attached={false}>
+              {errors.agreed}
+            </FieldStatus>
+          )}
+        </div>
+
+        <Field {...(errors.name ? { status: "error" as const } : {})} statusMessage={errors.name ?? ""}>
+          <FieldLabel>{t.fullName}</FieldLabel>
+          <FieldControl
+            render={<input className="input input-lg w-full" />}
+            name="name"
+            autoComplete="name"
+            maxLength={120}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errors.name) setErrors((x) => ({ ...x, name: undefined }));
+            }}
+            aria-invalid={Boolean(errors.name)}
+          />
+        </Field>
+        </div>
+
+        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-1.5">
+          <span id="pad-label" className="field-label">{t.signHere}</span>
+          {/* Silica's input box, so the border, focus ring and error colour match the name field. */}
+          <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0" data-status={errors.signature ? "error" : undefined}>
+            <svg
+              ref={pad}
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="none"
+              role="img"
+              aria-labelledby="pad-label"
+              aria-describedby={errors.signature ? "pad-error" : "pad-hint"}
+              className="absolute inset-0 size-full cursor-crosshair touch-none"
+              onPointerDown={down}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+            >
+              {/* The line people sign on. */}
+              <line x1={12} x2={W - 12} y1={H - 22} y2={H - 22} className="stroke-base-300" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+              <path d={path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </div>
+          {errors.signature ? (
+            <FieldStatus id="pad-error" status="error" attached={false}>
+              {errors.signature}
+            </FieldStatus>
+          ) : (
+            <p id="pad-hint" className="sr-only">{t.signHereHint}</p>
+          )}
+          <Button type="button" variant="link" className="self-start px-0" disabled={!strokes.length} onClick={() => setStrokes([])}>
+            {t.clear}
+          </Button>
+        </div>
+
+        <p className="text-[13px] text-secondary">{t.keptNote}</p>
+        </div>
+        </div>
+      </main>
+      <ActionFooter inline>
+        <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+          {t.sign}
+        </Button>
+      </ActionFooter>
+    </>
+  );
+}

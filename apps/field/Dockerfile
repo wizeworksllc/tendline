@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1.7
+# The field app's image: the field web app for staff on the road (Next.js).
+# Build from the repository root, so the workspace packages are in reach:
+#
+#   docker build -f apps/field/Dockerfile -t tendline-field .
+#
+# One image for every environment (REL-02): nothing environment-specific is
+# read at build time. Runs as the image's non-root user `node` (uid 1000).
+ARG NODE_IMAGE=node:24.16.0-alpine
+
+# Dependencies come from the lockfile alone, so this layer is reused until the
+# lockfile changes.
+FROM ${NODE_IMAGE} AS build
+ENV CI=1 \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    npm_config_store_dir=/pnpm/store \
+    NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable && corepack prepare pnpm@10.9.0 --activate
+WORKDIR /repo
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=tendline-pnpm,target=/pnpm/store pnpm fetch
+COPY . .
+RUN --mount=type=cache,id=tendline-pnpm,target=/pnpm/store \
+    pnpm install --offline --frozen-lockfile --filter "@tendline/field..."
+RUN pnpm --filter @tendline/field build
+
+# Next's standalone output: its server and only the files that server needs.
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000
+WORKDIR /app
+COPY --from=build /repo/apps/field/.next/standalone ./
+COPY --from=build /repo/apps/field/.next/static ./apps/field/.next/static
+COPY --from=build /repo/apps/field/public ./apps/field/public
+USER node
+EXPOSE 3000
+# The pod mounts an empty, writable folder at /app/apps/field/.next/cache;
+# everything else is read-only.
+CMD ["node", "apps/field/server.js"]

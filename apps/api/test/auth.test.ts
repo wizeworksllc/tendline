@@ -1,0 +1,169 @@
+// Sign-in (PLAT-01, TEN-02): invite, set a password, two-step sign-in, and
+// sessions that stay on their own agency. Synthetic people only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { importTenants } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { memoryEmail } from "@tendline/adapter-email";
+import { createAuth, type Auth } from "@tendline/auth";
+import type { Me, StaffDetail } from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+let auth: Auth;
+const mail = memoryEmail();
+const TK = "app.tk.localhost";
+const DEMO = "app.demo.localhost";
+const PASSWORD = "correct horse battery staple";
+
+/** One browser: keeps the cookies each answer sets, and sends them back. */
+function browser() {
+  const jar = new Map<string, string>();
+  return {
+    jar,
+    async call(app: ReturnType<typeof createApp>, path: string, host: string, init: { method?: string; body?: unknown } = {}) {
+      const headers: Record<string, string> = { host, origin: `http://${host}` };
+      if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+      if (init.body !== undefined) headers["content-type"] = "application/json";
+      const res = await app.request(`http://${host}/api/v1${path}`, {
+        method: init.method ?? (init.body === undefined ? "GET" : "POST"),
+        headers,
+        ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      });
+      for (const line of res.headers.getSetCookie()) {
+        const [pair] = line.split(";");
+        const [name, ...rest] = pair!.split("=");
+        const value = rest.join("=");
+        if (/max-age=0/i.test(line) || value === "") jar.delete(name!);
+        else jar.set(name!, value);
+      }
+      return res;
+    },
+  };
+}
+
+/** RFC 6238: the six-digit code an authenticator app shows now for this base32 secret. */
+function totp(secret: string, at = Date.now()) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of secret.replace(/=+$/, "").toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const h = createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1]! & 0xf;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000)).padStart(6, "0");
+}
+
+const admin = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, auth });
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false, auth, requireMfa: true });
+const json = <T>(res: Response) => res.json() as Promise<T>;
+
+let person: StaffDetail;
+let secret: string;
+const pat = browser();
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  const ownerUrl = t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner");
+  await importTenants({ ownerUrl, tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)), withLocalDomains: true });
+  auth = createAuth({
+    db: t.app.db,
+    email: mail,
+    secret: "test-only-secret-that-is-long-enough-1234",
+    allowedHosts: ["*.localhost"],
+    hostOf: (h) => h.get("host") ?? "",
+    trustProxyHeaders: false,
+    secureCookies: false,
+    rateLimit: false,
+  });
+});
+afterAll(async () => { await t?.drop(); });
+
+describe("staff sign-in (PLAT-01)", () => {
+  it("PLAT-01 refuses every tenant route without a session", async () => {
+    const res = await browser().call(app(), "/me/nav-counts", TK);
+    expect(res.status).toBe(401);
+  });
+
+  it("PLAT-01 invites a staff member, who sets a password from the email and signs in", async () => {
+    const ops = browser();
+    const created = await ops.call(admin(), "/staff", TK, { body: { name: "Pat Lee", email: "Pat.Lee@example.test", roles: ["operations"], title: "Operations manager" } });
+    expect(created.status).toBe(201);
+    person = await json<StaffDetail>(created);
+    expect(person.signIn).toBe("none");
+
+    const invited = await ops.call(admin(), `/staff/${person.id}/invite`, TK, { method: "POST" });
+    expect(invited.status).toBe(200);
+    expect((await json<StaffDetail>(invited)).signIn).toBe("invited");
+    const letter = mail.sent.at(-1)!;
+    expect(letter.to).toBe("pat.lee@example.test");
+    expect(letter.subject).toBe("Set your password");
+    const link = letter.text.match(/http:\/\/app\.tk\.localhost\/set-password\?token=(\S+)/);
+    expect(link).not.toBeNull();
+
+    const short = await pat.call(app(), "/auth/reset-password", TK, { body: { newPassword: "short", token: decodeURIComponent(link![1]!) } });
+    expect(short.status).toBe(400);
+    const set = await pat.call(app(), "/auth/reset-password", TK, { body: { newPassword: PASSWORD, token: decodeURIComponent(link![1]!) } });
+    expect(set.status).toBe(200);
+    expect((await json<StaffDetail>(await ops.call(admin(), `/staff/${person.id}`, TK))).signIn).toBe("ready");
+
+    expect((await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: "wrong password here" } })).status).toBe(401);
+    const signedIn = await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    expect(signedIn.status).toBe(200);
+    expect(pat.jar.has("tendline.session_token")).toBe(true);
+  });
+
+  it("PLAT-01 keeps staff out until two-step sign-in is on, then asks for the code at every sign-in", async () => {
+    const blocked = await pat.call(app(), "/me/nav-counts", TK);
+    expect(blocked.status).toBe(403);
+    expect(((await blocked.json()) as { error: { code: string } }).error.code).toBe("MFA_REQUIRED");
+
+    const enabled = await pat.call(app(), "/auth/two-factor/enable", TK, { body: { password: PASSWORD } });
+    expect(enabled.status).toBe(200);
+    const { totpURI, backupCodes } = await json<{ totpURI: string; backupCodes: string[] }>(enabled);
+    expect(backupCodes.length).toBeGreaterThan(0);
+    secret = new URL(totpURI).searchParams.get("secret")!;
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
+    // GET /me: who is signed in, for the sidebar and its role-based places.
+    const me = await json<Me>(await pat.call(app(), "/me", TK));
+    expect(me).toMatchObject({ id: person.id, name: "Pat Lee", email: "pat.lee@example.test", roles: ["operations"] });
+    expect((await json<StaffDetail>(await browser().call(admin(), `/staff/${person.id}`, TK))).twoStep).toBe(true);
+
+    await pat.call(app(), "/auth/sign-out", TK, { body: {} });
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+    const first = await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    expect(first.status).toBe(200);
+    expect(((await first.json()) as { twoFactorRedirect?: boolean }).twoFactorRedirect).toBe(true);
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: "000000" === totp(secret) ? "111111" : "000000" } })).status).toBe(401);
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
+  });
+
+  it("TEN-02 a session made on one agency's address does nothing on another's, and a non-member can't sign in there", async () => {
+    expect((await pat.call(app(), "/me/nav-counts", DEMO)).status).toBe(401);
+    const elsewhere = browser();
+    const res = await elsewhere.call(app(), "/auth/sign-in/email", DEMO, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    // Two-step sign-in comes first; the agency check refuses the session that would follow.
+    if (res.status === 200) {
+      expect((await elsewhere.call(app(), "/auth/two-factor/verify-totp", DEMO, { body: { code: totp(secret) } })).status).toBe(403);
+    } else {
+      expect(res.status).toBe(403);
+    }
+    expect((await elsewhere.call(app(), "/me/nav-counts", DEMO)).status).toBe(401);
+  });
+
+  it("PLAT-01 turning someone off ends their sessions at once, and they can't sign in again", async () => {
+    const off = await browser().call(admin(), `/staff/${person.id}`, TK, { method: "PATCH", body: { active: false } });
+    expect(off.status).toBe(200);
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+    const again = browser();
+    await again.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    const verify = await again.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } });
+    expect([401, 403]).toContain(verify.status);
+    expect((await again.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+  });
+});

@@ -1,0 +1,116 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { createContext, use, useId, useState } from "react";
+import { Card, EmptyState, Input, NativeSelect, Table } from "@wizeworks/silicaui-react";
+import type { PlanSummary } from "@tendline/contracts";
+import { Search } from "@tendline/ui/icons";
+import { StateLabel } from "@/components/state-label";
+import { clientInitials, fullName } from "@/lib/clients";
+import { planAction, planState, planWhen, signatureCount, type PlanRights } from "@/lib/plans";
+
+// The search box sits beside the tabs and the table below, so they share the words typed.
+// The words stay in the browser: a client's name never goes into the address or a log.
+const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
+
+export function PlanSearch({ children }: { children: React.ReactNode }) {
+  const state = useState("");
+  return <SearchContext value={state}>{children}</SearchContext>;
+}
+
+/** Search, and a BCBA picker for people who see every client (an empty list hides it). */
+export function PlanFilters({ bcbas }: { bcbas: { id: string; name: string }[] }) {
+  const [q, setQ] = use(SearchContext);
+  const router = useRouter();
+  const params = useSearchParams();
+  const searchId = useId();
+  const bcbaId = useId();
+  return (
+    <>
+      <label htmlFor={searchId} className="sr-only">Search client or plan</label>
+      <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+        <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search client or plan" className="w-full pl-9" />
+      </div>
+      {bcbas.length > 0 && (
+        <>
+      <label htmlFor={bcbaId} className="sr-only">BCBA</label>
+      <NativeSelect
+        id={bcbaId}
+        value={params.get("bcba") ?? ""}
+        onChange={(e) => {
+          const next = new URLSearchParams(params);
+          if (e.target.value) next.set("bcba", e.target.value);
+          else next.delete("bcba");
+          router.replace(next.size ? `/plans?${next}` : "/plans", { scroll: false });
+        }}
+        className="w-full sm:w-auto"
+      >
+        <option value="">All BCBAs</option>
+        {bcbas.map((s) => (
+          <option key={s.id} value={s.id}>{s.name}</option>
+        ))}
+      </NativeSelect>
+        </>
+      )}
+    </>
+  );
+}
+
+function matches(p: PlanSummary, q: string) {
+  const s = q.trim().toLowerCase();
+  if (!s) return true;
+  return [fullName(p.client), clientInitials(p.client), p.client.uci ?? "", p.title].some((x) => x.toLowerCase().includes(s));
+}
+
+/** CLIENT-02: the current version of each plan, with where it stands and the next thing to do. */
+export function PlansTable({ items, today, can }: { items: PlanSummary[]; today: string; can: PlanRights }) {
+  const [q] = use(SearchContext);
+  const shown = items.filter((p) => matches(p, q));
+  if (!shown.length) {
+    return (
+      <Card>
+        <EmptyState size="sm" title="No plans match" description="Check the spelling, or search by the client's UCI or the plan's name." />
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <Table hover stack="lg">
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col">Plan</th>
+            <th scope="col">Version</th>
+            <th scope="col">Status</th>
+            <th scope="col" className="hidden @3xl:table-cell">Signatures</th>
+            <th scope="col" className="hidden @4xl:table-cell">Updated</th>
+            <th scope="col"><span className="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((p) => (
+            <tr key={p.id}>
+              <th scope="row" title={fullName(p.client)}>{clientInitials(p.client)}</th>
+              <td data-label="Plan">
+                <Link href={`/plans/${p.id}`} className="link link-hover font-semibold">{p.title}</Link>
+              </td>
+              <td data-label="Version"><span className="font-mono">v{p.version}</span></td>
+              <td data-label="Status">
+                <StateLabel {...planState(p, today)} />
+              </td>
+              <td data-label="Signatures" className="hidden tabular-nums @3xl:table-cell">{signatureCount(p)}</td>
+              <td data-label="Updated" className="hidden text-secondary @4xl:table-cell">{planWhen(p, today)}</td>
+              <td className="text-right">
+                <Link href={`/plans/${p.id}`} className="link link-primary font-semibold whitespace-nowrap">
+                  {planAction(p, today, can)}
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}

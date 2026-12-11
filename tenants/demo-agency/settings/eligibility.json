@@ -1,0 +1,4 @@
+[
+  { "service": "crisis", "minAge": 12 },
+  { "service": "fbs", "minAge": 3 }
+]

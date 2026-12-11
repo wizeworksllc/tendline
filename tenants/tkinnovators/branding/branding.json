@@ -1,0 +1,13 @@
+{
+  "_note": "No theme tokens until T&K sends its logo files and brand colors (due Feb 12, project plan). Until then T&K inherits the Tendline platform default from brand/.",
+  "displayName": "T&K Innovators",
+  "shortName": "T&K",
+  "supportEmail": "support@example.invalid",
+  "supportPhone": "(000) 000-0000",
+  "crisisLineNumber": "(000) 000-0000",
+  "theme": {
+    "name": "tenant",
+    "tokens": {}
+  },
+  "terminology": {}
+}

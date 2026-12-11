@@ -1,0 +1,25 @@
+# Everything a Tendline cluster runs besides the apps. A cluster's folder
+# (nonprod/, later prod/) adds its routing table, its reserved IP and its name.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tendline-platform
+
+resources:
+  - namespace.yaml
+  - network-policies.yaml
+  - caddy/deployment.yaml
+  - valhalla.yaml
+  - collector/deployment.yaml
+
+configMapGenerator:
+  # routes.caddy is added by the cluster's folder (behavior: merge).
+  - name: caddy-config
+    files:
+      - caddy/Caddyfile
+  - name: otel-collector-config
+    files:
+      - collector/config.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: tendline

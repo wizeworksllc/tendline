@@ -1,0 +1,333 @@
+// Local development only: fills every agency with synthetic staff, clients,
+// authorizations, cards and visits (visits.ts), so each screen has realistic
+// data. Deterministic: the same agency always gets the same people. Never runs
+// against a non-local database.
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import type { Language } from "@tendline/contracts";
+import { connect } from "../client.ts";
+import { authorizations, clients, credentials, credentialTypes, regionalCenters, staff, tenants, vendorServices } from "../schema.ts";
+import { withTenant } from "../tenant.ts";
+import type { Tx } from "../client.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIRST_NAMES, LAST_NAMES, STAFF_NAMES, STREETS } from "./names.ts";
+import { random } from "./random.ts";
+import { seedApprovals } from "./approvals.ts";
+import { seedBilling } from "./billing.ts";
+import { seedPlans } from "./plans.ts";
+import { seedCrisis } from "./crisis.ts";
+import { seedReferrals } from "./referrals.ts";
+import { seedTargets } from "./targets.ts";
+import { seedAudit } from "./audit.ts";
+import { seedVisits } from "./visits.ts";
+import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
+import { seedNotes } from "./notes.ts";
+import { seedPeople } from "./people.ts";
+import { seedDocuments, type PutFile } from "./documents.ts";
+import { fileURLToPath } from "node:url";
+import { loadCourse } from "../courses.ts";
+
+const DAY = 86_400_000;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
+
+const STAFF_PLAN: { roles: ("owner" | "operations" | "billing" | "bcba" | "consultant" | "crisis")[]; title: string; active?: false }[] = [
+  { roles: ["owner"], title: "Owner" },
+  { roles: ["operations"], title: "Operations manager" },
+  { roles: ["billing"], title: "Billing specialist" },
+  { roles: ["bcba"], title: "BCBA supervisor" },
+  { roles: ["bcba"], title: "BCBA supervisor" },
+  { roles: ["bcba"], title: "BCBA supervisor" },
+  { roles: ["consultant", "crisis"], title: "Behavior consultant" },
+  { roles: ["consultant"], title: "Behavior consultant" },
+  { roles: ["consultant", "crisis"], title: "Behavior consultant" },
+  { roles: ["consultant"], title: "Behavior consultant" },
+  { roles: ["consultant"], title: "Behavior consultant" },
+  { roles: ["consultant", "crisis"], title: "Behavior consultant" },
+  { roles: ["consultant"], title: "Behavior consultant" },
+  { roles: ["consultant"], title: "Behavior consultant", active: false },
+  { roles: ["bcba"], title: "BCBA supervisor", active: false },
+];
+const STAFF_LANGUAGES: Language[][] = [["en"], ["en", "es"], ["en", "es"], ["en", "hmn"], ["en", "pa"], ["en", "hy"]];
+const REGIONS = ["CV North", "CV South", "LA"];
+
+async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date): Promise<number> {
+  const existing = await tx.select({ id: clients.id }).from(clients).limit(1);
+  if (existing.length) return 0;
+  const r = random(slug);
+  const domain = `${slug}.example.org`;
+
+  const team = await tx
+    .insert(staff)
+    .values(
+      STAFF_PLAN.map((p, i) => {
+        const name = STAFF_NAMES[i % STAFF_NAMES.length]!;
+        const email = `${name.toLowerCase().normalize("NFD").replace(/[^\p{L}\s]/gu, "").replace(/\s+/g, ".")}@${domain}`;
+        return {
+          name,
+          email,
+          roles: p.roles,
+          title: p.title,
+          region: r.pick(REGIONS),
+          active: p.active ?? true,
+          phone: `(559) 555-02${String(i).padStart(2, "0")}`,
+          languages: r.pick(STAFF_LANGUAGES),
+          startDate: isoDay(addDays(today, -r.int(120, 2400))),
+        };
+      }),
+    )
+    .returning();
+  const bcbas = team.filter((s) => s.roles.includes("bcba") && s.active);
+
+  // Consultants report to a BCBA; BCBAs and office staff to Operations.
+  const ops = team.find((s) => s.roles.includes("operations"))!;
+  for (const s of team) {
+    const supervisor = s.roles.includes("consultant") ? r.pick(bcbas) : s.roles.includes("owner") || s.id === ops.id ? null : ops;
+    if (supervisor) await tx.update(staff).set({ supervisorId: supervisor.id }).where(eq(staff.id, s.id));
+  }
+
+  // STAFF-02: most credentials current; a few expire soon, one has lapsed, one is missing.
+  const types = await tx.select().from(credentialTypes).where(eq(credentialTypes.active, true));
+  const creds: (typeof credentials.$inferInsert)[] = [];
+  team.forEach((s, i) => {
+    for (const t of types.filter((ty) => ty.requiredFor.some((role) => s.roles.includes(role)))) {
+      const roll = r.next();
+      if (s.active && i === 8 && t.expires) continue; // missing
+      const issued = addDays(today, -r.int(30, 600));
+      const expires = !t.expires
+        ? null
+        : s.active && i === 9 && roll < 0.5
+          ? addDays(today, -r.int(3, 20)) // lapsed
+          : roll < 0.12
+            ? addDays(today, r.int(5, 29)) // expiring soon
+            : addDays(issued, 365 * 2);
+      creds.push({
+        staffId: s.id,
+        credentialTypeId: t.id,
+        number: t.expires ? `${t.name.slice(0, 2).toUpperCase()}-${r.int(100000, 999999)}` : null,
+        issuedOn: isoDay(issued),
+        expiresOn: expires && expires > issued ? isoDay(expires) : expires ? isoDay(addDays(issued, 30)) : null,
+      });
+    }
+  });
+  if (creds.length) await tx.insert(credentials).values(creds);
+
+  const centers = await tx.select().from(regionalCenters).where(eq(regionalCenters.active, true));
+  const services = await tx.select().from(vendorServices).where(eq(vendorServices.active, true));
+  if (!centers.length) return 0;
+  const usedUci = new Set<string>();
+  // Each center has a few Service Coordinators, each with many clients.
+  const coordinatorPool = new Map(
+    centers.map((c) => {
+      const short = (c.shortName ?? "rc").toLowerCase();
+      const pool = Array.from({ length: r.int(3, 5) }, () => {
+        const first = r.pick(FIRST_NAMES);
+        const last = r.pick(LAST_NAMES);
+        return {
+          coordinatorName: `${first} ${last}`,
+          coordinatorEmail: `${first.charAt(0)}${last}@${short}.example.org`.toLowerCase().replace(/[^a-z0-9@.]/g, ""),
+          coordinatorPhone: `(559) 555-01${String(r.int(0, 99)).padStart(2, "0")}`,
+        };
+      });
+      return [c.id, pool] as const;
+    }),
+  );
+
+  for (let i = 0; i < clientCount; i++) {
+    const center = centers[Math.floor(r.next() ** 1.6 * centers.length)]!;
+    const county = center.counties.length ? r.pick(center.counties) : "Fresno";
+    const [city, zip] = r.pick(CITIES[county] ?? CITIES.Fresno!);
+    let uci = String(r.int(1_000_000, 9_999_999));
+    while (usedUci.has(uci)) uci = String(r.int(1_000_000, 9_999_999));
+    usedUci.add(uci);
+    const roll = r.next();
+    const status = roll < 0.84 ? "active" : roll < 0.92 ? "on_hold" : "discharged";
+    const wantCrisis = r.next() < 0.6;
+    const clientServices: ("crisis" | "fbs")[] = wantCrisis ? (r.next() < 0.35 ? ["crisis", "fbs"] : ["crisis"]) : ["fbs"];
+    const age = r.int(10, 42);
+
+    const [client] = await tx
+      .insert(clients)
+      .values({
+        firstName: r.pick(FIRST_NAMES),
+        lastName: r.pick(LAST_NAMES),
+        dob: isoDay(addDays(today, -(age * 365 + r.int(0, 364)))),
+        uci,
+        regionalCenterId: center.id,
+        services: clientServices,
+        status,
+        dischargedAt: status === "discharged" ? isoDay(addDays(today, -r.int(5, 90))) : null,
+        language: r.weighted(CLIENT_LANGUAGE_WEIGHTS),
+        addressLine: `${r.int(100, 9899)} ${r.pick(STREETS)}`,
+        city,
+        zip,
+        ...r.pick(coordinatorPool.get(center.id)!),
+        bcbaId: r.pick(bcbas).id,
+      })
+      .returning({ id: clients.id });
+
+    for (const svc of clientServices) {
+      const vendor = services.find(
+        (s) => s.regionalCenterId === center.id && (svc === "crisis" ? /crisis/i : /focus/i).test(s.name),
+      );
+      if (!vendor) continue;
+      const units = vendor.unit === "15min" ? r.pick([96, 120, 160]) : r.pick([40, 60, 80]);
+      const start = addDays(today, -r.int(8, 170));
+      const end = addDays(start, 182);
+      const elapsed = Math.min(1, (today.getTime() - start.getTime()) / (end.getTime() - start.getTime()));
+      // 15-minute units are counted whole; hours in quarters.
+      const steps = vendor.unit === "15min" ? 1 : 4;
+      const round = (x: number) => Math.round(x * steps) / steps;
+      const used = Math.min(units, round(units * elapsed * (0.55 + r.next() * 0.6)));
+      const endsSoon = end.getTime() - today.getTime() < 30 * DAY;
+      const number = String(r.int(10_000_000, 99_999_999));
+
+      if (r.next() < 0.45) {
+        await tx.insert(authorizations).values({
+          clientId: client!.id,
+          vendorServiceId: vendor.id,
+          number: String(r.int(10_000_000, 99_999_999)),
+          startDate: isoDay(addDays(start, -182)),
+          endDate: isoDay(addDays(start, -1)),
+          unitsAuthorized: units,
+          unitsUsed: round(units * (0.7 + r.next() * 0.3)),
+          status: "ended",
+        });
+      }
+      await tx.insert(authorizations).values({
+        clientId: client!.id,
+        vendorServiceId: vendor.id,
+        number,
+        startDate: isoDay(start),
+        endDate: isoDay(end),
+        unitsAuthorized: units,
+        unitsUsed: used,
+        ...(status === "discharged"
+          ? { status: "ended" as const }
+          : endsSoon && r.next() < 0.5
+            ? { status: "renewal_requested" as const, renewalRequestedAt: addDays(today, -r.int(1, 6)) }
+            : { status: "active" as const }),
+      });
+    }
+  }
+  return clientCount;
+}
+
+/**
+ * Made-up map points for addresses that have none, standing in for the
+ * geocoder. A few addresses get a wider radius, like a rural lot.
+ */
+async function seedAddressPoints(tx: Tx, slug: string): Promise<number> {
+  const r = random(`${slug}:address-points`);
+  const missing = await tx.select({ id: clients.id }).from(clients).where(and(isNotNull(clients.addressLine), isNull(clients.addressLat)));
+  for (const c of missing) {
+    await tx
+      .update(clients)
+      .set({
+        addressLat: Number((36.6 + r.next() * 0.3).toFixed(6)),
+        addressLng: Number((-119.95 + r.next() * 0.3).toFixed(6)),
+        addressRadiusM: r.next() < 0.1 ? 300 : null,
+      })
+      .where(eq(clients.id, c.id));
+  }
+  return missing.length;
+}
+
+/**
+ * Made-up start points and usual commutes for consultants and BCBAs who have
+ * none, for the first trip's miles (EXP-01).
+ */
+async function seedStartPoints(tx: Tx, slug: string): Promise<number> {
+  const r = random(`${slug}:start-points`);
+  const missing = await tx
+    .select({ id: staff.id, roles: staff.roles })
+    .from(staff)
+    .where(isNull(staff.startLat));
+  const field = missing.filter((p) => p.roles.some((role) => role === "consultant" || role === "bcba"));
+  for (const p of field) {
+    await tx
+      .update(staff)
+      .set({
+        startLat: Number((36.6 + r.next() * 0.3).toFixed(6)),
+        startLng: Number((-119.95 + r.next() * 0.3).toFixed(6)),
+        commuteMiles: r.pick([0, 0, 3, 5, 8]),
+      })
+      .where(eq(staff.id, p.id));
+  }
+  return field.length;
+}
+
+const LOCAL = /@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//;
+
+/** Seeds every agency that has no clients yet. Returns lines to print. */
+export async function seedDev(ownerUrl: string, sizes: Record<string, number> = {}, put?: PutFile): Promise<string[]> {
+  if (!LOCAL.test(ownerUrl) || process.env.NODE_ENV === "production") {
+    throw new Error("The development seed runs only against a local database");
+  }
+  const { db, close } = connect(ownerUrl, { max: 1 });
+  const today = new Date(`${isoDay(new Date())}T00:00:00Z`);
+  const lines: string[] = [];
+  try {
+    for (const t of await db.select().from(tenants)) {
+      const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug] ?? 24, today));
+      lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients, left as is`);
+      const placed = await withTenant(db, { tenantId: t.id }, (tx) => seedAddressPoints(tx, t.slug));
+      if (placed) lines.push(`${t.slug}: map points for ${placed} addresses`);
+      const starts = await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));
+      if (starts) lines.push(`${t.slug}: start points for ${starts} consultants and BCBAs`);
+      const booked = await withTenant(db, { tenantId: t.id }, (tx) => seedVisits(tx, t.slug));
+      lines.push(booked ? `${t.slug}: ${booked} synthetic visits and a card per client` : `${t.slug}: already has visits, left as is`);
+      const places = await withTenant(db, { tenantId: t.id }, (tx) => seedFacilities(tx, t.slug));
+      lines.push(places ? `${t.slug}: ${places} facilities` : `${t.slug}: already has facilities, left as is`);
+      const sessions = await withTenant(db, { tenantId: t.id }, (tx) => seedFacilitySessions(tx, t.slug));
+      lines.push(sessions ? `${t.slug}: ${sessions} facility sessions` : `${t.slug}: already has facility sessions, left as is`);
+      const decided = await withTenant(db, { tenantId: t.id }, (tx) => seedApprovals(tx, t.slug));
+      lines.push(decided ? `${t.slug}: ${decided} approval decisions` : `${t.slug}: already has approvals, left as is`);
+      const written = await withTenant(db, { tenantId: t.id }, (tx) => seedPlans(tx, t.slug));
+      lines.push(written ? `${t.slug}: ${written} plan versions` : `${t.slug}: already has plans, or no plan templates; left as is`);
+      const notes = await withTenant(db, { tenantId: t.id }, (tx) => seedNotes(tx, t.slug));
+      lines.push(notes ? `${t.slug}: ${notes} session notes` : `${t.slug}: already has session notes, or no note templates; left as is`);
+      const crisis = await withTenant(db, { tenantId: t.id }, (tx) => seedCrisis(tx, t.slug));
+      lines.push(crisis.shifts ? `${t.slug}: ${crisis.shifts} on-call shifts and ${crisis.calls} crisis calls` : `${t.slug}: already has an on-call roster, left as is`);
+      const people = await withTenant(db, { tenantId: t.id }, (tx) => seedPeople(tx, t.slug));
+      lines.push(people ? `${t.slug}: ${people} team members and contacts` : `${t.slug}: already has client teams, left as is`);
+      if (put) {
+        const files = await withTenant(db, { tenantId: t.id }, (tx) => seedDocuments(tx, t.slug, t.id, put));
+        lines.push(files ? `${t.slug}: ${files} documents in storage` : `${t.slug}: already has documents, left as is`);
+      } else lines.push(`${t.slug}: no storage set, so no documents`);
+      if (put) {
+        // The synthetic course goes through the same loader an agency's course does.
+        const course = await withTenant(db, { tenantId: t.id }, (tx) => loadCourse(tx, t.id, "parent-training", fileURLToPath(new URL("./course/", import.meta.url)), put));
+        lines.push(`${t.slug}: course "parent-training" with ${course.lessons} lessons`);
+      }
+      const referred = await withTenant(db, { tenantId: t.id }, (tx) => seedReferrals(tx, t.slug));
+      lines.push(referred ? `${t.slug}: ${referred} referrals` : `${t.slug}: already has referrals, left as is`);
+      const billed = await withTenant(db, { tenantId: t.id }, (tx) => seedBilling(tx));
+      // Units used come from approved visits, the same source the worksheet counts against the limit.
+      await withTenant(db, { tenantId: t.id }, (tx) =>
+        tx.execute(sql`update app.authorizations a set units_used = coalesce((select sum(v.units) from app.visits v where v.authorization_id = a.id and v.status = 'approved'), 0)`),
+      );
+      lines.push(billed ? `${t.slug}: ${billed} invoices entered in eBilling` : `${t.slug}: already has invoices, or nothing to bill; left as is`);
+      const targets = await withTenant(db, { tenantId: t.id }, (tx) => seedTargets(tx, t.slug));
+      lines.push(targets ? `${t.slug}: ${targets} hour targets` : `${t.slug}: already has hour targets, left as is`);
+      const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
+      lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
+      // Made-up agency details for the General settings page; a detail already set is kept.
+      await withTenant(db, { tenantId: t.id }, (tx) =>
+        tx.execute(sql`insert into app.agency_settings (legal_name, main_phone, referral_email)
+          values (${`${t.name}, Inc.`}, '(559) 555-0130', ${`intake@${t.slug}.example.test`})
+          on conflict (tenant_id) do update set
+            legal_name = coalesce(agency_settings.legal_name, excluded.legal_name),
+            main_phone = coalesce(agency_settings.main_phone, excluded.main_phone),
+            referral_email = coalesce(agency_settings.referral_email, excluded.referral_email)`),
+      );
+      // Made-up mileage rates: one in effect this year, one that starts next year.
+      await withTenant(db, { tenantId: t.id }, (tx) =>
+        tx.execute(sql`insert into app.mileage_rates (rate_mills, effective_from)
+          select * from (values (700, date_trunc('year', current_date)::date), (725, (date_trunc('year', current_date) + interval '1 year')::date)) v
+          where not exists (select 1 from app.mileage_rates)`),
+      );
+    }
+  } finally {
+    await close();
+  }
+  return lines;
+}

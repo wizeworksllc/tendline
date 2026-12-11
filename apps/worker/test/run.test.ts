@@ -1,0 +1,87 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { memoryEmail } from "@tendline/adapter-email";
+import { runOnce } from "../src/run.ts";
+
+let t: TestDatabase;
+let tenantId: string;
+const ids: Record<string, string> = {};
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  tenantId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+  await withTenant(t.app.db, { tenantId }, async (tx) => {
+    const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
+    ids.ops = await one(sql`insert into app.staff (name, email, roles, title) values ('Olive Ops', 'olive@demo.example.test', '{operations}', 'Operations') returning id`);
+    ids.owner = await one(sql`insert into app.staff (name, email, roles, title) values ('Owen Owner', 'owen@demo.example.test', '{owner}', 'Owner') returning id`);
+    ids.bcba = await one(sql`insert into app.staff (name, email, roles, title) values ('Bea Bcba', 'bea@demo.example.test', '{bcba}', 'BCBA') returning id`);
+    ids.consultant = await one(sql`insert into app.staff (name, email, roles, title) values ('Cole Consultant', 'cole@demo.example.test', '{consultant}', 'Consultant') returning id`);
+    const rc = await one(sql`select id from app.regional_centers limit 1`);
+    const vs = await one(sql`insert into app.vendor_services (regional_center_id, name, vendor_number, service_code, unit, kind) values (${rc}, 'FBS test', 'PW0001', '047', 'hour', 'fbs') returning id`);
+    ids.client = await one(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, bcba_id) values ('Nadia', 'Quill', '2015-01-01', ${rc}, ${ids.bcba}) returning id`);
+    // Ends in 10 days, and has 5 of 100 units left.
+    ids.auth = await one(sql`insert into app.authorizations (client_id, vendor_service_id, number, start_date, end_date, units_authorized, units_used)
+      values (${ids.client}, ${vs}, 'A-1', current_date - 60, current_date + 10, 100, 95) returning id`);
+    const type = await one(sql`insert into app.credential_types (name, expires) values ('CPR test', true) returning id`);
+    ids.credential = await one(sql`insert into app.credentials (staff_id, credential_type_id, expires_on) values (${ids.consultant}, ${type}, current_date + 20) returning id`);
+    ids.referral = await one(sql`insert into app.referrals (received_at, respond_by, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city)
+      values (now() - interval '30 hours', now() - interval '1 hour', 'form', ${rc}, 'Sam Coordinator', 'Rory', 'Stone', '2016-02-02', 'Test', 'fbs', 'Fresno') returning id`);
+  });
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+const noticesFor = (staffId: string) =>
+  withTenant(t.app.db, { tenantId }, (tx) =>
+    tx.execute<{ kind: string; detail: { days?: number } }>(sql`select kind, detail from app.notifications where staff_id = ${staffId} order by kind`),
+  );
+
+describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
+  it("PLAT-04 makes each notice once, for the right people, and emails each person once with no client details", async () => {
+    const email = memoryEmail();
+    const first = await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    expect(first.find((r) => r.slug === "demo")).toMatchObject({ ran: true });
+
+    expect((await noticesFor(ids.ops!)).map((n) => n.kind)).toEqual(["authorization_ending", "authorization_units_low", "credential_expiring", "referral_overdue"]);
+    expect((await noticesFor(ids.bcba!)).map((n) => n.kind)).toEqual(["authorization_ending", "authorization_units_low"]);
+    expect(await noticesFor(ids.consultant!)).toEqual([{ kind: "credential_expiring", detail: { days: 30 } }]);
+    expect((await noticesFor(ids.owner!)).map((n) => n.kind)).toEqual(["referral_overdue"]);
+
+    const toOps = email.sent.filter((m) => m.to === "olive@demo.example.test");
+    expect(toOps).toHaveLength(1);
+    expect(toOps[0]!.subject).toBe("You have 4 new notices in Tendline");
+    expect(toOps[0]!.text).toContain("https://app.demo.localhost/notifications");
+    // A consultant reads notices in the consultant app.
+    expect(email.sent.find((m) => m.to === "cole@demo.example.test")!.text).toContain("https://field.demo.localhost/notifications");
+    const all = JSON.stringify(email.sent);
+    for (const secret of ["Nadia", "Quill", "Rory", "Stone", "CPR", "A-1"]) expect(all).not.toContain(secret);
+
+    // A second pass makes nothing new and sends nothing.
+    const again = memoryEmail();
+    const second = await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    expect(second.find((r) => r.slug === "demo")).toMatchObject({ notices: 0, emails: 0 });
+    expect(again.sent).toEqual([]);
+  });
+
+  it("STAFF-03 warns 60 days out, and not at all once a later credential of the type is on file", async () => {
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [type] = await tx.execute<{ id: string }>(sql`insert into app.credential_types (name, expires) values ('First aid test', true) returning id`);
+      await tx.execute(sql`insert into app.credentials (staff_id, credential_type_id, expires_on) values (${ids.bcba!}, ${type!.id}, current_date + 45)`);
+      const [other] = await tx.execute<{ id: string }>(sql`insert into app.credential_types (name, expires) values ('Driving test', true) returning id`);
+      await tx.execute(sql`insert into app.credentials (staff_id, credential_type_id, expires_on) values
+        (${ids.bcba!}, ${other!.id}, current_date + 45), (${ids.bcba!}, ${other!.id}, current_date + 700)`);
+    });
+    await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    const credentials = (await noticesFor(ids.bcba!)).filter((n) => n.kind === "credential_expiring");
+    expect(credentials).toEqual([{ kind: "credential_expiring", detail: { days: 60 } }]);
+  });
+});

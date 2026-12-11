@@ -1,0 +1,12 @@
+import { CalendarDays, PhoneCall, UserRound, type LucideIcon } from "@tendline/ui/icons";
+
+/** The consultant app's places, for the phone dock and the wide-screen header. Their words are t.places[key]. */
+export const PLACES: { href: string; key: "today" | "crisis" | "me"; icon: LucideIcon }[] = [
+  { href: "/", key: "today", icon: CalendarDays },
+  { href: "/crisis", key: "crisis", icon: PhoneCall },
+  { href: "/me", key: "me", icon: UserRound },
+];
+
+/** My training and Notices open from Me, so Me stays lit there. */
+export const isCurrent = (href: string, path: string) =>
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications")));

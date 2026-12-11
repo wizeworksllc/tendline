@@ -1,0 +1,505 @@
+// Visits (VISIT-01, VISIT-04, VISIT-05): the office's day view, one visit, and
+// booking, moving or cancelling a visit that has not started. Visits name a
+// client, so every read and change writes an audit event (PLAT-03).
+import { Hono, type Context } from "hono";
+import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, cards, clients, facilities, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import {
+  BOOKABLE_ROLES,
+  VISIT_DONE_STATUSES,
+  VISIT_RANGE_MAX_DAYS,
+  VISIT_RANGE_PAGE,
+  VISIT_REVIEWABLE_STATUSES,
+  VISIT_VIEWS,
+  type ApprovalEntry,
+  type VisitCounts,
+  type VisitDetail,
+  type VisitList,
+  type VisitRange,
+  type VisitWeek,
+  type VisitOptions,
+  type VisitSummary,
+  type VisitView,
+  type VisitLocation,
+} from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { Invalid, NeedsOk, parseVisit, type VisitChanges } from "./parse.ts";
+import { at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
+import { unitsFor } from "@tendline/domain";
+import { tripOf } from "./trips.ts";
+import { credentialWarning } from "./staff.ts";
+import { clashFor } from "./facility-sessions.ts";
+import { expensesOf } from "./expenses.ts";
+import { recordedBehaviors } from "./behavior.ts";
+
+/** A visit that has not been checked into this long after its start needs a look. */
+const LATE_AFTER = sql`interval '15 minutes'`;
+
+
+const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
+
+const shortDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+export function rowsQuery(tx: Tx, where: SQL | undefined) {
+  return tx
+    .select({
+      v: visits,
+      client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
+      staffName: staff.name,
+      serviceName: vendorServices.name,
+      unit: vendorServices.unit,
+      serviceKind: vendorServices.kind,
+      start: local(visits.scheduledStart),
+      end: local(visits.scheduledEnd),
+      checkIn: local(sql`${visits.checkInAt}`),
+      checkOut: local(sql`${visits.checkOutAt}`),
+      minutes: minutesApart(visits.checkInAt, visits.checkOutAt),
+      scheduledMinutes: minutesApart(visits.scheduledStart, visits.scheduledEnd),
+      late: sql<boolean>`${visits.status} = 'scheduled' and ${visits.scheduledStart} < now() - ${LATE_AFTER}`,
+    })
+    .from(visits)
+    .innerJoin(clients, eq(clients.id, visits.clientId))
+    .innerJoin(staff, eq(staff.id, visits.staffId))
+    .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
+    .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+    .where(where)
+    .orderBy(asc(visits.scheduledStart), asc(staff.name));
+}
+export type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
+
+export function summaryOut(r: Row): VisitSummary {
+  return {
+    id: r.v.id,
+    status: r.v.status,
+    client: r.client,
+    staff: { id: r.v.staffId, name: r.staffName },
+    service: { name: r.serviceName, unit: r.unit, kind: r.serviceKind },
+    location: r.v.locationType,
+    scheduledStart: split(r.start)!,
+    scheduledEnd: split(r.end)!,
+    checkIn: split(r.checkIn),
+    checkOut: split(r.checkOut),
+    minutes: r.checkIn && r.checkOut ? Math.max(0, r.minutes ?? 0) : null,
+    scheduledMinutes: Math.max(0, r.scheduledMinutes ?? 0),
+    verification: r.v.verification,
+    flags: r.v.flags,
+    units: r.v.units,
+    late: r.late,
+  };
+}
+
+
+/** One spreadsheet cell. A cell a spreadsheet would read as a formula is kept as text. */
+export const cell = (v: string | number | null) => {
+  const t = v === null ? "" : String(v);
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+/** zone: the clock the dates and times are on, named in the headings so a reader in another zone is not misled. */
+export function visitsCsv(items: VisitSummary[], zone: string): string {
+  const head = [`Date (${zone})`, `Start (${zone})`, `End (${zone})`, "Consultant", "Client last name", "Client first name", "UCI", "Service", "Status", `Checked in (${zone})`, `Checked out (${zone})`, "Minutes", "Units", "Verification"];
+  const lines = items.map((v) =>
+    [
+      v.scheduledStart.day,
+      v.scheduledStart.time,
+      v.scheduledEnd.time,
+      v.staff.name,
+      v.client.lastName,
+      v.client.firstName,
+      v.client.uci,
+      v.service.name,
+      v.status,
+      v.checkIn?.time ?? null,
+      v.checkOut?.time ?? null,
+      v.minutes,
+      v.units,
+      v.verification,
+    ]
+      .map(cell)
+      .join(","),
+  );
+  // Excel reads a UTF-8 CSV correctly only with the byte order mark.
+  return `\uFEFF${[head.join(","), ...lines].join("\r\n")}\r\n`;
+}
+
+/** Which tabs of the visits page a visit appears under. */
+function inView(r: Row, view: VisitView): boolean {
+  const s = r.v.status;
+  switch (view) {
+    case "all":
+      return s !== "cancelled";
+    case "attention":
+      return r.late || (r.v.verification === "flagged" && (VISIT_REVIEWABLE_STATUSES as readonly string[]).includes(s));
+    case "upcoming":
+      return s === "scheduled" && !r.late;
+    case "done":
+      return (VISIT_DONE_STATUSES as readonly string[]).includes(s);
+    case "cancelled":
+      return s === "cancelled";
+  }
+}
+
+/** Every approval decision on a visit, oldest first (APPR-03). */
+export async function historyOf(tx: Tx, visitId: string): Promise<ApprovalEntry[]> {
+  const rows = await tx
+    .select({ a: approvals, at: local(approvals.decidedAt), name: staff.name })
+    .from(approvals)
+    .leftJoin(staff, eq(staff.id, approvals.decidedBy))
+    .where(eq(approvals.visitId, visitId))
+    .orderBy(asc(approvals.decidedAt));
+  return rows.map(entryOut);
+}
+
+export function entryOut(r: { a: typeof approvals.$inferSelect; at: string | null; name: string | null }): ApprovalEntry {
+  return {
+    decision: r.a.decision,
+    comment: r.a.comment,
+    by: r.a.decidedBy && r.name ? { id: r.a.decidedBy, name: r.name } : null,
+    at: split(r.at)!,
+  };
+}
+
+/** VISIT-10: a visit at a facility names an active one; a visit anywhere else names none. */
+async function placeOf(tx: Tx, location: VisitLocation, facilityId: string | null | undefined): Promise<string | null> {
+  if (location !== "facility") return null;
+  if (!facilityId) throw new Invalid("Choose the facility the visit is at");
+  const [f] = await tx.select({ active: facilities.active }).from(facilities).where(eq(facilities.id, facilityId));
+  if (!f?.active) throw new Invalid("Choose one of the agency's active facilities");
+  return facilityId;
+}
+
+export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | null> {
+  const [row] = await rowsQuery(tx, eq(visits.id, id));
+  if (!row) return null;
+  const [auth] = await tx.select().from(authorizations).where(eq(authorizations.id, row.v.authorizationId));
+  const [card] = row.v.checkInCardId
+    ? await tx.select({ shortCode: cards.shortCode }).from(cards).where(eq(cards.id, row.v.checkInCardId))
+    : [];
+  const [place] = row.v.facilityId
+    ? await tx.select({ id: facilities.id, name: facilities.name, lat: facilities.addressLat }).from(facilities).where(eq(facilities.id, row.v.facilityId))
+    : [];
+  return {
+    ...summaryOut(row),
+    facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,
+    authorization: {
+      id: auth!.id,
+      number: auth!.number,
+      startDate: auth!.startDate,
+      endDate: auth!.endDate,
+      unitsAuthorized: auth!.unitsAuthorized,
+      unitsUsed: auth!.unitsUsed,
+      status: auth!.status,
+    },
+    trip: await tripOf(tx, id),
+    expenses: await expensesOf(tx, id),
+    checkInMethod: row.v.checkInMethod,
+    manualReasonCode: row.v.manualReasonCode,
+    manualReason: row.v.manualReason,
+    checkInCard: card?.shortCode ?? null,
+    checkInAccuracyMeters: row.v.checkInAccuracyM,
+    checkOutAccuracyMeters: row.v.checkOutAccuracyM,
+    offline: row.v.offline,
+    cancelReason: row.v.cancelReason,
+    explanation: row.v.explanation,
+    history: await historyOf(tx, id),
+    behaviors: await recordedBehaviors(tx, id, row.v.clientId),
+  };
+}
+
+export function visitRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  /**
+   * Every rule a booking must meet. Throws Invalid with words the office can act on.
+   * AUTH-05: a visit outside the authorization's dates, or past its units left,
+   * and STAFF-04: a consultant missing a required credential on that day,
+   * throw NeedsOk until the person acknowledges it.
+   */
+  async function checkBooking(
+    tx: Tx,
+    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean },
+    self?: string,
+  ) {
+    const [when] = await tx.execute<{ today: string; service: string }>(
+      sql`select ${viewerToday} as today, (${at(v.day, v.start)})::date::text as service`,
+    );
+    if (v.day < when!.today) throw new Invalid("Choose today or a later date");
+    const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, v.clientId));
+    if (!client) throw new Invalid("Choose the client");
+    if (client.status !== "active") throw new Invalid("Visits can be booked only for active clients");
+    const [auth] = await tx
+      .select()
+      .from(authorizations)
+      .where(and(eq(authorizations.id, v.authorizationId), eq(authorizations.clientId, v.clientId)));
+    if (!auth) throw new Invalid("Choose one of this client's authorizations");
+    if (auth.status === "ended") throw new Invalid("That authorization has ended. Choose an open one, or add the new authorization first");
+    // The service date is the agency's day the visit starts on (D-26): the day it is billed for.
+    const outside = when!.service < auth.startDate || when!.service > auth.endDate;
+    const [unit] = await tx.select({ unit: vendorServices.unit }).from(vendorServices).where(eq(vendorServices.id, auth.vendorServiceId));
+    const booked = await tx
+      // Booked and not yet approved: approval moves a visit's units into units used.
+      .select({ units: visits.units, minutes: minutesApart(visits.scheduledStart, visits.scheduledEnd) })
+      .from(visits)
+      .where(and(eq(visits.authorizationId, auth.id), inArray(visits.status, ["scheduled", "in_progress", "submitted", "sent_back"]), self ? ne(visits.id, self) : undefined));
+    const [length] = await tx.execute<{ minutes: number }>(sql`select ${minutesApart(at(v.day, v.start), at(v.day, v.end))} as minutes`);
+    const open = auth.unitsAuthorized - auth.unitsUsed;
+    const held = booked.reduce((sum, b) => sum + (b.units ?? unitsFor(b.minutes ?? 0, unit!.unit)), 0);
+    const left = open - held;
+    const needs = unitsFor(length!.minutes, unit!.unit);
+    const warnings = [
+      outside ? `Authorization ${auth.number} covers ${shortDate(auth.startDate)} to ${shortDate(auth.endDate)}, and this visit is outside it, so it can't be billed on it.` : null,
+      needs > left
+        ? held > 0
+          ? `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}. Authorization ${auth.number} has ${Math.max(0, open)} left, but visits already booked hold ${Math.min(held, Math.max(0, open))} of them.`
+          : `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}, but authorization ${auth.number} has only ${Math.max(0, open)} left.`
+        : null,
+    ];
+    const [person] = await tx.select().from(staff).where(eq(staff.id, v.staffId));
+    if (!person || !person.active) throw new Invalid("Choose an active staff member");
+    if (!person.roles.some((role) => (BOOKABLE_ROLES as readonly string[]).includes(role))) {
+      throw new Invalid(`${person.name} is not a consultant or BCBA, so cannot be booked for visits`);
+    }
+    const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { visit: self });
+    if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
+    // STAFF-04: a lapsed credential on the visit's day is a warning too.
+    warnings.push(await credentialWarning(tx, v.staffId, when!.service));
+    const said = warnings.filter(Boolean);
+    if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
+  }
+
+  // ?day=YYYY-MM-DD (a day on the reader's clock; default their today)  ?view=all|attention|upcoming|done|cancelled  ?staff=<id>
+  r.get("/visits", async (c) => {
+    const dayParam = c.req.query("day") ?? "";
+    const view = VISIT_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
+    const staffId = c.req.query("staff");
+    const body = await inTenant(c, async (tx): Promise<VisitList> => {
+      const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && !Number.isNaN(Date.parse(dayParam)) ? dayParam : today!.d;
+      const rows = await rowsQuery(
+        tx,
+        and(
+          sql`${visits.scheduledStart} >= ${dayStart(day)}`,
+          sql`${visits.scheduledStart} < ${dayStart(day, 1)}`,
+          staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+        ),
+      );
+      const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
+      const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
+      const items = rows.filter((x) => inView(x, view)).map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: day, view, count: items.length }));
+      return { day, today: today!.d, items, counts };
+    });
+    return c.json(body);
+  });
+
+  /** ?from&to (days on the reader's clock; default the month so far), ?view, ?staff. Refuses a period longer than a quarter. */
+  async function rangeRows(c: Context<Env>, tx: Tx) {
+    const isDay = (v: string | undefined) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+    const [d] = await tx.execute<{ today: string; first: string }>(sql`select ${viewerToday} as today, date_trunc('month', app.viewer_today())::date::text as first`);
+    const fromQ = c.req.query("from");
+    const toQ = c.req.query("to");
+    const from = isDay(fromQ) ? fromQ! : d!.first;
+    const to = isDay(toQ) ? toQ! : from > d!.today ? from : d!.today;
+    if (to < from) throw new Invalid("The end date is before the start date");
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+    if (days > VISIT_RANGE_MAX_DAYS) throw new Invalid(`Choose ${VISIT_RANGE_MAX_DAYS} days or fewer`);
+    const view = VISIT_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
+    const staffId = c.req.query("staff");
+    const rows = await rowsQuery(
+      tx,
+      and(
+        sql`${visits.scheduledStart} >= ${dayStart(from)}`,
+        sql`${visits.scheduledStart} < ${dayStart(to, 1)}`,
+        staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+      ),
+    );
+    return { from, to, today: d!.today, view, rows };
+  }
+
+  r.get("/visits/range", async (c) => {
+    const body = await inTenant(c, async (tx): Promise<VisitRange> => {
+      const { from, to, today, view, rows } = await rangeRows(c, tx);
+      const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
+      const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
+      const shown = rows.filter((x) => inView(x, view)).map(summaryOut);
+      const minutes = shown.reduce((m, v) => m + (v.minutes ?? 0), 0);
+      const units = shown.reduce((u, v) => u + (v.units ?? 0), 0);
+      const pages = Math.max(1, Math.ceil(shown.length / VISIT_RANGE_PAGE));
+      const page = Math.min(pages, Math.max(1, Number(c.req.query("page")) || 1));
+      const items = shown.slice((page - 1) * VISIT_RANGE_PAGE, page * VISIT_RANGE_PAGE);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `range:${from}..${to}`, view, count: items.length }));
+      return { from, to, today, items, total: shown.length, page, pages, counts, totals: { minutes, units } };
+    });
+    return c.json(body);
+  });
+
+  // The same visits as a spreadsheet (CSV), for payroll checks. An export of client names: audited as one.
+  r.get("/visits/export", async (c) => {
+    const out = await inTenant(c, async (tx) => {
+      const { from, to, view, rows } = await rangeRows(c, tx);
+      const shown = rows.filter((x) => inView(x, view)).map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "export", "visit", null, null, { list: `range:${from}..${to}`, view, count: shown.length, format: "csv" }));
+      const [z] = await tx.execute<{ zone: string }>(sql`select app.viewer_zone() as zone`);
+      return { from, to, csv: visitsCsv(shown, z!.zone) };
+    });
+    return new Response(out.csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        // Dates only in the name: never a client.
+        "Content-Disposition": `attachment; filename="visits-${out.from}-to-${out.to}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  });
+
+  // ?week=<any date in the week>: Monday to Sunday, this week when missing. Cancelled visits are included; the board shows them struck out.
+  r.get("/visits/week", async (c) => {
+    const param = c.req.query("week") ?? "";
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(param) && !Number.isNaN(Date.parse(param));
+    const body = await inTenant(c, async (tx): Promise<VisitWeek> => {
+      const [d] = await tx.execute<{ today: string; week: string }>(
+        sql`select ${viewerToday} as today, date_trunc('week', coalesce(${valid ? param : null}::date, app.viewer_today()))::date::text as week`,
+      );
+      const week = d!.week;
+      const rows = await rowsQuery(
+        tx,
+        and(sql`${visits.scheduledStart} >= ${dayStart(week)}`, sql`${visits.scheduledStart} < ${dayStart(week, 7)}`),
+      );
+      const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
+      const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
+      const items = rows.map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `week:${week}`, count: items.length }));
+      return { week, today: d!.today, items, counts };
+    });
+    return c.json(body);
+  });
+
+  // Who and what a new visit can be booked for: active clients with an open authorization, and consultants and BCBAs.
+  r.get("/visits/options", async (c) => {
+    const body = await inTenant(c, async (tx): Promise<VisitOptions> => {
+      const rows = await tx
+        .select({
+          client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci, facilityId: clients.facilityId },
+          auth: authorizations,
+          serviceName: vendorServices.name,
+          unit: vendorServices.unit,
+        })
+        .from(authorizations)
+        .innerJoin(clients, eq(clients.id, authorizations.clientId))
+        .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+        .where(and(eq(clients.status, "active"), ne(authorizations.status, "ended"), gte(authorizations.endDate, sql`current_date`)))
+        .orderBy(asc(clients.lastName), asc(clients.firstName), asc(authorizations.endDate));
+      const byClient = new Map<string, VisitOptions["clients"][number]>();
+      for (const x of rows) {
+        const entry = byClient.get(x.client.id) ?? { ...x.client, authorizations: [] };
+        entry.authorizations.push({
+          id: x.auth.id,
+          number: x.auth.number,
+          serviceName: x.serviceName,
+          unit: x.unit,
+          startDate: x.auth.startDate,
+          endDate: x.auth.endDate,
+          unitsLeft: Math.max(0, x.auth.unitsAuthorized - x.auth.unitsUsed),
+        });
+        byClient.set(x.client.id, entry);
+      }
+      const people = await tx
+        .select({ id: staff.id, name: staff.name, title: staff.title })
+        .from(staff)
+        .where(and(eq(staff.active, true), arrayOverlaps(staff.roles, [...BOOKABLE_ROLES])))
+        .orderBy(asc(staff.name));
+      const places = await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(eq(facilities.active, true)).orderBy(asc(facilities.name));
+      await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
+      return { clients: [...byClient.values()], staff: people, facilities: places };
+    });
+    return c.json(body);
+  });
+
+  r.get("/visits/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const v = await visitDetail(tx, id);
+      if (v) await tx.insert(auditEvents).values(audit(c, "view", "visit", v.id, v.client.id));
+      return v;
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  r.post("/visits", async (c) => {
+    const input = parseVisit(await c.req.json().catch(() => null), true) as Required<Omit<VisitChanges, "cancelReason">>;
+    const body = await inTenant(c, async (tx) => {
+      await checkBooking(tx, input);
+      const [made] = await tx
+        .insert(visits)
+        .values({
+          clientId: input.clientId,
+          authorizationId: input.authorizationId,
+          staffId: input.staffId,
+          scheduledStart: at(input.day, input.start),
+          scheduledEnd: at(input.day, input.end),
+          locationType: input.location,
+          facilityId: await placeOf(tx, input.location, input.facilityId),
+          createdBy: c.var.userId,
+          updatedBy: c.var.userId,
+        })
+        .returning({ id: visits.id });
+      await tx.insert(auditEvents).values(audit(c, "create", "visit", made!.id, input.clientId, { fields: Object.keys(input) }));
+      return visitDetail(tx, made!.id);
+    });
+    return c.json(body, 201);
+  });
+
+  r.patch("/visits/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const changes = parseVisit(await c.req.json().catch(() => null), false);
+    const body = await inTenant(c, async (tx) => {
+      const current = await visitDetail(tx, id);
+      if (!current) return null;
+      if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be moved or cancelled");
+      if (changes.cancelReason) {
+        await tx
+          .update(visits)
+          .set({ status: "cancelled", cancelReason: changes.cancelReason, updatedAt: new Date(), updatedBy: c.var.userId })
+          .where(eq(visits.id, id));
+        await tx.insert(auditEvents).values(audit(c, "update", "visit", id, current.client.id, { status: "cancelled" }));
+        return visitDetail(tx, id);
+      }
+      const next = {
+        clientId: current.client.id,
+        authorizationId: current.authorization.id,
+        staffId: changes.staffId ?? current.staff.id,
+        day: changes.day ?? current.scheduledStart.day,
+        start: changes.start ?? current.scheduledStart.time,
+        end: changes.end ?? current.scheduledEnd.time,
+        acknowledge: changes.acknowledge ?? false,
+      };
+      if (next.end <= next.start) throw new Invalid("The end time must be after the start time");
+      await checkBooking(tx, next, id);
+      const location = changes.location ?? current.location;
+      const facilityId = await placeOf(tx, location, changes.facilityId !== undefined ? changes.facilityId : current.facility?.id);
+      await tx
+        .update(visits)
+        .set({
+          staffId: next.staffId,
+          scheduledStart: at(next.day, next.start),
+          scheduledEnd: at(next.day, next.end),
+          locationType: location,
+          facilityId,
+          updatedAt: new Date(),
+          updatedBy: c.var.userId,
+        })
+        .where(eq(visits.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, current.client.id, { fields: Object.keys(changes) }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  return r;
+}

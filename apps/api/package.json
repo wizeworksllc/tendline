@@ -1,0 +1,33 @@
+{
+  "name": "@tendline/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/server.ts",
+    "build": "echo \"runs from source in dev\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.19",
+    "@tendline/adapter-email": "workspace:*",
+    "@tendline/adapter-geocoding": "workspace:*",
+    "@tendline/adapter-routing": "workspace:*",
+    "@tendline/adapter-storage": "workspace:*",
+    "@tendline/auth": "workspace:*",
+    "@tendline/contracts": "workspace:*",
+    "@tendline/db": "workspace:*",
+    "@tendline/documents": "workspace:*",
+    "@tendline/domain": "workspace:*",
+    "@tendline/i18n": "workspace:*",
+    "@tendline/telemetry": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.24"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@tendline/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker: scheduled jobs",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "build": "echo \"runs from source in dev\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@tendline/adapter-email": "workspace:*",
+    "@tendline/contracts": "workspace:*",
+    "@tendline/db": "workspace:*",
+    "@tendline/telemetry": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  }
+}

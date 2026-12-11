@@ -1,0 +1,26 @@
+{
+  "name": "@tendline/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Identity",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "dev-logins": "node --env-file-if-exists=../../.env src/dev-logins-cli.ts",
+    "dev-code": "node --env-file-if-exists=../../.env src/dev-code-cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tendline/adapter-email": "workspace:*",
+    "@tendline/contracts": "workspace:*",
+    "@tendline/db": "workspace:*",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "zod": "4.6.7"
+  }
+}

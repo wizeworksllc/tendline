@@ -1,0 +1,36 @@
+// D-32: a console page request without a session cookie goes straight to
+// sign-in. Only a quick first check: the API checks every request, and only
+// an operator's session on the console address passes there.
+import { NextResponse, type NextRequest } from "next/server";
+import { BARE_HEADER, PATH_HEADER } from "@/lib/bare";
+
+/** The pages that work signed out. */
+const OPEN = ["/sign-in", "/forgot-password", "/set-password"]; // slop-ok: this app's own signed-out paths
+/** Pages drawn without the sidebar, signed in or not: the open pages and two-step setup. */
+const BARE = [...OPEN, "/two-step"]; // slop-ok: this app's own paths
+const COOKIES = ["tendline.session_token", "__Secure-tendline.session_token"]; // slop-ok: the session cookie's two names (plain and Secure)
+
+const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(`${p}/`));
+
+export function proxy(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  // The layout reads this to leave the sidebar off. Set here, never trusted from the browser.
+  const headers = new Headers(req.headers);
+  headers.delete(BARE_HEADER);
+  headers.delete(PATH_HEADER);
+  if (under(path, BARE)) headers.set(BARE_HEADER, "1");
+  else headers.set(PATH_HEADER, path + req.nextUrl.search);
+  const pass = () => NextResponse.next({ request: { headers } });
+
+  if (under(path, OPEN)) return pass();
+  if (COOKIES.some((name) => req.cookies.has(name))) return pass();
+  const to = req.nextUrl.clone();
+  to.pathname = "/sign-in";
+  to.search = path === "/" ? "" : `?next=${encodeURIComponent(path + req.nextUrl.search)}`;
+  return NextResponse.redirect(to);
+}
+
+export const config = {
+  // Pages only: not the sign-in calls, Next's own files and dev tools, or any file with an extension.
+  matcher: ["/((?!api/|_next/|__nextjs|\\.well-known/|brand/|.*\\..*).*)"],
+};

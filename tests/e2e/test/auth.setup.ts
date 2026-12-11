@@ -1,0 +1,123 @@
+// Signs in every test login once and saves its cookies (.auth/<name>.json) for
+// the other tests. Staff, consultants and operators pass the two-step check
+// with a key the tests keep in .auth/keys.json. A login whose key is missing
+// has its two-step reset in the local database first, then set up again.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { expect, request, test as setup, type Browser, type BrowserContext } from "@playwright/test";
+import { connect } from "@tendline/db";
+import { sql } from "drizzle-orm";
+import { KEYS_FILE, LOGINS, MAILPIT, ORIGINS, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
+import { totp } from "../src/totp.ts";
+
+const password = process.env.DEV_STAFF_PASSWORD ?? "";
+type Keys = Partial<Record<LoginName, string>>;
+
+function readKeys(): Keys {
+  return existsSync(KEYS_FILE) ? (JSON.parse(readFileSync(KEYS_FILE, "utf8")) as Keys) : {};
+}
+
+/** Turns two-step off for each test login with no saved key, so setup can turn it on with a known one. Local database only. */
+async function resetTwoStep(keys: Keys): Promise<void> {
+  const missing = TWO_STEP.filter((n) => !keys[n]).map((n) => LOGINS[n].email);
+  if (!missing.length) return;
+  const url = process.env.DATABASE_OWNER_URL ?? "";
+  if (!/@(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) throw new Error("The browser tests reset two-step sign-in only on a local database");
+  const { db, close } = connect(url, { max: 1 });
+  for (const email of missing) {
+    await db.execute(sql`delete from auth.two_factor where user_id = (select id from auth.user where email = ${email})`);
+    await db.execute(sql`update auth.user set two_factor_enabled = false where email = ${email}`);
+  }
+  await close();
+}
+
+type Call = (path: string, data: unknown) => Promise<{ status: number; body: string }>;
+
+/**
+ * Opens the app's sign-in page and calls its auth routes from inside it. Chrome
+ * resolves names such as app.demo.localhost and Node does not, and the
+ * cookies land in the browser context, ready to save.
+ */
+async function openApp(browser: Browser, origin: string): Promise<{ context: BrowserContext; call: Call }> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${origin}/sign-in`);
+  const once: Call = (path, data) =>
+    page.evaluate(
+      async ([p, d]) => {
+        const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
+        return { status: r.status, body: await r.text() };
+      },
+      [path, data] as const,
+    );
+  // The dev API restarts when a shared file changes: wait for it rather than fail.
+  const call: Call = async (path, data) => {
+    for (let i = 0; ; i++) {
+      const res = await once(path, data);
+      if (res.status < 500 || i === 10) return res;
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
+  };
+  return { context, call };
+}
+
+async function verify(call: Call, key: string): Promise<void> {
+  let res = await call("/api/v1/auth/two-factor/verify-totp", { code: totp(key) });
+  if (res.status !== 200) {
+    // The code may have just rolled over: try the next one.
+    await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 500));
+    res = await call("/api/v1/auth/two-factor/verify-totp", { code: totp(key) });
+  }
+  expect(res.status, "two-step code").toBe(200);
+}
+
+async function passwordSignIn(browser: Browser, name: LoginName, origin: string, keys: Keys): Promise<BrowserContext> {
+  const { context, call } = await openApp(browser, origin);
+  const res = await call("/api/v1/auth/sign-in/email", { email: LOGINS[name].email, password });
+  expect(res.status, `password sign-in for ${name}`).toBe(200);
+  const body = JSON.parse(res.body) as { twoFactorRedirect?: boolean };
+  if (body.twoFactorRedirect) {
+    await verify(call, keys[name]!);
+  } else {
+    const on = await call("/api/v1/auth/two-factor/enable", { password });
+    expect(on.status, "turn on two-step").toBe(200);
+    const key = new URL((JSON.parse(on.body) as { totpURI: string }).totpURI).searchParams.get("secret")!;
+    keys[name] = key;
+    writeFileSync(KEYS_FILE, JSON.stringify(keys, null, 2));
+    await verify(call, key);
+  }
+  return context;
+}
+
+/** The portal signs in with an emailed code, read back from Mailpit. */
+async function codeSignIn(browser: Browser, origin: string, email: string): Promise<BrowserContext> {
+  const { context, call } = await openApp(browser, origin);
+  const asked = Date.now();
+  const sent = await call("/api/v1/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
+  expect(sent.status, "send portal code").toBe(200);
+  const mail = await request.newContext({ baseURL: MAILPIT });
+  let code: string | undefined;
+  for (let i = 0; i < 30 && !code; i++) {
+    const found = (await (await mail.get(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=5`)).json()) as { messages: { Subject: string; Created: string }[] };
+    code = found.messages.find((m) => Date.parse(m.Created) >= asked - 2_000 && /sign-in code/.test(m.Subject))?.Subject.match(/(\d{6})/)?.[1];
+    if (!code) await new Promise((r) => setTimeout(r, 500));
+  }
+  await mail.dispose();
+  expect(code, "portal code email").toBeTruthy();
+  const res = await call("/api/v1/auth/sign-in/email-otp", { email, otp: code });
+  expect(res.status, "portal code sign-in").toBe(200);
+  return context;
+}
+
+setup("sign in every test login", async ({ browser }) => {
+  setup.setTimeout(240_000);
+  expect(password.length, "DEV_STAFF_PASSWORD in .env").toBeGreaterThan(11);
+  mkdirSync(".auth", { recursive: true });
+  const keys = readKeys();
+  await resetTwoStep(keys);
+  for (const name of Object.keys(LOGINS) as LoginName[]) {
+    const login = LOGINS[name];
+    const context = login.app === "portal" ? await codeSignIn(browser, ORIGINS.portal, login.email) : await passwordSignIn(browser, name, ORIGINS[login.app], keys);
+    await context.storageState({ path: stateFile(name) });
+    await context.close();
+  }
+});

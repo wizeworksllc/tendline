@@ -1,0 +1,8 @@
+{
+  "slug": "",
+  "name": "",
+  "defaultLanguage": "en",
+  "timeZone": "America/Los_Angeles",
+  "domains": [],
+  "flags": { "ai_pack": false, "phone_integration": false, "payroll_direct": false, "nfc_cards": false }
+}

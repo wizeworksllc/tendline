@@ -1,0 +1,106 @@
+// The consultant app's frame, home and Me screens, English and Spanish
+// (VISIT-11). Spanish uses "usted" and the glossary's words: visita, nota de
+// sesión, registrar llegada y salida, centro, línea de crisis.
+
+const en = {
+  places: { main: "Main", today: "Today", crisis: "Crisis", me: "Me" },
+  /** The six fixed status words (components.md), for a visit or session. */
+  state: {
+    scheduled: "Scheduled",
+    inProgress: "In progress",
+    waitingForYou: "Waiting for you",
+    needsReview: "Needs review",
+    verified: "Verified",
+    done: "Done",
+  },
+  back: "Back",
+  noAgency: "No agency uses this address",
+  noAgencyText: "is not linked to an agency. Check the address, or ask your agency for the right one.",
+  home: {
+    title: "Today",
+    noVisits: "No visits today",
+    noVisitsText: "Visits the office books for you show here, in time order.",
+    laterToday: "Later today",
+    atFacility: "At a facility",
+    notesToFinish: "Notes to finish",
+    notesToFinishText: "Sign each note so the office can review the visit.",
+    sentBack: "Sent back",
+    noNotes: "No notes to finish",
+    noNotesText: "Notes you still owe show here.",
+    training: (done: number, of: number) => `Training · ${done} of ${of} lessons done`,
+    late: (time: string) => `Late · was due ${time}`,
+    nowSince: (time: string) => `Now · since ${time}`,
+    next: (time: string) => `Next · ${time}`,
+    booked: (range: string) => `Booked ${range}`,
+    openVisit: "Open the visit",
+    checkIn: "Check in",
+  },
+  me: {
+    title: "Me",
+    myTraining: "My training",
+    coursesToFinish: (n: number) => `${n} ${n === 1 ? "course" : "courses"} to finish`,
+    allFinished: "All finished. Open them again or get your certificate.",
+    twoStepOn: "Two-step sign-in is on",
+    twoStepText: "Signing in asks for a code from your authenticator app.",
+    waitingToSend: (n: number) =>
+      n === 1
+        ? "1 item waits to send. It stays on this device and sends after you sign in again."
+        : `${n} items wait to send. They stay on this device and send after you sign in again.`,
+    language: "Language",
+    languageText: "The app's words, dates and times. Client names and notes stay as they were written.",
+    languageSaved: "Language saved",
+    languageFailed: "The language was not saved. Check the connection and try again.",
+  },
+};
+
+const es: typeof en = {
+  places: { main: "Principal", today: "Hoy", crisis: "Crisis", me: "Yo" },
+  state: {
+    scheduled: "Programada",
+    inProgress: "En curso",
+    waitingForYou: "Pendiente de usted",
+    needsReview: "Por revisar",
+    verified: "Verificada",
+    done: "Terminada",
+  },
+  back: "Volver",
+  noAgency: "Ninguna agencia usa esta dirección",
+  noAgencyText: "no está vinculada a una agencia. Revise la dirección o pida a su agencia la correcta.",
+  home: {
+    title: "Hoy",
+    noVisits: "No hay visitas hoy",
+    noVisitsText: "Las visitas que la oficina le programe aparecen aquí, en orden de hora.",
+    laterToday: "Más tarde hoy",
+    atFacility: "En un centro",
+    notesToFinish: "Notas por terminar",
+    notesToFinishText: "Firme cada nota para que la oficina pueda revisar la visita.",
+    sentBack: "Devuelta",
+    noNotes: "No hay notas por terminar",
+    noNotesText: "Las notas que aún debe aparecen aquí.",
+    training: (done, of) => `Capacitación · ${done} de ${of} lecciones hechas`,
+    late: (time) => `Tarde · era a las ${time}`,
+    nowSince: (time) => `Ahora · desde las ${time}`,
+    next: (time) => `Siguiente · ${time}`,
+    booked: (range) => `Programada ${range}`,
+    openVisit: "Abrir la visita",
+    checkIn: "Registrar llegada",
+  },
+  me: {
+    title: "Yo",
+    myTraining: "Mi capacitación",
+    coursesToFinish: (n) => `${n} ${n === 1 ? "curso" : "cursos"} por terminar`,
+    allFinished: "Todo terminado. Ábralos de nuevo u obtenga su certificado.",
+    twoStepOn: "El inicio de sesión en dos pasos está activado",
+    twoStepText: "Al iniciar sesión se le pide un código de su app de autenticación.",
+    waitingToSend: (n) =>
+      n === 1
+        ? "1 elemento espera para enviarse. Se queda en este dispositivo y se envía cuando vuelva a iniciar sesión."
+        : `${n} elementos esperan para enviarse. Se quedan en este dispositivo y se envían cuando vuelva a iniciar sesión.`,
+    language: "Idioma",
+    languageText: "Las palabras, fechas y horas de la app. Los nombres de clientes y las notas quedan como se escribieron.",
+    languageSaved: "Idioma guardado",
+    languageFailed: "El idioma no se guardó. Revise la conexión e intente de nuevo.",
+  },
+};
+
+export const frame = { en, es };

@@ -1,0 +1,27 @@
+{
+  "_note": "Fictional agency for white-label and isolation tests.",
+  "displayName": "Harbor Behavioral (Demo)",
+  "shortName": "Harbor",
+  "supportEmail": "help@example.invalid",
+  "crisisLineNumber": "(000) 000-0001",
+  "theme": {
+    "name": "tenant",
+    "tokens": {
+      "--color-base-100": "#fffdf8",
+      "--color-base-200": "#f6f1e7",
+      "--color-base-300": "#e8dfcf",
+      "--color-base-content": "#2a2620",
+      "--color-primary": "#0f766e",
+      "--color-secondary": "#7c6f5a",
+      "--color-accent": "#ea580c",
+      "--color-neutral": "#2f2a24",
+      "--font-sans": "\"Nunito\", system-ui, sans-serif",
+      "--radius-field": "1rem",
+      "--radius-box": "1.25rem"
+    },
+    "fonts": { "sans": { "family": "Nunito", "source": "google", "weights": [400, 600, 700] } }
+  },
+  "terminology": {
+    "consultant": { "en": "Behavior technician", "es": "Técnico de conducta" }
+  }
+}

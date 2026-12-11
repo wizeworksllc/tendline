@@ -1,0 +1,660 @@
+// TEN-06 to TEN-11 (D-32): the operator console's API. It answers only on the
+// console's own address, only to a signed-in operator with a second factor,
+// and never returns client data: agencies, addresses, settings, requests and
+// counts. Platform tables are read with withOperator; each agency's counts are
+// made in that agency's own scope (withTenant), one agency at a time.
+import { resolveCname, resolve4 } from "node:dns/promises";
+import { Hono, type Context } from "hono";
+import { and, desc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import {
+  authSchema,
+  normalizeHost,
+  operatorForUser,
+  operatorRequests,
+  operators,
+  staff,
+  tenantBranding,
+  tenantDomains,
+  tenants,
+  withOperator,
+  withTenant,
+  type Db,
+  type Tx,
+} from "@tendline/db";
+import { addMember, type Auth } from "@tendline/auth";
+import type { EmailAdapter } from "@tendline/adapter-email";
+import {
+  BREAK_GLASS_ACCESS,
+  BREAK_GLASS_HOURS,
+  DOMAIN_KINDS,
+  OPERATOR_REASON_MIN,
+  OPERATOR_REQUEST_KINDS,
+  TENANT_FLAGS,
+  USAGE_MONTHS,
+  type BreakGlassPage,
+  type DomainKind,
+  type Operator,
+  type OperatorRequest,
+  type OperatorRequestKind,
+  type OperatorRequestState,
+  type OperatorRole,
+  type TenantDetail,
+  type TenantFlag,
+  type TenantList,
+  type TenantRef,
+  type TenantRow,
+  type UsagePage,
+  type UsageRow,
+  cleanZone,
+} from "@tendline/contracts";
+import { fail, pgCode, UUID } from "./http.ts";
+import { Invalid } from "./parse.ts";
+
+type PlatformEnv = { Variables: { operator: Operator } };
+
+export interface PlatformOptions {
+  auth?: Auth | undefined;
+  /** The console's address. Without it every platform route answers 404. */
+  consoleHost: string | null;
+  hostOf: (c: Context) => string;
+  /** DEV and tests only: an operator named in X-Tendline-Dev-Operator, when there is no session. */
+  devNoAuth: boolean;
+  requireMfa: boolean;
+  email: EmailAdapter;
+  /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
+  staffOrigin?: string | undefined;
+  /** TEN-02: the address agency domains point their CNAME at. Without it only .localhost addresses verify. */
+  edgeHost?: string | undefined;
+}
+
+const SLUG = /^[a-z0-9][a-z0-9-]{1,30}$/;
+const HOST = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DAY_MS = 86_400_000;
+
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOString());
+
+/** The first day of a month, and of the next, for "YYYY-MM". */
+function monthRange(month: string): { from: string; to: string } {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { from: `${month}-01`, to: `${next}-01` };
+}
+
+/** This month and the ones before it, newest first. */
+function recentMonths(now: Date, count: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+function requestState(r: { decision: string | null; endsAt: Date | null; endedAt: Date | null; kind: string }, now: Date): OperatorRequestState {
+  if (r.decision === null) return "waiting";
+  if (r.decision === "declined") return "declined";
+  if (r.kind !== "break_glass") return "approved";
+  if (r.endedAt || (r.endsAt && r.endsAt <= now)) return "ended";
+  return "running";
+}
+
+export function platformRoutes(db: Db, opts: PlatformOptions) {
+  const r = new Hono<PlatformEnv>();
+  const consoleHost = opts.consoleHost ? normalizeHost(opts.consoleHost) : null;
+
+  /** The operator behind a console session, or "mfa" when they have no second factor yet. */
+  const signedInOperator = async (c: Context): Promise<Operator | "mfa" | null> => {
+    if (!opts.auth) return null;
+    const found = await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+    if (!found || found.session.activeOrganizationId) return null;
+    const op = await operatorForUser(db, found.user.id);
+    if (!op) return null;
+    if (opts.requireMfa && !found.user.twoFactorEnabled) return "mfa";
+    return { id: op.id, name: found.user.name, email: found.user.email, roles: op.roles as OperatorRole[] };
+  };
+
+  /** DEV and tests only: the operator a header names. */
+  const namedOperator = async (id: string): Promise<Operator | null> => {
+    const [row] = await withOperator(db, id, (tx) =>
+      tx.select({ id: operators.id, name: operators.name, email: operators.email, roles: operators.roles }).from(operators).where(and(eq(operators.id, id), eq(operators.active, true))),
+    );
+    return row ?? null;
+  };
+
+  r.use("/*", async (c, next) => {
+    if (!consoleHost || normalizeHost(opts.hostOf(c)) !== consoleHost) return fail(c, 404, "NOT_FOUND", "Not found");
+    const session = await signedInOperator(c);
+    if (session === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
+    let who = session;
+    if (!who && opts.devNoAuth) {
+      const named = c.req.header("x-tendline-dev-operator");
+      if (named && UUID.test(named)) who = await namedOperator(named);
+    }
+    if (!who) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    c.set("operator", who);
+    c.header("Cache-Control", "private, no-store");
+    await next();
+  });
+
+  const admin = (c: Context<PlatformEnv>) => c.var.operator.roles.includes("platform_admin");
+  const asOperator = <T>(c: Context<PlatformEnv>, fn: (tx: Tx) => Promise<T>) => withOperator(db, c.var.operator.id, fn);
+
+  // ---------------------------------------------------------------------------
+  // Counts, made in each agency's own scope.
+
+  /** Last sign-in activity per agency, and who was active in a window: staff memberships only. */
+  const sessionActivity = async (since: Date, until: Date = new Date(Date.now() + DAY_MS)) => {
+    const rows = await db.execute<{ tenant_id: string; last: string | null; people: number }>(sql`
+      select s.active_organization_id as tenant_id, max(s.updated_at) as last,
+             count(distinct s.user_id) filter (where s.updated_at >= ${since.toISOString()}::timestamptz and s.updated_at < ${until.toISOString()}::timestamptz)::int as people
+      from auth.session s
+      join auth.member m on m.user_id = s.user_id and m.organization_id = s.active_organization_id and m.role = 'staff'
+      where s.active_organization_id is not null
+      group by s.active_organization_id`);
+    return new Map(rows.map((x) => [x.tenant_id, { last: x.last, people: x.people }]));
+  };
+
+  const agencyCounts = (tenantId: string) =>
+    withTenant(db, { tenantId }, async (tx) => {
+      const [row] = await tx.execute<{ staff: number; clients: number }>(sql`
+        select (select count(*) from app.staff where active)::int as staff,
+               (select count(*) from app.clients where status = 'active')::int as clients`);
+      return row!;
+    });
+
+  /** Every app table with a size_bytes column: stored files. Read from the catalog, so a new one counts at once. */
+  let fileTables: string[] | null = null;
+  const sizedTables = async () => {
+    fileTables ??= (
+      await db.execute<{ t: string }>(sql`
+        select table_name as t from information_schema.columns
+        where table_schema = 'app' and column_name = 'size_bytes' order by table_name`)
+    ).map((x) => x.t);
+    return fileTables;
+  };
+
+  const usageOf = async (tenantId: string, month: string): Promise<Omit<UsageRow, "tenant" | "activeStaff">> => {
+    const { from, to } = monthRange(month);
+    const tables = await sizedTables();
+    return withTenant(db, { tenantId }, async (tx) => {
+      const [row] = await tx.execute<{ visits: number; notes: number; trips: number }>(sql`
+        select (select count(*) from app.visits where status <> 'cancelled' and scheduled_start >= ${from}::date and scheduled_start < ${to}::date)::int as visits,
+               (select count(*) from app.session_notes where signed_at >= ${from}::date and signed_at < ${to}::date)::int as notes,
+               (select count(*) from app.trips where created_at >= ${from}::date and created_at < ${to}::date)::int as trips`);
+      let bytes = 0;
+      for (const t of tables) {
+        const [s] = await tx.execute<{ n: string | null }>(sql`select sum(size_bytes)::text as n from ${sql.identifier("app")}.${sql.identifier(t)}`);
+        bytes += Number(s?.n ?? 0);
+      }
+      return { visits: row!.visits, notesSigned: row!.notes, routeLookups: row!.trips, fileBytes: bytes };
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Reading platform rows.
+
+  const tenantRef = (t: { id: string; slug: string; name: string }): TenantRef => ({ id: t.id, slug: t.slug, name: t.name });
+
+  const listRequests = async (tx: Tx, where: SQL): Promise<OperatorRequest[]> => {
+    const rows = await tx.execute<{
+      id: string; tenant_id: string; slug: string; tenant_name: string; kind: OperatorRequestKind; reason: string; ticket: string | null;
+      access: "read" | "write" | null; hours: number | null; requested_by: string; requester: string; requested_at: string;
+      decision: "approved" | "declined" | null; decided_by: string | null; decider: string | null; decided_at: string | null; ends_at: string | null; ended_at: string | null;
+    }>(sql`
+      select r.id, r.tenant_id, t.slug, t.name as tenant_name, r.kind, r.reason, r.ticket, r.access, r.hours,
+             r.requested_by, a.name as requester, r.requested_at, r.decision, r.decided_by, d.name as decider, r.decided_at, r.ends_at, r.ended_at
+      from platform.operator_requests r
+      join platform.tenants t on t.id = r.tenant_id
+      join platform.operators a on a.id = r.requested_by
+      left join platform.operators d on d.id = r.decided_by
+      where ${where}
+      order by r.requested_at desc
+      limit 100`);
+    const now = new Date();
+    return rows.map((x) => ({
+      id: x.id,
+      tenant: { id: x.tenant_id, slug: x.slug, name: x.tenant_name },
+      kind: x.kind,
+      reason: x.reason,
+      ticket: x.ticket,
+      access: x.access,
+      hours: x.hours,
+      requestedBy: { id: x.requested_by, name: x.requester },
+      requestedAt: iso(x.requested_at)!,
+      decidedBy: x.decided_by ? { id: x.decided_by, name: x.decider ?? "" } : null,
+      decidedAt: iso(x.decided_at),
+      endsAt: iso(x.ends_at),
+      endedAt: iso(x.ended_at),
+      state: requestState({ decision: x.decision, endsAt: x.ends_at ? new Date(x.ends_at) : null, endedAt: x.ended_at ? new Date(x.ended_at) : null, kind: x.kind }, now),
+    }));
+  };
+
+  const rowsFor = async (c: Context<PlatformEnv>) => {
+    const { list, domains } = await asOperator(c, async (tx) => ({
+      list: await tx.select().from(tenants).orderBy(tenants.name),
+      domains: await tx.select().from(tenantDomains).orderBy(desc(tenantDomains.isPrimary), tenantDomains.host),
+    }));
+    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const items: TenantRow[] = [];
+    for (const t of list) {
+      const mine = domains.filter((d) => d.tenantId === t.id);
+      const main = mine.find((d) => d.kind === "app") ?? mine[0] ?? null;
+      const counts = t.status === "closed" ? { staff: 0, clients: 0 } : await agencyCounts(t.id);
+      items.push({
+        ...tenantRef(t),
+        status: t.status,
+        placement: t.placement,
+        host: main?.host ?? null,
+        otherHosts: Math.max(0, mine.length - 1),
+        activeStaff: counts.staff,
+        activeClients: counts.clients,
+        lastActivity: iso(activity.get(t.id)?.last ?? null),
+      });
+    }
+    return { items, activity };
+  };
+
+  const detailOf = async (c: Context<PlatformEnv>, id: string): Promise<TenantDetail | null> => {
+    const found = await asOperator(c, async (tx) => {
+      const [t] = await tx.select().from(tenants).where(eq(tenants.id, id));
+      if (!t) return null;
+      const domains = await tx.select().from(tenantDomains).where(eq(tenantDomains.tenantId, id)).orderBy(tenantDomains.kind, desc(tenantDomains.isPrimary), tenantDomains.host);
+      const [b] = await tx.select().from(tenantBranding).where(eq(tenantBranding.tenantId, id));
+      const requests = await listRequests(tx, sql`r.tenant_id = ${id} and r.kind in ('suspend', 'resume')`);
+      return { t, domains, b, requests };
+    });
+    if (!found) return null;
+    const { t, domains, b, requests } = found;
+    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const counts = await agencyCounts(id);
+    const [owners] = await withTenant(db, { tenantId: id }, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from app.staff where active and 'owner' = any(roles)`),
+    );
+    const main = domains.find((d) => d.kind === "app") ?? domains[0] ?? null;
+    const tokens = (b?.theme as { tokens?: Record<string, string> } | undefined)?.tokens ?? {};
+    return {
+      ...tenantRef(t),
+      status: t.status,
+      placement: t.placement,
+      host: main?.host ?? null,
+      otherHosts: Math.max(0, domains.length - 1),
+      activeStaff: counts.staff,
+      activeClients: counts.clients,
+      lastActivity: iso(activity.get(id)?.last ?? null),
+      plan: t.plan,
+      defaultLanguage: t.defaultLanguage,
+      timeZone: t.timeZone,
+      createdAt: iso(t.createdAt)!,
+      flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, t.featureFlags[f] === true])) as Record<TenantFlag, boolean>,
+      domains: domains.map((d) => ({ id: d.id, host: d.host, kind: d.kind, isPrimary: d.isPrimary, verifiedAt: iso(d.verifiedAt) })),
+      branding: { displayName: b?.displayName ?? t.name, shortName: b?.shortName ?? null, primary: tokens["--color-primary"] ?? tokens.primary ?? null, mark: b?.mark ?? null },
+      owners: owners!.n,
+      requests,
+    };
+  };
+
+  // ---------------------------------------------------------------------------
+  // Routes.
+
+  r.get("/me", (c) => c.json(c.var.operator));
+
+  r.get("/tenants", async (c) => {
+    const { items, activity } = await rowsFor(c);
+    const running = await asOperator(c, (tx) =>
+      tx.select({ n: sql<number>`count(*)::int` }).from(operatorRequests)
+        .where(and(eq(operatorRequests.kind, "break_glass"), eq(operatorRequests.decision, "approved"), isNull(operatorRequests.endedAt), gt(operatorRequests.endsAt, new Date()))),
+    );
+    const body: TenantList = {
+      items,
+      live: items.filter((t) => t.status === "active").length,
+      settingUp: items.filter((t) => t.status === "onboarding").length,
+      activeStaff7d: [...activity.values()].reduce((n, a) => n + a.people, 0),
+      openBreakGlass: running[0]!.n,
+    };
+    return c.json(body);
+  });
+
+  // TEN-07: a new agency, ready to set up. It goes live once it has an address and an Owner.
+  r.post("/tenants", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can add an agency");
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const slug = text(raw.slug).toLowerCase();
+    const name = text(raw.name);
+    const lang = raw.defaultLanguage === "es" ? "es" : "en";
+    const zone = text(raw.timeZone) || "America/Los_Angeles";
+    if (!name) throw new Invalid("Enter the agency's name");
+    if (!SLUG.test(slug)) throw new Invalid("The short name uses 2 to 31 lowercase letters, numbers and dashes, and starts with a letter or number");
+    if (!cleanZone(zone) || zone === "UTC") throw new Invalid("Choose a time zone such as America/Los_Angeles");
+    try {
+      const id = await asOperator(c, async (tx) => {
+        const [t] = await tx.insert(tenants).values({ slug, name, defaultLanguage: lang, timeZone: zone }).returning({ id: tenants.id });
+        await tx.insert(tenantBranding).values({ tenantId: t!.id, displayName: name });
+        await tx.insert(authSchema.organization).values({ id: t!.id, name, slug });
+        await tx.update(tenants).set({ authOrgId: t!.id }).where(eq(tenants.id, t!.id));
+        return t!.id;
+      });
+      return c.json(await detailOf(c, id), 201);
+    } catch (e) {
+      if (pgCode(e) === "23505") throw new Invalid("Another agency already uses that short name");
+      throw e;
+    }
+  });
+
+  r.get("/tenants/:id", async (c) => {
+    // The console's page address names the agency by its short name; other calls use the id.
+    const key = c.req.param("id");
+    let id: string | null = UUID.test(key) ? key : null;
+    if (!id && SLUG.test(key)) {
+      const [t] = await asOperator(c, (tx) => tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, key)));
+      id = t?.id ?? null;
+    }
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const detail = await detailOf(c, id);
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // TEN-06, TEN-08: name, plan, add-ons, and going live. Suspending goes through a second operator.
+  r.patch("/tenants/:id", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change an agency");
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const current = await detailOf(c, id);
+    if (!current) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const set: Partial<typeof tenants.$inferInsert> = {};
+    if ("name" in raw) {
+      const name = text(raw.name);
+      if (!name) throw new Invalid("Enter the agency's name");
+      set.name = name;
+    }
+    if ("plan" in raw) set.plan = text(raw.plan) || null;
+    if ("flags" in raw) {
+      const flags = raw.flags as Record<string, unknown> | null;
+      if (!flags || typeof flags !== "object") throw new Invalid("Send the add-ons as true or false");
+      const next: Record<string, boolean> = { ...current.flags };
+      for (const [k, v] of Object.entries(flags)) {
+        if (!(TENANT_FLAGS as readonly string[]).includes(k) || typeof v !== "boolean") throw new Invalid(`Unknown add-on: ${k}`);
+        next[k] = v;
+      }
+      set.featureFlags = next;
+    }
+    if ("status" in raw) {
+      if (raw.status === "active" && current.status === "onboarding") {
+        if (!current.domains.some((d) => d.kind === "app")) throw new Invalid("Add the staff app address before going live");
+        if (current.owners === 0) throw new Invalid("Invite the agency's first Owner before going live");
+        set.status = "active";
+      } else if (raw.status !== current.status) {
+        throw new Invalid("An agency goes live from setting up. Suspending needs a second operator");
+      }
+    }
+    if (Object.keys(set).length) await asOperator(c, (tx) => tx.update(tenants).set(set).where(eq(tenants.id, id)));
+    return c.json(await detailOf(c, id));
+  });
+
+  // TEN-02: an address for one of the agency's apps. The first of a kind is its main one.
+  r.post("/tenants/:id/domains", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const host = normalizeHost(text(raw.host));
+    const kind = raw.kind as DomainKind;
+    if (!HOST.test(host)) throw new Invalid("Enter an address such as app.agency.org, without https://");
+    if (!(DOMAIN_KINDS as readonly string[]).includes(kind)) throw new Invalid("Choose which app the address opens");
+    if (consoleHost && host === consoleHost) throw new Invalid("That is the console's own address");
+    try {
+      await asOperator(c, async (tx) => {
+        const [t] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, id));
+        if (!t) throw new Invalid("Not found");
+        const [first] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, id), eq(tenantDomains.kind, kind), eq(tenantDomains.isPrimary, true)));
+        await tx.insert(tenantDomains).values({ tenantId: id, host, kind, isPrimary: !first, verifiedAt: host.endsWith(".localhost") ? new Date() : null });
+      });
+    } catch (e) {
+      if (pgCode(e) === "23505") throw new Invalid("Another agency or app already uses that address");
+      throw e;
+    }
+    return c.json(await detailOf(c, id), 201);
+  });
+
+  const domainOf = (c: Context<PlatformEnv>, domainId: string) =>
+    asOperator(c, async (tx) => (await tx.select().from(tenantDomains).where(eq(tenantDomains.id, domainId)))[0] ?? null);
+
+  r.post("/domains/:id/primary", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
+    const domainId = c.req.param("id");
+    const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
+    if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    await asOperator(c, async (tx) => {
+      await tx.update(tenantDomains).set({ isPrimary: false }).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind)));
+      await tx.update(tenantDomains).set({ isPrimary: true }).where(eq(tenantDomains.id, d.id));
+    });
+    return c.json(await detailOf(c, d.tenantId));
+  });
+
+  r.delete("/domains/:id", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
+    const domainId = c.req.param("id");
+    const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
+    if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    const detail = await detailOf(c, d.tenantId);
+    if (detail?.status === "active" && d.kind === "app" && detail.domains.filter((x) => x.kind === "app").length === 1) {
+      throw new Invalid("A live agency keeps at least one staff app address");
+    }
+    await asOperator(c, async (tx) => {
+      await tx.delete(tenantDomains).where(eq(tenantDomains.id, d.id));
+      // The next address of the kind becomes the main one.
+      if (d.isPrimary) {
+        const [next] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind))).orderBy(tenantDomains.createdAt).limit(1);
+        if (next) await tx.update(tenantDomains).set({ isPrimary: true }).where(eq(tenantDomains.id, next.id));
+      }
+    });
+    return c.json(await detailOf(c, d.tenantId));
+  });
+
+  // TEN-02: an address is verified once its DNS points at the edge. A .localhost address needs no DNS.
+  r.post("/domains/:id/verify", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
+    const domainId = c.req.param("id");
+    const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
+    if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (!d.host.endsWith(".localhost")) {
+      const edge = opts.edgeHost ? normalizeHost(opts.edgeHost) : null;
+      if (!edge) throw new Invalid("The edge address is not set on this server (EDGE_HOST)");
+      const names = await resolveCname(d.host).catch(() => [] as string[]);
+      const pointsAtEdge = names.map((n) => normalizeHost(n)).includes(edge) || (await sameAddress(d.host, edge));
+      if (!pointsAtEdge) throw new Invalid(`${d.host} does not point at ${edge} yet. Add a CNAME record for it, then check again. DNS can take an hour to update`);
+    }
+    await asOperator(c, (tx) => tx.update(tenantDomains).set({ verifiedAt: new Date() }).where(eq(tenantDomains.id, d.id)));
+    return c.json(await detailOf(c, d.tenantId));
+  });
+
+  // TEN-07: the agency's first Owner gets a staff record and an email to set a password on the agency's own address.
+  r.post("/tenants/:id/owner", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can invite an Owner");
+    const auth = opts.auth;
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const detail = await detailOf(c, id);
+    if (!detail) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const name = text(raw.name);
+    const email = text(raw.email).toLowerCase();
+    if (!name) throw new Invalid("Enter the Owner's name");
+    if (!EMAIL.test(email)) throw new Invalid("Enter the Owner's email address");
+    const appHost = detail.domains.find((d) => d.kind === "app" && d.isPrimary)?.host;
+    if (!appHost) throw new Invalid("Add the staff app address first: the email links to it");
+    const staffId = await withTenant(db, { tenantId: id }, async (tx) => {
+      const [found] = await tx.select({ id: staff.id, roles: staff.roles }).from(staff).where(eq(staff.email, email));
+      if (found) {
+        if (!found.roles.includes("owner")) await tx.update(staff).set({ roles: [...found.roles, "owner"], active: true }).where(eq(staff.id, found.id));
+        return found.id;
+      }
+      const [made] = await tx.insert(staff).values({ name, email, roles: ["owner"], title: "Owner" }).returning({ id: staff.id });
+      return made!.id;
+    });
+    if (auth) {
+      const userId = await addMember(auth, db, { tenantId: id, email, name, role: "staff" });
+      await withTenant(db, { tenantId: id }, (tx) => tx.update(staff).set({ userId }).where(eq(staff.id, staffId)));
+      const origin = (opts.staffOrigin ?? "https://{host}").replace("{host}", appHost);
+      // The emailed link is written from this host, so it carries the staff app's port in local dev.
+      const linkHost = new URL(origin).host;
+      const headers = new Headers({ host: linkHost, "x-forwarded-host": linkHost, origin });
+      await auth.api.requestPasswordReset({ body: { email }, headers, request: new Request(`${origin}/api/v1/auth/request-password-reset`, { method: "POST", headers }) });
+    }
+    await withTenant(db, { tenantId: id }, (tx) =>
+      tx.execute(sql`insert into app.audit_events (actor_id, actor_type, action, entity, entity_id, detail)
+        values (${c.var.operator.id}, 'platform', 'create', 'staff', ${staffId}, ${JSON.stringify({ operator: c.var.operator.name, invited: "owner" })}::jsonb)`),
+    );
+    return c.json(await detailOf(c, id), 201);
+  });
+
+  // TEN-11: counts per agency for one month. For support and capacity, not for billing agencies.
+  r.get("/usage", async (c) => {
+    const months = recentMonths(new Date(), USAGE_MONTHS);
+    const asked = c.req.query("month");
+    const month = asked && months.includes(asked) ? asked : months[0]!;
+    const { from, to } = monthRange(month);
+    const list = await asOperator(c, (tx) => tx.select().from(tenants).where(sql`${tenants.status} <> 'closed'`).orderBy(tenants.name));
+    const activity = await sessionActivity(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+    const items: UsageRow[] = [];
+    for (const t of list) items.push({ tenant: tenantRef(t), activeStaff: activity.get(t.id)?.people ?? 0, ...(await usageOf(t.id, month)) });
+    const sum = (k: keyof Omit<UsageRow, "tenant">) => items.reduce((n, x) => n + x[k], 0);
+    const body: UsagePage = {
+      month,
+      months,
+      items,
+      totals: { activeStaff: sum("activeStaff"), visits: sum("visits"), notesSigned: sum("notesSigned"), fileBytes: sum("fileBytes"), routeLookups: sum("routeLookups") },
+    };
+    return c.json(body);
+  });
+
+  r.get("/break-glass", async (c) => {
+    const since = new Date(Date.now() - 30 * DAY_MS);
+    const body = await asOperator(c, async (tx) => {
+      const list = await tx.select().from(tenants).where(sql`${tenants.status} in ('onboarding', 'active')`).orderBy(tenants.name);
+      // Every request still waiting for a second operator, of any kind, so the second operator finds it here.
+      const all = await listRequests(tx, sql`r.decision is null or (r.kind = 'break_glass' and (r.ends_at > now() or r.requested_at > ${since.toISOString()}::timestamptz))`);
+      const open = all.filter((x) => x.state === "waiting" || x.state === "running");
+      const recent = all.filter((x) => x.kind === "break_glass" && (x.state === "ended" || x.state === "declined"));
+      return { tenants: list.map(tenantRef), open, recent } satisfies BreakGlassPage;
+    });
+    return c.json(body);
+  });
+
+  // TEN-06, TEN-10: ask for something a second operator must approve.
+  r.post("/requests", async (c) => {
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const kind = raw.kind as OperatorRequestKind;
+    const tenantId = text(raw.tenantId);
+    const reason = text(raw.reason);
+    const ticket = text(raw.ticket) || null;
+    if (!(OPERATOR_REQUEST_KINDS as readonly string[]).includes(kind)) throw new Invalid("Choose what to ask for");
+    if (kind !== "break_glass" && !admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can ask to suspend or resume an agency");
+    if (!UUID.test(tenantId)) throw new Invalid("Choose the agency");
+    if (reason.length < OPERATOR_REASON_MIN) throw new Invalid(`Say why in at least ${OPERATOR_REASON_MIN} characters. The agency's Owner reads it`);
+    let access: "read" | "write" | null = null;
+    let hours: number | null = null;
+    if (kind === "break_glass") {
+      access = raw.access === "write" ? "write" : raw.access === "read" ? "read" : null;
+      hours = typeof raw.hours === "number" && (BREAK_GLASS_HOURS as readonly number[]).includes(raw.hours) ? raw.hours : null;
+      if (!access || !(BREAK_GLASS_ACCESS as readonly string[]).includes(access)) throw new Invalid("Choose read only, or read and write");
+      if (!hours) throw new Invalid(`Choose how long: ${BREAK_GLASS_HOURS.join(", ")} hours`);
+    }
+    const detail = await detailOf(c, tenantId);
+    if (!detail) throw new Invalid("Choose the agency");
+    if (kind === "suspend" && detail.status === "suspended") throw new Invalid("The agency is already suspended");
+    if (kind === "resume" && detail.status !== "suspended") throw new Invalid("Only a suspended agency can be resumed");
+    if (kind === "break_glass" && !["onboarding", "active"].includes(detail.status)) throw new Invalid("A suspended or closed agency gets no support access");
+    try {
+      await asOperator(c, (tx) => tx.insert(operatorRequests).values({ tenantId, kind, reason, ticket, access, hours, requestedBy: c.var.operator.id }));
+    } catch (e) {
+      if (pgCode(e) === "23505") throw new Invalid("A request like this already waits for this agency");
+      throw e;
+    }
+    return c.json({ ok: true }, 201);
+  });
+
+  const requestRow = (c: Context<PlatformEnv>, id: string) =>
+    asOperator(c, async (tx) => (await tx.select().from(operatorRequests).where(eq(operatorRequests.id, id)))[0] ?? null);
+
+  /** Emails every active Owner of the agency. Says who, why and until when, in the agency's clock. Names no client. */
+  const tellOwners = async (tenantId: string, subject: string, lines: string[]) => {
+    const owners = await withTenant(db, { tenantId }, (tx) =>
+      tx.execute<{ email: string; name: string }>(sql`select email, name from app.staff where active and 'owner' = any(roles)`),
+    );
+    for (const o of owners) await opts.email.send({ to: o.email, fromName: "Tendline", subject, text: [`Hello ${o.name.split(" ")[0]},`, "", ...lines].join("\n") });
+  };
+
+  const breakGlassAudit = (tenantId: string, operatorId: string, detail: Record<string, unknown>) =>
+    withTenant(db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.audit_events (actor_id, actor_type, action, entity, detail)
+        values (${operatorId}, 'platform', 'break_glass', 'support_access', ${JSON.stringify(detail)}::jsonb)`),
+    );
+
+  r.post("/requests/:id/approve", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can approve");
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.decision) throw new Invalid("This request is already decided");
+    if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "A second operator must approve your own request");
+    const now = new Date();
+    const endsAt = req.kind === "break_glass" ? new Date(now.getTime() + req.hours! * 3_600_000) : null;
+    const [requester] = await asOperator(c, (tx) => tx.select({ name: operators.name }).from(operators).where(eq(operators.id, req.requestedBy)));
+    const detail = await detailOf(c, req.tenantId);
+    await asOperator(c, async (tx) => {
+      await tx.update(operatorRequests).set({ decision: "approved", decidedBy: c.var.operator.id, decidedAt: now, endsAt }).where(eq(operatorRequests.id, id));
+      if (req.kind === "suspend") await tx.update(tenants).set({ status: "suspended" }).where(eq(tenants.id, req.tenantId));
+      if (req.kind === "resume") await tx.update(tenants).set({ status: "active" }).where(eq(tenants.id, req.tenantId));
+    });
+    // TEN-06: suspending signs everyone out; the API and the edge refuse the agency's addresses from now on.
+    if (req.kind === "suspend") await db.execute(sql`delete from auth.session where active_organization_id = ${req.tenantId}`);
+    if (req.kind === "break_glass" && detail) {
+      await breakGlassAudit(req.tenantId, req.requestedBy, {
+        event: "started", operator: requester?.name, approvedBy: c.var.operator.name, reason: req.reason, ticket: req.ticket, access: req.access, until: endsAt!.toISOString(),
+      });
+      const until = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: detail.timeZone, timeZoneName: "short" }).format(endsAt!);
+      await tellOwners(req.tenantId, "Tendline support has access to your agency", [
+        `${requester?.name ?? "A Tendline operator"} from Tendline support can ${req.access === "write" ? "see and change" : "see"} ${detail.name}'s records until ${until}.`,
+        `Reason: ${req.reason}${req.ticket ? ` (ticket ${req.ticket})` : ""}`,
+        `Approved by ${c.var.operator.name}.`,
+        "",
+        "Every page they open is in your audit log in Settings. Reply to this email if you did not expect it.",
+      ]);
+    }
+    return c.json({ ok: true });
+  });
+
+  r.post("/requests/:id/decline", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can decline");
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.decision) throw new Invalid("This request is already decided");
+    if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Ask a second operator to decide, or leave it to run out");
+    await asOperator(c, (tx) => tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id)));
+    return c.json({ ok: true });
+  });
+
+  // TEN-10: support access ends early when the work is done.
+  r.post("/requests/:id/end", async (c) => {
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.kind !== "break_glass" || requestState(req, new Date()) !== "running") throw new Invalid("Only running support access can be ended");
+    if (req.requestedBy !== c.var.operator.id && !admin(c)) return fail(c, 403, "FORBIDDEN", "Only the operator who has it, or a platform admin, can end it");
+    await asOperator(c, (tx) => tx.update(operatorRequests).set({ endedAt: new Date() }).where(eq(operatorRequests.id, id)));
+    await breakGlassAudit(req.tenantId, req.requestedBy, { event: "ended", endedBy: c.var.operator.name });
+    return c.json({ ok: true });
+  });
+
+  return r;
+}
+
+/** True when two names resolve to a shared IPv4 address. */
+async function sameAddress(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([resolve4(a).catch(() => [] as string[]), resolve4(b).catch(() => [] as string[])]);
+  return x.some((ip) => y.includes(ip));
+}

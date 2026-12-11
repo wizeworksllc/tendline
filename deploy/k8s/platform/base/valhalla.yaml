@@ -1,0 +1,110 @@
+# Valhalla: road distance for mileage (D-16). One per cluster, shared by every
+# namespace on it. Requests carry coordinates only, and never leave the cluster.
+#
+# The first start downloads California's map data from Geofabrik and builds
+# routing tiles onto the disk below: expect 30 to 60 minutes. Later starts
+# reuse the tiles. Delete the PVC to rebuild from fresh map data.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valhalla
+  labels:
+    app.kubernetes.io/name: valhalla
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valhalla
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: valhalla
+        app.kubernetes.io/part-of: tendline
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 59999
+        runAsGroup: 59999
+        fsGroup: 59999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valhalla
+          image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+          env:
+            - name: tile_urls
+              value: https://download.geofabrik.de/north-america/us/california-latest.osm.pbf
+            - name: use_tiles_ignore_pbf
+              value: "True"
+            - name: serve_tiles
+              value: "True"
+            - name: build_admins
+              value: "False"
+            - name: build_elevation
+              value: "False"
+            - name: build_time_zones
+              value: "False"
+            - name: build_tar
+              value: "True"
+            # One thread keeps the tile build's memory low on a small node.
+            - name: server_threads
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 8002
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tiles
+              mountPath: /custom_files
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          # The first start builds tiles for up to an hour before it answers.
+          startupProbe:
+            httpGet: { path: /status, port: http }
+            periodSeconds: 30
+            failureThreshold: 150
+          readinessProbe:
+            httpGet: { path: /status, port: http }
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /status, port: http }
+            periodSeconds: 60
+      volumes:
+        - name: tiles
+          persistentVolumeClaim:
+            claimName: valhalla-tiles
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valhalla
+  labels:
+    app.kubernetes.io/name: valhalla
+spec:
+  selector:
+    app.kubernetes.io/name: valhalla
+  ports:
+    - name: http
+      port: 8002
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: valhalla-tiles
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 16Gi

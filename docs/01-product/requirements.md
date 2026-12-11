@@ -1,0 +1,220 @@
+# Functional requirements
+
+Status: **Draft**
+
+Each requirement has an ID used in tickets, tests and release notes. Priority: **M** = must ship March 1; **S** = should ship March 1, can follow within 30 days if a sprint slips; **A** = add-on (separately priced); **P4** = Phase 4.
+
+Acceptance criteria are written so T&K testers can check them in a sprint review.
+
+---
+
+## REF: Referral intake
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| REF-01 | M | Public online referral form on tkinnovators.com | A Service Coordinator can submit without an account; required fields enforced; file upload for IPP and supporting documents; confirmation page and email |
+| REF-02 | M | Referral fields match T&K's current crisis referral form | Field list confirmed against the PDF form in discovery |
+| REF-03 | M | Emailed referrals captured | Referrals sent to intake@ can be logged as a referral record with the attachment, in under a minute |
+| REF-04 | M | 24-business-hour response clock | Clock starts at receipt, skips weekends and T&K holidays, shows time left, turns amber under 4 hours, red when overdue |
+| REF-05 | M | Referral status | New → Contacted → Accepted / Declined / Waitlisted, with reason and timestamp per change |
+| REF-06 | M | Accept creates a client | Accepting a referral creates the client record and links the referral documents, without retyping |
+| REF-07 | M | Eligibility notes | Age 10+ for crisis services; under 10 flagged "case-by-case review" |
+| REF-08 | A | AI referral reading | Uploaded PDF referral is converted to text and drafted into referral fields for staff to confirm (AI pack) |
+
+## AUTH: Authorizations
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| AUTH-01 | M | Record an authorization | Fields: Regional Center, vendor number, service code, sub-code, authorization number, start and end dates, units authorized, unit type |
+| AUTH-02 | M | Validate on entry | Warn when vendor number, service code or dates don't match the client's Regional Center setup |
+| AUTH-03 | M | Burn-down | Units used (approved visits), scheduled and left, per authorization, updated on approval |
+| AUTH-04 | M | Alerts | Operations and the client's BCBA are alerted when units left fall under a set threshold or 30 days before end date |
+| AUTH-05 | M | Block over-scheduling | Scheduling beyond remaining units or outside dates shows a warning that must be acknowledged |
+| AUTH-06 | M | Renewal tracking | "Renewal requested" status with date and who requested it |
+| AUTH-07 | M | History | Authorizations are never overwritten; changes create a new version |
+
+## VISIT: Field visits (consultant app)
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| VISIT-01 | M | Today view | Shows today's visits in order with client initials, service, location, drive time and authorization units left |
+| VISIT-02 | M | QR check-in | Scanning the client's card or site placard checks in the visit, recording time and GPS (see [Visit verification](../03-architecture/visit-verification.md)) |
+| VISIT-03 | M | QR check-out | Second scan checks out and computes duration |
+| VISIT-04 | M | Verification result | Each visit gets Verified, or Flagged with the failed check named (card mismatch, outside distance, outside authorized time, no scan) |
+| VISIT-05 | M | Manual fallback | When a card is missing, the consultant can check in with a stated reason; the visit is always flagged |
+| VISIT-06 | M | Offline | Check-in, check-out, notes and data entry work with no signal and sync later with original timestamps and locations |
+| VISIT-07 | M | Session note | Structured note per service type (fields confirmed in discovery), saved as draft automatically |
+| VISIT-08 | M | Behavior data | Quick counters and timers for target behaviors defined in the client's plan |
+| VISIT-09 | M | Sign and submit | Consultant signs electronically; note locks and goes to approval |
+| VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address |
+| VISIT-11 | M | Bilingual | Every consultant screen in English and Spanish |
+| VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
+| VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
+| VISIT-14 | P4 | NFC tap check-in | Signed NFC card tap as an alternative to QR |
+
+## EXP: Mileage and expenses
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| EXP-01 | M | Automatic mileage | Distance between consecutive verified visit locations by road, starting from the consultant's set start location |
+| EXP-02 | M | Edit with reason | Consultant can adjust miles with a reason; edits over a threshold flag the visit |
+| EXP-03 | M | Other expenses | Optional expense lines with category, amount and receipt photo |
+| EXP-04 | M | Reimbursement rate | Rate per mile set by T&K in settings, effective-dated |
+
+## APPR: Approvals
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| APPR-01 | M | Auto-approval | Visits that pass all checks (verified, within authorization, note complete, no flagged edits) are approved automatically, if T&K turns it on |
+| APPR-02 | M | Review queue | Flagged visits listed with the reason; approve or send back with a comment |
+| APPR-03 | M | Send back | Consultant gets the comment, fixes, resubmits; history kept |
+| APPR-04 | M | Bulk view of auto-approved | Supervisors can review and reverse any auto-approval before month-end lock |
+| APPR-05 | M | No self-approval | A BCBA cannot approve their own visit |
+| APPR-06 | M | Month lock | After billing is prepared, approved visits in that month lock; changes after lock need Owner/Ops and are logged |
+
+## CLIENT: Client record and documents
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| CLIENT-01 | M | Client profile | Name, UCI number, date of birth, Regional Center, Service Coordinator, address(es), contacts, language, facility |
+| CLIENT-02 | M | Plans | Crisis Prevention & Intervention Plan, de-escalation guide, FBS plan, assessments, progress reports; each versioned with author and date |
+| CLIENT-03 | M | Templates | T&K's plan templates rebuilt as structured forms (from samples in discovery) |
+| CLIENT-04 | M | H.E.L.P. card | Card generated from the plan; printable; QR token linked (see Visit verification) |
+| CLIENT-05 | M | Team | Assigned BCBA, consultants and facility; changes logged |
+| CLIENT-06 | M | Discharge | Closing a client ends authorizations, deactivates their card token and retains the record per retention rules |
+| CLIENT-07 | M | Documents | Upload and view files on the record; share to portal explicitly |
+| CLIENT-08 | A | AI note checks | Notes checked for documentation gaps before billing (AI pack) |
+
+## BILL: Billing
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| BILL-01 | M | Month-end worksheet per Regional Center | Lines grouped by client and authorization, laid out to match that center's eBilling invoice screen (confirmed per center in discovery) |
+| BILL-02 | M | Traceability | Every line links to the approved visits that make it up |
+| BILL-03 | M | Held lines | Lines that can't be billed are held with a reason (authorization ended, visit unapproved, units exceeded) |
+| BILL-04 | M | Billing checks | Built-in rules flag unusual lines (units above authorization, dates outside authorization, duplicates) |
+| BILL-05 | M | Entered status | Billing staff mark each center's invoice entered in eBilling, with date and who |
+| BILL-06 | M | Payment reconciliation | Record payment received per center and month; show unpaid |
+| BILL-07 | M | Private-pay invoices | Invoices for facility consulting and training, with rates per customer, PDF and email |
+| BILL-08 | M | Export | Download worksheet as Excel and PDF |
+
+## PAY: Payroll export
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| PAY-01 | M | Pay period export | Approved hours by staff, pay code and date, plus mileage and expenses, in the format T&K's payroll system imports (confirmed in discovery) |
+| PAY-02 | M | Locked periods | An exported pay period locks; later corrections go to the next period |
+| PAY-03 | A | Direct payroll integration | Push to the payroll provider's API instead of a file |
+
+## CRISIS: Crisis line log
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| CRISIS-01 | M | On-call roster | Weekly roster with handoffs; "on call now" shown to supervisors |
+| CRISIS-02 | M | Call log | On-call consultant logs each call to the client record in under a minute: time, caller, situation, actions, outcome |
+| CRISIS-03 | M | Plan at hand | On-call consultant can open any crisis client's plan and H.E.L.P. card from the log screen |
+| CRISIS-04 | M | Follow-ups | A call can create a follow-up visit or task, assigned and tracked |
+| CRISIS-05 | M | Supervisor visibility | BCBA sees calls for their clients the next morning |
+| CRISIS-06 | A | Phone integration | Calls route to the on-call consultant and log automatically (phone add-on) |
+
+## DASH: Dashboards
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| DASH-01 | M | Owner | Active clients, hours against target (by month and region), referrals and response time, authorizations ending, billing status by Regional Center, items needing attention |
+| DASH-02 | M | Operations | Referral queue with clock, authorizations ending, month-end readiness, staff compliance due |
+| DASH-03 | M | BCBA supervisor | Team hours against target, notes overdue, flagged visits, crisis calls and on-call status |
+| DASH-04 | M | Targets | Hour targets set per consultant and region, effective-dated |
+| DASH-05 | S | Monthly report | Owner report downloadable as PDF |
+
+## STAFF: Staff and compliance
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| STAFF-01 | M | Staff records | Role, region, supervisor, languages, start date, pay codes |
+| STAFF-02 | M | Credentials | Certifications and checks with expiry dates (for example BCBA, Safety-Care, CPR, background check); list confirmed in discovery |
+| STAFF-03 | M | Expiry alerts | 60 and 30 days before expiry to the staff member and Operations |
+| STAFF-04 | S | Assignment guard | Warn when assigning a client to someone with an expired required credential |
+
+## PORTAL: Family and facility portal
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| PORTAL-01 | M | Invite and sign in | Invite by email or text; passwordless sign-in with a code; multi-factor |
+| PORTAL-02 | M | Shared documents | See only documents shared with them, for their client(s) only |
+| PORTAL-03 | M | E-signature | Sign plans and consents; signed copy stored on the client record |
+| PORTAL-04 | M | Training | Watch assigned training; completion recorded |
+| PORTAL-05 | M | Bilingual | English and Spanish |
+
+## LMS: Training courses
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| LMS-01 | M | Course library | Courses made of videos, documents and short quizzes |
+| LMS-02 | M | Assign | Assign courses to staff, facilities or families; track completion |
+| LMS-03 | M | Certificates | Completion certificate PDF |
+| LMS-04 | M | Content | T&K supplies course content; the platform ships with the library ready to load |
+
+## WEB: Public website
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| WEB-01 | M | Rework per mockup | Home, services, referrals, about, team, testimonials, careers, contact, resources |
+| WEB-02 | M | Fix known issues | No placeholder text, working navigation, real Terms & Conditions and Privacy pages |
+| WEB-03 | M | Referral form | REF-01 embedded |
+| WEB-04 | M | Staff and portal sign-in links | In header or footer |
+| WEB-05 | M | Accessible | WCAG 2.1 AA |
+| WEB-06 | M | Public QR landing page | Scanning a card with a phone camera shows the crisis line and next steps, with no client information |
+
+## PLAT: Platform-wide
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| PLAT-01 | M | Single sign-on for staff | Each tenant can connect its identity provider over OIDC or SAML (T&K: Microsoft 365); tenants without one use email and password; MFA enforced for all staff |
+| PLAT-02 | M | Bilingual UI | English and Spanish across staff app, portal and website; per-user language |
+| PLAT-03 | M | Audit log | Every view, create, change, export and share of client data recorded |
+| PLAT-04 | M | Notifications | In-app and email; text messages carry no client information |
+| PLAT-05 | M | Search | Find clients, staff and visits by name, initials or UCI (scope-limited) |
+| PLAT-06 | M | Data export | Each tenant can export all of its data at any time in open formats |
+| PLAT-07 | M | Settings | Per tenant: Regional Centers, vendor numbers, service codes, rates, holidays, targets, mileage rate, note and document templates, verification thresholds |
+| PLAT-08 | M | Accessibility | WCAG 2.1 AA for staff app and portal |
+| PLAT-09 | M | Performance | Main screens load in under 2 seconds on 4G; scan-to-check-in under 3 seconds online |
+| PLAT-10 | M | Cloud portability | No cloud vendor SDK outside the adapters package; full test suite passes on Docker Compose with no cloud services |
+| PLAT-11 | M | Observability | OpenTelemetry traces, metrics and errors exported to WizeLens with client data stripped |
+
+## TEN: Tenancy and white-label
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| TEN-01 | M | Tenant isolation | Every tenant-owned table has `tenant_id` and row-level security; automated tests prove no role can read or write across tenants |
+| TEN-02 | M | Tenant from domain | Each request is matched to its tenant by custom domain or platform subdomain; unknown domains return 404; sessions don't carry across tenants |
+| TEN-03 | M | Branding | Per tenant: name, logos, colors, fonts, PWA name and icons, email sender domain, SMS sender, card templates, legal pages, support contact |
+| TEN-04 | M | Terminology | Per-tenant labels for key terms (for example "consultant") in English and Spanish |
+| TEN-05 | M | Tenant website | Each tenant's public site, referral form and card page served from its own domain using the website module |
+| TEN-06 | M | Platform console | Platform admins create, configure and suspend tenants; set domains, branding, plans and add-on flags; see usage; never see client data |
+| TEN-07 | M | Onboarding without deployment | A new tenant goes live through the console and settings import, with no code change or release |
+| TEN-08 | M | Per-tenant flags | Add-ons and Phase 4 features switch on per tenant |
+| TEN-09 | M | Placement | A tenant can be moved from the shared database to a dedicated database without code changes |
+| TEN-10 | M | Break-glass | Operator access to a tenant requires a reason, expires in 24 hours, is logged, and is shown to that tenant's Owner |
+| TEN-11 | S | Tenant usage | Active users, clients and visits per tenant, for plan billing by the operator |
+
+## NAV: Navigation
+
+Specified in full in [Navigation: the sidebar](../07-standards/navigation.md).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| NAV-01 | M | Sidebar structure | Header, search, primary, Caseload, Operations, pinned clients, footer, in that order; empty sections hidden |
+| NAV-02 | M | Role-filtered items | Only items the user may open are rendered, from the shared permission map |
+| NAV-03 | M | Collapsible | A button toggles between 264 px and a 68 px icon rail |
+| NAV-04 | M | Keyboard toggle | Ctrl + [ toggles, except while typing |
+| NAV-05 | M | Remembered per user | The preference persists across sessions and devices with no layout shift on load |
+| NAV-06 | M | Counts | Approvals, billing holds and expiring credentials counts, scoped, refreshed at most every 60 s |
+| NAV-07 | M | On-call status | Shown on Crisis line only during the user's current shift |
+| NAV-08 | S | Pinned clients | Up to 5 per user; initials and service only; can be hidden |
+| NAV-09 | M | Pins respect scope | Pins never expose a client outside the user's tenant or scope |
+| NAV-10 | M | Accessible | WCAG 2.1 AA in both states; keyboard and screen reader complete |
+| NAV-11 | M | Responsive | Rail at 1024–1279 px by default; drawer under 1024 px |
+| NAV-12 | M | Bilingual | English and Spanish with terminology overrides; long labels truncate with a tooltip |
+| NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
+| NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |

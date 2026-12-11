@@ -1,0 +1,76 @@
+# The API. Reached by the front apps and the worker on port 80, and by
+# Caddy on the internal port (4001) for the certificate check and the app
+# lookup (TEN-02). The browser never reaches it.
+#
+# Settings: the ConfigMap api-settings, from the environment's overlay.
+# Secrets: the Secret api-secrets (DATABASE_URL, BETTER_AUTH_SECRET), written
+# by the deploy from the vault (REL-10).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/name: api
+    tendline.app/role: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+        app.kubernetes.io/part-of: tendline
+        tendline.app/role: api
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: tendline-api
+          envFrom:
+            # PLAT-11: where traces go (the collector) and the environment's name.
+            - configMapRef:
+                name: telemetry-settings
+            - configMapRef:
+                name: api-settings
+            - secretRef:
+                name: api-secrets
+          ports:
+            - name: http
+              containerPort: 4000
+            - name: internal
+              containerPort: 4001
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          readinessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+      volumes:
+        # Uploads up to 25 MiB may pass through here.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

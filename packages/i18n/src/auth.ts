@@ -1,0 +1,235 @@
+// Sign-in words for the staff and consultant apps, English and Spanish (PLAT-01).
+// The agency's name comes from its settings; nothing here names an agency.
+import type { Lang } from "./index.ts";
+
+export interface AuthWords {
+  poweredBy: string;
+  backToSignIn: string;
+  workEmail: string;
+  password: string;
+  showPassword: string;
+  hidePassword: string;
+  /** The server could not be reached, or answered with a fault. */
+  failed: string;
+  tooMany: string;
+  emailMissing: string;
+  emailBad: string;
+  passwordMissing: string;
+
+  /** Sign in */
+  signInTitle: string;
+  signInLede: (agency: string) => string;
+  forgotLink: string;
+  signIn: string;
+  badPassword: string;
+  notHere: (agency: string) => string;
+  signedOutNote: string;
+
+  /** The second step at sign-in */
+  codeTitle: string;
+  codeLede: (agency: string) => string;
+  codeLabel: string;
+  backupLabel: string;
+  backupLede: string;
+  useBackup: string;
+  useApp: string;
+  badCode: string;
+  badBackup: string;
+  verify: string;
+
+  /** Forgot password */
+  forgotTitle: string;
+  forgotLede: string;
+  sendLink: string;
+  forgotSentTitle: string;
+  forgotSent: (email: string, hours: number) => string;
+
+  /** Set password (invite and reset) */
+  setTitle: string;
+  setLede: (min: number) => string;
+  newPassword: string;
+  confirmPassword: string;
+  setButton: string;
+  tooShort: (min: number) => string;
+  mismatch: string;
+  badLink: string;
+  askAgain: string;
+  setDoneTitle: string;
+  setDoneBody: string;
+
+  /** Two-step setup */
+  twoStepTitle: string;
+  twoStepLede: string;
+  stepPassword: string;
+  stepScan: string;
+  stepCodes: string;
+  stepOf: (n: number, total: number) => string;
+  confirmLede: string;
+  wrongPassword: string;
+  start: string;
+  scanLede: string;
+  qrLabel: string;
+  manualKey: string;
+  appCodeLabel: string;
+  turnOn: string;
+  codesLede: string;
+  copyCodes: string;
+  copied: string;
+  downloadCodes: string;
+  codesFile: string;
+  codesDone: string;
+
+  signOut: string;
+}
+
+const en: AuthWords = {
+  poweredBy: "Powered by",
+  backToSignIn: "Back to sign in",
+  workEmail: "Work email",
+  password: "Password",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  failed: "We could not reach the server. Check your connection, then try again.",
+  tooMany: "Too many tries. Wait a minute, then try again.",
+  emailMissing: "Type your work email.",
+  emailBad: "Type a full email address, such as name@example.com.",
+  passwordMissing: "Type your password.",
+
+  signInTitle: "Sign in",
+  signInLede: (agency) => `Staff sign-in for ${agency}.`,
+  forgotLink: "Forgot your password?",
+  signIn: "Sign in",
+  badPassword: "That email and password don't match. Check them, then try again.",
+  notHere: (agency) => `This account can't sign in to ${agency}. Use the address your agency gave you.`,
+  signedOutNote: "You signed out.",
+
+  codeTitle: "Enter your code",
+  codeLede: (agency) => `Open your authenticator app and type the 6-digit code for ${agency}.`,
+  codeLabel: "6-digit code",
+  backupLabel: "Backup code",
+  backupLede: "Type one of the backup codes you saved when you turned on two-step sign-in. Each code works once.",
+  useBackup: "Use a backup code instead",
+  useApp: "Use your authenticator app instead",
+  badCode: "That code didn't work. Codes change every 30 seconds, so type the newest one.",
+  badBackup: "That backup code didn't work. Check it, or use another one.",
+  verify: "Continue",
+
+  forgotTitle: "Reset your password",
+  forgotLede: "Type your work email. We'll send you a link to set a new password.",
+  sendLink: "Send link",
+  forgotSentTitle: "Check your email",
+  forgotSent: (email, hours) => `If ${email} has an account here, a link is on its way. It works for ${hours} hours.`,
+
+  setTitle: "Set your password",
+  setLede: (min) => `Use at least ${min} characters. A short sentence is easy to remember and hard to guess.`,
+  newPassword: "New password",
+  confirmPassword: "Type it again",
+  setButton: "Set password",
+  tooShort: (min) => `Use at least ${min} characters.`,
+  mismatch: "The two passwords don't match.",
+  badLink: "This link has expired or was already used.",
+  askAgain: "Get a new link",
+  setDoneTitle: "Password set",
+  setDoneBody: "Sign in with your email and your new password.",
+
+  twoStepTitle: "Turn on two-step sign-in",
+  twoStepLede: "Each sign-in needs your password and a code from an app on your phone. This keeps client records safe if someone learns your password.",
+  stepPassword: "Confirm your password",
+  stepScan: "Scan the code",
+  stepCodes: "Save backup codes",
+  stepOf: (n, total) => `Step ${n} of ${total}`,
+  confirmLede: "Type your password to start.",
+  wrongPassword: "That password is not right. Try again.",
+  start: "Continue",
+  scanLede: "Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. Add an account, then scan this code.",
+  qrLabel: "QR code to add this account to your authenticator app",
+  manualKey: "Can't scan it? Type this key in the app:",
+  appCodeLabel: "Code from the app",
+  turnOn: "Turn on",
+  codesLede: "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, away from this computer. You will not see them again.",
+  copyCodes: "Copy codes",
+  copied: "Copied",
+  downloadCodes: "Download",
+  codesFile: "backup-codes.txt",
+  codesDone: "I saved them",
+
+  signOut: "Sign out",
+};
+
+const es: AuthWords = {
+  poweredBy: "Con tecnología de",
+  backToSignIn: "Volver a entrar",
+  workEmail: "Correo del trabajo",
+  password: "Contraseña",
+  showPassword: "Mostrar contraseña",
+  hidePassword: "Ocultar contraseña",
+  failed: "No pudimos conectar con el servidor. Revise su conexión e inténtelo de nuevo.",
+  tooMany: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
+  emailMissing: "Escriba su correo del trabajo.",
+  emailBad: "Escriba un correo completo, como nombre@ejemplo.com.",
+  passwordMissing: "Escriba su contraseña.",
+
+  signInTitle: "Entrar",
+  signInLede: (agency) => `Acceso del personal de ${agency}.`,
+  forgotLink: "¿Olvidó su contraseña?",
+  signIn: "Entrar",
+  badPassword: "El correo y la contraseña no coinciden. Revíselos e inténtelo de nuevo.",
+  notHere: (agency) => `Esta cuenta no puede entrar a ${agency}. Use la dirección que le dio su agencia.`,
+  signedOutNote: "Cerró la sesión.",
+
+  codeTitle: "Escriba su código",
+  codeLede: (agency) => `Abra su aplicación de autenticación y escriba el código de 6 dígitos de ${agency}.`,
+  codeLabel: "Código de 6 dígitos",
+  backupLabel: "Código de respaldo",
+  backupLede: "Escriba uno de los códigos de respaldo que guardó al activar el acceso en dos pasos. Cada código funciona una vez.",
+  useBackup: "Usar un código de respaldo",
+  useApp: "Usar la aplicación de autenticación",
+  badCode: "Ese código no funcionó. Los códigos cambian cada 30 segundos; escriba el más reciente.",
+  badBackup: "Ese código de respaldo no funcionó. Revíselo o use otro.",
+  verify: "Continuar",
+
+  forgotTitle: "Restablecer la contraseña",
+  forgotLede: "Escriba su correo del trabajo. Le enviaremos un enlace para crear una contraseña nueva.",
+  sendLink: "Enviar enlace",
+  forgotSentTitle: "Revise su correo",
+  forgotSent: (email, hours) => `Si ${email} tiene una cuenta aquí, le enviamos un enlace. Funciona durante ${hours} horas.`,
+
+  setTitle: "Cree su contraseña",
+  setLede: (min) => `Use al menos ${min} caracteres. Una frase corta es fácil de recordar y difícil de adivinar.`,
+  newPassword: "Contraseña nueva",
+  confirmPassword: "Escríbala otra vez",
+  setButton: "Guardar contraseña",
+  tooShort: (min) => `Use al menos ${min} caracteres.`,
+  mismatch: "Las dos contraseñas no coinciden.",
+  badLink: "Este enlace venció o ya se usó.",
+  askAgain: "Pedir un enlace nuevo",
+  setDoneTitle: "Contraseña guardada",
+  setDoneBody: "Entre con su correo y su contraseña nueva.",
+
+  twoStepTitle: "Active el acceso en dos pasos",
+  twoStepLede: "Cada vez que entre necesitará su contraseña y un código de una aplicación en su teléfono. Así los expedientes de los clientes siguen seguros aunque alguien conozca su contraseña.",
+  stepPassword: "Confirme su contraseña",
+  stepScan: "Escanee el código",
+  stepCodes: "Guarde los códigos de respaldo",
+  stepOf: (n, total) => `Paso ${n} de ${total}`,
+  confirmLede: "Escriba su contraseña para empezar.",
+  wrongPassword: "Esa contraseña no es correcta. Inténtelo de nuevo.",
+  start: "Continuar",
+  scanLede: "Abra una aplicación de autenticación, como Google Authenticator, Microsoft Authenticator o 1Password. Agregue una cuenta y escanee este código.",
+  qrLabel: "Código QR para agregar esta cuenta a su aplicación de autenticación",
+  manualKey: "¿No puede escanearlo? Escriba esta clave en la aplicación:",
+  appCodeLabel: "Código de la aplicación",
+  turnOn: "Activar",
+  codesLede: "Si pierde su teléfono, cada uno de estos códigos le permite entrar una vez. Guárdelos en un lugar seguro, lejos de esta computadora. No los volverá a ver.",
+  copyCodes: "Copiar códigos",
+  copied: "Copiados",
+  downloadCodes: "Descargar",
+  codesFile: "codigos-de-respaldo.txt",
+  codesDone: "Ya los guardé",
+
+  signOut: "Salir",
+};
+
+export function authWords(lang: Lang): AuthWords {
+  return lang === "es" ? es : en;
+}

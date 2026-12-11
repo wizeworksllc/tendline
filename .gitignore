@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+deploy/compose/data/
+*.log
+.DS_Store
+# Real client data never lives in this repository, not even briefly.
+*.pii.*
+exports/
+
+# OpenTofu: provider caches, local state and saved plans. Lock files are committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+
+# Browser test sign-ins and two-step keys (synthetic logins only).
+tests/e2e/.auth/
+tests/e2e/test-results/
+tests/e2e/playwright-report/

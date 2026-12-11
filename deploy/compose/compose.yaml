@@ -1,0 +1,47 @@
+# Tendline local stack. Synthetic data only.
+# Start:  pnpm stack:up          (Postgres, MinIO, Mailpit)
+# Routing: docker compose -f deploy/compose/compose.yaml --profile routing up -d
+#          (Valhalla builds California tiles on first start: large download, slow)
+name: tendline
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tendline
+    ports: ["5432:5432"]
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tendline"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio-secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes:
+      - ./data/minio:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+
+  valhalla:
+    profiles: ["routing"]
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    environment:
+      tile_urls: https://download.geofabrik.de/north-america/us/california-latest.osm.pbf
+      serve_tiles: "True"
+      build_admins: "False"
+      build_elevation: "False"
+    ports: ["8002:8002"]
+    volumes:
+      - ./data/valhalla:/custom_files

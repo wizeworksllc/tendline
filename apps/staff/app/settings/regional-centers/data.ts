@@ -1,0 +1,18 @@
+import { cache } from "react";
+import type { RegionalCenterDetail, RegionalCenterSummary } from "@tendline/contracts";
+import { api } from "@/lib/api";
+
+/** Every Regional Center of this agency. Fetched once per request. */
+export const listRegionalCenters = cache(async (): Promise<RegionalCenterSummary[]> => {
+  const res = await api("/settings/regional-centers");
+  if (!res.ok) throw new Error(`GET /settings/regional-centers failed with ${res.status}`);
+  return ((await res.json()) as { items: RegionalCenterSummary[] }).items;
+});
+
+/** One center with its services and rates, or null when this agency has none with that ID. */
+export const getRegionalCenter = cache(async (id: string): Promise<RegionalCenterDetail | null> => {
+  const res = await api(`/settings/regional-centers/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /settings/regional-centers/:id failed with ${res.status}`);
+  return (await res.json()) as RegionalCenterDetail;
+});

@@ -1,0 +1,184 @@
+"use client";
+import { useState, type FormEvent } from "react";
+import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PinInput } from "@wizeworks/silicaui-react";
+import { portalWords, type Lang } from "@tendline/i18n";
+import { authCall, EMAIL } from "@tendline/ui/auth";
+
+/**
+ * PORTAL-01: the email, then the 6-digit code emailed to it. There is no
+ * password. Both forms say method="post": a press before the page script starts
+ * must never put an email in the address.
+ */
+export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | null }) {
+  const t = portalWords(lang);
+  const [stage, setStage] = useState<"email" | "code">("email");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | undefined>();
+  const [failure, setFailure] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const checkEmail = (value: string) => (!value.trim() ? t.emailMissing : EMAIL.test(value.trim()) ? undefined : t.emailBad);
+  const failureFor = (status: number) => (status === 429 ? t.tooMany : t.failed);
+
+  /** Asks for a code. Better Auth answers the same whether or not the email is known, so nobody learns who has access. */
+  const sendCode = async () => {
+    setBusy(true);
+    setFailure(null);
+    const res = await authCall("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
+    setBusy(false);
+    if (!res.ok) {
+      setFailure(failureFor(res.status));
+      return false;
+    }
+    return true;
+  };
+
+  const start = async (e: FormEvent) => {
+    e.preventDefault();
+    const problem = checkEmail(email);
+    setEmailError(problem);
+    if (problem) return;
+    if (await sendCode()) {
+      setStage("code");
+      setCode("");
+      setCodeError(undefined);
+      setResent(false);
+    }
+  };
+
+  const verify = async (value: string) => {
+    if (value.length < 6) return setCodeError(t.codeLabel);
+    setBusy(true);
+    setFailure(null);
+    const res = await authCall("/sign-in/email-otp", { email: email.trim(), otp: value });
+    setBusy(false);
+    if (res.ok) return window.location.assign(next);
+    if (res.status === 403) return setFailure(t.notHere(agency));
+    if (res.status === 0 || res.status === 429 || res.status >= 500) return setFailure(failureFor(res.status));
+    setCodeError(t.badCode);
+    setCode("");
+  };
+
+  const problem = failure && (
+    <Alert color="error" variant="soft" role="alert">
+      <AlertContent>
+        <AlertTitle>{failure}</AlertTitle>
+      </AlertContent>
+    </Alert>
+  );
+
+  if (stage === "code") {
+    return (
+      <form
+        method="post"
+        className="flex flex-col gap-5"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void verify(code);
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <Heading level={1} size={4}>{t.codeTitle}</Heading>
+          <p className="text-sm text-secondary">{t.codeLede(email.trim(), minutes)}</p>
+        </div>
+        {problem}
+        {resent && !failure && (
+          <Alert color="success" variant="soft" role="status">
+            <AlertContent>
+              <AlertTitle>{t.codeSent}</AlertTitle>
+            </AlertContent>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-2">
+          <span id="code-label" className="text-sm font-medium">{t.codeLabel}</span>
+          <PinInput
+            length={6}
+            size="lg"
+            value={code}
+            onValueChange={(v) => {
+              setCode(v);
+              if (codeError) setCodeError(undefined);
+            }}
+            onComplete={(v) => void verify(v)}
+            autoFocus
+            disabled={busy}
+            aria-labelledby="code-label"
+            aria-describedby={codeError ? "code-error" : undefined}
+            aria-invalid={Boolean(codeError)}
+            {...(codeError ? { color: "error" as const } : {})}
+            className="justify-between"
+          />
+          {codeError && <p id="code-error" className="text-sm text-error">{codeError}</p>}
+        </div>
+        <Button type="submit" color="primary" block loading={busy}>{t.signInTitle}</Button>
+        <div className="flex flex-col items-center gap-1">
+          <Button
+            type="button"
+            variant="link"
+            disabled={busy}
+            onClick={async () => {
+              setCode("");
+              setCodeError(undefined);
+              setResent(await sendCode());
+            }}
+          >
+            {t.newCode}
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => {
+              setStage("email");
+              setFailure(null);
+              setCode("");
+            }}
+          >
+            {t.otherEmail}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <form method="post" className="flex flex-col gap-5" noValidate onSubmit={start}>
+      <div className="flex flex-col gap-1.5">
+        <Heading level={1} size={4}>{t.signInTitle}</Heading>
+        <p className="text-sm text-secondary">{t.signInLede(agency)}</p>
+      </div>
+      {note && !failure && (
+        <Alert color={note === "ended" ? "warning" : "success"} variant="soft" role="status">
+          <AlertContent>
+            <AlertTitle>{note === "ended" ? t.ended(agency) : t.signedOut}</AlertTitle>
+          </AlertContent>
+        </Alert>
+      )}
+      {problem}
+      <Field {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
+        <FieldLabel>{t.email}</FieldLabel>
+        <FieldControl
+          render={<input className="input" />}
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={200}
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (emailError) setEmailError(checkEmail(e.target.value));
+          }}
+          aria-invalid={Boolean(emailError)}
+        />
+      </Field>
+      <Button type="submit" color="primary" block loading={busy}>{t.sendCode}</Button>
+      <p className="text-center text-sm text-secondary">{t.noPassword}</p>
+    </form>
+  );
+}

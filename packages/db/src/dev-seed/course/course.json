@@ -1,0 +1,81 @@
+{
+  "_note": "Synthetic course for local development only. The agency's real courses load from their own folder with pnpm --filter @tendline/db load-course.",
+  "title": { "en": "Parent training", "es": "Capacitación para padres" },
+  "summary": {
+    "en": "Four short lessons on getting through hard moments at home.",
+    "es": "Cuatro lecciones cortas para manejar los momentos difíciles en casa."
+  },
+  "lessons": [
+    {
+      "key": "warning-signs",
+      "title": { "en": "Spotting warning signs", "es": "Reconocer las señales de alerta" },
+      "summary": { "en": "What to look for before a hard moment starts.", "es": "Qué observar antes de que empiece un momento difícil." },
+      "minutes": 6,
+      "file": "lesson.mp4",
+      "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
+      "quiz": [
+        {
+          "question": { "en": "When is the best time to step in?", "es": "¿Cuál es el mejor momento para intervenir?" },
+          "choices": [
+            { "en": "After the hard moment ends", "es": "Después de que termina el momento difícil" },
+            { "en": "When you first see a warning sign", "es": "Cuando ve la primera señal de alerta" },
+            { "en": "Only when someone may get hurt", "es": "Solo cuando alguien puede salir herido" }
+          ],
+          "answer": 1
+        }
+      ]
+    },
+    {
+      "key": "staying-calm",
+      "title": { "en": "Staying calm yourself", "es": "Mantener la calma" },
+      "summary": { "en": "Your voice and your body set the tone.", "es": "Su voz y su cuerpo marcan el tono." },
+      "minutes": 5,
+      "file": "lesson.mp4",
+      "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
+      "quiz": [
+        {
+          "question": { "en": "What helps most when your child is upset?", "es": "¿Qué ayuda más cuando su hijo está alterado?" },
+          "choices": [
+            { "en": "A low, slow voice", "es": "Una voz baja y lenta" },
+            { "en": "Explaining the rule again", "es": "Explicar la regla otra vez" }
+          ],
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "key": "giving-choices",
+      "title": { "en": "Giving choices", "es": "Dar opciones" },
+      "summary": { "en": "Why two choices work better than one request, with three examples from home.", "es": "Por qué dos opciones funcionan mejor que una orden, con tres ejemplos de casa." },
+      "minutes": 6,
+      "file": "lesson.mp4",
+      "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
+      "quiz": [
+        {
+          "question": { "en": "Which is a choice?", "es": "¿Cuál es una opción?" },
+          "choices": [
+            { "en": "Put your shoes on now.", "es": "Ponte los zapatos ahora." },
+            { "en": "Red shoes or blue shoes?", "es": "¿Zapatos rojos o azules?" },
+            { "en": "Why aren't your shoes on?", "es": "¿Por qué no tienes los zapatos puestos?" }
+          ],
+          "answer": 1
+        },
+        {
+          "question": { "en": "How many choices work best?", "es": "¿Cuántas opciones funcionan mejor?" },
+          "choices": [
+            { "en": "Two", "es": "Dos" },
+            { "en": "Five or more", "es": "Cinco o más" }
+          ],
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "key": "after-a-hard-moment",
+      "title": { "en": "After a hard moment", "es": "Después de un momento difícil" },
+      "summary": { "en": "A one-page guide to read and keep.", "es": "Una guía de una página para leer y guardar." },
+      "minutes": 3,
+      "file": "after-a-hard-moment.pdf"
+    }
+  ]
+}

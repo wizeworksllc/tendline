@@ -1,0 +1,272 @@
+// Session notes (VISIT-07, VISIT-09). The consultant writes the note on the
+// visit's template; it autosaves as a draft and is signed once. Signing submits
+// the visit, and a clean visit is approved automatically when the agency allows
+// it (APPR-01). A note names a client, so every read and change is audited.
+import { Hono, type Context } from "hono";
+import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { NOTE_OPEN_STATUSES, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
+import { cleanNoteAnswers, unansweredFields } from "@tendline/domain";
+import { terms } from "@tendline/i18n";
+import { audit } from "./audit.ts";
+import { agencyRules } from "./holidays.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { Invalid } from "./parse.ts";
+import { tripOf } from "./trips.ts";
+import { historyOf, rowsQuery, summaryOut } from "./visits.ts";
+import { dayOf, local, split } from "./time.ts";
+
+type TemplateRow = typeof noteTemplates.$inferSelect & { savedOn: string };
+type NoteRow = typeof sessionNotes.$inferSelect & { saved: string | null; signed: string | null; signerName: string | null };
+
+const templateOut = (t: TemplateRow): NoteTemplate => ({
+  id: t.id,
+  service: t.service,
+  name: t.name,
+  version: t.version,
+  fields: t.fields,
+  savedOn: t.savedOn,
+  savedBy: null,
+});
+
+const noteOut = (n: NoteRow): SessionNote => ({
+  version: n.version,
+  answers: n.answers,
+  savedAt: split(n.saved)!,
+  signedAt: split(n.signed),
+  signedBy: n.signedBy && n.signerName ? { id: n.signedBy, name: n.signerName } : null,
+  aiDrafted: n.aiDrafted,
+});
+
+
+interface Loaded {
+  visit: VisitSummary;
+  note: NoteRow | null;
+  template: TemplateRow | null;
+  lock: NoteLock | null;
+}
+
+async function load(tx: Tx, id: string): Promise<Loaded | null> {
+  const [row] = await rowsQuery(tx, eq(visits.id, id));
+  if (!row) return null;
+  const visit = summaryOut(row);
+  const signer = sql<string | null>`(select s.name from ${staff} s where s.id = ${sessionNotes.signedBy})`;
+  const [note = null] = await tx
+    .select({ n: sessionNotes, saved: local(sessionNotes.updatedAt), signed: local(sql`${sessionNotes.signedAt}`), signerName: signer })
+    .from(sessionNotes)
+    .where(eq(sessionNotes.visitId, id))
+    .orderBy(desc(sessionNotes.version))
+    .limit(1)
+    .then((r) => r.map((x) => ({ ...x.n, saved: x.saved, signed: x.signed, signerName: x.signerName })));
+  // A note keeps the template version it was started on; a new note takes the current one.
+  const [template = null] = note
+    ? await tx.select({ ...getTableColumns(noteTemplates), savedOn: sql<string>`${dayOf(noteTemplates.createdAt)}` }).from(noteTemplates).where(eq(noteTemplates.id, note.templateId))
+    : visit.service.kind
+      ? await tx
+          .select({ ...getTableColumns(noteTemplates), savedOn: sql<string>`${dayOf(noteTemplates.createdAt)}` })
+          .from(noteTemplates)
+          .where(eq(noteTemplates.service, visit.service.kind))
+          .orderBy(desc(noteTemplates.version))
+          .limit(1)
+      : [];
+  const open = (NOTE_OPEN_STATUSES as readonly string[]).includes(visit.status);
+  let lock: NoteLock | null = null;
+  if (!note && !visit.service.kind) lock = "no_kind";
+  else if (!template) lock = "no_template";
+  else if (note?.signedAt && visit.status !== "sent_back") lock = "signed";
+  else if (visit.status === "scheduled") lock = "not_started";
+  else if (!open) lock = "closed";
+  return { visit, note, template, lock };
+}
+
+/** Target behaviors from the client's newest final plan that lists them. */
+export async function targetBehaviors(tx: Tx, clientId: string): Promise<string[]> {
+  const finals = await tx
+    .select({ sections: plans.sections, content: plans.content })
+    .from(plans)
+    .where(and(eq(plans.clientId, clientId), eq(plans.status, "final")))
+    .orderBy(desc(plans.finalAt));
+  for (const p of finals) {
+    const keys = p.sections.filter((s) => s.kind === "rows" && s.targets).map((s) => s.key);
+    const labels = keys.flatMap((k) => ((p.content[k] ?? []) as PlanRow[]).map((r) => r.label.trim())).filter(Boolean);
+    if (labels.length) return [...new Set(labels)];
+  }
+  return [];
+}
+
+async function page(tx: Tx, l: Loaded): Promise<SessionNotePage> {
+  return {
+    visit: l.visit,
+    template: l.template ? templateOut(l.template) : null,
+    note: l.note ? noteOut(l.note) : null,
+    behaviors: await targetBehaviors(tx, l.visit.client.id),
+    lock: l.lock,
+    sentBack: l.visit.status === "sent_back" ? ((await historyOf(tx, l.visit.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
+  };
+}
+
+/** Why the note can't change, in the words the consultant app shows. */
+const LOCKED = terms("en").noteLock;
+/** The flag words the impact list names. */
+const FLAG_WORDS = terms("en").visitFlag;
+
+/** The editable note, or a refusal naming why not. Only the visit's own consultant writes its note. */
+function writable(c: Context<Env>, l: Loaded): asserts l is Loaded & { template: TemplateRow } {
+  if (l.lock) throw new Invalid(LOCKED[l.lock]);
+  if (c.var.userId && c.var.userId !== l.visit.staff.id) throw new Invalid(`Only ${l.visit.staff.name}, who did this visit, can write its note`);
+}
+
+export function sessionNoteRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  const visitId = (c: Context<Env>) => {
+    const id = c.req.param("id");
+    return id && UUID.test(id) ? id : null;
+  };
+
+  r.get("/visits/:id/note", async (c) => {
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.visit.client.id, { note: true }));
+      return page(tx, l);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-07: the draft as it stands. The app sends it a moment after each change.
+  r.put("/visits/:id/note", async (c) => {
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = ((await c.req.json().catch(() => null)) ?? {}) as { answers?: unknown };
+    const body = await inTenant(c, async (tx) => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      writable(c, l);
+      let answers;
+      try {
+        answers = cleanNoteAnswers(l.template.fields, raw.answers);
+      } catch (e) {
+        throw new Invalid((e as Error).message);
+      }
+      const by = c.var.userId;
+      // VISIT-06: a save made offline keeps the moment it happened, not the moment it was sent.
+      const when = c.var.replayAt ?? new Date();
+      let version = l.note?.version ?? 1;
+      if (!l.note || l.note.signedAt) {
+        // A first draft, or the first change after a send-back: a new row, so the signed one stays.
+        version = l.note ? l.note.version + 1 : 1;
+        await tx.insert(sessionNotes).values({ visitId: id, version, templateId: l.template.id, answers, createdAt: when, updatedAt: when, createdBy: by, updatedBy: by });
+      } else {
+        await tx.update(sessionNotes).set({ answers, updatedAt: when, updatedBy: by }).where(eq(sessionNotes.id, l.note.id));
+      }
+      await tx.insert(auditEvents).values(audit(c, l.note && !l.note.signedAt ? "update" : "create", "visit", id, l.visit.client.id, { note: version, fields: Object.keys(answers) }));
+      return page(tx, (await load(tx, id))!);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-09: what signing will do, for the confirm dialog (components.md, ConsequenceDialog).
+  // It holds no client details, only the visit's own checks and numbers, so it is not audited.
+  r.get("/visits/:id/note/impact", async (c) => {
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx): Promise<Impact | null> => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      writable(c, l);
+      if (!l.visit.checkOut) throw new Invalid("Check out of the visit before you sign the note");
+      const v = l.visit;
+      const auto = v.status === "in_progress" && (await approvesItself(tx, v));
+      const units = v.units ? unitsWords(v.units, v.service.unit) : null;
+      const trip = await tripOf(tx, id);
+      const lines: ImpactLine[] = [
+        {
+          tone: "main",
+          result: "The note locks",
+          detail:
+            v.status === "sent_back"
+              ? "It replaces the note the office sent back, which stays on file. You can't change it after you sign."
+              : "You can't change it after you sign. If the office sends the visit back, you can fix it and sign again.",
+        },
+        auto
+          ? { tone: "main", result: "The visit is approved", detail: `Every check passed, so it does not wait for review.${units ? ` ${units} come off the authorization.` : ""}` }
+          : { tone: "main", result: "The visit goes to the office for review", detail: "It is billed only after it is approved." },
+      ];
+      if (v.flags.length) {
+        lines.push({
+          tone: "resolve",
+          result: v.flags.length === 1 ? "1 check is flagged" : `${v.flags.length} checks are flagged`,
+          detail: `${v.flags.map((f) => FLAG_WORDS[f.code]).join("; ")}. Your supervisor looks at ${v.flags.length === 1 ? "it" : "them"} before approving.`,
+        });
+      }
+      if (trip && trip.claimedMiles > 0) {
+        lines.push({
+          tone: "main",
+          result: `${trip.claimedMiles.toFixed(1)} mi go in for pay`,
+          detail: `${trip.amountCents !== null ? `$${(trip.amountCents / 100).toFixed(2)}. ` : ""}The miles can't change after you sign.`,
+        });
+      }
+      lines.push({
+        tone: "none",
+        result: "Nothing else changes",
+        detail: `The check-in and check-out times${units ? ` and the ${units}` : ""} stay as recorded.`,
+      });
+      return { lines };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-09: sign and submit. The note locks; the visit goes to review, or is approved automatically (APPR-01).
+  r.post("/visits/:id/note/sign", async (c) => {
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      writable(c, l);
+      if (!l.note || l.note.signedAt) throw new Invalid("Write the note before you sign it");
+      if (!l.visit.checkOut) throw new Invalid("Check out of the visit before you sign the note");
+      const missing = unansweredFields(l.template.fields, l.note.answers, await targetBehaviors(tx, l.visit.client.id));
+      if (missing.length) throw new Invalid(`Answer ${missing.map((f) => f.label).join(", ")} before you sign`);
+
+      await tx.update(sessionNotes).set({ signedAt: new Date(), signedBy: c.var.userId, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(sessionNotes.id, l.note.id));
+      const auto = l.visit.status === "in_progress" && (await approvesItself(tx, l.visit));
+      await tx.update(visits).set({ status: auto ? "approved" : "submitted", updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(visits.id, id));
+      if (auto) {
+        await tx.insert(approvals).values({ visitId: id, decision: "auto_approved", comment: null, decidedBy: null });
+        const [v] = await tx.select({ units: visits.units, authorizationId: visits.authorizationId }).from(visits).where(eq(visits.id, id));
+        if (v?.units) await tx.update(authorizations).set({ unitsUsed: sql`${authorizations.unitsUsed} + ${v.units}` }).where(eq(authorizations.id, v.authorizationId));
+      }
+      await tx.insert(auditEvents).values(audit(c, "sign", "visit", id, l.visit.client.id, { note: l.note.version, status: auto ? "approved" : "submitted" }));
+      return page(tx, (await load(tx, id))!);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  return r;
+}
+
+/** "4 units", "1.5 hours": billed units in the service's own unit. */
+function unitsWords(n: number, unit: VisitSummary["service"]["unit"]): string {
+  const name = unit === "hour" ? "hour" : unit === "day" ? "day" : unit === "visit" ? "visit" : "unit";
+  return `${n} ${n === 1 ? name : `${name}s`}`;
+}
+
+/**
+ * APPR-01: a visit approves itself when the agency allows it, every check
+ * passed, and the client is past the first visits a supervisor reviews. A
+ * sent-back visit never does: a person asked for the change.
+ */
+async function approvesItself(tx: Tx, v: VisitSummary): Promise<boolean> {
+  const rules = await agencyRules(tx);
+  if (!rules.autoApprove || v.verification !== "verified" || v.flags.length) return false;
+  if (!rules.reviewFirstVisits) return true;
+  const [done] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(visits)
+    .where(and(eq(visits.clientId, v.client.id), ne(visits.id, v.id), inArray(visits.status, ["approved", "billed", "locked"])));
+  return done!.n >= rules.reviewFirstVisits;
+}

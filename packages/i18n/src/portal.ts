@@ -1,0 +1,534 @@
+// The family and facility portal's words, English and Spanish (PORTAL-01 to
+// PORTAL-03). Plain words for parents and house staff: short sentences, no
+// clinical terms. The agency's name and phone numbers come from its settings.
+import type { VisitRole } from "@tendline/contracts";
+import type { Lang } from "./index.ts";
+
+export interface PortalWords {
+  /** The link to the other language, in that language. */
+  otherLanguage: string;
+  poweredBy: string;
+  mainNav: string;
+  home: string;
+  documents: string;
+  help: string;
+  back: string;
+
+  /** Sign-in */
+  signInTitle: string;
+  signInLede: (agency: string) => string;
+  email: string;
+  emailMissing: string;
+  emailBad: string;
+  sendCode: string;
+  codeTitle: string;
+  codeLede: (email: string, minutes: number) => string;
+  codeLabel: string;
+  badCode: string;
+  newCode: string;
+  codeSent: string;
+  otherEmail: string;
+  noPassword: string;
+  notHere: (agency: string) => string;
+  tooMany: string;
+  failed: string;
+  signedOut: string;
+  ended: (agency: string) => string;
+
+  /** Home */
+  hi: (name: string) => string;
+  signedInFor: string;
+  callCrisis: string;
+  crisisAnyTime: string;
+  signThe: (title: string) => string;
+  requestedBy: (name: string) => string;
+  nextVisit: string;
+  today: string;
+  nextVisits: string;
+  plansInUse: string;
+  noVisit: string;
+  cantMakeIt: string;
+  /** "Sofía Cárdenas, behavior consultant". */
+  with: (name: string, role: VisitRole) => string;
+  /** Facility home */
+  residents: (agency: string) => string;
+  residentPlan: (version: number) => string;
+  noPlanYet: string;
+  readUpdate: string;
+  visitToday: (time: string) => string;
+  visitOn: (when: string) => string;
+  facilityNote: string;
+  allSigned: string;
+
+  /** Documents */
+  documentsLede: string;
+  noDocuments: string;
+  toSign: string;
+  waiting: string;
+  final: string;
+  file: string;
+  sentOn: (date: string) => string;
+  finalOn: (date: string) => string;
+  sharedOn: (date: string) => string;
+  opensFile: string;
+  /** Column names of the documents table on a tablet or computer. */
+  colDocument: string;
+  colFor: string;
+  colDetails: string;
+  colStatus: string;
+
+  /** A plan */
+  version: (n: number) => string;
+  sentBy: (date: string, name: string | null) => string;
+  finalSince: (date: string) => string;
+  changedFrom: (n: number) => string;
+  /** In "What changed": a list item that is new or gone, or a section whose words changed. */
+  added: string;
+  removed: string;
+  reworded: string;
+  /** The mark on a changed section and a new item in the whole plan. */
+  changedMark: string;
+  newMark: string;
+  /** "Being rushed in the morning and 4 more". */
+  andMore: (first: string, more: number) => string;
+  noChanges: string;
+  inThisPlan: string;
+  readWhole: string;
+  wholePlan: string;
+  empty: string;
+  steps: (n: number) => string;
+  stepDo: string;
+  stepSay: string;
+  whoSigns: string;
+  you: string;
+  signedOn: (date: string) => string;
+  notSigned: string;
+  reviewAndSign: string;
+  signedThanks: string;
+  signedThanksBody: string;
+
+  /** Signing */
+  signTitle: (title: string) => string;
+  signAgree: (client: string) => string;
+  readIt: string;
+  readItMissing: string;
+  fullName: string;
+  fullNameMissing: string;
+  signHere: string;
+  signHereHint: string;
+  signMissing: string;
+  clear: string;
+  keptNote: string;
+  sign: string;
+
+  /** Training (PORTAL-04) */
+  training: string;
+  trainingLede: string;
+  noTraining: string;
+  noTrainingBody: string;
+  /** "For Mateo": which client a course is about. */
+  forClient: (name: string) => string;
+  progress: (done: number, total: number) => string;
+  startWith: (title: string) => string;
+  continueWith: (title: string) => string;
+  finishedOn: (date: string) => string;
+  yourLessons: string;
+  lessonOf: (n: number, total: number) => string;
+  minutes: (n: number) => string;
+  /** "captions in English and Spanish". */
+  captionsIn: (languages: ("en" | "es")[]) => string;
+  readMinutes: (n: number) => string;
+  watchThen: (questions: number) => string;
+  watchIt: string;
+  readThen: string;
+  doneOn: (date: string) => string;
+  opensAfter: (n: number) => string;
+  lockedTitle: string;
+  lockedBody: (n: number) => string;
+  openLesson: (n: number) => string;
+  noVideo: string;
+  downloadVideo: string;
+  openPdf: string;
+  questionsTitle: string;
+  questionsLocked: string;
+  questionsLede: string;
+  questionN: (n: number, total: number) => string;
+  pickAnswer: string;
+  checkAnswers: string;
+  notQuite: (wrong: number) => string;
+  tryWrong: string;
+  markRead: string;
+  finishLesson: string;
+  wrongAnswer: string;
+  lessonDoneNext: (title: string) => string;
+  markReadLede: string;
+  lessonDone: string;
+  lessonDoneOn: (date: string) => string;
+  nextLesson: string;
+  courseDone: (title: string, date: string) => string;
+  courseDoneBody: string;
+  certificate: string;
+  backToCourse: string;
+
+  /** Help */
+  helpTitle: string;
+  crisisHelp: string;
+  office: string;
+  officeHelp: string;
+  callOffice: string;
+  emailOffice: string;
+  account: string;
+  signedInAs: (email: string) => string;
+  signOut: string;
+  privacy: string;
+  notFoundTitle: string;
+  /** A page that could not reach the server. */
+  errorTitle: string;
+  errorBody: string;
+  tryAgain: string;
+  notFoundBody: string;
+  goHome: string;
+}
+
+const en: PortalWords = {
+  otherLanguage: "Español",
+  poweredBy: "Powered by",
+  mainNav: "Main",
+  home: "Home",
+  documents: "Documents",
+  help: "Help",
+  back: "Back",
+
+  signInTitle: "Sign in",
+  signInLede: (agency) => `Use the email ${agency} has for you. We'll email you a code.`,
+  email: "Email",
+  emailMissing: "Enter your email.",
+  emailBad: "Enter an email like name@example.com.",
+  sendCode: "Email me a code",
+  codeTitle: "Enter the code we emailed you",
+  codeLede: (email, minutes) => `We sent a 6-digit code to ${email}. It works for ${minutes} minutes.`,
+  codeLabel: "Code",
+  badCode: "That code didn't work. Check it, or send a new one.",
+  newCode: "Send a new code",
+  codeSent: "We sent a new code.",
+  otherEmail: "Use a different email",
+  noPassword: "There is no password. You get a new code each time you sign in.",
+  notHere: (agency) => `This email can't sign in here. Call ${agency} if you think it should.`,
+  tooMany: "Too many tries. Wait a minute, then try again.",
+  failed: "We couldn't reach the server. Check your connection and try again.",
+  signedOut: "You signed out.",
+  ended: (agency) => `Your portal access has ended. Call ${agency} if you think this is a mistake.`,
+
+  hi: (name) => `Hi, ${name}`,
+  signedInFor: "You're signed in for",
+  callCrisis: "Call the crisis line",
+  crisisAnyTime: "any time, day or night",
+  signThe: (title) => `Sign the ${title.toLowerCase()}`,
+  requestedBy: (name) => `Requested by ${name}`,
+  nextVisit: "Next visit",
+  today: "Today",
+  nextVisits: "Next visits",
+  plansInUse: "Plans in use",
+  noVisit: "No visit booked yet.",
+  cantMakeIt: "Can't make it?",
+  with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "behavior consultant", crisis: "crisis team", staff: "team member" }[role]}`,
+  residents: (agency) => `Residents ${agency} supports`,
+  residentPlan: (version) => `Plan v${version}`,
+  noPlanYet: "No final plan yet",
+  readUpdate: "Read update",
+  visitToday: (time) => `next visit today ${time}`,
+  visitOn: (when) => `next visit ${when}`,
+  facilityNote: "Your shift staff see the same list when they sign in.",
+  allSigned: "Nothing waits for your signature.",
+
+  documentsLede: "Plans and files the team shared with you.",
+  noDocuments: "Nothing shared yet. Plans and files the team shares with you show here.",
+  toSign: "To sign",
+  waiting: "Waiting for others",
+  final: "In use",
+  file: "File",
+  sentOn: (date) => `Sent ${date}`,
+  finalOn: (date) => `In use since ${date}`,
+  sharedOn: (date) => `Shared ${date}`,
+  opensFile: "Opens the file",
+  colDocument: "Document",
+  colFor: "For",
+  colDetails: "Details",
+  colStatus: "Status",
+
+  version: (n) => `version ${n}`,
+  sentBy: (date, name) => (name ? `Sent ${date} by ${name}` : `Sent ${date}`),
+  finalSince: (date) => `In use since ${date}`,
+  changedFrom: (n) => `What changed from version ${n}`,
+  added: "Added",
+  removed: "Taken out",
+  reworded: "The wording changed.",
+  changedMark: "Changed",
+  newMark: "New",
+  andMore: (first, more) => `${first} and ${more} more`,
+  noChanges: "The words are the same as the last version.",
+  inThisPlan: "In this plan",
+  readWhole: "Read the whole plan",
+  wholePlan: "The whole plan",
+  empty: "Nothing here yet",
+  steps: (n) => (n === 1 ? "1 step" : `${n} steps, in order`),
+  stepDo: "Do",
+  stepSay: "Say",
+  whoSigns: "Who signs",
+  you: "you",
+  signedOn: (date) => `Signed ${date}`,
+  notSigned: "Not signed yet",
+  reviewAndSign: "Review and sign",
+  signedThanks: "Thank you. You signed the plan.",
+  signedThanksBody: "We keep the signed copy here in Documents.",
+
+  signTitle: (title) => `Sign the ${title.toLowerCase()}`,
+  // The name ends in a dot ("Keanu B."), so it never ends the sentence.
+  signAgree: (client) => `By signing, you agree that ${client}'s team can use this plan. You can ask for changes any time.`,
+  readIt: "I've read the plan and the changes",
+  readItMissing: "Tick the box to say you read the plan.",
+  fullName: "Your full name",
+  fullNameMissing: "Type your full name.",
+  signHere: "Sign with your finger",
+  signHereHint: "Draw your signature in the box.",
+  signMissing: "Sign in the box first.",
+  clear: "Clear",
+  keptNote: "We keep the signed copy in Documents.",
+  sign: "Sign",
+
+  training: "Training",
+  trainingLede: "Short lessons from your care team. Watch each one, then answer a few questions.",
+  noTraining: "No training yet",
+  noTrainingBody: "When your care team gives you a course, it shows here.",
+  forClient: (name) => `For ${name}`,
+  progress: (done, total) => `${done} of ${total} done`,
+  startWith: (title) => `Start: ${title}`,
+  continueWith: (title) => `Continue: ${title}`,
+  finishedOn: (date) => `Finished ${date}`,
+  yourLessons: "Your lessons",
+  lessonOf: (n, total) => `Lesson ${n} of ${total}`,
+  minutes: (n) => `${n} min`,
+  captionsIn: (languages) => `captions in ${languages.map((l) => (l === "es" ? "Spanish" : "English")).join(" and ")}`,
+  readMinutes: (n) => `${n} min read`,
+  watchThen: (questions) => (questions === 1 ? "Watch, then 1 question" : `Watch, then ${questions} questions`),
+  watchIt: "Watch the video",
+  readThen: "Read, then mark it read",
+  doneOn: (date) => `Done ${date}`,
+  opensAfter: (n) => `Opens after lesson ${n}`,
+  lockedTitle: "This lesson is not open yet",
+  lockedBody: (n) => `Finish lesson ${n} first. Lessons open one at a time.`,
+  openLesson: (n) => `Go to lesson ${n}`,
+  noVideo: "This browser can't play the video.",
+  downloadVideo: "Download the video",
+  openPdf: "Open the PDF",
+  questionsTitle: "Check what you learned",
+  questionsLocked: "The questions open when the video ends.",
+  questionsLede: "Pick one answer for each question.",
+  questionN: (n, total) => `Question ${n} of ${total}`,
+  pickAnswer: "Pick an answer.",
+  checkAnswers: "Check answers",
+  notQuite: (wrong) => (wrong === 1 ? "1 answer is not right yet." : `${wrong} answers are not right yet.`),
+  tryWrong: "Look at the marked questions and try again. You can watch the video again first.",
+  markRead: "I read it",
+  finishLesson: "Finish the lesson",
+  wrongAnswer: "Not right yet. Try another answer.",
+  lessonDoneNext: (title) => `Lesson done. Next up: ${title}`,
+  markReadLede: "Open the PDF and read it. Then tell us you read it.",
+  lessonDone: "Lesson done",
+  lessonDoneOn: (date) => `You finished this lesson on ${date}.`,
+  nextLesson: "Next lesson",
+  courseDone: (title, date) => `You finished ${title} on ${date}`,
+  courseDoneBody: "Your care team can see that you finished. You can open any lesson again.",
+  certificate: "Download your certificate",
+  backToCourse: "Back to the course",
+
+  helpTitle: "Help",
+  crisisHelp: "If someone may get hurt, call the crisis line now. Call 911 in an emergency.",
+  office: "The office",
+  officeHelp: "Questions about a visit, a plan or this portal.",
+  callOffice: "Call the office",
+  emailOffice: "Email the office",
+  account: "Your account",
+  signedInAs: (email) => `Signed in as ${email}`,
+  signOut: "Sign out",
+  privacy: "Privacy",
+  notFoundTitle: "We couldn't find that page",
+  errorTitle: "This page didn't load",
+  errorBody: "Our server did not answer, so this page has nothing to show. Try again in a minute. In a crisis, call the crisis line or 911.",
+  tryAgain: "Try again",
+  notFoundBody: "It may no longer be shared with you.",
+  goHome: "Go home",
+};
+
+const es: PortalWords = {
+  otherLanguage: "English",
+  poweredBy: "Con la tecnología de",
+  mainNav: "Principal",
+  home: "Inicio",
+  documents: "Documentos",
+  help: "Ayuda",
+  back: "Atrás",
+
+  signInTitle: "Iniciar sesión",
+  signInLede: (agency) => `Use el correo que ${agency} tiene de usted. Le enviaremos un código por correo.`,
+  email: "Correo electrónico",
+  emailMissing: "Escriba su correo.",
+  emailBad: "Escriba un correo como nombre@ejemplo.com.",
+  sendCode: "Envíenme un código",
+  codeTitle: "Escriba el código que le enviamos",
+  codeLede: (email, minutes) => `Enviamos un código de 6 dígitos a ${email}. Sirve por ${minutes} minutos.`,
+  codeLabel: "Código",
+  badCode: "Ese código no funcionó. Revíselo o pida uno nuevo.",
+  newCode: "Enviar un código nuevo",
+  codeSent: "Le enviamos un código nuevo.",
+  otherEmail: "Usar otro correo",
+  noPassword: "No hay contraseña. Recibe un código nuevo cada vez que entra.",
+  notHere: (agency) => `Este correo no puede entrar aquí. Llame a ${agency} si cree que debería.`,
+  tooMany: "Demasiados intentos. Espere un minuto y vuelva a intentarlo.",
+  failed: "No pudimos conectar con el servidor. Revise su conexión e inténtelo de nuevo.",
+  signedOut: "Cerró la sesión.",
+  ended: (agency) => `Su acceso al portal terminó. Llame a ${agency} si cree que es un error.`,
+
+  hi: (name) => `Hola, ${name}`,
+  signedInFor: "Está viendo la información de",
+  callCrisis: "Llamar a la línea de crisis",
+  crisisAnyTime: "a cualquier hora, de día o de noche",
+  signThe: (title) => `Firmar: ${title}`,
+  requestedBy: (name) => `Lo pide ${name}`,
+  nextVisit: "Próxima visita",
+  today: "Hoy",
+  nextVisits: "Próximas visitas",
+  plansInUse: "Planes en uso",
+  noVisit: "Todavía no hay visita programada.",
+  cantMakeIt: "¿No puede?",
+  with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "consultor de conducta", crisis: "equipo de crisis", staff: "miembro del equipo" }[role]}`,
+  residents: (agency) => `Residentes que apoya ${agency}`,
+  residentPlan: (version) => `Plan v${version}`,
+  noPlanYet: "Todavía no hay plan final",
+  readUpdate: "Leer cambio",
+  visitToday: (time) => `próxima visita hoy ${time}`,
+  visitOn: (when) => `próxima visita ${when}`,
+  facilityNote: "El personal de su turno ve la misma lista al entrar.",
+  allSigned: "Nada espera su firma.",
+
+  documentsLede: "Planes y archivos que el equipo compartió con usted.",
+  noDocuments: "Todavía no hay nada. Aquí aparecen los planes y archivos que el equipo comparte con usted.",
+  toSign: "Por firmar",
+  waiting: "Esperando a otros",
+  final: "En uso",
+  file: "Archivo",
+  sentOn: (date) => `Enviado el ${date}`,
+  finalOn: (date) => `En uso desde el ${date}`,
+  sharedOn: (date) => `Compartido el ${date}`,
+  opensFile: "Abre el archivo",
+  colDocument: "Documento",
+  colFor: "Para",
+  colDetails: "Detalles",
+  colStatus: "Estado",
+
+  version: (n) => `versión ${n}`,
+  sentBy: (date, name) => (name ? `Enviado el ${date} por ${name}` : `Enviado el ${date}`),
+  finalSince: (date) => `En uso desde el ${date}`,
+  changedFrom: (n) => `Qué cambió desde la versión ${n}`,
+  added: "Se agregó",
+  removed: "Se quitó",
+  reworded: "Cambió la redacción.",
+  changedMark: "Cambió",
+  newMark: "Nuevo",
+  andMore: (first, more) => `${first} y ${more} más`,
+  noChanges: "El texto es igual al de la versión anterior.",
+  inThisPlan: "En este plan",
+  readWhole: "Leer todo el plan",
+  wholePlan: "Todo el plan",
+  empty: "Todavía no hay nada",
+  steps: (n) => (n === 1 ? "1 paso" : `${n} pasos, en orden`),
+  stepDo: "Haga",
+  stepSay: "Diga",
+  whoSigns: "Quién firma",
+  you: "usted",
+  signedOn: (date) => `Firmado el ${date}`,
+  notSigned: "Sin firmar",
+  reviewAndSign: "Revisar y firmar",
+  signedThanks: "Gracias. Firmó el plan.",
+  signedThanksBody: "Guardamos la copia firmada aquí en Documentos.",
+
+  signTitle: (title) => `Firmar: ${title}`,
+  signAgree: (client) => `Al firmar, acepta que el equipo de ${client} use este plan. Puede pedir cambios en cualquier momento.`,
+  readIt: "Leí el plan y los cambios",
+  readItMissing: "Marque la casilla para decir que leyó el plan.",
+  fullName: "Su nombre completo",
+  fullNameMissing: "Escriba su nombre completo.",
+  signHere: "Firme con el dedo",
+  signHereHint: "Dibuje su firma en el recuadro.",
+  signMissing: "Primero firme en el recuadro.",
+  clear: "Borrar",
+  keptNote: "Guardamos la copia firmada en Documentos.",
+  sign: "Firmar",
+
+  training: "Capacitación",
+  trainingLede: "Lecciones cortas de su equipo de atención. Vea cada una y luego conteste unas preguntas.",
+  noTraining: "Todavía no hay capacitación",
+  noTrainingBody: "Cuando su equipo de atención le asigne un curso, aparecerá aquí.",
+  forClient: (name) => `Para ${name}`,
+  progress: (done, total) => `${done} de ${total} terminadas`,
+  startWith: (title) => `Empezar: ${title}`,
+  continueWith: (title) => `Continuar: ${title}`,
+  finishedOn: (date) => `Terminado el ${date}`,
+  yourLessons: "Sus lecciones",
+  lessonOf: (n, total) => `Lección ${n} de ${total}`,
+  minutes: (n) => `${n} min`,
+  captionsIn: (languages) => `subtítulos en ${languages.map((l) => (l === "es" ? "español" : "inglés")).join(" y ")}`,
+  readMinutes: (n) => `${n} min de lectura`,
+  watchThen: (questions) => (questions === 1 ? "Véala y conteste 1 pregunta" : `Véala y conteste ${questions} preguntas`),
+  watchIt: "Vea el video",
+  readThen: "Léala y márquela como leída",
+  doneOn: (date) => `Terminada el ${date}`,
+  opensAfter: (n) => `Se abre después de la lección ${n}`,
+  lockedTitle: "Esta lección todavía no está abierta",
+  lockedBody: (n) => `Primero termine la lección ${n}. Las lecciones se abren una a la vez.`,
+  openLesson: (n) => `Ir a la lección ${n}`,
+  noVideo: "Este navegador no puede reproducir el video.",
+  downloadVideo: "Descargar el video",
+  openPdf: "Abrir el PDF",
+  questionsTitle: "Revise lo que aprendió",
+  questionsLocked: "Las preguntas se abren cuando termina el video.",
+  questionsLede: "Elija una respuesta para cada pregunta.",
+  questionN: (n, total) => `Pregunta ${n} de ${total}`,
+  pickAnswer: "Elija una respuesta.",
+  checkAnswers: "Revisar respuestas",
+  notQuite: (wrong) => (wrong === 1 ? "1 respuesta todavía no es correcta." : `${wrong} respuestas todavía no son correctas.`),
+  tryWrong: "Revise las preguntas marcadas e intente de nuevo. Si quiere, vea el video otra vez primero.",
+  markRead: "Ya lo leí",
+  finishLesson: "Terminar la lección",
+  wrongAnswer: "Todavía no es correcta. Pruebe otra respuesta.",
+  lessonDoneNext: (title) => `Lección terminada. Sigue: ${title}`,
+  markReadLede: "Abra el PDF y léalo. Luego díganos que lo leyó.",
+  lessonDone: "Lección terminada",
+  lessonDoneOn: (date) => `Terminó esta lección el ${date}.`,
+  nextLesson: "Siguiente lección",
+  courseDone: (title, date) => `Terminó ${title} el ${date}`,
+  courseDoneBody: "Su equipo de atención puede ver que terminó. Puede abrir cualquier lección otra vez.",
+  certificate: "Descargar su certificado",
+  backToCourse: "Volver al curso",
+
+  helpTitle: "Ayuda",
+  crisisHelp: "Si alguien puede salir herido, llame ahora a la línea de crisis. En una emergencia, llame al 911.",
+  office: "La oficina",
+  officeHelp: "Preguntas sobre una visita, un plan o este portal.",
+  callOffice: "Llamar a la oficina",
+  emailOffice: "Escribir a la oficina",
+  account: "Su cuenta",
+  signedInAs: (email) => `Entró como ${email}`,
+  signOut: "Cerrar sesión",
+  privacy: "Privacidad",
+  notFoundTitle: "No encontramos esa página",
+  errorTitle: "Esta página no cargó",
+  errorBody: "Nuestro servidor no respondió, así que esta página no tiene nada que mostrar. Intente de nuevo en un minuto. En una crisis, llame a la línea de crisis o al 911.",
+  tryAgain: "Intentar de nuevo",
+  notFoundBody: "Puede que ya no esté compartida con usted.",
+  goHome: "Ir al inicio",
+};
+
+export function portalWords(lang: Lang): PortalWords {
+  return lang === "es" ? es : en;
+}

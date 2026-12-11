@@ -1,0 +1,83 @@
+# Release
+
+Status: **Draft**. How a change gets from a pull request to production, and what must exist before the first release. Built on D-28 ([Hosting](../03-architecture/hosting.md)).
+
+## Environments
+
+| Environment | Where | Data | Deployed when | Who approves |
+| --- | --- | --- | --- | --- |
+| Dev | `tendline-dev` on `aks-tendline-nonprod-cus` | Synthetic | Every merge to `main` | No one; the checks |
+| Staging | `tendline-staging` on `aks-tendline-nonprod-cus` | Synthetic, realistic volumes | A release tag (`v0.x.y`) | WizeWorks, by tagging |
+| Production | `tendline-prod` on the production cluster | Real client data | After staging passes, in the release window | A named person in the GitHub `prod` environment |
+
+The version goes to `v1.0.0` at go-live (March 1, 2027).
+
+## The pipelines
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| `ci.yml` | Every pull request | The build gates (REL-03). A failure blocks the merge |
+| `release.yml` | Merge to `main`, a tag, or a production approval | OpenTofu plan and apply for the target environment, then image build (on `main` only), migrations and rollout |
+
+Both run on GitHub Actions and sign in to Azure by OIDC. No cloud key is stored in GitHub.
+
+## Requirements
+
+| ID | Requirement | Done when |
+| --- | --- | --- |
+| REL-01 | **Infrastructure goes first.** A release applies `deploy/opentofu/azure` for its environment before it deploys any app. A plan that would destroy or replace a resource stops, and a person reads it and approves it | A test plan that removes a resource stops the pipeline with the plan shown |
+| REL-02 | **Build once.** Each of the seven apps builds one image per commit on `main`, tagged with the commit SHA and pushed to a private registry. Staging and production deploy that image by its digest; nothing is rebuilt for them | The digest running in production matches the one tested in staging |
+| REL-03 | **Build gates on every pull request:** lint, typecheck, unit tests, database and row-level security tests, the tenant isolation suite, the PHI-in-logs test, the cloud-SDK ban, workspace boundaries and `check:slop`. All run on Docker Compose with no cloud | A pull request with any failing gate cannot merge |
+| REL-04 | **Staging gates on every release tag:** the ten user flows end to end, the white-label check with a second tenant, and a smoke test of every tenant domain | A tag whose staging checks fail cannot be promoted |
+| REL-05 | **Production needs a person.** The `prod` environment in GitHub has required reviewers. Only an image that passed REL-04 on staging can be offered | A promotion of an untested digest is refused |
+| REL-06 | **Release window.** Production releases go out outside business hours (Pacific): weekly during hypercare, then every two weeks. T&K's project lead gets the release notes before each one | Release notes sent; deploy time in the window |
+| REL-07 | **Migrations are safe to roll back over.** Every migration is backward-compatible with the previous release (add first, remove in a later release). They run as a Job with the owner role before the rollout starts; the rollout waits for the Job and stops if it fails. Production never runs a down migration; a fix rolls forward | The previous image runs correctly against the new schema in staging |
+| REL-08 | **Rollback in 15 minutes.** Redeploying the previous digest is one pipeline run, with no rebuild and no migration | Rehearsed on staging before the pilot |
+| REL-09 | **Health decides the rollout.** Every app has readiness and liveness probes. A rollout that is not ready in 10 minutes stops and keeps the old pods. After a rollout the pipeline checks: each tenant domain answers, an unknown domain gets 404, and the certificate `ask` check answers yes only for a known domain | A broken image never takes over from a working one |
+| REL-10 | **Secrets only from the vault.** The deploy reads secrets from the environment's Key Vault and writes them into the namespace. No secret in the repository, an image, a workflow file or a log | The secret scan in `ci.yml` passes; images hold no `.env` |
+| REL-11 | **No client data in release material.** Release notes, pipeline logs, test fixtures and seed data are synthetic and carry no PHI | Covered by REL-03 and the PR checklist in [Do not do](../07-standards/do-not-do.md) |
+| REL-12 | **Every production release is recorded:** version, image digests, migrations run, who approved, start and end time. Kept as the GitHub deployment record and in the monthly report to T&K | The record exists for every production deploy (HIPAA change control) |
+| REL-13 | **Emergency fixes** branch from the production tag, pass the same gates, may ship outside the window, and T&K's project lead is told the same day | Same as REL-03 to REL-05 |
+| REL-14 | **A new agency is not a release.** Adding a tenant or a tenant domain is done in the console; Caddy gets the certificate on first visit after the `ask` check | A new tenant domain serves over HTTPS with no deploy |
+| REL-15 | **Patching is automatic.** AKS applies patch versions and node images itself, in a maintenance window outside business hours. A minor Kubernetes upgrade is an OpenTofu change that goes through REL-01 | Checked monthly ([Operations](operations.md)) |
+
+Requirement IDs go in commit messages, test names and PR titles, as for every other requirement.
+
+## Before the first release (nonprod)
+
+- [x] Where nonprod lives: the existing WizeWorks subscription, own resource groups (D-29).
+- [x] OpenTofu for the bootstrap and the environment, written and validated (`deploy/opentofu`).
+- [ ] The repository is in Git and on GitHub, with `main` protected.
+- [x] `deploy/opentofu/bootstrap` applied for nonprod (Dec 10, 2026). Applied again with the GitHub subject prefix once the repository exists.
+- [x] `deploy/opentofu/azure` for nonprod: network, cluster, reserved IP, Postgres, vault, storage, secrets (Dec 10, 2026), and the `caddy` database and its secrets (D-33).
+- [x] DNS-only wildcard A records `*.dev.tendline.app` and `*.staging.tendline.app` in Cloudflare, pointing at `20.40.223.161` (Dec 10, 2026).
+- [x] A `Dockerfile` for each of the seven apps (`apps/<app>/Dockerfile`, built from the repository root), each built and started locally: the API answers health, the certificate check and the app lookup; the migration step runs from the API image; the worker makes its pass; each web app serves its sign-in page or the agency's site. All run as a non-root user on a read-only filesystem.
+- [x] `deploy/k8s/platform` (Caddy, collector, Valhalla, network rules) and the `dev` and `staging` namespaces, checked against the cluster.
+- [x] Tendline's Caddy image, built with the Coraza module, the OWASP Core Rule Set (D-30) and Postgres certificate storage (D-33), and tested: GET, PUT, PATCH and DELETE pass; script and SQL injection get 403; a 21 MB upload and a 4 MiB sync body pass; a 27 MB upload and a 6 MiB body get 413; no matched text reaches the logs; Caddy makes its tables in Postgres.
+- [x] Caddy routing tested with stand-in apps: each host reaches its app, a forged `X-Tendline-App` is replaced, and an unknown host gets no certificate.
+- [x] `deploy/k8s/base/<app>` for each app, and the `dev` and `staging` overlays that list them with their settings, checked against the cluster.
+- [x] The API's bind address is a setting: `API_HOST` (default `127.0.0.1`); the cluster sets `0.0.0.0`.
+- [x] The API's Service has two ports: `80` to `http`, and `4001` to `internal`.
+- [ ] The Secrets `api-secrets` and `worker-secrets` in each app namespace, from the vault (the list is at the top of each overlay's `kustomization.yaml`).
+- [x] A migration Job (`deploy/k8s/jobs/migrate`, run with `deploy/k8s/overlays/<env>/migrate`): it makes the environment's `tendline_app_<env>` login, runs the migrations, then imports `tenants/` with the environment's host names. Run twice against a local database from the API image, read-only and non-root; the second run changed nothing. The cluster accepts it for dev and staging.
+- [ ] The Secret `migrate-secrets` in each app namespace, from the vault (`DATABASE_OWNER_URL`, `APP_DB_PASSWORD`).
+- [x] An email sender for nonprod: Azure Communication Services (D-34), `EMAIL_DRIVER=acs`. Production refuses to start without an email driver. A test message was accepted.
+- [x] `dev.tendline.app` and `staging.tendline.app` verified for sending (Domain, SPF, DKIM, DKIM2) and linked (Dec 10, 2026). A test message from each address was accepted.
+- [ ] Production's sending domain, verified the same way.
+- [x] An Azure Blob storage adapter (`STORAGE_DRIVER=azure`), tested against Azurite: a 21 MB file round trip, a missing file, and a wrong key refused. The real account is checked from inside the cluster at the first deploy (it refuses traffic from anywhere else).
+- [x] The API's certificate check and app lookup on the internal port: `GET /tls-ask` and `GET /route` (TEN-02, `apps/api/src/edge.ts`).
+- [x] A WizeLens project for Tendline and an ingest key, in the vault as `wizelens-otlp` (Dec 10, 2026).
+- [ ] The deploy writes it as the Secret `wizelens-otlp` (key `INGEST_KEY`) in `tendline-platform`. The address, `https://app.wizelens.com`, is already in `platform-settings`.
+- [ ] The Secrets `caddy-db` (`url` = vault `CADDY-DATABASE-URL`) and `caddy-db-admin` (`url` = `CADDY-DATABASE-ADMIN-URL`, `password` = `CADDY-DB-PASSWORD`) in `tendline-platform`, then the `caddy-db-role` Job run once.
+- [x] The migration Job removes `CONNECT` from `PUBLIC` on its environment's database. Tested: another login is refused (`packages/db/test/roles.test.ts`). Confirm on Azure at the first deploy, where the admin is not a superuser.
+- [ ] On staging, before real data: send a note that trips a firewall rule, and check that none of its text is in Caddy's logs or in WizeLens.
+- [ ] `ci.yml` and `release.yml`.
+
+## Before the pilot (production, early February)
+
+- [ ] Q-20: the account that holds production.
+- [ ] BAAs signed: T&K and WizeWorks; the cloud's BAA covers the cluster, database, storage and vault.
+- [ ] The production subscription, `prod.tfvars` and `prod.backend.hcl`, the bootstrap applied there, and the `prod` overlay.
+- [ ] REL-08 rollback rehearsed on staging.
+- [ ] A restore of the nightly portable backup, tested and logged.
+- [ ] The risk assessment names the production cluster and everything that runs on it.

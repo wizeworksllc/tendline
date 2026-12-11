@@ -1,0 +1,124 @@
+// PLAT-08, WEB-05: every main screen passes axe's WCAG 2.1 AA rules, on a
+// desktop and on a phone. A screen with a list also opens its first row.
+import { expect, test, type Page } from "@playwright/test";
+import { expectAccessible } from "../src/axe.ts";
+import { ORIGINS, stateFile, type LoginName } from "../src/places.ts";
+
+interface Screen {
+  path: string;
+  /** A link on the page to open next, such as the first client. */
+  open?: string;
+}
+
+interface Group {
+  app: keyof typeof ORIGINS;
+  login: LoginName | null;
+  screens: Screen[];
+}
+
+const GROUPS: Group[] = [
+  {
+    app: "staff",
+    login: null,
+    screens: [{ path: "/sign-in" }, { path: "/forgot-password" }],
+  },
+  {
+    app: "staff",
+    login: "owner",
+    screens: [
+      { path: "/today" },
+      { path: "/approvals", open: 'main a[href*="visit="]' },
+      { path: "/clients", open: 'main a[href^="/clients/"]' },
+      { path: "/referrals", open: 'main a[href*="referral="]' },
+      { path: "/visits" },
+      { path: "/visits/list" },
+      { path: "/visits/week" },
+      { path: "/plans", open: 'main a[href^="/plans/"]' },
+      { path: "/crisis" },
+      { path: "/crisis/calls" },
+      { path: "/staff", open: 'main a[href^="/staff/"]' },
+      { path: "/training" },
+      { path: "/my-training" },
+      { path: "/billing" },
+      { path: "/billing/payroll" },
+      { path: "/billing/private-pay" },
+      { path: "/reports" },
+      { path: "/notifications" },
+      { path: "/settings" },
+      { path: "/settings/general" },
+      { path: "/settings/users" },
+      { path: "/settings/branding" },
+      { path: "/settings/audit-log" },
+    ],
+  },
+  {
+    app: "field",
+    login: null,
+    screens: [{ path: "/sign-in" }],
+  },
+  {
+    app: "field",
+    login: "consultant",
+    screens: [{ path: "/" }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }],
+  },
+  {
+    app: "portal",
+    login: null,
+    screens: [{ path: "/sign-in" }],
+  },
+  {
+    app: "portal",
+    login: "family",
+    screens: [{ path: "/" }, { path: "/documents" }, { path: "/training" }, { path: "/help" }],
+  },
+  {
+    app: "site",
+    login: null,
+    screens: [{ path: "/" }, { path: "/referral" }],
+  },
+  {
+    app: "console",
+    login: null,
+    screens: [{ path: "/sign-in" }],
+  },
+  {
+    app: "console",
+    login: "operator",
+    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }],
+  },
+];
+
+/** The page has its main content and no loading placeholder left. */
+async function settled(page: Page): Promise<void> {
+  await page.locator("main").first().waitFor();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+}
+
+for (const group of GROUPS) {
+  test.describe(`${group.app}${group.login ? ` as ${group.login}` : ", signed out"}`, () => {
+    if (group.login) test.use({ storageState: stateFile(group.login) });
+    for (const screen of group.screens) {
+      test(`PLAT-08 ${group.app} ${screen.path} meets WCAG 2.1 AA`, async ({ page }) => {
+        const res = await page.goto(ORIGINS[group.app] + screen.path);
+        expect(res?.status(), "page loads").toBeLessThan(400);
+        // A signed-in screen that bounced to sign-in is a broken test, not a pass.
+        if (group.login) expect(new URL(page.url()).pathname).not.toMatch(/sign-in|two-step/);
+        await settled(page);
+        await expectAccessible(page);
+        if (screen.open) {
+          const row = page.locator(screen.open).first();
+          // An empty list has nothing to open: say so in the report rather than fail.
+          if ((await row.count()) === 0) {
+            test.info().annotations.push({ type: "nothing to open", description: screen.path });
+            return;
+          }
+          const before = page.url();
+          await row.click();
+          await page.waitForURL((u) => u.href !== before);
+          await settled(page);
+          await expectAccessible(page);
+        }
+      });
+    }
+  });
+}

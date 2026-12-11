@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { Heading } from "@wizeworks/silicaui-react";
+import { PhoneCall } from "@tendline/ui/icons";
+import { getBranding, getSite } from "@/lib/api";
+import { telHref } from "@/lib/format";
+import { words } from "@/lib/lang";
+
+const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+
+/** WEB-01: what the agency does, how a referral works, where it works, and the crisis line for its clients. */
+export default async function Home() {
+  const [branding, site, { t, terms }] = await Promise.all([getBranding(), getSite(), words()]);
+  const crisisLine = branding?.crisisLineNumber ?? null;
+  const counties = [...new Set(site.regionalCenters.flatMap((c) => c.counties))];
+
+  return (
+    <>
+      <section className="border-b border-base-300 bg-base-100 py-8 sm:py-20">
+        <div className={`${SHELL} flex flex-wrap items-end gap-8 sm:gap-10`}>
+          <div className="flex max-w-3xl flex-[999_1_32rem] flex-col gap-5">
+            <Heading level={1} size="display-3" className="text-balance">{t.heroTitle}</Heading>
+            <p className="text-lg text-secondary sm:text-xl">{t.heroBody}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/referral" className="btn btn-primary btn-lg">{t.makeReferral}</Link>
+              <Link href="#services" className="btn btn-lg">{t.whatWeDo}</Link>
+            </div>
+          </div>
+          {crisisLine && (
+            <a
+              href={telHref(crisisLine)}
+              className="order-first flex flex-[1_1_20rem] flex-col gap-1.5 rounded-box bg-neutral p-5 text-neutral-content no-underline hover:opacity-95 sm:order-none sm:p-6"
+            >
+              <span>{t.crisisQuestion}</span>
+              <span className="flex items-center gap-3 font-mono text-2xl font-semibold whitespace-nowrap">
+                <PhoneCall aria-hidden className="size-6 shrink-0" />
+                {crisisLine}
+              </span>
+              <span className="text-sm opacity-90">{t.crisisAnswered}</span>
+            </a>
+          )}
+        </div>
+      </section>
+
+      {site.services.length > 0 && (
+        <section id="services" aria-labelledby="services-title" className="scroll-mt-4 py-14 sm:py-16">
+          <div className={`${SHELL} flex flex-col gap-7`}>
+            <Heading level={2} id="services-title">{t.whatWeDo}</Heading>
+            <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {site.services.map((s) => (
+                <li key={s.kind} className="flex flex-col gap-2.5 border-t-2 border-base-content pt-4">
+                  <Heading level={3} size={4}>{terms.serviceLong[s.kind]}</Heading>
+                  <p className="text-secondary">{t.serviceAbout[s.kind]}</p>
+                  <span className="text-sm">{t.serviceCodes(s.codes)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="how-title" className="border-y border-base-300 bg-base-100 py-14 sm:py-16">
+        <div className={`${SHELL} flex flex-wrap gap-10`}>
+          <div className="flex flex-[1_1_18rem] flex-col items-start gap-4">
+            <Heading level={2} id="how-title">{t.howReferralsWork}</Heading>
+            <p className="text-secondary">{t.howReferralsBody}</p>
+            <Link href="/referral" className="btn btn-primary">{t.makeReferral}</Link>
+          </div>
+          <ol className="flex flex-[2_1_30rem] flex-col gap-6">
+            {t.steps.map((step, i) => (
+              <li key={step.title} className="flex gap-4">
+                <span aria-hidden className="pt-0.5 font-mono text-secondary">{String(i + 1).padStart(2, "0")}</span>
+                <span className="flex flex-col gap-1">
+                  <span className="text-lg font-semibold">{step.title}</span>
+                  <span className="text-secondary">{step.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {site.regionalCenters.length > 0 && (
+        <section aria-labelledby="where-title" className="py-14">
+          <div className={`${SHELL} flex flex-wrap gap-x-10 gap-y-4`}>
+            <Heading level={2} id="where-title" className="flex-[1_1_18rem]">{t.whereWeWork}</Heading>
+            <div className="flex flex-[2_1_30rem] flex-col gap-3 text-lg">
+              <p>{t.whereBody(site.regionalCenters.map((c) => c.name))}</p>
+              {counties.length > 0 && (
+                <p className="text-base text-secondary">
+                  <span className="font-semibold text-base-content">{t.countiesServed}: </span>
+                  {counties.join(", ")}
+                </p>
+              )}
+              <p className="text-base text-secondary">{t.outsideArea}</p>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

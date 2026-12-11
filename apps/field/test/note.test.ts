@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import type { NoteField } from "@tendline/contracts";
+import { answered, compact, progress } from "@/lib/note";
+
+const fields: NoteField[] = [
+  { key: "where", label: "Where", kind: "choice", required: true, options: ["Home", "School"] },
+  { key: "what", label: "What happened", kind: "long_text", required: true },
+  { key: "next", label: "Next steps", kind: "long_text", required: false },
+  { key: "seen", label: "Behaviors", kind: "behaviors", required: true },
+];
+
+describe("session note form (VISIT-07)", () => {
+  it("VISIT-07 counts only real answers to required fields", () => {
+    const plan = ["Elopement"];
+    expect(progress(fields, {}, plan)).toEqual({ done: 0, of: 3 });
+    expect(progress(fields, { where: "Home", what: "   ", seen: [], next: "Call mom" }, plan)).toEqual({ done: 1, of: 3 });
+    expect(progress(fields, { where: "Home", what: "Calm by 8:40.", seen: ["Elopement"] }, plan)).toEqual({ done: 3, of: 3 });
+  });
+
+  it("VISIT-09 leaves out a behaviors field when the plan has no target behaviors", () => {
+    expect(progress(fields, { where: "Home", what: "Calm by 8:40." }, [])).toEqual({ done: 2, of: 2 });
+  });
+
+  it("VISIT-07 treats no and zero as answers, blanks as not", () => {
+    expect(answered(false)).toBe(true);
+    expect(answered(0)).toBe(true);
+    expect(answered("")).toBe(false);
+    expect(answered([])).toBe(false);
+    expect(compact({ a: "", b: false, c: [], d: "x" })).toEqual({ b: false, d: "x" });
+  });
+});

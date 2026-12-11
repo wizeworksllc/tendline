@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
+import type { MySession } from "@tendline/contracts";
+import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin } from "@tendline/ui/icons";
+import { ActionFooter } from "@/components/action-footer";
+import { PAGE } from "@/components/app-bar";
+import { useWords } from "@/components/lang";
+import { locate, type Located } from "@/lib/geo";
+import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { PlaceLine } from "../../visits/[id]/check-in/scanner";
+import { Elapsed } from "../../visits/[id]/elapsed";
+import { sessionCheckIn, sessionCheckOut } from "./actions";
+
+type Step = "idle" | "locating" | "sending";
+
+/**
+ * VISIT-10: one screen for the whole session. Booked: check in at the
+ * facility, with no card. Under way: the time so far, and end it. Done: what
+ * was recorded. The location is read once at each end.
+ */
+export function SessionScreen({ mine }: { mine: MySession }) {
+  const s = mine.session;
+  const { t, terms, f } = useWords();
+  const router = useRouter();
+  const place = useRef<Promise<Located> | null>(null);
+  const [located, setLocated] = useState<Located | null>(null);
+  const [step, setStep] = useState<Step>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const live = s.status === "scheduled" || s.status === "in_progress";
+
+  const findPlace = useCallback(() => {
+    setLocated(null);
+    place.current = locate().then((l) => (setLocated(l), l));
+  }, []);
+
+  useEffect(() => {
+    if (live) findPlace();
+  }, [live, findPlace]);
+
+  async function submit() {
+    setError(null);
+    setStep("locating");
+    const where = await (place.current ?? locate());
+    setStep("sending");
+    const body = { point: where.point, deviceTime: new Date().toISOString() };
+    const starting = s.status === "scheduled";
+    const sent = await sendOrQueue(
+      () => (starting ? sessionCheckIn(s.id, body) : sessionCheckOut(s.id, body)),
+      starting ? "session_check_in" : "session_check_out",
+      s.id,
+      body,
+      { client: s.facility.name },
+    );
+    if (sent.queued) return openOutbox();
+    if (sent.result.error !== null) {
+      setError(sent.result.error);
+      setStep("idle");
+      return;
+    }
+    setStep("idle");
+    router.refresh();
+  }
+
+  const what = `${terms.service[s.service]}${s.topic ? `: ${s.topic}` : ""}`;
+  const off = mine.minutesFromStart;
+  const onTime = Math.abs(off) <= mine.limits.scheduleWindowMinutes;
+  const booked = f.clock(s.scheduledStart.time);
+
+  return (
+    <>
+      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5`}>
+        <Card className={s.status === "scheduled" ? "border-primary" : undefined}>
+          <CardBody className="gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-xl font-semibold">{s.facility.name}</span>
+                <span className="text-sm text-base-content/70">{what}</span>
+              </div>
+              {s.status === "in_progress" && mine.minutesSoFar !== null && <Elapsed minutes={mine.minutesSoFar} />}
+            </div>
+            <p className="flex items-center gap-2 text-sm text-base-content/70">
+              <Clock aria-hidden className="size-4 shrink-0" />
+              {t.session.booked(f.clockRange(s.scheduledStart.time, s.scheduledEnd.time), s.checkIn ? f.clock(s.checkIn.time) : null)}
+            </p>
+            {s.status === "scheduled" && (
+              <p className="flex items-start gap-2 text-sm">
+                <Building2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {t.session.noCard}
+              </p>
+            )}
+          </CardBody>
+        </Card>
+
+        {live && (
+          <Card>
+            <CardBody className="gap-2.5 py-3 text-sm">
+              <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} what={t.session.place.what} who={t.session.place.who} act={s.status === "scheduled" ? t.session.place.checkIn : t.session.place.end} />
+              {s.status === "scheduled" && (
+                <p className="flex items-start gap-2">
+                  {onTime ? <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
+                  {onTime ? t.session.onTime(booked) : off < 0 ? t.session.early(f.duration(-off), booked) : t.session.late(f.duration(off), booked)}
+                </p>
+              )}
+              {!mine.addressOnMap && (
+                <p className="flex items-start gap-2">
+                  <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+                  {t.session.notOnMap}
+                </p>
+              )}
+            </CardBody>
+          </Card>
+        )}
+
+        {s.status !== "scheduled" && <Checks mine={mine} />}
+
+        {error && (
+          <Alert color="error" variant="soft" role="alert">
+            <CircleAlert aria-hidden />
+            <AlertContent>
+              <AlertDescription>{error}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+      </main>
+
+      <ActionFooter>
+        {live ? (
+          <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={submit} disabled={step !== "idle"}>
+            {step === "locating" ? t.session.locating : step === "sending" ? (s.status === "scheduled" ? t.session.checkingIn : t.session.ending) : null}
+            {step === "idle" && s.status === "scheduled" && (
+              <>
+                <MapPin aria-hidden />
+                {t.session.checkInAt(s.facility.name)}
+              </>
+            )}
+            {step === "idle" && s.status === "in_progress" && t.session.endSession}
+          </Button>
+        ) : (
+          <Button render={<Link href="/" />} size="lg" className="w-full md:w-auto md:px-8">
+            {t.session.backToToday}
+          </Button>
+        )}
+      </ActionFooter>
+    </>
+  );
+}
+
+/** What the checks found, after check-in. */
+function Checks({ mine }: { mine: MySession }) {
+  const s = mine.session;
+  const { t, terms, f } = useWords();
+  return (
+    <Card>
+      <CardBody className="gap-2 py-3 text-sm">
+        {s.status === "done" && (
+          <p className="flex items-center gap-2 font-semibold">
+            <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+            {t.session.done(f.duration(s.minutes ?? 0), f.clock(s.checkOut!.time))}
+          </p>
+        )}
+        {s.status === "cancelled" && <p>{t.session.cancelled(s.cancelReason)}</p>}
+        {s.verification === "verified" && (
+          <p className="flex items-center gap-2">
+            <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+            {t.session.atFacility}
+          </p>
+        )}
+        {s.flags.map((flag) => (
+          <p key={flag.code} className="flex items-start gap-2">
+            <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            {terms.visitFlag[flag.code]}
+          </p>
+        ))}
+        {s.flags.length > 0 && <p className="pl-6 text-base-content/70">{t.session.officeReviews}</p>}
+      </CardBody>
+    </Card>
+  );
+}

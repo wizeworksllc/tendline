@@ -1,0 +1,220 @@
+"use client";
+
+import { PAGE } from "@/components/app-bar";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Skeleton } from "@wizeworks/silicaui-react";
+import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
+import type { CheckInRequest } from "@tendline/contracts";
+import type { FieldFormat, FieldWords } from "@tendline/i18n";
+import { CircleCheck, CloudOff, Inbox } from "@tendline/ui/icons";
+import { ActionFooter } from "@/components/action-footer";
+import { useWords } from "@/components/lang";
+import { useOutbox } from "@/components/outbox-sync";
+import { locate } from "@/lib/geo";
+import { isOffline, queue, removeFromOutbox, sendOutbox, whyRefused, type OutboxEntry } from "@/lib/outbox";
+
+const at = (iso: string, f: FieldFormat) => {
+  const d = new Date(iso);
+  const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date();
+  const same = d.toDateString() === today.toDateString();
+  return same ? f.clock(hhmm) : `${f.shortDay(day)}, ${f.clock(hhmm)}`;
+};
+
+/**
+ * What an item is, in the reader's words, from its kind (VISIT-11). An item of a
+ * kind this app no longer knows shows the words it was saved with.
+ */
+const whatOf = (e: OutboxEntry, t: FieldWords) =>
+  e.item.kind === "check_in" && (e.item.body as Partial<CheckInRequest>).method === "manual"
+    ? t.outbox.manualCheckIn
+    : (t.outbox.kind[e.item.kind] ?? e.label.what ?? "");
+
+/** The check-out that ends each kind of check-in: a visit's, or a facility session's (VISIT-10). */
+const ENDS = { check_in: "check_out", session_check_in: "session_check_out" } as const;
+const ended = (kind: string) => (kind in ENDS ? ENDS[kind as keyof typeof ENDS] : null);
+
+/** A visit or session checked into on this phone with no signal, and not yet checked out of here. */
+function underWay(entries: OutboxEntry[]) {
+  return entries.filter((e) => {
+    const out = ended(e.item.kind);
+    return out !== null && !e.refused && !entries.some((x) => x.item.kind === out && x.item.visitId === e.item.visitId);
+  });
+}
+
+/**
+ * VISIT-06: what waits on this phone to send, read from the encrypted outbox.
+ * A visit checked into here can be ended here too, so a visit with no signal
+ * from start to end still gets its check-out. The server's HTML holds no client
+ * details, so this is the one screen the phone keeps for when there is no signal.
+ */
+export function Outbox() {
+  const { t, f } = useWords();
+  const entries = useOutbox();
+  const [online, setOnline] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [ending, setEnding] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<OutboxEntry | null>(null);
+
+  useEffect(() => {
+    const read = () => setOnline(navigator.onLine);
+    read();
+    window.addEventListener("online", read);
+    window.addEventListener("offline", read);
+    return () => {
+      window.removeEventListener("online", read);
+      window.removeEventListener("offline", read);
+    };
+  }, []);
+
+  async function sendNow() {
+    setError(null);
+    setSending(true);
+    try {
+      await sendOutbox();
+    } catch (e) {
+      if (!isOffline(e)) throw e;
+      setError(t.outbox.stillOffline);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function endVisit(e: OutboxEntry) {
+    setEnding(e.item.visitId);
+    const where = await locate();
+    await queue(ended(e.item.kind) ?? "check_out", e.item.visitId, { point: where.point, deviceTime: new Date().toISOString() }, { client: e.label.client });
+    setEnding(null);
+  }
+
+  if (entries === null) {
+    return (
+      <main className={`${PAGE} flex flex-col gap-4 pb-32`} aria-busy="true">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </main>
+    );
+  }
+
+  const waiting = entries.filter((e) => !e.refused);
+  const refused = entries.filter((e) => e.refused);
+  const visits = underWay(entries);
+
+  return (
+    <>
+      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40`}>
+        {!online && (
+          <Alert color="warning" variant="soft">
+            <CloudOff aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.outbox.noSignal}</AlertTitle>
+              <AlertDescription>{t.outbox.noSignalText}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+
+        {visits.map((e) => (
+          <Card key={e.id} className="border-primary">
+            <CardBody className="gap-3">
+              <div className="flex flex-col">
+                <span className="text-lg font-semibold">{e.label.client}</span>
+                <span className="text-sm text-base-content/70">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
+              </div>
+              <Button color="primary" size="lg" onClick={() => endVisit(e)} disabled={ending === e.item.visitId}>
+                {ending === e.item.visitId ? t.outbox.locating : t.outbox.endVisit}
+              </Button>
+            </CardBody>
+          </Card>
+        ))}
+
+        {refused.length > 0 && (
+          <Card>
+            <CardBody className="gap-1 pb-2">
+              <Heading level={2} size={6}>{t.outbox.notAccepted}</Heading>
+              <p className="text-sm text-base-content/70">{t.outbox.notAcceptedText}</p>
+              <List className="-mx-1">
+                {refused.map((e) => (
+                  <ListRow key={e.id} className="flex-col items-stretch gap-2 px-1 py-3">
+                    <span className="flex flex-col">
+                      <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
+                      <span className="text-sm text-base-content/70">{at(e.item.at, f)}</span>
+                      <span className="text-sm text-error">{whyRefused(e.refused, t.outbox.noReason)}</span>
+                    </span>
+                    <Button size="sm" className="self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
+                  </ListRow>
+                ))}
+              </List>
+            </CardBody>
+          </Card>
+        )}
+
+        {waiting.length > 0 ? (
+          <Card>
+            <CardBody className="gap-1 pb-2">
+              <Heading level={2} size={6}>{t.outbox.title}</Heading>
+              <List className="-mx-1">
+                {waiting.map((e) => (
+                  <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-semibold">{whatOf(e, t)}</span>
+                      <span className="text-sm text-base-content/70">{e.label.client} · {at(e.item.at, f)}</span>
+                    </span>
+                    <Badge variant="soft" color="warning" className="shrink-0">{t.outbox.waiting}</Badge>
+                  </ListRow>
+                ))}
+              </List>
+            </CardBody>
+          </Card>
+        ) : (
+          refused.length === 0 && (
+            <Card>
+              <CardBody>
+                <EmptyState
+                  icon={<CircleCheck aria-hidden />}
+                  title={t.outbox.allSent}
+                  description={t.outbox.allSentText}
+                  actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
+                />
+              </CardBody>
+            </Card>
+          )
+        )}
+      </main>
+
+      {waiting.length > 0 && (
+        <ActionFooter>
+          {error && <p role="alert" className="text-sm text-error">{error}</p>}
+          <Button size="lg" className="w-full" onClick={sendNow} disabled={sending || !online}>
+            <Inbox aria-hidden />
+            {sending ? t.outbox.sending : online ? t.outbox.sendNow : t.outbox.sendsWithSignal}
+          </Button>
+        </ActionFooter>
+      )}
+
+      <ConsequenceDialog
+        open={removing !== null}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={removing ? t.outbox.removeTitle(whatOf(removing, t), removing.label.client) : ""}
+        lines={removing ? removeLines(removing, t, f) : null}
+        error={null}
+        pending={false}
+        onConfirm={() => void removeFromOutbox(removing!.id).then(() => setRemoving(null))}
+        confirmLabel={t.outbox.remove}
+        cancelLabel={t.outbox.keep}
+        pendingLabel={t.outbox.removing}
+        loadingLabel=""
+      />
+    </>
+  );
+}
+
+function removeLines(e: OutboxEntry, t: FieldWords, f: FieldFormat): ConsequenceLine[] {
+  return [
+    { tone: "main", result: t.outbox.deleted, detail: t.outbox.deletedText(whatOf(e, t), at(e.item.at, f)) },
+    { tone: "resolve", result: t.outbox.officeNeeds, detail: t.outbox.officeNeedsText },
+    { tone: "none", result: t.outbox.nothingElse, detail: t.outbox.nothingElseText },
+  ];
+}

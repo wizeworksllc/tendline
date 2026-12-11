@@ -1,0 +1,63 @@
+[
+  {
+    "type": "crisis",
+    "name": "Crisis Prevention & Intervention Plan",
+    "signerRoles": ["bcba", "guardian", "facility"],
+    "reviewMonths": 12,
+    "sections": [
+      { "key": "background", "title": "Background", "kind": "text", "hint": "Who the client is, what helps them, and why this plan exists.", "required": true },
+      { "key": "triggers", "title": "Triggers", "kind": "list", "hint": "What tends to start a crisis.", "required": true },
+      { "key": "warning_signs", "title": "Early warning signs", "kind": "list", "hint": "What staff see before it gets worse.", "required": true },
+      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "hint": "In order. What to do, and what to say.", "required": true, "onCard": 3 },
+      { "key": "when_to_call", "title": "When to call for help", "kind": "rows", "hint": "Who to call, and when.", "required": true },
+      { "key": "contacts", "title": "Contacts", "kind": "rows", "hint": "People to tell after a crisis, with how to reach them." }
+    ]
+  },
+  {
+    "type": "deescalation",
+    "name": "De-escalation guide",
+    "signerRoles": ["bcba", "guardian"],
+    "reviewMonths": 12,
+    "sections": [
+      { "key": "triggers", "title": "Triggers", "kind": "list", "required": true },
+      { "key": "what_helps", "title": "What helps", "kind": "list", "hint": "Things that calm the client: objects, places, words." },
+      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "required": true, "onCard": 3 }
+    ]
+  },
+  {
+    "type": "fbs",
+    "name": "FBS plan",
+    "signerRoles": ["bcba", "guardian"],
+    "reviewMonths": 12,
+    "sections": [
+      { "key": "background", "title": "Background", "kind": "text", "required": true },
+      { "key": "target_behaviors", "title": "Target behaviors", "kind": "rows", "hint": "Each behavior, and how it is defined so every consultant counts it the same way.", "required": true, "targets": true },
+      { "key": "goals", "title": "Goals", "kind": "list", "hint": "Measurable, with a target date.", "required": true },
+      { "key": "strategies", "title": "Strategies", "kind": "steps", "hint": "What staff do to prevent the behavior and teach the replacement." },
+      { "key": "data_collection", "title": "Data collection", "kind": "text", "hint": "What consultants record at each visit." }
+    ]
+  },
+  {
+    "type": "assessment",
+    "name": "Functional assessment",
+    "signerRoles": ["bcba"],
+    "reviewMonths": null,
+    "sections": [
+      { "key": "reason", "title": "Reason for referral", "kind": "text", "required": true },
+      { "key": "observations", "title": "Observations", "kind": "text", "required": true },
+      { "key": "findings", "title": "Findings", "kind": "list", "required": true },
+      { "key": "recommendations", "title": "Recommendations", "kind": "list", "required": true }
+    ]
+  },
+  {
+    "type": "progress_report",
+    "name": "Progress report",
+    "signerRoles": ["bcba"],
+    "reviewMonths": null,
+    "sections": [
+      { "key": "summary", "title": "Summary", "kind": "text", "hint": "The period this report covers, and what changed.", "required": true },
+      { "key": "goal_progress", "title": "Progress on goals", "kind": "rows", "hint": "Each goal, and where it stands.", "required": true },
+      { "key": "next_steps", "title": "Next steps", "kind": "list" }
+    ]
+  }
+]

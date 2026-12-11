@@ -1,0 +1,20 @@
+{
+  "name": "@tendline/documents",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generated documents",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tendline/i18n": "workspace:*",
+    "pdf-lib": "^1.17.1"
+  }
+}

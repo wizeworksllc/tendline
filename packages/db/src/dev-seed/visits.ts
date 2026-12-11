@@ -1,0 +1,212 @@
+// Local development only: a card for every client, and visits from the start
+// of the month two months back to a week ahead (billing needs whole months), so the visits, approvals and today screens have real
+// shapes to show: most visits verified, some flagged for a named reason, a few
+// cancelled, one late today. Deterministic per agency.
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import type { VisitFlag } from "@tendline/contracts";
+import { minutesBetween, unitsFor } from "@tendline/domain";
+import type { Tx } from "../client.ts";
+import { authorizations, cards, clients, staff, vendorServices, visits } from "../schema.ts";
+import { random, type Random } from "./random.ts";
+
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const DAYS_AHEAD = 7;
+/** Visit start times, in minutes after local midnight. */
+const SLOTS = [8 * 60 + 30, 10 * 60 + 30, 13 * 60, 15 * 60 + 30, 17 * 60 + 30];
+const CANCEL_REASONS = ["Family cancelled the visit", "Client was sick", "Consultant was sick", "Moved to another day"];
+/** Why a seeded check-in was manual: a code, and sometimes the consultant's own words. */
+const MANUAL_WHY = [
+  ["card_missing", "Card left at home"],
+  ["code_unreadable", "Card damaged"],
+  ["card_missing", "Visit held at school, card not brought"],
+  ["camera_broken", null],
+] as const;
+
+type Insert = typeof visits.$inferInsert;
+
+function token(r: Random) {
+  return Array.from({ length: 26 }, () => BASE32[r.int(0, 31)]).join("");
+}
+
+/** A flag for a visit that did not pass every check, with the numbers that explain it. */
+function flagFor(r: Random, minutes: number): VisitFlag {
+  return r.weighted<VisitFlag>([
+    [{ code: "OUTSIDE_RADIUS", meters: r.int(18, 60) * 10, radiusMeters: 150 }, 30],
+    [{ code: "MANUAL_CHECKIN" }, 20],
+    [{ code: "DURATION_UNUSUAL", minutes: minutes + r.int(60, 150), usualMinutes: [60, 120] }, 18],
+    [{ code: "OFF_SCHEDULE", minutes: r.int(65, 110) }, 14],
+    [{ code: "LOW_GPS_ACCURACY", accuracyMeters: r.int(12, 30) * 10 }, 10],
+    [{ code: "UNITS_EXCEEDED", units: r.int(1, 3) }, 8],
+  ]);
+}
+
+export async function seedVisits(tx: Tx, slug: string): Promise<number> {
+  const existing = await tx.select({ id: visits.id }).from(visits).limit(1);
+  if (existing.length) return 0;
+  const r = random(`${slug}:visits`);
+  const prefix = slug.replace(/[^a-z]/gi, "").slice(0, 2).toUpperCase().padEnd(2, "X");
+
+  // Cards: one active card per client; a discharged client's card is deactivated.
+  const everyone = await tx.select({ id: clients.id, status: clients.status }).from(clients);
+  const codes = new Set<string>();
+  const cardOf = new Map<string, string>();
+  for (const c of everyone) {
+    let code = `${prefix}-${Array.from({ length: 4 }, () => BASE32[r.int(0, 31)]).join("")}`;
+    while (codes.has(code)) code = `${prefix}-${Array.from({ length: 4 }, () => BASE32[r.int(0, 31)]).join("")}`;
+    codes.add(code);
+    const discharged = c.status === "discharged";
+    const [card] = await tx
+      .insert(cards)
+      .values({
+        clientId: c.id,
+        token: token(r),
+        shortCode: code,
+        // Issued when the client started, so the first scans come after it.
+        issuedAt: new Date(Date.now() - r.int(200, 700) * 86_400_000),
+        ...(discharged ? { deactivatedAt: new Date(), deactivatedReason: "discharged" as const } : {}),
+      })
+      .returning({ id: cards.id });
+    cardOf.set(c.id, card!.id);
+  }
+
+  // Who does visits, and the open authorizations of active clients.
+  const people = (await tx.select().from(staff).where(eq(staff.active, true))).filter((s) => s.roles.includes("consultant"));
+  if (!people.length) return 0;
+  const open = await tx
+    .select({ auth: authorizations, unit: vendorServices.unit, name: vendorServices.name })
+    .from(authorizations)
+    .innerJoin(clients, eq(clients.id, authorizations.clientId))
+    .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+    .where(and(eq(clients.status, "active"), ne(authorizations.status, "ended")));
+  if (!open.length) return 0;
+
+  // Each authorization has one consultant and a weekly rhythm: crisis visits once or twice, FBS twice.
+  const plan = open.map((o) => ({
+    ...o,
+    consultant: r.pick(people),
+    weekdays: /crisis/i.test(o.name) ? (r.next() < 0.5 ? [r.int(1, 5)] : [1, 4]) : [r.int(1, 2), r.int(3, 5)],
+    minutes: /crisis/i.test(o.name) ? r.pick([60, 90, 120]) : r.pick([60, 75, 90]),
+  }));
+
+  // Local noon of each day as an instant: visits run after 3 AM, so this is right on clock-change days too.
+  const days = await tx.execute<{ day: string; noon: string; dow: number }>(sql`
+    select d::date::text as day,
+           extract(epoch from (d::date + time '12:00')::timestamp::timestamptz)::bigint::text as noon,
+           extract(isodow from d)::int as dow
+    from generate_series(date_trunc('month', current_date) - interval '2 months', current_date + ${DAYS_AHEAD}::int, interval '1 day') d`);
+  const instant = (noonEpoch: string, minutes: number) => new Date((Number(noonEpoch) + (minutes - 12 * 60) * 60) * 1000);
+  const now = new Date();
+  const [day0] = await tx.execute<{ today: string }>(sql`select current_date::text as today`);
+  const today = day0!.today;
+  const lateToday = { left: 1 };
+
+  const rows: Insert[] = [];
+  for (const d of days) {
+    if (d.dow > 5) continue;
+    const taken = new Map<string, number>();
+    for (const p of plan) {
+      if (!p.weekdays.includes(d.dow)) continue;
+      if (d.day < p.auth.startDate || d.day > p.auth.endDate) continue;
+      const slotIndex = taken.get(p.consultant.id) ?? 0;
+      if (slotIndex >= SLOTS.length) continue;
+      taken.set(p.consultant.id, slotIndex + 1);
+
+      const startMin = SLOTS[slotIndex]! + r.pick([0, 0, 15, 30]);
+      const start = instant(d.noon, startMin);
+      const end = instant(d.noon, startMin + p.minutes);
+      const base: Insert = {
+        clientId: p.auth.clientId,
+        staffId: p.consultant.id,
+        authorizationId: p.auth.id,
+        scheduledStart: start,
+        scheduledEnd: end,
+        locationType: r.weighted([["home", 70], ["community", 20], ["facility", 10]] as const),
+      };
+
+      // Not started yet: booked.
+      if (start.getTime() > now.getTime()) {
+        rows.push(base);
+        continue;
+      }
+      if (r.next() < 0.05) {
+        rows.push({ ...base, status: "cancelled", cancelReason: r.pick(CANCEL_REASONS) });
+        continue;
+      }
+      // One visit today that nobody checked into.
+      if (d.day === today && lateToday.left > 0 && now.getTime() - start.getTime() > 20 * 60_000) {
+        lateToday.left--;
+        rows.push(base);
+        continue;
+      }
+
+      const flagged = r.next() < 0.2;
+      const flag = flagged ? flagFor(r, p.minutes) : null;
+      const manual = flag?.code === "MANUAL_CHECKIN";
+      const late = flag?.code === "OFF_SCHEDULE" ? flag.minutes! : r.int(-6, 12);
+      const checkIn = new Date(start.getTime() + late * 60_000);
+      const length = flag?.code === "DURATION_UNUSUAL" ? flag.minutes! : p.minutes + r.int(-12, 10);
+      const checkOut = new Date(checkIn.getTime() + length * 60_000);
+      const ongoing = checkOut.getTime() > now.getTime();
+      const units = ongoing ? null : unitsFor(minutesBetween(checkIn, checkOut), p.unit);
+      const ageDays = (now.getTime() - start.getTime()) / 86_400_000;
+      // Checked out in the last day and the note not signed yet: still in progress (VISIT-09).
+      const noteToWrite = !ongoing && now.getTime() - checkOut.getTime() < 26 * 3_600_000 && r.next() < 0.6;
+      const status: Insert["status"] = ongoing || noteToWrite
+        ? "in_progress"
+        : !flagged
+          ? "approved"
+          : ageDays < 7
+            ? "submitted"
+            : ageDays < 25
+              ? r.weighted([["approved", 75], ["sent_back", 10], ["submitted", 15]] as const)
+              : r.weighted([["approved", 94], ["sent_back", 2], ["submitted", 4]] as const);
+      const card = manual ? null : cardOf.get(p.auth.clientId)!;
+      const why = manual ? r.pick(MANUAL_WHY) : null;
+      const point = () => ({ lat: 36.6 + r.next() * 0.3, lng: -119.95 + r.next() * 0.3 });
+      const inPoint = point();
+      const outPoint = point();
+      rows.push({
+        ...base,
+        status,
+        checkInAt: checkIn,
+        checkInLat: Number(inPoint.lat.toFixed(6)),
+        checkInLng: Number(inPoint.lng.toFixed(6)),
+        checkInAccuracyM: flag?.code === "LOW_GPS_ACCURACY" ? flag.accuracyMeters! : r.int(4, 35),
+        checkInCardId: card,
+        checkInMethod: manual ? "manual" : "qr",
+        manualReasonCode: why?.[0] ?? null,
+        manualReason: why?.[1] ?? null,
+        ...(ongoing
+          ? {}
+          : {
+              checkOutAt: checkOut,
+              checkOutLat: Number(outPoint.lat.toFixed(6)),
+              checkOutLng: Number(outPoint.lng.toFixed(6)),
+              checkOutAccuracyM: r.int(4, 35),
+              checkOutCardId: card,
+            }),
+        deviceId: `dev-${p.consultant.id.slice(0, 8)}`,
+        offline: r.next() < 0.08,
+        verification: flagged ? "flagged" : "verified",
+        flags: flag ? [flag] : [],
+        units,
+      });
+    }
+  }
+
+  for (let i = 0; i < rows.length; i += 200) await tx.insert(visits).values(rows.slice(i, i + 200));
+  // Keep the client list's units in step with the approved visits just added.
+  const approved = rows.filter((v) => v.status === "approved" && v.units);
+  const byAuth = new Map<string, number>();
+  for (const v of approved) byAuth.set(v.authorizationId, (byAuth.get(v.authorizationId) ?? 0) + Number(v.units));
+  if (byAuth.size) {
+    const auths = await tx.select().from(authorizations).where(inArray(authorizations.id, [...byAuth.keys()]));
+    for (const a of auths) {
+      await tx
+        .update(authorizations)
+        .set({ unitsUsed: Math.min(a.unitsAuthorized, a.unitsUsed + byAuth.get(a.id)!) })
+        .where(eq(authorizations.id, a.id));
+    }
+  }
+  return rows.length;
+}

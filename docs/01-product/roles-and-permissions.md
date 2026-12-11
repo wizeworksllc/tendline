@@ -1,0 +1,82 @@
+# Roles and permissions
+
+Status: **Draft**
+
+Roles live at two levels. **Tenant roles** belong to one agency and only ever see that agency's data. **Platform roles** belong to the platform operator (WizeWorks, or T&K if it runs the platform for other agencies) and manage tenants, not clients.
+
+Access follows HIPAA's minimum-necessary standard: each role sees only the client information its job needs. Every view and change of client data is written to the audit log (see [HIPAA compliance](../04-security/hipaa-compliance.md)).
+
+## Tenant roles
+
+| Role | Who | Main surface | What they do |
+| --- | --- | --- | --- |
+| Owner | Founder/CEO | Web | Business overview, all data, settings, user management |
+| Operations manager | Operations Manager (HR, compliance, intake, referrals) | Web | Referral queue, authorizations, billing, staff compliance |
+| Billing staff | Whoever prepares invoices (may be Operations) | Web | Month-end worksheets, private-pay invoices, marking invoices entered |
+| BCBA supervisor | BCBAs who supervise consultants | Web + mobile | Approve visits and notes, own client plans, team dashboard |
+| Consultant | Behavior and crisis consultants | Mobile | Schedule, check-in, notes, behavior data, mileage |
+| Crisis line consultant | Staff on the on-call roster | Mobile | Answer and log crisis calls, see crisis plans |
+| Facility contact | Group home, day program or supported living staff | Portal | Plans and training for clients at their facility; sign documents |
+| Family member / caregiver | Client's family or conservator | Portal | Their client's plans, H.E.L.P. card, training; sign documents |
+| Service Coordinator | Regional Center staff | Public form only | Submit referrals; no login in v1 |
+
+A person can hold more than one role (for example a BCBA who also takes crisis calls). Role names can be relabeled per tenant; the permissions behind them stay the same.
+
+## Platform roles
+
+| Role | Who | Main surface | What they do |
+| --- | --- | --- | --- |
+| Platform admin | Operator staff | Platform console | Create and suspend tenants, set domains, branding, plans and add-on flags; no client data |
+| Platform support | Operator support staff | Platform console | Help tenants with settings and issues; no client data by default |
+| Break-glass | Platform support, when needed | Inside one tenant | Reason required, logged, expires in 24 hours, visible to that tenant's Owner |
+
+## Data scope by role
+
+| Role | Clients visible |
+| --- | --- |
+| Owner, Operations manager, Billing | All clients |
+| BCBA supervisor | Clients of consultants they supervise, plus clients they own |
+| Consultant | Only clients assigned to them |
+| Crisis line consultant | While on call: crisis plans and contact info for all crisis-service clients. Off call: as Consultant |
+| Facility contact | Only clients at their facility, and only documents shared with the facility |
+| Family member | Only their own client, and only documents shared with family |
+| Platform admin and support | No client data in any tenant; break-glass only, as above |
+
+Built now for staff (migration 0031): "assigned" means the client's BCBA is the person, or they have a team row that has not ended, or they had a visit with the client in the last 30 days. A BCBA also sees the clients of the people they supervise. A crisis line consultant sees crisis-service clients only during a current shift, and then only the client, their plans, their contacts and crisis calls: authorizations, visits, notes and documents stay hidden. Opening a new client record is intake: Owner and Operations only, even though a BCBA edits their own clients.
+
+## Permissions matrix
+
+R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role's scope above. The staff columns are also `ROLE_ACCESS` in `@tendline/contracts`, which the Users and roles screen shows; a test fails when the two differ, so change both together.
+
+| Capability | Owner | Ops | Billing | BCBA | Consultant | Crisis (on call) | Facility | Family |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Referrals | R W | R W | — | R | — | — | — | — |
+| Client demographics | R W | R W | R | R W own | R own | R crisis | R own | R own |
+| Authorizations | R W | R W | R | R own | R own (units left) | — | — | — |
+| Schedule visits | R W | R W | — | R W own | R W own | — | — | — |
+| Check in/out | — | — | — | W own | W own | — | — | — |
+| Session notes | R | R | R (billing fields) | R W A own | R W own | R crisis | — | — |
+| Behavior data | R | — | — | R W own | R W own | — | — | — |
+| Approve visits/expenses | A | — | — | A own | — | — | — | — |
+| Client plans and documents | R W | R | — | R W own | R own | R crisis | R shared | R shared |
+| E-signatures | R | R W | — | R W | — | — | W shared | W shared |
+| Crisis call log | R | R | — | R W own | R W own | R W | — | — |
+| Billing worksheets | R | R W | R W | — | — | — | — | — |
+| Payroll export | R W | R W | — | — | — | — | — | — |
+| Dashboards | Owner | Ops | Ops | Supervisor | — | — | — | — |
+| Staff records and compliance | R W | R W | — | R own team | R self | R self | — | — |
+| User and role management | W | W (non-owner roles) | — | — | — | — | — | — |
+| Audit log | R | R | — | — | — | — | — | — |
+| Settings (rates, service codes, Regional Centers) | R W | R W | R | — | — | — | — | — |
+| Training courses | R W | R W | — | R W own | R own | — | R assigned | R assigned |
+| Export all agency data | R | — | — | — | — | — | — | — |
+
+## Rules
+
+- An agency always keeps at least one active Owner: the last one can't lose the role or be deactivated.
+- Tenant roles are assigned by that tenant's Owner or Operations manager. Platform roles are assigned only by a platform admin. Nobody can grant themselves a role.
+- No tenant role can see or act on another tenant's data, and no platform role can see client data except through break-glass.
+- Removing a staff member ends their sessions on every device within 5 minutes and wipes cached client data from their phone at next contact.
+- Portal access for families and facilities is per client and per document. Sharing a document is an explicit action with its own audit entry.
+- Training courses are assigned to one person at a time: a portal contact, or a staff member. A family member or facility contact sees only the courses assigned to them, and lessons open in order. Staff with Training W own assign courses to contacts of their own clients. Only the office (Training W with no client limit: Owner, Ops) gives courses to staff, and sees staff assignments. Every staff member, whatever their roles, takes their own courses under My training.
+- Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

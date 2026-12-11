@@ -1,0 +1,10 @@
+[
+  {
+    "service": "fbs",
+    "name": "Session note",
+    "fields": [
+      { "key": "behaviors", "label": "Target behaviors", "kind": "behaviors", "required": true },
+      { "key": "narrative", "label": "Narrative", "kind": "long_text", "required": true }
+    ]
+  }
+]

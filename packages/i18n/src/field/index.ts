@@ -1,0 +1,37 @@
+// The consultant app's words, English and Spanish (VISIT-11). One file per
+// part of the app; each part's Spanish is typed against its English, so a
+// missing or extra word fails the typecheck. Value lists (statuses, services,
+// roles) come from terms(); dates, times and amounts from fieldFormat().
+import type { Lang } from "../index.ts";
+import { checkin } from "./checkin.ts";
+import { checkout } from "./checkout.ts";
+import { frame } from "./frame.ts";
+import { crisis } from "./crisis.ts";
+import { note } from "./note.ts";
+import { notices } from "./notices.ts";
+import { outbox } from "./outbox.ts";
+import { session } from "./session.ts";
+import { training } from "./training.ts";
+import { visit } from "./visit.ts";
+
+const pick = (lang: Lang) => ({
+  ...frame[lang],
+  visit: visit[lang],
+  checkin: checkin[lang],
+  checkout: checkout[lang],
+  note: note[lang],
+  session: session[lang],
+  outbox: outbox[lang],
+  crisis: crisis[lang],
+  training: training[lang],
+  notices: notices[lang],
+});
+
+export type FieldWords = ReturnType<typeof pick>;
+
+const all: Record<Lang, FieldWords> = { en: pick("en"), es: pick("es") };
+
+/** Every consultant-app word in `lang`. */
+export const fieldWords = (lang: Lang): FieldWords => all[lang];
+
+export { fieldFormat, type FieldFormat } from "./format.ts";

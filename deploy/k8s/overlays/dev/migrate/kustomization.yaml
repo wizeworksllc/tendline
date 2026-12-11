@@ -1,0 +1,21 @@
+# The database step for tendline-dev (deploy/k8s/jobs/migrate/job.yaml).
+# Not part of ../kustomization.yaml: a Job is made new each release.
+# The Secret migrate-secrets is written by the deploy from the vault:
+#   DATABASE_OWNER_URL = DEV-DATABASE-ADMIN-URL
+#   APP_DB_PASSWORD    = DEV-APP-DB-PASSWORD
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tendline-dev
+resources:
+  - ../../../jobs/migrate
+
+configMapGenerator:
+  - name: migrate-settings
+    literals:
+      - APP_DB_LOGIN=tendline_app_dev
+      - TENANT_DOMAIN_SUFFIX=dev.tendline.app
+
+images:
+  - name: tendline-api
+    newName: ghcr.io/wizeworksllc/tendline-api
+    newTag: latest

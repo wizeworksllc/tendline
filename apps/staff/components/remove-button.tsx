@@ -1,0 +1,72 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Button } from "@wizeworks/silicaui-react";
+import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
+
+/**
+ * A remove action that asks first, listing what changes as the server works it
+ * out (components.md: ConsequenceDialog). Focus starts on the safe button.
+ */
+export function RemoveButton({
+  label,
+  title,
+  confirmLabel,
+  pendingLabel,
+  cancelLabel,
+  impact,
+  remove,
+}: {
+  label: string;
+  /** The question, naming who: "Take Tomás Reyes off this case?" */
+  title: string;
+  confirmLabel: string;
+  pendingLabel: string;
+  cancelLabel: string;
+  impact: () => Promise<{ lines: ConsequenceLine[] | null; error: string | null }>;
+  /** Returns why it was refused, or null once done. */
+  remove: () => Promise<string | null>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [lines, setLines] = useState<ConsequenceLine[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function openDialog() {
+    setLines(null);
+    setError(null);
+    setOpen(true);
+    void impact().then(
+      (r) => {
+        setLines(r.lines);
+        setError(r.error);
+      },
+      () => setError("What this changes could not be worked out. Try again."),
+    );
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={openDialog}>{label}</Button>
+      <ConsequenceDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        lines={lines}
+        error={error}
+        confirmLabel={confirmLabel}
+        pendingLabel={pendingLabel}
+        cancelLabel={cancelLabel}
+        loadingLabel="Working out what this changes…"
+        pending={pending}
+        onConfirm={() =>
+          start(async () => {
+            const refused = await remove();
+            if (refused) setError(refused);
+            else setOpen(false);
+          })
+        }
+      />
+    </>
+  );
+}

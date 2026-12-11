@@ -1,0 +1,25 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import type { NextConfig } from "next";
+
+// One .env at the repository root serves every app. Next only reads its own
+// folder, and Node refuses --env-file in the NODE_OPTIONS Next passes on.
+const rootEnv = resolve(process.cwd(), "../../.env");
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+
+const config: NextConfig = {
+  // Each agency is its own address: portal.tk.localhost, portal.demo.localhost ...
+  allowedDevOrigins: ["*.localhost", "*.*.localhost"],
+  // Next's floating dev badge covers the sidebar credit and panel buttons.
+  // Build errors still open Next's error overlay without it.
+  devIndicators: false,
+  transpilePackages: ["@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/ui"],
+  // A verification build must never overwrite a running dev server's output.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  // The container image runs .next/standalone: the server and only the files it
+  // needs. The repository root is traced so workspace packages are included.
+  output: "standalone",
+  outputFileTracingRoot: resolve(process.cwd(), "../.."),
+};
+
+export default config;

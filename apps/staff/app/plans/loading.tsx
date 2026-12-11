@@ -1,0 +1,18 @@
+import { Skeleton } from "@wizeworks/silicaui-react";
+
+/** Shaped like the plans list. */
+export default function Loading() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading plans" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-full max-w-md" />
+      </div>
+      <Skeleton className="h-10 w-full max-w-xl" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <Skeleton className="h-96 w-full rounded-box" />
+        <Skeleton className="h-64 w-full rounded-box" />
+      </div>
+    </div>
+  );
+}

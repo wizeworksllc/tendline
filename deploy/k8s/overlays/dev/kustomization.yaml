@@ -1,0 +1,95 @@
+# Namespace tendline-dev on aks-tendline-nonprod-cus.
+#
+# Secrets are not here. The deploy writes them from the vault (REL-10):
+#   api-secrets     DATABASE_URL = DEV-DATABASE-URL
+#                   BETTER_AUTH_SECRET = DEV-BETTER-AUTH-SECRET
+#                   ACS_CONNECTION_STRING = ACS-CONNECTION-STRING
+#                   AZURE_STORAGE_KEY = AZURE-STORAGE-KEY
+#   worker-secrets  DATABASE_URL = DEV-DATABASE-URL
+#                   ACS_CONNECTION_STRING = ACS-CONNECTION-STRING
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tendline-dev
+resources:
+  - namespace.yaml
+  - ../../base/namespace
+  - allow-postgres.yaml
+  - ../../base/api
+  - ../../base/worker
+  - ../../base/staff
+  - ../../base/field
+  - ../../base/portal
+  - ../../base/site
+  - ../../base/console
+
+configMapGenerator:
+  # PLAT-11: every app sends traces and metrics to the cluster's collector,
+  # which forwards them to WizeLens. The apps scrub client data first.
+  - name: telemetry-settings
+    literals:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.tendline-platform.svc.cluster.local:4318
+      - TENDLINE_ENV=dev
+  - name: api-settings
+    literals:
+      - TRUST_FORWARDED_HOST=1
+      - AUTH_ALLOWED_HOSTS=*.dev.tendline.app
+      - CONSOLE_HOST=console.dev.tendline.app
+      # The name agency domains point their CNAME at (TEN-02). The wildcard
+      # DNS record covers it.
+      - EDGE_HOST=edge.dev.tendline.app
+      - VALHALLA_URL=http://valhalla.tendline-platform.svc.cluster.local:8002
+      # Nonprod runs no Nominatim (hosting.md).
+      - GEOCODING=off
+      # Files: the environment's own container in the cluster's storage account.
+      - STORAGE_DRIVER=azure
+      - AZURE_STORAGE_ACCOUNT=sttendlinenonprodcus
+      - STORAGE_CONTAINER=tendline-dev
+      # Email through Azure Communication Services (D-34), from the
+      # environment's own verified domain.
+      - EMAIL_DRIVER=acs
+      - EMAIL_FROM=donotreply@dev.tendline.app
+  - name: worker-settings
+    literals:
+      - STAFF_APP_ORIGIN=https://{host}
+      - FIELD_APP_ORIGIN=https://{host}
+      - EMAIL_DRIVER=acs
+      - EMAIL_FROM=donotreply@dev.tendline.app
+  - name: staff-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+  - name: field-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+  - name: portal-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+  - name: site-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+  - name: console-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+
+images:
+  # The release sets the digest it built (REL-02).
+  - name: tendline-api
+    newName: ghcr.io/wizeworksllc/tendline-api
+    newTag: latest
+  - name: tendline-worker
+    newName: ghcr.io/wizeworksllc/tendline-worker
+    newTag: latest
+  - name: tendline-staff
+    newName: ghcr.io/wizeworksllc/tendline-staff
+    newTag: latest
+  - name: tendline-field
+    newName: ghcr.io/wizeworksllc/tendline-field
+    newTag: latest
+  - name: tendline-portal
+    newName: ghcr.io/wizeworksllc/tendline-portal
+    newTag: latest
+  - name: tendline-site
+    newName: ghcr.io/wizeworksllc/tendline-site
+    newTag: latest
+  - name: tendline-console
+    newName: ghcr.io/wizeworksllc/tendline-console
+    newTag: latest

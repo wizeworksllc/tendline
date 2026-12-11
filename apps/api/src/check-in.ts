@@ -1,0 +1,289 @@
+// Check-in and check-out from the consultant app (VISIT-02, VISIT-03,
+// VISIT-05, docs/03-architecture/visit-verification.md). Only the visit's own
+// consultant acts. The phone sends the card's token, its location and its
+// clock; the server runs every check and keeps the flags with the numbers
+// behind them. Location is kept only at these two moments.
+import { Hono, type Context } from "hono";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { auditEvents, authorizations, cards, clients, facilities, plans, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { PLAN_TYPES, type MyVisit, type PlanStep, type VisitDetail } from "@tendline/contracts";
+import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
+import type { RoutingAdapter } from "@tendline/adapter-routing";
+import { audit } from "./audit.ts";
+import { agencyRules } from "./holidays.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { dayOf, viewerToday } from "./time.ts";
+import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse.ts";
+import { recordTrip } from "./trips.ts";
+import { visitDetail } from "./visits.ts";
+import { behaviorsFor } from "./behavior.ts";
+
+const shortDay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+/**
+ * The visit with what the checks need: its raw times, the address it is checked
+ * against and the agency's limits. A visit at a facility is checked against the
+ * facility's address, not the client's home (VISIT-10).
+ */
+async function load(tx: Tx, id: string) {
+  const detail = await visitDetail(tx, id);
+  if (!detail) return null;
+  const [row] = await tx
+    .select({
+      v: visits,
+      lat: sql<number | null>`(case when ${visits.facilityId} is null then ${clients.addressLat} else ${facilities.addressLat} end)::float8`,
+      lng: sql<number | null>`(case when ${visits.facilityId} is null then ${clients.addressLng} else ${facilities.addressLng} end)::float8`,
+      radius: sql<number | null>`case when ${visits.facilityId} is null then ${clients.addressRadiusM} else ${facilities.addressRadiusM} end`,
+      today: viewerToday,
+      unitsLeft: sql<number>`(${authorizations.unitsAuthorized} - ${authorizations.unitsUsed})::float8`,
+    })
+    .from(visits)
+    .innerJoin(clients, eq(clients.id, visits.clientId))
+    .leftJoin(facilities, eq(facilities.id, visits.facilityId))
+    .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
+    .where(eq(visits.id, id));
+  const rules = await agencyRules(tx);
+  const limits: CheckLimits = {
+    radiusMeters: rules.checkInRadiusMeters,
+    gpsAccuracyMeters: rules.gpsAccuracyMeters,
+    scheduleWindowMinutes: rules.scheduleWindowMinutes,
+    clockSkewMinutes: rules.clockSkewMinutes,
+  };
+  const address: AddressPoint | null = row!.lat !== null && row!.lng !== null ? { lat: row!.lat, lng: row!.lng, radiusMeters: row!.radius } : null;
+  return { detail, v: row!.v, address, limits, rules, today: row!.today, unitsLeft: row!.unitsLeft };
+}
+type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
+
+/** The day a moment falls on, on the consultant's own clock, like the visit's day they see. */
+async function dayAt(tx: Tx, at: Date): Promise<string> {
+  const [row] = await tx.execute<{ day: string }>(sql`select ${dayOf(sql`${at.toISOString()}::timestamptz`)} as day`);
+  return row!.day;
+}
+
+/**
+ * The steps to follow during the visit: the first steps section of the
+ * client's newest final plan of the same kind as the service (a crisis visit,
+ * the crisis plan).
+ */
+async function planSteps(tx: Tx, v: VisitDetail): Promise<MyVisit["plan"]> {
+  const type = PLAN_TYPES.find((t) => t === v.service.kind);
+  if (!type) return null;
+  const [p] = await tx
+    .select({ id: plans.id, version: plans.version, sections: plans.sections, content: plans.content })
+    .from(plans)
+    .where(and(eq(plans.clientId, v.client.id), eq(plans.type, type), eq(plans.status, "final")))
+    .orderBy(desc(plans.finalAt))
+    .limit(1);
+  const section = p?.sections.find((s) => s.kind === "steps");
+  const steps = section ? ((p!.content[section.key] ?? []) as PlanStep[]).filter((x) => x.title.trim()) : [];
+  return section && steps.length ? { id: p!.id, version: p!.version, title: section.title, steps } : null;
+}
+
+async function myVisit(tx: Tx, l: Loaded, now: Date): Promise<MyVisit> {
+  const minutesSoFar = l.v.checkInAt ? minutesBetween(l.v.checkInAt, l.v.checkOutAt ?? now) : null;
+  return {
+    visit: l.detail,
+    limits: {
+      gpsAccuracyMeters: l.limits.gpsAccuracyMeters,
+      scheduleWindowMinutes: l.limits.scheduleWindowMinutes,
+      mileageFlagPercent: l.rules.mileageFlagPercent,
+    },
+    minutesFromStart: minutesBetween(l.v.scheduledStart, now),
+    minutesSoFar,
+    unitsSoFar: minutesSoFar === null ? null : unitsFor(minutesSoFar, l.detail.service.unit),
+    addressOnMap: l.address !== null,
+    plan: await planSteps(tx, l.detail),
+    behaviors: await behaviorsFor(tx, l.detail.id, l.detail.client.id),
+  };
+}
+
+/** Only the consultant booked for the visit checks in or out of it. */
+function ownVisit(c: Context<Env>, l: Loaded) {
+  if (c.var.userId !== l.detail.staff.id) throw new Invalid(`Only ${l.detail.staff.name}, who is booked for this visit, can check in or out of it`);
+}
+
+export function checkInRoutes(db: Db, routing: RoutingAdapter) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  const visitId = (c: Context<Env>) => {
+    const id = c.req.param("id");
+    return id && UUID.test(id) ? id : null;
+  };
+
+  // The visit, check-in and check-out screens. Audited as a view of the visit.
+  r.get("/me/visits/:id", async (c) => {
+    if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your visits");
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const l = await load(tx, id);
+      if (!l || l.detail.staff.id !== c.var.userId) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.detail.client.id, { mine: true }));
+      return myVisit(tx, l, new Date());
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  r.post("/visits/:id/check-in", async (c) => {
+    if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to check in");
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const input = parseCheckIn(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      ownVisit(c, l);
+      // A repeat of the same check-in (a retry after a dropped connection, or an offline batch sent
+      // twice, VISIT-06) returns the visit as it is, even once it is checked out.
+      if (l.v.checkInAt) {
+        if (l.v.status === "in_progress") return l.detail;
+        throw new Invalid("This visit was already checked into");
+      }
+      if (l.v.status === "cancelled") throw new Invalid("This visit was cancelled");
+      if (l.v.status !== "scheduled") throw new Invalid("This visit can't be checked into");
+      // An offline check-in counts on the day it happened, not the day it was sent.
+      const replay = c.var.replayAt;
+      const day = replay ? await dayAt(tx, replay) : l.today;
+      if (l.detail.scheduledStart.day !== day) {
+        throw new Invalid(`This visit is booked for ${shortDay(l.detail.scheduledStart.day)}. Check in on that day`);
+      }
+
+      if (input.method === "site" && !l.v.facilityId) throw new Invalid("This visit is not at a facility. Scan the client's card, or check in by hand");
+      let card: { id: string | null; state: "match" | "other_client" | "inactive" | "site" } | null = input.method === "site" ? { id: null, state: "site" } : null;
+      if (input.method === "qr") {
+        // Row security keeps the search inside this agency: another agency's card is unknown here.
+        const [found] = await tx.select().from(cards).where(eq(cards.token, input.token!));
+        if (!found) throw new Invalid("That code isn't one of this agency's cards. Scan the client's card, or check in by hand");
+        card = { id: found.id, state: found.deactivatedAt ? "inactive" : found.clientId !== l.detail.client.id ? "other_client" : "match" };
+      }
+
+      const now = replay ?? new Date();
+      const flags = checkInFlags(
+        {
+          card: card?.state ?? null,
+          point: input.point,
+          address: l.address,
+          minutesFromStart: minutesBetween(l.v.scheduledStart, now),
+          inAuthorization: day >= l.detail.authorization.startDate && day <= l.detail.authorization.endDate,
+          deviceTime: input.deviceTime,
+          serverTime: now,
+        },
+        l.limits,
+      );
+      await tx
+        .update(visits)
+        .set({
+          status: "in_progress",
+          checkInAt: now,
+          checkInLat: input.point?.lat ?? null,
+          checkInLng: input.point?.lng ?? null,
+          checkInAccuracyM: input.point?.accuracyMeters ?? null,
+          checkInCardId: card?.id ?? null,
+          checkInMethod: input.method,
+          manualReasonCode: input.reason,
+          manualReason: input.note,
+          offline: replay !== null,
+          verification: flags.length ? "flagged" : "verified",
+          flags,
+          updatedAt: now,
+          updatedBy: c.var.userId,
+        })
+        .where(eq(visits.id, id));
+      await recordTrip(tx, routing, { id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { checkIn: input.method, flags: flags.map((f) => f.code) }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // Units are worked out here. The visit stays in progress until its note is signed (VISIT-09).
+  r.post("/visits/:id/check-out", async (c) => {
+    if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to check out");
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const input = parseCheckOut(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      ownVisit(c, l);
+      if (!l.v.checkInAt) throw new Invalid("Check in before you check out");
+      if (l.v.checkOutAt) return l.detail;
+      if (l.v.status !== "in_progress") throw new Invalid("This visit can't be checked out of");
+
+      const now = c.var.replayAt ?? new Date();
+      if (now < l.v.checkInAt) throw new Invalid("The check-out is before the check-in. Check the phone's clock");
+      const minutes = minutesBetween(l.v.checkInAt, now);
+      const units = unitsFor(minutes, l.detail.service.unit);
+      const added = checkOutFlags(
+        {
+          point: input.point,
+          address: l.address,
+          minutes,
+          scheduledMinutes: minutesBetween(l.v.scheduledStart, l.v.scheduledEnd),
+          units,
+          unitsLeft: l.unitsLeft,
+          deviceTime: input.deviceTime,
+          serverTime: now,
+        },
+        l.limits,
+        l.v.flags,
+      );
+      const flags = [...l.v.flags, ...added];
+      await tx
+        .update(visits)
+        .set({
+          checkOutAt: now,
+          checkOutLat: input.point?.lat ?? null,
+          checkOutLng: input.point?.lng ?? null,
+          checkOutAccuracyM: input.point?.accuracyMeters ?? null,
+          units,
+          offline: l.v.offline || c.var.replayAt !== null,
+          verification: flags.length ? "flagged" : "verified",
+          flags,
+          updatedAt: now,
+          updatedBy: c.var.userId,
+        })
+        .where(eq(visits.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { checkOut: true, units, flags: added.map((f) => f.code) }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // EXP-02: claim different miles, with a reason, until the note is signed.
+  r.put("/visits/:id/mileage", async (c) => {
+    if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to change miles");
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = await c.req.json().catch(() => null);
+    const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const l = await load(tx, id);
+      if (!l) return null;
+      ownVisit(c, l);
+      const [trip] = await tx.select().from(trips).where(eq(trips.visitId, id));
+      if (!trip) throw new Invalid("Check in before you change the miles");
+      if (l.v.status !== "in_progress") throw new Invalid("Miles can change only until the note is signed");
+      const claim = parseMileageClaim(raw, trip.calculatedMiles);
+      const edited = mileageEdited(trip.calculatedMiles, claim.claimedMiles, l.rules);
+      const flags = [
+        ...l.v.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
+        ...(edited ? [{ code: "MILEAGE_EDITED" as const, workedOutMiles: trip.calculatedMiles, claimedMiles: claim.claimedMiles }] : []),
+      ];
+      const now = new Date();
+      await tx
+        .update(trips)
+        .set({ claimedMiles: claim.claimedMiles, editReason: claim.reason, updatedAt: now, updatedBy: c.var.userId })
+        .where(eq(trips.id, trip.id));
+      await tx
+        .update(visits)
+        .set({ flags, verification: flags.length ? "flagged" : "verified", updatedAt: now, updatedBy: c.var.userId })
+        .where(eq(visits.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { mileage: claim.claimedMiles, flagged: edited }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  return r;
+}

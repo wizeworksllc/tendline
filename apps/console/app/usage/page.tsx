@@ -1,0 +1,97 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import type { UsagePage } from "@tendline/contracts";
+import { ChartColumn } from "@tendline/ui/icons";
+import { PageHeader } from "@/components/page-header";
+import { getJson } from "@/lib/api";
+import { bytes, monthName, num } from "@/lib/format";
+import { MonthSelect } from "./month-select";
+
+export const metadata: Metadata = { title: "Usage" };
+
+const MONTH = /^\d{4}-\d{2}$/;
+
+/** TEN-11: what each agency used in a month, for invoicing and for the hosting bill. Counts only. */
+export default async function UsagePageView({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const { month } = await searchParams;
+  const page = await getJson<UsagePage>(`/platform/usage${month && MONTH.test(month) ? `?month=${month}` : ""}`);
+  if (!page) throw new Error("GET /platform/usage returned nothing");
+  const months = page.months.map((m) => ({ value: m, label: monthName(m) }));
+
+  return (
+    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+      <PageHeader
+        title="Usage"
+        description="What each agency used in the month. Use it for invoices and to see what grows the hosting bill."
+        actions={<MonthSelect month={page.month} months={months} />}
+      />
+
+      {page.items.length ? (
+        <Card className="@container overflow-hidden">
+          <Table stack="lg">
+            <caption className="sr-only">Usage for {monthName(page.month)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tenant</th>
+                <th scope="col" className="text-end">Active staff</th>
+                <th scope="col" className="text-end">Visits</th>
+                <th scope="col" className="text-end">Notes signed</th>
+                <th scope="col" className="text-end">Files stored</th>
+                <th scope="col" className="text-end">Route lookups</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((x) => (
+                <tr key={x.tenant.id}>
+                  <th scope="row" className="font-normal">
+                    <Link href={`/tenants/${x.tenant.slug}`} className="link link-hover font-semibold">{x.tenant.name}</Link>
+                  </th>
+                  <td data-label="Active staff" className="text-end tabular-nums"><span className="font-mono">{num(x.activeStaff)}</span></td>
+                  <td data-label="Visits" className="text-end tabular-nums"><span className="font-mono">{num(x.visits)}</span></td>
+                  <td data-label="Notes signed" className="text-end tabular-nums"><span className="font-mono">{num(x.notesSigned)}</span></td>
+                  <td data-label="Files stored" className="text-end tabular-nums"><span className="font-mono">{bytes(x.fileBytes)}</span></td>
+                  <td data-label="Route lookups" className="text-end tabular-nums"><span className="font-mono">{num(x.routeLookups)}</span></td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-semibold">
+                <th scope="row">All tenants</th>
+                <td data-label="Active staff" className="text-end tabular-nums"><span className="font-mono">{num(page.totals.activeStaff)}</span></td>
+                <td data-label="Visits" className="text-end tabular-nums"><span className="font-mono">{num(page.totals.visits)}</span></td>
+                <td data-label="Notes signed" className="text-end tabular-nums"><span className="font-mono">{num(page.totals.notesSigned)}</span></td>
+                <td data-label="Files stored" className="text-end tabular-nums"><span className="font-mono">{bytes(page.totals.fileBytes)}</span></td>
+                <td data-label="Route lookups" className="text-end tabular-nums"><span className="font-mono">{num(page.totals.routeLookups)}</span></td>
+              </tr>
+            </tfoot>
+          </Table>
+        </Card>
+      ) : (
+        <Card>
+          <CardBody>
+            <EmptyState icon={<ChartColumn aria-hidden />} title="No tenants yet" description="Each agency's month shows here once it exists: people signed in, visits, signed notes, files and route lookups." />
+          </CardBody>
+        </Card>
+      )}
+
+      <Card>
+        <CardBody className="gap-3">
+          <Heading level={2} size={5}>What each column counts</Heading>
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <dt className="font-semibold">Active staff</dt>
+            <dd className="text-secondary">People who signed in to the agency's apps at least once in the month.</dd>
+            <dt className="font-semibold">Visits</dt>
+            <dd className="text-secondary">Visits dated in the month, in any state.</dd>
+            <dt className="font-semibold">Notes signed</dt>
+            <dd className="text-secondary">Visit notes signed in the month.</dd>
+            <dt className="font-semibold">Files stored</dt>
+            <dd className="text-secondary">Everything the agency keeps today: photos, documents and signed PDFs. Storage cost grows with it.</dd>
+            <dt className="font-semibold">Route lookups</dt>
+            <dd className="text-secondary">Road-distance lookups for mileage, one per trip. The routing service is billed per lookup.</dd>
+          </dl>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,90 @@
+# HIPAA compliance
+
+Status: **Draft**. This is the engineering plan for HIPAA and California privacy, not legal advice. T&K's counsel should review the policies, BAAs and retention periods.
+
+## Roles under HIPAA
+
+- **Each tenant** (T&K first) is the covered entity, or a business associate of the Regional Centers; T&K to confirm with counsel.
+- **The platform operator** (WizeWorks, or T&K if it runs the platform for other agencies under Option A) is a business associate of every tenant and signs a BAA with each one before that tenant's real client data enters the platform.
+- **Every subprocessor** that stores or processes client data signs a BAA with the operator.
+- Tenant isolation (see [Architecture](../03-architecture/architecture.md)) is itself a safeguard: one agency's staff must never see another agency's clients.
+
+## BAA tracker
+
+| Party | Covers | Status |
+| --- | --- | --- |
+| T&K ↔ WizeWorks | The platform and its management | To sign before data migration |
+| Each later tenant ↔ operator | That tenant's data | Signed at tenant onboarding |
+| Cloud provider (Azure first) | Database, storage, containers, edge, and Azure OpenAI/speech if the AI pack is used | Standard product terms; confirm each service in scope. AWS and Google Cloud offer equivalents |
+| Geocoding provider (unless self-hosted) | Address to coordinates | None needed: self-hosted Nominatim (D-27) |
+| Email provider | Notifications and invites | To select |
+| SMS provider | Sign-in codes and reminders | To select |
+| WizeLens | Monitoring | Receives scrubbed telemetry only; covered by the WizeWorks BAA as a backstop |
+| Telephony provider | Phone add-on only | If add-on purchased |
+| Better Auth, Valhalla | Open source running inside our own containers | No BAA needed: no third party sees the data |
+
+## Administrative safeguards
+
+- [ ] Security officer named at T&K and at WizeWorks
+- [ ] Written risk assessment before go-live, updated yearly and after major changes
+- [ ] Policies: access control, acceptable use, device use, incident response, breach notification, retention, sanctions
+- [ ] HIPAA training for every user before access; completion tracked in the platform's training module
+- [ ] Access reviews each quarter (Essential plan includes this)
+- [ ] Vendor (BAA) review yearly
+- [ ] Contingency plan: backups, disaster recovery, emergency access, tested yearly
+
+## Technical safeguards
+
+| Control | How the platform does it |
+| --- | --- |
+| Unique user IDs | Better Auth accounts per person, per tenant; SSO through the tenant's identity provider where it has one; no shared logins |
+| MFA | Required for all staff and portal users |
+| Minimum necessary | Tenant isolation and role scope, both enforced by database row-level security (see [Roles and permissions](../01-product/roles-and-permissions.md)) |
+| Automatic logoff | Web: 15 minutes idle. Mobile: app lock after 5 minutes, re-auth after 12 hours |
+| Encryption in transit | TLS 1.2+ everywhere; HSTS |
+| Encryption at rest | Cloud-managed encryption for database and storage; device cache encrypted |
+| Audit controls | Append-only audit log of every view, change, export, share, sign-in and break-glass, retained 6+ years |
+| Integrity | Signed notes and plans lock; changes create versions; month lock on billed visits |
+| Device control | Remote wipe of cached data on deactivation; cache expires after 7 days offline |
+| Transmission security | No PHI in URLs, push notifications, text messages, email bodies or QR codes |
+| Break-glass | Platform operator access to a tenant's data requires a reason, is time-limited, logged, and visible to that tenant's Owner |
+| Secrets | Delivered as environment variables from the cloud's secret store or Doppler; none in code or images |
+| Logging hygiene | Client data stripped from logs and traces before export to WizeLens; tests enforce it |
+
+## Physical safeguards
+
+- Data lives only in cloud data centers covered by that cloud's BAA (Azure for the first deployment).
+- Staff phones: screen lock required to install the app (checked on first launch where the platform allows), app lock on top.
+- Printed H.E.L.P. cards carry no PHI.
+
+## Before go-live checklist
+
+- [ ] BAA signed T&K ↔ WizeWorks
+- [ ] Every subprocessor BAA in place
+- [ ] Risk assessment completed and signed
+- [ ] Penetration test by a third party, including attempts to cross tenants; high findings fixed
+- [ ] Cross-tenant isolation tests pass for every entity and role
+- [ ] Backup restore tested
+- [ ] Audit log reviewed against a sample of actions
+- [ ] Staff HIPAA training complete
+- [ ] Incident response contacts and runbook confirmed
+
+## Incident and breach response
+
+1. Anyone who suspects an incident reports it to the WizeWorks and T&K security contacts at once.
+2. Contain: disable accounts, rotate secrets, block access as needed.
+3. Investigate with the audit log; record what data, whose, and how many people.
+4. WizeWorks notifies T&K without unreasonable delay and within the time set in the BAA.
+5. T&K, with counsel, decides on notifications to individuals, HHS and California authorities. HIPAA's outer limit for notifying individuals is 60 days after discovery; California rules may be stricter.
+6. Post-incident review and fixes, logged in the decision log.
+
+## Retention
+
+- Audit logs and HIPAA documentation: at least 6 years.
+- Client records: per Title 17 and T&K policy (confirm the period with counsel; default 7 years after discharge).
+- Discharged clients' cards deactivated at once; records kept read-only for the retention period, then purged by a logged job.
+
+## California
+
+- California's Confidentiality of Medical Information Act (CMIA) applies alongside HIPAA. Counsel to confirm which obligations apply to T&K.
+- Consumer privacy rules for the public website (privacy policy, cookies) handled in WEB-02.

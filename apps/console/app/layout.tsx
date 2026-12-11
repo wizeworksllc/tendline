@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { ConsoleSidebar } from "@/components/sidebar/console-sidebar";
+import { TimeZone } from "@/components/time-zone";
+import { currentOperator } from "@/lib/api";
+import { BARE_HEADER } from "@/lib/bare";
+import { TENDLINE } from "@/lib/brand";
+import { fontsHref } from "@tendline/ui/theme";
+import { consoleWords } from "@tendline/i18n";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: `Tendline ${consoleWords.product.toLowerCase()}`, template: `%s | Tendline console` },
+  robots: { index: false },
+  icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
+};
+
+// D-32: Tendline's own theme only (tendline.css). No agency's tokens are ever painted here.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const bare = (await headers()).get(BARE_HEADER) === "1";
+  const operator = bare ? null : await currentOperator();
+  return (
+    <html lang="en" data-theme="tendline">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href={fontsHref(TENDLINE)} />
+      </head>
+      <body className="font-sans text-base-content antialiased">
+        <TimeZone />
+        {operator ? (
+          <div className="min-h-dvh bg-base-200 lg:flex">
+            <ConsoleSidebar operator={operator} />
+            {/* pb-24 keeps the last row clear of the phone dock. */}
+            <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
+          </div>
+        ) : (
+          children
+        )}
+      </body>
+    </html>
+  );
+}

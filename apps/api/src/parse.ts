@@ -1,0 +1,996 @@
+// Request validation for the API. Each parser returns the clean values, or
+// throws Invalid with the message for a 400. Bodies are checked here once; the
+// route handlers trust the result.
+import {
+  PRIVATE_PAY_SERVICES,
+  FACILITY_TYPES,
+  PRIVATE_PAY_UNITS,
+  type CustomerInput,
+  type FacilityInput,
+  type PrivatePayService,
+  type CustomerRateInput,
+  type PrivateInvoiceInput,
+  type PrivateInvoiceIssueInput,
+  type PrivateInvoiceLineInput,
+  type PrivateInvoiceVoidInput,
+  CASE_ROLES,
+  CONTACT_METHODS,
+  CONTACT_RELATIONSHIPS,
+  LEGAL_REPRESENTATIVES,
+  type ContactInput,
+  type TeamMemberInput,
+  MANUAL_REASONS,
+  type GeoPoint,
+  type ManualReason,
+  CLIENT_SERVICES,
+  NOTE_TEMPLATE_LIMITS,
+  CRISIS_OUTCOMES,
+  FOLLOW_UP_KINDS,
+  CLIENT_STATUSES,
+  INVOICE_METHODS,
+  LANGUAGES,
+  PLAN_TYPES,
+  REFERRAL_MOVES,
+  REFERRAL_SOURCES,
+  REFERRAL_URGENCIES,
+  SERVICE_UNITS,
+  SIGN_METHODS,
+  SIGNER_ROLES,
+  STAFF_ROLES,
+  UNIT_ROUNDINGS,
+  VISIT_LOCATIONS,
+  WORKSHEET_GROUPINGS,
+  type ClientService,
+  type ClientStatus,
+  type CrisisCallInput,
+  type LocalTime,
+  type OnCallShiftInput,
+  type InvoiceMethod,
+  type Language,
+  type PlanSectionTemplate,
+  type PlanSectionValue,
+  type PlanType,
+  type ReferralAcceptInput,
+  type ReferralInput,
+  type PublicReferralInput,
+  type ReferralMoveInput,
+  type SignerRole,
+  type SignMethod,
+  type StaffRole,
+  type UnitRounding,
+  type VisitLocation,
+  type WorksheetGrouping,
+  type InvoiceEnterInput,
+  type PaymentInput,
+  type HourTargetInput,
+  type HolidayInput,
+  type AgencyProfile,
+  type NoteTemplateInput,
+  type AgencyRules,
+  MILEAGE_STARTS,
+  type MileageStart,
+  RULE_RANGES,
+  type NumberRule,
+} from "@tendline/contracts";
+import { cleanNoteFields } from "@tendline/domain";
+
+export class Invalid extends Error {}
+
+/**
+ * AUTH-05: a save that breaks a soft rule. It is refused with 409 NEEDS_OK and
+ * these words; the person reads them and sends the same save again with
+ * `acknowledge: true` to go ahead.
+ */
+export class NeedsOk extends Error {}
+
+/** Whether a body says the person read the NeedsOk warning and goes ahead. */
+export const acknowledges = (raw: unknown): boolean => typeof raw === "object" && raw !== null && (raw as Record<string, unknown>).acknowledge === true;
+
+type Body = Record<string, unknown>;
+
+const MAX_RATE_CENTS = 1_000_000;
+
+function asBody(body: unknown): Body {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new Invalid("Send a JSON object");
+  return body as Body;
+}
+
+/** Trimmed text, or null when empty. */
+function optionalText(v: unknown, label: string, max: number): string | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "string") throw new Invalid(`${label} must be text`);
+  const s = v.trim();
+  if (s.length > max) throw new Invalid(`${label} must be ${max} characters or fewer`);
+  return s || null;
+}
+
+function requiredText(v: unknown, label: string, min: number, max: number): string {
+  const s = optionalText(v, label, max);
+  if (!s || s.length < min) throw new Invalid(min > 1 ? `${label} must be ${min} to ${max} characters` : `Enter the ${label.toLowerCase()}`);
+  return s;
+}
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: string): T {
+  if (!allowed.includes(v as T)) throw new Invalid(`${label} must be one of: ${allowed.join(", ")}`);
+  return v as T;
+}
+
+/** A real calendar date written YYYY-MM-DD. */
+/**
+ * The latest calendar day anywhere on Earth now (UTC+14). A plain date such as
+ * a date of birth is checked against it, so no one is told their own today is
+ * "in the future" because the server is in another zone (D-26).
+ */
+const latestToday = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
+
+function isoDate(v: unknown, label: string): string {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) {
+    throw new Invalid(`${label} must be a date written YYYY-MM-DD`);
+  }
+  if (new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) !== v) throw new Invalid(`${label} is not a real date`);
+  return v;
+}
+
+function rateCents(v: unknown): number {
+  if (typeof v !== "number" || !Number.isInteger(v) || v <= 0 || v > MAX_RATE_CENTS) {
+    throw new Invalid("Rate must be more than $0.00 and at most $10,000.00");
+  }
+  return v;
+}
+
+export interface CenterChanges {
+  name?: string;
+  shortName?: string | null;
+  counties?: string[];
+  invoiceMethod?: InvoiceMethod;
+  worksheetGrouping?: WorksheetGrouping;
+  unitRounding?: UnitRounding;
+  layoutCheckedOn?: string | null;
+  vendorContactName?: string | null;
+  vendorContactPhone?: string | null;
+  ebillingNotes?: string | null;
+  active?: boolean;
+}
+
+/** A Regional Center body. Only the fields sent are returned, so PATCH changes only those. */
+export function parseCenter(raw: unknown, requireName: boolean): CenterChanges {
+  const b = asBody(raw);
+  const out: CenterChanges = {};
+  if (b.name !== undefined || requireName) out.name = requiredText(b.name, "Name", 2, 200);
+  if (b.shortName !== undefined) out.shortName = optionalText(b.shortName, "Short name", 20);
+  if (b.counties !== undefined) {
+    if (!Array.isArray(b.counties) || b.counties.length > 40) throw new Invalid("Counties must be a list of up to 40 names");
+    out.counties = b.counties.map((c) => requiredText(c, "County", 2, 60));
+  }
+  if (b.invoiceMethod !== undefined) out.invoiceMethod = oneOf(b.invoiceMethod, INVOICE_METHODS, "Invoice method");
+  if (b.worksheetGrouping !== undefined) out.worksheetGrouping = oneOf(b.worksheetGrouping, WORKSHEET_GROUPINGS, "Grouping");
+  if (b.unitRounding !== undefined) out.unitRounding = oneOf(b.unitRounding, UNIT_ROUNDINGS, "Unit rounding");
+  if (b.layoutCheckedOn !== undefined) {
+    out.layoutCheckedOn = b.layoutCheckedOn === null ? null : isoDate(b.layoutCheckedOn, "Layout checked on");
+  }
+  if (b.vendorContactName !== undefined) out.vendorContactName = optionalText(b.vendorContactName, "Contact name", 120);
+  if (b.vendorContactPhone !== undefined) out.vendorContactPhone = optionalText(b.vendorContactPhone, "Contact phone", 40);
+  if (b.ebillingNotes !== undefined) out.ebillingNotes = optionalText(b.ebillingNotes, "Notes for billing", 2000);
+  if (b.active !== undefined) {
+    if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
+    out.active = b.active;
+  }
+  return out;
+}
+
+export function parseService(raw: unknown) {
+  const b = asBody(raw);
+  return {
+    service: {
+      name: requiredText(b.name, "Service name", 2, 120),
+      vendorNumber: requiredText(b.vendorNumber, "Vendor number", 1, 20),
+      serviceCode: requiredText(b.serviceCode, "Service code", 1, 20),
+      subCode: optionalText(b.subCode, "Sub-code", 10),
+      unit: oneOf(b.unit, SERVICE_UNITS, "Unit"),
+      kind: oneOf(b.kind, CLIENT_SERVICES, "Kind of service"),
+    },
+    rate: parseRate(b),
+  };
+}
+
+export function parseRate(raw: unknown) {
+  const b = asBody(raw);
+  return { rateCents: rateCents(b.rateCents), effectiveFrom: isoDate(b.effectiveFrom, "Start date") };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function id(v: unknown, label: string): string {
+  if (typeof v !== "string" || !UUID_RE.test(v)) throw new Invalid(`Choose the ${label}`);
+  return v;
+}
+
+export interface ClientChanges {
+  firstName?: string;
+  lastName?: string;
+  preferredName?: string | null;
+  dob?: string;
+  uci?: string | null;
+  regionalCenterId?: string;
+  services?: ClientService[];
+  status?: ClientStatus;
+  language?: Language;
+  addressLine?: string | null;
+  city?: string | null;
+  zip?: string | null;
+  coordinatorName?: string | null;
+  coordinatorEmail?: string | null;
+  coordinatorPhone?: string | null;
+  bcbaId?: string | null;
+  facilityId?: string | null;
+}
+
+/** A client body (CLIENT-01). On create, name, date of birth, Regional Center and a service are required. */
+export function parseClient(raw: unknown, creating: boolean): ClientChanges {
+  const b = asBody(raw);
+  const out: ClientChanges = {};
+  const has = (k: string) => b[k] !== undefined || (creating && ["firstName", "lastName", "dob", "regionalCenterId", "services"].includes(k));
+  if (has("firstName")) out.firstName = requiredText(b.firstName, "First name", 1, 80);
+  if (has("lastName")) out.lastName = requiredText(b.lastName, "Last name", 1, 80);
+  if (b.preferredName !== undefined) out.preferredName = optionalText(b.preferredName, "Preferred name", 80);
+  if (has("dob")) {
+    out.dob = isoDate(b.dob, "Date of birth");
+    if (out.dob > latestToday()) throw new Invalid("Date of birth can't be in the future");
+  }
+  if (b.uci !== undefined) {
+    out.uci = optionalText(b.uci, "UCI", 7);
+    if (out.uci && !/^\d{7}$/.test(out.uci)) throw new Invalid("UCI must be 7 digits");
+  }
+  if (has("regionalCenterId")) out.regionalCenterId = id(b.regionalCenterId, "Regional Center");
+  if (has("services")) {
+    if (!Array.isArray(b.services) || !b.services.length) throw new Invalid("Choose at least one service");
+    out.services = [...new Set(b.services.map((s) => oneOf(s, CLIENT_SERVICES, "Service")))];
+  }
+  if (b.status !== undefined) out.status = oneOf(b.status, CLIENT_STATUSES, "Status");
+  if (b.language !== undefined) out.language = oneOf(b.language, LANGUAGES, "Language");
+  if (b.addressLine !== undefined) out.addressLine = optionalText(b.addressLine, "Address", 200);
+  if (b.city !== undefined) out.city = optionalText(b.city, "City", 80);
+  if (b.zip !== undefined) {
+    out.zip = optionalText(b.zip, "ZIP code", 10);
+    if (out.zip && !/^\d{5}(-\d{4})?$/.test(out.zip)) throw new Invalid("ZIP code must be 5 digits");
+  }
+  if (b.coordinatorName !== undefined) out.coordinatorName = optionalText(b.coordinatorName, "Service Coordinator", 120);
+  if (b.coordinatorEmail !== undefined) {
+    out.coordinatorEmail = optionalText(b.coordinatorEmail, "Coordinator email", 200);
+    if (out.coordinatorEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(out.coordinatorEmail)) throw new Invalid("Coordinator email is not an email address");
+  }
+  if (b.coordinatorPhone !== undefined) out.coordinatorPhone = optionalText(b.coordinatorPhone, "Coordinator phone", 40);
+  if (b.bcbaId !== undefined) out.bcbaId = b.bcbaId === null || b.bcbaId === "" ? null : id(b.bcbaId, "BCBA");
+  if (b.facilityId !== undefined) out.facilityId = b.facilityId === null || b.facilityId === "" ? null : id(b.facilityId, "Facility");
+  return out;
+}
+
+/** AUTH-01: the terms of one authorization. */
+export function parseAuthorization(raw: unknown) {
+  const b = asBody(raw);
+  const startDate = isoDate(b.startDate, "Start date");
+  const endDate = isoDate(b.endDate, "End date");
+  if (endDate < startDate) throw new Invalid("End date must be on or after the start date");
+  const units = b.unitsAuthorized;
+  if (typeof units !== "number" || !Number.isFinite(units) || units <= 0 || units > 99_999 || Math.round(units * 100) !== units * 100) {
+    throw new Invalid("Units must be more than 0, with at most 2 decimals");
+  }
+  return {
+    vendorServiceId: id(b.vendorServiceId, "service"),
+    number: requiredText(b.number, "Authorization number", 1, 30),
+    startDate,
+    endDate,
+    unitsAuthorized: units,
+  };
+}
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export interface StaffChanges {
+  name?: string;
+  email?: string;
+  roles?: StaffRole[];
+  title?: string;
+  region?: string | null;
+  phone?: string | null;
+  supervisorId?: string | null;
+  languages?: Language[];
+  startDate?: string | null;
+  active?: boolean;
+}
+
+/** STAFF-01: a staff body. On create, name, email, roles and title are required. */
+export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
+  const b = asBody(raw);
+  const out: StaffChanges = {};
+  const has = (k: string) => b[k] !== undefined || (creating && ["name", "email", "roles", "title"].includes(k));
+  if (has("name")) out.name = requiredText(b.name, "Name", 2, 120);
+  if (has("email")) {
+    out.email = requiredText(b.email, "Email", 3, 200).toLowerCase();
+    if (!EMAIL.test(out.email)) throw new Invalid("Email is not an email address");
+  }
+  if (has("roles")) {
+    if (!Array.isArray(b.roles) || !b.roles.length) throw new Invalid("Choose at least one role");
+    out.roles = [...new Set(b.roles.map((r) => oneOf(r, STAFF_ROLES, "Role")))];
+  }
+  if (has("title")) out.title = requiredText(b.title, "Job title", 2, 80);
+  if (b.region !== undefined) out.region = optionalText(b.region, "Region", 40);
+  if (b.phone !== undefined) out.phone = optionalText(b.phone, "Phone", 40);
+  if (b.supervisorId !== undefined) out.supervisorId = b.supervisorId === null || b.supervisorId === "" ? null : id(b.supervisorId, "supervisor");
+  if (b.languages !== undefined) {
+    if (!Array.isArray(b.languages) || b.languages.length > 10) throw new Invalid("Languages must be a list of up to 10");
+    out.languages = [...new Set(b.languages.map((l) => oneOf(l, LANGUAGES, "Language")))];
+    if (!out.languages.length) throw new Invalid("Choose at least one language");
+  }
+  if (b.startDate !== undefined) out.startDate = b.startDate === null || b.startDate === "" ? null : isoDate(b.startDate, "Start date");
+  if (b.active !== undefined) {
+    if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
+    out.active = b.active;
+  }
+  return out;
+}
+
+/** STAFF-02: one credential. Whether it needs an expiry date depends on its type, checked by the route. */
+export function parseCredential(raw: unknown) {
+  const b = asBody(raw);
+  const issuedOn = b.issuedOn === undefined || b.issuedOn === null || b.issuedOn === "" ? null : isoDate(b.issuedOn, "Issue date");
+  const expiresOn = b.expiresOn === undefined || b.expiresOn === null || b.expiresOn === "" ? null : isoDate(b.expiresOn, "Expiry date");
+  if (issuedOn && expiresOn && expiresOn <= issuedOn) throw new Invalid("Expiry date must be after the issue date");
+  return {
+    credentialTypeId: id(b.credentialTypeId, "credential"),
+    number: optionalText(b.number, "Number", 40),
+    issuedOn,
+    expiresOn,
+  };
+}
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function clock(v: unknown, label: string): string {
+  if (typeof v !== "string" || !CLOCK.test(v)) throw new Invalid(`${label} must be a time written HH:MM`);
+  return v;
+}
+
+export interface VisitChanges {
+  clientId?: string;
+  authorizationId?: string;
+  staffId?: string;
+  day?: string;
+  start?: string;
+  end?: string;
+  location?: VisitLocation;
+  facilityId?: string | null;
+  cancelReason?: string;
+  /** AUTH-05: the person read the warning and books anyway. */
+  acknowledge?: boolean;
+}
+
+/**
+ * POST /visits needs every field; PATCH /visits/:id takes the ones that change,
+ * or { status: "cancelled", cancelReason } on its own. Times are on the reader's clock (D-26).
+ */
+export function parseVisit(raw: unknown, creating: boolean): VisitChanges {
+  const b = asBody(raw);
+  if (!creating && b.status !== undefined) {
+    if (b.status !== "cancelled") throw new Invalid("A visit's status can only be changed to cancelled here");
+    return { cancelReason: requiredText(b.cancelReason, "Reason", 1, 500) };
+  }
+  const out: VisitChanges = {};
+  if (creating) {
+    out.clientId = id(b.clientId, "client");
+    out.authorizationId = id(b.authorizationId, "authorization");
+  }
+  if (creating || b.staffId !== undefined) out.staffId = id(b.staffId, "staff member");
+  if (creating || b.day !== undefined) out.day = isoDate(b.day, "Date");
+  if (creating || b.start !== undefined) out.start = clock(b.start, "Start time");
+  if (creating || b.end !== undefined) out.end = clock(b.end, "End time");
+  if (creating || b.location !== undefined) out.location = oneOf(b.location, VISIT_LOCATIONS, "Location");
+  if (b.facilityId !== undefined) out.facilityId = b.facilityId === null || b.facilityId === "" ? null : id(b.facilityId, "Facility");
+  if (out.start && out.end && out.end <= out.start) throw new Invalid("The end time must be after the start time");
+  if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
+  if (b.acknowledge === true) out.acknowledge = true;
+  return out;
+}
+
+const TOKEN = /^[A-Z2-7]{26}$/;
+
+function geoPoint(v: unknown): GeoPoint | null {
+  if (v === null || v === undefined) return null;
+  const p = asBody(v);
+  const num = (x: unknown, label: string, min: number, max: number) => {
+    if (typeof x !== "number" || !Number.isFinite(x) || x < min || x > max) throw new Invalid(`${label} must be a number from ${min} to ${max}`);
+    return x;
+  };
+  return {
+    lat: Number(num(p.lat, "Latitude", -90, 90).toFixed(6)),
+    lng: Number(num(p.lng, "Longitude", -180, 180).toFixed(6)),
+    accuracyMeters: Math.round(num(p.accuracyMeters, "Accuracy", 0, 100_000)),
+  };
+}
+
+function deviceTime(v: unknown): Date {
+  const d = typeof v === "string" ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) throw new Invalid("Device time must be an ISO 8601 time");
+  return d;
+}
+
+export interface CheckIn {
+  method: "qr" | "manual" | "site";
+  token: string | null;
+  reason: ManualReason | null;
+  note: string | null;
+  point: GeoPoint | null;
+  deviceTime: Date;
+}
+
+/** POST /visits/:id/check-in: a card's token, or a manual check-in with its reason. */
+export function parseCheckIn(raw: unknown): CheckIn {
+  const b = asBody(raw);
+  const method = oneOf(b.method, ["qr", "manual", "site"] as const, "Method");
+  if (method === "qr" && (typeof b.token !== "string" || !TOKEN.test(b.token))) throw new Invalid("That code isn't a card code. Scan the card again, or check in by hand");
+  return {
+    method,
+    token: method === "qr" ? (b.token as string) : null,
+    reason: method === "manual" ? oneOf(b.reason, MANUAL_REASONS, "Reason") : null,
+    note: method === "manual" ? optionalText(b.note, "Note", 500) : null,
+    point: geoPoint(b.point),
+    deviceTime: deviceTime(b.deviceTime),
+  };
+}
+
+/**
+ * PUT /visits/:id/mileage (EXP-02): miles in tenths, with a reason unless
+ * they go back to the worked-out miles.
+ */
+export function parseMileageClaim(raw: unknown, calculated: number | null): { claimedMiles: number; reason: string | null } {
+  const b = asBody(raw);
+  const m = b.claimedMiles;
+  if (typeof m !== "number" || !Number.isFinite(m) || m < 0 || m > 500) throw new Invalid("Miles must be a number from 0 to 500");
+  const claimedMiles = Math.round(m * 10) / 10;
+  if (claimedMiles === (calculated ?? 0)) return { claimedMiles, reason: null };
+  return { claimedMiles, reason: requiredText(b.reason, "Reason", 1, 500) };
+}
+
+/** POST /visits/:id/check-out. */
+export function parseCheckOut(raw: unknown): { point: GeoPoint | null; deviceTime: Date } {
+  const b = asBody(raw);
+  return { point: geoPoint(b.point), deviceTime: deviceTime(b.deviceTime) };
+}
+
+/** POST /visits/:id/approve takes an optional comment; send-back and reopen need one. */
+export function parseApproval(raw: unknown, commentRequired: boolean): { comment: string | null } {
+  const b = asBody(raw);
+  return { comment: commentRequired ? requiredText(b.comment, "Comment", 1, 1000) : optionalText(b.comment, "Comment", 1000) };
+}
+
+// Plans (CLIENT-02). A section's words are checked against the kind its template gives it.
+
+export function parsePlanCreate(raw: unknown): { clientId: string; type: PlanType } {
+  const b = asBody(raw);
+  if (typeof b.clientId !== "string" || !UUID_RE.test(b.clientId)) throw new Invalid("Choose the client");
+  return { clientId: b.clientId, type: oneOf(b.type, PLAN_TYPES, "Plan type") };
+}
+
+const MAX_ITEMS = { list: 30, steps: 12, rows: 20 } as const;
+
+function items(v: unknown, label: string, kind: keyof typeof MAX_ITEMS): unknown[] {
+  if (!Array.isArray(v)) throw new Invalid(`${label} must be a list`);
+  if (v.length > MAX_ITEMS[kind]) throw new Invalid(`${label} can have at most ${MAX_ITEMS[kind]} entries`);
+  return v;
+}
+
+function fields(v: unknown, label: string): Body {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) throw new Invalid(`Each entry in ${label} must be an object`);
+  return v as Body;
+}
+
+/** One section's new words. Empty lines are dropped; a section can be emptied. */
+export function parsePlanSection(raw: unknown, sections: readonly PlanSectionTemplate[]): { key: string; value: PlanSectionValue } {
+  const b = asBody(raw);
+  const section = sections.find((s) => s.key === b.key);
+  if (!section) throw new Invalid("That section is not in this plan's template");
+  const label = section.title;
+  switch (section.kind) {
+    case "text":
+      return { key: section.key, value: optionalText(b.value ?? "", label, 4000) ?? "" };
+    case "list":
+      return {
+        key: section.key,
+        value: items(b.value, label, "list")
+          .map((x) => optionalText(x, label, 300))
+          .filter((x): x is string => x !== null),
+      };
+    case "steps":
+      return {
+        key: section.key,
+        value: items(b.value, label, "steps")
+          .map((x) => fields(x, label))
+          .map((x) => ({ title: optionalText(x.title, "Step title", 80) ?? "", do: optionalText(x.do, "Do", 400) ?? "", say: optionalText(x.say, "Say", 400) ?? "" }))
+          .filter((x) => x.title || x.do || x.say)
+          .map((x, i) => {
+            if (!x.title) throw new Invalid(`Step ${i + 1} needs a title`);
+            return x;
+          }),
+      };
+    case "rows":
+      return {
+        key: section.key,
+        value: items(b.value, label, "rows")
+          .map((x) => fields(x, label))
+          .map((x) => ({ label: optionalText(x.label, "Label", 120) ?? "", detail: optionalText(x.detail, "Detail", 500) ?? "" }))
+          .filter((x) => x.label || x.detail)
+          .map((x, i) => {
+            if (!x.label) throw new Invalid(`Row ${i + 1} of ${label} needs a label`);
+            return x;
+          }),
+      };
+  }
+}
+
+/** Who signs, in order. At least one. */
+export function parsePlanSigners(raw: unknown): Array<{ role: SignerRole; name: string; staffId: string | null; contactId: string | null }> {
+  const b = asBody(raw);
+  if (!Array.isArray(b.signers) || b.signers.length === 0) throw new Invalid("Add at least one person to sign");
+  if (b.signers.length > 8) throw new Invalid("A plan can have at most 8 signers");
+  return b.signers.map((x, i) => {
+    const s = fields(x, "signers");
+    const staffId = s.staffId === undefined || s.staffId === null || s.staffId === "" ? null : s.staffId;
+    if (staffId !== null && (typeof staffId !== "string" || !UUID_RE.test(staffId))) throw new Invalid(`Signer ${i + 1}: choose a staff member`);
+    const contactId = s.contactId === undefined || s.contactId === null || s.contactId === "" ? null : s.contactId;
+    if (contactId !== null && (typeof contactId !== "string" || !UUID_RE.test(contactId))) throw new Invalid(`Signer ${i + 1}: choose one of the client's contacts`);
+    if (staffId !== null && contactId !== null) throw new Invalid(`Signer ${i + 1}: choose a staff member or a contact, not both`);
+    return { role: oneOf(s.role, SIGNER_ROLES, `Signer ${i + 1} role`), name: requiredText(s.name, `Signer ${i + 1} name`, 1, 120), staffId, contactId };
+  });
+}
+
+/** Recording a signature: how, and on what day. Never a day after today (checked by the route). Staff never record a portal signature: only the signer makes one. */
+export function parsePlanSign(raw: unknown): { method: Exclude<SignMethod, "portal">; signedOn: string } {
+  const b = asBody(raw);
+  const method = oneOf(b.method, SIGN_METHODS, "How it was signed");
+  if (method === "portal") throw new Invalid("Only the signer signs in the portal. Record a paper signature instead");
+  return { method, signedOn: isoDate(b.signedOn, "Date signed") };
+}
+
+/** What a signature pad draws: "M12 40 L14 41 ...", whole numbers in a 300 × 120 box. */
+const SIGNATURE_PATH = /^(?:[ML]\d{1,3} \d{1,3} ?)+$/;
+
+/** POST /portal/plans/:id/sign: the signer's typed name and drawn signature. */
+export function parsePortalSign(raw: unknown): { signerId: string; name: string; signature: string } {
+  const b = asBody(raw);
+  if (b.agreed !== true) throw new Invalid("Tick the box to say you have read the plan");
+  const signature = typeof b.signature === "string" ? b.signature.trim() : "";
+  if ((signature.match(/L/g) ?? []).length < 4) throw new Invalid("Sign in the box with your finger or mouse");
+  if (signature.length > 60000 || !SIGNATURE_PATH.test(signature)) throw new Invalid("That signature could not be read. Clear it and sign again");
+  return { signerId: id(b.signerId, "signer"), name: requiredText(b.name, "Your full name", 2, 120), signature };
+}
+
+/** A local day and clock: { day: "YYYY-MM-DD", time: "HH:MM" }. */
+function localTime(v: unknown, label: string): LocalTime {
+  const b = fields(v, label);
+  return { day: isoDate(b.day, `${label} date`), time: clock(b.time, `${label} time`) };
+}
+
+const stamp = (t: LocalTime) => `${t.day}T${t.time}`;
+
+/** PUT /on-call: the week's shifts that have not ended, in any order. Overlaps are refused here and by the database. */
+export function parseOnCallWeek(raw: unknown): { week: string; shifts: OnCallShiftInput[] } {
+  const b = asBody(raw);
+  const week = isoDate(b.week, "Week");
+  if (new Date(`${week}T00:00:00Z`).getUTCDay() !== 1) throw new Invalid("A roster week starts on a Monday");
+  if (!Array.isArray(b.shifts)) throw new Invalid("Send the week's shifts");
+  if (b.shifts.length > 40) throw new Invalid("A week can have at most 40 shifts");
+  const shifts = b.shifts.map((x, i) => {
+    const r = fields(x, "shifts");
+    const shift = { staffId: id(r.staffId, `person for shift ${i + 1}`), start: localTime(r.start, `Shift ${i + 1} start`), end: localTime(r.end, `Shift ${i + 1} end`) };
+    if (stamp(shift.end) <= stamp(shift.start)) throw new Invalid(`Shift ${i + 1}: the end must be after the start`);
+    return shift;
+  });
+  const order = shifts.map((_, i) => i).sort((a, b) => stamp(shifts[a]!.start).localeCompare(stamp(shifts[b]!.start)));
+  for (let i = 1; i < order.length; i++) {
+    const [a, b] = [order[i - 1]!, order[i]!];
+    if (stamp(shifts[b]!.start) < stamp(shifts[a]!.end)) {
+      throw new Invalid(`Shifts ${Math.min(a, b) + 1} and ${Math.max(a, b) + 1} overlap: one person is on call at a time`);
+    }
+  }
+  return { week, shifts: order.map((i) => shifts[i]!) };
+}
+
+/** POST /crisis-calls (CRISIS-02, CRISIS-04). */
+export function parseCrisisCall(raw: unknown): CrisisCallInput {
+  const b = asBody(raw);
+  const followUp = oneOf(b.followUp ?? "none", FOLLOW_UP_KINDS, "Follow-up");
+  let minutes: number | null = null;
+  if (b.minutes !== null && b.minutes !== undefined && b.minutes !== "") {
+    if (typeof b.minutes !== "number" || !Number.isInteger(b.minutes) || b.minutes < 1 || b.minutes > 600) {
+      throw new Invalid("Length must be a whole number of minutes, 1 to 600");
+    }
+    minutes = b.minutes;
+  }
+  return {
+    clientId: id(b.clientId, "client"),
+    takenBy: id(b.takenBy, "person who took the call"),
+    receivedAt: localTime(b.receivedAt, "Call"),
+    minutes,
+    caller: requiredText(b.caller, "Caller", 1, 120),
+    situation: requiredText(b.situation, "What happened", 1, 2000),
+    actions: optionalText(b.actions, "What you did", 2000) ?? "",
+    outcome: oneOf(b.outcome, CRISIS_OUTCOMES, "Outcome"),
+    followUp,
+    followUpStaffId: followUp === "none" ? null : id(b.followUpStaffId, "person who follows up"),
+    followUpNote: followUp === "none" ? "" : (optionalText(b.followUpNote, "Follow-up note", 500) ?? ""),
+  };
+}
+
+/** REF-03: a referral that came by email or phone. The public form will use the same fields. */
+export function parseReferral(raw: unknown): ReferralInput {
+  const b = asBody(raw);
+  const email = optionalText(b.coordinatorEmail, "Coordinator email", 200);
+  if (email && !EMAIL.test(email)) throw new Invalid("Coordinator email is not an email address");
+  const uci = optionalText(b.uci, "UCI", 7);
+  if (uci && !/^\d{7}$/.test(uci)) throw new Invalid("UCI must be 7 digits");
+  const dob = isoDate(b.dob, "Date of birth");
+  if (dob > latestToday()) throw new Invalid("Date of birth can't be in the future");
+  return {
+    source: oneOf(b.source, REFERRAL_SOURCES, "Source"),
+    receivedAt: localTime(b.receivedAt, "Received"),
+    regionalCenterId: id(b.regionalCenterId, "Regional Center"),
+    coordinatorName: requiredText(b.coordinatorName, "Service Coordinator", 1, 120),
+    coordinatorEmail: email,
+    coordinatorPhone: optionalText(b.coordinatorPhone, "Coordinator phone", 40),
+    firstName: requiredText(b.firstName, "First name", 1, 80),
+    lastName: requiredText(b.lastName, "Last name", 1, 80),
+    dob,
+    uci,
+    language: oneOf(b.language ?? "en", LANGUAGES, "Language"),
+    service: oneOf(b.service, CLIENT_SERVICES, "Service"),
+    reason: requiredText(b.reason, "Reason for referral", 1, 4000),
+  };
+}
+
+/**
+ * REF-01: the public form. Same rules as a logged referral, plus the
+ * coordinator's email (the confirmation goes there), the city and how soon.
+ */
+export function parsePublicReferral(raw: unknown): PublicReferralInput {
+  const b = asBody(raw);
+  // The time received is the server's own, set when the row is written.
+  const base = parseReferral({ ...b, source: "form", receivedAt: { day: "2000-01-01", time: "00:00" } });
+  if (!base.coordinatorEmail) throw new Invalid("Enter your work email, so we can confirm the referral");
+  return {
+    coordinatorName: base.coordinatorName,
+    coordinatorEmail: base.coordinatorEmail.toLowerCase(),
+    coordinatorPhone: base.coordinatorPhone,
+    regionalCenterId: base.regionalCenterId,
+    firstName: base.firstName,
+    lastName: base.lastName,
+    dob: base.dob,
+    uci: base.uci,
+    language: base.language,
+    city: optionalText(b.city, "City", 80),
+    service: base.service,
+    urgency: oneOf(b.urgency, REFERRAL_URGENCIES, "How soon"),
+    reason: base.reason,
+  };
+}
+
+/** REF-05: contacted, waitlisted or declined. A waitlist or a decline says why. */
+export function parseReferralMove(raw: unknown): ReferralMoveInput {
+  const b = asBody(raw);
+  const status = oneOf(b.status, REFERRAL_MOVES, "Status");
+  const note = status === "contacted" ? (optionalText(b.note, "Note", 1000) ?? "") : requiredText(b.note, "Reason", 1, 1000);
+  return { status, note };
+}
+
+/** REF-06: what accepting adds to the person's details from the referral. */
+export function parseReferralAccept(raw: unknown): ReferralAcceptInput {
+  const b = asBody(raw);
+  if (!Array.isArray(b.services) || !b.services.length) throw new Invalid("Choose at least one service");
+  return {
+    bcbaId: b.bcbaId === null || b.bcbaId === undefined || b.bcbaId === "" ? null : id(b.bcbaId, "BCBA"),
+    services: [...new Set(b.services.map((x) => oneOf(x, CLIENT_SERVICES, "Service")))],
+    note: optionalText(b.note, "Note", 1000) ?? "",
+  };
+}
+
+/** BILL-05: the day the worksheet was entered in eBilling. */
+export function parseInvoiceEnter(raw: unknown): InvoiceEnterInput {
+  return { enteredOn: isoDate(asBody(raw).enteredOn, "Date entered") };
+}
+
+const MAX_PAYMENT_CENTS = 100_000_000_00;
+
+/** BILL-06: a payment from a Regional Center, in cents. */
+export function parsePayment(raw: unknown): PaymentInput {
+  const b = asBody(raw);
+  if (typeof b.paidCents !== "number" || !Number.isInteger(b.paidCents) || b.paidCents < 0 || b.paidCents > MAX_PAYMENT_CENTS) {
+    throw new Invalid("Enter the amount paid, for example 12,880.00");
+  }
+  return { paidCents: b.paidCents, paidOn: isoDate(b.paidOn, "Date paid"), note: optionalText(b.note, "Note", 500) };
+}
+
+/** DASH-04: a monthly hour target and the month it starts. */
+export function parseHourTarget(raw: unknown): HourTargetInput {
+  const b = asBody(raw);
+  if (typeof b.startsOn !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(b.startsOn)) throw new Invalid("Choose the month the target starts");
+  if (typeof b.hours !== "number" || !Number.isFinite(b.hours) || b.hours < 0 || b.hours > 300 || Math.round(b.hours * 10) !== b.hours * 10) {
+    throw new Invalid("Enter the hours a month, from 0 to 300");
+  }
+  return { startsOn: b.startsOn, hours: b.hours };
+}
+
+/** PLAT-07: a holiday's date and name. On PATCH only the fields sent. */
+export function parseHoliday(raw: unknown, partial: boolean): Partial<HolidayInput> {
+  const b = asBody(raw);
+  const out: Partial<HolidayInput> = {};
+  if (!partial || b.day !== undefined) out.day = isoDate(b.day, "Date");
+  if (!partial || b.name !== undefined) out.name = requiredText(b.name, "Name", 1, 80);
+  return out;
+}
+
+/** PLAT-07: the year to copy the year before's holidays into. */
+export function parseHolidayYear(raw: unknown): number {
+  const b = asBody(raw);
+  if (typeof b.year !== "number" || !Number.isInteger(b.year) || b.year < 2000 || b.year > 2100) throw new Invalid("Choose a year");
+  return b.year;
+}
+
+/** PLAT-07: the agency's rules. Only the fields sent change. */
+/** The words for each rule in an error message. */
+const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCommute" | "autoApprove", string> = {
+  holidaysLowerTargets: "Lower hour targets for holidays",
+  mileageDeductCommute: "Take off the usual commute",
+  autoApprove: "Approve automatically",
+  mileageFlagPercent: "The mileage edit that flags a visit (percent)",
+  checkInRadiusMeters: "The check-in radius (meters)",
+  gpsAccuracyMeters: "The GPS accuracy (meters)",
+  scheduleWindowMinutes: "The schedule window (minutes)",
+  clockSkewMinutes: "The clock difference (minutes)",
+  reviewFirstVisits: "The first visits to review",
+};
+
+/** PLAT-07: agency rules from any settings page. Only the rules sent change. */
+export function parseRules(raw: unknown): Partial<AgencyRules> {
+  const b = asBody(raw);
+  const out: Record<string, unknown> = {};
+  for (const key of ["holidaysLowerTargets", "mileageDeductCommute", "autoApprove"] as const) {
+    if (b[key] === undefined) continue;
+    if (typeof b[key] !== "boolean") throw new Invalid(`${RULE_NAMES[key]} must be on or off`);
+    out[key] = b[key];
+  }
+  if (b.mileageStart !== undefined) {
+    if (!MILEAGE_STARTS.includes(b.mileageStart as MileageStart)) throw new Invalid("Choose where the first trip starts");
+    out.mileageStart = b.mileageStart;
+  }
+  for (const key of Object.keys(RULE_RANGES) as NumberRule[]) {
+    const n = b[key];
+    if (n === undefined) continue;
+    const [min, max] = RULE_RANGES[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < min || n > max) throw new Invalid(`${RULE_NAMES[key]} must be a whole number from ${min.toLocaleString("en-US")} to ${max.toLocaleString("en-US")}`);
+    out[key] = n;
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a rule to change");
+  return out as Partial<AgencyRules>;
+}
+
+/** PLAT-07: the agency's own details. A blank field clears it. */
+export function parseProfile(raw: unknown): Partial<AgencyProfile> {
+  const b = asBody(raw);
+  const out: Partial<AgencyProfile> = {};
+  if (b.legalName !== undefined) out.legalName = optionalText(b.legalName, "Legal name", 200);
+  if (b.mainPhone !== undefined) out.mainPhone = optionalText(b.mainPhone, "Main phone", 40);
+  if (b.referralEmail !== undefined) {
+    out.referralEmail = optionalText(b.referralEmail, "Referral email", 200)?.toLowerCase() ?? null;
+    if (out.referralEmail && !EMAIL.test(out.referralEmail)) throw new Invalid("Referral email is not an email address");
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
+  return out;
+}
+
+/** EXP-04: a rate per mile in thousandths of a dollar, and the day it starts. */
+export function parseMileageRate(raw: unknown): { rateMills: number; effectiveFrom: string } {
+  const b = asBody(raw);
+  const m = b.rateMills;
+  if (typeof m !== "number" || !Number.isInteger(m) || m <= 0 || m > 5000) throw new Invalid("Enter the rate per mile in dollars, for example 0.725");
+  return { rateMills: m, effectiveFrom: isoDate(b.effectiveFrom, "Start date") };
+}
+
+/** VISIT-07: a note template's name and fields; a first template also names its service. */
+export function parseNoteTemplate(raw: unknown, creating: boolean): NoteTemplateInput {
+  const b = asBody(raw);
+  const out: NoteTemplateInput = { name: requiredText(b.name, "Template name", 1, NOTE_TEMPLATE_LIMITS.name), fields: [] };
+  if (creating) {
+    if (!CLIENT_SERVICES.includes(b.service as ClientService)) throw new Invalid("Choose the service this template is for");
+    out.service = b.service as ClientService;
+  }
+  try {
+    out.fields = cleanNoteFields(b.fields);
+  } catch (e) {
+    throw new Invalid((e as Error).message);
+  }
+  return out;
+}
+
+/** CLIENT-05: a place on a client's team. */
+export function parseTeamMember(raw: unknown): TeamMemberInput {
+  const b = asBody(raw);
+  return {
+    staffId: id(b.staffId, "staff member"),
+    role: oneOf(b.role, CASE_ROLES, "Role on the case"),
+    note: optionalText(b.note, "What they do", 120) ?? "",
+  };
+}
+
+const PHONE = /^\+?[0-9 ().-]{7,20}$/;
+
+/** CLIENT-01: a contact. A way to reach them must have its details; a release only applies to someone who doesn't speak for the client. */
+export function parseContact(raw: unknown): ContactInput {
+  const b = asBody(raw);
+  const relationship = oneOf(b.relationship, CONTACT_RELATIONSHIPS, "Relationship");
+  const phone = optionalText(b.phone, "Phone", 20);
+  if (phone && !PHONE.test(phone)) throw new Invalid("Phone must be a phone number, for example (559) 555-0142");
+  const email = optionalText(b.email, "Email", 254);
+  if (email && !EMAIL.test(email)) throw new Invalid("Email is not an email address");
+  if (!phone && !email) throw new Invalid("Enter a phone number or an email address");
+  if (!Array.isArray(b.contactBy)) throw new Invalid("Choose how they may be reached");
+  const contactBy = [...new Set(b.contactBy.map((m) => oneOf(m, CONTACT_METHODS, "How to reach them")))];
+  if (!phone && (contactBy.includes("text") || contactBy.includes("call"))) throw new Invalid("Texts and calls need a phone number");
+  if (!email && contactBy.includes("email")) throw new Invalid("Email needs an email address");
+  const speaksForClient = LEGAL_REPRESENTATIVES.includes(relationship);
+  const release = b.releaseExpiresOn === null || b.releaseExpiresOn === undefined || b.releaseExpiresOn === "" ? null : isoDate(b.releaseExpiresOn, "Release end date");
+  return {
+    name: requiredText(b.name, "Name", 1, 120),
+    relationship,
+    detail: optionalText(b.detail, "Who they are", 120) ?? "",
+    phone,
+    email,
+    language: b.language === undefined ? "en" : oneOf(b.language, LANGUAGES, "Language"),
+    contactBy,
+    releaseExpiresOn: speaksForClient ? null : release,
+  };
+}
+
+const US_STATE = /^[A-Z]{2}$/;
+const ZIP = /^[0-9]{5}(-[0-9]{4})?$/;
+
+/** BILL-07: a private-pay customer. Creating needs a name; a change sends only what changes. */
+export function parseCustomer(raw: unknown, creating: boolean): CustomerInput {
+  const b = asBody(raw);
+  const out: CustomerInput = {};
+  if (creating || b.name !== undefined) out.name = requiredText(b.name, "Name", 1, 200);
+  if (b.contactName !== undefined) out.contactName = optionalText(b.contactName, "Contact", 200);
+  if (b.email !== undefined) {
+    out.email = optionalText(b.email, "Invoice email", 254);
+    if (out.email && !EMAIL.test(out.email)) throw new Invalid("Invoice email is not an email address");
+  }
+  if (b.phone !== undefined) {
+    out.phone = optionalText(b.phone, "Phone", 20);
+    if (out.phone && !PHONE.test(out.phone)) throw new Invalid("Phone must be a phone number, for example (559) 555-0142");
+  }
+  if (b.addressLine !== undefined) out.addressLine = optionalText(b.addressLine, "Street address", 200);
+  if (b.city !== undefined) out.city = optionalText(b.city, "City", 100);
+  if (b.state !== undefined) {
+    out.state = optionalText(b.state, "State", 2)?.toUpperCase() ?? null;
+    if (out.state && !US_STATE.test(out.state)) throw new Invalid("State must be two letters, for example CA");
+  }
+  if (b.zip !== undefined) {
+    out.zip = optionalText(b.zip, "ZIP code", 10);
+    if (out.zip && !ZIP.test(out.zip)) throw new Invalid("ZIP code must be 5 digits, for example 93701");
+  }
+  if (b.termsDays !== undefined) {
+    if (typeof b.termsDays !== "number" || !Number.isInteger(b.termsDays) || b.termsDays < 0 || b.termsDays > 120) {
+      throw new Invalid("Days to pay must be a whole number from 0 to 120");
+    }
+    out.termsDays = b.termsDays;
+  }
+  if (b.active !== undefined) {
+    if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
+    out.active = b.active;
+  }
+  return out;
+}
+
+/** BILL-07: a customer's rate for a service from a day on. */
+export function parseCustomerRate(raw: unknown): CustomerRateInput {
+  const b = asBody(raw);
+  return {
+    service: oneOf(b.service, PRIVATE_PAY_SERVICES, "Service"),
+    unit: oneOf(b.unit, PRIVATE_PAY_UNITS, "Billed by"),
+    rateCents: rateCents(b.rateCents),
+    effectiveFrom: isoDate(b.effectiveFrom, "Starts"),
+  };
+}
+
+/** VISIT-10: a facility. Its address is required, because check-in there is checked against it. */
+export function parseFacility(raw: unknown, creating: boolean): FacilityInput {
+  const b = asBody(raw);
+  const out: FacilityInput = {};
+  if (creating || b.name !== undefined) out.name = requiredText(b.name, "Name", 1, 200);
+  if (creating || b.type !== undefined) out.type = oneOf(b.type, FACILITY_TYPES, "Kind of place");
+  if (creating || b.addressLine !== undefined) out.addressLine = requiredText(b.addressLine, "Street address", 1, 200);
+  if (creating || b.city !== undefined) out.city = requiredText(b.city, "City", 1, 100);
+  if (creating || b.zip !== undefined) {
+    out.zip = requiredText(b.zip, "ZIP code", 5, 10);
+    if (!ZIP.test(out.zip)) throw new Invalid("ZIP code must be 5 digits, for example 93701");
+  }
+  if (b.phone !== undefined) {
+    out.phone = optionalText(b.phone, "Phone", 20);
+    if (out.phone && !PHONE.test(out.phone)) throw new Invalid("Phone must be a phone number, for example (559) 555-0142");
+  }
+  if (b.radiusMeters !== undefined && b.radiusMeters !== null && b.radiusMeters !== "") {
+    if (typeof b.radiusMeters !== "number" || !Number.isInteger(b.radiusMeters) || b.radiusMeters < 25 || b.radiusMeters > 1000) {
+      throw new Invalid("Check-in distance must be a whole number of meters from 25 to 1,000");
+    }
+    out.radiusMeters = b.radiusMeters;
+  } else if (b.radiusMeters !== undefined) out.radiusMeters = null;
+  if (b.customerId !== undefined) out.customerId = b.customerId === null || b.customerId === "" ? null : id(b.customerId, "Billed to");
+  if (b.active !== undefined) {
+    if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
+    out.active = b.active;
+  }
+  return out;
+}
+
+/** BILL-07: a new draft invoice. */
+export function parsePrivateInvoice(raw: unknown): PrivateInvoiceInput {
+  const b = asBody(raw);
+  return { customerId: id(b.customerId, "Customer"), memo: optionalText(b.memo, "What it is for", 200) };
+}
+
+/** BILL-07: a line of work. Quantity is hours or sessions, to two decimals. */
+export function parsePrivateInvoiceLine(raw: unknown): PrivateInvoiceLineInput {
+  const b = asBody(raw);
+  if (typeof b.quantity !== "number" || !Number.isFinite(b.quantity) || b.quantity <= 0 || b.quantity > 1000 || Math.round(b.quantity * 100) !== b.quantity * 100) {
+    throw new Invalid("Quantity must be more than 0 and at most 1,000, to two decimals, for example 1.5");
+  }
+  return {
+    day: isoDate(b.day, "Date"),
+    service: oneOf(b.service, PRIVATE_PAY_SERVICES, "Service"),
+    description: requiredText(b.description, "Description", 1, 300),
+    quantity: b.quantity,
+  };
+}
+
+/** BILL-07: the invoice date, and whether to email it now. */
+export function parsePrivateInvoiceIssue(raw: unknown): PrivateInvoiceIssueInput {
+  const b = asBody(raw);
+  if (typeof b.email !== "boolean") throw new Invalid("Say whether to email the invoice");
+  return { issuedOn: isoDate(b.issuedOn, "Invoice date"), email: b.email };
+}
+
+/** BILL-07: why an issued invoice is void. */
+export function parsePrivateInvoiceVoid(raw: unknown): PrivateInvoiceVoidInput {
+  return { reason: requiredText(asBody(raw).reason, "Reason", 1, 500) };
+}
+
+export interface SessionChanges {
+  facilityId?: string;
+  staffId?: string;
+  service?: PrivatePayService;
+  topic?: string | null;
+  day?: string;
+  start?: string;
+  end?: string;
+  cancelReason?: string;
+  acknowledge?: boolean;
+}
+
+/** VISIT-10: a facility session to book, move or cancel. The topic never names a person. */
+export function parseSession(raw: unknown, creating: boolean): SessionChanges {
+  const b = asBody(raw);
+  if (!creating && b.status !== undefined) {
+    if (b.status !== "cancelled") throw new Invalid("A session's status can only be changed to cancelled here");
+    return { cancelReason: requiredText(b.cancelReason, "Reason", 1, 500) };
+  }
+  const out: SessionChanges = {};
+  if (creating || b.facilityId !== undefined) out.facilityId = id(b.facilityId, "facility");
+  if (creating || b.staffId !== undefined) out.staffId = id(b.staffId, "staff member");
+  if (creating || b.service !== undefined) out.service = oneOf(b.service, PRIVATE_PAY_SERVICES, "Service");
+  if (b.topic !== undefined) out.topic = optionalText(b.topic, "Topic", 200);
+  if (creating || b.day !== undefined) out.day = isoDate(b.day, "Date");
+  if (creating || b.start !== undefined) out.start = clock(b.start, "Start time");
+  if (creating || b.end !== undefined) out.end = clock(b.end, "End time");
+  if (out.start && out.end && out.end <= out.start) throw new Invalid("The end time must be after the start time");
+  if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
+  if (b.acknowledge === true) out.acknowledge = true;
+  return out;
+}

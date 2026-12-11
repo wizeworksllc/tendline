@@ -1,0 +1,340 @@
+// The family portal (PORTAL-01, PORTAL-02, PORTAL-03): staff invite a contact,
+// the contact signs in with an emailed code, sees only their own client and
+// what staff shared, and signs a plan. Synthetic people only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { memoryEmail } from "@tendline/adapter-email";
+import { memoryStorage } from "@tendline/adapter-storage";
+import { createAuth, type Auth } from "@tendline/auth";
+import type {
+  ClientContacts,
+  ClientDetail,
+  ClientDocuments,
+  PlanDetail,
+  PortalDocuments,
+  PortalHome,
+  PortalMe,
+  PortalPlan,
+  RegionalCenterSummary,
+  StaffDetail,
+} from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+let auth: Auth;
+const mail = memoryEmail();
+const storage = memoryStorage();
+const APP = "app.demo.localhost";
+const PORTAL = "portal.demo.localhost";
+const TK_PORTAL = "portal.tk.localhost";
+
+/** One browser: keeps the cookies each answer sets, and sends them back. */
+function browser() {
+  const jar = new Map<string, string>();
+  return {
+    jar,
+    async call(path: string, host: string, init: { method?: string; body?: unknown } = {}) {
+      const headers: Record<string, string> = { host, origin: `http://${host}` };
+      if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+      if (init.body !== undefined) headers["content-type"] = "application/json";
+      const res = await app().request(`http://${host}/api/v1${path}`, {
+        method: init.method ?? (init.body === undefined ? "GET" : "POST"),
+        headers,
+        ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      });
+      for (const line of res.headers.getSetCookie()) {
+        const [pair] = line.split(";");
+        const [name, ...rest] = pair!.split("=");
+        const value = rest.join("=");
+        if (/max-age=0/i.test(line) || value === "") jar.delete(name!);
+        else jar.set(name!, value);
+      }
+      return res;
+    },
+  };
+}
+
+// Staff act through devNoAuth (every role); the portal's own routes always need a real session.
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, auth, email: mail, storage, portalOrigin: "http://{host}:3003" });
+const staffCall = (path: string, method = "GET", body?: object, host = APP) =>
+  app().request(`http://${host}/api/v1${path}`, { method, headers: { host, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+const json = <T>(res: Response) => res.json() as Promise<T>;
+const message = async (res: Response) => ((await res.json()) as { error: { message: string } }).error.message;
+const agencyToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+
+/** A drawn signature: a short zigzag in the pad's box. */
+const SIGNATURE = "M10 60 L40 30 L70 80 L100 35 L130 70 L160 40";
+const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
+
+let tenantId: string;
+let clientId: string;
+let otherClientId: string;
+let rosaId: string;
+let bcba: StaffDetail;
+const rosa = browser();
+
+async function signIn(who: ReturnType<typeof browser>, email: string, host = PORTAL) {
+  const asked = await who.call("/auth/email-otp/send-verification-otp", host, { body: { email, type: "sign-in" } });
+  expect(asked.status).toBe(200);
+  const code = mail.sent.at(-1)!.subject.match(/(\d{6})/)![1]!;
+  return who.call("/auth/sign-in/email-otp", host, { body: { email, otp: code } });
+}
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  auth = createAuth({
+    db: t.app.db,
+    email: mail,
+    secret: "test-only-secret-that-is-long-enough-1234",
+    allowedHosts: ["*.localhost"],
+    hostOf: (h) => h.get("host") ?? "",
+    trustProxyHeaders: false,
+    secureCookies: false,
+    rateLimit: false,
+  });
+  tenantId = (await resolveTenant(t.app.db, APP))!.tenantId;
+  const centers = (await json<{ items: RegionalCenterSummary[] }>(await staffCall("/settings/regional-centers"))).items;
+  bcba = await json<StaffDetail>(await staffCall("/staff", "POST", { name: "Portal Test BCBA", email: "portal.bcba@demo.example.test", roles: ["bcba"], title: "BCBA" }));
+  const client = await json<ClientDetail>(
+    await staffCall("/clients", "POST", { firstName: "Adrian", lastName: "Sample", dob: "2013-04-01", regionalCenterId: centers[0]!.id, services: ["crisis"], bcbaId: bcba.id }),
+  );
+  clientId = client.id;
+  const other = await json<ClientDetail>(
+    await staffCall("/clients", "POST", { firstName: "Bea", lastName: "Other", dob: "2012-02-01", regionalCenterId: centers[0]!.id, services: ["crisis"], bcbaId: bcba.id }),
+  );
+  otherClientId = other.id;
+  const contacts = await json<ClientContacts>(
+    await staffCall(`/clients/${clientId}/contacts`, "POST", { name: "Rosa Sample", relationship: "guardian", email: "rosa.sample@example.test", contactBy: ["email"], language: "es" }),
+  );
+  rosaId = contacts.items.find((k) => k.name === "Rosa Sample")!.id;
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("portal invites (PORTAL-01)", () => {
+  it("PORTAL-01 refuses a contact with no email", async () => {
+    const list = await json<ClientContacts>(
+      await staffCall(`/clients/${clientId}/contacts`, "POST", { name: "Phone Only", relationship: "family", phone: "(559) 555-0142", contactBy: ["call"] }),
+    );
+    const k = list.items.find((x) => x.name === "Phone Only")!;
+    const res = await staffCall(`/clients/${clientId}/contacts/${k.id}/portal`, "POST");
+    expect(res.status).toBe(400);
+    expect(await message(res)).toMatch(/Add an email/);
+  });
+
+  it("PORTAL-01 never turns a staff member's email into a portal sign-in", async () => {
+    const person = await json<StaffDetail>(await staffCall("/staff", "POST", { name: "Staff Parent", email: "staff.parent@demo.example.test", roles: ["consultant"], title: "Consultant" }));
+    expect((await staffCall(`/staff/${person.id}/invite`, "POST")).status).toBe(200);
+    const list = await json<ClientContacts>(
+      await staffCall(`/clients/${clientId}/contacts`, "POST", { name: "Staff Parent", relationship: "parent", email: "staff.parent@demo.example.test", contactBy: ["email"] }),
+    );
+    const k = list.items.find((x) => x.name === "Staff Parent")!;
+    const res = await staffCall(`/clients/${clientId}/contacts/${k.id}/portal`, "POST");
+    expect(res.status).toBe(400);
+    expect(await message(res)).toMatch(/belongs to a staff member/);
+  });
+
+  it("PORTAL-01 invites a contact by email, and the email names no client", async () => {
+    const before = mail.sent.length;
+    const res = await staffCall(`/clients/${clientId}/contacts/${rosaId}/portal`, "POST");
+    expect(res.status).toBe(200);
+    const list = await json<ClientContacts>(res);
+    expect(list.items.find((k) => k.id === rosaId)!.portalInvitedOn).toBe(agencyToday());
+    expect(mail.sent.length).toBe(before + 1);
+    const letter = mail.sent.at(-1)!;
+    expect(letter.to).toBe("rosa.sample@example.test");
+    expect(letter.text).toContain("http://portal.demo.localhost:3003");
+    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|Sample, |crisis/i);
+    expect((await staffCall(`/clients/${clientId}/contacts/${rosaId}/portal`, "POST")).status).toBe(400);
+    // Changing the email while the portal is on would leave the old address signed in.
+    const changed = await staffCall(`/clients/${clientId}/contacts/${rosaId}`, "PUT", { name: "Rosa Sample", relationship: "guardian", email: "new.rosa@example.test", contactBy: ["email"] });
+    expect(changed.status).toBe(400);
+  });
+
+  it("PORTAL-01 signs in with an emailed code on the portal address only", async () => {
+    // The staff app's address does not let a portal member in.
+    const wrong = browser();
+    const refused = await signIn(wrong, "rosa.sample@example.test", APP);
+    expect(refused.status).toBe(403);
+    // Another agency's portal does not either.
+    expect((await signIn(browser(), "rosa.sample@example.test", TK_PORTAL)).status).toBe(403);
+
+    expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
+    const ok = await signIn(rosa, "rosa.sample@example.test");
+    expect(ok.status).toBe(200);
+    const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
+    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian S.", relationship: "guardian" }], facility: false, training: false });
+    // A portal session is not a staff session.
+    expect((await rosa.call("/me", PORTAL)).status).toBe(404);
+    expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
+  });
+});
+
+describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
+  let planId: string;
+
+  it("PORTAL-03 staff choose the contact as a signer, and sending emails them without naming the plan", async () => {
+    const draft = await json<PlanDetail>(await staffCall("/plans", "POST", { clientId, type: "crisis" }));
+    planId = draft.id;
+    await staffCall(`/plans/${planId}`, "PATCH", { key: "triggers", value: ["Loud rooms"] });
+    await staffCall(`/plans/${planId}`, "PATCH", { key: "deescalation", value: [{ title: "Give space", do: "Step back", say: "I'm here" }] });
+    await staffCall(`/plans/${planId}`, "PATCH", { key: "when_to_call", value: [{ label: "Crisis line", detail: "After 15 minutes" }] });
+    // A contact of another client is refused.
+    const others = await json<ClientContacts>(
+      await staffCall(`/clients/${otherClientId}/contacts`, "POST", { name: "Other Parent", relationship: "parent", email: "other.parent@example.test", contactBy: ["email"] }),
+    );
+    const bad = await staffCall(`/plans/${planId}/signers`, "PUT", { signers: [{ role: "guardian", name: "Other Parent", contactId: others.items[0]!.id }] });
+    expect(bad.status).toBe(400);
+    const set = await json<PlanDetail>(
+      await staffCall(`/plans/${planId}/signers`, "PUT", {
+        signers: [
+          { role: "bcba", name: bcba.name, staffId: bcba.id },
+          { role: "guardian", name: "Rosa Sample", contactId: rosaId },
+        ],
+      }),
+    );
+    expect(set.signers[1]).toMatchObject({ contactId: rosaId, portal: true });
+    const before = mail.sent.length;
+    const sent = await json<PlanDetail>(await staffCall(`/plans/${planId}/send`, "POST"));
+    expect(sent.status).toBe("signing");
+    expect(mail.sent.length).toBe(before + 1);
+    const letter = mail.sent.at(-1)!;
+    expect(letter.to).toBe("rosa.sample@example.test");
+    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|crisis|safety plan/i);
+    // Staff never record a portal signature for someone.
+    expect((await staffCall(`/plans/${planId}/signers/${sent.signers[1]!.id}/sign`, "POST", { method: "portal", signedOn: agencyToday() })).status).toBe(400);
+  });
+
+  it("PORTAL-02 home and documents show what waits for them, and only shared files", async () => {
+    const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(home.toSign).toEqual([expect.objectContaining({ planId, version: 1, client: expect.objectContaining({ name: "Adrian S." }), requestedBy: "Portal Test BCBA" })]);
+
+    const form = (title: string) => {
+      const f = new FormData();
+      f.set("title", title);
+      f.set("kind", "report");
+      f.set("file", new File([PDF as Uint8Array<ArrayBuffer>], `${title}.pdf`, { type: "application/pdf" }));
+      return f;
+    };
+    const upload = (title: string) => app().request(`http://${APP}/api/v1/clients/${clientId}/documents`, { method: "POST", headers: { host: APP }, body: form(title) });
+    expect((await upload("Progress report")).status).toBe(201);
+    expect((await upload("Staff only notes")).status).toBe(201);
+    const docs = (await json<ClientDocuments>(await staffCall(`/clients/${clientId}/documents`))).items;
+    const shared = docs.find((d) => d.title === "Progress report")!;
+    const hidden = docs.find((d) => d.title === "Staff only notes")!;
+    expect((await staffCall(`/documents/${shared.id}`, "PATCH", { familyCanSee: true })).status).toBe(200);
+
+    const list = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL));
+    expect(list.items.map((d) => [d.kind, d.title, d.state])).toEqual([
+      ["plan", "Safety plan", "to_sign"],
+      ["file", "Progress report", "file"],
+    ]);
+    expect((await rosa.call(`/portal/documents/${shared.id}/file`, PORTAL)).status).toBe(200);
+    expect((await rosa.call(`/portal/documents/${hidden.id}/file`, PORTAL)).status).toBe(404);
+  });
+
+  it("PORTAL-02 does not show a draft, another client's plan, or another agency's portal", async () => {
+    const otherDraft = await json<PlanDetail>(await staffCall("/plans", "POST", { clientId: otherClientId, type: "crisis" }));
+    expect((await rosa.call(`/portal/plans/${otherDraft.id}`, PORTAL)).status).toBe(404);
+    // The session belongs to this agency's portal.
+    expect((await rosa.call("/portal/me", TK_PORTAL)).status).toBe(401);
+  });
+
+  it("PORTAL-03 signs with a typed name and a drawn signature; the last signature makes the plan final", async () => {
+    const plan = await json<PortalPlan>(await rosa.call(`/portal/plans/${planId}`, PORTAL));
+    expect(plan).toMatchObject({ status: "signing", client: { name: "Adrian S." }, bcba: "Portal Test BCBA", changes: null });
+    expect(plan.mySigner).not.toBeNull();
+    const signerId = plan.mySigner!.id;
+
+    expect((await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: SIGNATURE, agreed: false } })).status).toBe(400);
+    expect((await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: "M1 1", agreed: true } })).status).toBe(400);
+    expect((await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: "<script>", agreed: true } })).status).toBe(400);
+    // Someone else's signature line is not theirs to sign.
+    const staffLine = (await json<PlanDetail>(await staffCall(`/plans/${planId}`))).signers[0]!.id;
+    expect((await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId: staffLine, name: "Rosa Sample", signature: SIGNATURE, agreed: true } })).status).toBe(404);
+
+    // The BCBA signs first, so the family's signature is the last one.
+    expect((await staffCall(`/plans/${planId}/signers/${staffLine}/sign`, "POST", { method: "in_app", signedOn: agencyToday() })).status).toBe(200);
+    const signed = await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: SIGNATURE, agreed: true } });
+    expect(signed.status).toBe(200);
+    const after = await json<PortalPlan>(signed);
+    expect(after.status).toBe("final");
+    expect(after.mySigner).toBeNull();
+    expect(after.signers.find((s) => s.you)!.signedOn).toBe(agencyToday());
+    const staffView = await json<PlanDetail>(await staffCall(`/plans/${planId}`));
+    expect(staffView.status).toBe("final");
+    expect(staffView.signers[1]).toMatchObject({ method: "portal", signedOn: agencyToday() });
+    expect((await rosa.call(`/portal/plans/${planId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: SIGNATURE, agreed: true } })).status).toBe(400);
+
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ action: string; actor_type: string }>(sql`select action, actor_type from app.audit_events where entity = 'plan' and entity_id = ${planId} and actor_type = 'portal' order by at, id`),
+    );
+    // The signature and the plan turning final share one transaction, so one timestamp: compare without order.
+    expect(rows.map((r) => r.action).sort()).toEqual(["sign", "update", "view"]);
+  });
+
+  it("PORTAL-02 a new version says which items were added and taken out, and the plan in use stays on home", async () => {
+    const v2 = await json<PlanDetail>(await staffCall(`/plans/${planId}/revise`, "POST"));
+    await staffCall(`/plans/${v2.id}`, "PATCH", { key: "triggers", value: ["Sirens, close by"] });
+    expect((await staffCall(`/plans/${v2.id}/send`, "POST")).status).toBe(200);
+
+    const plan = await json<PortalPlan>(await rosa.call(`/portal/plans/${v2.id}`, PORTAL));
+    expect(plan.changes).toEqual({ version: 1, sections: [{ key: "triggers", title: expect.any(String), added: ["Sirens, close by"], removed: ["Loud rooms"] }] });
+
+    const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(home.plans).toEqual([expect.objectContaining({ planId, version: 1, finalOn: agencyToday() })]);
+    const list = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL));
+    expect(list.items.filter((d) => d.kind === "plan").map((d) => [d.version, d.state])).toEqual([
+      [2, "to_sign"],
+      [1, "final"],
+    ]);
+  });
+});
+
+describe("portal row-level security (PORTAL-01)", () => {
+  it("PORTAL-01 a portal session reads only its own contact rows and none of the closed tables, and writes nothing else", async () => {
+    const [user] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ user_id: string }>(sql`select user_id from app.client_contacts where id = ${rosaId}`));
+    const portal = { userId: user!.user_id, clientIds: [clientId] };
+    await withTenant(t.app.db, { tenantId, portal }, async (tx) => {
+      const contacts = await tx.execute<{ id: string }>(sql`select id from app.client_contacts`);
+      expect(contacts.map((r) => r.id)).toEqual([rosaId]);
+      const clients = await tx.execute<{ id: string }>(sql`select id from app.clients`);
+      expect(clients.map((r) => r.id)).toEqual([clientId]);
+      for (const table of ["authorizations", "visit_notes", "crisis_calls", "client_team", "referrals"]) {
+        const exists = await tx.execute<{ n: number }>(sql`select count(*)::int as n from information_schema.tables where table_schema = 'app' and table_name = ${table}`);
+        if (exists[0]!.n === 0) continue;
+        const rows = await tx.execute<{ n: number }>(sql.raw(`select count(*)::int as n from app.${table}`));
+        expect(rows[0]!.n, table).toBe(0);
+      }
+      const audits = await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events`);
+      expect(audits[0]!.n).toBe(0);
+    });
+    const write = withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.clients set first_name = 'X' where id = ${clientId}`));
+    // A blocked update changes no rows; check the name stayed.
+    await write.catch(() => null);
+    const [name] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ first_name: string }>(sql`select first_name from app.clients where id = ${clientId}`));
+    expect(name!.first_name).toBe("Adrian");
+    await expect(withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.client_contacts set name = 'X' where id = ${rosaId}`))).rejects.toThrow();
+  });
+});
+
+describe("ending portal access (PORTAL-01)", () => {
+  it("PORTAL-01 turning the portal off ends the person's session at once", async () => {
+    expect((await rosa.call("/portal/me", PORTAL)).status).toBe(200);
+    const res = await staffCall(`/clients/${clientId}/contacts/${rosaId}/portal`, "DELETE");
+    expect(res.status).toBe(200);
+    expect((await json<ClientContacts>(res)).items.find((k) => k.id === rosaId)!.portalInvitedOn).toBeNull();
+    expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
+    // With no membership left, a code no longer signs them in.
+    expect((await signIn(browser(), "rosa.sample@example.test")).status).not.toBe(200);
+  });
+});

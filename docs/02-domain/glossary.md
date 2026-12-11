@@ -1,0 +1,42 @@
+# Glossary
+
+Status: **Draft**
+
+| Term | Meaning |
+| --- | --- |
+| ABA | Applied Behavior Analysis, the discipline behind T&K's behavior services |
+| Authorization | A Regional Center's approval to provide a service to one client: service code, dates and units. Also called a purchase of service (POS) |
+| Auto-approval | A visit approved without supervisor review because every check passed |
+| BAA | Business Associate Agreement. A HIPAA contract with any vendor that handles protected health information |
+| BCBA | Board Certified Behavior Analyst. Writes plans and supervises consultants |
+| Behavior & Crisis Consultant | T&K field staff who deliver services in homes and facilities |
+| Card token | The random code inside a client's QR card. Holds no client information |
+| CMIA | California Confidentiality of Medical Information Act |
+| Crisis Behavior Management | T&K's most intensive service: crisis plan, de-escalation guide, H.E.L.P. card and 24/7 crisis line |
+| Crisis Prevention & Intervention Plan | The person-centered plan for preventing and handling a crisis |
+| DDS | California Department of Developmental Services |
+| eBilling | The DDS system vendors use to complete monthly Regional Center invoices |
+| FBS | Focus Based Services: skill building, caregiver training and reducing challenging behaviors |
+| Flagged visit | A visit that failed at least one check and needs supervisor review |
+| Gate 1 | The first month-end billed from the platform (early April 2027) |
+| Gate 2 | SharePoint no longer needed for daily work |
+| H.E.L.P. card | The personal crisis card T&K gives crisis clients. In the platform, it also carries the QR code for visit check-in |
+| HIPAA | Health Insurance Portability and Accountability Act |
+| IPP | Individual Program Plan, the Regional Center's plan for a client |
+| Month lock | The point after billing when a month's approved visits can no longer change without a logged override |
+| NFC | Near-field communication. Tap cards planned for Phase 4 |
+| PHI | Protected health information |
+| Platform console | Where the platform operator creates and configures tenants. Never shows client data |
+| Platform operator | Whoever runs the platform and onboards agencies: WizeWorks, or T&K under Option A |
+| PWA | Progressive web app. A web app installed to the home screen that works offline |
+| Regional Center | One of California's nonprofit agencies that coordinate and fund services for people with developmental disabilities |
+| Service code | The DDS code identifying a type of vendored service |
+| Service Coordinator | The Regional Center staff member responsible for a client; the usual source of referrals |
+| Service record | The documentation that supports a billed service (Title 17) |
+| Tendline | The platform's name. Agencies' users see their agency's brand; Tendline appears on the operator console and as a "Powered by Tendline" credit |
+| Tenant | One agency on the platform, with its own users, clients, settings and brand. T&K is the first |
+| Title 17 | The section of the California Code of Regulations that governs Regional Center vendors |
+| UCI | Unique Consumer Identifier, the client's Regional Center ID |
+| Vendor number | The ID a Regional Center assigns to a vendor for a given service |
+| White-label | Each tenant's apps, website, emails and cards carry the tenant's own name and brand, not the platform's |
+| Verified visit | A visit whose check-in and check-out passed the card, location and time checks |

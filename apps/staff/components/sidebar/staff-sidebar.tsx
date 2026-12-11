@@ -1,0 +1,96 @@
+import { cookies } from "next/headers";
+import { authWords, navText, type Lang } from "@tendline/i18n";
+import type { Branding } from "@tendline/contracts";
+import { getNavCounts, getPins, getPreferences } from "@/lib/api";
+import { at } from "@/lib/crisis";
+import { initials } from "@tendline/ui";
+import { navFor, SECTION_LABELS } from "@/lib/nav";
+import type { SessionUser } from "@/lib/session";
+import { words } from "@/lib/words";
+import { SidebarClient, type SidebarData } from "./sidebar-client";
+
+export const SIDEBAR_COOKIE = "tl_sidebar";
+
+const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_DEV_NO_AUTH === "1";
+
+/**
+ * Reads what the sidebar shows for this user and agency, and the saved
+ * collapsed choice, so the first paint has the right width (NAV-05).
+ */
+export async function StaffSidebar({ branding, user }: { branding: Branding; user: SessionUser }) {
+  const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
+  // Screens are English-only until the rest of the UI is translated; navText already takes the language.
+  const lang: Lang = "en";
+  const t = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
+
+  const entries = navFor(user.roles);
+  // Sign-in off in local dev has no person to keep choices or pins for.
+  const [counts, prefs, pins] = await Promise.all([
+    getNavCounts(),
+    devNoAuth ? null : getPreferences(),
+    devNoAuth ? [] : getPins(),
+  ]);
+  // NAV-05: the cookie paints this device; the account's choice fills in on a device that has none yet.
+  const stored = prefs?.sidebarCollapsed ?? null;
+  const collapsed = saved === "1" ? true : saved === "0" ? false : stored;
+  const sections = (["primary", "caseload", "operations"] as const).map((id) => {
+    const labelKey = SECTION_LABELS[id];
+    return {
+      id,
+      ...(labelKey ? { label: t(labelKey) } : {}),
+      items: entries
+        .filter((e) => e.section === id && (!e.onlyWithCount || (e.countKey && counts[e.countKey] !== undefined)))
+        .map((e) => ({
+          id: e.id,
+          label: t(e.labelKey),
+          href: e.href,
+          ...(e.countLabelKey ? { countLabel: t(e.countLabelKey) } : {}),
+          ...(e.countKey && counts[e.countKey] ? { count: counts[e.countKey] } : {}),
+          // NAV-07: only during the person's own shift.
+          ...(e.id === "crisis" && counts.onCallUntil ? { status: { text: `${t("onCallUntil")} ${at(counts.onCallUntil)}`, tone: "success" as const } } : {}),
+        })),
+    };
+  });
+
+  const data: SidebarData = {
+    tenant: {
+      name: branding.displayName,
+      initials: initials(branding.shortName, branding.displayName),
+      ...(branding.mark ? { logoUrl: branding.mark } : {}),
+      switchable: false,
+      href: "/today",
+    },
+    sections,
+    user: { name: user.name, role: user.roleLabel, initials: initials(null, user.name), settingsHref: "/settings" },
+    collapsed,
+    syncCookie: saved === undefined && stored !== null,
+    // NAV-08: initials and services only.
+    pinned:
+      prefs?.showPinned !== false && pins.length
+        ? {
+            label: t("pinned"),
+            items: pins.map((p) => ({
+              id: p.clientId,
+              initials: p.initials,
+              detail: p.services.map((s) => words.service[s]).join(", "),
+              href: `/clients/${p.clientId}`,
+            })),
+          }
+        : null,
+    labels: {
+      nav: t("main"),
+      collapse: t("collapse"),
+      expand: t("expand"),
+      search: t("search"),
+      switchAgency: t("switchAgency"),
+      settings: t("settings"),
+      poweredBy: t("poweredBy"),
+      close: t("close"),
+      more: t("more"),
+      // Nobody to sign out while local dev has sign-in off.
+      ...(devNoAuth ? {} : { signOut: authWords(lang).signOut }),
+    },
+    palette: { placeholder: t("searchPlaceholder"), empty: t("searchEmpty"), places: t("goTo") },
+  };
+  return <SidebarClient data={data} />;
+}

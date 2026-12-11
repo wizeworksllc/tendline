@@ -1,0 +1,21 @@
+// LMS-03: a finished assignment's certificate, shown in the browser. The API
+// builds it in the person's language and records the export (PLAT-03).
+import { api } from "@/lib/api";
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string; enrollmentId: string }> }) {
+  const { id, enrollmentId } = await params;
+  const res = await api(`/courses/${encodeURIComponent(id)}/enrollments/${encodeURIComponent(enrollmentId)}/certificate`);
+  if (!res.ok) {
+    return new Response("There is no certificate yet: the course is not finished, or it was taken back.", {
+      status: res.status === 404 ? 404 : 502,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+  return new Response(res.body, {
+    headers: {
+      "content-type": "application/pdf",
+      "content-disposition": res.headers.get("content-disposition") ?? 'inline; filename="certificate.pdf"',
+      "cache-control": "private, no-store",
+    },
+  });
+}

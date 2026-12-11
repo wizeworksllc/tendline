@@ -1,0 +1,15 @@
+import { CircleHelp, FileText, GraduationCap, House, type LucideIcon } from "@tendline/ui/icons";
+
+export type Place = "home" | "documents" | "training" | "help";
+
+/** The portal's places, for the phone dock and the wide-screen header. Training shows only to someone with a course (PORTAL-04). */
+export const PLACES: { href: string; key: Place; icon: LucideIcon }[] = [
+  { href: "/", key: "home", icon: House },
+  { href: "/documents", key: "documents", icon: FileText },
+  { href: "/training", key: "training", icon: GraduationCap },
+  { href: "/help", key: "help", icon: CircleHelp },
+];
+
+export const placesFor = (training: boolean) => PLACES.filter((p) => training || p.key !== "training");
+
+export const isCurrent = (href: string, path: string) => (href === "/" ? path === "/" : path.startsWith(href));

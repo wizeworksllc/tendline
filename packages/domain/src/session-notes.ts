@@ -1,0 +1,77 @@
+// VISIT-07, VISIT-09: a session note's answers, checked against the template
+// version the note is written on. A draft may be half done; a signed note has
+// every required field answered.
+import { NOTE_ANSWER_LIMITS as L, type NoteAnswer, type NoteAnswers, type NoteField } from "@tendline/contracts";
+
+const text = (v: unknown, label: string, max: number): string => {
+  if (typeof v !== "string") throw new Error(`${label}: write the answer as text`);
+  const t = v.trim();
+  if (t.length > max) throw new Error(`${label}: keep it to ${max.toLocaleString("en-US")} characters or fewer`);
+  return t;
+};
+
+const list = (v: unknown, label: string): string[] => {
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) throw new Error(`${label}: pick from the list`);
+  return [...new Set((v as string[]).map((x) => x.trim()).filter(Boolean))];
+};
+
+/** One field's answer, cleaned; undefined when it is empty. */
+function answerFor(f: NoteField, v: unknown): NoteAnswer | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  switch (f.kind) {
+    case "short_text":
+      return text(v, f.label, L.shortText) || undefined;
+    case "long_text":
+      return text(v, f.label, L.longText) || undefined;
+    case "choice": {
+      const t = text(v, f.label, L.shortText);
+      if (!f.options?.includes(t)) throw new Error(`${f.label}: pick one of the options`);
+      return t;
+    }
+    case "multi_choice": {
+      const picked = list(v, f.label);
+      if (picked.some((x) => !f.options?.includes(x))) throw new Error(`${f.label}: pick from the options`);
+      return picked.length ? picked : undefined;
+    }
+    case "behaviors": {
+      const named = list(v, f.label);
+      if (named.length > L.behaviors) throw new Error(`${f.label}: list up to ${L.behaviors} behaviors`);
+      if (named.some((x) => x.length > L.behavior)) throw new Error(`${f.label}: keep each behavior to ${L.behavior} characters or fewer`);
+      return named.length ? named : undefined;
+    }
+    case "number":
+      if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${f.label}: enter a number`);
+      return v;
+    case "yes_no":
+      if (typeof v !== "boolean") throw new Error(`${f.label}: answer yes or no`);
+      return v;
+  }
+}
+
+/**
+ * The answers kept for a draft: each one checked against its field, empty ones
+ * and keys the template does not have dropped. Throws an Error naming the field.
+ */
+export function cleanNoteAnswers(fields: NoteField[], raw: unknown): NoteAnswers {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("The note's answers could not be read");
+  const given = raw as Record<string, unknown>;
+  const out: NoteAnswers = {};
+  for (const f of fields) {
+    const a = answerFor(f, given[f.key]);
+    if (a !== undefined) out[f.key] = a;
+  }
+  return out;
+}
+
+/**
+ * Whether the field must be answered before signing. A behaviors field picks from the
+ * plan's target behaviors, so with none in the plan it cannot be answered and is not required.
+ */
+export function needsAnswer(f: NoteField, planBehaviors: readonly string[]): boolean {
+  return f.required && !(f.kind === "behaviors" && planBehaviors.length === 0);
+}
+
+/** The required fields with no answer yet. A note is signed only when this is empty. */
+export function unansweredFields(fields: NoteField[], answers: NoteAnswers, planBehaviors: readonly string[]): NoteField[] {
+  return fields.filter((f) => needsAnswer(f, planBehaviors) && answers[f.key] === undefined);
+}

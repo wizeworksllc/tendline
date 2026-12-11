@@ -1,0 +1,36 @@
+[
+  {
+    "service": "crisis",
+    "name": "Crisis visit note",
+    "fields": [
+      { "key": "location", "label": "Location of session", "kind": "choice", "required": true, "options": ["Home", "School", "Community", "Facility"] },
+      { "key": "behaviors", "label": "Behaviors observed", "kind": "behaviors", "required": true, "hint": "Counts or durations for the targets in the client's plan" },
+      { "key": "interventions", "label": "Interventions used", "kind": "multi_choice", "required": true, "options": ["Redirection", "Calm space", "Choices offered", "Co-regulation", "Called for support"] },
+      { "key": "injury", "label": "Anyone hurt", "kind": "yes_no", "required": true },
+      { "key": "narrative", "label": "Narrative", "kind": "long_text", "required": true, "hint": "What happened, what you did, and how the client responded" },
+      { "key": "next_steps", "label": "Next steps", "kind": "short_text", "required": false }
+    ]
+  },
+  {
+    "service": "fbs",
+    "name": "FBS session note",
+    "fields": [
+      { "key": "location", "label": "Location of session", "kind": "choice", "required": true, "options": ["Home", "School", "Community"] },
+      { "key": "present", "label": "Who was present", "kind": "short_text", "required": true },
+      { "key": "behaviors", "label": "Target behaviors", "kind": "behaviors", "required": true },
+      { "key": "goals", "label": "Goals worked on", "kind": "long_text", "required": true },
+      { "key": "narrative", "label": "Narrative", "kind": "long_text", "required": true },
+      { "key": "next_steps", "label": "Plan for next session", "kind": "short_text", "required": false }
+    ]
+  },
+  {
+    "service": "training",
+    "name": "Parent training note",
+    "fields": [
+      { "key": "attendees", "label": "Who attended", "kind": "short_text", "required": true },
+      { "key": "topic", "label": "Topic covered", "kind": "short_text", "required": true },
+      { "key": "practiced", "label": "Skills practiced", "kind": "long_text", "required": true },
+      { "key": "homework", "label": "Practice before next session", "kind": "short_text", "required": false }
+    ]
+  }
+]

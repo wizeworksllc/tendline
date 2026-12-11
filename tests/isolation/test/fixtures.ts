@@ -1,0 +1,516 @@
+// One sample-row maker per tenant-owned table. A new table in schema app
+// without an entry here fails the suite: isolation is proven for every table,
+// not just the ones someone remembered.
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import {
+  agencySettings,
+  mileageRates,
+  noteTemplates,
+  notifications,
+  sessionNotes,
+  trips,
+  approvals,
+  auditEvents,
+  authorizations,
+  cards,
+  clientContacts,
+  clientTeam,
+  clients,
+  courseEnrollments,
+  courseLessons,
+  courses,
+  documents,
+  lessonCompletions,
+  credentials,
+  credentialTypes,
+  crisisCalls,
+  customerRates,
+  customers,
+  facilities,
+  facilitySessions,
+  visitExpenses,
+  holidays,
+  hourTargets,
+  invoiceLines,
+  invoices,
+  onCallShifts,
+  payExportLines,
+  payPeriods,
+  planSigners,
+  planTemplates,
+  plans,
+  privateInvoiceLines,
+  privateInvoices,
+  referralEvents,
+  referralFiles,
+  referrals,
+  regionalCenters,
+  serviceEligibility,
+  staff,
+  userPinnedClients,
+  userPreferences,
+  vendorServiceRates,
+  vendorServices,
+  visitBehaviors,
+  visits,
+  type Tx,
+} from "@tendline/db";
+
+export type Fixture = (tx: Tx, overrideTenantId?: string) => Promise<string>;
+
+const withTenantId = (id?: string) => (id ? { tenantId: id } : {});
+
+export const fixtures: Record<string, Fixture> = {
+  regional_centers: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(regionalCenters)
+      .values({ name: `RC ${crypto.randomUUID()}`, ...withTenantId(tenantId) })
+      .returning({ id: regionalCenters.id });
+    return r!.id;
+  },
+  vendor_services: async (tx, tenantId) => {
+    const center = await fixtures.regional_centers!(tx, tenantId);
+    const [r] = await tx
+      .insert(vendorServices)
+      .values({ regionalCenterId: center, name: "Fixture service", vendorNumber: "PX0001", serviceCode: "620", unit: "hour", ...withTenantId(tenantId) })
+      .returning({ id: vendorServices.id });
+    return r!.id;
+  },
+  vendor_service_rates: async (tx, tenantId) => {
+    const service = await fixtures.vendor_services!(tx, tenantId);
+    const [r] = await tx
+      .insert(vendorServiceRates)
+      .values({ vendorServiceId: service, rateCents: 9620, effectiveFrom: "2026-01-01", ...withTenantId(tenantId) })
+      .returning({ id: vendorServiceRates.id });
+    return r!.id;
+  },
+  staff: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(staff)
+      .values({ name: "Fixture BCBA", email: `${crypto.randomUUID()}@example.test`, roles: ["bcba"], title: "BCBA", ...withTenantId(tenantId) })
+      .returning({ id: staff.id });
+    return r!.id;
+  },
+  credential_types: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(credentialTypes)
+      .values({ name: `Fixture credential ${crypto.randomUUID()}`, requiredFor: ["consultant"], ...withTenantId(tenantId) })
+      .returning({ id: credentialTypes.id });
+    return r!.id;
+  },
+  credentials: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const type = await fixtures.credential_types!(tx, tenantId);
+    const [r] = await tx
+      .insert(credentials)
+      .values({ staffId: person, credentialTypeId: type, issuedOn: "2026-01-01", expiresOn: "2027-01-01", ...withTenantId(tenantId) })
+      .returning({ id: credentials.id });
+    return r!.id;
+  },
+  clients: async (tx, tenantId) => {
+    const center = await fixtures.regional_centers!(tx, tenantId);
+    const [r] = await tx
+      .insert(clients)
+      .values({ firstName: "Fixture", lastName: "Client", dob: "2015-01-01", regionalCenterId: center, services: ["fbs"], ...withTenantId(tenantId) })
+      .returning({ id: clients.id });
+    return r!.id;
+  },
+  authorizations: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const service = await fixtures.vendor_services!(tx, tenantId);
+    const [r] = await tx
+      .insert(authorizations)
+      .values({ clientId: client, vendorServiceId: service, number: "10000001", startDate: "2026-01-01", endDate: "2026-06-30", unitsAuthorized: 40, ...withTenantId(tenantId) })
+      .returning({ id: authorizations.id });
+    return r!.id;
+  },
+  cards: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(26)), (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[b % 32]).join("");
+    const [r] = await tx
+      .insert(cards)
+      .values({ clientId: client, token, shortCode: `FX-${token.slice(0, 4)}`, ...withTenantId(tenantId) })
+      .returning({ id: cards.id });
+    return r!.id;
+  },
+  visits: async (tx, tenantId) => {
+    const authorization = await fixtures.authorizations!(tx, tenantId);
+    const [auth] = await tx.select({ clientId: authorizations.clientId }).from(authorizations).where(eq(authorizations.id, authorization));
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(visits)
+      .values({
+        clientId: auth!.clientId,
+        staffId: person,
+        authorizationId: authorization,
+        scheduledStart: new Date("2026-02-02T17:00:00Z"),
+        scheduledEnd: new Date("2026-02-02T18:00:00Z"),
+        ...withTenantId(tenantId),
+      })
+      .returning({ id: visits.id });
+    return r!.id;
+  },
+  approvals: async (tx, tenantId) => {
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [r] = await tx
+      .insert(approvals)
+      .values({ visitId: visit, decision: "sent_back", comment: "Add the behavior counts", ...withTenantId(tenantId) })
+      .returning({ id: approvals.id });
+    return r!.id;
+  },
+  plan_templates: async (tx, tenantId) => {
+    // One template per type and agency, so reuse the agency's own when it has one.
+    const [had] = await tx.select({ id: planTemplates.id }).from(planTemplates).where(eq(planTemplates.type, "crisis"));
+    if (had && !tenantId) return had.id;
+    const [r] = await tx
+      .insert(planTemplates)
+      .values({ type: "crisis", name: "Fixture crisis plan", sections: [{ key: "triggers", title: "Triggers", kind: "list" }], signerRoles: ["bcba"], ...withTenantId(tenantId) })
+      .onConflictDoUpdate({ target: [planTemplates.tenantId, planTemplates.type], set: { name: "Fixture crisis plan" } })
+      .returning({ id: planTemplates.id });
+    return r!.id;
+  },
+  plans: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const template = await fixtures.plan_templates!(tx, tenantId);
+    const [r] = await tx
+      .insert(plans)
+      .values({ clientId: client, templateId: template, type: "crisis", title: "Fixture crisis plan", version: 1, sections: [], ...withTenantId(tenantId) })
+      .returning({ id: plans.id });
+    return r!.id;
+  },
+  plan_signers: async (tx, tenantId) => {
+    const plan = await fixtures.plans!(tx, tenantId);
+    const [r] = await tx
+      .insert(planSigners)
+      .values({ planId: plan, position: 1, role: "guardian", name: "Fixture guardian", ...withTenantId(tenantId) })
+      .returning({ id: planSigners.id });
+    return r!.id;
+  },
+  on_call_shifts: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    // An hour, far in the future at a random hour, so shifts made for one tenant never overlap.
+    const start = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 1_000_000) * 3_600_000);
+    const [r] = await tx
+      .insert(onCallShifts)
+      .values({ staffId: person, startsAt: start, endsAt: new Date(start.getTime() + 3_600_000), ...withTenantId(tenantId) })
+      .returning({ id: onCallShifts.id });
+    return r!.id;
+  },
+  crisis_calls: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(crisisCalls)
+      .values({ clientId: client, takenBy: person, receivedAt: new Date(), caller: "Fixture caller", situation: "Fixture situation", outcome: "calmed", ...withTenantId(tenantId) })
+      .returning({ id: crisisCalls.id });
+    return r!.id;
+  },
+  holidays: async (tx, tenantId) => {
+    // A random day far ahead, so days made for one tenant never repeat.
+    const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 100_000) * 86_400_000).toISOString().slice(0, 10);
+    const [r] = await tx.insert(holidays).values({ day, name: "Fixture holiday", ...withTenantId(tenantId) }).returning({ id: holidays.id });
+    return r!.id;
+  },
+  service_eligibility: async (tx, tenantId) => {
+    // One row per service: a second call for the same tenant gets the same row back.
+    const [r] = await tx
+      .insert(serviceEligibility)
+      .values({ service: "training", minAge: 18, ...withTenantId(tenantId) })
+      .onConflictDoUpdate({ target: [serviceEligibility.tenantId, serviceEligibility.service], set: { minAge: 18 } })
+      .returning({ id: serviceEligibility.id });
+    return r!.id;
+  },
+  referrals: async (tx, tenantId) => {
+    const center = await fixtures.regional_centers!(tx, tenantId);
+    const now = Date.now();
+    const [r] = await tx
+      .insert(referrals)
+      .values({
+        receivedAt: new Date(now),
+        respondBy: new Date(now + 86_400_000),
+        source: "email",
+        regionalCenterId: center,
+        coordinatorName: "Fixture coordinator",
+        firstName: "Fixture",
+        lastName: "Person",
+        dob: "2012-01-01",
+        service: "crisis",
+        reason: "Fixture reason",
+        ...withTenantId(tenantId),
+      })
+      .returning({ id: referrals.id });
+    return r!.id;
+  },
+  referral_events: async (tx, tenantId) => {
+    const referral = await fixtures.referrals!(tx, tenantId);
+    const [r] = await tx.insert(referralEvents).values({ referralId: referral, status: "new", ...withTenantId(tenantId) }).returning({ id: referralEvents.id });
+    return r!.id;
+  },
+  invoices: async (tx, tenantId) => {
+    const center = await fixtures.regional_centers!(tx, tenantId);
+    const [r] = await tx
+      .insert(invoices)
+      .values({ regionalCenterId: center, month: "2026-01-01", lines: 1, units: 4, amountCents: 11_160, enteredOn: "2026-02-05", ...withTenantId(tenantId) })
+      .returning({ id: invoices.id });
+    return r!.id;
+  },
+  invoice_lines: async (tx, tenantId) => {
+    const invoice = await fixtures.invoices!(tx, tenantId);
+    const authorization = await fixtures.authorizations!(tx, tenantId);
+    const [auth] = await tx.select({ clientId: authorizations.clientId }).from(authorizations).where(eq(authorizations.id, authorization));
+    const [r] = await tx
+      .insert(invoiceLines)
+      .values({ invoiceId: invoice, clientId: auth!.clientId, authorizationId: authorization, days: [{ day: "2026-01-05", units: 4 }], units: 4, rateCents: 2790, amountCents: 11_160, ...withTenantId(tenantId) })
+      .returning({ id: invoiceLines.id });
+    return r!.id;
+  },
+  hour_targets: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(hourTargets)
+      .values({ staffId: person, startsOn: "2026-01-01", hours: 120, ...withTenantId(tenantId) })
+      .returning({ id: hourTargets.id });
+    return r!.id;
+  },
+  agency_settings: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(agencySettings)
+      .values({ holidaysLowerTargets: false, ...withTenantId(tenantId) })
+      .returning({ id: agencySettings.id });
+    return r!.id;
+  },
+  note_templates: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(noteTemplates)
+      .values({ service: "fbs", version: 99, name: "Fixture note", fields: [], ...withTenantId(tenantId) })
+      .returning({ id: noteTemplates.id });
+    return r!.id;
+  },
+  session_notes: async (tx, tenantId) => {
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [template] = await tx
+      .insert(noteTemplates)
+      .values({ service: "fbs", version: 1000 + Math.floor(Math.random() * 1e6), name: "Fixture note", fields: [], ...withTenantId(tenantId) })
+      .returning({ id: noteTemplates.id });
+    const [r] = await tx
+      .insert(sessionNotes)
+      .values({ visitId: visit, templateId: template!.id, answers: { narrative: "Calm all session." }, ...withTenantId(tenantId) })
+      .returning({ id: sessionNotes.id });
+    return r!.id;
+  },
+  trips: async (tx, tenantId) => {
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [r] = await tx
+      .insert(trips)
+      .values({ visitId: visit, fromKind: "home", roadMiles: 4.2, calculatedMiles: 4.2, claimedMiles: 4.2, rateMills: 700, ...withTenantId(tenantId) })
+      .returning({ id: trips.id });
+    return r!.id;
+  },
+  mileage_rates: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(mileageRates)
+      .values({ rateMills: 700, effectiveFrom: "2099-01-01", ...withTenantId(tenantId) })
+      .returning({ id: mileageRates.id });
+    return r!.id;
+  },
+  client_team: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(clientTeam).values({ clientId: client, staffId: person, role: "consultant", ...withTenantId(tenantId) }).returning({ id: clientTeam.id });
+    return r!.id;
+  },
+  client_contacts: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx
+      .insert(clientContacts)
+      .values({ clientId: client, name: "Fixture Guardian", relationship: "guardian", phone: "(559) 555-0100", ...withTenantId(tenantId) })
+      .returning({ id: clientContacts.id });
+    return r!.id;
+  },
+  documents: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const id = randomUUID();
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(documents)
+      .values({
+        id,
+        clientId: client,
+        kind: "consent",
+        title: "Fixture consent",
+        fileName: "consent.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 10,
+        sha256: "0".repeat(64),
+        blobKey: `tenants/${owner}/clients/${client}/documents/${id}`,
+        ...withTenantId(tenantId),
+      })
+      .returning({ id: documents.id });
+    return r!.id;
+  },
+  referral_files: async (tx, tenantId) => {
+    const referral = await fixtures.referrals!(tx, tenantId);
+    const id = randomUUID();
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(referralFiles)
+      .values({
+        id,
+        referralId: referral,
+        fileName: "pos.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 10,
+        sha256: "0".repeat(64),
+        blobKey: `tenants/${owner}/referrals/${referral}/files/${id}`,
+        ...withTenantId(tenantId),
+      })
+      .returning({ id: referralFiles.id });
+    return r!.id;
+  },
+  visit_behaviors: async (tx, tenantId) => {
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [r] = await tx
+      .insert(visitBehaviors)
+      .values({ visitId: visit, behavior: "Elopement", count: 2, ...withTenantId(tenantId) })
+      .returning({ id: visitBehaviors.id });
+    return r!.id;
+  },
+  pay_periods: async (tx, tenantId) => {
+    // One random day far ahead, so periods made for one tenant never overlap.
+    const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 1_000_000) * 86_400_000).toISOString().slice(0, 10);
+    const [r] = await tx.insert(payPeriods).values({ startsOn: day, endsOn: day, ...withTenantId(tenantId) }).returning({ id: payPeriods.id });
+    return r!.id;
+  },
+  pay_export_lines: async (tx, tenantId) => {
+    const period = await fixtures.pay_periods!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(payExportLines)
+      .values({ payPeriodId: period, staffId: person, day: "2100-01-01", payCode: "REG", visits: 1, hours: 1, ...withTenantId(tenantId) })
+      .returning({ id: payExportLines.id });
+    return r!.id;
+  },
+  customers: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(customers)
+      .values({ name: `Fixture customer ${crypto.randomUUID()}`, ...withTenantId(tenantId) })
+      .returning({ id: customers.id });
+    return r!.id;
+  },
+  facilities: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(facilities)
+      .values({ name: `Fixture facility ${crypto.randomUUID()}`, type: "group_home", addressLine: "100 Fixture Way", city: "Fresno", zip: "93701", ...withTenantId(tenantId) })
+      .returning({ id: facilities.id });
+    return r!.id;
+  },
+  visit_expenses: async (tx, tenantId) => {
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [r] = await tx.insert(visitExpenses).values({ visitId: visit, category: "parking", amountCents: 500, ...withTenantId(tenantId) }).returning({ id: visitExpenses.id });
+    return r!.id;
+  },
+  facility_sessions: async (tx, tenantId) => {
+    const facility = await fixtures.facilities!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(facilitySessions)
+      .values({ facilityId: facility, staffId: person, service: "training", scheduledStart: new Date("2026-01-05T17:00:00Z"), scheduledEnd: new Date("2026-01-05T18:00:00Z"), ...withTenantId(tenantId) })
+      .returning({ id: facilitySessions.id });
+    return r!.id;
+  },
+  customer_rates: async (tx, tenantId) => {
+    const customer = await fixtures.customers!(tx, tenantId);
+    const [r] = await tx
+      .insert(customerRates)
+      .values({ customerId: customer, service: "consulting", unit: "hour", rateCents: 15_000, effectiveFrom: "2026-01-01", ...withTenantId(tenantId) })
+      .returning({ id: customerRates.id });
+    return r!.id;
+  },
+  private_invoices: async (tx, tenantId) => {
+    const customer = await fixtures.customers!(tx, tenantId);
+    const [r] = await tx.insert(privateInvoices).values({ customerId: customer, ...withTenantId(tenantId) }).returning({ id: privateInvoices.id });
+    return r!.id;
+  },
+  private_invoice_lines: async (tx, tenantId) => {
+    const invoice = await fixtures.private_invoices!(tx, tenantId);
+    const [r] = await tx
+      .insert(privateInvoiceLines)
+      .values({ invoiceId: invoice, day: "2026-01-05", service: "consulting", unit: "hour", description: "Fixture consulting", quantity: 1.5, rateCents: 15_000, amountCents: 22_500, ...withTenantId(tenantId) })
+      .returning({ id: privateInvoiceLines.id });
+    return r!.id;
+  },
+  user_preferences: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(userPreferences).values({ staffId: person, sidebarCollapsed: true, ...withTenantId(tenantId) }).returning({ id: userPreferences.id });
+    return r!.id;
+  },
+  notifications: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(notifications)
+      .values({ staffId: person, kind: "visit_sent_back", entityId: randomUUID(), dedupeKey: `fixture:${randomUUID()}`, ...withTenantId(tenantId) })
+      .returning({ id: notifications.id });
+    return r!.id;
+  },
+  user_pinned_clients: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx.insert(userPinnedClients).values({ staffId: person, clientId: client, ...withTenantId(tenantId) }).returning({ id: userPinnedClients.id });
+    return r!.id;
+  },
+  courses: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(courses)
+      .values({ key: `fixture-${randomUUID().slice(0, 8)}`, title: { en: "Fixture course" }, ...withTenantId(tenantId) })
+      .returning({ id: courses.id });
+    return r!.id;
+  },
+  course_lessons: async (tx, tenantId) => {
+    const course = await fixtures.courses!(tx, tenantId);
+    const id = randomUUID();
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(courseLessons)
+      .values({
+        id,
+        courseId: course,
+        key: "fixture-lesson",
+        position: 1,
+        kind: "document",
+        title: { en: "Fixture lesson" },
+        fileKey: `tenants/${owner}/courses/${course}/lessons/${id}`,
+        contentType: "application/pdf",
+        sizeBytes: 10,
+        ...withTenantId(tenantId),
+      })
+      .returning({ id: courseLessons.id });
+    return r!.id;
+  },
+  course_enrollments: async (tx, tenantId) => {
+    const course = await fixtures.courses!(tx, tenantId);
+    const contact = await fixtures.client_contacts!(tx, tenantId);
+    const [k] = await tx.select({ clientId: clientContacts.clientId }).from(clientContacts).where(eq(clientContacts.id, contact));
+    const [r] = await tx
+      .insert(courseEnrollments)
+      .values({ courseId: course, contactId: contact, clientId: k!.clientId, ...withTenantId(tenantId) })
+      .returning({ id: courseEnrollments.id });
+    return r!.id;
+  },
+  lesson_completions: async (tx, tenantId) => {
+    const enrollment = await fixtures.course_enrollments!(tx, tenantId);
+    const lesson = await fixtures.course_lessons!(tx, tenantId);
+    const [r] = await tx
+      .insert(lessonCompletions)
+      .values({ enrollmentId: enrollment, lessonId: lesson, ...withTenantId(tenantId) })
+      .returning({ id: lessonCompletions.id });
+    return r!.id;
+  },
+  audit_events: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(auditEvents)
+      .values({ actorType: "system", action: "create", entity: "fixture", ...withTenantId(tenantId) })
+      .returning({ id: auditEvents.id });
+    return r!.id;
+  },
+};

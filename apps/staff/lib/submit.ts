@@ -1,0 +1,41 @@
+// Shared by server actions: send one change to the API and turn the answer
+// into the calling form's state. Server-only.
+import { revalidatePath } from "next/cache";
+import type { ApiError } from "@tendline/contracts";
+import { api } from "./api";
+import type { FormState } from "./form-state";
+
+/**
+ * The form's fields as typed, without Next's internal ($-prefixed) entries. A name
+ * sent more than once (ticked boxes) keeps every value, one a line; `picked` reads them.
+ */
+export const typed = (form: FormData) =>
+  Object.fromEntries(
+    [...new Set(form.keys())].filter((k) => !k.startsWith("$")).map((k) => [k, form.getAll(k).map(String).join("\n")]),
+  );
+
+export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form) });
+
+/** AUTH-05: the "I understand" box the form shows with a warning was ticked. */
+export const acknowledged = (form: FormData) => form.get("acknowledge") === "yes";
+
+/**
+ * A 400 comes back as the form's error with what was typed; a 409 NEEDS_OK as
+ * a warning to acknowledge; anything else
+ * unexpected throws to the error page. On success the given path is refreshed.
+ */
+export async function submit(
+  prev: FormState,
+  form: FormData,
+  req: { path: string; method: string; body?: unknown; refresh: string },
+): Promise<{ state: FormState; res: Response }> {
+  const res = await api(req.path, { method: req.method, body: req.body === undefined ? undefined : JSON.stringify(req.body) });
+  if (res.status === 400) return { state: refused(prev, form, ((await res.json()) as ApiError).error.message), res };
+  if (res.status === 409) {
+    const body = (await res.json()) as ApiError;
+    if (body.error.code === "NEEDS_OK") return { state: { ...prev, error: null, warning: body.error.message, values: typed(form) }, res };
+  }
+  if (!res.ok) throw new Error(`${req.method} ${req.path} failed with ${res.status}`);
+  revalidatePath(req.refresh, "layout");
+  return { state: { error: null, values: null, saved: prev.saved + 1, warning: null }, res };
+}

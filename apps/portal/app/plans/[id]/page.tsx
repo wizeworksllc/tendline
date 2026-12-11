@@ -1,0 +1,265 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan, PortalPlanChange } from "@tendline/contracts";
+import type { PortalWords } from "@tendline/i18n";
+import { CircleCheck, Clock, Minus, Plus } from "@tendline/ui/icons";
+import { ActionFooter } from "@/components/action-footer";
+import { PAGE, TopBar } from "@/components/top-bar";
+import { apiJson } from "@/lib/api";
+import { longDay } from "@/lib/format";
+import { words } from "@/lib/lang";
+import { signedIn } from "@/lib/session";
+import { readerToday } from "@/lib/zone";
+
+type Params = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const plan = await apiJson<PortalPlan>(`/portal/plans/${(await params).id}`);
+  return { title: plan?.title ?? "Plan" };
+}
+
+const isEmpty = (v: PlanSectionValue | undefined) => v === undefined || (Array.isArray(v) ? v.length === 0 : v.trim() === "");
+
+/** One line that says what a section holds, for the "In this plan" list. */
+function summary(s: PlanSectionTemplate, v: PlanSectionValue | undefined, t: PortalWords): string {
+  if (isEmpty(v)) return t.empty;
+  if (s.kind === "text") {
+    const text = (v as string).trim();
+    return text.length > 90 ? `${text.slice(0, 88).trimEnd()}…` : text;
+  }
+  if (s.kind === "steps") return t.steps((v as PlanStep[]).length);
+  if (s.kind === "rows") return (v as PlanRow[]).map((r) => r.label).join(", ");
+  const items = v as string[];
+  // Items can hold commas ("Loud, crowded rooms"), so never join them with one.
+  return items.length === 1 ? items[0]! : t.andMore(items[0]!, items.length - 1);
+}
+
+/** A quote staff typed with or without its own quote marks, shown with one pair. */
+const unquote = (text: string) => text.trim().replace(/^["“”]+|["“”]+$/g, "");
+
+/** PORTAL-02, PORTAL-03: a plan as the family reads it, with what changed and who signs. */
+export default async function PlanPage({ params, searchParams }: Params & { searchParams: Promise<{ signed?: string }> }) {
+  const me = await signedIn();
+  const plan = await apiJson<PortalPlan>(`/portal/plans/${(await params).id}`);
+  if (!plan) notFound();
+  const { signed } = await searchParams;
+  const { lang, t, terms } = await words(me);
+  const today = await readerToday();
+  const day = (d: string) => longDay(d, lang, today);
+  const visible = plan.sections.filter((s) => !isEmpty(plan.content[s.key]));
+  const changeOf = new Map((plan.changes?.sections ?? []).map((c) => [c.key, c]));
+
+  const signLink = plan.mySigner ? `/plans/${plan.id}/sign` : null;
+
+  return (
+    <>
+      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} />
+      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5 ${signLink ? "pb-32 lg:pb-12" : ""}`}>
+        {signed === "1" && !plan.mySigner && (
+          <Alert color="success" variant="soft" role="status">
+            <CircleCheck aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.signedThanks}</AlertTitle>
+              <AlertDescription>{t.signedThanksBody}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xl font-semibold">{plan.client.name}</span>
+          <span className="text-sm text-secondary">
+            {[plan.status === "final" && plan.finalOn ? t.finalSince(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </div>
+
+        {/* A phone reads one column: what changed, what is in it, who signs, then the whole plan.
+            From 1024 px the plan is on the left and a side panel holds the rest. */}
+        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+            {plan.changes && (
+              <section aria-labelledby="changes" className="order-1 flex flex-col gap-1.5 rounded-box bg-primary/10 px-4 pt-3.5 pb-2.5 md:px-5 md:pt-4">
+                <Heading id="changes" level={2} size={6}>{t.changedFrom(plan.changes.version)}</Heading>
+                {plan.changes.sections.length ? (
+                  <ul className="flex flex-col">
+                    {plan.changes.sections.map((c) => (
+                      <ChangeItem key={c.key} change={c} t={t} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-1">{t.noChanges}</p>
+                )}
+              </section>
+            )}
+
+            <section id="whole" aria-labelledby="whole-title" className="order-5 flex scroll-mt-20 flex-col gap-3.5 pt-2 md:gap-5 lg:pt-0">
+              <Heading id="whole-title" level={2} size={5}>{t.wholePlan}</Heading>
+              {visible.map((s) => (
+                <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
+                  <CardBody className="gap-2 px-4 py-3.5 md:gap-3 md:px-6 md:py-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <Heading level={3} size={6}>{s.title}</Heading>
+                      {changeOf.has(s.key) && (
+                        <Badge color="primary" variant="soft" size="sm" className="shrink-0">
+                          {t.changedMark}
+                        </Badge>
+                      )}
+                    </div>
+                    {/* Long lines are hard to read: the text keeps a reading width on a wide screen. */}
+                    <div className="max-w-prose">
+                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} t={t} />
+                    </div>
+                  </CardBody>
+                </Card>
+              ))}
+            </section>
+          </div>
+
+          <aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto">
+            {signLink && (
+              <Link href={signLink} className="btn btn-primary btn-lg btn-block hidden lg:inline-flex">
+                {t.reviewAndSign}
+              </Link>
+            )}
+
+            <Card className="order-2">
+              <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+                <Heading level={2} size={6}>{t.inThisPlan}</Heading>
+                <ul className="flex flex-col">
+                  {plan.sections.map((s) => (
+                    <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0">
+                      <a href={isEmpty(plan.content[s.key]) ? undefined : `#${s.key}`} className="flex flex-col gap-0.5 text-base-content no-underline">
+                        <span className="font-semibold">{s.title}</span>
+                        <span className="text-sm text-secondary">{summary(s, plan.content[s.key], t)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+
+            <a href="#whole" className="link link-hover order-3 inline-flex min-h-11 items-center font-semibold text-primary lg:hidden">
+              {t.readWhole}
+            </a>
+
+            <Card className="order-4">
+              <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+                <Heading level={2} size={6}>{t.whoSigns}</Heading>
+                <ul className="flex flex-col gap-2.5">
+                  {plan.signers.map((s, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      {s.signedOn ? <CircleCheck aria-hidden className="mt-0.5 size-4.5 shrink-0 text-success" /> : <Clock aria-hidden className="mt-0.5 size-4.5 shrink-0 text-secondary" />}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-medium">
+                          {s.name}
+                          {s.you && <span className="font-normal text-secondary"> ({t.you})</span>}
+                        </span>
+                        <span className="text-sm text-secondary">
+                          {terms.signerRole[s.role]} · {s.signedOn ? t.signedOn(day(s.signedOn)) : t.notSigned}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          </aside>
+        </div>
+      </main>
+      {signLink && (
+        <ActionFooter className="lg:hidden">
+          <Link href={signLink} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">
+            {t.reviewAndSign}
+          </Link>
+        </ActionFooter>
+      )}
+    </>
+  );
+}
+
+/** One changed section: a link to it, then what was added and taken out. */
+function ChangeItem({ change, t }: { change: PortalPlanChange; t: PortalWords }) {
+  const lines = [...change.added.map((x) => ({ x, added: true })), ...change.removed.map((x) => ({ x, added: false }))];
+  return (
+    <li className="flex flex-col gap-1 border-t border-primary/15 py-2.5 first:border-t-0">
+      <a href={`#${change.key}`} className="link link-hover self-start font-semibold text-primary">
+        {change.title}
+      </a>
+      {lines.length === 0 ? (
+        <p className="text-sm">{t.reworded}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {lines.map(({ x, added }) => (
+            <li key={`${added}-${x}`} className="flex items-start gap-2 text-sm">
+              {added ? <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <Minus aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />}
+              <span>
+                <span className="font-medium">{added ? t.added : t.removed}: </span>
+                {x}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function SectionBody({ section, value, added, t }: { section: PlanSectionTemplate; value: PlanSectionValue; added: string[]; t: PortalWords }) {
+  if (section.kind === "text") return <p className="whitespace-pre-line">{value as string}</p>;
+  if (section.kind === "steps") {
+    return (
+      <ol className="flex flex-col gap-3">
+        {(value as PlanStep[]).map((step, i) => (
+          <li key={i} className="flex gap-3">
+            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content">
+              {i + 1}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-semibold">{step.title}</span>
+              {step.do && (
+                <span>
+                  <span className="font-medium text-secondary">{t.stepDo}: </span>
+                  {step.do}
+                </span>
+              )}
+              {step.say && (
+                <span>
+                  <span className="font-medium text-secondary">{t.stepSay}: </span>“{unquote(step.say)}”
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  if (section.kind === "rows") {
+    return (
+      <dl className="flex flex-col">
+        {(value as PlanRow[]).map((row, i) => (
+          <div key={i} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0 first:pt-0">
+            <dt className="font-semibold">{row.label}</dt>
+            <dd className="text-secondary">{row.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  return (
+    <ul className="flex list-disc flex-col gap-1 pl-5">
+      {(value as string[]).map((item, i) => (
+        <li key={i}>
+          {item}
+          {added.includes(item) && (
+            <Badge color="primary" variant="soft" size="sm" className="ms-2 align-middle">
+              {t.newMark}
+            </Badge>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

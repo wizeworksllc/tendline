@@ -1,0 +1,104 @@
+// PLAT-04: the signed-in person's notices. A notice row holds only its kind and
+// the record it is about; the subject is read here, at the time of reading, with
+// what this person may see. A client shows as initials only. A record the
+// person can no longer see, or that is gone, gives a null subject.
+import { Hono, type Context } from "hono";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { notifications, withTenant, type Db, type Tx } from "@tendline/db";
+import { NOTIFICATION_PAGE_SIZE, type ClientService, type Notification, type NotificationKind, type NotificationList } from "@tendline/contracts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { local, split } from "./time.ts";
+
+type Row = {
+  id: string;
+  kind: NotificationKind;
+  at: string;
+  read: boolean;
+  entity_id: string;
+  days: number | null;
+  client_id: string | null;
+  initials: string | null;
+  service: ClientService | null;
+  credential: string | null;
+  holder_id: string | null;
+  holder: string | null;
+};
+
+/** Where a notice opens, and its subject in a few words. */
+function shape(r: Row, me: string): Notification {
+  const base = { id: r.id, kind: r.kind, at: split(r.at)!, read: r.read, days: r.days, service: null };
+  switch (r.kind) {
+    case "authorization_ending":
+    case "authorization_units_low":
+      return { ...base, href: r.client_id ? `/clients/${r.client_id}/authorizations` : "/reports/authorizations", subject: r.initials, service: r.initials ? r.service : null };
+    case "credential_expiring":
+      return {
+        ...base,
+        href: r.holder_id ? `/staff/${r.holder_id}` : "/reports/credentials",
+        subject: r.credential ? (r.holder_id && r.holder_id !== me && r.holder ? `${r.credential} · ${r.holder}` : r.credential) : null,
+      };
+    case "referral_due_soon":
+    case "referral_overdue":
+      return { ...base, href: `/referrals?referral=${r.entity_id}`, subject: r.initials };
+    case "visit_sent_back":
+      return { ...base, href: `/visits/${r.entity_id}`, subject: r.initials };
+  }
+}
+
+export async function notificationList(tx: Tx, me: string): Promise<NotificationList> {
+  const rows = await tx.execute<Row>(sql`
+    select n.id, n.kind, ${local(sql`n.created_at`)} as at, n.read_at is not null as read, n.entity_id,
+      (n.detail->>'days')::int as days,
+      coalesce(ac.id, vc.id) as client_id,
+      coalesce(
+        left(coalesce(ac.first_name, vc.first_name), 1) || '.' || left(coalesce(ac.last_name, vc.last_name), 1) || '.',
+        left(r.first_name, 1) || '.' || left(r.last_name, 1) || '.'
+      ) as initials,
+      vs.kind as service,
+      ct.name as credential, cs.id as holder_id, cs.name as holder
+    from app.notifications n
+    left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
+    left join app.clients ac on ac.id = a.client_id
+    left join app.vendor_services vs on vs.id = a.vendor_service_id
+    left join app.credentials c on n.kind = 'credential_expiring' and c.id = n.entity_id
+    left join app.credential_types ct on ct.id = c.credential_type_id
+    left join app.staff cs on cs.id = c.staff_id
+    left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue') and r.id = n.entity_id
+    left join app.visits v on n.kind = 'visit_sent_back' and v.id = n.entity_id
+    left join app.clients vc on vc.id = v.client_id
+    where n.staff_id = ${me}
+    order by n.created_at desc, n.id
+    limit ${NOTIFICATION_PAGE_SIZE}`);
+  const [unread] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.notifications where staff_id = ${me} and read_at is null`);
+  return { unread: unread!.n, items: rows.map((r) => shape(r, me)) };
+}
+
+export function notificationRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) =>
+    withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  r.get("/me/notifications", async (c) => {
+    const me = c.var.userId;
+    if (!me) return c.json({ unread: 0, items: [] } satisfies NotificationList);
+    return c.json(await inTenant(c, (tx) => notificationList(tx, me)));
+  });
+
+  // POST /me/notifications/read  { ids?: string[] }: those notices, or every unread one, marked read.
+  r.post("/me/notifications/read", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 400, "VALIDATION", "Sign in to mark notices read");
+    const body = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
+    const ids = Array.isArray(body.ids) ? body.ids.filter((v): v is string => typeof v === "string" && UUID.test(v)).slice(0, NOTIFICATION_PAGE_SIZE) : null;
+    if (Array.isArray(body.ids) && !ids?.length) return fail(c, 400, "VALIDATION", "Name the notices to mark read");
+    return c.json(
+      await inTenant(c, async (tx) => {
+        const mine = and(eq(notifications.staffId, me), isNull(notifications.readAt));
+        await tx.update(notifications).set({ readAt: new Date() }).where(ids ? and(mine, inArray(notifications.id, ids)) : mine);
+        return notificationList(tx, me);
+      }),
+    );
+  });
+
+  return r;
+}

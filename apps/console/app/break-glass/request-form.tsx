@@ -1,0 +1,62 @@
+"use client";
+
+import { useActionState, useEffect, useRef } from "react";
+import { Alert, Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { BREAK_GLASS_ACCESS, BREAK_GLASS_HOURS, OPERATOR_REASON_MIN, type TenantRef } from "@tendline/contracts";
+import { consoleWords } from "@tendline/i18n";
+import { askFor } from "@/app/actions";
+import { ChoiceField, TextAreaField, TextField } from "@/components/form-dialog";
+import { initialFormState } from "@/lib/form-state";
+
+const hours = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
+
+/** TEN-10: support access to one agency, asked for with a reason and a time limit. A second operator approves it. */
+export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenantId: string | null }) {
+  const [state, action, pending] = useActionState(askFor, initialFormState);
+  const form = useRef<HTMLFormElement>(null);
+  // A sent request shows in "Open now"; the form starts clean for the next one.
+  useEffect(() => {
+    if (state.saved > 0) form.current?.reset();
+  }, [state.saved]);
+  const v = state.values;
+  const options = Object.fromEntries(tenants.map((x) => [x.id, x.name]));
+  return (
+    <form ref={form} action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="kind" value="break_glass" />
+      <ChoiceField label="Tenant" name="tenantId" options={options} defaultValue={v?.tenantId ?? tenantId ?? tenants[0]?.id ?? ""} />
+      <Fieldset>
+        <FieldsetLegend>Access</FieldsetLegend>
+        <RadioGroup name="access" defaultValue={v?.access ?? "read"} orientation="horizontal" color="primary">
+          {BREAK_GLASS_ACCESS.map((a) => (
+            <RadioOption key={a} value={a}>{consoleWords.access[a]}</RadioOption>
+          ))}
+        </RadioGroup>
+      </Fieldset>
+      <Fieldset>
+        <FieldsetLegend>For how long</FieldsetLegend>
+        <RadioGroup name="hours" defaultValue={v?.hours ?? "1"} orientation="horizontal" color="primary">
+          {BREAK_GLASS_HOURS.map((h) => (
+            <RadioOption key={h} value={String(h)}>{hours(h)}</RadioOption>
+          ))}
+        </RadioGroup>
+      </Fieldset>
+      <TextField label="Support ticket" name="ticket" optional mono maxLength={40} defaultValue={v?.ticket} hint="For example SUP-118. The Owner sees it in the email." />
+      <TextAreaField
+        label="Why"
+        name="reason"
+        required
+        maxLength={500}
+        rows={3}
+        defaultValue={v?.reason}
+        hint={`At least ${OPERATOR_REASON_MIN} characters. The agency's Owners read this word for word.`}
+      />
+      {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
+      {state.saved > 0 && !state.error && (
+        <Alert role="status" color="info" variant="soft">Sent. It waits under Open now until a second operator answers.</Alert>
+      )}
+      <div>
+        <Button type="submit" color="primary" loading={pending}>Ask for approval</Button>
+      </div>
+    </form>
+  );
+}

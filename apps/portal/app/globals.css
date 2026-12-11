@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Tailwind's automatic scan does not find this app's files when Turbopack runs
+   from the monorepo root, so name every folder that holds class names. Silica's
+   React components live in node_modules, which is never scanned by default. */
+@source "../app";
+@source "../components";
+@source "../lib";
+@source "../node_modules/@wizeworks/silicaui-react/dist";
+/* Build output repeats old class names; scanning it brings back deleted classes. */
+@source not "../.next";
+
+@plugin "@wizeworks/silicaui";
+
+/* The platform default theme. Each agency's own tokens are injected at runtime
+   by app/layout.tsx under [data-theme="tenant"]. */
+@import "@tendline/ui/tendline.css";

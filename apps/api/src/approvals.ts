@@ -1,0 +1,126 @@
+// Approvals (APPR-01 to APPR-05): the review queue, and approving, sending back
+// or reopening a visit. Each decision is a new row in app.approvals, so the
+// history stays. Units move onto the authorization only when a visit is approved.
+import { Hono, type Context } from "hono";
+import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, notifications, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import {
+  APPROVAL_VIEWS,
+  AUTO_APPROVED_DAYS,
+  type ApprovalEntry,
+  type ApprovalItem,
+  type ApprovalList,
+  type ApprovalView,
+  type VisitDetail,
+} from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { Invalid, parseApproval } from "./parse.ts";
+import { entryOut, rowsQuery, summaryOut, visitDetail, type Row } from "./visits.ts";
+import { addDays, dayStart, local, viewerToday } from "./time.ts";
+
+/** Which tab of the approvals page a visit is under, if any. */
+function viewOf(r: Row, last: ApprovalEntry | null, since: number): ApprovalView | null {
+  if (r.v.status === "submitted") return "review";
+  if (r.v.status === "sent_back") return "sent_back";
+  if (r.v.status === "approved" && last?.decision === "auto_approved" && Date.parse(`${last.at.day}T00:00:00Z`) >= since) return "auto";
+  return null;
+}
+
+export function approvalRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  // ?view=review|sent_back|auto  ?staff=<id>. Oldest first, so nothing waits at the bottom.
+  r.get("/approvals", async (c) => {
+    const view = APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review";
+    const staffId = c.req.query("staff");
+    const body = await inTenant(c, async (tx): Promise<ApprovalList> => {
+      // "Auto-approved lately" counts days on the reader's clock, like the dates they see.
+      const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      const firstDay = addDays(today!.d, -AUTO_APPROVED_DAYS);
+      const since = Date.parse(`${firstDay}T00:00:00Z`);
+      const recentAuto = tx
+        .select({ id: approvals.visitId })
+        .from(approvals)
+        .where(and(eq(approvals.decision, "auto_approved"), gte(approvals.decidedAt, dayStart(firstDay))));
+      const rows = await rowsQuery(
+        tx,
+        and(
+          or(inArray(visits.status, ["submitted", "sent_back"]), and(eq(visits.status, "approved"), inArray(visits.id, recentAuto))),
+          staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+        ),
+      );
+      const latest = new Map<string, ApprovalEntry>();
+      if (rows.length) {
+        const decisions = await tx
+          .selectDistinctOn([approvals.visitId], { a: approvals, at: local(approvals.decidedAt), name: staff.name })
+          .from(approvals)
+          .leftJoin(staff, eq(staff.id, approvals.decidedBy))
+          .where(inArray(approvals.visitId, rows.map((x) => x.v.id)))
+          .orderBy(approvals.visitId, desc(approvals.decidedAt));
+        for (const d of decisions) latest.set(d.a.visitId, entryOut(d));
+      }
+      const placed = rows.map((x) => ({ x, last: latest.get(x.v.id) ?? null })).map((p) => ({ ...p, view: viewOf(p.x, p.last, since) }));
+      const counts = { review: 0, sent_back: 0, auto: 0 } satisfies Record<ApprovalView, number>;
+      for (const p of placed) if (p.view) counts[p.view] += 1;
+      const items: ApprovalItem[] = placed.filter((p) => p.view === view).map((p) => ({ ...summaryOut(p.x), last: p.last }));
+      if (view === "auto") items.reverse();
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
+      return { items, counts };
+    });
+    return c.json(body);
+  });
+
+  /** Record one decision and move the visit on. Throws Invalid when the visit is not in a state for it. */
+  async function decide(c: Context<Env>, id: string, decision: "approved" | "sent_back" | "reopened", comment: string | null) {
+    return inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const v = await visitDetail(tx, id);
+      if (!v) return null;
+      const by = c.var.userId;
+      const last = v.history.at(-1);
+      if (decision === "reopened") {
+        if (v.status !== "approved" || last?.decision !== "auto_approved") throw new Invalid("Only a visit that was approved automatically can be reopened");
+        // APPR-06: a visit on an entered invoice is locked.
+        const [billed] = await tx.select({ line: visits.invoiceLineId }).from(visits).where(eq(visits.id, id));
+        if (billed?.line) throw new Invalid("This visit is on an invoice entered in eBilling, so it is locked");
+      } else if (v.status !== "submitted") {
+        throw new Invalid("This visit is not waiting for review");
+      }
+      if (decision === "approved" && by === v.staff.id) throw new Invalid("You cannot approve your own visit. Ask another BCBA");
+
+      const status = decision === "approved" ? "approved" : decision === "sent_back" ? "sent_back" : "submitted";
+      await tx.update(visits).set({ status, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(visits.id, id));
+      const [approval] = await tx.insert(approvals).values({ visitId: id, decision, comment, decidedBy: by }).returning({ id: approvals.id });
+      // APPR-03, PLAT-04: the consultant hears that their visit came back. The comment stays on the visit.
+      if (decision === "sent_back") {
+        await tx.insert(notifications).values({ staffId: v.staff.id, kind: "visit_sent_back", entityId: id, dedupeKey: `visit_sent_back:${approval!.id}` });
+      }
+      // The authorization counts approved units only.
+      const units = v.units ?? 0;
+      if (units && decision !== "sent_back") {
+        const change = decision === "approved" ? units : -units;
+        await tx
+          .update(authorizations)
+          .set({ unitsUsed: sql`greatest(0, ${authorizations.unitsUsed} + ${change})` })
+          .where(eq(authorizations.id, v.authorization.id));
+      }
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.client.id, { decision }));
+      return visitDetail(tx, id);
+    });
+  }
+
+  const route = (path: string, decision: "approved" | "sent_back" | "reopened") =>
+    r.post(`/visits/:id/${path}`, async (c) => {
+      const id = c.req.param("id");
+      if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+      const { comment } = parseApproval(await c.req.json().catch(() => ({})), decision !== "approved");
+      const body = await decide(c, id, decision, comment);
+      return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+    });
+  route("approve", "approved");
+  route("send-back", "sent_back");
+  route("reopen", "reopened");
+
+  return r;
+}

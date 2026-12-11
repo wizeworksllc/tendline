@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { Progress } from "@wizeworks/silicaui-react";
+
+export interface Meter {
+  key: string;
+  label: string;
+  href: string;
+  value: number;
+  /** The limit the bar fills to. Null when there is none: the row shows the figure and a note instead of a bar. */
+  max: number | null;
+  figure: string;
+  /** Said when there is no limit, as "No target". */
+  missing?: React.ReactNode;
+}
+
+/**
+ * A meter list (dataviz "choosing a form"): one row per name, each a bar
+ * against its own limit with the figure beside it. Bars line up from 640 px;
+ * below that the bar drops under the name. One colour: the figure and the
+ * table beside it carry the meaning, so no reader depends on colour.
+ */
+export function MeterList({ meters, label }: { meters: Meter[]; label: string }) {
+  return (
+    <ul aria-label={label} className="flex flex-col gap-3.5">
+      {meters.map((m) => (
+        <li key={m.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_9rem]">
+          <Link href={m.href} className="link link-hover truncate font-medium">{m.label}</Link>
+          <span className="text-end tabular-nums sm:order-last">{m.figure}</span>
+          {m.max !== null && m.max > 0 ? (
+            <Progress
+              value={Math.min(m.value, m.max)}
+              max={m.max}
+              color="primary"
+              size="xl"
+              aria-label={`${m.label}: ${m.figure}`}
+              className="col-span-2 w-full sm:col-span-1"
+            />
+          ) : (
+            <span className="col-span-2 text-sm text-secondary sm:col-span-1">{m.missing}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

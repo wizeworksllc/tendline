@@ -1,0 +1,169 @@
+# Every Tendline app namespace (tendline-dev, tendline-staging, tendline-prod):
+# default deny, then only the paths the architecture draws.
+#
+# Pods carry tendline.app/role:
+#   front    staff, field, portal, site, console  (reached by Caddy)
+#   api      api                                  (reached by front, worker, Caddy's certificate check)
+#   worker   worker                               (reached by nothing)
+#   migrate  the migration Job                    (reached by nothing)
+#
+# The database address is per cluster, so each overlay adds allow-postgres.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# Every pod may send telemetry to the collector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-telemetry
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - { protocol: TCP, port: 4317 }
+        - { protocol: TCP, port: 4318 }
+---
+# Front apps: reached by Caddy only. They talk to the API only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front
+spec:
+  podSelector:
+    matchLabels:
+      tendline.app/role: front
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: caddy
+      ports:
+        - { protocol: TCP, port: http }
+    # TEN-02: the certificate check and the app lookup. Caddy only; the front
+    # apps and the worker never reach this port.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: caddy
+      ports:
+        - { protocol: TCP, port: internal }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              tendline.app/role: api
+      ports:
+        - { protocol: TCP, port: http }
+---
+# The API: reached by the front apps, the worker, and Caddy (certificate check).
+# Out: Valhalla, and the internet on 443 (file storage, email, text messages).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+spec:
+  podSelector:
+    matchLabels:
+      tendline.app/role: api
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: tendline.app/role, operator: In, values: [front, worker] }
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: caddy
+      ports:
+        - { protocol: TCP, port: http }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: valhalla
+      ports:
+        - { protocol: TCP, port: 8002 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+# The worker: reached by nothing. Out: the API, Valhalla, the internet on 443.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: worker
+spec:
+  podSelector:
+    matchLabels:
+      tendline.app/role: worker
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              tendline.app/role: api
+      ports:
+        - { protocol: TCP, port: http }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: valhalla
+      ports:
+        - { protocol: TCP, port: 8002 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Bayside Regional Center (fictional)",
+    "shortName": "BRC",
+    "counties": ["Fresno", "Kings", "Madera", "Tulare"],
+    "invoiceMethod": "ebilling",
+    "worksheetGrouping": "client_authorization",
+    "unitRounding": "per_visit",
+    "layoutCheckedOn": "2026-11-18",
+    "vendorContactName": "Imelda Barajas",
+    "vendorContactPhone": "(559) 555-0142",
+    "ebillingNotes": "Enter FBS sub-code 01 on every line. Corrections for a closed month go through a separate adjustment invoice.",
+    "services": [
+      { "name": "Crisis behavior consultation", "kind": "crisis", "vendorNumber": "PX2041", "serviceCode": "620", "unit": "15min",
+        "rates": [{ "rateCents": 2875, "effectiveFrom": "2026-07-01" }] },
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PX2042", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9350, "effectiveFrom": "2025-07-01" }, { "rateCents": 9620, "effectiveFrom": "2026-07-01" }, { "rateCents": 9910, "effectiveFrom": "2027-07-01" }] },
+      { "name": "Parent and caregiver training", "kind": "training", "vendorNumber": "PX2043", "serviceCode": "048", "unit": "hour",
+        "rates": [{ "rateCents": 8840, "effectiveFrom": "2026-07-01" }] }
+    ]
+  },
+  {
+    "name": "Foothill Regional Center (fictional)",
+    "shortName": "FRC",
+    "counties": ["Kern", "Inyo", "Mono"],
+    "invoiceMethod": "ebilling",
+    "vendorContactName": "Teodoro Villaseñor",
+    "vendorContactPhone": "(661) 555-0187",
+    "services": [
+      { "name": "Crisis behavior consultation", "kind": "crisis", "vendorNumber": "PX3110", "serviceCode": "620", "unit": "15min",
+        "rates": [{ "rateCents": 2810, "effectiveFrom": "2026-07-01" }] },
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PX3111", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9480, "effectiveFrom": "2026-07-01" }] }
+    ]
+  },
+  {
+    "name": "Eastside Regional Center (fictional)",
+    "shortName": "ERC",
+    "counties": ["Los Angeles (east)"],
+    "invoiceMethod": "paper",
+    "unitRounding": "per_month",
+    "services": [
+      { "name": "Focus Based Services", "kind": "fbs", "vendorNumber": "PX4020", "serviceCode": "615", "subCode": "01", "unit": "hour",
+        "rates": [{ "rateCents": 9700, "effectiveFrom": "2026-07-01" }] }
+    ]
+  }
+]

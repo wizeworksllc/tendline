@@ -1,0 +1,52 @@
+// Words, numbers and links for the Reports pages (DASH-01 to DASH-04).
+import type { ReportName } from "@tendline/contracts";
+import { monthLabel, monthTabs } from "./billing";
+
+/** A report's address with only the filters that are set. */
+export function reportHref(name: ReportName, query: Record<string, string | number | null | undefined> = {}): string {
+  const params = new URLSearchParams(
+    Object.entries(query)
+      .filter(([, v]) => v !== null && v !== undefined && v !== "")
+      .map(([k, v]) => [k, String(v)]),
+  );
+  return `/reports/${name}${params.size ? `?${params}` : ""}`;
+}
+
+/** The months a monthly report offers, newest first, as select options. */
+export function monthOptions(today: string, count: number) {
+  const current = today.slice(0, 7);
+  return monthTabs(current, count).map((m) => ({ value: m, label: m === current ? `${monthLabel(m)} to date` : monthLabel(m) }));
+}
+
+/** 1,234.5: at most one decimal. */
+export const tenths = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+
+/** "12" → "12 h", "12.5" → "12.5 h". */
+export const hours = (n: number) => `${tenths(n)} h`;
+
+/** A signed difference with a real minus sign: "+18", "−68". */
+export const signed = (n: number) => {
+  const r = Math.round(n * 10) / 10;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toLocaleString("en-US", { maximumFractionDigits: 1 })}`;
+};
+
+/** A share as a whole percent, or an en dash when there is nothing to divide. */
+export const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+
+/** Minutes as "45 min", "3 h 10 min" or "2 days 4 h". */
+export function minutesText(m: number): string {
+  if (m < 60) return `${m} min`;
+  if (m < 48 * 60) {
+    const h = Math.floor(m / 60);
+    const rest = m % 60;
+    return rest ? `${h} h ${rest} min` : `${h} h`;
+  }
+  const d = Math.floor(m / 1440);
+  const h = Math.round((m % 1440) / 60);
+  return h ? `${d} days ${h} h` : `${d} days`;
+}
+
+/** Rows as CSV text: every field quoted, so commas and quotes in names are safe. */
+export function toCsv(rows: (string | number | null)[][]): string {
+  return rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n") + "\r\n";
+}

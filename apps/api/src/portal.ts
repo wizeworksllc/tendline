@@ -1,0 +1,442 @@
+// The family and facility portal's API (PORTAL-01 to PORTAL-03, PORTAL-05).
+// Served only on the agency's portal address. The person is a Better Auth
+// user with a portal membership; what they see comes from the contact rows
+// that name them, never from anything the browser sends. Every query runs as
+// a portal session (withTenant portal), so row-level security limits it to
+// their clients, the files staff shared, and plans sent to sign or final
+// (0035_portal.sql). Reads and signatures write audit rows as the portal user.
+// Training (PORTAL-04) is the courses staff assigned to this person.
+import { Hono, type Context } from "hono";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  auditEvents,
+  clientContacts,
+  clients,
+  documents,
+  getPublicBranding,
+  planSigners,
+  plans,
+  resolveTenant,
+  staff,
+  visits,
+  withTenant,
+  type Db,
+  type Tx,
+} from "@tendline/db";
+import type { Auth } from "@tendline/auth";
+import type { StorageAdapter } from "@tendline/adapter-storage";
+import {
+  type AuditEntity,
+  type ContactRelationship,
+  type PlanContent,
+  type PlanRow,
+  type PlanSectionTemplate,
+  type PlanSectionValue,
+  type PlanStep,
+  type PortalClient,
+  type PortalDocument,
+  type PortalDocuments,
+  type PortalHome,
+  type PortalMe,
+  type PortalPlan,
+  type PortalPlanChange,
+  type PortalLessonResult,
+  type PortalToSign,
+  type PortalTraining,
+  type PortalVisit,
+  type VisitRole,
+} from "@tendline/contracts";
+import { fail, UUID, zoneOf } from "./http.ts";
+
+import { Invalid, parsePortalSign } from "./parse.ts";
+import { finalizeIfSigned } from "./plans.ts";
+import { dayOf, local, split, viewerToday } from "./time.ts";
+import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
+
+/** One contact row that lets this person in. */
+interface MyContact {
+  id: string;
+  clientId: string;
+  relationship: ContactRelationship;
+  name: string;
+  language: string;
+}
+
+export type PortalEnv = {
+  Variables: {
+    tenantId: string;
+    /** The Better Auth user. Audit rows name them as the actor. */
+    portalUserId: string;
+    email: string;
+    contacts: MyContact[];
+  };
+};
+
+export interface PortalOptions {
+  auth: Auth | undefined;
+  storage: StorageAdapter;
+  hostOf: (c: Context) => string;
+}
+
+const day = dayOf;
+const NO_PLAN = "No document with that ID";
+const NO_LESSON = "No lesson with that ID";
+const NO_CERTIFICATE = "No certificate: the course is not finished";
+
+/**
+ * A section's items as words, to say which were added or taken out between
+ * versions: list items, step titles, or "label: detail" rows. Free text has none.
+ */
+function itemsOf(s: PlanSectionTemplate, v: PlanSectionValue | undefined): string[] {
+  if (!Array.isArray(v)) return [];
+  if (s.kind === "steps") return (v as PlanStep[]).map((x) => x.title);
+  if (s.kind === "rows") return (v as PlanRow[]).map((x) => (x.detail ? `${x.label}: ${x.detail}` : x.label));
+  return v as string[];
+}
+
+/** The role a family sees for a visit's staff member: the first clinical one they hold. */
+const visitRole = (roles: readonly string[]): VisitRole => (["bcba", "consultant", "crisis"] as const).find((r) => roles.includes(r)) ?? "staff";
+
+/** "Adrian S.": a first name and a last initial. */
+const shortName = (first: string, last: string) => `${first} ${last.slice(0, 1)}.`;
+
+export function portalRoutes(db: Db, opts: PortalOptions) {
+  const r = new Hono<PortalEnv>();
+
+  // Every portal request: the agency's portal address, a session made there, and at least one open contact row.
+  r.use("/*", async (c, next) => {
+    const tenant = await resolveTenant(db, opts.hostOf(c));
+    if (!tenant || tenant.domainKind !== "portal" || !["onboarding", "active"].includes(tenant.tenantStatus)) {
+      return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    }
+    const found = opts.auth ? await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
+    if (!found || found.session.activeOrganizationId !== tenant.tenantId) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    const rows = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
+      tx
+        .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language })
+        .from(clientContacts)
+        .where(and(eq(clientContacts.userId, found.user.id), isNull(clientContacts.archivedAt), sql`${clientContacts.portalInvitedAt} is not null`))
+        .orderBy(asc(clientContacts.createdAt)),
+    );
+    if (!rows.length) return fail(c, 403, "NO_ACCESS", "Your portal access has ended. Call the office if you think this is a mistake");
+    c.set("tenantId", tenant.tenantId);
+    c.set("portalUserId", found.user.id);
+    c.set("email", found.user.email);
+    c.set("contacts", rows);
+    await next();
+  });
+
+  const asPortal = <T>(c: Context<PortalEnv>, fn: (tx: Tx) => Promise<T>) =>
+    withTenant(db, { tenantId: c.var.tenantId, zone: zoneOf(c), portal: { userId: c.var.portalUserId, clientIds: [...new Set(c.var.contacts.map((k) => k.clientId))] } }, fn);
+
+  const auditRow = (
+    c: Context<PortalEnv>,
+    action: "view" | "update" | "sign" | "export",
+    entity: AuditEntity,
+    entityId: string,
+    clientId: string | null,
+    detail: Record<string, unknown> = {},
+  ): typeof auditEvents.$inferInsert => ({ actorType: "portal", actorId: c.var.portalUserId, action, entity, entityId, clientId, detail });
+
+  /** Their clients, named the portal's way, in the order they were added. */
+  async function myClients(c: Context<PortalEnv>, tx: Tx): Promise<Map<string, PortalClient>> {
+    const ids = [...new Set(c.var.contacts.map((k) => k.clientId))];
+    const rows = await tx.select({ id: clients.id, first: clients.firstName, preferred: clients.preferredName, last: clients.lastName }).from(clients).where(inArray(clients.id, ids));
+    const out = new Map<string, PortalClient>();
+    for (const k of c.var.contacts) {
+      const row = rows.find((x) => x.id === k.clientId);
+      if (row && !out.has(row.id)) out.set(row.id, { id: row.id, name: shortName(row.preferred ?? row.first, row.last), relationship: k.relationship });
+    }
+    return out;
+  }
+
+  const myContactIds = (c: Context<PortalEnv>) => c.var.contacts.map((k) => k.id);
+  /** This person as a learner: their contact rows and their clients. */
+  const learner = async (c: Context<PortalEnv>, tx: Tx): Promise<Learner> => ({ contactIds: myContactIds(c), clients: await myClients(c, tx) });
+
+  function meOf(c: Context<PortalEnv>, list: Map<string, PortalClient>, training: boolean): PortalMe {
+    const first = c.var.contacts[0]!;
+    return {
+      name: first.name,
+      email: c.var.email,
+      language: first.language === "en" || first.language === "es" ? first.language : null,
+      clients: [...list.values()],
+      facility: c.var.contacts.some((k) => k.relationship === "facility"),
+      training,
+    };
+  }
+
+  /** Plan versions with a signature this person still owes. */
+  async function toSignOf(c: Context<PortalEnv>, tx: Tx, list: Map<string, PortalClient>): Promise<PortalToSign[]> {
+    const rows = await tx
+      .select({ planId: plans.id, title: plans.title, version: plans.version, clientId: plans.clientId, sentOn: day(plans.sentAt), bcba: staff.name })
+      .from(planSigners)
+      .innerJoin(plans, eq(plans.id, planSigners.planId))
+      .innerJoin(clients, eq(clients.id, plans.clientId))
+      .leftJoin(staff, eq(staff.id, clients.bcbaId))
+      .where(
+        and(
+          inArray(planSigners.contactId, c.var.contacts.map((k) => k.id)),
+          isNull(planSigners.signedOn),
+          eq(plans.status, "signing"),
+        ),
+      )
+      .orderBy(asc(plans.sentAt));
+    return rows
+      .filter((x) => list.has(x.clientId))
+      .map((x) => ({ planId: x.planId, title: x.title, version: x.version, client: list.get(x.clientId)!, sentOn: x.sentOn ?? "", requestedBy: x.bcba }));
+  }
+
+  r.get("/me", async (c) => c.json(await asPortal(c, async (tx) => meOf(c, await myClients(c, tx), await hasTraining(tx, { contactIds: myContactIds(c), clients: new Map() })))));
+
+  r.get("/home", async (c) => {
+    const body = await asPortal(c, async (tx): Promise<PortalHome> => {
+      const list = await myClients(c, tx);
+      const ids = [...list.keys()];
+      const next = await tx
+        .selectDistinctOn([visits.clientId], { clientId: visits.clientId, start: local(visits.scheduledStart), name: staff.name, roles: staff.roles })
+        .from(visits)
+        .innerJoin(staff, eq(staff.id, visits.staffId))
+        .where(and(inArray(visits.clientId, ids), eq(visits.status, "scheduled"), sql`${visits.scheduledStart} > now()`))
+        .orderBy(visits.clientId, asc(visits.scheduledStart));
+      const finals = await tx
+        .select({ clientId: plans.clientId, planId: plans.id, title: plans.title, version: plans.version, finalOn: day(plans.finalAt) })
+        .from(plans)
+        .where(and(inArray(plans.clientId, ids), eq(plans.status, "final")))
+        .orderBy(desc(plans.finalAt), asc(plans.title));
+      const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      const nextVisits: PortalVisit[] = next
+        .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles) } }))
+        .sort((a, b) => `${a.start.day}T${a.start.time}`.localeCompare(`${b.start.day}T${b.start.time}`));
+      const training = await learnerCourses(tx, { contactIds: myContactIds(c), clients: list });
+      return {
+        me: meOf(c, list, training.length > 0),
+        toSign: await toSignOf(c, tx, list),
+        nextVisits,
+        plans: finals.map((p) => ({ clientId: p.clientId, planId: p.planId, title: p.title, version: p.version, finalOn: p.finalOn ?? "" })),
+        today: t!.d,
+        training,
+      };
+    });
+    return c.json(body);
+  });
+
+  r.get("/documents", async (c) => {
+    const body = await asPortal(c, async (tx): Promise<PortalDocuments> => {
+      const list = await myClients(c, tx);
+      const ids = [...list.keys()];
+      const owed = new Set((await toSignOf(c, tx, list)).map((x) => x.planId));
+      // Row-level security already limits plans to those sent to sign or final, and files to those shared.
+      const planRows = await tx
+        .select({ id: plans.id, title: plans.title, version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
+        .from(plans)
+        .where(inArray(plans.clientId, ids));
+      const fileRows = await tx
+        .select({ id: documents.id, title: documents.title, kind: documents.kind, clientId: documents.clientId, sizeBytes: documents.sizeBytes, on: day(documents.uploadedAt) })
+        .from(documents)
+        .where(inArray(documents.clientId, ids));
+      const items: PortalDocument[] = [
+        ...planRows
+          .filter((p) => list.has(p.clientId))
+          .map(
+            (p): PortalDocument => ({
+              kind: "plan",
+              id: p.id,
+              title: p.title,
+              client: list.get(p.clientId)!,
+              date: (p.status === "final" ? p.finalOn : p.sentOn) ?? "",
+              state: p.status === "final" ? "final" : owed.has(p.id) ? "to_sign" : "waiting",
+              fileKind: null,
+              sizeBytes: null,
+              version: p.version,
+            }),
+          ),
+        ...fileRows
+          .filter((f) => list.has(f.clientId))
+          .map(
+            (f): PortalDocument => ({
+              kind: "file",
+              id: f.id,
+              title: f.title,
+              client: list.get(f.clientId)!,
+              date: f.on ?? "",
+              state: "file",
+              fileKind: f.kind,
+              sizeBytes: Number(f.sizeBytes),
+              version: null,
+            }),
+          ),
+      ];
+      // Things to sign first, then newest first.
+      items.sort((a, b) => Number(b.state === "to_sign") - Number(a.state === "to_sign") || b.date.localeCompare(a.date));
+      return { items };
+    });
+    return c.json(body);
+  });
+
+  // A shared file. Only files staff marked for the family; the policy hides the rest.
+  r.get("/documents/:id/file", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const row = await asPortal(c, async (tx) => {
+      const [d] = await tx.select().from(documents).where(eq(documents.id, id));
+      if (!d) return null;
+      await tx.insert(auditEvents).values(auditRow(c, "view", "document", d.id, d.clientId, { file: true }));
+      return d;
+    });
+    if (!row) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const file = await opts.storage.get(row.blobKey);
+    if (!file) return fail(c, 404, "NOT_FOUND", "The file is missing. Call the office");
+    const download = c.req.query("download") === "1";
+    return new Response(file.bytes as Uint8Array<ArrayBuffer>, {
+      headers: {
+        "Content-Type": row.contentType,
+        "Content-Length": String(file.bytes.byteLength),
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(row.fileName)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  });
+
+  /** A plan version as the family reads it, or null when they may not see it. */
+  async function planOf(c: Context<PortalEnv>, tx: Tx, id: string): Promise<PortalPlan | null> {
+    const [p] = await tx
+      .select({ p: plans, bcba: staff.name, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
+      .from(plans)
+      .innerJoin(clients, eq(clients.id, plans.clientId))
+      .leftJoin(staff, eq(staff.id, clients.bcbaId))
+      .where(eq(plans.id, id));
+    const list = await myClients(c, tx);
+    if (!p || !list.has(p.p.clientId) || (p.p.status !== "signing" && p.p.status !== "final")) return null;
+    const signers = await tx.select().from(planSigners).where(eq(planSigners.planId, id)).orderBy(asc(planSigners.position));
+    const mine = new Set(c.var.contacts.map((k) => k.id));
+    // The version this replaces, while the family can still see it (final, until this one is).
+    const [previous] = p.p.supersedesId
+      ? await tx.select({ version: plans.version, content: plans.content }).from(plans).where(eq(plans.id, p.p.supersedesId))
+      : [];
+    const sections = p.p.sections as PlanSectionTemplate[];
+    const content = p.p.content as PlanContent;
+    const before = (previous?.content ?? {}) as PlanContent;
+    const changed = previous
+      ? sections
+          .filter((s) => JSON.stringify(content[s.key] ?? null) !== JSON.stringify(before[s.key] ?? null))
+          .map((s): PortalPlanChange => {
+            const now = itemsOf(s, content[s.key]);
+            const then = itemsOf(s, before[s.key]);
+            return { key: s.key, title: s.title, added: now.filter((x) => !then.includes(x)), removed: then.filter((x) => !now.includes(x)) };
+          })
+      : null;
+    const owed = p.p.status === "signing" ? signers.find((s) => s.contactId && mine.has(s.contactId) && !s.signedOn) : undefined;
+    return {
+      id: p.p.id,
+      title: p.p.title,
+      version: p.p.version,
+      status: p.p.status,
+      client: list.get(p.p.clientId)!,
+      bcba: p.bcba,
+      sentOn: p.sentOn,
+      finalOn: p.finalOn,
+      sections,
+      content,
+      changes: previous && changed ? { version: previous.version, sections: changed } : null,
+      signers: signers.map((s) => ({ name: s.name, role: s.role, signedOn: s.signedOn, you: Boolean(s.contactId && mine.has(s.contactId)) })),
+      mySigner: owed ? { id: owed.id, name: owed.name } : null,
+    };
+  }
+
+  r.get("/plans/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const body = await asPortal(c, async (tx) => {
+      const plan = await planOf(c, tx, id);
+      if (plan) await tx.insert(auditEvents).values(auditRow(c, "view", "plan", id, plan.client.id));
+      return plan;
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PLAN);
+  });
+
+  // PORTAL-03: the person signs with their typed name and a drawn signature. The last signature makes the plan final.
+  r.post("/plans/:id/sign", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const input = parsePortalSign(await c.req.json().catch(() => null));
+    const body = await asPortal(c, async (tx) => {
+      const [p] = await tx.select().from(plans).where(eq(plans.id, id));
+      if (!p) return null;
+      const [s] = await tx.select().from(planSigners).where(and(eq(planSigners.id, input.signerId), eq(planSigners.planId, id)));
+      if (!s || !s.contactId || !c.var.contacts.some((k) => k.id === s.contactId)) return null;
+      if (p.status !== "signing") throw new Invalid("This plan is no longer waiting for signatures");
+      if (s.signedOn) throw new Invalid("You have already signed this plan");
+      await tx
+        .update(planSigners)
+        .set({ signedOn: sql`current_date`, method: "portal", signedName: input.name, signature: input.signature, signedAt: sql`now()`, recordedAt: sql`now()` })
+        .where(eq(planSigners.id, s.id));
+      await tx.insert(auditEvents).values(auditRow(c, "sign", "plan", id, p.clientId, { signer: s.role, method: "portal" }));
+      await finalizeIfSigned(tx, p, (detail) => auditRow(c, "update", "plan", id, p.clientId, detail));
+      return planOf(c, tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PLAN);
+  });
+
+  // PORTAL-04: the courses assigned to this person, with their progress.
+  r.get("/training", async (c) => {
+    const body = await asPortal(c, async (tx): Promise<PortalTraining> => {
+      const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+      return { items: await learnerCourses(tx, await learner(c, tx)), today: t!.d };
+    });
+    return c.json(body);
+  });
+
+  // A lesson's video or PDF. Video players ask for parts of the file (Range), which Safari needs to play at all.
+  r.get("/lessons/:id/file", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    const range = c.req.header("range") ?? "";
+    const found = await asPortal(c, async (tx) => {
+      const l = await openLesson(tx, await learner(c, tx), id);
+      // One audit row per viewing, not one per part of the video.
+      if (l && firstPart(range)) await tx.insert(auditEvents).values(auditRow(c, "view", "course", l.row.courseId, l.course.client?.id ?? null, { lesson: l.row.position }));
+      return l;
+    });
+    if (!found) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    return (await lessonFileResponse(opts.storage, found.row, range)) ?? fail(c, 404, "NOT_FOUND", "The lesson file is missing. Call the office");
+  });
+
+  r.get("/lessons/:id/captions/:lang", async (c) => {
+    const { id, lang } = c.req.param();
+    if (!UUID.test(id) || (lang !== "en" && lang !== "es")) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    const found = await asPortal(c, async (tx) => openLesson(tx, await learner(c, tx), id));
+    return (found && (await captionsResponse(opts.storage, found.row, lang))) ?? fail(c, 404, "NOT_FOUND", NO_LESSON);
+  });
+
+  // LMS-03: the certificate for a course this person finished, in the page's language.
+  r.get("/training/:enrollmentId/certificate", async (c) => {
+    const id = c.req.param("enrollmentId");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
+    const asked = c.req.query("lang");
+    const agency = (await getPublicBranding(db, opts.hostOf(c)))?.displayName ?? "";
+    const made = await asPortal(c, async (tx) => {
+      const m = await certificateOf(tx, id, { agency, who: { contactIds: myContactIds(c), clients: new Map() }, ...(asked === "en" || asked === "es" ? { lang: asked } : {}) });
+      if (m) await tx.insert(auditEvents).values(auditRow(c, "export", "enrollment", id, m.clientId, { course: m.courseId, certificate: true }));
+      return m;
+    });
+    return made ? certificateResponse(made) : fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
+  });
+
+  // PORTAL-04: the person finished a lesson. Every answer must be right.
+  r.post("/training/:enrollmentId/lessons/:lessonId/done", async (c) => {
+    const { enrollmentId, lessonId } = c.req.param();
+    if (!UUID.test(enrollmentId) || !UUID.test(lessonId)) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    const answers = parseAnswers(await c.req.json().catch(() => null));
+    const body = await asPortal(c, async (tx): Promise<PortalLessonResult | null> =>
+      lessonDone(tx, await learner(c, tx), enrollmentId, lessonId, answers, (detail, clientId) =>
+        auditRow(c, "update", "enrollment", enrollmentId, clientId, detail),
+      ),
+    );
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_LESSON);
+  });
+
+  return r;
+}
+

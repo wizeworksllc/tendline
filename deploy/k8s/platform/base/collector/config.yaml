@@ -1,0 +1,71 @@
+# The OpenTelemetry collector: every Tendline app sends traces, metrics and
+# logs here (OTLP), and this forwards them to WizeLens.
+#
+# The apps strip client data before export (packages/telemetry, PLAT-11). This
+# is the second guard: it drops the attributes that could carry client data or
+# credentials if an app ever got that wrong. Never relax it to debug.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  attributes/scrub:
+    actions:
+      - { pattern: ^http\.request\.header\..*, action: delete }
+      - { pattern: ^http\.response\.header\..*, action: delete }
+      - { key: url.query, action: delete }
+      - { key: url.full, action: delete }
+      - { key: http.url, action: delete }
+      - { key: http.target, action: delete }
+      - { key: db.query.text, action: delete }
+      - { key: db.statement, action: delete }
+      - { pattern: ^enduser\..*, action: delete }
+      - { pattern: ^user\..*, action: delete }
+      - { key: client.address, action: delete }
+
+  resource:
+    attributes:
+      - { key: k8s.cluster.name, value: "${env:CLUSTER_NAME}", action: upsert }
+
+  batch: {}
+
+exporters:
+  # WizeLens takes OTLP over HTTP only, at <endpoint>/v1/traces, /v1/metrics
+  # and /v1/logs. The project comes from the ingest key.
+  otlphttp/wizelens:
+    endpoint: ${env:WIZELENS_OTLP_ENDPOINT}
+    headers:
+      Authorization: "Bearer ${env:WIZELENS_INGEST_KEY}"
+    compression: gzip
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/scrub, resource, batch]
+      exporters: [otlphttp/wizelens]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/scrub, resource, batch]
+      exporters: [otlphttp/wizelens]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/scrub, resource, batch]
+      exporters: [otlphttp/wizelens]

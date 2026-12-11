@@ -1,0 +1,196 @@
+// Sign-in for every Tendline app (PLAT-01, PORTAL-01, TEN-02, D-14).
+//
+// One Better Auth instance serves every agency. A person is one user; each
+// agency is an organization whose id is the tenant's id (migration 0030). A
+// membership row says whether the person signs in as staff or to the portal.
+// Every new session is stamped with the agency whose address it was made on,
+// and the API refuses a session on any other agency's address. On the
+// operator console's address (D-32) only an active operator gets a session,
+// and it belongs to no agency.
+import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { and, eq } from "drizzle-orm";
+import { authSchema, normalizeHost, operatorForUser, resolveTenant, type Db } from "@tendline/db";
+import type { EmailAdapter } from "@tendline/adapter-email";
+
+/** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
+export type MemberRole = "staff" | "portal";
+
+const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
+
+// The limits live in contracts so the sign-in screens show the same numbers.
+import { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
+
+export interface AuthOptions {
+  db: Db;
+  email: EmailAdapter;
+  /** At least 32 random characters. Signs cookies and encrypts second-factor secrets. */
+  secret: string;
+  /** Hosts Better Auth may build links for, with wildcards: "*.localhost", "*.tendline.app". */
+  allowedHosts: string[];
+  /** The agency address a request came to; the same rule the API uses (proxy header only behind our proxy). */
+  hostOf: (headers: Headers) => string;
+  /** Read the host and address from X-Forwarded-* headers: only behind a proxy we run, as the API does. */
+  trustProxyHeaders: boolean;
+  /** Cookies marked Secure. Off only for http on localhost. */
+  secureCookies: boolean;
+  /** Limit sign-in tries per address. On everywhere but tests, which send every request from one address. */
+  rateLimit?: boolean;
+  /** The name the authenticator app shows beside the code. */
+  issuer?: string;
+  /** D-32: the operator console's address ("console.tendline.app"). Without it nobody signs in to the console. */
+  consoleHost?: string | null;
+}
+
+export function createAuth(opts: AuthOptions) {
+  const { db } = opts;
+
+  const consoleHost = opts.consoleHost ? normalizeHost(opts.consoleHost) : null;
+  const onConsole = (headers: Headers | undefined) => Boolean(headers && consoleHost && normalizeHost(opts.hostOf(headers)) === consoleHost);
+
+  /** The agency and the kind of app a request came to, or null for an address no agency owns. */
+  const placeOf = async (headers: Headers | undefined) => {
+    if (!headers) return null;
+    const tenant = await resolveTenant(db, opts.hostOf(headers));
+    if (!tenant || !["onboarding", "active"].includes(tenant.tenantStatus)) return null;
+    const role = ROLE_FOR_APP[tenant.domainKind];
+    return role ? { tenantId: tenant.tenantId, role } : null;
+  };
+
+  const isMember = async (userId: string, tenantId: string, role: MemberRole) => {
+    const [row] = await db
+      .select({ id: authSchema.member.id })
+      .from(authSchema.member)
+      .where(and(eq(authSchema.member.userId, userId), eq(authSchema.member.organizationId, tenantId), eq(authSchema.member.role, role)));
+    return Boolean(row);
+  };
+
+  return betterAuth({
+    appName: opts.issuer ?? "Tendline",
+    secret: opts.secret,
+    basePath: "/api/v1/auth",
+    baseURL: { allowedHosts: opts.allowedHosts, protocol: opts.secureCookies ? "https" : "http" },
+    database: drizzleAdapter(db, { provider: "pg", schema: authSchema.authTables }),
+    // The browser's origin must be an address of the agency the request came to.
+    trustedOrigins: async (request) => {
+      if (request && onConsole(request.headers)) return [`${opts.secureCookies ? "https" : "http"}://${opts.hostOf(request.headers)}`];
+      const place = await placeOf(request?.headers);
+      if (!place || !request) return [];
+      const host = opts.hostOf(request.headers);
+      return [`${opts.secureCookies ? "https" : "http"}://${host}`];
+    },
+    advanced: {
+      database: { generateId: "uuid" },
+      useSecureCookies: opts.secureCookies,
+      cookiePrefix: "tendline",
+      trustedProxyHeaders: opts.trustProxyHeaders,
+    },
+    user: { additionalFields: {} },
+    session: {
+      expiresIn: 60 * 60 * 12,
+      updateAge: 60 * 60,
+      additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+    },
+    emailAndPassword: {
+      enabled: true,
+      // Nobody signs themselves up: Operations invites staff, and staff invite portal contacts.
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: SET_PASSWORD_HOURS * 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      // An invite and a forgotten password are the same email: a link to the agency's own set-password page.
+      sendResetPassword: async ({ user, token }, request) => {
+        const host = request ? opts.hostOf(request.headers) : "";
+        if (!host) return;
+        const link = `${opts.secureCookies ? "https" : "http"}://${host}/set-password?token=${encodeURIComponent(token)}`;
+        await opts.email.send({
+          to: user.email,
+          fromName: opts.issuer ?? "Tendline",
+          subject: "Set your password",
+          text: [`Hi ${user.name},`, "", "Use this link to set your password and sign in:", link, "", `The link works for ${SET_PASSWORD_HOURS} hours. If you did not expect this email, you can ignore it.`].join("\n"),
+        });
+      },
+    },
+    rateLimit: { enabled: opts.rateLimit ?? true, window: 60, max: 30 },
+    databaseHooks: {
+      session: {
+        create: {
+          // TEN-02: a session belongs to the agency it was made on, and only a member of that agency gets one.
+          before: async (session, ctx) => {
+            const headers = ctx?.headers ?? ctx?.request?.headers;
+            if (onConsole(headers)) {
+              if (!(await operatorForUser(db, session.userId))) throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
+              return { data: { ...session, activeOrganizationId: null } };
+            }
+            const place = await placeOf(headers);
+            if (!place || !(await isMember(session.userId, place.tenantId, place.role))) {
+              throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
+            }
+            return { data: { ...session, activeOrganizationId: place.tenantId } };
+          },
+        },
+      },
+    },
+    plugins: [
+      twoFactor({ issuer: opts.issuer ?? "Tendline" }),
+      emailOTP({
+        otpLength: 6,
+        expiresIn: CODE_MINUTES * 60,
+        allowedAttempts: 5,
+        disableSignUp: true,
+        // The email never says what the code is for beyond signing in, and names no client.
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type !== "sign-in") return;
+          await opts.email.send({
+            to: email,
+            fromName: opts.issuer ?? "Tendline",
+            subject: `Your sign-in code: ${otp}`,
+            text: [`Your sign-in code is ${otp}.`, `It works for ${CODE_MINUTES} minutes.`, "", "Never share this code, even with our staff. If you did not ask for it, you can ignore this email."].join("\n"),
+          });
+        },
+      }),
+    ],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+/**
+ * Lets a person sign in to one agency: finds or makes their user by email and
+ * adds the membership. Signing in still needs a password (staff, set from the
+ * emailed link) or a code (portal). Returns the user's id.
+ */
+export async function addMember(auth: Auth, db: Db, input: { tenantId: string; email: string; name: string; role: MemberRole }): Promise<string> {
+  const ctx = await auth.$context;
+  const email = input.email.trim().toLowerCase();
+  const found = await ctx.internalAdapter.findUserByEmail(email);
+  const user = found?.user ?? (await ctx.internalAdapter.createUser({ email, name: input.name }, { method: "admin" }));
+  await db
+    .insert(authSchema.member)
+    .values({ organizationId: input.tenantId, userId: user.id, role: input.role })
+    .onConflictDoUpdate({ target: [authSchema.member.organizationId, authSchema.member.userId], set: { role: input.role } });
+  return user.id;
+}
+
+/** Ends a person's membership of one agency and every session they hold there. */
+export async function removeMember(db: Db, input: { tenantId: string; userId: string }): Promise<void> {
+  await db.delete(authSchema.member).where(and(eq(authSchema.member.organizationId, input.tenantId), eq(authSchema.member.userId, input.userId)));
+  await db
+    .delete(authSchema.session)
+    .where(and(eq(authSchema.session.userId, input.userId), eq(authSchema.session.activeOrganizationId, input.tenantId)));
+}
+
+/** The way a person with this email signs in to one agency, or null when they have no membership there. */
+export async function memberRoleByEmail(db: Db, input: { tenantId: string; email: string }): Promise<MemberRole | null> {
+  const [row] = await db
+    .select({ role: authSchema.member.role })
+    .from(authSchema.member)
+    .innerJoin(authSchema.user, eq(authSchema.user.id, authSchema.member.userId))
+    .where(and(eq(authSchema.member.organizationId, input.tenantId), eq(authSchema.user.email, input.email.trim().toLowerCase())));
+  return row?.role ?? null;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@tendline/adapter-routing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Adapter: Road distance",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

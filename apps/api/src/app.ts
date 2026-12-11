@@ -1,0 +1,274 @@
+// The Tendline API (/api/v1). Every request is matched to one tenant by its
+// host before anything else (TEN-02); unknown hosts get a plain 404.
+import { nameRequest, recordError } from "@tendline/telemetry";
+import { matchedRoutes } from "hono/route";
+import { Hono, type Context } from "hono";
+import { getPublicBranding, resolveTenant, withTenant, type Db } from "@tendline/db";
+import { clientRoutes } from "./clients.ts";
+import { clientPeopleRoutes } from "./client-people.ts";
+import { documentRoutes } from "./documents.ts";
+import { behaviorRoutes } from "./behavior.ts";
+import { refusal } from "./access.ts";
+import { fail, pgCode, UUID, type Env } from "./http.ts";
+import { Invalid, NeedsOk } from "./parse.ts";
+import { searchRoutes } from "./search.ts";
+import { settingsRoutes } from "./settings.ts";
+import { holidayRoutes } from "./holidays.ts";
+import { auditLogRoutes } from "./audit-log.ts";
+import { generalRoutes } from "./general.ts";
+import { mileageRoutes } from "./mileage.ts";
+import { verificationRoutes } from "./verification.ts";
+import { noteTemplateRoutes } from "./note-templates.ts";
+import { staffRoutes } from "./staff.ts";
+import { approvalRoutes } from "./approvals.ts";
+import { planRoutes } from "./plans.ts";
+import { crisisRoutes } from "./crisis.ts";
+import { referralRoutes } from "./referrals.ts";
+import { billingRoutes } from "./billing.ts";
+import { reportRoutes } from "./reports.ts";
+import { visitRoutes } from "./visits.ts";
+import { sessionNoteRoutes } from "./session-notes.ts";
+import { meRoutes } from "./me.ts";
+import { payrollRoutes } from "./payroll.ts";
+import { privatePayRoutes } from "./private-pay.ts";
+import { checkInRoutes } from "./check-in.ts";
+import { replayedAt, replaySecret, syncRoutes } from "./sync.ts";
+import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
+import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
+import { facilityRoutes } from "./facilities.ts";
+import { facilitySessionRoutes } from "./facility-sessions.ts";
+import { expenseRoutes } from "./expenses.ts";
+import { dataExportRoutes } from "./data-export.ts";
+import { notificationRoutes } from "./notifications.ts";
+import { memoryStorage, type StorageAdapter } from "@tendline/adapter-storage";
+import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { platformRoutes } from "./platform.ts";
+import { publicRoutes } from "./public.ts";
+import { portalRoutes } from "./portal.ts";
+import { trainingRoutes } from "./training.ts";
+import type { Auth } from "@tendline/auth";
+import { staff } from "@tendline/db";
+import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
+import { eq, sql } from "drizzle-orm";
+
+export interface AppOptions {
+  db: Db;
+  /** Read the tenant host from X-Forwarded-Host. Only behind a proxy we run (Caddy, or the local staff app). */
+  trustForwardedHost: boolean;
+  /**
+   * LOCAL DEVELOPMENT ONLY: act as a signed-in Owner without signing in.
+   * Sign-in (Better Auth) replaces this next. The server refuses to start with
+   * it in production.
+   */
+  devNoAuth: boolean;
+  /** Road miles for mileage (EXP-01). Tests and local runs without one get the straight-line estimate. */
+  routing?: RoutingAdapter;
+  /** Addresses to map points for the location check (VISIT-03, VISIT-10). Tests and local runs without one find nothing. */
+  geocoding?: GeocodingAdapter;
+  /** Files on client records (CLIENT-07). Tests and runs without one keep files in memory. */
+  storage?: StorageAdapter;
+  /** Confirmations and notices (PLAT-10). Tests and runs without one keep mail in memory. */
+  email?: EmailAdapter;
+  /** PLAT-01: sign-in. Without it (and without devNoAuth) every tenant route answers 401. */
+  auth?: Auth;
+  /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
+  requireMfa?: boolean;
+  /** PORTAL-01: how a link to the agency's portal is written, with {host} for its address. Default https://{host}. */
+  portalOrigin?: string | undefined;
+  /** D-32: the operator console's address. Without it the platform routes answer 404 everywhere. */
+  consoleHost?: string | null;
+  /** TEN-02: the address agency domains point their CNAME at, for the console's DNS check. */
+  edgeHost?: string | undefined;
+  /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
+  staffOrigin?: string | undefined;
+}
+
+/** The route template that answers this request, such as /api/v1/clients/:id. Middleware (method ALL) is skipped. */
+function routeOf(c: Context): string {
+  const routes = matchedRoutes(c);
+  return (routes.find((r) => r.method !== "ALL") ?? routes.at(-1))?.path ?? "unmatched";
+}
+
+export function createApp(opts: AppOptions) {
+  const { db } = opts;
+  const storage = opts.storage ?? memoryStorage();
+  const geocoding = opts.geocoding ?? noGeocoder();
+  const app = new Hono<Env>().basePath("/api/v1");
+  const secret = replaySecret();
+
+  const hostOf = (c: Context) =>
+    (opts.trustForwardedHost ? c.req.header("x-forwarded-host") : undefined) ?? c.req.header("host") ?? "";
+
+  // PLAT-11: each request's span is named after its route template, never the path called.
+  app.use("*", async (c, next) => {
+    await next();
+    nameRequest(c.req.method, routeOf(c));
+  });
+
+  app.get("/health", (c) => c.json({ ok: true }));
+
+  // Public: what a front end needs to paint itself. No client data.
+  app.get("/branding", async (c) => {
+    const branding = await getPublicBranding(db, hostOf(c));
+    if (!branding) return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json(branding);
+  });
+
+  /** Who sent a request: the proxy's word when we run the proxy, else the socket. */
+  const clientAddress = (c: Context) => {
+    if (opts.trustForwardedHost) {
+      const first = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+      if (first) return first;
+    }
+    try {
+      return getConnInfo(c).remote.address ?? "unknown";
+    } catch {
+      return "unknown"; // in tests there is no socket
+    }
+  };
+
+  // Public: the agency's website, with no sign-in (REF-01, WEB-06). No client data comes back.
+  app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf }));
+
+  // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
+  const auth = opts.auth;
+  if (auth) app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
+
+  // D-32: the operator console. Its own address and sign-in check, before the staff one below.
+  app.route("/platform", platformRoutes(db, {
+    auth,
+    consoleHost: opts.consoleHost ?? null,
+    hostOf,
+    devNoAuth: opts.devNoAuth,
+    requireMfa: opts.requireMfa ?? true,
+    email: opts.email ?? memoryEmail(),
+    staffOrigin: opts.staffOrigin,
+    edgeHost: opts.edgeHost,
+  }));
+
+  // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
+  app.route("/portal", portalRoutes(db, { auth, storage, hostOf }));
+
+  const email = opts.email ?? memoryEmail();
+  /** The agency's portal address (null when it has none) and the name its email comes from. */
+  const portal = async (c: Context<Env>) => {
+    const [row] = await withTenant(db, { tenantId: c.var.tenantId }, (tx) =>
+      tx.execute<{ host: string }>(sql`select host from platform.current_tenant_domains() where kind = 'portal' order by is_primary desc, host limit 1`),
+    );
+    const agency = (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency";
+    return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency };
+  };
+
+  /**
+   * The staff member behind this request: a session made on this agency's
+   * address (TEN-02), a staff row linked to that person, still active. "mfa"
+   * when they have not turned on a second factor yet.
+   */
+  type Who = { id: string; roles: readonly StaffRole[] };
+  const signedInStaff = async (c: Context, tenantId: string): Promise<Who | "mfa" | null> => {
+    if (!auth) return null;
+    const found = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+    if (!found || found.session.activeOrganizationId !== tenantId) return null;
+    const [row] = await withTenant(db, { tenantId }, (tx) =>
+      tx.select({ id: staff.id, active: staff.active, roles: staff.roles }).from(staff).where(eq(staff.userId, found.user.id)),
+    );
+    if (!row?.active) return null;
+    if ((opts.requireMfa ?? true) && !found.user.twoFactorEnabled) return "mfa";
+    return { id: row.id, roles: row.roles };
+  };
+
+  /** DEV and tests only: the staff member a test names, with their roles. */
+  const namedStaff = async (tenantId: string, id: string): Promise<Who | null> => {
+    const [row] = await withTenant(db, { tenantId }, (tx) => tx.select({ id: staff.id, roles: staff.roles }).from(staff).where(eq(staff.id, id)));
+    return row ?? null;
+  };
+
+  // Everything below is tenant data: tenant from host, then a signed-in user.
+  app.use("/*", async (c, next) => {
+    const tenant = await resolveTenant(db, hostOf(c));
+    if (!tenant || !["onboarding", "active"].includes(tenant.tenantStatus)) {
+      return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    }
+    // PORTAL-01: the portal address serves only /portal. Staff data never answers there, even in local development.
+    if (tenant.domainKind === "portal") return fail(c, 404, "NOT_FOUND", "Not found");
+    c.set("tenantId", tenant.tenantId);
+    if (opts.devNoAuth) {
+      // DEV and tests only: a real session when there is one, else the staff
+      // member a test names in a header, else nobody (the staff app's Owner).
+      const session = await signedInStaff(c, tenant.tenantId);
+      const devStaff = c.req.header("x-tendline-dev-staff");
+      const who = session && session !== "mfa" ? session : devStaff && UUID.test(devStaff) ? await namedStaff(tenant.tenantId, devStaff) : null;
+      c.set("userId", who?.id ?? null);
+      c.set("roles", who?.roles ?? STAFF_ROLES);
+    } else {
+      const who = await signedInStaff(c, tenant.tenantId);
+      if (!who) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+      if (who === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
+      c.set("userId", who.id);
+      c.set("roles", who.roles);
+    }
+    const denied = refusal(c.req.method, c.req.path.replace(/^\/api\/v1/, ""), c.var.roles);
+    if (denied) return fail(c, 403, "FORBIDDEN", denied);
+    c.set("replayAt", replayedAt(c, secret));
+    await next();
+  });
+
+  app.route("/settings", settingsRoutes(db));
+  app.route("/settings", holidayRoutes(db));
+  app.route("/settings", auditLogRoutes(db));
+  app.route("/settings", generalRoutes(db));
+  app.route("/settings", mileageRoutes(db));
+  app.route("/settings", verificationRoutes(db));
+  app.route("/settings", noteTemplateRoutes(db));
+  app.route("/settings", facilityRoutes(db, geocoding));
+  app.route("/settings", dataExportRoutes(db, storage));
+  app.route("/", notificationRoutes(db));
+  app.route("/", facilitySessionRoutes(db));
+  app.route("/", clientRoutes(db, geocoding));
+  app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
+  // The staff app's own address: the host this request came through.
+  const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
+  app.route("/", trainingRoutes(db, { email, storage, portal, staffApp }));
+  app.route("/", documentRoutes(db, storage));
+  app.route("/", expenseRoutes(db, storage));
+  app.route("/", staffRoutes(db, auth));
+  app.route("/", searchRoutes(db));
+  app.route("/", visitRoutes(db));
+  app.route("/", sessionNoteRoutes(db));
+  app.route("/", behaviorRoutes(db));
+  app.route("/", meRoutes(db));
+  app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
+  app.route("/", syncRoutes(() => app, secret));
+  app.route("/", approvalRoutes(db));
+  app.route("/", planRoutes(db, { email, portal }));
+  app.route("/", crisisRoutes(db));
+  app.route("/", referralRoutes(db, storage));
+  app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
+  app.route("/", reportRoutes(db));
+  app.route("/", payrollRoutes(db));
+  app.route(
+    "/",
+    privatePayRoutes(db, {
+      email,
+      agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency",
+    }),
+  );
+
+  // A bad body, or a database rule the body broke, is the caller's mistake: 400 with a plain message.
+  app.onError((e, c) => {
+    if (e instanceof Invalid) return fail(c, 400, "VALIDATION", e.message);
+    if (e instanceof NeedsOk) return fail(c, 409, "NEEDS_OK", e.message);
+    if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", "That already exists for this agency");
+    if (pgCode(e) === "23503") return fail(c, 400, "VALIDATION", "That Regional Center or staff member does not exist");
+    // Never log the message: a failed query's text carries its values, which can be client data.
+    recordError(e, routeOf(c));
+    process.stderr.write(`api error ${String(pgCode(e) ?? e.name)} on ${c.req.method} ${routeOf(c)}
+`);
+    return c.json({ error: { code: "INTERNAL", message: "The server could not finish this request" } }, 500);
+  });
+
+  app.notFound((c) => fail(c, 404, "NOT_FOUND", "Not found"));
+  return app;
+}

@@ -1,0 +1,111 @@
+// PLAT-04: the checks that make notices, run in one agency's scope with no
+// person set. Each is one INSERT ... SELECT that skips a notice made before
+// (the dedupe key), so running a check twice, or on two workers, makes nothing
+// new. "Today" and "now" are the agency's: withTenant sets its time zone.
+import { sql } from "drizzle-orm";
+import type { Tx } from "@tendline/db";
+import {
+  AUTH_ENDING_ALERT_DAYS,
+  AUTH_UNITS_LOW_SHARE,
+  CREDENTIAL_ALERT_DAYS,
+  REFERRAL_DUE_SOON_HOURS,
+  type NotificationKind,
+} from "@tendline/contracts";
+
+/** Active staff with any of these roles. */
+const withRole = (...roles: string[]) =>
+  sql`select s.id from app.staff s where s.active and s.roles && ${`{${roles.join(",")}}`}::text[]`;
+
+/** An authorization that still runs and has no later one on file for the same client and service. */
+const LIVE_AUTHORIZATION = sql`
+  a.status in ('active', 'renewal_requested') and a.end_date >= current_date
+  and not exists (
+    select 1 from app.authorizations later
+    where later.client_id = a.client_id and later.vendor_service_id = a.vendor_service_id and later.start_date > a.start_date
+  )
+  and exists (select 1 from app.clients k where k.id = a.client_id and k.status = 'active')`;
+
+/** Operations, and the client's BCBA when they are active. */
+const AUTHORIZATION_PEOPLE = sql`
+  select o.id from (${withRole("operations")}) o
+  union
+  select k.bcba_id from app.clients k join app.staff b on b.id = k.bcba_id and b.active where k.id = a.client_id`;
+
+async function insert(tx: Tx, kind: NotificationKind, query: ReturnType<typeof sql>): Promise<number> {
+  const rows = await tx.execute<{ id: string }>(sql`
+    insert into app.notifications (staff_id, kind, entity_id, detail, dedupe_key)
+    select q.staff_id, ${kind}, q.entity_id, q.detail, q.dedupe_key from (${query}) q
+    on conflict (tenant_id, staff_id, dedupe_key) do nothing
+    returning id`);
+  return rows.length;
+}
+
+/** AUTH-04: an authorization that ends within 30 days. */
+const authorizationEnding = (tx: Tx) =>
+  insert(
+    tx,
+    "authorization_ending",
+    sql`select p.id as staff_id, a.id as entity_id, '{}'::jsonb as detail, 'authorization_ending:' || a.id as dedupe_key
+        from app.authorizations a cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
+        where ${LIVE_AUTHORIZATION} and a.end_date <= current_date + ${AUTH_ENDING_ALERT_DAYS}::int`,
+  );
+
+/** AUTH-04: an authorization whose units left fall under the share set in contracts. */
+const authorizationUnitsLow = (tx: Tx) =>
+  insert(
+    tx,
+    "authorization_units_low",
+    sql`select p.id as staff_id, a.id as entity_id, '{}'::jsonb as detail, 'authorization_units_low:' || a.id as dedupe_key
+        from app.authorizations a cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
+        where ${LIVE_AUTHORIZATION} and a.units_authorized > 0
+          and a.units_authorized - a.units_used < a.units_authorized * ${AUTH_UNITS_LOW_SHARE}::numeric`,
+  );
+
+/**
+ * STAFF-03: a credential 60 and again 30 days before it expires, to its holder and
+ * to Operations. A credential replaced by a later one of the same type is done.
+ */
+const credentialExpiring = (tx: Tx) => {
+  const [far, near] = [Math.max(...CREDENTIAL_ALERT_DAYS), Math.min(...CREDENTIAL_ALERT_DAYS)];
+  return insert(
+    tx,
+    "credential_expiring",
+    sql`select p.id as staff_id, c.id as entity_id, jsonb_build_object('days', w.days) as detail,
+          'credential_expiring:' || c.id || ':' || w.days as dedupe_key
+        from app.credentials c
+        join app.staff holder on holder.id = c.staff_id and holder.active
+        cross join lateral (select case when c.expires_on <= current_date + ${near}::int then ${near}::int else ${far}::int end as days) w
+        cross join lateral (select holder.id union select o.id from (${withRole("operations")}) o) p(id)
+        where c.expires_on between current_date and current_date + ${far}::int
+          and not exists (
+            select 1 from app.credentials later
+            where later.staff_id = c.staff_id and later.credential_type_id = c.credential_type_id and later.expires_on > c.expires_on
+          )`,
+  );
+};
+
+/** REF-04: a new referral with under 4 hours left to answer, then one past its time. To the Owner and Operations. */
+const referralDueSoon = (tx: Tx) =>
+  insert(
+    tx,
+    "referral_due_soon",
+    sql`select p.id as staff_id, r.id as entity_id, '{}'::jsonb as detail, 'referral_due_soon:' || r.id as dedupe_key
+        from app.referrals r cross join (${withRole("owner", "operations")}) p
+        where r.status = 'new' and r.respond_by > now() and r.respond_by <= now() + make_interval(hours => ${REFERRAL_DUE_SOON_HOURS}::int)`,
+  );
+
+const referralOverdue = (tx: Tx) =>
+  insert(
+    tx,
+    "referral_overdue",
+    sql`select p.id as staff_id, r.id as entity_id, '{}'::jsonb as detail, 'referral_overdue:' || r.id as dedupe_key
+        from app.referrals r cross join (${withRole("owner", "operations")}) p
+        where r.status = 'new' and r.respond_by <= now()`,
+  );
+
+/** Every check for one agency. Returns how many notices are new. */
+export async function makeNotices(tx: Tx): Promise<number> {
+  let made = 0;
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue]) made += await check(tx);
+  return made;
+}

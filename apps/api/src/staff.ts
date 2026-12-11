@@ -1,0 +1,490 @@
+// Staff records and credentials (STAFF-01, STAFF-02, STAFF-03).
+import { Hono, type Context } from "hono";
+import { addMember, removeMember, type Auth } from "@tendline/auth";
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { billingHolds } from "./billing.ts";
+import { auditEvents, clients, courseEnrollments, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import {
+  BOOKABLE_ROLES,
+  STAFF_ROLES,
+  type Credential,
+  type CredentialState,
+  type CredentialSummary,
+  type CredentialType,
+  type NavCounts,
+  type StaffCounts,
+  type StaffDetail,
+  type StaffList,
+  type StaffSummary,
+  type SignInState,
+} from "@tendline/contracts";
+import { can } from "./access.ts";
+import { local, split } from "./time.ts";
+import { audit } from "./audit.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
+import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
+
+const PAGE_SIZE = 50;
+/** How many months ahead a new hour target can start. */
+const TARGET_MONTHS_AHEAD = 12;
+const OWNERS_ONLY = "Only an Owner can give or take away the Owner role, or deactivate an Owner";
+const delivers = (roles: readonly string[]) => roles.some((r) => (BOOKABLE_ROLES as readonly string[]).includes(r));
+const NOT_FOUND = "No staff member with that ID";
+
+type StaffRow = typeof staff.$inferSelect;
+type TypeRow = typeof credentialTypes.$inferSelect;
+type CredRow = typeof credentials.$inferSelect;
+
+/** The agency's today and the day 30 days on (D-26): a credential expires on the agency's calendar. */
+async function days(tx: Tx) {
+  const [d] = await tx.execute<{ today: string; soon: string }>(sql`select current_date::text as today, (current_date + 30)::text as soon`);
+  return d!;
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+function rowState(c: CredRow, day: { today: string; soon: string }): Exclude<CredentialState, "missing"> {
+  if (!c.expiresOn) return "current";
+  if (c.expiresOn < day.today) return "expired";
+  return c.expiresOn <= day.soon ? "expiring" : "current";
+}
+
+const typeOut = (t: TypeRow): CredentialType => ({ id: t.id, name: t.name, requiredFor: t.requiredFor, expires: t.expires });
+
+function credentialOut(c: CredRow, t: TypeRow, day: { today: string; soon: string }, latest: boolean): Credential {
+  return {
+    id: c.id,
+    type: { id: t.id, name: t.name, expires: t.expires },
+    number: c.number,
+    issuedOn: c.issuedOn,
+    expiresOn: c.expiresOn,
+    state: rowState(c, day),
+    daysLeft: c.expiresOn ? daysBetween(day.today, c.expiresOn) : null,
+    latest,
+  };
+}
+
+/** The newest credential per type: the one with the latest expiry, then the latest added. */
+function latestByType(rows: CredRow[]): Map<string, CredRow> {
+  const out = new Map<string, CredRow>();
+  for (const c of rows) {
+    const had = out.get(c.credentialTypeId);
+    const newer =
+      !had ||
+      (c.expiresOn ?? "9999") > (had.expiresOn ?? "9999") ||
+      ((c.expiresOn ?? "9999") === (had.expiresOn ?? "9999") && c.createdAt > had.createdAt);
+    if (newer) out.set(c.credentialTypeId, c);
+  }
+  return out;
+}
+
+/** Where each credential this person's roles require stands today. */
+function required(person: StaffRow, types: TypeRow[], rows: CredRow[], day: { today: string; soon: string }) {
+  const latest = latestByType(rows);
+  return types
+    .filter((t) => t.active && t.requiredFor.some((r) => person.roles.includes(r)))
+    .map((t) => {
+      const c = latest.get(t.id);
+      return {
+        type: t,
+        state: c ? rowState(c, day) : ("missing" as const),
+        credential: c ?? null,
+      };
+    });
+}
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/**
+ * STAFF-04: the required credentials a person holds but that will have expired by `on` (the agency's
+ * today when left out), as sentences for a warning. Null when every one is in order.
+ */
+export async function credentialWarning(tx: Tx, staffId: string, on?: string): Promise<string | null> {
+  const [person] = await tx.select().from(staff).where(eq(staff.id, staffId));
+  if (!person) return null;
+  const [types, rows, day] = await Promise.all([
+    tx.select().from(credentialTypes),
+    tx.select().from(credentials).where(eq(credentials.staffId, staffId)),
+    days(tx),
+  ]);
+  const when = on && on > day.today ? on : day.today;
+  const lapsed = required(person, types, rows, { today: when, soon: when }).filter((r) => r.state === "expired");
+  if (lapsed.length === 0) return null;
+  const items = lapsed.map((r) => {
+    const ends = r.credential!.expiresOn!;
+    return ends < day.today ? `${r.type.name} expired on ${longDate(ends)}` : `${r.type.name} runs out on ${longDate(ends)}, before this visit`;
+  });
+  return `${person.name}'s ${new Intl.ListFormat("en-US", { type: "conjunction" }).format(items)}.`;
+}
+
+/** STAFF-04: until acknowledged, refuse with NeedsOk to give a client to someone whose required credential has expired. */
+export async function guardAssignment(tx: Tx, staffId: string, acknowledge: boolean): Promise<void> {
+  if (acknowledge) return;
+  const words = await credentialWarning(tx, staffId);
+  if (words) throw new NeedsOk(words);
+}
+
+const RANK: Record<CredentialState, number> = { expired: 0, missing: 1, expiring: 2, current: 3 };
+
+function summarize(person: StaffRow, types: TypeRow[], rows: CredRow[], day: { today: string; soon: string }): CredentialSummary {
+  const req = required(person, types, rows, day).sort(
+    (a, b) => RANK[a.state] - RANK[b.state] || (a.credential?.expiresOn ?? "").localeCompare(b.credential?.expiresOn ?? ""),
+  );
+  const worst = req[0];
+  const problems = req.filter((r) => r.state !== "current").length;
+  if (!worst || worst.state === "current") return { state: "current", typeName: null, days: null, problems: 0 };
+  return {
+    state: worst.state,
+    typeName: worst.type.name,
+    days: worst.credential?.expiresOn ? daysBetween(day.today, worst.credential.expiresOn) : null,
+    problems,
+  };
+}
+
+/** STAFF-03: required credentials of active staff that are not current, for the sidebar badge. */
+// The sidebar badge counts people, so it matches the "Lapsed or missing" and "Expiring" pills on the Staff page.
+export async function credentialProblems(tx: Tx): Promise<number> {
+  const { people } = await requiredCredentials(tx);
+  return people.filter((p) => p.required.some((r) => r.state !== "current")).length;
+}
+
+/** STAFF-02: every active person, by name, with each credential their roles require and where it stands today. */
+export async function requiredCredentials(tx: Tx) {
+  const day = await days(tx);
+  const people = await tx.select().from(staff).where(eq(staff.active, true)).orderBy(asc(staff.name));
+  const types = await tx.select().from(credentialTypes).orderBy(asc(credentialTypes.name));
+  const creds = people.length ? await tx.select().from(credentials).where(inArray(credentials.staffId, people.map((p) => p.id))) : [];
+  return {
+    today: day.today,
+    types,
+    people: people.map((person) => ({ person, required: required(person, types, creds.filter((c) => c.staffId === person.id), day) })),
+  };
+}
+
+/** PLAT-01: a staff member's sign-in, from their user row. */
+function signInOf(userId: string | null, logins: { id: string; two_step: boolean; has_password: boolean }[]): { signIn: SignInState; twoStep: boolean } {
+  const login = userId ? logins.find((l) => l.id === userId) : undefined;
+  if (!login) return { signIn: "none", twoStep: false };
+  return { signIn: login.has_password ? "ready" : "invited", twoStep: login.two_step };
+}
+
+export function staffRoutes(db: Db, auth?: Auth) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  const supervisors = alias(staff, "supervisor");
+
+  async function summaries(tx: Tx, rows: { person: StaffRow; supervisorName: string | null }[]): Promise<StaffSummary[]> {
+    const ids = rows.map((x) => x.person.id);
+    if (!ids.length) return [];
+    const day = await days(tx);
+    const types = await tx.select().from(credentialTypes);
+    const creds = await tx.select().from(credentials).where(inArray(credentials.staffId, ids));
+    // PLAT-01: who has been invited, who has set a password, and who has two-step sign-in on.
+    const userIds = rows.map((x) => x.person.userId).filter((u): u is string => Boolean(u));
+    const logins = userIds.length
+      ? await tx.execute<{ id: string; two_step: boolean; has_password: boolean }>(sql`
+          select u.id, u.two_factor_enabled as two_step,
+                 exists (select 1 from auth.account a where a.user_id = u.id and a.provider_id = 'credential' and a.password is not null) as has_password
+          from auth."user" u where u.id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)})`)
+      : [];
+    const loads = await tx
+      .select({ bcbaId: clients.bcbaId, n: sql<number>`count(*)::int` })
+      .from(clients)
+      .where(and(inArray(clients.bcbaId, ids), ne(clients.status, "discharged")))
+      .groupBy(clients.bcbaId);
+    return rows.map(({ person, supervisorName }) => ({
+      id: person.id,
+      name: person.name,
+      title: person.title,
+      roles: person.roles,
+      region: person.region,
+      email: person.email,
+      active: person.active,
+      supervisor: person.supervisorId && supervisorName ? { id: person.supervisorId, name: supervisorName } : null,
+      credentials: summarize(person, types, creds.filter((c) => c.staffId === person.id), day),
+      caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
+      ...signInOf(person.userId, logins),
+    }));
+  }
+
+  const staffQuery = (tx: Tx) =>
+    tx
+      .select({ person: staff, supervisorName: supervisors.name })
+      .from(staff)
+      .leftJoin(supervisors, eq(supervisors.id, staff.supervisorId));
+
+  async function loadDetail(tx: Tx, id: string): Promise<StaffDetail | null> {
+    const [row] = await staffQuery(tx).where(eq(staff.id, id));
+    if (!row) return null;
+    const [summary] = await summaries(tx, [row]);
+    const day = await days(tx);
+    const types = await tx.select().from(credentialTypes);
+    const creds = await tx
+      .select()
+      .from(credentials)
+      .where(eq(credentials.staffId, id))
+      .orderBy(desc(credentials.expiresOn), desc(credentials.createdAt));
+    const latest = latestByType(creds);
+    const typeOf = (c: CredRow) => types.find((t) => t.id === c.credentialTypeId)!;
+    const caseload = await tx
+      .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, status: clients.status })
+      .from(clients)
+      .where(and(eq(clients.bcbaId, id), ne(clients.status, "discharged")))
+      .orderBy(asc(clients.lastName), asc(clients.firstName));
+    const reports = await tx
+      .select({ id: staff.id, name: staff.name, title: staff.title })
+      .from(staff)
+      .where(and(eq(staff.supervisorId, id), eq(staff.active, true)))
+      .orderBy(asc(staff.name));
+    const targets = await tx
+      .select({ startsOn: hourTargets.startsOn, hours: hourTargets.hours })
+      .from(hourTargets)
+      .where(eq(hourTargets.staffId, id))
+      .orderBy(desc(hourTargets.startsOn));
+    const p = row.person;
+    return {
+      ...summary!,
+      phone: p.phone,
+      languages: p.languages,
+      startDate: p.startDate,
+      required: required(p, types, creds, day).map((x) => ({
+        type: typeOut(x.type),
+        state: x.state,
+        credential: x.credential ? credentialOut(x.credential, x.type, day, true) : null,
+      })),
+      history: creds.map((c) => credentialOut(c, typeOf(c), day, latest.get(c.credentialTypeId)?.id === c.id)),
+      clients: caseload,
+      reports,
+      hourTargets: targets.map((t) => ({ startsOn: t.startsOn.slice(0, 7), hours: t.hours })),
+    };
+  }
+
+  // ?status=active|inactive  ?q=name or email  ?role=  ?attention=expiring|lapsed  ?page=
+  // Without page, every match comes back: pickers (BCBA, supervisor) use that.
+  r.get("/staff", async (c) => {
+    const status = c.req.query("status") === "inactive" ? "inactive" : "active";
+    const q = c.req.query("q")?.trim();
+    const role = STAFF_ROLES.find((x) => x === c.req.query("role"));
+    const attention = (["expiring", "lapsed"] as const).find((a) => a === c.req.query("attention")) ?? null;
+    const pageParam = c.req.query("page");
+    const page = Math.max(1, Math.min(10_000, Number.parseInt(pageParam ?? "1", 10) || 1));
+
+    const body = await inTenant(c, async (tx): Promise<StaffList> => {
+      const shared = and(
+        q ? or(ilike(staff.name, `%${q}%`), ilike(staff.email, `%${q}%`)) : undefined,
+        role ? sql`${role} = any(${staff.roles})` : undefined,
+      );
+      const rows = await staffQuery(tx)
+        .where(and(shared, eq(staff.active, status === "active")))
+        .orderBy(asc(staff.name));
+      const grouped = await tx.select({ active: staff.active, n: sql<number>`count(*)::int` }).from(staff).where(shared).groupBy(staff.active);
+      const all = await summaries(tx, rows);
+      const isExpiring = (s: StaffSummary) => s.credentials.state === "expiring";
+      const isLapsed = (s: StaffSummary) => s.credentials.state === "expired" || s.credentials.state === "missing";
+      const items = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
+      const pageItems = pageParam ? items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : items;
+      const counts: StaffCounts = { active: 0, inactive: 0 };
+      for (const g of grouped) counts[g.active ? "active" : "inactive"] = g.n;
+      return {
+        items: pageItems,
+        counts,
+        attention: { expiring: all.filter(isExpiring).length, lapsed: all.filter(isLapsed).length },
+        total: items.length,
+        page: pageParam ? page : 1,
+        pageSize: pageParam ? PAGE_SIZE : Math.max(1, items.length),
+      };
+    });
+    return c.json(body);
+  });
+
+  r.get("/staff/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const detail = await inTenant(c, (tx) => loadDetail(tx, id));
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  r.post("/staff", async (c) => {
+    const input = parseStaff(await c.req.json().catch(() => null), true);
+    if (input.roles?.includes("owner") && !c.var.roles.includes("owner")) throw new Invalid(OWNERS_ONLY);
+    const created = await inTenant(c, async (tx) => {
+      const [row] = await tx
+        .insert(staff)
+        .values({ ...input, name: input.name!, email: input.email!, roles: input.roles!, title: input.title!, createdBy: c.var.userId })
+        .returning({ id: staff.id });
+      await tx.insert(auditEvents).values(audit(c, "create", "staff", row!.id, null));
+      return loadDetail(tx, row!.id);
+    });
+    return c.json(created, 201);
+  });
+
+  // PLAT-01: let this person sign in. Emails them a link to set a password; sending it again sends a new link.
+  r.post("/staff/:id/invite", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!auth) throw new Invalid("Sign-in is not set up on this server");
+    const [person] = await inTenant(c, (tx) => tx.select().from(staff).where(eq(staff.id, id)));
+    if (!person) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!person.active) throw new Invalid(`${person.name} is inactive. Make them active before inviting them`);
+    const userId = await addMember(auth, db, { tenantId: c.var.tenantId, email: person.email, name: person.name, role: "staff" });
+    const detail = await inTenant(c, async (tx) => {
+      const [other] = await tx.select({ name: staff.name }).from(staff).where(and(eq(staff.userId, userId), ne(staff.id, id)));
+      if (other) throw new Invalid(`${other.name} already signs in with ${person.email}. Each person needs their own email`);
+      await tx.update(staff).set({ userId, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(staff.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "staff", id, null, { invited: true }));
+      return loadDetail(tx, id);
+    });
+    await auth.api.requestPasswordReset({ body: { email: person.email }, headers: c.req.raw.headers, request: c.req.raw });
+    return c.json(detail);
+  });
+
+  // Deactivating someone (flow 10) leaves their clients and reports unassigned until reassigned.
+  r.patch("/staff/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const input = parseStaff(await c.req.json().catch(() => null), false);
+    if (input.supervisorId === id) throw new Invalid("Someone can't be their own supervisor");
+    // PLAT-01: nobody grants themselves a role.
+    if (input.roles && c.var.userId === id) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
+    const updated = await inTenant(c, async (tx) => {
+      const [before] = await tx.select({ owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
+      // PLAT-01: Operations manages every role but Owner. Only an Owner adds, removes or deactivates an Owner.
+      const wasOwner = before?.owner ?? false;
+      const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;
+      if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && input.active === false))) throw new Invalid(OWNERS_ONLY);
+      const [row] = await tx
+        .update(staff)
+        .set({ ...input, updatedAt: new Date(), updatedBy: c.var.userId })
+        .where(eq(staff.id, id))
+        .returning({ id: staff.id });
+      if (!row) return null;
+      // PLAT-01: the last active Owner can't lose the role, so someone can still manage users and roles.
+      if (before?.owner) {
+        const [owners] = await tx.select({ n: sql<number>`count(*)::int` }).from(staff).where(and(eq(staff.active, true), sql`'owner' = any(${staff.roles})`));
+        if (owners!.n === 0) throw new Invalid("The agency needs at least one active Owner. Give someone else the Owner role first");
+      }
+      const detail: Record<string, unknown> = { fields: Object.keys(input) };
+      if (input.active === false) {
+        const freed = await tx.update(clients).set({ bcbaId: null }).where(eq(clients.bcbaId, id)).returning({ id: clients.id });
+        const unled = await tx.update(staff).set({ supervisorId: null }).where(eq(staff.supervisorId, id)).returning({ id: staff.id });
+        detail.unassignedClients = freed.length;
+        detail.unassignedReports = unled.length;
+      }
+      await tx.insert(auditEvents).values(audit(c, "update", "staff", id, null, detail));
+      const [after] = await tx.select({ userId: staff.userId }).from(staff).where(eq(staff.id, id));
+      return { detail: await loadDetail(tx, id), userId: after?.userId ?? null };
+    });
+    if (!updated) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    // PLAT-01: an inactive person can't sign in, and every session they hold here ends now.
+    if (updated.userId && input.active === false) await removeMember(db, { tenantId: c.var.tenantId, userId: updated.userId });
+    if (updated.userId && input.active === true && auth && updated.detail) {
+      await addMember(auth, db, { tenantId: c.var.tenantId, email: updated.detail.email, name: updated.detail.name, role: "staff" });
+    }
+    return c.json(updated.detail);
+  });
+
+  // Sidebar badges (NAV-06): only the counts this person's roles may see. NAV-07: the end of their on-call shift, while it runs.
+  r.get("/me/nav-counts", async (c) => {
+    const roles = c.var.roles;
+    const counts: NavCounts = await inTenant(c, async (tx) => {
+      const out: NavCounts = {};
+      if (can(roles, "approve_visits", "approve")) {
+        const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(eq(visits.status, "submitted"));
+        out.approvals = waiting!.n;
+      }
+      if (can(roles, "referrals", "write")) {
+        // REF-04: new referrals with less than a day left on the clock, or overdue.
+        const [due] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(referrals)
+          .where(and(eq(referrals.status, "new"), sql`${referrals.respondBy} < now() + interval '24 hours'`));
+        out.referrals = due!.n;
+      }
+      if (can(roles, "billing_worksheets", "read")) out.billingHolds = await billingHolds(tx);
+      if (can(roles, "staff_records", "write")) out.expiringCredentials = await credentialProblems(tx);
+      if (c.var.userId) {
+        const [shift] = await tx
+          .select({ ends: local(onCallShifts.endsAt) })
+          .from(onCallShifts)
+          .where(and(eq(onCallShifts.staffId, c.var.userId), sql`${onCallShifts.startsAt} <= now()`, sql`${onCallShifts.endsAt} > now()`))
+          .orderBy(desc(onCallShifts.endsAt))
+          .limit(1);
+        const until = split(shift?.ends ?? null);
+        if (until) out.onCallUntil = until;
+        // LMS-02: the person's own courses; "My training" shows while they have one.
+        const [mine] = await tx
+          .select({ all: sql<number>`count(*)::int`, open: sql<number>`(count(*) filter (where ${courseEnrollments.completedAt} is null))::int` })
+          .from(courseEnrollments)
+          .innerJoin(courses, eq(courses.id, courseEnrollments.courseId))
+          .where(and(eq(courseEnrollments.staffId, c.var.userId), isNull(courseEnrollments.endedAt), isNull(courses.archivedAt)));
+        if (mine!.all) out.myTraining = mine!.open;
+        // PLAT-04: every person has notices.
+        const [unread] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(notifications)
+          .where(and(eq(notifications.staffId, c.var.userId), isNull(notifications.readAt)));
+        out.notices = unread!.n;
+      }
+      return out;
+    });
+    return c.json(counts);
+  });
+
+  r.get("/credential-types", async (c) => {
+    const rows = await inTenant(c, (tx) =>
+      tx.select().from(credentialTypes).where(eq(credentialTypes.active, true)).orderBy(asc(credentialTypes.name)),
+    );
+    return c.json({ items: rows.map(typeOut) });
+  });
+
+  // STAFF-02: add a credential, or renew one by adding the new card. The old row stays on file.
+  r.post("/staff/:id/credentials", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const input = parseCredential(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const [person] = await tx.select({ id: staff.id }).from(staff).where(eq(staff.id, id));
+      if (!person) return null;
+      const [type] = await tx.select().from(credentialTypes).where(eq(credentialTypes.id, input.credentialTypeId));
+      if (!type) throw new Invalid("Choose a credential this agency tracks");
+      if (type.expires && !input.expiresOn) throw new Invalid(`Enter the expiry date for ${type.name}`);
+      const [row] = await tx
+        .insert(credentials)
+        .values({ ...input, expiresOn: type.expires ? input.expiresOn : null, staffId: id, createdBy: c.var.userId })
+        .returning({ id: credentials.id });
+      await tx.insert(auditEvents).values(audit(c, "create", "credential", row!.id, null, { staffId: id, type: type.name }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // DASH-04: set a monthly hour target from a month on. Setting one again for the same month replaces it.
+  r.post("/staff/:id/hour-target", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const input = parseHourTarget(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const [person] = await tx.select().from(staff).where(eq(staff.id, id));
+      if (!person) return null;
+      if (!person.active) throw new Invalid(`${person.name} is inactive, so has no hour target`);
+      if (!delivers(person.roles)) throw new Invalid(`${person.name} is not a consultant or BCBA, so has no hour target`);
+      const { today } = await days(tx);
+      const [last] = await tx.execute<{ m: string }>(sql`select to_char(current_date + make_interval(months => ${TARGET_MONTHS_AHEAD}), 'YYYY-MM') as m`);
+      if (input.startsOn < today.slice(0, 7) || input.startsOn > last!.m) throw new Invalid("Choose this month or a later one, up to a year ahead");
+      await tx
+        .insert(hourTargets)
+        .values({ staffId: id, startsOn: `${input.startsOn}-01`, hours: input.hours, createdBy: c.var.userId })
+        .onConflictDoUpdate({
+          target: [hourTargets.tenantId, hourTargets.staffId, hourTargets.startsOn],
+          set: { hours: input.hours, createdAt: new Date(), createdBy: c.var.userId },
+        });
+      await tx.insert(auditEvents).values(audit(c, "update", "hour_target", id, null, { startsOn: input.startsOn, hours: input.hours }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  return r;
+}

@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Breadcrumb } from "@wizeworks/silicaui-react";
+import { settingsFor } from "@/lib/settings-nav";
+import { currentUser } from "@/lib/session";
+import { SettingsNav } from "./settings-nav";
+
+/**
+ * Every settings page: the breadcrumb and title row across the top, then the
+ * settings sub-menu beside the page's content.
+ */
+export async function SettingsPage({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <Breadcrumb>
+          <li><Link href="/settings">Settings</Link></li>
+          <li><span aria-current="page">{title}</span></li>
+        </Breadcrumb>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 max-w-[680px] flex-col gap-1.5">
+            <h1>{title}</h1>
+            {description && <p className="text-secondary">{description}</p>}
+          </div>
+          {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+        </header>
+      </div>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <SettingsNav groups={settingsFor((await currentUser())?.roles ?? [])} />
+        <div className="flex min-w-0 flex-1 flex-col gap-7">{children}</div>
+      </div>
+    </div>
+  );
+}

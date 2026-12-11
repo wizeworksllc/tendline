@@ -1,0 +1,83 @@
+"use server";
+// Every change the console makes goes through these (D-32). The API checks
+// the operator's role and the two-person rule; these only carry the form.
+import { redirect } from "next/navigation";
+import type { DomainKind, OperatorRequestKind, TenantDetail, TenantFlag } from "@tendline/contracts";
+import type { FormState } from "@/lib/form-state";
+import { act, submit } from "@/lib/submit";
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+/** TEN-07: a new agency, then straight to its page to add an address and an Owner. */
+export async function createTenant(prev: FormState, form: FormData): Promise<FormState> {
+  const body = { name: field(form, "name"), slug: field(form, "slug").toLowerCase(), defaultLanguage: field(form, "defaultLanguage"), timeZone: field(form, "timeZone") };
+  const { state, res } = await submit(prev, form, { path: "/platform/tenants", method: "POST", body });
+  if (!state.error) redirect(`/tenants/${((await res.json()) as TenantDetail).slug}`);
+  return state;
+}
+
+/** TEN-07: an address the agency's apps answer on. */
+export async function addDomain(tenantId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { host: field(form, "host").toLowerCase(), kind: field(form, "kind") as DomainKind };
+  return (await submit(prev, form, { path: `/platform/tenants/${tenantId}/domains`, method: "POST", body })).state;
+}
+
+/** TEN-07: the agency's first Owner, who gets an email to set a password. */
+export async function inviteOwner(tenantId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { name: field(form, "name"), email: field(form, "email").toLowerCase() };
+  return (await submit(prev, form, { path: `/platform/tenants/${tenantId}/owner`, method: "POST", body })).state;
+}
+
+/** TEN-06: the agency's name and contract plan. */
+export async function editTenant(tenantId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const plan = field(form, "plan");
+  const body = { name: field(form, "name"), plan: plan || null };
+  return (await submit(prev, form, { path: `/platform/tenants/${tenantId}`, method: "PATCH", body })).state;
+}
+
+/** TEN-08: one add-on on or off, at once. */
+export async function setFlag(tenantId: string, flag: TenantFlag, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { flags: { [flag]: form.get("on") === "true" } };
+  return (await submit(prev, form, { path: `/platform/tenants/${tenantId}`, method: "PATCH", body })).state;
+}
+
+/** TEN-07: the agency goes live. The API refuses until it has a staff app address and an Owner. */
+export async function goLive(tenantId: string): Promise<string | null> {
+  return act(`/platform/tenants/${tenantId}`, "PATCH", { status: "active" });
+}
+
+export async function makePrimary(domainId: string): Promise<string | null> {
+  return act(`/platform/domains/${domainId}/primary`);
+}
+
+export async function checkDomain(domainId: string): Promise<string | null> {
+  return act(`/platform/domains/${domainId}/verify`);
+}
+
+export async function removeDomain(domainId: string): Promise<string | null> {
+  return act(`/platform/domains/${domainId}`, "DELETE");
+}
+
+/** TEN-06, TEN-10: a suspension, a resume or support access, waiting for a second operator. */
+export async function askFor(prev: FormState, form: FormData): Promise<FormState> {
+  const kind = field(form, "kind") as OperatorRequestKind;
+  const body = {
+    tenantId: field(form, "tenantId"),
+    kind,
+    reason: field(form, "reason"),
+    ...(kind === "break_glass" ? { ticket: field(form, "ticket") || null, access: field(form, "access"), hours: Number(field(form, "hours")) } : {}),
+  };
+  return (await submit(prev, form, { path: "/platform/requests", method: "POST", body })).state;
+}
+
+export async function approve(requestId: string): Promise<string | null> {
+  return act(`/platform/requests/${requestId}/approve`);
+}
+
+export async function decline(requestId: string): Promise<string | null> {
+  return act(`/platform/requests/${requestId}/decline`);
+}
+
+export async function endAccess(requestId: string): Promise<string | null> {
+  return act(`/platform/requests/${requestId}/end`);
+}
