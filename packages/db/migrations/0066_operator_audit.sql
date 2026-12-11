@@ -1,4 +1,4 @@
--- 0065 Operator audit log (TEN-06, TEN-10; D-32)
+-- 0066 Operator audit log (TEN-06, TEN-10; D-32)
 --
 -- Every change an operator makes through the console API is one row here:
 -- adding an agency, its name, plan and switches, its addresses, going live,

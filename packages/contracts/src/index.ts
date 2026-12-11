@@ -3843,7 +3843,7 @@ export interface BreakGlassPage {
 }
 
 /**
- * TEN-06, TEN-10: what an operator changed through the console (0065). One
+ * TEN-06, TEN-10: what an operator changed through the console (0066). One
  * row per change; never client data. What an operator does inside an agency
  * under support access is in that agency's own audit log instead (PLAT-03).
  */

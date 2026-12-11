@@ -130,7 +130,7 @@ export const operatorRequests = platform.table("operator_requests", {
   endedAt: timestamp("ended_at", { withTimezone: true }),
 });
 
-/** TEN-06, TEN-10: every change an operator makes through the console. Append-only (0065). */
+/** TEN-06, TEN-10: every change an operator makes through the console. Append-only (0066). */
 export const operatorEvents = platform.table("operator_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
