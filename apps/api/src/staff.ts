@@ -25,6 +25,7 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { hoursThisMonth } from "./reports.ts";
+import { cell } from "./visits.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
 const PAGE_SIZE = 50;
@@ -182,6 +183,33 @@ async function payrollIdFree(tx: Tx, payrollId: string | null | undefined, self:
   if (other) throw new Invalid(`${other.name} already has payroll ID ${payrollId}. Each person needs their own`);
 }
 
+/** STAFF-01: the staff list for a spreadsheet. month: the YYYY-MM the hours are for. */
+export function staffCsv(items: StaffSummary[], month: string): string {
+  const head = ["Name", "Title", "Roles", "Region", "Languages", "Email", "Phone", "Supervisor", "Caseload", `Hours ${month}`, `Target ${month}`, "Credentials", "Sign-in", "Last active (UTC)"];
+  const lines = items.map((s) =>
+    [
+      s.name,
+      s.title,
+      s.roles.join(" "),
+      s.region,
+      s.languages.join(" "),
+      s.email,
+      s.phone,
+      s.supervisor?.name ?? null,
+      s.caseload,
+      s.month?.hours ?? null,
+      s.month?.target ?? null,
+      s.credentials.state,
+      s.signIn,
+      s.lastActive ? s.lastActive.slice(0, 16).replace("T", " ") : null,
+    ]
+      .map(cell)
+      .join(","),
+  );
+  // Excel reads a UTF-8 CSV correctly only with the byte order mark.
+  return `\uFEFF${[head.join(","), ...lines].join("\r\n")}\r\n`;
+}
+
 export function staffRoutes(db: Db, auth?: Auth) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -244,6 +272,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
       ...signInOf(person.userId, logins),
       month: delivers(person) ? (hours.byPerson.get(person.id) ?? { hours: 0, target: null }) : null,
       lastActive: lastActive(person),
+      languages: person.languages,
+      phone: person.phone,
     }));
   }
 
@@ -302,28 +332,50 @@ export function staffRoutes(db: Db, auth?: Auth) {
 
   // ?status=active|inactive  ?q=name or email  ?role=  ?attention=expiring|lapsed  ?page=
   // Without page, every match comes back: pickers (BCBA, supervisor) use that.
-  r.get("/staff", async (c) => {
+  /** The people the list's filters match, before paging: GET /staff and its export. */
+  async function matching(c: Context<Env>, tx: Tx) {
     const status = c.req.query("status") === "inactive" ? "inactive" : "active";
     const q = c.req.query("q")?.trim();
     const role = STAFF_ROLES.find((x) => x === c.req.query("role"));
     const attention = (["expiring", "lapsed"] as const).find((a) => a === c.req.query("attention")) ?? null;
+    const shared = and(
+      q ? or(ilike(staff.name, `%${q}%`), ilike(staff.email, `%${q}%`)) : undefined,
+      role ? sql`${role} = any(${staff.roles})` : undefined,
+    );
+    const rows = await staffQuery(tx)
+      .where(and(shared, eq(staff.active, status === "active")))
+      .orderBy(asc(staff.name));
+    const grouped = await tx.select({ active: staff.active, n: sql<number>`count(*)::int` }).from(staff).where(shared).groupBy(staff.active);
+    const hours = await hoursThisMonth(tx);
+    const all = await summaries(tx, rows, hours);
+    const isExpiring = (s: StaffSummary) => s.credentials.state === "expiring";
+    const isLapsed = (s: StaffSummary) => s.credentials.state === "expired" || s.credentials.state === "missing";
+    const items = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
+    return { status, items, all, grouped, hours, isExpiring, isLapsed };
+  }
+
+  // STAFF-01: the list as a spreadsheet (CSV), with the same filters. Audited as an export.
+  r.get("/staff/export", async (c) => {
+    const out = await inTenant(c, async (tx) => {
+      const { status, items, hours } = await matching(c, tx);
+      await tx.insert(auditEvents).values(audit(c, "export", "staff", null, null, { list: status, count: items.length, format: "csv" }));
+      return { csv: staffCsv(items, hours.month), status };
+    });
+    return new Response(out.csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="staff-${out.status}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  });
+
+  r.get("/staff", async (c) => {
     const pageParam = c.req.query("page");
     const page = Math.max(1, Math.min(10_000, Number.parseInt(pageParam ?? "1", 10) || 1));
 
     const body = await inTenant(c, async (tx): Promise<StaffList> => {
-      const shared = and(
-        q ? or(ilike(staff.name, `%${q}%`), ilike(staff.email, `%${q}%`)) : undefined,
-        role ? sql`${role} = any(${staff.roles})` : undefined,
-      );
-      const rows = await staffQuery(tx)
-        .where(and(shared, eq(staff.active, status === "active")))
-        .orderBy(asc(staff.name));
-      const grouped = await tx.select({ active: staff.active, n: sql<number>`count(*)::int` }).from(staff).where(shared).groupBy(staff.active);
-      const hours = await hoursThisMonth(tx);
-      const all = await summaries(tx, rows, hours);
-      const isExpiring = (s: StaffSummary) => s.credentials.state === "expiring";
-      const isLapsed = (s: StaffSummary) => s.credentials.state === "expired" || s.credentials.state === "missing";
-      const items = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
+      const { items, all, grouped, hours, isExpiring, isLapsed } = await matching(c, tx);
       const pageItems = pageParam ? items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : items;
       const counts: StaffCounts = { active: 0, inactive: 0 };
       for (const g of grouped) counts[g.active ? "active" : "inactive"] = g.n;

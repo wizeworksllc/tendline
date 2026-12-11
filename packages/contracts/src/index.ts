@@ -223,6 +223,9 @@ export interface StaffSummary extends StaffMember {
   twoStep: boolean;
   /** DASH-04: hours this month (visits and facility sessions) and the month target; null for someone who delivers no visits. */
   month: { hours: number; target: number | null } | null;
+  /** STAFF-01: the languages they work in. */
+  languages: Language[];
+  phone: string | null;
   /** PLAT-01: when they last used Tendline (their newest sign-in session or audited action), as an ISO time; null when never. */
   lastActive: string | null;
 }
@@ -485,7 +488,8 @@ export interface ClientList {
 }
 
 /** The query keys GET /api/v1/clients reads, also the clients page's URL. Never a search word: a name in a URL is PHI. */
-export const CLIENT_LIST_QUERY = ["status", "rc", "attention", "sort", "page"] as const;
+/** bcba: "me" for the reader's own caseload, or a BCBA's staff ID (CLIENT-01). */
+export const CLIENT_LIST_QUERY = ["status", "rc", "bcba", "attention", "sort", "page"] as const;
 export type ClientListQuery = Partial<Record<(typeof CLIENT_LIST_QUERY)[number], string>>;
 /** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
 export type ClientSearch = ClientListQuery & { q?: string };
@@ -984,7 +988,10 @@ export interface VisitSummary {
   id: string;
   status: VisitStatus;
   client: { id: string; firstName: string; lastName: string; uci: string | null };
-  staff: { id: string; name: string };
+  /** VISIT-01: the region under their name, and the phone to call them about a late visit. */
+  staff: { id: string; name: string; region: string | null; phone: string | null };
+  /** APPR-02: who approved it last; null when nobody has, or when it was approved automatically. */
+  approvedBy: { id: string; name: string } | null;
   /** kind: which note template the visit uses; null until the service has one (0021). */
   service: { name: string; unit: ServiceUnit; kind: ClientService | null };
   location: VisitLocation;
@@ -1036,6 +1043,8 @@ export interface VisitMapPin {
   /** "A.S." */
   initials: string;
   staff: { id: string; name: string };
+  /** VISIT-01: the client's city, for the side list. Never the address or a name (D-47). */
+  city: string | null;
   /** The check-in time on the reader's clock, "08:04". */
   checkIn: string;
   location: VisitLocation;
