@@ -38,7 +38,8 @@ export async function sendDigests(tx: Tx, email: EmailAdapter, opts: DigestOptio
     const count = p.ids.length;
     const fieldOnly = opts.fieldApp && p.roles.length > 0 && p.roles.every((r) => FIELD_APP_ROLES.includes(r));
     const app = (fieldOnly ? opts.fieldApp! : opts.staffApp).replace(/\/$/, "");
-    await sendMail(email, notices, { count, link: `${app}/notifications` }, { to: p.email, brand: opts.brand, language: mailLanguage(p.language) });
+    // Not sent: the notices stay unmarked, so the next run tries again (until they are two days old).
+    if (!(await sendMail(email, notices, { count, link: `${app}/notifications` }, { to: p.email, brand: opts.brand, language: mailLanguage(p.language) }))) continue;
     await tx.execute(sql`update app.notifications set emailed_at = now() where id = any(${`{${p.ids.join(",")}}`}::uuid[])`);
     sent += 1;
   }

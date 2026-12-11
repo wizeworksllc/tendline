@@ -523,9 +523,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
     if (link) {
-      await sendMail(opts.email, courseFamily, { title: result.title, link: `${link}/training` }, { to: result.to, brand, language: result.language }).catch(() =>
-        process.stderr.write("api: a course email failed\n"),
-      );
+      await sendMail(opts.email, courseFamily, { title: result.title, link: `${link}/training` }, { to: result.to, brand, language: result.language });
     }
     return c.json(result.detail);
   });
@@ -552,9 +550,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
       return { detail: (await detailOf(tx, id, true))!, to: p.email, language, title: language === "es" && course.title.es ? course.title.es : course.title.en };
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
-    await sendMail(opts.email, courseStaff, { title: result.title, link: `${opts.staffApp(c)}/my-training` }, { to: result.to, brand, language: result.language }).catch(() =>
-      process.stderr.write("api: a course email failed\n"),
-    );
+    await sendMail(opts.email, courseStaff, { title: result.title, link: `${opts.staffApp(c)}/my-training` }, { to: result.to, brand, language: result.language });
     return c.json(result.detail);
   }
 

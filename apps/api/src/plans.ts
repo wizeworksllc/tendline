@@ -212,9 +212,8 @@ export function planRoutes(db: Db, opts: PlanOptions) {
     const { link, brand } = await opts.portal(c);
     if (!link) return;
     for (const person of to) {
-      await sendMail(opts.email, toSign, { link, from }, { to: person.email, brand, language: mailLanguage(person.language) })
-        // The plan is sent either way; staff see the portal status on the plan.
-        .catch(() => process.stderr.write("api: a portal notice email failed\n"));
+      // The plan is sent either way; staff see the portal status on the plan.
+      await sendMail(opts.email, toSign, { link, from }, { to: person.email, brand, language: mailLanguage(person.language) });
     }
   }
 

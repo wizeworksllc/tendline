@@ -1,6 +1,6 @@
 # Email
 
-Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) step 2 (`@tendline/mail`, with the sign-in code as its first template), step 3 (the invite, something to sign, referral received and support access) and step 4 (the six emails with no board). Every email Tendline sends now comes from a template.
+Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) step 2 (`@tendline/mail`, with the sign-in code as its first template), step 3 (the invite, something to sign, referral received and support access) step 4 (the six emails with no board) and step 5 (one send path). Every email Tendline sends now comes from a template, and a failed send is logged the same way everywhere.
 
 Every email Tendline sends, what it looks like today, what the design canvas asks for, and how to get from one to the other with one templated path. Requirement: PLAT-10. Design source: the "Tendline emails" design canvas (10 boards).
 
@@ -120,7 +120,7 @@ Each step is one PR.
    - Invoice: detail rows (number, amount, due date), "The PDF is attached", reply line.
    - New notices: one count and a button. No client details, as now.
    - The set-password email from the operator console, where no agency answers, is sent as Tendline in its own band.
-5. **One send path.** Remove the inline copy from the eight callers. `sendMail` logs one line on failure (template id and error code, never the address) and returns; the invoice keeps its message to the user.
+5. **One send path.** Remove the inline copy from the eight callers. `sendMail` logs one line on failure (template id and error code, never the address) and answers false; the invoice keeps its message to the user, and the notice digest leaves the notices unmarked so the next run tries again.
 6. **Later, with their own features:** visit reminder, staff announcement, Monday summary, per-agency sender name and domain (Q-30).
 
 ## 4. Decided (D-38)
