@@ -170,6 +170,16 @@ function signInOf(userId: string | null, logins: { id: string; two_step: boolean
   return { signIn: login.has_password ? "ready" : "invited", twoStep: login.two_step };
 }
 
+/** PAY-01: a payroll ID names one person in the agency. */
+async function payrollIdFree(tx: Tx, payrollId: string | null | undefined, self: string | null) {
+  if (!payrollId) return;
+  const [other] = await tx
+    .select({ name: staff.name })
+    .from(staff)
+    .where(and(eq(staff.payrollId, payrollId), self ? ne(staff.id, self) : undefined));
+  if (other) throw new Invalid(`${other.name} already has payroll ID ${payrollId}. Each person needs their own`);
+}
+
 export function staffRoutes(db: Db, auth?: Auth) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -248,6 +258,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
     return {
       ...summary!,
       phone: p.phone,
+      payrollId: p.payrollId,
       languages: p.languages,
       startDate: p.startDate,
       required: required(p, types, creds, day).map((x) => ({
@@ -311,6 +322,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
     const input = parseStaff(await c.req.json().catch(() => null), true);
     if (input.roles?.includes("owner") && !c.var.roles.includes("owner")) throw new Invalid(OWNERS_ONLY);
     const created = await inTenant(c, async (tx) => {
+      await payrollIdFree(tx, input.payrollId, null);
       const [row] = await tx
         .insert(staff)
         .values({ ...input, name: input.name!, email: input.email!, roles: input.roles!, title: input.title!, createdBy: c.var.userId })
@@ -355,6 +367,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       const wasOwner = before?.owner ?? false;
       const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;
       if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && input.active === false))) throw new Invalid(OWNERS_ONLY);
+      await payrollIdFree(tx, input.payrollId, id);
       const [row] = await tx
         .update(staff)
         .set({ ...input, updatedAt: new Date(), updatedBy: c.var.userId })

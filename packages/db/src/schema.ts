@@ -190,6 +190,8 @@ export const staff = app.table("staff", {
   commuteMiles: numeric("commute_miles", { precision: 5, scale: 1, mode: "number" }).notNull().default(0),
   /** 0030: their sign-in (PLAT-01); empty until they are invited. */
   userId: uuid("user_id"),
+  /** 0055 (PAY-01): the ID the payroll system knows them by, unique in the agency. */
+  payrollId: text("payroll_id"),
   ...audit,
 });
 
@@ -240,6 +242,8 @@ export const clients = app.table("clients", {
   coordinatorPhone: text("coordinator_phone"),
   bcbaId: uuid("bcba_id"),
   facilityId: uuid("facility_id"),
+  /** 0054 (Q-14): why the records are kept past their date. */
+  recordsHold: text("records_hold"),
   ...audit,
 });
 
@@ -609,6 +613,13 @@ export const agencySettings = app.table("agency_settings", {
   autoApprove: boolean("auto_approve").notNull().default(true),
   reviewFirstVisits: integer("review_first_visits").notNull().default(0),
   noteOverdueHours: integer("note_overdue_hours").notNull().default(24),
+  /** 0054 (Q-14): records are kept this many years after discharge, and a minor's until this age. */
+  retentionYears: integer("retention_years").notNull().default(7),
+  retentionMinorAge: integer("retention_minor_age").notNull().default(19),
+  /** 0055 (PAY-01, Q-09): the payroll file's layout and its earning codes. */
+  payrollLayout: text("payroll_layout", { enum: ["detail", "earnings"] }).notNull().default("detail"),
+  payrollMileageCode: text("payroll_mileage_code").notNull().default("MILEAGE"),
+  payrollExpenseCode: text("payroll_expense_code").notNull().default("REIMB"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });

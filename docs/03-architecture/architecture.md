@@ -83,7 +83,7 @@ flowchart TB
 | Database | PostgreSQL 18 (16 minimum), standard extensions only (`pgcrypto`, `citext`) | Runs on every managed Postgres |
 | ORM / migrations | Drizzle, with hand-written SQL migrations (D-23) | Versioned migrations in the repo |
 | Files | Storage interface with Azure Blob, S3 and GCS adapters; short-lived signed URLs | Plans, uploads, receipts, signed PDFs |
-| Jobs | A worker container, one pass every 15 minutes, one agency at a time under RLS (D-31) | Built: notices (PLAT-04) and the email that tells people about them. Still to come: retention purge (Q-14). Card deactivation needs no job: discharge turns the card off at once (CLIENT-06) |
+| Jobs | A worker container, one pass every 15 minutes, one agency at a time under RLS (D-31) | Built: notices (PLAT-04), including records past their retention day (Q-14, D-40), and the email that tells people about them. Still to come: disposing of records, which waits for counsel. Card deactivation needs no job: discharge turns the card off at once (CLIENT-06) |
 | Identity | Better Auth | Open source, self-hosted, multi-tenant |
 | Observability | OpenTelemetry SDK → WizeLens | Vendor-neutral standard |
 

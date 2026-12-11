@@ -14,6 +14,8 @@ import { fail, pgCode, UUID, type Env } from "./http.ts";
 import { Invalid, NeedsOk } from "./parse.ts";
 import { searchRoutes } from "./search.ts";
 import { settingsRoutes } from "./settings.ts";
+import { retentionRoutes } from "./retention.ts";
+import { payrollFileRoutes } from "./payroll-file.ts";
 import { holidayRoutes } from "./holidays.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { generalRoutes } from "./general.ts";
@@ -241,6 +243,8 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", noteTemplateRoutes(db));
   app.route("/settings", facilityRoutes(db, geocoding));
   app.route("/settings", dataExportRoutes(db, storage));
+  app.route("/settings", retentionRoutes(db));
+  app.route("/settings", payrollFileRoutes(db));
   app.route("/", notificationRoutes(db));
   app.route("/", facilitySessionRoutes(db));
   /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */

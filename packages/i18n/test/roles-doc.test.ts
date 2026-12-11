@@ -27,6 +27,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Settings (rates, service codes, Regional Centers)": "settings",
   "Training courses": "training",
   "Export all agency data": "data_export",
+  "Record retention": "record_retention",
 };
 const COLUMNS: Record<string, StaffRole> = { Owner: "owner", Ops: "operations", Billing: "billing", BCBA: "bcba", Consultant: "consultant", "Crisis (on call)": "crisis" };
 const LETTER = { read: "R", write: "W", approve: "A" } as const;

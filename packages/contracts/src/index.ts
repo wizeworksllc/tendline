@@ -242,6 +242,8 @@ export interface StaffList {
 /** GET /api/v1/staff/:id */
 export interface StaffDetail extends StaffSummary {
   phone: string | null;
+  /** PAY-01: the ID the payroll system knows this person by. */
+  payrollId: string | null;
   languages: Language[];
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
@@ -267,6 +269,8 @@ export interface StaffInput {
   languages?: Language[];
   startDate?: string | null;
   active?: boolean;
+  /** PAY-01: the ID the payroll system knows this person by. */
+  payrollId?: string | null;
 }
 
 /**
@@ -276,7 +280,7 @@ export interface StaffInput {
 export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
-  "staff_records", "user_management", "audit_log", "settings", "training", "data_export",
+  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -318,6 +322,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   training: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
   // PLAT-06: every record and file the agency holds, in one download. The Owner alone.
   data_export: { owner: grant("read") },
+  // Q-14: how long records are kept, and which are held past their date. The Owner alone.
+  record_retention: { owner: grant("read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -2171,7 +2177,31 @@ export interface AgencyRules {
   reviewFirstVisits: number;
   /** DASH-03: a note not signed this many hours after check-out is overdue (D-39). */
   noteOverdueHours: number;
+  /** PAY-01 (Q-09): how the payroll file is laid out. */
+  payrollLayout: PayrollLayout;
+  /** PAY-01: the earning codes the payroll system uses for mileage and for expenses. */
+  payrollMileageCode: string;
+  payrollExpenseCode: string;
 }
+
+/**
+ * PAY-01 (Q-09): the payroll file's layouts. "detail" is one row a person, day
+ * and pay code; "earnings" is one row a person and earning code for the period,
+ * the shape most payroll systems import.
+ */
+export const PAYROLL_LAYOUTS = ["detail", "earnings"] as const;
+export type PayrollLayout = (typeof PAYROLL_LAYOUTS)[number];
+/** GET /api/v1/settings/payroll-file */
+export interface PayrollFilePage {
+  layout: PayrollLayout;
+  mileageCode: string;
+  expenseCode: string;
+  /** Active people who deliver visits and have no payroll ID yet. */
+  missing: { id: string; name: string }[];
+}
+
+/** An earning code: letters, digits, dashes and underscores, as payroll systems take them. */
+export const EARNING_CODE = /^[A-Za-z0-9_-]{1,20}$/;
 
 /** The whole-number rules and the range each may take; the database checks the same ranges. */
 export const RULE_RANGES = {
@@ -2184,6 +2214,49 @@ export const RULE_RANGES = {
   noteOverdueHours: [4, 168],
 } as const satisfies Partial<Record<keyof AgencyRules, readonly [number, number]>>;
 export type NumberRule = keyof typeof RULE_RANGES;
+
+// ---------------------------------------------------------------------------
+// Record retention (Q-14, CLIENT-06). The Owner sets how long a discharged
+// client's records are kept. The worker tells the Owner when a record's date
+// has passed; nothing is deleted on its own.
+
+/** GET and PATCH /api/v1/settings/retention: the Owner's rules. */
+export interface RetentionRules {
+  /** Records are kept this many years after discharge. */
+  years: number;
+  /** A minor's records are kept at least until they reach this age. */
+  minorAge: number;
+}
+
+/** The ranges each rule may take; the database checks the same ranges. Title 17 asks vendors to keep records 5 years. */
+export const RETENTION_RANGES = { years: [5, 30], minorAge: [18, 28] } as const satisfies Record<keyof RetentionRules, readonly [number, number]>;
+export const RETENTION_DEFAULTS: RetentionRules = { years: 7, minorAge: 19 };
+/** The retention page lists records whose date comes within this many days. */
+export const RETENTION_SOON_DAYS = 90;
+
+/** One discharged client's records and the day they may be disposed of. */
+export interface RetentionRecord {
+  clientId: string;
+  name: string;
+  /** YYYY-MM-DD. */
+  discharged: string;
+  /** YYYY-MM-DD: the later of discharge plus the years, and the day the client reaches the age. */
+  keepUntil: string;
+  /** Why the records are kept past their date, or null. */
+  hold: string | null;
+}
+
+/** GET /api/v1/settings/retention */
+export interface RetentionPage {
+  rules: RetentionRules;
+  /** Past their date and not held, oldest first. */
+  due: RetentionRecord[];
+  /** Their date comes within RETENTION_SOON_DAYS. */
+  soon: RetentionRecord[];
+  held: RetentionRecord[];
+  /** Discharged clients whose records are still kept. */
+  kept: number;
+}
 
 // ---------------------------------------------------------------------------
 // Session note templates (VISIT-07, PLAT-07)
@@ -2377,6 +2450,7 @@ export const NOTIFICATION_KINDS = [
   "visit_sent_back",
   "card_inactive_scan",
   "card_far_scans",
+  "records_due",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

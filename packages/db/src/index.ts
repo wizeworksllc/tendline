@@ -24,3 +24,4 @@ export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts
 export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
+export { RETAINED_CLIENTS } from "./retention.ts";

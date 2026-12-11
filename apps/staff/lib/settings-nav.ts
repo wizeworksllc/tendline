@@ -41,6 +41,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "regional-centers", label: "Regional Centers", req: "PLAT-07", sprint: "", summary: "", need: AGENCY },
       { slug: "holidays", label: "Holidays", req: "PLAT-07", sprint: "", summary: "", need: AGENCY },
       { slug: "mileage", label: "Mileage", req: "PLAT-07", sprint: "", summary: "The mileage rate and how drive distance is measured.", need: AGENCY },
+      { slug: "payroll-file", label: "Payroll file", req: "PAY-01", sprint: "", summary: "How the pay period file is laid out for the payroll system.", need: AGENCY },
     ],
   },
   {
@@ -56,6 +57,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
     entries: [
       { slug: "audit-log", label: "Audit log", req: "PLAT-03", sprint: "", summary: "", need: { cap: "audit_log", level: "read" } },
       { slug: "data-export", label: "Data export", req: "PLAT-06", sprint: "", summary: "Every record and file the agency holds, as one download.", need: { cap: "data_export", level: "read" } },
+      { slug: "record-retention", label: "Record retention", req: "CLIENT-06", sprint: "", summary: "How long a discharged client's records are kept, and which are held past their date.", need: { cap: "record_retention", level: "read" } },
     ],
   },
 ];

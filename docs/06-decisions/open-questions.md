@@ -12,13 +12,13 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-06 | How are units counted for each service (hours, 15-minute increments, rounding)? | Unit math, billing | T&K Billing | Dec 18 |
 | Q-07 | What does the session note contain today, and does it differ by service? | Note templates | BCBA | Dec 18 |
 | Q-08 | How is the crisis line answered today (personal phones, forwarding, service)? | Crisis module; phone add-on | Ops | Dec 18 |
-| Q-09 | Who is the payroll provider, and what import format does it take? | Payroll export | Ops | Jan 8 |
+| Q-09 | Who is the payroll provider, and what import format does it take? | Payroll export. Built until answered: D-41, two layouts the agency picks on Settings: Payroll file, with each person's payroll ID and the agency's earning codes | Ops | Jan 8 |
 | Q-10 | What is the mileage policy (rate, start point, commute deduction)? | Mileage rules. Built until answered: the rate, start point and commute rule are settings; the commute comes off the first trip from home only | Ops | Jan 8 |
 | Q-11 | What SharePoint lists and libraries are in use, and how much history matters? | Migration scope | Ops | Dec 18 |
 | Q-12 | Do consultants use personal or company phones? Which models? | PWA support, device policy | Ops | Jan 8 |
 | Q-13 | Is T&K a covered entity or a business associate of the Regional Centers? | HIPAA posture, BAAs | T&K counsel | Jan 8 |
-| Q-14 | Record retention period T&K wants (Title 17 and policy)? | Retention jobs | T&K counsel | Feb 1 |
-| Q-15 | Which private-pay customers exist and how are they invoiced? | Private pay module | Billing | Jan 8 |
+| Q-14 | Record retention period T&K wants (Title 17 and policy)? | Retention jobs. Built until answered: D-40, the Owner sets the period (7 years after discharge, a minor's records until 19) and nothing is deleted on its own | T&K counsel | Feb 1 |
+| Q-15 | Which private-pay customers exist and how are they invoiced? | Private pay module. Built until answered: D-42 | Billing | Jan 8 |
 | Q-16 | Website: keep the current domain and host? Who approves copy? | Website rework | Owner | Jan 8 |
 | Q-17 | Spanish: which screens and documents need Spanish at go-live? | Translation work. Working answer until T&K confirms: D-37 | Ops | Jan 8 |
 | Q-18 | Are there consultants who work outside the listed counties? | Region settings | Ops | Jan 8 |

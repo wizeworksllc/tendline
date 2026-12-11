@@ -16,6 +16,7 @@ import type {
   AuditView,
   HolidayCopySkip,
   MileageStart,
+  PayrollLayout,
   DomainKind,
   NoteFieldKind,
   NoteLock,
@@ -153,6 +154,8 @@ export interface Terms {
   holidayCopySkip: Record<HolidayCopySkip, string>;
   /** EXP-01: where the day's first trip starts. */
   mileageStart: Record<MileageStart, string>;
+  payrollLayout: Record<PayrollLayout, string>;
+  payrollLayoutNote: Record<PayrollLayout, string>;
   /** What each start means for the day's first trip. */
   mileageStartNote: Record<MileageStart, string>;
   /** TEN-03: what each of the agency's web addresses serves. */
@@ -254,6 +257,7 @@ const en: Terms = {
     visit_sent_back: () => "Visit sent back to you",
     card_inactive_scan: () => "A turned-off card was scanned at check-in",
     card_far_scans: () => "A card was scanned far from the client’s home 3 times in 30 days",
+    records_due: () => "A discharged client’s records are past their keep-until date",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -396,6 +400,14 @@ const en: Terms = {
     home: "Home address on file",
     first_visit: "The first visit of the day",
   },
+  payrollLayout: {
+    detail: "Every day",
+    earnings: "Totals by person",
+  },
+  payrollLayoutNote: {
+    detail: "One row a person, day and pay code, with the visits, hours, miles and amounts on it.",
+    earnings: "One row a person and earning code for the whole period: hours on each pay code, then mileage and expenses as amounts. Most payroll systems import this shape.",
+  },
   mileageStartNote: {
     home: "The trip from home to the first visit is paid.",
     first_visit: "Miles count from the first visit, so the trip from home is not paid.",
@@ -428,6 +440,7 @@ const en: Terms = {
     settings: "Settings: rates, service codes, Regional Centers",
     training: "Training courses",
     data_export: "Export all agency data",
+    record_retention: "Record retention",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -608,6 +621,7 @@ const es: Terms = {
     visit_sent_back: () => "Le devolvieron una visita",
     card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
     card_far_scans: () => "Una tarjeta se escaneó lejos del hogar del cliente 3 veces en 30 días",
+    records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -750,6 +764,14 @@ const es: Terms = {
     home: "Domicilio registrado",
     first_visit: "La primera visita del día",
   },
+  payrollLayout: {
+    detail: "Cada día",
+    earnings: "Totales por persona",
+  },
+  payrollLayoutNote: {
+    detail: "Una fila por persona, día y código de pago, con las visitas, horas, millas y montos.",
+    earnings: "Una fila por persona y código de ingreso para todo el período: horas en cada código de pago, y luego millaje y gastos como montos. La mayoría de los sistemas de nómina importan esta forma.",
+  },
   mileageStartNote: {
     home: "Se paga el viaje de la casa a la primera visita.",
     first_visit: "Las millas cuentan desde la primera visita, así que el viaje desde la casa no se paga.",
@@ -782,6 +804,7 @@ const es: Terms = {
     settings: "Configuración: tarifas, códigos de servicio, Centros Regionales",
     training: "Cursos de capacitación",
     data_export: "Exportar todos los datos de la agencia",
+    record_retention: "Conservación de registros",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {

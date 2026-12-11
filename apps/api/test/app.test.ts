@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList } from "@tendline/contracts";
+import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -2378,6 +2378,27 @@ describe("payroll (PAY-01, PAY-02)", () => {
     expect(csv).toContain("Pay Consultant,pay1@demo.example.test,2026-01-05,");
     expect(csv).toContain(",2,3.50,12.5,8.75,0.00,No");
 
+    // Q-09: totals by person, with the payroll ID and the agency's earning codes.
+    expect((await send(`/staff/${staffId}`, "PATCH", { payrollId: "E-1042" })).status).toBe(200);
+    const other = await json<StaffDetail>(await send("/staff", "POST", { title: "Consultant", name: "Pay Other", email: "pay2@demo.example.test", roles: ["consultant"] }));
+    const taken = await send(`/staff/${other.id}`, "PATCH", { payrollId: "E-1042" });
+    expect(taken.status).toBe(400);
+    expect((await json<{ error: { message: string } }>(taken)).error.message).toMatch(/Pay Consultant already has payroll ID E-1042/);
+    expect((await send("/settings/rules", "PATCH", { payrollLayout: "earnings", payrollMileageCode: "MILES" })).status).toBe(200);
+    expect((await send("/settings/rules", "PATCH", { payrollExpenseCode: "has space" })).status).toBe(400);
+    const totals = (await (await call(app(), `/payroll/${first.id}/file`, host)).text()).split(/\r\n/);
+    expect(totals[0]).toBe("Employee ID,Employee,Employee email,Earning code,Hours,Miles,Amount,Period start,Period end");
+    const mine = totals.filter((r) => r.startsWith("E-1042,"));
+    expect(mine).toEqual([
+      expect.stringMatching(/^E-1042,Pay Consultant,pay1@demo\.example\.test,[^,]+,3\.50,,,2026-01-01,2026-01-14$/),
+      "E-1042,Pay Consultant,pay1@demo.example.test,MILES,,12.5,8.75,2026-01-01,2026-01-14",
+    ]);
+    const page = await get<PayrollFilePage>("/settings/payroll-file");
+    expect(page).toMatchObject({ layout: "earnings", mileageCode: "MILES", expenseCode: "REIMB" });
+    expect(page.missing.map((p) => p.id)).toContain(other.id);
+    expect(page.missing.map((p) => p.id)).not.toContain(staffId);
+    await send("/settings/rules", "PATCH", { payrollLayout: "detail", payrollMileageCode: "MILEAGE" });
+
     // The waiting visit is approved after the export.
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set status = 'approved' where id = ${waitingVisit}`));
     const after = await json<PayPeriodDetail>(await call(app(), `/payroll/${first.id}`, host));
@@ -2567,5 +2588,83 @@ describe("data export (PLAT-06)", () => {
 
     const history = await json<DataExportRecord[]>(await as(owner.id, "/settings/data-export/history"));
     expect(history[0]).toEqual({ at: { day: expect.any(String), time: expect.stringMatching(/^\d{2}:\d{2}$/) }, by: "Export Owner" });
+  });
+});
+
+describe("record retention (CLIENT-06, Q-14)", () => {
+  const host = "app.demo.localhost";
+  const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
+  const as = (id: string, path: string, method = "GET", body?: unknown) =>
+    call(app(), path, host, { method, headers: { "x-tendline-dev-staff": id }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const person = async (name: string, roles: string[]) => {
+    const res = await call(app(), "/staff", host, { method: "POST", body: JSON.stringify({ name, email: `${name.replace(/\s/g, ".").toLowerCase()}@demo.example.test`, roles, title: "Office" }) });
+    expect(res.status).toBe(201);
+    return json<StaffDetail>(res);
+  };
+
+  it("CLIENT-06 lets the Owner alone set how long records are kept, lists those past their date and holds them", async () => {
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const owner = await person("Retention Owner", ["owner"]);
+    const ops = await person("Retention Ops", ["operations"]);
+    // Discharged 8 years ago as an adult: past 7 years. Discharged 8 years ago at 7: kept until 19.
+    // Discharged 30 days short of 7 years: due soon. Discharged today: kept.
+    const ids = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [rc] = await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`);
+      const add = async (last: string, dob: ReturnType<typeof sql>, discharged: ReturnType<typeof sql>) =>
+        (await tx.execute<{ id: string }>(sql`
+          insert into app.clients (tenant_id, first_name, last_name, dob, regional_center_id, status, discharged_at)
+          values (${tenantId}, 'Kept', ${last}, (${dob})::date, ${rc!.id}, 'discharged', (${discharged})::date) returning id`))[0]!.id;
+      return {
+        adult: await add("Adultfixture", sql`current_date - interval '40 years'`, sql`current_date - interval '8 years'`),
+        minor: await add("Minorfixture", sql`current_date - interval '15 years'`, sql`current_date - interval '8 years'`),
+        soon: await add("Soonfixture", sql`current_date - interval '40 years'`, sql`current_date - interval '7 years' + interval '30 days'`),
+        recent: await add("Recentfixture", sql`current_date - interval '40 years'`, sql`current_date`),
+      };
+    });
+    const page = async () => json<RetentionPage>(await as(owner.id, "/settings/retention"));
+
+    expect((await as(ops.id, "/settings/retention")).status).toBe(403);
+    expect((await as(ops.id, "/settings/retention", "PATCH", { years: 10 })).status).toBe(403);
+    expect((await as(ops.id, `/settings/retention/holds/${ids.adult}`, "PUT", { reason: "Audit" })).status).toBe(403);
+
+    const first = await page();
+    expect(first.rules).toEqual({ years: 7, minorAge: 19 });
+    expect(first.due.map((r) => r.clientId)).toEqual([ids.adult]);
+    expect(first.soon.map((r) => r.clientId)).toEqual([ids.soon]);
+    expect(first.held).toEqual([]);
+    expect(first.kept).toBe(4);
+
+    // A hold keeps the records past their date; the reason stays out of the audit log.
+    expect((await as(owner.id, `/settings/retention/holds/${ids.adult}`, "PUT", { reason: "" })).status).toBe(400);
+    expect((await as(owner.id, `/settings/retention/holds/${ids.recent}`, "PUT", { reason: "Records request" })).status).toBe(200);
+    const held = await json<RetentionPage>(await as(owner.id, `/settings/retention/holds/${ids.adult}`, "PUT", { reason: "Pending lawsuit" }));
+    expect(held.due).toEqual([]);
+    expect(held.held.map((r) => [r.name, r.hold])).toEqual([
+      ["Kept Adultfixture", "Pending lawsuit"],
+      ["Kept Recentfixture", "Records request"],
+    ]);
+    const [entry] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: unknown }>(sql`select detail from app.audit_events where entity = 'client' and entity_id = ${ids.adult} order by at desc limit 1`),
+    );
+    expect(entry!.detail).toEqual({ fields: ["recordsHold"], status: "held" });
+    expect((await as(owner.id, `/settings/retention/holds/${ids.adult}`, "DELETE")).status).toBe(200);
+    expect((await as(owner.id, `/settings/retention/holds/${ids.recent}`, "DELETE")).status).toBe(200);
+
+    // A client still served cannot be held.
+    const active = await withTenant(t.app.db, { tenantId }, async (tx) => (await tx.execute<{ id: string }>(sql`select id from app.clients where status = 'active' limit 1`))[0]!.id);
+    expect((await as(owner.id, `/settings/retention/holds/${active}`, "PUT", { reason: "Audit" })).status).toBe(404);
+
+    // Ten years: nothing is past its date. The range is checked.
+    const longer = await json<RetentionPage>(await as(owner.id, "/settings/retention", "PATCH", { years: 10 }));
+    expect(longer.rules).toEqual({ years: 10, minorAge: 19 });
+    expect(longer.due).toEqual([]);
+    expect(longer.soon).toEqual([]);
+    expect((await as(owner.id, "/settings/retention", "PATCH", { years: 4 })).status).toBe(400);
+    expect((await as(owner.id, "/settings/retention", "PATCH", { minorAge: 30 })).status).toBe(400);
+    // A minor age of 18 and 5 years: the child discharged at 7 is now 15, so still kept.
+    const shorter = await json<RetentionPage>(await as(owner.id, "/settings/retention", "PATCH", { years: 5, minorAge: 18 }));
+    expect(shorter.due.map((r) => r.clientId).sort()).toEqual([ids.adult, ids.soon].sort());
+    expect(shorter.due.some((r) => r.clientId === ids.minor)).toBe(false);
+    await as(owner.id, "/settings/retention", "PATCH", { years: 7, minorAge: 19 });
   });
 });

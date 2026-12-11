@@ -2,6 +2,10 @@
 // throws Invalid with the message for a 400. Bodies are checked here once; the
 // route handlers trust the result.
 import {
+  EARNING_CODE,
+  PAYROLL_LAYOUTS,
+  RETENTION_RANGES,
+  type RetentionRules,
   PRIVATE_PAY_SERVICES,
   FACILITY_TYPES,
   PRIVATE_PAY_UNITS,
@@ -302,6 +306,7 @@ export interface StaffChanges {
   languages?: Language[];
   startDate?: string | null;
   active?: boolean;
+  payrollId?: string | null;
 }
 
 /** STAFF-01: a staff body. On create, name, email, roles and title are required. */
@@ -328,6 +333,7 @@ export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
     if (!out.languages.length) throw new Invalid("Choose at least one language");
   }
   if (b.startDate !== undefined) out.startDate = b.startDate === null || b.startDate === "" ? null : isoDate(b.startDate, "Start date");
+  if (b.payrollId !== undefined) out.payrollId = optionalText(b.payrollId, "Payroll ID", 40);
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
     out.active = b.active;
@@ -767,6 +773,14 @@ export function parseRules(raw: unknown): Partial<AgencyRules> {
     if (!MILEAGE_STARTS.includes(b.mileageStart as MileageStart)) throw new Invalid("Choose where the first trip starts");
     out.mileageStart = b.mileageStart;
   }
+  if (b.payrollLayout !== undefined) out.payrollLayout = oneOf(b.payrollLayout, PAYROLL_LAYOUTS, "Payroll file layout");
+  for (const [key, label] of [["payrollMileageCode", "The mileage earning code"], ["payrollExpenseCode", "The expenses earning code"]] as const) {
+    const typed = b[key];
+    if (typed === undefined) continue;
+    const code = typeof typed === "string" ? typed.trim() : "";
+    if (!EARNING_CODE.test(code)) throw new Invalid(`${label} must be 1 to 20 letters, digits, dashes or underscores`);
+    out[key] = code;
+  }
   for (const key of Object.keys(RULE_RANGES) as NumberRule[]) {
     const n = b[key];
     if (n === undefined) continue;
@@ -776,6 +790,33 @@ export function parseRules(raw: unknown): Partial<AgencyRules> {
   }
   if (!Object.keys(out).length) throw new Invalid("Send a rule to change");
   return out as Partial<AgencyRules>;
+}
+
+const RETENTION_NAMES: Record<keyof RetentionRules, string> = {
+  years: "The years records are kept after discharge",
+  minorAge: "The age a minor's records are kept until",
+};
+
+/** Q-14: how long records are kept. Only the fields sent change. */
+export function parseRetention(raw: unknown): Partial<RetentionRules> {
+  const b = asBody(raw);
+  const out: Partial<RetentionRules> = {};
+  for (const key of Object.keys(RETENTION_RANGES) as (keyof RetentionRules)[]) {
+    const n = b[key];
+    if (n === undefined) continue;
+    const [min, max] = RETENTION_RANGES[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < min || n > max) throw new Invalid(`${RETENTION_NAMES[key]} must be a whole number from ${min} to ${max}`);
+    out[key] = n;
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a rule to change");
+  return out;
+}
+
+/** Q-14: why a client's records are kept past their date. */
+export function parseRecordsHold(raw: unknown): string {
+  const reason = optionalText(asBody(raw).reason, "Reason", 300);
+  if (!reason) throw new Invalid("Say why the records are kept");
+  return reason;
 }
 
 /** PLAT-07: the agency's own details. A blank field clears it. */

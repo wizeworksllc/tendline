@@ -3,6 +3,7 @@
 // stays small and reviewed in one place.
 export {
   AlertTriangle,
+  Archive,
   ArrowDown,
   ArrowUp,
   Bell,

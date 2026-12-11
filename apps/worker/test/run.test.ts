@@ -116,4 +116,24 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     await run();
     expect(await farScans()).toHaveLength(1);
   });
+
+  it("CLIENT-06 tells the Owner once when a discharged client's records pass their date, unless they are held (Q-14)", async () => {
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    const due = async () => (await noticesFor(ids.owner!)).filter((n) => n.kind === "records_due");
+    const [old, held] = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const rc = (await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`))[0]!.id;
+      const add = async (hold: string | null) =>
+        (await tx.execute<{ id: string }>(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, status, discharged_at, records_hold)
+          values ('Old', 'Record', current_date - interval '40 years', ${rc}, 'discharged', current_date - interval '8 years', ${hold}) returning id`))[0]!.id;
+      return [await add(null), await add("Lawsuit")];
+    });
+    await run();
+    expect(await due()).toHaveLength(1);
+    expect((await noticesFor(ids.ops!)).some((n) => n.kind === "records_due")).toBe(false);
+    const [notice] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ entity_id: string }>(sql`select entity_id from app.notifications where kind = 'records_due'`));
+    expect(notice!.entity_id).toBe(old);
+    expect(notice!.entity_id).not.toBe(held);
+    await run();
+    expect(await due()).toHaveLength(1);
+  });
 });

@@ -3,7 +3,7 @@
 // (the dedupe key), so running a check twice, or on two workers, makes nothing
 // new. "Today" and "now" are the agency's: withTenant sets its time zone.
 import { sql } from "drizzle-orm";
-import type { Tx } from "@tendline/db";
+import { RETAINED_CLIENTS, type Tx } from "@tendline/db";
 import {
   AUTH_ENDING_ALERT_DAYS,
   AUTH_UNITS_LOW_SHARE,
@@ -122,9 +122,22 @@ const cardFarScans = (tx: Tx) =>
                  and v.flags @> '[{"code": "OUTSIDE_RADIUS"}]'::jsonb) >= ${CARD_FAR_SCANS}::int`,
   );
 
+/**
+ * Q-14: a discharged client's records past their keep-until day, and not held,
+ * tell the Owner once. Nothing is deleted: the Owner and counsel decide.
+ */
+const recordsDue = (tx: Tx) =>
+  insert(
+    tx,
+    "records_due",
+    sql`select p.id as staff_id, k.id as entity_id, '{}'::jsonb as detail, 'records_due:' || k.id as dedupe_key
+        from ${RETAINED_CLIENTS} k cross join (${withRole("owner")}) p
+        where k.records_hold is null and k.keep_until <= current_date`,
+  );
+
 /** Every check for one agency. Returns how many notices are new. */
 export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
-  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans]) made += await check(tx);
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue]) made += await check(tx);
   return made;
 }
