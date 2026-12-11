@@ -1,0 +1,34 @@
+// The staff app's words, English and Spanish (NAV-12). One file per part of
+// the app; each part's Spanish is typed against its English, so a missing or
+// extra word fails the typecheck. Value lists (statuses, services, roles)
+// come from terms(); dates, times and amounts from staffFormat().
+import type { Lang } from "../index.ts";
+import { clients } from "./clients.ts";
+import { frame } from "./frame.ts";
+import { office } from "./office.ts";
+import { settings } from "./settings.ts";
+import { shared } from "./shared.ts";
+import { visits } from "./visits.ts";
+
+const pick = (lang: Lang) => ({
+  ...frame[lang],
+  /** Helpers and components that many screens share. */
+  shared: shared[lang],
+  /** Settings. */
+  settings: settings[lang],
+  /** Clients, referrals, documents and plans. */
+  clients: clients[lang],
+  /** Visits, staff, training, Today, notices, approvals and the sign-in pages. */
+  visits: visits[lang],
+  /** Billing, reports, crisis line, library and expenses. */
+  office: office[lang],
+});
+
+export type StaffWords = ReturnType<typeof pick>;
+
+const all: Record<Lang, StaffWords> = { en: pick("en"), es: pick("es") };
+
+/** Every staff-app word in `lang`. */
+export const staffWords = (lang: Lang): StaffWords => all[lang];
+
+export { staffFormat, type StaffFormat } from "./format.ts";

@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
-import { authWords, navText, type Lang } from "@tendline/i18n";
+import { authWords, navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { getNavCounts, getPins, getPreferences } from "@/lib/api";
 import { at } from "@/lib/crisis";
 import { initials } from "@tendline/ui";
 import { navFor, SECTION_LABELS } from "@/lib/nav";
 import type { SessionUser } from "@/lib/session";
-import { words } from "@/lib/words";
+import { staffLang } from "@/lib/lang";
 import { SidebarClient, type SidebarData } from "./sidebar-client";
 
 export const SIDEBAR_COOKIE = "tl_sidebar";
@@ -19,8 +19,8 @@ const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_
  */
 export async function StaffSidebar({ branding, user }: { branding: Branding; user: SessionUser }) {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
-  // Screens are English-only until the rest of the UI is translated; navText already takes the language.
-  const lang: Lang = "en";
+  const lang = await staffLang();
+  const words = terms(lang);
   const t = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
 
   const entries = navFor(user.roles);

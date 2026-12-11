@@ -24,6 +24,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
   {
     label: "You",
     entries: [
+      { slug: "language", label: "Language", req: "NAV-12", sprint: "", summary: "The language you read Tendline in." },
       { slug: "sidebar", label: "Sidebar", req: "NAV-05", sprint: "", summary: "Your pinned clients, and whether the sidebar shows them." },
     ],
   },

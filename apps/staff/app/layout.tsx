@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { LangProvider } from "@/components/lang";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
 import { TimeZone } from "@/components/time-zone";
@@ -7,6 +8,7 @@ import { UnknownHost } from "@/components/unknown-host";
 import { getBranding, requestHost } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
+import { staffLang } from "@/lib/lang";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
@@ -41,10 +43,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     );
   }
 
-  // Screens are English-only until @tendline/i18n lands, so lang stays "en"
-  // even for an agency whose default language is Spanish.
+  // NAV-12: the person's language, or the agency's default before sign-in.
+  const lang = await staffLang();
   return (
-    <html lang="en" data-theme="tenant">
+    <html lang={lang} data-theme="tenant">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -52,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="font-sans text-base-content antialiased">
+        <LangProvider lang={lang}>
         <Hud on={hudOn()} />
         <TimeZone />
         {user ? (
@@ -67,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           // Signed out: the sign-in pages draw their own frame (PLAT-01).
           children
         )}
+        </LangProvider>
       </body>
     </html>
   );
