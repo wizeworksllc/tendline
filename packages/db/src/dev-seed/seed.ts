@@ -257,16 +257,29 @@ async function seedStartPoints(tx: Tx, slug: string): Promise<number> {
   return field.length;
 }
 
-/** Seeds every agency that has no clients yet. Returns lines to print. */
-export async function seedDev(ownerUrl: string, sizes: Record<string, number> = {}, put?: PutFile): Promise<string[]> {
-  if (!syntheticDataAllowed(ownerUrl)) {
+/**
+ * Seeds every agency that has no clients yet. Returns lines to print.
+ *
+ * The owner login lists the agencies; each agency's work goes through the app
+ * login (appUrl), which always obeys row-level security. On Azure the owner
+ * has BYPASSRLS, so under the owner a read inside withTenant would see every
+ * agency's rows.
+ */
+export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<string, number> = {}, put?: PutFile): Promise<string[]> {
+  if (!syntheticDataAllowed(ownerUrl) || !syntheticDataAllowed(appUrl)) {
     throw new Error("The development seed runs only against a local database or tendline_dev");
   }
-  const { db, close } = connect(ownerUrl, { max: 1 });
+  const owner = connect(ownerUrl, { max: 1 });
+  const app = connect(appUrl, { max: 1 });
+  const db = app.db;
+  const close = async () => {
+    await app.close();
+    await owner.close();
+  };
   const today = new Date(`${isoDay(new Date())}T00:00:00Z`);
   const lines: string[] = [];
   try {
-    for (const t of await db.select().from(tenants)) {
+    for (const t of await owner.db.select().from(tenants)) {
       const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug] ?? 24, today));
       lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients, left as is`);
       const placed = await withTenant(db, { tenantId: t.id }, (tx) => seedAddressPoints(tx, t.slug));
