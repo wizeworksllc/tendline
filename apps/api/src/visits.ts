@@ -327,32 +327,39 @@ export function visitRoutes(db: Db) {
     return c.json(body);
   });
 
-  /** ?from&to (days on the reader's clock; default the month so far), ?view, ?staff, ?region, ?client. Refuses a period longer than a quarter. */
+  /**
+   * ?from&to (days on the reader's clock; default the month so far), ?view, ?staff, ?region, ?client. Refuses a period longer than a quarter,
+   * except for one client: their whole history is a few hundred visits, and without ?from it starts at their first visit.
+   */
   async function rangeRows(c: Context<Env>, tx: Tx) {
     const isDay = (v: string | undefined) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-    const [d] = await tx.execute<{ today: string; first: string }>(sql`select ${viewerToday} as today, date_trunc('month', app.viewer_today())::date::text as first`);
+    const clientId = UUID.test(c.req.query("client") ?? "") ? c.req.query("client") : undefined;
+    const [d] = await tx.execute<{ today: string; first: string }>(
+      clientId
+        ? sql`select ${viewerToday} as today, coalesce(min((v.scheduled_start at time zone app.viewer_zone())::date), app.viewer_today())::text as first from app.visits v where v.client_id = ${clientId}`
+        : sql`select ${viewerToday} as today, date_trunc('month', app.viewer_today())::date::text as first`,
+    );
     const fromQ = c.req.query("from");
     const toQ = c.req.query("to");
     const from = isDay(fromQ) ? fromQ! : d!.first;
     const to = isDay(toQ) ? toQ! : from > d!.today ? from : d!.today;
     if (to < from) throw new Invalid("The end date is before the start date");
     const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
-    if (days > VISIT_RANGE_MAX_DAYS) throw new Invalid(`Choose ${VISIT_RANGE_MAX_DAYS} days or fewer`);
+    if (days > VISIT_RANGE_MAX_DAYS && !clientId) throw new Invalid(`Choose ${VISIT_RANGE_MAX_DAYS} days or fewer`);
     const view = VISIT_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
     const staffId = c.req.query("staff");
     const region = c.req.query("region")?.slice(0, 80) || undefined;
-    const clientId = c.req.query("client");
     const rows = await rowsQuery(
       tx,
       and(
         sql`${visits.scheduledStart} >= ${dayStart(from)}`,
         sql`${visits.scheduledStart} < ${dayStart(to, 1)}`,
         staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
-        clientId && UUID.test(clientId) ? eq(visits.clientId, clientId) : undefined,
+        clientId ? eq(visits.clientId, clientId) : undefined,
         regionFilter(tx, region),
       ),
     );
-    return { from, to, today: d!.today, view, rows };
+    return { from, to, today: d!.today, view, rows, clientId: clientId ?? null };
   }
 
   r.get("/visits/range", async (c) => {
@@ -375,9 +382,9 @@ export function visitRoutes(db: Db) {
   // The same visits as a spreadsheet (CSV), for payroll checks. An export of client names: audited as one.
   r.get("/visits/export", async (c) => {
     const out = await inTenant(c, async (tx) => {
-      const { from, to, view, rows } = await rangeRows(c, tx);
+      const { from, to, view, rows, clientId } = await rangeRows(c, tx);
       const shown = rows.filter((x) => inView(x, view)).map(summaryOut);
-      await tx.insert(auditEvents).values(audit(c, "export", "visit", null, null, { list: `range:${from}..${to}`, view, count: shown.length, format: "csv" }));
+      await tx.insert(auditEvents).values(audit(c, "export", "visit", null, clientId, { list: `range:${from}..${to}`, view, count: shown.length, format: "csv" }));
       const [z] = await tx.execute<{ zone: string }>(sql`select app.viewer_zone() as zone`);
       return { from, to, csv: visitsCsv(shown, z!.zone) };
     });

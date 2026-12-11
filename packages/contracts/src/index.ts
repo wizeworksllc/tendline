@@ -396,8 +396,8 @@ export interface Authorization {
   status: AuthorizationStatus;
   /** The day renewal was asked for, in the agency's time zone. */
   renewalRequestedOn: string | null;
-  /** AUTH-06: what the newest renewal request asked for; null when none was written down. */
-  renewalRequest: RenewalRequest | null;
+  /** AUTH-06: every renewal request written down for it, newest first. */
+  renewalRequests: RenewalRequest[];
   version: number;
   supersedesId: string | null;
 }
@@ -411,12 +411,31 @@ export interface RenewalRequestInput {
   reason: string;
 }
 
+/**
+ * AUTH-06, D-54: where a renewal request stands. A draft can change; staff
+ * send it themselves through the Regional Center's own channel and mark it
+ * sent; then they record the day the Regional Center answered.
+ */
+export const RENEWAL_REQUEST_STATUSES = ["draft", "sent", "answered"] as const;
+export type RenewalRequestStatus = (typeof RENEWAL_REQUEST_STATUSES)[number];
+
 /** AUTH-06: a renewal request as written down, with who asked and when. */
 export interface RenewalRequest extends RenewalRequestInput {
   id: string;
-  /** ISO time. */
+  status: RenewalRequestStatus;
+  /** ISO time the request was first written. */
   requestedAt: string;
   requestedBy: { id: string; name: string } | null;
+  /** The day staff sent it to the Regional Center, and who marked it. */
+  sentOn: string | null;
+  sentBy: { id: string; name: string } | null;
+  /** The day the Regional Center answered. */
+  answeredOn: string | null;
+}
+
+/** POST .../renewal-requests/:requestId/sent and /answered: the day it happened, on the reader's calendar. */
+export interface RenewalRequestDay {
+  on: string;
 }
 
 /**

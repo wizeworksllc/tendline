@@ -67,10 +67,20 @@ export async function changeAuthorization(id: string, authId: string, prev: Form
   return (await submit(prev, form, { path, method: "POST", body, refresh: BASE })).state;
 }
 
-/** AUTH-06: record that a renewal was requested. */
-export async function requestRenewal(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
-  const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal`;
-  return (await submit(prev, form, { path, method: "POST", refresh: BASE })).state;
+const renewalPath = (id: string, authId: string) => `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal-requests`;
+
+/** AUTH-06: write the renewal request as a draft, or change the open draft. */
+export async function saveRenewalRequest(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const units = Number(String(form.get("units") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
+  const body = { units, startDate: form.get("startDate"), endDate: form.get("endDate"), reason: String(form.get("reason") ?? "").trim() };
+  return (await submit(prev, form, { path: renewalPath(id, authId), method: "POST", body, refresh: BASE })).state;
+}
+
+/** AUTH-06, D-54: staff sent the request themselves (step "sent"), or the Regional Center answered it (step "answered"). */
+export async function markRenewal(id: string, authId: string, requestId: string, step: "sent" | "answered", prev: FormState, form: FormData): Promise<FormState> {
+  const path = `${renewalPath(id, authId)}/${encodeURIComponent(requestId)}/${step}`;
+  return (await submit(prev, form, { path, method: "POST", body: { on: form.get("on") }, refresh: BASE })).state;
 }
 
 /** CLIENT-04, VISIT-02: issue a card, or replace the working one with the reason picked. The old card stops at once. */

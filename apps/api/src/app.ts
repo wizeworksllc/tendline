@@ -24,6 +24,7 @@ import { siteImageRoutes } from "./site-images.ts";
 import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
 import { portalUserRoutes } from "./portal-users.ts";
+import { renewalRoutes } from "./renewal-requests.ts";
 import { mileageRoutes } from "./mileage.ts";
 import { verificationRoutes } from "./verification.ts";
 import { noteTemplateRoutes } from "./note-templates.ts";
@@ -277,6 +278,7 @@ export function createApp(opts: AppOptions) {
     };
   };
   app.route("/", clientRoutes(db, geocoding, cardPlace));
+  app.route("/", renewalRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
   // The staff app's own address: the host this request came through.

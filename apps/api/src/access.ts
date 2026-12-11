@@ -33,6 +33,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // A new client is intake, like accepting a referral: a BCBA edits their own clients but does not open records.
   [["POST"], p("/clients"), need("referrals", "write")],
   [WRITE, p("/clients/:id/authorizations(/.*)?"), need("authorizations", "write")],
+  // AUTH-06: the renewal letter and its PDF are for those who write renewal requests.
+  [READ, p("/clients/:id/authorizations/:id/(renewal-draft|renewal-requests/:id/file)"), need("authorizations", "write")],
   // What removing someone changes: only for those who can remove them. It names the contact.
   [READ, p("/clients/:id/(contacts|team)/:id/impact"), need("client_details", "write")],
   [READ, p("/clients/:id/plans"), need("plans", "read")],

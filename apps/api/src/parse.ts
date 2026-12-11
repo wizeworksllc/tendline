@@ -1258,11 +1258,9 @@ export function parseJobOpening(raw: unknown, partial: boolean): Partial<JobOpen
   return out;
 }
 
-/** AUTH-06: what a renewal request asks for. An empty body is null: the request is only marked, as before. */
-export function parseRenewalRequest(raw: unknown): RenewalRequestInput | null {
-  if (raw === null || raw === undefined) return null;
+/** AUTH-06: what a renewal request asks for. */
+export function parseRenewalRequest(raw: unknown): RenewalRequestInput {
   const b = asBody(raw);
-  if (!Object.keys(b).length) return null;
   const units = typeof b.units === "number" ? b.units : typeof b.units === "string" && b.units.trim() ? Number(b.units) : NaN;
   if (!Number.isFinite(units) || units <= 0 || units > 99_999) throw new Invalid("Units must be a number above 0");
   if (Math.round(units * 100) !== units * 100) throw new Invalid("Units can have at most 2 decimal places");
@@ -1271,4 +1269,9 @@ export function parseRenewalRequest(raw: unknown): RenewalRequestInput | null {
   if (endDate < startDate) throw new Invalid("The end date is before the start date");
   const reason = requiredText(b.reason, "Reason", 1, RENEWAL_REASON_MAX);
   return { units, startDate, endDate, reason };
+}
+
+/** AUTH-06: the day a renewal request was sent or answered. The route checks it against the reader's today (D-26). */
+export function parseRenewalDay(raw: unknown, label: string): string {
+  return isoDate(asBody(raw).on, label);
 }

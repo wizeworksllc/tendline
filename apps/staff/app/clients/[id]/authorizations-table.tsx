@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { Authorization } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { ChangeTermsDialog, RenewalButton } from "../dialogs";
+import { ChangeTermsDialog } from "../dialogs";
 
 const serviceCodes = (a: Authorization) =>
   `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
@@ -22,7 +23,11 @@ async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Auth
       {a.renewalRequestedOn && <span className="text-secondary">{w.asked(f.dateShort(a.renewalRequestedOn))}</span>}
       {actions && open && (
         <div className="flex flex-wrap gap-2">
-          {a.status === "active" && state.tone === "warning" && <RenewalButton clientId={clientId} authId={a.id} />}
+          {a.status === "active" && state.tone === "warning" && (
+            <Link href={`/clients/${clientId}/authorizations#renewal-${a.id}`} className="btn btn-sm">
+              {a.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write}
+            </Link>
+          )}
           <ChangeTermsDialog clientId={clientId} auth={a} />
         </div>
       )}

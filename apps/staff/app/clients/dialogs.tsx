@@ -3,13 +3,13 @@
 import { useActionState, useState, useTransition } from "react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@wizeworks/silicaui-react";
 import { ChevronDown } from "@tendline/ui/icons";
-import type { Authorization, ClientDetail, ServiceUnit, StaffMember } from "@tendline/contracts";
-import { CheckboxesField, ChoiceField, FormDialog, TextField, picked } from "@/components/form-dialog";
+import { RENEWAL_REASON_MAX, type Authorization, type ClientDetail, type RenewalDraft, type RenewalRequest, type ServiceUnit, type StaffMember } from "@tendline/contracts";
+import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
 import { fullName } from "@/lib/clients";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
-import { addAuthorization, changeAuthorization, createClient, requestRenewal, updateClient } from "./actions";
+import { addAuthorization, changeAuthorization, createClient, markRenewal, saveRenewalRequest, updateClient } from "./actions";
 
 export interface CenterOption {
   id: string;
@@ -241,15 +241,78 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
   );
 }
 
-/** AUTH-06 */
-export function RenewalButton({ clientId, authId }: { clientId: string; authId: string }) {
-  const { t } = useWords();
-  const [state, action, pending] = useActionState(requestRenewal.bind(null, clientId, authId), initialFormState);
+/**
+ * AUTH-06: write what to ask the Regional Center for, or change the draft.
+ * A new request starts from the suggestion: the next period, at the rate used so far.
+ */
+export function RenewalRequestDialog({
+  clientId,
+  auth,
+  center,
+  draft,
+  start,
+  label,
+  primary = false,
+}: {
+  clientId: string;
+  auth: Authorization;
+  center: string;
+  /** The draft being changed; null for a new request. */
+  draft: RenewalRequest | null;
+  /** What a new request starts from. */
+  start: RenewalDraft | null;
+  label: string;
+  primary?: boolean;
+}) {
+  const { t, f } = useWords();
+  const w = t.clients.renewal;
+  const units = draft?.units ?? start?.units ?? auth.unitsAuthorized;
   return (
-    <form action={action}>
-      <Button type="submit" size="sm" loading={pending}>{t.clients.dialogs.requestRenewal}</Button>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
-    </form>
+    <FormDialog
+      trigger={<Button color={primary ? "primary" : undefined}>{label}</Button>}
+      title={w.writeTitle(auth.number)}
+      description={w.writeText(center)}
+      action={saveRenewalRequest.bind(null, clientId, auth.id)}
+      submitLabel={w.save}
+    >
+      {(v) => (
+        <>
+          <TextField
+            label={w.units}
+            name="units"
+            defaultValue={v?.units ?? String(units)}
+            required
+            mono
+            inputMode="decimal"
+            hint={start?.weeklyRate ? w.unitsHint(f.units(start.weeklyRate, auth.service.unit)) : undefined}
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField label={t.clients.dialogs.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? draft?.startDate ?? start?.startDate} required />
+            <TextField label={t.clients.dialogs.endDate} name="endDate" type="date" defaultValue={v?.endDate ?? draft?.endDate ?? start?.endDate} required />
+          </div>
+          <TextAreaField label={w.reason} name="reason" defaultValue={v?.reason ?? draft?.reason} maxLength={RENEWAL_REASON_MAX} required hint={w.reasonHint} rows={4} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/** AUTH-06, D-54: the day staff sent the request themselves, or the day the Regional Center answered. */
+export function RenewalDayDialog({ clientId, authId, requestId, step, center }: { clientId: string; authId: string; requestId: string; step: "sent" | "answered"; center: string }) {
+  const { t } = useWords();
+  const w = t.clients.renewal;
+  const sent = step === "sent";
+  return (
+    <FormDialog
+      trigger={<Button color={sent ? "primary" : undefined}>{sent ? w.markSent : w.recordAnswer}</Button>}
+      title={sent ? w.sentTitle : w.answerTitle}
+      description={sent ? w.sentText(center) : w.answerText}
+      action={markRenewal.bind(null, clientId, authId, requestId, step)}
+      submitLabel={sent ? w.markSent : w.recordAnswer}
+      size="sm"
+    >
+      {(v) => <TextField label={sent ? w.sentDay : w.answerDay} name="on" type="date" defaultValue={v?.on ?? today()} required />}
+    </FormDialog>
   );
 }
 

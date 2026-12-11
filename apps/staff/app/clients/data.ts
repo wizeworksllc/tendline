@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type {
-  ClientCardSheet, ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, StaffMember,
+  ClientCardSheet, ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -44,6 +44,11 @@ export const getClientVisits = cache((id: string, range: ClientVisitRange | unde
   if (page) p.set("page", page);
   return read<ClientVisits>(`/clients/${encodeURIComponent(id)}/visits${p.size ? `?${p}` : ""}`);
 });
+
+/** AUTH-06: a starting point for a renewal request: the next period, units at the rate used so far, and the coordinator. */
+export const getRenewalDraft = cache((id: string, authId: string) =>
+  read<RenewalDraft>(`/clients/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal-draft`),
+);
 
 /** Every version of the client's plans (CLIENT-02). */
 export const getClientPlans = cache((id: string) => read<ClientPlans>(`/clients/${encodeURIComponent(id)}/plans`));

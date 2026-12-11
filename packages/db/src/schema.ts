@@ -29,6 +29,7 @@ import {
   LIVING_SITUATIONS,
   GUARDIAN_ROLES,
   AUTHORIZATION_STATUSES,
+  RENEWAL_REQUEST_STATUSES,
   CHECK_IN_METHODS,
   EXPENSE_CATEGORIES,
   FACILITY_SESSION_STATUSES,
@@ -291,7 +292,7 @@ export const clients = app.table("clients", {
   ...audit,
 });
 
-/** AUTH-06: what a renewal request asked for (migration 0068). Never emailed (D-54). */
+/** AUTH-06: what a renewal request asked for (migrations 0068, 0071). Never emailed (D-54). */
 export const renewalRequests = app.table("renewal_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
@@ -303,6 +304,13 @@ export const renewalRequests = app.table("renewal_requests", {
   reason: text("reason").notNull(),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
   requestedBy: uuid("requested_by"),
+  /** 0071: draft until staff mark it sent; then answered. What it asks for stays once sent (trigger). */
+  status: text("status", { enum: RENEWAL_REQUEST_STATUSES }).notNull().default("draft"),
+  sentOn: date("sent_on"),
+  sentBy: uuid("sent_by"),
+  answeredOn: date("answered_on"),
+  answeredBy: uuid("answered_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** AUTH-07: terms never change (database trigger); a change is a new version. */
