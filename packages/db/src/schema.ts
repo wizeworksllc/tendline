@@ -260,7 +260,7 @@ export const clients = app.table("clients", {
   /** 0023: the address as a map point, for the location check. Null until geocoded. */
   addressLat: numeric("address_lat", { precision: 9, scale: 6, mode: "number" }),
   addressLng: numeric("address_lng", { precision: 9, scale: 6, mode: "number" }),
-  /** 0060: set by the database when the address line, city or ZIP changes. */
+  /** 0062: set by the database when the address line, city or ZIP changes. */
   addressChangedAt: timestamp("address_changed_at", { withTimezone: true }),
   /** 0023: this address's own check-in radius; null uses the agency's. */
   addressRadiusM: integer("address_radius_m"),

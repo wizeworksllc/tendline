@@ -1481,7 +1481,7 @@ export interface CrisisCall {
   client: { id: string; firstName: string; lastName: string; uci: string | null };
   takenBy: { id: string; name: string };
   caller: string;
-  /** What is happening, in CRISIS_CONCERNS order. Empty on calls logged before migration 0059. */
+  /** What is happening, in CRISIS_CONCERNS order. Empty on calls logged before migration 0061. */
   concerns: CrisisConcern[];
   situation: string;
   actions: string;

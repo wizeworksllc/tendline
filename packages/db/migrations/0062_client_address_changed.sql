@@ -1,4 +1,4 @@
--- 0060 When a client's address last changed (VISIT-01, the consultant's Today)
+-- 0062 When a client's address last changed (VISIT-01, the consultant's Today)
 --
 -- The consultant app marks a visit "New address" when the client's address
 -- changed after this consultant's last visit with them, so nobody drives to
