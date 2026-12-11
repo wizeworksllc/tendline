@@ -1569,6 +1569,8 @@ export interface ReferralList {
   month: { answered: number; averageMinutes: number | null; late: number };
   /** The agency's local time now, for "Today" and the time to prefill. */
   now: LocalTime;
+  /** WEB-03: the agency's public referral form, to send to coordinators. Null while the agency has no website address. */
+  formUrl: string | null;
 }
 
 /** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
@@ -2343,6 +2345,7 @@ export const NOTIFICATION_KINDS = [
   "referral_overdue",
   "visit_sent_back",
   "card_inactive_scan",
+  "card_far_scans",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -2352,6 +2355,9 @@ export const AUTH_ENDING_ALERT_DAYS = 30;
 export const AUTH_UNITS_LOW_SHARE = 0.2;
 /** STAFF-03: a credential alerts this many days before it expires. */
 export const CREDENTIAL_ALERT_DAYS = [60, 30] as const;
+/** VISIT-02: a working card checked in outside the distance this many times within CARD_FAR_SCAN_DAYS tells Operations. */
+export const CARD_FAR_SCANS = 3;
+export const CARD_FAR_SCAN_DAYS = 30;
 /** REF-04: a referral alerts when less than this many hours are left to answer it. */
 export const REFERRAL_DUE_SOON_HOURS = 4;
 /** How many notices the list shows. */

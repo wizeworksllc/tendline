@@ -51,7 +51,7 @@ The checks are `checkInFlags` and `checkOutFlags` in `@tendline/domain`; the API
 
 ## Why a photo of the card isn't enough
 
-A scan only verifies when the token **and** the phone's location **and** the time all match. A photographed card used elsewhere fails the location check. Repeated scans of one card from places far from the address are surfaced to Operations as a pattern.
+A scan only verifies when the token **and** the phone's location **and** the time all match. A photographed card used elsewhere fails the location check. Repeated scans of one card from places far from the address are surfaced to Operations as a pattern: 3 check-ins flagged `OUTSIDE_RADIUS` on one working card within 30 days make one notice (`card_far_scans`, the worker). Built.
 
 NFC cards (Phase 4) close the rest of the gap: each tap produces a fresh signed value (for example NXP NTAG 424 DNA "SUN" messages), so a copied card produces values the server rejects.
 

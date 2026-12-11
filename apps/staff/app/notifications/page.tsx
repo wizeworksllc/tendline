@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Bell, CalendarDays, IdCard, Inbox, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Bell, CalendarDays, IdCard, Inbox, MapPin, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { received } from "@/lib/crisis";
 import { words } from "@/lib/words";
@@ -21,6 +21,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   referral_overdue: { icon: AlertTriangle, tone: "text-error" },
   visit_sent_back: { icon: Undo2, tone: "text-warning" },
   card_inactive_scan: { icon: QrCode, tone: "text-error" },
+  card_far_scans: { icon: MapPin, tone: "text-error" },
 };
 
 /**

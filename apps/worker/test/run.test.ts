@@ -84,4 +84,36 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     const credentials = (await noticesFor(ids.bcba!)).filter((n) => n.kind === "credential_expiring");
     expect(credentials).toEqual([{ kind: "credential_expiring", detail: { days: 60 } }]);
   });
+
+  it("VISIT-02 tells Operations once when a working card is checked in far from the address 3 times in 30 days", async () => {
+    const farScans = async () => (await noticesFor(ids.ops!)).filter((n) => n.kind === "card_far_scans");
+    const card = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [k] = await tx.execute<{ id: string }>(sql`insert into app.cards (client_id, token, short_code) values (${ids.client}, 'FARSCANTOKENAAAAAAAAAAAAAA', 'DE-FAR1') returning id`);
+      return k!.id;
+    });
+    const scan = (daysAgo: number, code: string) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, status, check_in_at, check_in_method, check_in_card_id, verification, flags)
+          values (${ids.client}, ${ids.consultant}, ${ids.auth}, now() - make_interval(days => ${daysAgo}), now() - make_interval(days => ${daysAgo}) + interval '1 hour',
+            'in_progress', now() - make_interval(days => ${daysAgo}), 'qr', ${card}, 'flagged', ${JSON.stringify([{ code }])}::jsonb)`),
+      );
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+
+    // Two far scans, one long ago, and one flagged for something else: not a pattern yet.
+    await scan(2, "OUTSIDE_RADIUS");
+    await scan(5, "OUTSIDE_RADIUS");
+    await scan(40, "OUTSIDE_RADIUS");
+    await scan(1, "CLOCK_SKEW");
+    await run();
+    expect(await farScans()).toEqual([]);
+
+    await scan(0, "OUTSIDE_RADIUS");
+    await run();
+    expect(await farScans()).toHaveLength(1);
+    // The BCBA and the consultant are not told; a second pass makes nothing new.
+    expect((await noticesFor(ids.bcba!)).some((n) => n.kind === "card_far_scans")).toBe(false);
+    await scan(0, "OUTSIDE_RADIUS");
+    await run();
+    expect(await farScans()).toHaveLength(1);
+  });
 });

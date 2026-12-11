@@ -253,6 +253,7 @@ const en: Terms = {
     referral_overdue: () => "Referral is past its answer time",
     visit_sent_back: () => "Visit sent back to you",
     card_inactive_scan: () => "A turned-off card was scanned at check-in",
+    card_far_scans: () => "A card was scanned far from the client’s home 3 times in 30 days",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -606,6 +607,7 @@ const es: Terms = {
     referral_overdue: () => "El referido pasó su hora de respuesta",
     visit_sent_back: () => "Le devolvieron una visita",
     card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
+    card_far_scans: () => "Una tarjeta se escaneó lejos del hogar del cliente 3 veces en 30 días",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",

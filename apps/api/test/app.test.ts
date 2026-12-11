@@ -1896,6 +1896,8 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     expect(list.items.some((x) => x.id === r.id)).toBe(true);
     expect(list.counts.declined).toBeGreaterThan(0);
     expect(list.month.answered).toBeGreaterThan(0);
+    // WEB-03: the agency's public form, on its own website address, for staff to send to coordinators.
+    expect(list.formUrl).toMatch(/^https?:\/\/demo\.localhost(:\d+)?\/referral$/);
   });
 
   it("REF-06 accepting creates the client from the referral, or adds the service to one already on file", async () => {

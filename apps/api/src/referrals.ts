@@ -159,7 +159,10 @@ export async function insertReferral(
   return { id: row!.id, respondBy: split(shown!.due)!, due: row!.due, agencyZone: shown!.zone };
 }
 
-export function referralRoutes(db: Db, storage: StorageAdapter) {
+/** The agency's public website address, or null when it has none. */
+export type WebsiteOf = (c: Context<Env>) => Promise<string | null>;
+
+export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: WebsiteOf = async () => null) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
@@ -168,6 +171,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter) {
   r.get("/referrals", async (c) => {
     const view = REFERRAL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+    const website = await websiteOf(c);
     const body = await inTenant(c, async (tx): Promise<ReferralList> => {
       const grouped = await tx.select({ status: referrals.status, n: sql<number>`count(*)::int` }).from(referrals).groupBy(referrals.status);
       const counts = Object.fromEntries(
@@ -203,6 +207,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter) {
         pages,
         month: { answered: m!.answered, averageMinutes: m!.average, late: m!.late },
         now: split(m!.now)!,
+        formUrl: website ? `${website}/referral` : null,
       };
     });
     return c.json(body);

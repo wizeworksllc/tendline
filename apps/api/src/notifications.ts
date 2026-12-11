@@ -43,6 +43,8 @@ function shape(r: Row, me: string): Notification {
     case "visit_sent_back":
     case "card_inactive_scan":
       return { ...base, href: `/visits/${r.entity_id}`, subject: r.initials };
+    case "card_far_scans":
+      return { ...base, href: r.client_id ? `/clients/${r.client_id}/card` : "/clients", subject: r.initials };
   }
 }
 
@@ -50,9 +52,9 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
   const rows = await tx.execute<Row>(sql`
     select n.id, n.kind, ${local(sql`n.created_at`)} as at, n.read_at is not null as read, n.entity_id,
       (n.detail->>'days')::int as days,
-      coalesce(ac.id, vc.id) as client_id,
+      coalesce(ac.id, vc.id, kc.id) as client_id,
       coalesce(
-        left(coalesce(ac.first_name, vc.first_name), 1) || '.' || left(coalesce(ac.last_name, vc.last_name), 1) || '.',
+        left(coalesce(ac.first_name, vc.first_name, kc.first_name), 1) || '.' || left(coalesce(ac.last_name, vc.last_name, kc.last_name), 1) || '.',
         left(r.first_name, 1) || '.' || left(r.last_name, 1) || '.'
       ) as initials,
       vs.kind as service,
@@ -67,6 +69,8 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
     left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue') and r.id = n.entity_id
     left join app.visits v on n.kind in ('visit_sent_back', 'card_inactive_scan') and v.id = n.entity_id
     left join app.clients vc on vc.id = v.client_id
+    left join app.cards k on n.kind = 'card_far_scans' and k.id = n.entity_id
+    left join app.clients kc on kc.id = k.client_id
     where n.staff_id = ${me}
     order by n.created_at desc, n.id
     limit ${NOTIFICATION_PAGE_SIZE}`);

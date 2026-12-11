@@ -272,7 +272,12 @@ export function createApp(opts: AppOptions) {
   app.route("/", approvalRoutes(db));
   app.route("/", planRoutes(db, { email, portal }));
   app.route("/", crisisRoutes(db));
-  app.route("/", referralRoutes(db, storage));
+  /** WEB-03: the agency's website, where its referral form is. */
+  const websiteOf = async (c: Context<Env>) => {
+    const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "website");
+    return row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null;
+  };
+  app.route("/", referralRoutes(db, storage, websiteOf));
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db));
