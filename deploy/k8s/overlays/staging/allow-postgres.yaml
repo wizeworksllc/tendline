@@ -1,6 +1,6 @@
 # The nonprod database server's delegated subnet (deploy/opentofu/azure:
 # snet-psql, the /28 at .4.0 of 10.40.0.0/16). Only the API, the worker and
-# the migration Job reach it.
+# the migration Job and one-time tasks reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -8,7 +8,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: tendline.app/role, operator: In, values: [api, worker, migrate] }
+      - { key: tendline.app/role, operator: In, values: [api, worker, migrate, task] }
   policyTypes: [Egress]
   egress:
     - to:

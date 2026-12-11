@@ -29,10 +29,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans text-base-content antialiased">
         <TimeZone />
         {operator ? (
-          <div className="min-h-dvh bg-base-200 lg:flex">
+          <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <ConsoleSidebar operator={operator} />
             {/* pb-24 keeps the last row clear of the phone dock. */}
-            <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
+            <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
           </div>
         ) : (
           children

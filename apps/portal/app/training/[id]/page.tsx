@@ -106,7 +106,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
         </PortalLesson>
         </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-6">
           <LessonList course={course} shown={lesson} lang={lang} t={t} day={day} courseBase="/training" linkAs={Link} />
         </div>
         </div>

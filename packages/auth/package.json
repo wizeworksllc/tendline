@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "dev-logins": "node --env-file-if-exists=../../.env src/dev-logins-cli.ts",
-    "dev-code": "node --env-file-if-exists=../../.env src/dev-code-cli.ts"
+    "dev-code": "node --env-file-if-exists=../../.env src/dev-code-cli.ts",
+    "add-operator": "node --env-file-if-exists=../../.env src/add-operator-cli.ts"
   },
   "exports": {
     ".": "./src/index.ts"

@@ -20,6 +20,15 @@ resource "random_password" "auth_secret" {
   special  = false
 }
 
+# The one password every synthetic person in dev signs in with (the dev seed,
+# REL-11). Dev only: staging and production have no synthetic people.
+# Letters and digits, so it is easy to type.
+resource "random_password" "dev_staff" {
+  count   = contains(var.environments, "dev") ? 1 : 0
+  length  = 20
+  special = false
+}
+
 resource "random_password" "caddy" {
   length           = 32
   special          = true
@@ -54,6 +63,13 @@ locals {
     }
   ]...)
 
+  dev_secrets = contains(var.environments, "dev") ? {
+    "DEV-STAFF-PASSWORD" = {
+      value = random_password.dev_staff[0].result
+      type  = "password; every synthetic person in dev, and the synthetic console operators"
+    }
+  } : {}
+
   shared_secrets = {
     "ACS-CONNECTION-STRING" = {
       value = azurerm_communication_service.main.primary_connection_string
@@ -64,12 +80,14 @@ locals {
       type  = "sending address; not secret"
     }
     "CADDY-DATABASE-URL" = {
-      value = "postgres://caddy:${urlencode(random_password.caddy.result)}@${local.server}:5432/caddy?sslmode=require&statement_timeout=30000"
-      type  = "connection string; Caddy's certificate store (D-33)"
+      # No password: the storage plugin logs this address, so Caddy gets the
+      # password as PGPASSWORD from CADDY-DB-PASSWORD instead.
+      value = "postgres://caddy@${local.server}:5432/caddy?sslmode=require&statement_timeout=30000"
+      type  = "connection string without a password; Caddy's certificate store (D-33)"
     }
     "CADDY-DB-PASSWORD" = {
       value = random_password.caddy.result
-      type  = "password; the caddy-db-role Job sets it on the caddy login"
+      type  = "password; the caddy-db-role Job sets it on the caddy login, and Caddy reads it as PGPASSWORD"
     }
     "CADDY-DATABASE-ADMIN-URL" = {
       value = "postgresql://tendline_owner:${urlencode(random_password.owner.result)}@${local.server}:5432/caddy?sslmode=require"
@@ -87,7 +105,7 @@ locals {
 }
 
 resource "azurerm_key_vault_secret" "generated" {
-  for_each = merge(local.env_secrets, local.shared_secrets)
+  for_each = merge(local.env_secrets, local.shared_secrets, local.dev_secrets)
 
   name         = each.key
   value        = each.value.value

@@ -1,12 +1,14 @@
-// Local development only: fills every agency with synthetic staff, clients,
+// Synthetic data for development: fills every agency with synthetic staff, clients,
 // authorizations, cards and visits (visits.ts), so each screen has realistic
-// data. Deterministic: the same agency always gets the same people. Never runs
-// against a non-local database.
+// data. Deterministic: the same agency always gets the same people. Runs only
+// where synthetic data is allowed (../synthetic.ts): a local database, or the
+// dev cluster's tendline_dev.
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Language } from "@tendline/contracts";
 import { connect } from "../client.ts";
 import { authorizations, clients, credentials, credentialTypes, regionalCenters, staff, tenants, vendorServices } from "../schema.ts";
 import { withTenant } from "../tenant.ts";
+import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
 import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIRST_NAMES, LAST_NAMES, STAFF_NAMES, STREETS } from "./names.ts";
 import { random } from "./random.ts";
@@ -255,12 +257,10 @@ async function seedStartPoints(tx: Tx, slug: string): Promise<number> {
   return field.length;
 }
 
-const LOCAL = /@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//;
-
 /** Seeds every agency that has no clients yet. Returns lines to print. */
 export async function seedDev(ownerUrl: string, sizes: Record<string, number> = {}, put?: PutFile): Promise<string[]> {
-  if (!LOCAL.test(ownerUrl) || process.env.NODE_ENV === "production") {
-    throw new Error("The development seed runs only against a local database");
+  if (!syntheticDataAllowed(ownerUrl)) {
+    throw new Error("The development seed runs only against a local database or tendline_dev");
   }
   const { db, close } = connect(ownerUrl, { max: 1 });
   const today = new Date(`${isoDay(new Date())}T00:00:00Z`);

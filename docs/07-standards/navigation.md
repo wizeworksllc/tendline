@@ -98,7 +98,8 @@ The sidebar is Silica's `Sidebar` from `@wizeworks/silicaui-react` (`SidebarProv
 
 | Part | Silica piece | Look |
 | --- | --- | --- |
-| Panel | `Sidebar` | 264 px wide, 68 px as a rail. Warm surface (`--sidebar-surface`, mixed from Stone and Paper), Stone line on the right. 14 px by 12 px padding, 18 px between regions, no lines between them |
+| Panel | `Sidebar` | 264 px wide, 68 px as a rail. Warm surface (`--sidebar-surface`, mixed from Stone and Paper). 14 px by 12 px padding, 18 px between regions, no lines between them. From 1024 px no line on the right: the page panel's outline takes its place. Under 1024 px it is not shown |
+| Frame and page panel | The app shell in every app's root layout (`.app-frame` with `data-nav`, and `.app-canvas`, set in the theme) | Where the app's navigation shows, its surface (`--sidebar-surface`) is the whole frame, and the page sits in it as a Paper panel with a 12 px radius (`--radius-box`) and a 1 px Stone outline, 8 px in from every edge the navigation does not hold. Staff and console (`data-nav="side"`): from 1024 px, 8 px from the top, right and bottom. Portal and field (`data-nav="top"`): from 768 px, under the header, 8 px from the left, right and bottom; the header has no fill and no line. The panel scrolls; the navigation and frame stay still. A fixed action footer sits on the panel's bottom edge with the same radius. Below those widths the page fills the screen on Paper |
 | Tenant tile | `Avatar` (rounded, primary) or the logo, then the name, in `SidebarHeaderBrand` | 32 px tile with an 8 px radius. In the rail the tile stays, above the collapse button |
 | Collapse button | `SidebarTrigger` | 32 px, quiet text colour |
 | Search | `Button` (the plain default) with `Kbd` | Full width, white with a Stone border. In the rail: a square icon button |

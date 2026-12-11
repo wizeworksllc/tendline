@@ -1,5 +1,8 @@
 # Namespace tendline-platform: default deny, then only what each piece needs.
 # App namespaces carry the label tendline.app/tier: app (deploy/k8s/base).
+# Ports are numbers, never names: the front apps call 3000 "http" and the
+# API calls 4000 "http", and Cilium drops traffic when one name means two
+# numbers. Front apps 3000, API 4000, API internal 4001.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -52,7 +55,8 @@ spec:
             matchExpressions:
               - { key: tendline.app/role, operator: In, values: [front, api] }
       ports:
-        - { protocol: TCP, port: http }
+        - { protocol: TCP, port: 3000 }
+        - { protocol: TCP, port: 4000 }
     # The API's internal port: the certificate check and the app lookup.
     - to:
         - namespaceSelector:
@@ -62,7 +66,7 @@ spec:
             matchLabels:
               tendline.app/role: api
       ports:
-        - { protocol: TCP, port: internal }
+        - { protocol: TCP, port: 4001 }
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

@@ -69,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           ) : (
             <>
               {/* A phone has the dock at the bottom; a tablet or computer has the header, and pages use the full width. */}
-              <div className="flex min-h-dvh flex-col bg-base-200">
+              <div className="app-frame flex min-h-dvh flex-col" data-nav="top">
                 <PortalHeader
                   mark={<AgencyMark branding={branding} size="sm" />}
                   agency={branding.displayName}
@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   training={me?.training ?? false}
                   language={{ to: lang === "en" ? "es" : "en", label: t.otherLanguage }}
                 />
-                {children}
+                <div className="app-canvas flex flex-1 flex-col">{children}</div>
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
             </>

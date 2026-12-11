@@ -116,7 +116,7 @@ The platform is built so whoever runs it (WizeWorks, or T&K if it owns the code 
 ### Placement
 
 - **Shared** (default): many tenants in one database, separated by row-level security.
-- **Dedicated database** (TEN-09, D-36): any tenant can be moved to its own database with the same schema. A routing table maps tenant to database, so the code doesn't change.
+- **Dedicated database** (TEN-09, D-38): any tenant can be moved to its own database with the same schema. A routing table maps tenant to database, so the code doesn't change.
   - The routing table is `platform.tenants` in the shared database: `placement`, `database_ref` (a short name such as `tk_own`) and `moving_since`. The address and password of each dedicated database are in the vault, as `TENANT_DATABASE_URL_<REF>` for services and `TENANT_DATABASE_OWNER_URL_<REF>` for migrations and moves.
   - `withTenant` asks `platform.tenant_home()` where the agency lives (kept for 5 seconds), then opens the transaction there. The API and the worker turn this on once at start (`usePlacement`); no route or job knows about it.
   - Platform data (agencies, addresses, branding, operators) and sign-in data (`auth.*`) always stay in the shared database. The agency's time zone comes with the route; its addresses are read with `domainsOf`. A dedicated database holds the agency's own rows, its `platform.tenants` row and a key-only `auth.user` row for each sign-in its rows point to. Sign-in, passwords and two-step keys are never copied.

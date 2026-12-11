@@ -174,7 +174,9 @@ export function NoteForm({ initial, today }: { initial: SessionNotePage; today: 
       setConfirming(false);
       setPage(result.page);
       setSaving({ state: "saved" });
+      // From 768 px the page panel scrolls, not the window (navigation.md §5).
       window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector(".app-canvas")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
 
@@ -200,7 +202,7 @@ export function NoteForm({ initial, today }: { initial: SessionNotePage; today: 
 
       <main className={`${PAGE} flex flex-col gap-5 pb-44`}>
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(16rem,22rem)] lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-0.5 lg:sticky lg:top-24 lg:order-2">
+        <div className="flex flex-col gap-0.5 lg:sticky lg:top-6 lg:order-2">
           <span className="font-semibold">
             {clientName(visit.client)} · {visit.service.name}
           </span>

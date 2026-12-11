@@ -1,4 +1,4 @@
-// pnpm --filter @tendline/auth dev-logins   (local development only)
+// pnpm --filter @tendline/auth dev-logins   (a local database, or tendline_dev)
 //
 // Gives every active synthetic staff member a sign-in with DEV_STAFF_PASSWORD,
 // so local dev can sign in with every role. Also makes three synthetic Tendline
@@ -8,15 +8,14 @@
 // Safe to run again.
 import { eq, sql } from "drizzle-orm";
 import { memoryEmail } from "@tendline/adapter-email";
-import { connect, staff, tenants, withTenant } from "@tendline/db";
+import { connect, staff, syntheticDataAllowed, tenants, withTenant } from "@tendline/db";
 import { addMember, createAuth, MIN_PASSWORD_LENGTH } from "./index.ts";
 
 const url = process.env.DATABASE_OWNER_URL ?? "";
 const password = process.env.DEV_STAFF_PASSWORD ?? "";
-const local = /@(localhost|127\.0\.0\.1)(:\d+)?\//.test(url);
 
-if (process.env.NODE_ENV === "production" || !local) {
-  process.stderr.write("dev-logins runs only against the local database (DATABASE_OWNER_URL on localhost)\n");
+if (!syntheticDataAllowed(url)) {
+  process.stderr.write("dev-logins runs only against a local database or tendline_dev\n");
   process.exit(1);
 }
 if (password.length < MIN_PASSWORD_LENGTH) {

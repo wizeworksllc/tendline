@@ -189,31 +189,40 @@ jobs:
           az aks get-credentials -g "$RESOURCE_GROUP" -n "$CLUSTER" --overwrite-existing
           kubelogin convert-kubeconfig -l azurecli
       - name: Pin images to digests
-        run: deploy/release/pin.sh "$TARGET_ENV" "$COMMIT" "$REGISTRY"
+        run: bash deploy/release/pin.sh "$TARGET_ENV" "$COMMIT" "$REGISTRY"
       - name: Namespaces
         run: |
           kubectl apply -f deploy/k8s/platform/base/namespace.yaml
           kubectl apply -f "deploy/k8s/overlays/$TARGET_ENV/namespace.yaml"
       - name: Secrets from the vault
-        run: deploy/release/secrets.sh "$TARGET_ENV" "$VAULT"
+        run: bash deploy/release/secrets.sh "$TARGET_ENV" "$VAULT"
       # The platform first: its network rules let the Caddy login Job reach the
       # database. Caddy waits on that login, then rolls out.
       - name: Platform (Caddy, collector, Valhalla)
         run: kubectl apply -k deploy/k8s/releases/platform
       - name: Caddy's database login
-        run: deploy/release/run-job.sh tendline-platform caddy-db-role 300 -- -f deploy/k8s/platform/jobs/caddy-db-role.yaml
+        run: bash deploy/release/run-job.sh tendline-platform caddy-db-role 300 -- -f deploy/k8s/platform/jobs/caddy-db-role.yaml
+      # Restarted every release: Caddy reads its database password only at start,
+      # and the Job above may have just changed it.
       - name: Caddy rollout
-        run: kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
+        run: |
+          kubectl -n tendline-platform rollout restart deployment/caddy
+          kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
       - name: Database (REL-07)
-        run: deploy/release/run-job.sh "tendline-$TARGET_ENV" migrate 900 -- -k "deploy/k8s/releases/$TARGET_ENV/migrate"
+        run: bash deploy/release/run-job.sh "tendline-$TARGET_ENV" migrate 900 -- -k "deploy/k8s/releases/$TARGET_ENV/migrate"
       - name: Apps (REL-09)
         run: |
           kubectl apply -k "deploy/k8s/releases/$TARGET_ENV/apps"
           for app in api worker staff field portal site console; do
             kubectl -n "tendline-$TARGET_ENV" rollout status "deployment/$app" --timeout=10m
           done
+      - name: Synthetic data (dev only, REL-11)
+        if: env.TARGET_ENV == 'dev'
+        run: |
+          bash deploy/release/task.sh dev seed 900 -- node packages/db/src/seed-dev-cli.ts
+          bash deploy/release/task.sh dev dev-logins 600 --secret seed-secrets -- node packages/auth/src/dev-logins-cli.ts
       - name: Checks (REL-09)
-        run: deploy/release/smoke.sh "$TARGET_ENV"
+        run: bash deploy/release/smoke.sh "$TARGET_ENV"
       - name: Record
         if: always()
         run: |

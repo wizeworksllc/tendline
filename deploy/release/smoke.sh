@@ -10,11 +10,12 @@ ns="tendline-$env"
 fail=0
 
 # Every agency in tenants/ (the folders not starting with _).
-slugs="$(for f in tenants/[!_]*/tenant.json; do jq -r .slug "$f"; done)"
+slugs="$(for f in tenants/[!_]*/tenant.json; do node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).slug" "$f"; done)"
 first="$(echo "$slugs" | head -1)"
 
 for slug in $slugs; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://app.$slug.$env.tendline.app/")"
+  # A failed connection prints 000 and is a FAIL, not the end of the script.
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "https://app.$slug.$env.tendline.app/" || true)"
   case "$code" in
     200 | 307 | 308) echo "ok   app.$slug.$env.tendline.app answers $code" ;;
     *) echo "FAIL app.$slug.$env.tendline.app answers $code" >&2; fail=1 ;;

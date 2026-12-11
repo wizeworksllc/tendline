@@ -63,7 +63,15 @@ spec:
               \if :missing
                 CREATE ROLE caddy;
               \endif
-              ALTER ROLE caddy WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'pw';
+              ALTER ROLE caddy WITH LOGIN PASSWORD :'pw';
+              -- The server admin is not a superuser (Azure), so it cannot restate
+              -- these. A new role has none of them; stop if one was added by hand.
+              DO $chk$ BEGIN
+                IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'caddy'
+                           AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls)) THEN
+                  RAISE EXCEPTION 'caddy may skip row-level security or make roles or databases; fix it by hand';
+                END IF;
+              END $chk$;
               REVOKE ALL ON DATABASE caddy FROM PUBLIC;
               GRANT CONNECT, TEMPORARY ON DATABASE caddy TO caddy;
               GRANT USAGE, CREATE ON SCHEMA public TO caddy;

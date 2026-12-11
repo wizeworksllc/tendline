@@ -20,6 +20,7 @@ export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "
 export { getPublicBranding, type PublicBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";
+export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts";
 export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";

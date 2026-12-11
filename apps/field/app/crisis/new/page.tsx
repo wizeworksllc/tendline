@@ -34,7 +34,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
         {/* A phone reads one column: client, plan, call log, last calls.
             From 1024 px the plan to follow is on the left and the call log on the right. */}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        <div className="contents lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:flex lg:flex-col lg:gap-5">
+        <div className="contents lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:flex lg:flex-col lg:gap-5">
         <Card className="order-1">
           <CardBody className="gap-0.5 py-3">
             <span className="text-lg font-semibold">{clientName(screen.client)}</span>
