@@ -31,6 +31,11 @@ export async function submit(
 ): Promise<{ state: FormState; res: Response }> {
   const res = await api(req.path, { method: req.method, body: req.body === undefined ? undefined : JSON.stringify(req.body) });
   if (res.status === 400) return { state: refused(prev, form, ((await res.json()) as ApiError).error.message), res };
+  // TEN-10: support with read-only access sees why the change did not save.
+  if (res.status === 403) {
+    const body = (await res.clone().json().catch(() => null)) as ApiError | null;
+    if (body?.error.code === "SUPPORT_READ_ONLY") return { state: refused(prev, form, body.error.message), res };
+  }
   if (res.status === 409) {
     const body = (await res.json()) as ApiError;
     if (body.error.code === "NEEDS_OK") return { state: { ...prev, error: null, warning: body.error.message, values: typed(form) }, res };

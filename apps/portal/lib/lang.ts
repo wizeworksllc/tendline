@@ -7,7 +7,9 @@ import { portalWords, terms, type Lang } from "@tendline/i18n";
 import type { PortalMe } from "@tendline/contracts";
 import { getBranding } from "./api";
 
-export const LANG_COOKIE = "portal_lang";
+import { LANG_COOKIE } from "./lang-cookie";
+
+export { LANG_COOKIE };
 
 /** The language for this request. Pass the signed-in person when there is one. */
 export const portalLang = cache(async (me?: PortalMe | null): Promise<Lang> => {

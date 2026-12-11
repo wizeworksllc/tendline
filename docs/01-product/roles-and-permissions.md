@@ -70,6 +70,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Settings (rates, service codes, Regional Centers) | R W | R W | R | — | — | — | — | — |
 | Training courses | R W | R W | — | R W own | R own | — | R assigned | R assigned |
 | Export all agency data | R | — | — | — | — | — | — | — |
+| Record retention | R W | — | — | — | — | — | — | — |
 
 ## Rules
 

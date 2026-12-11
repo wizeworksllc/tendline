@@ -97,7 +97,7 @@ export function TextField({
   hint?: string;
   required?: boolean;
   mono?: boolean;
-  type?: "text" | "email";
+  type?: "text" | "email" | "date";
   maxLength?: number;
   /** Adds "(optional)" to the label (components.md: Forms). */
   optional?: boolean;

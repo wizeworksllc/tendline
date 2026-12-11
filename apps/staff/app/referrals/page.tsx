@@ -10,7 +10,7 @@ import { words } from "@/lib/words";
 import { listStaff } from "@/app/clients/data";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
 import { getReferral, listReferrals } from "./data";
-import { AddReferralDialog } from "./dialogs";
+import { AddReferralDialog, ReferralFormLinkDialog } from "./dialogs";
 import { ReferralPanel } from "./referral-panel";
 import { ReferralSearch, ReferralSearchBox, ReferralsTable } from "./referrals-table";
 
@@ -46,7 +46,12 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
         <PageHeader
           title="Referrals"
           description={summary}
-          actions={<AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} now={list.now} />}
+          actions={
+            <>
+              <ReferralFormLinkDialog url={list.formUrl} />
+              <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} now={list.now} />
+            </>
+          }
         />
 
         {raw.accepted && detail?.status === "accepted" && (

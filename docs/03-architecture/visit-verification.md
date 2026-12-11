@@ -26,10 +26,10 @@ Every visit is checked against three things: **the card** (the consultant is wit
 
 ### Card lifecycle
 
-1. Issued when the client's plan is created (or a site is set up).
-2. Reissued in one action when lost or damaged; the old token is deactivated at once.
-3. Deactivated when the client is discharged.
-4. Scans of a deactivated token are rejected and flagged; Operations is notified.
+1. Issued when the client is added (or a site is set up), so the first visit can be scanned. A client made active again after discharge gets a new card. Built (CLIENT-04): staff print it from the client's card page.
+2. Reissued in one action when lost or damaged; the old token is deactivated at once. Built.
+3. Deactivated when the client is discharged. Built (CLIENT-06).
+4. Scans of a deactivated token are flagged (`CARD_INACTIVE`), and every active Operations person gets a notice about the visit. Built.
 
 ## Checks at check-in and check-out
 
@@ -51,7 +51,7 @@ The checks are `checkInFlags` and `checkOutFlags` in `@tendline/domain`; the API
 
 ## Why a photo of the card isn't enough
 
-A scan only verifies when the token **and** the phone's location **and** the time all match. A photographed card used elsewhere fails the location check. Repeated scans of one card from places far from the address are surfaced to Operations as a pattern.
+A scan only verifies when the token **and** the phone's location **and** the time all match. A photographed card used elsewhere fails the location check. Repeated scans of one card from places far from the address are surfaced to Operations as a pattern: 3 check-ins flagged `OUTSIDE_RADIUS` on one working card within 30 days make one notice (`card_far_scans`, the worker). Built.
 
 NFC cards (Phase 4) close the rest of the gap: each tap produces a fresh signed value (for example NXP NTAG 424 DNA "SUN" messages), so a copied card produces values the server rejects.
 

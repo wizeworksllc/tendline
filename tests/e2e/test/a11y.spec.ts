@@ -33,6 +33,7 @@ const GROUPS: Group[] = [
       { path: "/visits" },
       { path: "/visits/list" },
       { path: "/visits/week" },
+      { path: "/visits/map" },
       { path: "/plans", open: 'main a[href^="/plans/"]' },
       { path: "/crisis" },
       { path: "/crisis/calls" },
@@ -49,6 +50,8 @@ const GROUPS: Group[] = [
       { path: "/settings/users" },
       { path: "/settings/branding" },
       { path: "/settings/audit-log" },
+      { path: "/settings/record-retention" },
+      { path: "/settings/payroll-file" },
     ],
   },
   {
@@ -74,7 +77,7 @@ const GROUPS: Group[] = [
   {
     app: "site",
     login: null,
-    screens: [{ path: "/" }, { path: "/referral" }],
+    screens: [{ path: "/" }, { path: "/referral" }, { path: "/privacy" }, { path: "/terms" }],
   },
   {
     app: "console",

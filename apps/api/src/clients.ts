@@ -33,10 +33,11 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { acknowledges, Invalid, parseAuthorization, parseClient } from "./parse.ts";
+import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
 import { guardAssignment } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
+import { endCard, issueCard, type CardPlaceOf } from "./cards.ts";
 import { rowsQuery, summaryOut as visitOut } from "./visits.ts";
 import { dayOf, local, split, viewerTodayStart } from "./time.ts";
 
@@ -211,7 +212,7 @@ async function activeFacility(tx: Tx, id: string | null | undefined) {
   if (!f?.active) throw new Invalid("Choose one of the agency's active facilities");
 }
 
-export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder()) {
+export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(), cardPlace?: CardPlaceOf) {
   const r = new Hono<Env>();
   /**
    * VISIT-03: the home address as a map point, found again whenever the address changes.
@@ -408,6 +409,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder())
     const raw = await c.req.json().catch(() => null);
     const input = parseClient(raw, true);
     const point = await pointOf({ addressLine: input.addressLine ?? null, city: input.city ?? null, zip: input.zip ?? null });
+    const prefix = cardPlace ? (await cardPlace(c)).prefix : null;
     const created = await inTenant(c, async (tx) => {
       if (input.bcbaId) await guardAssignment(tx, input.bcbaId, acknowledges(raw));
       await activeFacility(tx, input.facilityId);
@@ -416,6 +418,11 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder())
         .values({ ...input, ...point, firstName: input.firstName!, lastName: input.lastName!, dob: input.dob!, regionalCenterId: input.regionalCenterId!, createdBy: c.var.userId })
         .returning({ id: clients.id });
       await tx.insert(auditEvents).values(audit(c, "create", "client", row!.id, row!.id));
+      // CLIENT-04: every client starts with a card, so the first visit can be scanned.
+      if (prefix && input.status !== "discharged") {
+        const card = await issueCard(tx, row!.id, prefix, c.var.userId);
+        await tx.insert(auditEvents).values(audit(c, "create", "card", card.id, row!.id, { card: card.shortCode }));
+      }
       return loadDetail(tx, row!.id);
     });
     return c.json(created, 201);
@@ -426,6 +433,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder())
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const raw = await c.req.json().catch(() => null);
     const input = parseClient(raw, false);
+    const prefix = cardPlace ? (await cardPlace(c)).prefix : null;
     const updated = await inTenant(c, async (tx) => {
       const [was] = await tx.select().from(clients).where(eq(clients.id, id));
       if (!was) return null;
@@ -444,9 +452,15 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder())
         .where(eq(clients.id, id))
         .returning({ id: clients.id });
       if (!row) return null;
-      // CLIENT-06: discharging ends the client's open authorizations.
+      // CLIENT-06: discharging ends the client's open authorizations and turns their card off at once.
       if (input.status === "discharged") {
         await tx.update(authorizations).set({ status: "ended" }).where(and(eq(authorizations.clientId, id), ne(authorizations.status, "ended")));
+        for (const ended of await endCard(tx, id, "discharged")) await tx.insert(auditEvents).values(audit(c, "update", "card", ended.id, id, { reason: "discharged" }));
+      }
+      // A client taken back gets a new card: the old one stays off.
+      if (was.status === "discharged" && input.status !== undefined && input.status !== "discharged" && prefix) {
+        const card = await issueCard(tx, id, prefix, c.var.userId);
+        await tx.insert(auditEvents).values(audit(c, "create", "card", card.id, id, { card: card.shortCode }));
       }
       await tx.insert(auditEvents).values(audit(c, "update", "client", id, id, { fields: Object.keys(input) }));
       return loadDetail(tx, id);
@@ -488,6 +502,74 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder())
       return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "No active authorization with that ID");
+  });
+
+  // AUTH-07: terms are never overwritten. A change adds a new version, ends the old one and
+  // moves the visits not yet billed onto the new one. Billed visits stay where they were billed.
+  r.post("/clients/:id/authorizations/:authId/versions", async (c) => {
+    const { id, authId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(authId)) return fail(c, 404, "NOT_FOUND", "No authorization with that ID");
+    const terms = parseAuthorizationTerms(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const [old] = await tx
+        .select()
+        .from(authorizations)
+        .where(and(eq(authorizations.id, authId), eq(authorizations.clientId, id), ne(authorizations.status, "ended")))
+        .for("update");
+      if (!old) return null;
+      if (
+        terms.number === old.number &&
+        terms.startDate === old.startDate &&
+        terms.endDate === old.endDate &&
+        terms.unitsAuthorized === old.unitsAuthorized
+      ) {
+        throw new Invalid("Change at least one term to add a new version");
+      }
+      if (terms.unitsAuthorized < old.unitsUsed) {
+        throw new Invalid(`Units must be at least ${old.unitsUsed}, the units already used`);
+      }
+      const [outside] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(visits)
+        .where(
+          and(
+            eq(visits.authorizationId, old.id),
+            isNull(visits.invoiceLineId),
+            ne(visits.status, "cancelled"),
+            or(sql`${dayOf(visits.scheduledStart)} < ${terms.startDate}`, sql`${dayOf(visits.scheduledStart)} > ${terms.endDate}`),
+          ),
+        );
+      if (outside!.n > 0) {
+        throw new Invalid(
+          outside!.n === 1
+            ? "1 visit not yet billed falls outside the new dates. Move or cancel it first."
+            : `${outside!.n} visits not yet billed fall outside the new dates. Move or cancel them first.`,
+        );
+      }
+      await tx.update(authorizations).set({ status: "ended" }).where(eq(authorizations.id, old.id));
+      const [row] = await tx
+        .insert(authorizations)
+        .values({
+          ...terms,
+          clientId: id,
+          vendorServiceId: old.vendorServiceId,
+          unitsUsed: old.unitsUsed,
+          status: old.status,
+          renewalRequestedAt: old.renewalRequestedAt,
+          renewalRequestedBy: old.renewalRequestedBy,
+          version: old.version + 1,
+          supersedesId: old.id,
+          createdBy: c.var.userId,
+        })
+        .returning({ id: authorizations.id });
+      await tx
+        .update(visits)
+        .set({ authorizationId: row!.id })
+        .where(and(eq(visits.authorizationId, old.id), isNull(visits.invoiceLineId)));
+      await tx.insert(auditEvents).values(audit(c, "create", "authorization", row!.id, id, { version: old.version + 1, replaced: old.id }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", "No open authorization with that ID");
   });
 
   return r;

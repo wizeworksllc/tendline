@@ -8,7 +8,9 @@ import { and, asc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilities, facilitySessions, privateInvoiceLines, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { BOOKABLE_ROLES, type FacilitySession, type FacilitySessionList, type MySession, type SessionToBill } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, minutesBetween, type AddressPoint, type CheckLimits } from "@tendline/domain";
+import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
+import { recordTrip } from "./trips.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseCheckOut, parseSession, type SessionChanges } from "./parse.ts";
@@ -163,7 +165,7 @@ async function load(tx: Tx, id: string) {
     clockSkewMinutes: rules.clockSkewMinutes,
   };
   const address: AddressPoint | null = row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng, radiusMeters: row.radius } : null;
-  return { s: row.s, address, limits, today: row.today };
+  return { s: row.s, address, limits, rules, today: row.today };
 }
 
 /** Done sessions at a customer's facilities that no live invoice bills yet, oldest first. */
@@ -214,7 +216,7 @@ export async function billSessions(tx: Tx, invoice: { id: string; customerId: st
   return ids.length;
 }
 
-export function facilitySessionRoutes(db: Db) {
+export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const param = (c: Context<Env>) => {
@@ -362,6 +364,8 @@ export function facilitySessionRoutes(db: Db) {
           updatedBy: c.var.userId,
         })
         .where(eq(facilitySessions.id, id));
+      // Q-29: the drive here is paid as mileage, and the next trip starts here.
+      if (l.rules.mileageFacilitySessions) await recordTrip(tx, routing, { kind: "session", id, staffId: l.s.staffId }, input.point, l.rules, c.var.userId!);
       await tx.insert(auditEvents).values(audit(c, "update", "facility_session", id, null, { checkIn: "site", flags: flags.map((f) => f.code) }));
       return oneSession(tx, id);
     });

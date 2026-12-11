@@ -65,6 +65,8 @@ export const tenants = platform.table("tenants", {
   plan: text("plan"),
   placement: text("placement", { enum: ["shared", "dedicated"] }).notNull().default("shared"),
   databaseRef: text("database_ref"),
+  /** TEN-09: set while a move copies the agency's data; its transactions are read-only until the move ends. */
+  movingSince: timestamp("moving_since", { withTimezone: true }),
   defaultLanguage: text("default_language", { enum: ["en", "es"] }).notNull().default("en"),
   timeZone: text("time_zone").notNull().default("America/Los_Angeles"),
   featureFlags: jsonb("feature_flags").$type<Record<string, boolean>>().notNull().default({}),
@@ -201,6 +203,8 @@ export const staff = app.table("staff", {
   commuteMiles: numeric("commute_miles", { precision: 5, scale: 1, mode: "number" }).notNull().default(0),
   /** 0030: their sign-in (PLAT-01); empty until they are invited. */
   userId: uuid("user_id"),
+  /** 0055 (PAY-01): the ID the payroll system knows them by, unique in the agency. */
+  payrollId: text("payroll_id"),
   ...audit,
 });
 
@@ -251,6 +255,8 @@ export const clients = app.table("clients", {
   coordinatorPhone: text("coordinator_phone"),
   bcbaId: uuid("bcba_id"),
   facilityId: uuid("facility_id"),
+  /** 0054 (Q-14): why the records are kept past their date. */
+  recordsHold: text("records_hold"),
   ...audit,
 });
 
@@ -345,6 +351,8 @@ export const planTemplates = app.table("plan_templates", {
   tenantId: tenantId(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   name: text("name").notNull(),
+  /** 0049, D-40: the plan's name in Spanish, for families who read Spanish. */
+  nameEs: text("name_es"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
   signerRoles: text("signer_roles", { enum: SIGNER_ROLES }).array().notNull().default(sql`'{}'`),
   reviewMonths: integer("review_months"),
@@ -360,6 +368,8 @@ export const plans = app.table("plans", {
   templateId: uuid("template_id").notNull(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   title: text("title").notNull(),
+  /** 0049, D-40: copied from the template's Spanish name. */
+  titleEs: text("title_es"),
   version: integer("version").notNull(),
   status: text("status", { enum: PLAN_STATUSES }).notNull().default("draft"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
@@ -616,6 +626,16 @@ export const agencySettings = app.table("agency_settings", {
   clockSkewMinutes: integer("clock_skew_minutes").notNull().default(5),
   autoApprove: boolean("auto_approve").notNull().default(true),
   reviewFirstVisits: integer("review_first_visits").notNull().default(0),
+  noteOverdueHours: integer("note_overdue_hours").notNull().default(24),
+  /** 0054 (Q-14): records are kept this many years after discharge, and a minor's until this age. */
+  retentionYears: integer("retention_years").notNull().default(7),
+  retentionMinorAge: integer("retention_minor_age").notNull().default(19),
+  /** 0055 (PAY-01, Q-09): the payroll file's layout and its earning codes. */
+  payrollLayout: text("payroll_layout", { enum: ["detail", "earnings"] }).notNull().default("detail"),
+  payrollMileageCode: text("payroll_mileage_code").notNull().default("MILEAGE"),
+  payrollExpenseCode: text("payroll_expense_code").notNull().default("REIMB"),
+  /** 0056 (Q-29): the drive to a facility session is paid, and the next trip starts there. */
+  mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -659,9 +679,12 @@ export const mileageRates = app.table("mileage_rates", {
 export const trips = app.table("trips", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
-  visitId: uuid("visit_id").notNull(),
+  /** 0056 (Q-29): a trip arrives at a visit or at a facility session, never both. */
+  visitId: uuid("visit_id"),
+  sessionId: uuid("session_id"),
   fromKind: text("from_kind", { enum: TRIP_STARTS }).notNull(),
   fromVisitId: uuid("from_visit_id"),
+  fromSessionId: uuid("from_session_id"),
   fromLat: numeric("from_lat", { precision: 9, scale: 6, mode: "number" }),
   fromLng: numeric("from_lng", { precision: 9, scale: 6, mode: "number" }),
   toLat: numeric("to_lat", { precision: 9, scale: 6, mode: "number" }),

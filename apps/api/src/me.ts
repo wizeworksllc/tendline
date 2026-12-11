@@ -17,6 +17,12 @@ export function meRoutes(db: Db) {
 
   // PLAT-01: who is signed in, for the staff app's sidebar and its role-based navigation.
   r.get("/me", async (c) => {
+    // TEN-10: a Tendline operator under support access. The staff app shows a banner from this.
+    const support = c.var.support;
+    if (support) {
+      const { operatorId, ...access } = support;
+      return c.json({ id: operatorId, name: support.operatorName, email: "", title: "Tendline support", roles: [...c.var.roles], support: access } satisfies Me);
+    }
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     const [person] = await inTenant(c, (tx) =>

@@ -81,6 +81,9 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
           <span className="font-semibold">{t.cardStaffTitle(shortName)}</span>
           <span className="text-secondary">{t.cardStaffBody}</span>
         </div>
+        <Link href={branding.privacyUrl ?? "/privacy"} className="flex min-h-11 items-center self-start text-sm text-secondary hover:text-base-content">
+          {t.privacy}
+        </Link>
       </main>
     </div>
   );

@@ -81,10 +81,10 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 ## Retention
 
 - Audit logs and HIPAA documentation: at least 6 years.
-- Client records: per Title 17 and T&K policy (confirm the period with counsel; default 7 years after discharge).
-- Discharged clients' cards deactivated at once; records kept read-only for the retention period, then purged by a logged job.
+- Client records: per Title 17 and T&K policy (confirm the period with counsel). The Owner sets it on Settings: Record retention: 7 years after discharge by default (5 at least), and a minor's records at least until 19 (D-43).
+- Discharged clients' cards deactivated at once; records kept read-only for the retention period. When the period ends, the worker tells the Owner, who can hold the records longer. Disposal is a separate, logged step the Owner starts after counsel agrees; it is not built yet.
 
 ## California
 
 - California's Confidentiality of Medical Information Act (CMIA) applies alongside HIPAA. Counsel to confirm which obligations apply to T&K.
-- Consumer privacy rules for the public website (privacy policy, cookies) handled in WEB-02.
+- Consumer privacy rules for the public website are handled in WEB-02: each agency's site has a privacy policy (`/privacy`) and terms of use (`/terms`), filled with the agency's own name and contact details, unless its branding points to its own pages. The site sets only three cookies (language, time zone, a 15-minute referral confirmation) and runs no analytics, advertising or tracking. Counsel to review the text before real client data.

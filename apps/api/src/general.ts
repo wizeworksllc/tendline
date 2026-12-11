@@ -2,7 +2,7 @@
 // part of Branding (TEN-03) that is not public: the agency's domains.
 import { Hono, type Context } from "hono";
 import { sql } from "drizzle-orm";
-import { agencySettings, auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, domainsOf, withTenant, type Db, type Tx } from "@tendline/db";
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
@@ -30,10 +30,8 @@ export function generalRoutes(db: Db) {
   r.get("/general", async (c) => c.json(await inTenant(c, general)));
 
   r.get("/branding", async (c) => {
-    const rows = await inTenant(c, (tx) =>
-      tx.execute<{ host: string; kind: AgencyDomain["kind"]; is_primary: boolean; verified: boolean }>(sql`select * from platform.current_tenant_domains()`),
-    );
-    const body: BrandingSettings = { domains: rows.map((d) => ({ host: d.host, kind: d.kind, primary: d.is_primary, verified: d.verified })) };
+    const rows = await domainsOf(db, c.var.tenantId);
+    const body: BrandingSettings = { domains: rows.map((d) => ({ host: d.host, kind: d.kind as AgencyDomain["kind"], primary: d.is_primary, verified: d.verified })) };
     return c.json(body);
   });
 

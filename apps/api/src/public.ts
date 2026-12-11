@@ -6,8 +6,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { and, asc, eq, sql } from "drizzle-orm";
-import { auditEvents, cards, agencySettings, getMailBranding, normalizeHost, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, asc, eq } from "drizzle-orm";
+import { auditEvents, cards, agencySettings, domainsOf, getMailBranding, normalizeHost, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import { referralReference } from "@tendline/domain";
 import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -69,6 +69,7 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
   r.get("/site", async (c) => {
+    const domains = await domainsOf(db, c.var.tenantId);
     const body = await inTenant(c, async (tx): Promise<PublicSite> => {
       const centers = await tx
         .select({ id: regionalCenters.id, name: regionalCenters.name, counties: regionalCenters.counties })
@@ -81,11 +82,11 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         .innerJoin(regionalCenters, eq(regionalCenters.id, vendorServices.regionalCenterId))
         .where(and(eq(regionalCenters.active, true), eq(vendorServices.active, true)));
       const [settings] = await tx.select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone }).from(agencySettings);
-      const domains = await tx.execute<{ host: string; kind: string; is_primary: boolean }>(sql`select host, kind, is_primary from platform.current_tenant_domains()`);
       return {
         legalName: settings?.legalName ?? null,
         mainPhone: settings?.mainPhone ?? null,
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
+        portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         regionalCenters: centers,
         services: CLIENT_SERVICES.filter((k) => vendored.some((v) => v.kind === k)).map((kind) => ({
           kind,
@@ -146,7 +147,8 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         }
         await tx.insert(auditEvents).values(audit(c, "create", "referral", id, null, { source: "form", service: input.service, file: Boolean(bytes) }));
         const [settings] = await tx.select({ referralEmail: agencySettings.referralEmail }).from(agencySettings);
-        const [app] = await tx.execute<{ host: string }>(sql`select host from platform.current_tenant_domains() where kind = 'app' order by is_primary desc, host limit 1`);
+        // Main addresses first, from the shared database wherever the agency's data lives.
+        const app = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "app");
         return { reference: referralReference(id), respondBy, due, agencyZone, inbox: settings?.referralEmail ?? null, appHost: app?.host ?? null };
       });
 

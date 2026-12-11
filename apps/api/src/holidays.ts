@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, gt, gte, lt, sql } from "drizzle-orm";
 import { agencySettings, auditEvents, holidays, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import type { AgencyRules, Holiday, HolidaysPage } from "@tendline/contracts";
+import { NOTE_OVERDUE_HOURS, type AgencyRules, type Holiday, type HolidaysPage } from "@tendline/contracts";
 import { copyHolidays } from "@tendline/domain";
 import { audit } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
@@ -35,6 +35,11 @@ export async function agencyRules(tx: Tx): Promise<AgencyRules> {
     clockSkewMinutes: row?.clockSkewMinutes ?? 5,
     autoApprove: row?.autoApprove ?? true,
     reviewFirstVisits: row?.reviewFirstVisits ?? 0,
+    noteOverdueHours: row?.noteOverdueHours ?? NOTE_OVERDUE_HOURS,
+    mileageFacilitySessions: row?.mileageFacilitySessions ?? true,
+    payrollLayout: row?.payrollLayout ?? "detail",
+    payrollMileageCode: row?.payrollMileageCode ?? "MILEAGE",
+    payrollExpenseCode: row?.payrollExpenseCode ?? "REIMB",
   };
 }
 

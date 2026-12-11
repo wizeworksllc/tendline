@@ -27,7 +27,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
   const sendCode = async () => {
     setBusy(true);
     setFailure(null);
-    const res = await authCall("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
+    const res = await authCall("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" }, lang);
     setBusy(false);
     if (!res.ok) {
       setFailure(failureFor(res.status));

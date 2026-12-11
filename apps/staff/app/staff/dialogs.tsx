@@ -97,6 +97,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
                         <ChoiceField label="Supervisor" name="supervisorId" options={supervisorOptions(people, person.id)} defaultValue={v?.supervisorId ?? person.supervisor?.id ?? ""} />
                         <TextField label="Region" name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
                     </div>
+                    <TextField label="Payroll ID" name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint="The ID your payroll system knows this person by. It goes on each row of the payroll file" />
                 </>
             )}
         </FormDialog>

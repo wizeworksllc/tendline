@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@tendline/adapter-hud": "workspace:*",
+    "@tendline/adapter-map": "workspace:*",
     "@tendline/contracts": "workspace:*",
     "@tendline/documents": "workspace:*",
     "@tendline/i18n": "workspace:*",

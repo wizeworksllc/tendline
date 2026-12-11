@@ -2,62 +2,67 @@
   {
     "type": "crisis",
     "name": "Crisis Prevention & Intervention Plan",
+    "nameEs": "Plan de prevención e intervención en crisis",
     "signerRoles": ["bcba", "guardian", "facility"],
     "reviewMonths": 12,
     "sections": [
-      { "key": "background", "title": "Background", "kind": "text", "hint": "Who the client is, what helps them, and why this plan exists.", "required": true },
-      { "key": "triggers", "title": "Triggers", "kind": "list", "hint": "What tends to start a crisis.", "required": true },
-      { "key": "warning_signs", "title": "Early warning signs", "kind": "list", "hint": "What staff see before it gets worse.", "required": true },
-      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "hint": "In order. What to do, and what to say.", "required": true, "onCard": 3 },
-      { "key": "when_to_call", "title": "When to call for help", "kind": "rows", "hint": "Who to call, and when.", "required": true },
-      { "key": "contacts", "title": "Contacts", "kind": "rows", "hint": "People to tell after a crisis, with how to reach them." }
+      { "key": "background", "title": "Background", "kind": "text", "hint": "Who the client is, what helps them, and why this plan exists.", "required": true, "es": { "title": "Antecedentes", "hint": "Quién es el cliente, qué le ayuda y por qué existe este plan." } },
+      { "key": "triggers", "title": "Triggers", "kind": "list", "hint": "What tends to start a crisis.", "required": true, "es": { "title": "Desencadenantes", "hint": "Lo que suele provocar una crisis." } },
+      { "key": "warning_signs", "title": "Early warning signs", "kind": "list", "hint": "What staff see before it gets worse.", "required": true, "es": { "title": "Primeras señales de alerta", "hint": "Lo que el personal ve antes de que empeore." } },
+      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "hint": "In order. What to do, and what to say.", "required": true, "onCard": 3, "es": { "title": "Pasos para calmar la situación", "hint": "En orden. Qué hacer y qué decir." } },
+      { "key": "when_to_call", "title": "When to call for help", "kind": "rows", "hint": "Who to call, and when.", "required": true, "es": { "title": "Cuándo pedir ayuda", "hint": "A quién llamar y cuándo." } },
+      { "key": "contacts", "title": "Contacts", "kind": "rows", "hint": "People to tell after a crisis, with how to reach them.", "es": { "title": "Contactos", "hint": "Personas a quienes avisar después de una crisis, y cómo comunicarse con ellas." } }
     ]
   },
   {
     "type": "deescalation",
     "name": "De-escalation guide",
+    "nameEs": "Guía para calmar una crisis",
     "signerRoles": ["bcba", "guardian"],
     "reviewMonths": 12,
     "sections": [
-      { "key": "triggers", "title": "Triggers", "kind": "list", "required": true },
-      { "key": "what_helps", "title": "What helps", "kind": "list", "hint": "Things that calm the client: objects, places, words." },
-      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "required": true, "onCard": 3 }
+      { "key": "triggers", "title": "Triggers", "kind": "list", "required": true, "es": { "title": "Desencadenantes" } },
+      { "key": "what_helps", "title": "What helps", "kind": "list", "hint": "Things that calm the client: objects, places, words.", "es": { "title": "Lo que ayuda", "hint": "Lo que calma al cliente: objetos, lugares, palabras." } },
+      { "key": "deescalation", "title": "De-escalation steps", "kind": "steps", "required": true, "onCard": 3, "es": { "title": "Pasos para calmar la situación" } }
     ]
   },
   {
     "type": "fbs",
     "name": "FBS plan",
+    "nameEs": "Plan de FBS",
     "signerRoles": ["bcba", "guardian"],
     "reviewMonths": 12,
     "sections": [
-      { "key": "background", "title": "Background", "kind": "text", "required": true },
-      { "key": "target_behaviors", "title": "Target behaviors", "kind": "rows", "hint": "Each behavior, and how it is defined so every consultant counts it the same way.", "required": true, "targets": true },
-      { "key": "goals", "title": "Goals", "kind": "list", "hint": "Measurable, with a target date.", "required": true },
-      { "key": "strategies", "title": "Strategies", "kind": "steps", "hint": "What staff do to prevent the behavior and teach the replacement." },
-      { "key": "data_collection", "title": "Data collection", "kind": "text", "hint": "What consultants record at each visit." }
+      { "key": "background", "title": "Background", "kind": "text", "required": true, "es": { "title": "Antecedentes" } },
+      { "key": "target_behaviors", "title": "Target behaviors", "kind": "rows", "hint": "Each behavior, and how it is defined so every consultant counts it the same way.", "required": true, "targets": true, "es": { "title": "Conductas objetivo", "hint": "Cada conducta, y cómo se define para que todos los consultores la cuenten igual." } },
+      { "key": "goals", "title": "Goals", "kind": "list", "hint": "Measurable, with a target date.", "required": true, "es": { "title": "Metas", "hint": "Medibles, con una fecha objetivo." } },
+      { "key": "strategies", "title": "Strategies", "kind": "steps", "hint": "What staff do to prevent the behavior and teach the replacement.", "es": { "title": "Estrategias", "hint": "Lo que hace el personal para prevenir la conducta y enseñar otra que la reemplace." } },
+      { "key": "data_collection", "title": "Data collection", "kind": "text", "hint": "What consultants record at each visit.", "es": { "title": "Registro de datos", "hint": "Lo que los consultores anotan en cada visita." } }
     ]
   },
   {
     "type": "assessment",
     "name": "Functional assessment",
+    "nameEs": "Evaluación funcional",
     "signerRoles": ["bcba"],
     "reviewMonths": null,
     "sections": [
-      { "key": "reason", "title": "Reason for referral", "kind": "text", "required": true },
-      { "key": "observations", "title": "Observations", "kind": "text", "required": true },
-      { "key": "findings", "title": "Findings", "kind": "list", "required": true },
-      { "key": "recommendations", "title": "Recommendations", "kind": "list", "required": true }
+      { "key": "reason", "title": "Reason for referral", "kind": "text", "required": true, "es": { "title": "Motivo de la referencia" } },
+      { "key": "observations", "title": "Observations", "kind": "text", "required": true, "es": { "title": "Observaciones" } },
+      { "key": "findings", "title": "Findings", "kind": "list", "required": true, "es": { "title": "Hallazgos" } },
+      { "key": "recommendations", "title": "Recommendations", "kind": "list", "required": true, "es": { "title": "Recomendaciones" } }
     ]
   },
   {
     "type": "progress_report",
     "name": "Progress report",
+    "nameEs": "Informe de progreso",
     "signerRoles": ["bcba"],
     "reviewMonths": null,
     "sections": [
-      { "key": "summary", "title": "Summary", "kind": "text", "hint": "The period this report covers, and what changed.", "required": true },
-      { "key": "goal_progress", "title": "Progress on goals", "kind": "rows", "hint": "Each goal, and where it stands.", "required": true },
-      { "key": "next_steps", "title": "Next steps", "kind": "list" }
+      { "key": "summary", "title": "Summary", "kind": "text", "hint": "The period this report covers, and what changed.", "required": true, "es": { "title": "Resumen", "hint": "El período que cubre este informe y lo que cambió." } },
+      { "key": "goal_progress", "title": "Progress on goals", "kind": "rows", "hint": "Each goal, and where it stands.", "required": true, "es": { "title": "Progreso en las metas", "hint": "Cada meta y cómo va." } },
+      { "key": "next_steps", "title": "Next steps", "kind": "list", "es": { "title": "Próximos pasos" } }
     ]
   }
 ]

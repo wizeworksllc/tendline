@@ -2,6 +2,10 @@
 // throws Invalid with the message for a 400. Bodies are checked here once; the
 // route handlers trust the result.
 import {
+  EARNING_CODE,
+  PAYROLL_LAYOUTS,
+  RETENTION_RANGES,
+  type RetentionRules,
   PRIVATE_PAY_SERVICES,
   FACILITY_TYPES,
   PRIVATE_PAY_UNITS,
@@ -268,6 +272,12 @@ export function parseClient(raw: unknown, creating: boolean): ClientChanges {
 /** AUTH-01: the terms of one authorization. */
 export function parseAuthorization(raw: unknown) {
   const b = asBody(raw);
+  return { vendorServiceId: id(b.vendorServiceId, "service"), ...parseAuthorizationTerms(b) };
+}
+
+/** AUTH-07: the terms a new version of an authorization can change. The service stays. */
+export function parseAuthorizationTerms(raw: unknown) {
+  const b = asBody(raw);
   const startDate = isoDate(b.startDate, "Start date");
   const endDate = isoDate(b.endDate, "End date");
   if (endDate < startDate) throw new Invalid("End date must be on or after the start date");
@@ -276,7 +286,6 @@ export function parseAuthorization(raw: unknown) {
     throw new Invalid("Units must be more than 0, with at most 2 decimals");
   }
   return {
-    vendorServiceId: id(b.vendorServiceId, "service"),
     number: requiredText(b.number, "Authorization number", 1, 30),
     startDate,
     endDate,
@@ -297,6 +306,7 @@ export interface StaffChanges {
   languages?: Language[];
   startDate?: string | null;
   active?: boolean;
+  payrollId?: string | null;
 }
 
 /** STAFF-01: a staff body. On create, name, email, roles and title are required. */
@@ -323,6 +333,7 @@ export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
     if (!out.languages.length) throw new Invalid("Choose at least one language");
   }
   if (b.startDate !== undefined) out.startDate = b.startDate === null || b.startDate === "" ? null : isoDate(b.startDate, "Start date");
+  if (b.payrollId !== undefined) out.payrollId = optionalText(b.payrollId, "Payroll ID", 40);
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
     out.active = b.active;
@@ -736,8 +747,9 @@ export function parseHolidayYear(raw: unknown): number {
 
 /** PLAT-07: the agency's rules. Only the fields sent change. */
 /** The words for each rule in an error message. */
-const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCommute" | "autoApprove", string> = {
+const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCommute" | "autoApprove" | "mileageFacilitySessions", string> = {
   holidaysLowerTargets: "Lower hour targets for holidays",
+  mileageFacilitySessions: "Pay the drive to facility sessions",
   mileageDeductCommute: "Take off the usual commute",
   autoApprove: "Approve automatically",
   mileageFlagPercent: "The mileage edit that flags a visit (percent)",
@@ -746,13 +758,14 @@ const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCom
   scheduleWindowMinutes: "The schedule window (minutes)",
   clockSkewMinutes: "The clock difference (minutes)",
   reviewFirstVisits: "The first visits to review",
+  noteOverdueHours: "The hours before a note is overdue",
 };
 
 /** PLAT-07: agency rules from any settings page. Only the rules sent change. */
 export function parseRules(raw: unknown): Partial<AgencyRules> {
   const b = asBody(raw);
   const out: Record<string, unknown> = {};
-  for (const key of ["holidaysLowerTargets", "mileageDeductCommute", "autoApprove"] as const) {
+  for (const key of ["holidaysLowerTargets", "mileageDeductCommute", "autoApprove", "mileageFacilitySessions"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") throw new Invalid(`${RULE_NAMES[key]} must be on or off`);
     out[key] = b[key];
@@ -760,6 +773,14 @@ export function parseRules(raw: unknown): Partial<AgencyRules> {
   if (b.mileageStart !== undefined) {
     if (!MILEAGE_STARTS.includes(b.mileageStart as MileageStart)) throw new Invalid("Choose where the first trip starts");
     out.mileageStart = b.mileageStart;
+  }
+  if (b.payrollLayout !== undefined) out.payrollLayout = oneOf(b.payrollLayout, PAYROLL_LAYOUTS, "Payroll file layout");
+  for (const [key, label] of [["payrollMileageCode", "The mileage earning code"], ["payrollExpenseCode", "The expenses earning code"]] as const) {
+    const typed = b[key];
+    if (typed === undefined) continue;
+    const code = typeof typed === "string" ? typed.trim() : "";
+    if (!EARNING_CODE.test(code)) throw new Invalid(`${label} must be 1 to 20 letters, digits, dashes or underscores`);
+    out[key] = code;
   }
   for (const key of Object.keys(RULE_RANGES) as NumberRule[]) {
     const n = b[key];
@@ -770,6 +791,33 @@ export function parseRules(raw: unknown): Partial<AgencyRules> {
   }
   if (!Object.keys(out).length) throw new Invalid("Send a rule to change");
   return out as Partial<AgencyRules>;
+}
+
+const RETENTION_NAMES: Record<keyof RetentionRules, string> = {
+  years: "The years records are kept after discharge",
+  minorAge: "The age a minor's records are kept until",
+};
+
+/** Q-14: how long records are kept. Only the fields sent change. */
+export function parseRetention(raw: unknown): Partial<RetentionRules> {
+  const b = asBody(raw);
+  const out: Partial<RetentionRules> = {};
+  for (const key of Object.keys(RETENTION_RANGES) as (keyof RetentionRules)[]) {
+    const n = b[key];
+    if (n === undefined) continue;
+    const [min, max] = RETENTION_RANGES[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < min || n > max) throw new Invalid(`${RETENTION_NAMES[key]} must be a whole number from ${min} to ${max}`);
+    out[key] = n;
+  }
+  if (!Object.keys(out).length) throw new Invalid("Send a rule to change");
+  return out;
+}
+
+/** Q-14: why a client's records are kept past their date. */
+export function parseRecordsHold(raw: unknown): string {
+  const reason = optionalText(asBody(raw).reason, "Reason", 300);
+  if (!reason) throw new Invalid("Say why the records are kept");
+  return reason;
 }
 
 /** PLAT-07: the agency's own details. A blank field clears it. */

@@ -2,6 +2,9 @@
 // A screen shows a value through these, never through its own copy of the list.
 
 import type {
+  VisitPinState,
+  CardEndReason,
+  CardReplaceReason,
   CaseRole,
   ContactMethod,
   DocumentKind,
@@ -14,6 +17,7 @@ import type {
   AuditView,
   HolidayCopySkip,
   MileageStart,
+  PayrollLayout,
   DomainKind,
   NoteFieldKind,
   NoteLock,
@@ -67,6 +71,10 @@ import type { Lang } from "./index.ts";
 export interface Terms {
   staffRole: Record<StaffRole, string>;
   clientStatus: Record<ClientStatus, string>;
+  /** CLIENT-04: why a card stopped working. */
+  cardEndReason: Record<CardEndReason, string>;
+  /** What staff pick when they replace a card. */
+  cardReplaceReason: Record<CardReplaceReason, string>;
   /** Short, for tables: "FBS". */
   service: Record<ClientService, string>;
   /** Full, for sentences and forms: "Focus Based Services". */
@@ -83,6 +91,8 @@ export interface Terms {
   language: Record<Language, string>;
   visitStatus: Record<VisitStatus, string>;
   visitView: Record<VisitView, string>;
+  /** The colour key on the Visits map. */
+  visitPinState: Record<VisitPinState, string>;
   visitLocation: Record<VisitLocation, string>;
   facilityType: Record<FacilityType, string>;
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
@@ -147,6 +157,8 @@ export interface Terms {
   holidayCopySkip: Record<HolidayCopySkip, string>;
   /** EXP-01: where the day's first trip starts. */
   mileageStart: Record<MileageStart, string>;
+  payrollLayout: Record<PayrollLayout, string>;
+  payrollLayoutNote: Record<PayrollLayout, string>;
   /** What each start means for the day's first trip. */
   mileageStartNote: Record<MileageStart, string>;
   /** TEN-03: what each of the agency's web addresses serves. */
@@ -181,6 +193,8 @@ const en: Terms = {
     crisis: "Crisis line",
   },
   clientStatus: { active: "Active", on_hold: "On hold", discharged: "Discharged" },
+  cardEndReason: { lost: "Lost", damaged: "Damaged", discharged: "Client discharged", reissued: "Replaced" },
+  cardReplaceReason: { lost: "Lost", damaged: "Damaged", reissued: "Another reason" },
   service: { crisis: "Crisis", fbs: "FBS", consulting: "Consulting", training: "Training" },
   serviceLong: {
     crisis: "Crisis behavior management",
@@ -234,6 +248,7 @@ const en: Terms = {
     cancelled: "Cancelled",
   },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
+  visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified yet" },
   visitLocation: { home: "Home", community: "Community", facility: "Facility" },
   facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
   facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
@@ -244,6 +259,9 @@ const en: Terms = {
     referral_due_soon: () => "Referral needs an answer within 4 hours",
     referral_overdue: () => "Referral is past its answer time",
     visit_sent_back: () => "Visit sent back to you",
+    card_inactive_scan: () => "A turned-off card was scanned at check-in",
+    card_far_scans: () => "A card was scanned far from the client’s home 3 times in 30 days",
+    records_due: () => "A discharged client’s records are past their keep-until date",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -386,6 +404,14 @@ const en: Terms = {
     home: "Home address on file",
     first_visit: "The first visit of the day",
   },
+  payrollLayout: {
+    detail: "Every day",
+    earnings: "Totals by person",
+  },
+  payrollLayoutNote: {
+    detail: "One row a person, day and pay code, with the visits, hours, miles and amounts on it.",
+    earnings: "One row a person and earning code for the whole period: hours on each pay code, then mileage and expenses as amounts. Most payroll systems import this shape.",
+  },
   mileageStartNote: {
     home: "The trip from home to the first visit is paid.",
     first_visit: "Miles count from the first visit, so the trip from home is not paid.",
@@ -418,6 +444,7 @@ const en: Terms = {
     settings: "Settings: rates, service codes, Regional Centers",
     training: "Training courses",
     data_export: "Export all agency data",
+    record_retention: "Record retention",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -484,6 +511,7 @@ const en: Terms = {
     audit_log: "Audit log",
     tenant_data: "All agency data",
     support_access: "Tendline support access",
+    card: "Card",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -530,6 +558,8 @@ const es: Terms = {
     crisis: "Línea de crisis",
   },
   clientStatus: { active: "Activo", on_hold: "En pausa", discharged: "Dado de alta" },
+  cardEndReason: { lost: "Perdida", damaged: "Dañada", discharged: "Cliente dado de alta", reissued: "Reemplazada" },
+  cardReplaceReason: { lost: "Perdida", damaged: "Dañada", reissued: "Otro motivo" },
   service: { crisis: "Crisis", fbs: "FBS", consulting: "Consultoría", training: "Capacitación" },
   serviceLong: {
     crisis: "Manejo de conducta en crisis",
@@ -583,6 +613,7 @@ const es: Terms = {
     cancelled: "Cancelada",
   },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
+  visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Requiere revisión", other: "Sin verificar" },
   visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
   facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
   facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },
@@ -593,6 +624,9 @@ const es: Terms = {
     referral_due_soon: () => "El referido necesita respuesta en menos de 4 horas",
     referral_overdue: () => "El referido pasó su hora de respuesta",
     visit_sent_back: () => "Le devolvieron una visita",
+    card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
+    card_far_scans: () => "Una tarjeta se escaneó lejos del hogar del cliente 3 veces en 30 días",
+    records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -735,6 +769,14 @@ const es: Terms = {
     home: "Domicilio registrado",
     first_visit: "La primera visita del día",
   },
+  payrollLayout: {
+    detail: "Cada día",
+    earnings: "Totales por persona",
+  },
+  payrollLayoutNote: {
+    detail: "Una fila por persona, día y código de pago, con las visitas, horas, millas y montos.",
+    earnings: "Una fila por persona y código de ingreso para todo el período: horas en cada código de pago, y luego millaje y gastos como montos. La mayoría de los sistemas de nómina importan esta forma.",
+  },
   mileageStartNote: {
     home: "Se paga el viaje de la casa a la primera visita.",
     first_visit: "Las millas cuentan desde la primera visita, así que el viaje desde la casa no se paga.",
@@ -767,6 +809,7 @@ const es: Terms = {
     settings: "Configuración: tarifas, códigos de servicio, Centros Regionales",
     training: "Cursos de capacitación",
     data_export: "Exportar todos los datos de la agencia",
+    record_retention: "Conservación de registros",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -833,6 +876,7 @@ const es: Terms = {
     audit_log: "Registro de auditoría",
     tenant_data: "Todos los datos de la agencia",
     support_access: "Acceso del soporte de Tendline",
+    card: "Tarjeta",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",

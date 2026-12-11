@@ -3,15 +3,20 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
 import { AlertTriangle, CalendarDays, CircleCheck, CircleX, PhoneCall } from "@tendline/ui/icons";
+import { monthLabel } from "@/lib/billing";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { listName } from "@/lib/clients";
 import { daysUntil, formatShortDay } from "@/lib/format";
-import { longDay, shortWeekday, visitState } from "@/lib/visits";
+import { clock, longDay, shiftDay, shortWeekday, visitState } from "@/lib/visits";
 import { soon } from "@/lib/crisis";
 import { listApprovals } from "@/app/approvals/data";
-import { onCallWeek } from "@/app/crisis/data";
+import { listCalls, onCallWeek } from "@/app/crisis/data";
+import { getBilling } from "@/app/billing/data";
+import { listReferrals } from "@/app/referrals/data";
+import { getReport, overdueNotes } from "@/app/reports/data";
+import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listStaffPage } from "@/app/staff/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
@@ -23,14 +28,12 @@ import { readerToday } from "@/lib/zone";
 export const metadata: Metadata = { title: "Today" };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-/** How many rows a side list shows before "See all". */
-const SHORT_LIST = 5;
 
 /** One thing someone has to act on, and where to act on it. */
 interface Task {
   key: string;
-  /** error: blocks billing or work now. warning: act soon. */
-  tone: "error" | "warning";
+  /** error: blocks billing or work now. warning: act soon. info: read it today. */
+  tone: "error" | "warning" | "info";
   title: string;
   detail: string;
   href: string;
@@ -40,11 +43,16 @@ interface Task {
 /**
  * DASH-01 to DASH-03: the day's work first. What needs this person now, today's
  * visits, who is on call, the visits waiting longest for review and the
- * authorizations that end next. Each number comes from the same query as the
- * page it links to, and each part shows only for the roles that may see it (PLAT-01).
+ * authorizations that end next. Operations adds the referral clock and last
+ * month's worksheets (DASH-02); a BCBA adds their team's hours, overdue notes
+ * and the crisis calls for their clients since yesterday (DASH-03, CRISIS-05).
+ * Each number comes from the same query as the page it links to, and each part
+ * shows only for the roles that may see it (PLAT-01).
  */
 export default async function TodayPage() {
-  const roles = (await currentUser())?.roles ?? [];
+  const user = await currentUser();
+  const roles = user?.roles ?? [];
+  const supervises = roles.includes("bcba");
   const may = {
     schedule: roleCan(roles, "schedule", "read"),
     book: roleCan(roles, "schedule", "write"),
@@ -53,14 +61,25 @@ export default async function TodayPage() {
     renewals: roleCan(roles, "authorizations", "write"),
     credentials: roleCan(roles, "staff_records", "write"),
     onCall: roleCan(roles, "crisis_log", "read"),
+    referrals: roleCan(roles, "referrals", "write"),
+    monthEnd: roleCan(roles, "billing_worksheets", "read"),
+    team: supervises && roleCan(roles, "dashboards", "read"),
+    // An Owner sees every overdue note; a BCBA, their own people's.
+    notes: (supervises || roles.includes("owner")) && roleCan(roles, "dashboards", "read"),
+    myCalls: supervises && roleCan(roles, "crisis_log", "read") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
     may.credentials ? listStaffPage({ status: "active" }) : null,
     may.book ? visitOptions() : null,
     may.onCall ? onCallWeek() : null,
+    may.referrals ? listReferrals("open") : null,
+    may.monthEnd ? getBilling() : null,
+    may.team ? getReport("hours", { team: "me" }) : null,
+    may.notes ? overdueNotes(!roles.includes("owner")) : null,
+    may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
   ]);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
@@ -145,8 +164,77 @@ export default async function TodayPage() {
       action: "See staff",
     });
   }
+  // DASH-02: new referrals on the 24-hour clock (REF-04).
+  const onClock = (referrals?.items ?? []).filter((r) => r.status === "new" && r.minutesLeft !== null).sort((a, b) => a.minutesLeft! - b.minutesLeft!);
+  const pastDue = onClock.filter((r) => r.minutesLeft! < 0).length;
+  const dueSoon = onClock.filter((r) => r.minutesLeft! >= 0 && r.minutesLeft! < 24 * 60).length;
+  if (pastDue) {
+    tasks.push({
+      key: "referrals-overdue",
+      tone: "error",
+      title: `${plural(pastDue, "referral is", "referrals are")} past the answer time`,
+      detail: "Call or email the Service Coordinator with a decision or a waitlist date.",
+      href: "/referrals",
+      action: "Answer",
+    });
+  }
+  if (dueSoon) {
+    tasks.push({
+      key: "referrals-due",
+      tone: "warning",
+      title: `${plural(dueSoon, "referral needs", "referrals need")} an answer within a day`,
+      detail: "The 24-hour clock counts working days only.",
+      href: "/referrals",
+      action: "Answer",
+    });
+  }
+  // DASH-02: month-end readiness. Last month's worksheets that are not yet in the eBilling portal.
+  const lastMonth = billing?.previous;
+  const notEntered = lastMonth?.centers.filter((c) => c.lines > 0 && (c.state === "draft" || c.state === "ready")) ?? [];
+  if (lastMonth && notEntered.length) {
+    const held = notEntered.reduce((n, c) => n + c.held, 0);
+    tasks.push({
+      key: "month-end",
+      tone: "warning",
+      title: `${plural(notEntered.length, "worksheet", "worksheets")} for ${monthLabel(lastMonth.month)} ${notEntered.length === 1 ? "is" : "are"} not entered`,
+      detail: [
+        "Enter each in the Regional Center's eBilling portal, then mark it entered.",
+        held ? `${plural(held, "visit is", "visits are")} held back.` : "",
+      ].filter(Boolean).join(" "),
+      href: `/billing?month=${lastMonth.month}`,
+      action: "Open billing",
+    });
+  }
+  // DASH-03: notes not signed a day after check-out.
+  const overdue = notes?.items ?? [];
+  if (overdue.length) {
+    const first = overdue[0]!;
+    tasks.push({
+      key: "notes",
+      tone: "warning",
+      title: `${plural(overdue.length, "note is", "notes are")} overdue`,
+      detail: `Not signed ${notes!.hours === 24 ? "a day" : `${notes!.hours} hours`} after check-out. The oldest is ${first.staff.name}'s, from ${shortWeekday(first.checkedOut.day)}.`,
+      href: overdue.length === 1 ? `/visits/${first.visitId}` : "#notes-overdue",
+      action: overdue.length === 1 ? "Open visit" : "See notes",
+    });
+  }
+  // CRISIS-05: a BCBA reads the calls for their clients the next morning.
+  const today0 = day?.today ?? onCall?.today.day ?? (await readerToday());
+  const fresh = (calls?.items ?? []).filter((c) => c.receivedAt.day >= shiftDay(today0, -1));
+  if (fresh.length) {
+    const last = fresh[0]!;
+    tasks.push({
+      key: "crisis-calls",
+      tone: "info",
+      title: `${plural(fresh.length, "crisis call", "crisis calls")} for your clients since yesterday`,
+      detail: `The last: ${listName(last.client)}, ${last.receivedAt.day === today0 ? "today" : "yesterday"} at ${clock(last.receivedAt.time)}, taken by ${last.takenBy.name}.`,
+      href: `/crisis/calls?view=all&bcba=${user!.id}`,
+      action: "Read log",
+    });
+  }
+
   // A late check-in is happening now, so it leads; then what blocks billing or work; then the rest.
-  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" ? 1 : 2);
+  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" ? 1 : t.tone === "warning" ? 2 : 3);
   tasks.sort((a, b) => rank(a) - rank(b));
 
   const counts = day?.counts;
@@ -160,7 +248,7 @@ export default async function TodayPage() {
   const ending = clients?.items.slice(0, SHORT_LIST) ?? [];
   const waiting = review?.items.slice(0, SHORT_LIST) ?? [];
   const today = day?.today ?? onCall?.today.day ?? null;
-  const readerDay = today ?? (await readerToday());
+  const readerDay = today0;
   const seeAll = "link link-primary shrink-0 text-sm font-semibold";
 
   return (
@@ -177,10 +265,10 @@ export default async function TodayPage() {
               {tasks.length ? (
                 <List>
                   {tasks.map((t) => {
-                    const Icon = t.tone === "error" ? CircleX : AlertTriangle;
+                    const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : PhoneCall;
                     return (
                       <ListRow key={t.key} className="flex-wrap items-start gap-x-3 gap-y-1 px-0 py-3">
-                        <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : "text-warning"}`} />
+                        <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : t.tone === "warning" ? "text-warning" : "text-primary"}`} />
                         <ListColGrow className="flex min-w-0 basis-0 flex-col gap-0.5">
                           <span className="font-semibold">{t.title}</span>
                           <span className="text-secondary">{t.detail}</span>
@@ -197,7 +285,7 @@ export default async function TodayPage() {
                 <EmptyState
                   icon={<CircleCheck aria-hidden />}
                   title="Nothing needs you now"
-                  description="Late check-ins, visits to review, and authorizations and credentials to renew show here when your role looks after them."
+                  description="Late check-ins, referrals on the clock, visits to review, overdue notes, worksheets to enter, and authorizations and credentials to renew show here when your role looks after them."
                 />
               )}
             </CardBody>
@@ -235,6 +323,12 @@ export default async function TodayPage() {
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-2 xl:grid-cols-1">
           {onCall && <OnCallNow week={onCall} />}
+
+          {team && <TeamHours report={team} />}
+
+          {notes && <NotesOverdue items={notes.items} hours={notes.hours} />}
+
+          {referrals && <ReferralsOnClock items={onClock} total={onClock.length} />}
 
           {review && (
           <Card>

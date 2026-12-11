@@ -2,7 +2,7 @@
 // own transaction and scope, behind a transaction lock, so two workers never
 // run the same agency at once: the second skips it and the next pass catches up.
 import { sql } from "drizzle-orm";
-import { getMailBranding, withTenant, type Db } from "@tendline/db";
+import { domainsOf, getMailBranding, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
@@ -28,11 +28,12 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
   const agencies = await db.execute<{ tenant_id: string; slug: string }>(sql`select tenant_id, slug from platform.working_tenants()`);
   const results: AgencyResult[] = [];
   for (const a of agencies) {
+    // Main addresses first (current_tenant_domains). They live in the shared database, wherever the agency's data is.
+    const hosts = (await domainsOf(db, a.tenant_id)).filter((h) => h.kind === "app" || h.kind === "field");
     const result = await withTenant(db, { tenantId: a.tenant_id }, async (tx) => {
       const [lock] = await tx.execute<{ got: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('tendline.worker.' || ${a.tenant_id})) as got`);
       if (!lock!.got) return { slug: a.slug, ran: false, notices: 0, emails: 0 };
       const notices = await makeNotices(tx);
-      const hosts = await tx.execute<{ kind: string; host: string }>(sql`select kind, host from platform.current_tenant_domains() where kind in ('app', 'field') order by is_primary desc`);
       const app = hosts.find((h) => h.kind === "app")?.host;
       const field = hosts.find((h) => h.kind === "field")?.host;
       // With no staff app address there is no link to send: the notices wait in the app.
@@ -48,5 +49,7 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
     });
     results.push(result);
   }
+  // TEN-11: the console's Health box shows when the worker last finished a pass.
+  await db.execute(sql`select platform.record_job_run('worker')`);
   return results;
 }

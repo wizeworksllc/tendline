@@ -239,7 +239,9 @@ describe("facility sessions (VISIT-10)", () => {
     expect(made.status).toBe(201);
     const period = await json<PayPeriodDetail>(made);
     const line = period.lines.find((l) => l.payCode === "FACILITY-TRAINING");
-    expect(line).toMatchObject({ day: yesterday, visits: 1, miles: 0, mileageCents: 0, expensesCents: 0, late: false });
+    expect(line).toMatchObject({ day: yesterday, visits: 1, mileageCents: 0, expensesCents: 0, late: false });
+    // Q-29: the drive from the visit before it is on the line; the agency has no mileage rate here, so it pays nothing.
+    expect(line!.miles).toBeGreaterThan(0);
     expect(period).toMatchObject({ sessions: 1, openSessions: 0 });
 
     // DASH-01: its hours count on the person's hours, listed apart from visits.
@@ -291,5 +293,55 @@ describe("visit expenses (EXP-03)", () => {
 
     const removed = await json<VisitDetail>(await call(`/visits/${v.id}/expenses/${withOne.expenses[0]!.id}`, { method: "DELETE", staff: consultant }));
     expect(removed.expenses).toEqual([]);
+  });
+});
+
+describe("facility session mileage (Q-29)", () => {
+  it("EXP-01 VISIT-10 pays the drive to a facility session and starts the next trip there, unless the agency turns it off", async () => {
+    const driver = (
+      await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Drive Consultant", email: "drive1@demo.example.test", roles: ["consultant"], title: "Consultant" } }))
+    ).id;
+    // Their day starts about 7 miles south of the facility.
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.staff set start_lat = ${PLACE.lat - 0.1}, start_lng = ${PLACE.lng} where id = ${driver}`));
+    const now = (table: "facility_sessions" | "visits", id: string) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`update app.${sql.raw(table)} set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '40 minutes' where id = ${id}`),
+      );
+    const session = async (start: string) => {
+      const s = await json<FacilitySession>(
+        await call("/facility-sessions", { method: "POST", body: { facilityId, staffId: driver, service: "consulting", topic: "Staff coaching", day: inDays(8), start, end: `${start.slice(0, 2)}:45` } }),
+      );
+      await now("facility_sessions", s.id);
+      return s.id;
+    };
+    const tripTo = (column: "session_id" | "visit_id", id: string) =>
+      withTenant(t.app.db, { tenantId }, async (tx) =>
+        (await tx.execute<{ from_kind: string; from_session_id: string | null; claimed_miles: string }>(
+          sql`select from_kind, from_session_id, claimed_miles from app.trips where ${sql.raw(column)} = ${id}`,
+        ))[0] ?? null,
+      );
+    const body = { point: near(30), deviceTime: new Date().toISOString() };
+
+    const first = await session("09:00");
+    expect((await call(`/facility-sessions/${first}/check-in`, { method: "POST", staff: driver, body })).status).toBe(200);
+    const toSession = await tripTo("session_id", first);
+    expect(toSession).toMatchObject({ from_kind: "home", from_session_id: null });
+    expect(Number(toSession!.claimed_miles)).toBeGreaterThan(5);
+    await call(`/facility-sessions/${first}/check-out`, { method: "POST", staff: driver, body });
+
+    const visit = await json<VisitDetail>(
+      await call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: driver, day: inDays(8), start: "11:00", end: "11:45", location: "facility", facilityId } }),
+    );
+    await now("visits", visit.id);
+    const checkedIn = await json<VisitDetail>(await call(`/visits/${visit.id}/check-in`, { method: "POST", staff: driver, body: { method: "site", ...body } }));
+    expect(checkedIn.trip).toMatchObject({ from: "session", fromFacility: "Oak Street Home", fromClient: null });
+    expect(await tripTo("visit_id", visit.id)).toMatchObject({ from_kind: "session", from_session_id: first });
+
+    // Off: a session pays hours only, and makes no trip.
+    expect((await call("/settings/rules", { method: "PATCH", body: { mileageFacilitySessions: false } })).status).toBe(200);
+    const second = await session("13:00");
+    await call(`/facility-sessions/${second}/check-in`, { method: "POST", staff: driver, body });
+    expect(await tripTo("session_id", second)).toBeNull();
+    await call("/settings/rules", { method: "PATCH", body: { mileageFacilitySessions: true } });
   });
 });

@@ -155,6 +155,21 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | LMS-03 | M | Certificates | Completion certificate PDF |
 | LMS-04 | M | Content | T&K supplies course content; the platform ships with the library ready to load |
 
+## CONTENT: Announcements and library
+
+Not in the signed scope (Q-31). Agencies share news and reference material with the people who use their apps, in place of a SharePoint site. Mockups: [Screens](../07-standards/screens.md#content-news-and-library).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| CONTENT-01 | S | Two kinds of content | An **announcement** is time-bound and has an end date; a **library article** is evergreen and lives in the Library. Either can be pinned |
+| CONTENT-02 | S | Audience by role and scope | Each item goes to one or more audiences: a role (owner, operations, billing, BCBA, consultant, crisis line, family, facility staff, public) narrowed by region, service or facility. People outside the audience never receive it, and the API filters by audience, not the screen |
+| CONTENT-03 | S | On Today | Unread announcements show on each person's Today, at most two at a time, newest pinned first; the rest are in News. A changed library article shows "Updated" once. Read state is per person |
+| CONTENT-04 | S | Read and confirm | An item can require confirmation. It stays on Today as a required card until the person confirms; the confirmation records the version they read, written to the audit log. Authors see who has and hasn't confirmed, and can send one reminder |
+| CONTENT-05 | S | Editor | Block editor: headings, text, lists, images, attached files, links. Drafts, scheduled publish, end date, version history. No raw HTML |
+| CONTENT-06 | S | English and Spanish | Each item has both languages. People see their own language; a missing translation is flagged in the editor and the item shows in the other language with a note |
+| CONTENT-07 | S | No client data | Content is agency-wide. The editor warns when text looks like a client name or ID; client-specific material belongs in plans and documents. Notifications say only "New announcement from {agency}" |
+| CONTENT-08 | S | Who publishes | Owner and operations by default; the agency can grant BCBAs. Required items and the Library are kept offline in the consultant app. Items for "Public" also appear on the agency website's resources page (WEB-01) |
+
 ## WEB: Public website
 
 | ID | Pri | Requirement | Acceptance criteria |

@@ -2,6 +2,9 @@
 // its /api/v1/auth route passes them to the API (see forward.ts), so the
 // session cookie stays on the agency's address.
 
+import { LANG_HEADER } from "@tendline/contracts";
+import type { Lang } from "@tendline/i18n";
+
 export interface AuthResult<T> {
   ok: boolean;
   /** 0 when the server could not be reached. */
@@ -9,11 +12,12 @@ export interface AuthResult<T> {
   data: T | null;
 }
 
-export async function authCall<T = unknown>(path: string, body: unknown): Promise<AuthResult<T>> {
+/** `lang` is the screen's language: an email the call sends (a sign-in code) is written in it (D-40). */
+export async function authCall<T = unknown>(path: string, body: unknown, lang?: Lang): Promise<AuthResult<T>> {
   try {
     const res = await fetch(`/api/v1/auth${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(lang ? { [LANG_HEADER]: lang } : {}) },
       body: JSON.stringify(body),
       credentials: "same-origin",
     });

@@ -10,13 +10,13 @@ The operator's console, on its own address (`CONSOLE_HOST`):
 - Turn add-ons on and off.
 - Suspend and resume agencies.
 - See usage.
-- Ask for and approve support access (break-glass).
+- Ask for and approve support access (break-glass), and open the agency's staff app under it.
 
 It never shows client data: every number comes from counts the API makes inside each agency. It carries the Tendline brand, never an agency's.
 
 | | |
 | --- | --- |
-| Requirements | TEN-06, TEN-07, TEN-08, TEN-10, TEN-11 (TEN-09, moving an agency to its own database, is not built) |
+| Requirements | TEN-06, TEN-07, TEN-08, TEN-09 (shows where the data lives and a running move; the move itself is the engineer's move tool), TEN-10, TEN-11 |
 | Specified in | [API outline: Platform API](../../docs/03-architecture/api.md#platform-api), [Screens](../../docs/07-standards/screens.md#operator-console-appsconsole), D-32 in the [decision log](../../docs/06-decisions/decision-log.md) |
 | Depends on | contracts, ui, i18n (`consoleWords`) |
 | Port | 3004 (`http://console.localhost:3004`) |

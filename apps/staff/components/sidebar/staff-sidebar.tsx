@@ -88,7 +88,8 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       close: t("close"),
       more: t("more"),
       // Nobody to sign out while local dev has sign-in off.
-      ...(devNoAuth ? {} : { signOut: authWords(lang).signOut }),
+      // Support leaves from the banner instead (TEN-10).
+      ...(devNoAuth || user.support ? {} : { signOut: authWords(lang).signOut }),
     },
     palette: { placeholder: t("searchPlaceholder"), empty: t("searchEmpty"), places: t("goTo") },
   };

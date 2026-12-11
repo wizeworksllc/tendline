@@ -3,10 +3,12 @@
 // (the dedupe key), so running a check twice, or on two workers, makes nothing
 // new. "Today" and "now" are the agency's: withTenant sets its time zone.
 import { sql } from "drizzle-orm";
-import type { Tx } from "@tendline/db";
+import { RETAINED_CLIENTS, type Tx } from "@tendline/db";
 import {
   AUTH_ENDING_ALERT_DAYS,
   AUTH_UNITS_LOW_SHARE,
+  CARD_FAR_SCAN_DAYS,
+  CARD_FAR_SCANS,
   CREDENTIAL_ALERT_DAYS,
   REFERRAL_DUE_SOON_HOURS,
   type NotificationKind,
@@ -103,9 +105,39 @@ const referralOverdue = (tx: Tx) =>
         where r.status = 'new' and r.respond_by <= now()`,
   );
 
+/**
+ * VISIT-02: a working card checked in outside the distance again and again may be a
+ * copy of its code in use somewhere else. Operations hears once a card; a new card
+ * after a replacement starts over.
+ */
+const cardFarScans = (tx: Tx) =>
+  insert(
+    tx,
+    "card_far_scans",
+    sql`select p.id as staff_id, k.id as entity_id, '{}'::jsonb as detail, 'card_far_scans:' || k.id as dedupe_key
+        from app.cards k cross join (${withRole("operations")}) p
+        where k.deactivated_at is null
+          and (select count(*) from app.visits v
+               where v.check_in_card_id = k.id and v.check_in_at >= now() - make_interval(days => ${CARD_FAR_SCAN_DAYS}::int)
+                 and v.flags @> '[{"code": "OUTSIDE_RADIUS"}]'::jsonb) >= ${CARD_FAR_SCANS}::int`,
+  );
+
+/**
+ * Q-14: a discharged client's records past their keep-until day, and not held,
+ * tell the Owner once. Nothing is deleted: the Owner and counsel decide.
+ */
+const recordsDue = (tx: Tx) =>
+  insert(
+    tx,
+    "records_due",
+    sql`select p.id as staff_id, k.id as entity_id, '{}'::jsonb as detail, 'records_due:' || k.id as dedupe_key
+        from ${RETAINED_CLIENTS} k cross join (${withRole("owner")}) p
+        where k.records_hold is null and k.keep_until <= current_date`,
+  );
+
 /** Every check for one agency. Returns how many notices are new. */
 export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
-  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue]) made += await check(tx);
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue]) made += await check(tx);
   return made;
 }

@@ -67,6 +67,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                           lines={approveLines(r)}
                           canDecide={r.state === "waiting" && isAdmin && !mine}
                           canEnd={r.state === "running" && (mine || isAdmin)}
+                          canOpen={r.kind === "break_glass" && r.state === "running" && mine}
                           endTitle={`End support access to ${r.tenant.name}?`}
                         />
                       </li>

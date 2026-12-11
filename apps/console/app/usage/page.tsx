@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
-import type { UsagePage } from "@tendline/contracts";
+import type { PlatformHealth, UsagePage } from "@tendline/contracts";
 import { ChartColumn } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { getJson } from "@/lib/api";
-import { bytes, monthName, num } from "@/lib/format";
+import { bytes, monthName, num, readerToday } from "@/lib/format";
+import { Health } from "./health";
 import { MonthSelect } from "./month-select";
 
 export const metadata: Metadata = { title: "Usage" };
@@ -15,8 +16,12 @@ const MONTH = /^\d{4}-\d{2}$/;
 /** TEN-11: what each agency used in a month, for invoicing and for the hosting bill. Counts only. */
 export default async function UsagePageView({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;
-  const page = await getJson<UsagePage>(`/platform/usage${month && MONTH.test(month) ? `?month=${month}` : ""}`);
-  if (!page) throw new Error("GET /platform/usage returned nothing");
+  const [page, health, today] = await Promise.all([
+    getJson<UsagePage>(`/platform/usage${month && MONTH.test(month) ? `?month=${month}` : ""}`),
+    getJson<PlatformHealth>("/platform/health"),
+    readerToday(),
+  ]);
+  if (!page || !health) throw new Error("GET /platform/usage or /platform/health returned nothing");
   const months = page.months.map((m) => ({ value: m, label: monthName(m) }));
 
   return (
@@ -75,6 +80,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
         </Card>
       )}
 
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Card>
         <CardBody className="gap-3">
           <Heading level={2} size={5}>What each column counts</Heading>
@@ -92,6 +98,8 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
           </dl>
         </CardBody>
       </Card>
+      <Health health={health} today={today} />
+      </div>
     </div>
   );
 }

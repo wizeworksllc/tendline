@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type {
-  ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, StaffMember,
+  ClientCardSheet, ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -56,3 +56,6 @@ export const getContacts = cache((id: string) => read<ClientContacts>(`/clients/
 
 /** Files on the record, newest first (CLIENT-07). The API audits the read. */
 export const getDocuments = cache((id: string) => read<ClientDocuments>(`/clients/${encodeURIComponent(id)}/documents`));
+
+/** CLIENT-04: the client's card to print, and the cards before it. The API audits the read. */
+export const getCardSheet = cache((id: string) => read<ClientCardSheet>(`/clients/${encodeURIComponent(id)}/card`));

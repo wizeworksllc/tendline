@@ -1,4 +1,4 @@
-// The agency website's words, English and Spanish (WEB-01, REF-01, WEB-06).
+// The agency website's words, English and Spanish (WEB-01, WEB-02, REF-01, WEB-06).
 // Every agency's site uses these; its name, phone numbers and Regional Centers
 // come from its own settings, never from here.
 import type { ClientService } from "@tendline/contracts";
@@ -107,7 +107,49 @@ export interface SiteWords {
   /** Not found */
   notFoundTitle: string;
   notFoundBody: string;
+  /** Privacy policy and terms of use (WEB-02) */
+  privacyTitle: string;
+  termsTitle: string;
+  inShort: string;
+  onThisPage: string;
+  privacyPage: (facts: LegalFacts) => LegalPage;
+  termsPage: (facts: LegalFacts) => LegalPage;
 }
+
+/** What the privacy and terms pages name, from the agency's settings at render time (WEB-02). */
+export interface LegalFacts {
+  /** The agency's legal name, else its display name. */
+  agency: string;
+  phone: string | null;
+  email: string | null;
+  crisisLine: string | null;
+  /** The website's address, as the visitor reached it. */
+  host: string;
+}
+
+/** A paragraph, or a list of short items. */
+export type LegalBlock = string | string[];
+
+export interface LegalPage {
+  lede: string;
+  effective: string;
+  summary: string[];
+  /** Keyed by the section's anchor on the page, in page order. */
+  sections: Record<string, { title: string; body: LegalBlock[] }>;
+}
+
+/** The day the privacy policy and terms of use took effect. Change it with the text. */
+const LEGAL_EFFECTIVE = "2026-12-11";
+
+const effectiveDate = (locale: string) =>
+  new Date(`${LEGAL_EFFECTIVE}T12:00:00Z`).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+
+/** How to reach the agency: only the ways it has set, and always the website. */
+const contactItems = (f: LegalFacts, phone: string, email: string, website: string): string[] => [
+  ...(f.phone ? [`${phone}: ${f.phone}`] : []),
+  ...(f.email ? [`${email}: ${f.email}`] : []),
+  `${website}: ${f.host}`,
+];
 
 const list = (items: string[], and: string) =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
@@ -217,6 +259,219 @@ const en: SiteWords = {
   cardUnknown: "We don't know this card. If someone needs help now, call us.",
   notFoundTitle: "Page not found",
   notFoundBody: "This page does not exist. Use the links above, or go back to the home page.",
+  privacyTitle: "Privacy policy",
+  termsTitle: "Terms of use",
+  inShort: "In short",
+  onThisPage: "On this page",
+  privacyPage: (f) => ({
+    lede: `How ${f.agency} handles the information it receives through this website.`,
+    effective: `Effective ${effectiveDate("en-US")}`,
+    summary: [
+      "You can read this site without telling us who you are. We use no analytics, advertising or tracking tools.",
+      "What you send with the referral form goes to our intake team and is protected as health information under HIPAA.",
+      "We never sell personal information.",
+      "The site sets three small cookies: your language, your time zone and, for 15 minutes after you send a referral, its confirmation.",
+    ],
+    sections: {
+      scope: {
+        title: "What this policy covers",
+        body: [
+          `This policy explains what ${f.agency} collects through its website at ${f.host}, what we do with it, and the choices you have.`,
+          "It covers the website only. When someone becomes our client, our Notice of Privacy Practices explains how we use and protect their health information. You can ask us for a copy at any time.",
+        ],
+      },
+      visiting: {
+        title: "When you visit",
+        body: [
+          "You can read this site without telling us who you are. We use no analytics, advertising or tracking tools, and we do not follow you to other websites.",
+          "Our servers keep short technical records of each request, such as the time, the page asked for and any error, so we can keep the site running and find problems. These records may include your device's network address. They do not hold anything you type into the referral form.",
+          "The site's typeface loads from Google Fonts. Your browser asks Google's servers for it, so Google receives your device's network address and the kind of browser you use. No cookie is set for this.",
+        ],
+      },
+      referrals: {
+        title: "The referral form",
+        body: [
+          "The form is for Regional Center Service Coordinators, and for families working with their coordinator. It asks for:",
+          [
+            "About you: your name, your Regional Center, your work email and, if you choose, your work phone.",
+            "About the person you refer: first and last name, date of birth, UCI number if you have it, language at home and city.",
+            "About the request: the service, how soon it is needed, and what is happening.",
+            "A file, if you attach one: usually the Purchase of Service authorization, as a PDF or a photo.",
+          ],
+          "The form travels encrypted to our intake team. We use it to decide whether we can take the referral, to contact you and the family, and to book the first visit. We do not use it for marketing, and we do not sell it.",
+          "Each referral becomes part of our referral record and, if the person becomes our client, part of their record. From the moment we receive it, we protect it as health information under HIPAA and the California Confidentiality of Medical Information Act (CMIA). We keep it for as long as California law and our records policy require, then delete it.",
+          "To stop the form being misused, we count how many referrals arrive from one network address in an hour. That count is kept for an hour and is not saved with the referral.",
+        ],
+      },
+      email: {
+        title: "Email we send",
+        body: [
+          "After you send a referral, we email a confirmation to the work email you gave. It shows a reference number and the time we will reply by. It does not name the person you referred.",
+          "Our intake team gets a notice with the same reference and reads the referral inside our records system. We only send email about referrals you sent: no newsletters and no marketing.",
+        ],
+      },
+      card: {
+        title: "The card page",
+        body: [
+          "Some of our clients carry a card with a code a phone camera can scan. If you scan one, the page shows how to call us, reminds you to call 911 in danger, and shows the card's short code.",
+          "It never shows who the card belongs to, and it does not ask who you are. Our staff scan the same cards from our own app to record their visits; that does not go through this website.",
+        ],
+      },
+      cookies: {
+        title: "Cookies",
+        body: [
+          "This site sets only the cookies it needs to work. None is used for advertising, analytics or tracking.",
+          [
+            "site_lang: the language you chose with the language switch. Kept for one year.",
+            "tz: your device's time zone, such as America/Los_Angeles, so times show on your own clock. Kept for one year.",
+            "referral_sent: after you send a referral, the reference number, the reply time and the email you typed, so the confirmation page can show them without putting them in the web address. Deleted after 15 minutes.",
+          ],
+          "You can block or delete cookies in your browser. The site still works, but it shows in our default language and the confirmation page cannot show your reference.",
+          "We do not track anyone across websites, so there is nothing to turn off. Do Not Track and Global Privacy Control signals are always respected.",
+        ],
+      },
+      sharing: {
+        title: "Who we share it with",
+        body: [
+          "We share the information in a referral only with:",
+          [
+            "our intake and care staff, who see only what their work needs;",
+            "the Regional Center that referred the person, about the referral and the services;",
+            "the companies that run this website, our records system and our email for us. They sign contracts, including business associate agreements under HIPAA, that let them use the information only to provide that service;",
+            "others when the law requires it, such as a court order or a report to protect someone's safety.",
+          ],
+          "We do not sell or rent personal information, and we do not share it for advertising.",
+        ],
+      },
+      security: {
+        title: "How we protect it",
+        body: [
+          "The site uses an encrypted connection (HTTPS). Referrals and their files are stored encrypted in our records system, which only signed-in staff can open, and each time someone opens a referral it is logged. Staff sign in with a second verification step.",
+          "No system is perfectly secure. If a breach affects your information, we will tell you as the law requires.",
+        ],
+      },
+      children: {
+        title: "Children's information",
+        body: [
+          "Many of the people referred to us are children. We receive their information from Service Coordinators and families, not from children online.",
+          "This site is not meant for children to use, and we do not knowingly collect information through it from a child under 13. If you think a child has sent us information, contact us and we will delete it unless the law requires us to keep it.",
+        ],
+      },
+      california: {
+        title: "Your California privacy rights",
+        body: [
+          "Information in a referral or a client record is health information. HIPAA and the CMIA govern it, and give you the right to see it, get a copy, ask for corrections and learn who it was shared with. Our Notice of Privacy Practices explains how to use those rights.",
+          "Where the California Consumer Privacy Act, as amended by the California Privacy Rights Act (CCPA/CPRA), applies to other personal information we hold, you can ask us to:",
+          [
+            "tell you what personal information we collected about you and how we use it;",
+            "correct it;",
+            "delete it;",
+            "limit how we use sensitive personal information.",
+          ],
+          "We will not treat you differently for asking. We confirm who you are before we answer, and an authorized agent can ask for you. We answer within 45 days.",
+          "We do not sell or share personal information, as the CCPA defines those words, and have not done so in the past 12 months. The CCPA does not cover health information governed by HIPAA and the CMIA; those laws protect it instead.",
+        ],
+      },
+      changes: {
+        title: "Changes to this policy",
+        body: [
+          "If we change this policy, we will post the new version on this page with a new effective date. If a change affects how we use information we already have, we will say so here before it takes effect.",
+        ],
+      },
+      contact: {
+        title: "Contact us",
+        body: [
+          `For questions about this policy or your information, or to make a request, contact ${f.agency}:`,
+          contactItems(f, "Phone", "Email", "Website"),
+        ],
+      },
+    },
+  }),
+  termsPage: (f) => ({
+    lede: `The rules for using the website of ${f.agency}.`,
+    effective: `Effective ${effectiveDate("en-US")}`,
+    summary: [
+      "Use this site to learn about our services, send a referral and reach us.",
+      "It is not for emergencies. If someone is in danger, call 911.",
+      "Nothing on the site is medical or clinical advice.",
+      "Send only accurate information that you are allowed to share.",
+    ],
+    sections: {
+      use: {
+        title: "Using this site",
+        body: [
+          `These terms apply to the website of ${f.agency} at ${f.host}. By using the site, you agree to them. If you do not agree, do not use the site.`,
+          "You may use the site to learn about our services, send a referral and reach us. Do not try to get into parts of the site that are not public, overload it, send harmful files, or collect information from it with automated tools.",
+        ],
+      },
+      emergencies: {
+        title: "Not for emergencies",
+        body: [
+          "The referral form and this website are not for emergencies. We answer referrals within one business day, not right away.",
+          [
+            "If someone is in danger, call 911.",
+            ...(f.crisisLine ? [`If you are already our client and in crisis, call our crisis line at ${f.crisisLine}, day or night.`] : []),
+            "For a mental health crisis, anyone in the United States can call or text 988, the Suicide & Crisis Lifeline.",
+          ],
+        ],
+      },
+      advice: {
+        title: "No medical or clinical advice",
+        body: [
+          "The information on this site is general. It is not medical, clinical or behavioral advice for any particular person, and reading it does not make anyone our client. Services start only when a Regional Center authorizes them and we accept the referral.",
+        ],
+      },
+      accuracy: {
+        title: "Information you send",
+        body: [
+          "When you send a referral, you confirm that the information is accurate as far as you know, and that you are allowed to share it with us, for example as the person's Service Coordinator or with the family's consent. Do not send information about anyone you are not working with. We may call or email you to check or add details.",
+        ],
+      },
+      content: {
+        title: "Our content",
+        body: [
+          `The text, logo and design of this site belong to ${f.agency} or to those who license them to us. You may view and print pages for your own use, or to share with a family or a team you work with. Do not copy them for any other use without our written permission. The site runs on Tendline, which owns its software.`,
+        ],
+      },
+      links: {
+        title: "Links to other sites",
+        body: [
+          "The site links to other places, such as the sign-in pages for our staff and for families, and the websites of other organizations. We are not responsible for other organizations' websites; read their own terms and privacy policies.",
+        ],
+      },
+      warranty: {
+        title: "No guarantees",
+        body: [
+          "We work to keep the site accurate and available, but we provide it as it is. We do not promise that it will always be available, free of errors or up to date. Sending a referral does not guarantee that we can take it.",
+        ],
+      },
+      liability: {
+        title: "Limits on our responsibility",
+        body: [
+          `As far as the law allows, ${f.agency} is not responsible for losses that come from using the site or from not being able to use it, such as a message that did not arrive or a delay. This does not limit any responsibility the law does not let us limit, or our duties to our clients under the law and our service agreements.`,
+        ],
+      },
+      law: {
+        title: "California law",
+        body: [
+          "These terms are governed by the laws of the State of California. Any dispute about the site will be decided in the state or federal courts in California.",
+        ],
+      },
+      changes: {
+        title: "Changes to these terms",
+        body: [
+          "We may change these terms. We will post the new version on this page with a new effective date. If you keep using the site after that, you accept the new terms.",
+        ],
+      },
+      contact: {
+        title: "Contact us",
+        body: [
+          `For questions about these terms, contact ${f.agency}:`,
+          contactItems(f, "Phone", "Email", "Website"),
+        ],
+      },
+    },
+  }),
 };
 
 const es: SiteWords = {
@@ -324,6 +579,219 @@ const es: SiteWords = {
   cardUnknown: "No reconocemos esta tarjeta. Si alguien necesita ayuda ahora, llámenos.",
   notFoundTitle: "No encontramos la página",
   notFoundBody: "Esta página no existe. Use los enlaces de arriba, o vuelva al inicio.",
+  privacyTitle: "Política de privacidad",
+  termsTitle: "Términos de uso",
+  inShort: "En resumen",
+  onThisPage: "En esta página",
+  privacyPage: (f) => ({
+    lede: `Cómo ${f.agency} trata la información que recibe por medio de este sitio web.`,
+    effective: `Vigente desde el ${effectiveDate("es-US")}`,
+    summary: [
+      "Puede leer este sitio sin decirnos quién es. No usamos herramientas de análisis, publicidad ni rastreo.",
+      "Lo que envía con el formulario de referidos llega a nuestro equipo de admisión y se protege como información de salud bajo HIPAA.",
+      "Nunca vendemos información personal.",
+      "El sitio guarda tres cookies pequeñas: su idioma, su zona horaria y, por 15 minutos después de enviar un referido, su confirmación.",
+    ],
+    sections: {
+      scope: {
+        title: "Qué cubre esta política",
+        body: [
+          `Esta política explica qué información recoge ${f.agency} por medio de su sitio web en ${f.host}, para qué la usamos y qué opciones tiene usted.`,
+          "Cubre solo el sitio web. Cuando una persona llega a ser nuestro cliente, nuestro Aviso de Prácticas de Privacidad explica cómo usamos y protegemos su información de salud. Puede pedirnos una copia en cualquier momento.",
+        ],
+      },
+      visiting: {
+        title: "Cuando visita el sitio",
+        body: [
+          "Puede leer este sitio sin decirnos quién es. No usamos herramientas de análisis, publicidad ni rastreo, y no lo seguimos a otros sitios web.",
+          "Nuestros servidores guardan registros técnicos breves de cada visita, como la hora, la página pedida y cualquier error, para mantener el sitio funcionando y encontrar fallas. Estos registros pueden incluir la dirección de red de su dispositivo. No guardan nada de lo que escribe en el formulario de referidos.",
+          "El tipo de letra del sitio se carga desde Google Fonts. Su navegador lo pide a los servidores de Google, así que Google recibe la dirección de red de su dispositivo y el tipo de navegador que usa. No se guarda ninguna cookie para esto.",
+        ],
+      },
+      referrals: {
+        title: "El formulario de referidos",
+        body: [
+          "El formulario es para los coordinadores de servicios de los Centros Regionales, y para las familias que trabajan con su coordinador. Pide:",
+          [
+            "Sobre usted: su nombre, su Centro Regional, su correo del trabajo y, si quiere, su teléfono del trabajo.",
+            "Sobre la persona que refiere: nombre y apellido, fecha de nacimiento, número UCI si lo tiene, idioma en casa y ciudad.",
+            "Sobre lo que pide: el servicio, para cuándo lo necesita y qué está pasando.",
+            "Un archivo, si adjunta uno: por lo general la autorización de compra de servicios (POS), en PDF o en foto.",
+          ],
+          "El formulario viaja cifrado hasta nuestro equipo de admisión. Lo usamos para decidir si podemos tomar el referido, para comunicarnos con usted y con la familia, y para programar la primera visita. No lo usamos para publicidad y no lo vendemos.",
+          "Cada referido pasa a formar parte de nuestro registro de referidos y, si la persona llega a ser nuestro cliente, de su expediente. Desde que lo recibimos, lo protegemos como información de salud bajo HIPAA y la Ley de Confidencialidad de la Información Médica de California (CMIA). Lo guardamos el tiempo que exigen la ley de California y nuestra política de expedientes, y después lo borramos.",
+          "Para evitar el mal uso del formulario, contamos cuántos referidos llegan desde una misma dirección de red en una hora. Esa cuenta se guarda solo una hora y no se guarda con el referido.",
+        ],
+      },
+      email: {
+        title: "Correos que enviamos",
+        body: [
+          "Después de que envía un referido, mandamos una confirmación al correo del trabajo que nos dio. Muestra un número de referencia y la hora en que responderemos. No nombra a la persona que refirió.",
+          "Nuestro equipo de admisión recibe un aviso con la misma referencia y lee el referido dentro de nuestro sistema de expedientes. Solo enviamos correos sobre los referidos que usted mandó: ni boletines ni publicidad.",
+        ],
+      },
+      card: {
+        title: "La página de la tarjeta",
+        body: [
+          "Algunos de nuestros clientes llevan una tarjeta con un código que se puede escanear con la cámara de un teléfono. Si escanea una, la página muestra cómo llamarnos, le recuerda llamar al 911 si hay peligro y muestra el código corto de la tarjeta.",
+          "Nunca muestra de quién es la tarjeta y no le pregunta quién es usted. Nuestro personal escanea las mismas tarjetas desde nuestra propia app para registrar sus visitas; eso no pasa por este sitio web.",
+        ],
+      },
+      cookies: {
+        title: "Cookies",
+        body: [
+          "Este sitio guarda solo las cookies que necesita para funcionar. Ninguna se usa para publicidad, análisis o rastreo.",
+          [
+            "site_lang: el idioma que eligió con el enlace de idioma. Se guarda un año.",
+            "tz: la zona horaria de su dispositivo, por ejemplo America/Los_Angeles, para mostrar las horas en su propio reloj. Se guarda un año.",
+            "referral_sent: después de enviar un referido, el número de referencia, la hora de respuesta y el correo que escribió, para que la página de confirmación los muestre sin ponerlos en la dirección web. Se borra a los 15 minutos.",
+          ],
+          "Puede bloquear o borrar las cookies en su navegador. El sitio sigue funcionando, pero se muestra en nuestro idioma principal y la página de confirmación no puede mostrar su referencia.",
+          "Como no rastreamos a nadie entre sitios web, no hay nada que desactivar. Siempre respetamos las señales Do Not Track y Global Privacy Control.",
+        ],
+      },
+      sharing: {
+        title: "Con quién la compartimos",
+        body: [
+          "Compartimos la información de un referido solo con:",
+          [
+            "nuestro personal de admisión y de atención, que ve solo lo que su trabajo necesita;",
+            "el Centro Regional que refirió a la persona, sobre el referido y los servicios;",
+            "las empresas que manejan para nosotros este sitio, nuestro sistema de expedientes y nuestro correo. Firman contratos, incluidos acuerdos de socio comercial (business associate agreements) bajo HIPAA, que solo les permiten usar la información para dar ese servicio;",
+            "otras personas u organismos cuando la ley lo exige, por ejemplo por orden de un tribunal o para proteger la seguridad de alguien.",
+          ],
+          "No vendemos ni alquilamos información personal, y no la compartimos para publicidad.",
+        ],
+      },
+      security: {
+        title: "Cómo la protegemos",
+        body: [
+          "El sitio usa una conexión cifrada (HTTPS). Los referidos y sus archivos se guardan cifrados en nuestro sistema de expedientes, que solo el personal con sesión iniciada puede abrir, y cada vez que alguien abre un referido queda registrado. El personal inicia sesión con un segundo paso de verificación.",
+          "Ningún sistema es totalmente seguro. Si una filtración afecta su información, se lo diremos como lo exige la ley.",
+        ],
+      },
+      children: {
+        title: "Información de niños",
+        body: [
+          "Muchas de las personas que nos refieren son niños. Recibimos su información de los coordinadores de servicios y de las familias, no de los niños por internet.",
+          "Este sitio no está hecho para que lo usen niños, y no recogemos a sabiendas información de un niño menor de 13 años por medio de él. Si cree que un niño nos envió información, comuníquese con nosotros y la borraremos, salvo que la ley nos obligue a guardarla.",
+        ],
+      },
+      california: {
+        title: "Sus derechos de privacidad en California",
+        body: [
+          "La información de un referido o de un expediente de cliente es información de salud. La rigen HIPAA y la CMIA, que le dan derecho a verla, a recibir una copia, a pedir correcciones y a saber con quién se compartió. Nuestro Aviso de Prácticas de Privacidad explica cómo usar esos derechos.",
+          "Cuando la Ley de Privacidad del Consumidor de California, reformada por la Ley de Derechos de Privacidad de California (CCPA/CPRA), se aplica a otra información personal que tengamos, usted puede pedirnos que:",
+          [
+            "le digamos qué información personal recogimos sobre usted y cómo la usamos;",
+            "la corrijamos;",
+            "la borremos;",
+            "limitemos el uso de su información personal sensible.",
+          ],
+          "No lo trataremos de forma distinta por pedirlo. Antes de responder confirmamos quién es usted, y un agente autorizado puede hacer la solicitud por usted. Respondemos en un plazo de 45 días.",
+          "No vendemos ni compartimos información personal, en el sentido que la CCPA da a esas palabras, y no lo hemos hecho en los últimos 12 meses. La CCPA no cubre la información de salud regida por HIPAA y la CMIA; esas leyes la protegen.",
+        ],
+      },
+      changes: {
+        title: "Cambios a esta política",
+        body: [
+          "Si cambiamos esta política, publicaremos la nueva versión en esta página con una nueva fecha de vigencia. Si un cambio afecta el uso de información que ya tenemos, lo diremos aquí antes de que entre en vigor.",
+        ],
+      },
+      contact: {
+        title: "Cómo comunicarse con nosotros",
+        body: [
+          `Para preguntas sobre esta política o sobre su información, o para hacer una solicitud, comuníquese con ${f.agency}:`,
+          contactItems(f, "Teléfono", "Correo", "Sitio web"),
+        ],
+      },
+    },
+  }),
+  termsPage: (f) => ({
+    lede: `Las reglas para usar el sitio web de ${f.agency}.`,
+    effective: `Vigentes desde el ${effectiveDate("es-US")}`,
+    summary: [
+      "Use este sitio para conocer nuestros servicios, enviar un referido y comunicarse con nosotros.",
+      "No es para emergencias. Si alguien está en peligro, llame al 911.",
+      "Nada de lo que hay en el sitio es consejo médico o clínico.",
+      "Envíe solo información correcta que tenga permiso de compartir.",
+    ],
+    sections: {
+      use: {
+        title: "Uso del sitio",
+        body: [
+          `Estos términos se aplican al sitio web de ${f.agency} en ${f.host}. Al usar el sitio, usted los acepta. Si no los acepta, no use el sitio.`,
+          "Puede usar el sitio para conocer nuestros servicios, enviar un referido y comunicarse con nosotros. No intente entrar a partes del sitio que no son públicas, sobrecargarlo, enviar archivos dañinos ni sacar información de él con herramientas automáticas.",
+        ],
+      },
+      emergencies: {
+        title: "No es para emergencias",
+        body: [
+          "El formulario de referidos y este sitio no son para emergencias. Respondemos los referidos en un día hábil, no de inmediato.",
+          [
+            "Si alguien está en peligro, llame al 911.",
+            ...(f.crisisLine ? [`Si ya es nuestro cliente y está en crisis, llame a nuestra línea de crisis al ${f.crisisLine}, de día o de noche.`] : []),
+            "Para una crisis de salud mental, cualquier persona en los Estados Unidos puede llamar o enviar un mensaje de texto al 988, la Línea de Prevención del Suicidio y Crisis.",
+          ],
+        ],
+      },
+      advice: {
+        title: "No es consejo médico ni clínico",
+        body: [
+          "La información de este sitio es general. No es consejo médico, clínico ni de conducta para ninguna persona en particular, y leerla no hace a nadie nuestro cliente. Los servicios empiezan solo cuando un Centro Regional los autoriza y aceptamos el referido.",
+        ],
+      },
+      accuracy: {
+        title: "La información que envía",
+        body: [
+          "Al enviar un referido, usted confirma que la información es correcta según lo que sabe y que tiene permiso de compartirla con nosotros, por ejemplo como coordinador de servicios de la persona o con el consentimiento de la familia. No envíe información de personas con las que no trabaja. Puede que lo llamemos o le escribamos para confirmar o completar datos.",
+        ],
+      },
+      content: {
+        title: "Nuestro contenido",
+        body: [
+          `Los textos, el logotipo y el diseño de este sitio son de ${f.agency} o de quienes nos dan licencia para usarlos. Puede ver e imprimir las páginas para su propio uso, o para compartirlas con una familia o un equipo con el que trabaja. No los copie para otro uso sin nuestro permiso por escrito. El sitio funciona con Tendline, que es dueño de su software.`,
+        ],
+      },
+      links: {
+        title: "Enlaces a otros sitios",
+        body: [
+          "El sitio tiene enlaces a otras páginas, como las de inicio de sesión de nuestro personal y de las familias, y a sitios web de otras organizaciones. No somos responsables de los sitios de otras organizaciones; lea sus propios términos y políticas de privacidad.",
+        ],
+      },
+      warranty: {
+        title: "Sin garantías",
+        body: [
+          "Hacemos lo posible para que el sitio esté correcto y disponible, pero lo ofrecemos tal como está. No prometemos que siempre esté disponible, sin errores o al día. Enviar un referido no garantiza que podamos tomarlo.",
+        ],
+      },
+      liability: {
+        title: "Límites de nuestra responsabilidad",
+        body: [
+          `En la medida en que la ley lo permite, ${f.agency} no es responsable de pérdidas que resulten de usar el sitio o de no poder usarlo, como un mensaje que no llegó o un retraso. Esto no limita ninguna responsabilidad que la ley no nos permita limitar, ni nuestras obligaciones con nuestros clientes según la ley y nuestros acuerdos de servicio.`,
+        ],
+      },
+      law: {
+        title: "Ley de California",
+        body: [
+          "Estos términos se rigen por las leyes del estado de California. Cualquier disputa sobre el sitio se resolverá en los tribunales estatales o federales de California.",
+        ],
+      },
+      changes: {
+        title: "Cambios a estos términos",
+        body: [
+          "Podemos cambiar estos términos. Publicaremos la nueva versión en esta página con una nueva fecha de vigencia. Si sigue usando el sitio después, acepta los nuevos términos.",
+        ],
+      },
+      contact: {
+        title: "Cómo comunicarse con nosotros",
+        body: [
+          `Para preguntas sobre estos términos, comuníquese con ${f.agency}:`,
+          contactItems(f, "Teléfono", "Correo", "Sitio web"),
+        ],
+      },
+    },
+  }),
 };
 
 export function siteWords(lang: Lang): SiteWords {

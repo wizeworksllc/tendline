@@ -9,13 +9,27 @@ import { shiftDay } from "@/lib/visits";
 
 /**
  * The day shown, and whose visits. Both live in the address, so a view can be
- * shared and the browser's back button steps back through days.
+ * shared and the browser's back button steps back through days. base: the
+ * page the choices go to. regions: shown as a third filter when given.
  */
-export function VisitToolbar({ day, today, staff }: { day: string; today: string; staff: { id: string; name: string }[] }) {
+export function VisitToolbar({
+  day,
+  today,
+  staff,
+  base = "/visits",
+  regions,
+}: {
+  day: string;
+  today: string;
+  staff: { id: string; name: string }[];
+  base?: string;
+  regions?: string[];
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const dateId = useId();
   const staffId = useId();
+  const regionId = useId();
 
   const href = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params);
@@ -25,7 +39,7 @@ export function VisitToolbar({ day, today, staff }: { day: string; today: string
     }
     // Today is the default day; leave it out of the address.
     if (next.get("day") === today) next.delete("day");
-    return next.size ? `/visits?${next}` : "/visits";
+    return next.size ? `${base}?${next}` : base;
   };
 
   return (
@@ -63,6 +77,22 @@ export function VisitToolbar({ day, today, staff }: { day: string; today: string
           <option key={s.id} value={s.id}>{s.name}</option>
         ))}
       </NativeSelect>
+      {regions && regions.length > 0 && (
+        <>
+          <label htmlFor={regionId} className="sr-only">Region</label>
+          <NativeSelect
+            id={regionId}
+            value={params.get("region") ?? ""}
+            onChange={(e) => router.replace(href({ region: e.target.value }), { scroll: false })}
+            className="basis-full sm:basis-auto sm:w-auto"
+          >
+            <option value="">All regions</option>
+            {regions.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </NativeSelect>
+        </>
+      )}
     </div>
   );
 }

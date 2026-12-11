@@ -1,6 +1,22 @@
 "use client";
 
-import { Button } from "@wizeworks/silicaui-react";
+import { useState } from "react";
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Field,
+  FieldControl,
+  FieldLabel,
+} from "@wizeworks/silicaui-react";
+import { Check, Copy, ExternalLink } from "@tendline/ui/icons";
 import { STAFF_REFERRAL_SOURCES, type LocalTime, type ReferralDetail, type ReferralMove, type StaffMember } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
 import { words } from "@/lib/words";
@@ -12,6 +28,66 @@ export interface CenterOption {
 }
 
 const pick = <K extends string>(keys: readonly K[], names: Record<K, string>) => Object.fromEntries(keys.map((k) => [k, names[k]]));
+
+/**
+ * WEB-03: the agency's public referral form, to paste into an email to a
+ * Service Coordinator. Opening the form needs no account.
+ */
+export function ReferralFormLinkDialog({ url }: { url: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!url) return;
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+  };
+  return (
+    <Dialog onOpenChange={() => setCopied(false)}>
+      <DialogTrigger>
+        <Button>Referral form link</Button>
+      </DialogTrigger>
+      <DialogContent className="w-full sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Referral form link</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Send this link to Service Coordinators. They fill in the form without an account, and the referral shows here with its 24-hour clock running.
+        </DialogDescription>
+        {url ? (
+          <div className="mt-2 flex flex-col gap-3">
+            <Field>
+              <FieldLabel>Link</FieldLabel>
+              <FieldControl value={url} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-sm" />
+            </Field>
+            <p aria-live="polite" className="min-h-5 text-sm text-success">
+              {copied && "Copied. Paste it into your email."}
+            </p>
+          </div>
+        ) : (
+          <Alert color="warning" variant="soft" className="mt-2">
+            This agency has no website address yet, so there is no form to link to. Ask Tendline support to add the website address.
+          </Alert>
+        )}
+        <DialogFooter>
+          <DialogClose>
+            <Button type="button" variant="ghost" color="neutral">Close</Button>
+          </DialogClose>
+          {url && (
+            <>
+              <Button render={<a href={url} target="_blank" rel="noopener noreferrer" />}>
+                <ExternalLink aria-hidden className="size-4" />
+                Open the form
+              </Button>
+              <Button color="primary" onClick={copy}>
+                {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
+                {copied ? "Copied" : "Copy link"}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /** REF-03: log a referral that came by email or phone, in under a minute. */
 export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; now: LocalTime }) {

@@ -242,6 +242,8 @@ export interface StaffList {
 /** GET /api/v1/staff/:id */
 export interface StaffDetail extends StaffSummary {
   phone: string | null;
+  /** PAY-01: the ID the payroll system knows this person by. */
+  payrollId: string | null;
   languages: Language[];
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
@@ -267,6 +269,8 @@ export interface StaffInput {
   languages?: Language[];
   startDate?: string | null;
   active?: boolean;
+  /** PAY-01: the ID the payroll system knows this person by. */
+  payrollId?: string | null;
 }
 
 /**
@@ -276,7 +280,7 @@ export interface StaffInput {
 export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
-  "staff_records", "user_management", "audit_log", "settings", "training", "data_export",
+  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -318,6 +322,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   training: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
   // PLAT-06: every record and file the agency holds, in one download. The Owner alone.
   data_export: { owner: grant("read") },
+  // Q-14: how long records are kept, and which are held past their date. The Owner alone.
+  record_retention: { owner: grant("read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -440,6 +446,31 @@ export interface ClientDetail extends ClientSummary {
 /** The tabs of a client's record (CLIENT-01). Each is its own URL under /clients/[id]. */
 export const CLIENT_TABS = ["overview", "visits", "plans", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
+
+/** CLIENT-04, CLIENT-06: why a card stopped working. */
+export const CARD_END_REASONS = ["lost", "damaged", "discharged", "reissued"] as const;
+export type CardEndReason = (typeof CARD_END_REASONS)[number];
+/** The reasons staff give when they replace a card. "reissued" is a card replaced for any other reason. */
+export const CARD_REPLACE_REASONS = ["lost", "damaged", "reissued"] as const;
+export type CardReplaceReason = (typeof CARD_REPLACE_REASONS)[number];
+
+/** POST /clients/:id/card: issue a card, or replace the active one (the reason is then required). */
+export interface CardIssueInput {
+  reason?: CardReplaceReason;
+}
+
+/**
+ * GET /clients/:id/card: the client's card to print, and the cards before it
+ * (CLIENT-04). The card carries no name: the client shows as initials on screen only.
+ */
+export interface ClientCardSheet {
+  client: { id: string; initials: string; status: ClientStatus };
+  /** Null when the client has no working card. */
+  card: { shortCode: string; issuedOn: string; url: string | null } | null;
+  /** The H.E.L.P. steps: the first steps of the newest final plan whose template prints them on the card. */
+  help: { planTitle: string; steps: string[] } | null;
+  past: { shortCode: string; issuedOn: string; endedOn: string; reason: CardEndReason }[];
+}
 
 /** The client's card that consultants scan at check-in (VISIT-02, CLIENT-04). */
 export interface ClientCard {
@@ -856,6 +887,9 @@ export interface LocalTime {
 export const TIME_ZONE_COOKIE = "tz";
 export const TIME_ZONE_HEADER = "x-time-zone";
 
+/** D-40: the language a sign-in screen is shown in, sent with its calls so the emailed code matches. */
+export const LANG_HEADER = "x-tendline-lang";
+
 /**
  * An IANA zone name ("America/Los_Angeles") this runtime knows, or null.
  * Offsets and POSIX strings ("+05:00", "EST5EDT") are refused: their signs
@@ -917,6 +951,39 @@ export interface VisitWeek {
   /** Over the whole week; "all" leaves out cancelled visits. */
   counts: VisitCounts;
 }
+
+/** How a pin on the Visits map is coloured (D-47). The words live in i18n. */
+export const VISIT_PIN_STATES = ["verified", "in_progress", "review", "other"] as const;
+export type VisitPinState = (typeof VISIT_PIN_STATES)[number];
+
+/** One visit's check-in point. Initials only: the map never shows a client's name (D-47). */
+export interface VisitMapPin {
+  id: string;
+  /** "A.S." */
+  initials: string;
+  staff: { id: string; name: string };
+  /** The check-in time on the reader's clock, "08:04". */
+  checkIn: string;
+  location: VisitLocation;
+  state: VisitPinState;
+  lat: number;
+  lng: number;
+}
+
+/** GET /api/v1/visits/map: one day's check-in points, for the Visits map. */
+export interface VisitMap {
+  day: string;
+  today: string;
+  /** The staff regions there are, for the region filter. */
+  regions: string[];
+  pins: VisitMapPin[];
+  /** Visits that day with no check-in point yet: not started, or checked in without a location. */
+  waiting: number;
+}
+
+/** The query keys GET /api/v1/visits/map reads, also the Map view's URL. Never a client name. */
+export const VISIT_MAP_QUERY = ["day", "staff", "region"] as const;
+export type VisitMapQuery = Partial<Record<(typeof VISIT_MAP_QUERY)[number], string>>;
 
 export interface VisitList {
   /** The agency's day shown. */
@@ -1001,8 +1068,8 @@ export interface VisitBehavior {
   items: BehaviorTally[];
 }
 
-/** Where the trip to a visit started (EXP-01): the person's start point, the visit before, or none counted. */
-export const TRIP_STARTS = ["home", "visit", "none"] as const;
+/** Where a trip started (EXP-01): the person's start point, the visit or facility session before (Q-29), or none counted. */
+export const TRIP_STARTS = ["home", "visit", "session", "none"] as const;
 export type TripStart = (typeof TRIP_STARTS)[number];
 
 /** The trip that arrived at a visit, and the miles claimed for it (EXP-01, EXP-02, EXP-04). */
@@ -1010,6 +1077,8 @@ export interface VisitTrip {
   from: TripStart;
   /** The visit the trip came from, as the phone names clients. Null unless `from` is visit. */
   fromClient: { firstName: string; lastName: string } | null;
+  /** The facility the trip came from. Null unless `from` is session. */
+  fromFacility: string | null;
   /** Road miles, or null when no route could be worked out. */
   roadMiles: number | null;
   /** The road miles are a straight-line estimate (local development only). */
@@ -1240,6 +1309,8 @@ export interface PlanSectionTemplate {
   onCard?: number;
   /** For rows: the client's target behaviors, offered by a session note's behaviors field (VISIT-07). */
   targets?: boolean;
+  /** D-40: the heading and hint in Spanish, shown to families who read Spanish. */
+  es?: { title: string; hint?: string };
 }
 
 export interface PlanStep {
@@ -1539,6 +1610,8 @@ export interface ReferralList {
   month: { answered: number; averageMinutes: number | null; late: number };
   /** The agency's local time now, for "Today" and the time to prefill. */
   now: LocalTime;
+  /** WEB-03: the agency's public referral form, to send to coordinators. Null while the agency has no website address. */
+  formUrl: string | null;
 }
 
 /** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
@@ -1572,6 +1645,8 @@ export interface PublicSite {
   services: { kind: ClientService; codes: string[] }[];
   /** The staff app's primary address, for "Staff sign in" (WEB-04). */
   staffHost: string | null;
+  /** The family portal's primary address, for "Family sign in" (WEB-04). */
+  portalHost: string | null;
 }
 
 /**
@@ -1746,6 +1821,30 @@ export type ReportEndingDays = (typeof REPORT_ENDING_DAYS)[number];
 export const REPORT_BILLING_MONTHS = [6, 12] as const;
 export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
 
+/**
+ * DASH-03: until the agency sets its own, a visit's note not signed this many
+ * hours after check-out is overdue (AgencyRules.noteOverdueHours, D-42).
+ */
+export const NOTE_OVERDUE_HOURS = 24;
+
+/** One overdue note: the visit, who owes it, the client as initials. */
+export interface OverdueNote {
+  visitId: string;
+  staff: { id: string; name: string };
+  /** "A.S.": no full name on a dashboard list. */
+  client: string;
+  checkedOut: LocalTime;
+  /** Sent back notes wait on their consultant too. */
+  sentBack: boolean;
+}
+
+/** GET /api/v1/reports/notes-overdue?team=me (DASH-03): oldest first. */
+export interface NotesOverdueReport {
+  /** The agency's rule: hours after check-out. */
+  hours: number;
+  items: OverdueNote[];
+}
+
 /** In a region filter, the value that means "staff with no region". */
 export const NO_REGION = "none";
 
@@ -1814,6 +1913,8 @@ export interface ReportVisit {
 export interface HoursReport extends ReportMonth {
   /** PLAT-07: holidays lower the month's targets. Off, they count as working days. */
   holidaysLowerTargets: boolean;
+  /** DASH-03: with ?team=me, the rows are the people the reader supervises. */
+  team: boolean;
   /** The region shown, when the rows are its people. */
   region: string | null;
   /** The person shown, when the page lists their visits. */
@@ -2109,7 +2210,35 @@ export interface AgencyRules {
   autoApprove: boolean;
   /** A client's first this-many visits go to a supervisor even when they pass. 0 is off. */
   reviewFirstVisits: number;
+  /** DASH-03: a note not signed this many hours after check-out is overdue (D-42). */
+  noteOverdueHours: number;
+  /** Q-29: the drive to a facility session is paid as mileage, and the next trip starts at the facility. */
+  mileageFacilitySessions: boolean;
+  /** PAY-01 (Q-09): how the payroll file is laid out. */
+  payrollLayout: PayrollLayout;
+  /** PAY-01: the earning codes the payroll system uses for mileage and for expenses. */
+  payrollMileageCode: string;
+  payrollExpenseCode: string;
 }
+
+/**
+ * PAY-01 (Q-09): the payroll file's layouts. "detail" is one row a person, day
+ * and pay code; "earnings" is one row a person and earning code for the period,
+ * the shape most payroll systems import.
+ */
+export const PAYROLL_LAYOUTS = ["detail", "earnings"] as const;
+export type PayrollLayout = (typeof PAYROLL_LAYOUTS)[number];
+/** GET /api/v1/settings/payroll-file */
+export interface PayrollFilePage {
+  layout: PayrollLayout;
+  mileageCode: string;
+  expenseCode: string;
+  /** Active people who deliver visits and have no payroll ID yet. */
+  missing: { id: string; name: string }[];
+}
+
+/** An earning code: letters, digits, dashes and underscores, as payroll systems take them. */
+export const EARNING_CODE = /^[A-Za-z0-9_-]{1,20}$/;
 
 /** The whole-number rules and the range each may take; the database checks the same ranges. */
 export const RULE_RANGES = {
@@ -2119,8 +2248,52 @@ export const RULE_RANGES = {
   scheduleWindowMinutes: [5, 240],
   clockSkewMinutes: [1, 60],
   reviewFirstVisits: [0, 10],
+  noteOverdueHours: [4, 168],
 } as const satisfies Partial<Record<keyof AgencyRules, readonly [number, number]>>;
 export type NumberRule = keyof typeof RULE_RANGES;
+
+// ---------------------------------------------------------------------------
+// Record retention (Q-14, CLIENT-06). The Owner sets how long a discharged
+// client's records are kept. The worker tells the Owner when a record's date
+// has passed; nothing is deleted on its own.
+
+/** GET and PATCH /api/v1/settings/retention: the Owner's rules. */
+export interface RetentionRules {
+  /** Records are kept this many years after discharge. */
+  years: number;
+  /** A minor's records are kept at least until they reach this age. */
+  minorAge: number;
+}
+
+/** The ranges each rule may take; the database checks the same ranges. Title 17 asks vendors to keep records 5 years. */
+export const RETENTION_RANGES = { years: [5, 30], minorAge: [18, 28] } as const satisfies Record<keyof RetentionRules, readonly [number, number]>;
+export const RETENTION_DEFAULTS: RetentionRules = { years: 7, minorAge: 19 };
+/** The retention page lists records whose date comes within this many days. */
+export const RETENTION_SOON_DAYS = 90;
+
+/** One discharged client's records and the day they may be disposed of. */
+export interface RetentionRecord {
+  clientId: string;
+  name: string;
+  /** YYYY-MM-DD. */
+  discharged: string;
+  /** YYYY-MM-DD: the later of discharge plus the years, and the day the client reaches the age. */
+  keepUntil: string;
+  /** Why the records are kept past their date, or null. */
+  hold: string | null;
+}
+
+/** GET /api/v1/settings/retention */
+export interface RetentionPage {
+  rules: RetentionRules;
+  /** Past their date and not held, oldest first. */
+  due: RetentionRecord[];
+  /** Their date comes within RETENTION_SOON_DAYS. */
+  soon: RetentionRecord[];
+  held: RetentionRecord[];
+  /** Discharged clients whose records are still kept. */
+  kept: number;
+}
 
 // ---------------------------------------------------------------------------
 // Session note templates (VISIT-07, PLAT-07)
@@ -2285,6 +2458,7 @@ export const AUDIT_ENTITIES = [
   "facility_session",
   "tenant_data",
   "support_access",
+  "card",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -2313,6 +2487,9 @@ export const NOTIFICATION_KINDS = [
   "referral_due_soon",
   "referral_overdue",
   "visit_sent_back",
+  "card_inactive_scan",
+  "card_far_scans",
+  "records_due",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -2322,6 +2499,9 @@ export const AUTH_ENDING_ALERT_DAYS = 30;
 export const AUTH_UNITS_LOW_SHARE = 0.2;
 /** STAFF-03: a credential alerts this many days before it expires. */
 export const CREDENTIAL_ALERT_DAYS = [60, 30] as const;
+/** VISIT-02: a working card checked in outside the distance this many times within CARD_FAR_SCAN_DAYS tells Operations. */
+export const CARD_FAR_SCANS = 3;
+export const CARD_FAR_SCAN_DAYS = 30;
 /** REF-04: a referral alerts when less than this many hours are left to answer it. */
 export const REFERRAL_DUE_SOON_HOURS = 4;
 /** How many notices the list shows. */
@@ -2373,7 +2553,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number };
 }
 
 /** GET /api/v1/settings/audit */
@@ -2476,7 +2656,32 @@ export interface Me {
   email: string;
   title: string;
   roles: StaffRole[];
+  /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */
+  support?: SupportAccess;
 }
+
+/** TEN-10, D-32: a Tendline operator inside one agency's staff app, under an approved break-glass grant. */
+export interface SupportAccess {
+  requestId: string;
+  operatorName: string;
+  access: BreakGlassAccess;
+  /** When the grant ends (ISO 8601). Access stops then, or sooner if it is ended. */
+  endsAt: string;
+}
+
+/** POST /api/v1/platform/requests/:id/open: the one-time link into the agency's staff app. Works once, for one minute. */
+export interface SupportLink {
+  url: string;
+}
+
+/** POST /api/v1/support/enter: the support session the staff app keeps in its cookie, and what it allows. */
+export interface SupportEntered {
+  token: string;
+  access: SupportAccess;
+}
+
+/** The staff app's cookie that holds a support session (TEN-10). In production it carries the __Secure- prefix. */
+export const SUPPORT_COOKIE = "tendline.support";
 
 /** GET and PATCH /api/v1/me/preferences (NAV-05, NAV-08): the person's sidebar choices. */
 export interface MyPreferences {
@@ -3169,6 +3374,10 @@ export interface OperatorRequest {
 /** GET /api/v1/platform/tenants/:id */
 export interface TenantDetail extends TenantRow {
   plan: string | null;
+  /** TEN-09: the dedicated database's short name; null in the shared database. */
+  databaseRef: string | null;
+  /** TEN-09: when a move started; null when none is running. Changes are paused while it runs. */
+  movingSince: string | null;
   defaultLanguage: "en" | "es";
   timeZone: string;
   createdAt: string;
@@ -3236,6 +3445,40 @@ export interface UsagePage {
   months: string[];
   items: UsageRow[];
   totals: Omit<UsageRow, "tenant">;
+}
+
+/** TEN-11: the worker runs every few minutes; this long without a pass shows as a warning. */
+export const WORKER_LATE_MINUTES = 120;
+/** TEN-11: a backup restore test is due each quarter (Operations). */
+export const RESTORE_TEST_EVERY_DAYS = 92;
+/** How far back a restore test may be dated when it is logged. */
+export const RESTORE_TEST_BACKDATE_DAYS = 30;
+
+/** One logged backup restore test. */
+export interface RestoreTest {
+  /** YYYY-MM-DD */
+  testedOn: string;
+  passed: boolean;
+  note: string;
+  /** The operator who logged it. */
+  by: string;
+}
+
+/** GET /api/v1/platform/health (TEN-11). No agency data. */
+export interface PlatformHealth {
+  /** When the worker last finished a pass (ISO), or null if it never has. */
+  workerFinishedAt: string | null;
+  workerLate: boolean;
+  lastRestoreTest: RestoreTest | null;
+  /** No test yet, the last one failed, or it is older than RESTORE_TEST_EVERY_DAYS. */
+  restoreTestDue: boolean;
+}
+
+/** POST /api/v1/platform/restore-tests */
+export interface RestoreTestInput {
+  testedOn: string;
+  passed: boolean;
+  note: string;
 }
 
 /** GET /api/v1/platform/break-glass */

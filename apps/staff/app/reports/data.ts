@@ -4,6 +4,7 @@ import type {
   CredentialsReport,
   CrisisReport,
   HoursReport,
+  NotesOverdueReport,
   ReferralsReport,
   ReportName,
   TrainingReport,
@@ -50,4 +51,11 @@ export async function getReport<N extends ReportName>(name: N, query: Record<str
   const res = await api(`/reports/${name}${params.size ? `?${params}` : ""}`);
   if (!res.ok) throw new Error(`GET /reports/${name} failed with ${res.status}`);
   return (await res.json()) as ReportData[N];
+}
+
+/** DASH-03: notes not signed a day after check-out, oldest first. team: only the people the reader supervises. */
+export async function overdueNotes(team: boolean): Promise<NotesOverdueReport> {
+  const res = await api(`/reports/notes-overdue${team ? "?team=me" : ""}`);
+  if (!res.ok) throw new Error(`GET /reports/notes-overdue failed with ${res.status}`);
+  return (await res.json()) as NotesOverdueReport;
 }

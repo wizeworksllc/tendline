@@ -3,6 +3,7 @@
 // stays small and reviewed in one place.
 export {
   AlertTriangle,
+  Archive,
   ArrowDown,
   ArrowRight,
   ArrowUp,
@@ -52,6 +53,7 @@ export {
   Pin,
   PinOff,
   Plus,
+  Printer,
   QrCode,
   Receipt,
   Route,

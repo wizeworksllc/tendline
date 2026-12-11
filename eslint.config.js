@@ -22,6 +22,10 @@ export default tseslint.config(
             message: "Cloud vendor SDKs belong in packages/adapters/* only (PLAT-10). Use the adapter's interface.",
           },
           {
+            group: ["maplibre-gl", "maplibre-gl/*", "pmtiles"],
+            message: "The map library belongs in packages/adapters/map only (D-47). Use @tendline/adapter-map.",
+          },
+          {
             group: ["../../packages/*", "../../../packages/*", "../../apps/*", "../../../apps/*"],
             message: "Import other workspaces by package name (@tendline/...), never by relative path.",
           },

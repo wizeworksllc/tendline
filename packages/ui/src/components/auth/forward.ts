@@ -4,7 +4,7 @@
 // the agency's address only. Web-standard Request and Response, so no
 // framework is needed here.
 
-const PASS_UP = ["cookie", "content-type", "origin", "user-agent", "x-forwarded-for"] as const; // slop-ok: HTTP header names passed on, not a value list
+const PASS_UP = ["cookie", "content-type", "origin", "user-agent", "x-forwarded-for", "x-tendline-lang"] as const; // slop-ok: HTTP header names passed on, not a value list
 const PASS_DOWN = ["content-type", "location", "cache-control"] as const; // slop-ok: HTTP header names passed back
 
 export async function forwardAuth(req: Request, { api, host, path }: { api: string; host: string; path: string[] }): Promise<Response> {

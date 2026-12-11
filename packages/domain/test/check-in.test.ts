@@ -33,7 +33,7 @@ describe("VISIT-02 check-in checks", () => {
     expect(locationFlags(north(20), null, limits)).toEqual([{ code: "NO_ADDRESS_POINT" }]);
   });
 
-  it("VISIT-05 flags a manual check-in, a wrong card, the schedule, dates and the clock", () => {
+  it("VISIT-04 VISIT-05 names each failed check: a manual check-in, a wrong card, the schedule, dates and the clock", () => {
     const flags = checkInFlags(
       {
         card: null,

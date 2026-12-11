@@ -1,15 +1,28 @@
 import Link from "next/link";
 import { Join } from "@wizeworks/silicaui-react";
 
-type Layout = "day" | "week" | "list";
+type Layout = "day" | "week" | "list" | "map";
 
-/** Day, Week or List: three ways to look at the same visits. Each is a page, so the choice lives in the address. */
-export function LayoutSwitch({ current, dayHref, weekHref, listHref = "/visits/list" }: { current: Layout; dayHref: string; weekHref: string; listHref?: string }) {
+/** Day, Week, List or Map: four ways to look at the same visits. Each is a page, so the choice lives in the address. */
+export function LayoutSwitch({
+  current,
+  dayHref,
+  weekHref,
+  listHref = "/visits/list",
+  mapHref = "/visits/map",
+}: {
+  current: Layout;
+  dayHref: string;
+  weekHref: string;
+  listHref?: string;
+  mapHref?: string;
+}) {
   const item = (on: boolean) => `btn join-item ${on ? "btn-active" : ""}`;
   const links: [Layout, string, string][] = [
     ["day", "Day", dayHref],
     ["week", "Week", weekHref],
     ["list", "List", listHref],
+    ["map", "Map", mapHref],
   ];
   return (
     <nav aria-label="Visits layout">

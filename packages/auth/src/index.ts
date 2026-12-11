@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, mirrorUser, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
@@ -23,7 +23,7 @@ export type MemberRole = "staff" | "portal";
 const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
 
 // The limits live in contracts so the sign-in screens show the same numbers.
-import { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
 export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
 
 export interface AuthOptions {
@@ -147,18 +147,20 @@ export function createAuth(opts: AuthOptions) {
         allowedAttempts: 5,
         disableSignUp: true,
         // The email never says what the code is for beyond signing in, and names no client.
-        // It comes from the agency whose portal asked for it (PLAT-10, D-38); a host no agency
-        // answers on has no portal, so nobody there can be signing in.
+        // It comes from the agency whose portal asked for it (PLAT-10), in the language of the
+        // screen that asked (D-40), else the contact's own; a host no agency answers on has no
+        // portal, so nobody there can be signing in.
         sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;
           const headers = ctx?.headers ?? ctx?.request?.headers;
           const branding = headers ? await getMailBranding(db, opts.hostOf(headers)) : null;
           if (!branding) return;
+          const screen = headers?.get(LANG_HEADER);
           // A failed send is logged by sendMail; the person asks for a new code.
           await sendMail(opts.email, signInCode, { code: otp, minutes: CODE_MINUTES }, {
             to: email,
             brand: mailBrand(branding),
-            language: await portalContactLanguage(db, branding.tenantId, email),
+            language: screen === "es" || screen === "en" ? screen : await portalContactLanguage(db, branding.tenantId, email),
           });
         },
       }),
@@ -172,6 +174,9 @@ export type Auth = ReturnType<typeof createAuth>;
  * Lets a person sign in to one agency: finds or makes their user by email and
  * adds the membership. Signing in still needs a password (staff, set from the
  * emailed link) or a code (portal). Returns the user's id.
+ *
+ * TEN-09: an agency in a dedicated database gets a key-only copy of the user
+ * there, so its staff or contact row can point to it.
  */
 export async function addMember(auth: Auth, db: Db, input: { tenantId: string; email: string; name: string; role: MemberRole }): Promise<string> {
   const ctx = await auth.$context;
@@ -182,6 +187,7 @@ export async function addMember(auth: Auth, db: Db, input: { tenantId: string; e
     .insert(authSchema.member)
     .values({ organizationId: input.tenantId, userId: user.id, role: input.role })
     .onConflictDoUpdate({ target: [authSchema.member.organizationId, authSchema.member.userId], set: { role: input.role } });
+  await mirrorUser(db, input.tenantId, user.id);
   return user.id;
 }
 

@@ -45,7 +45,12 @@ import {
   type TenantList,
   type TenantRef,
   type TenantRow,
+  type SupportLink,
   type UsagePage,
+  type PlatformHealth,
+  RESTORE_TEST_BACKDATE_DAYS,
+  RESTORE_TEST_EVERY_DAYS,
+  WORKER_LATE_MINUTES,
   type UsageRow,
   type WalkthroughList,
   type WalkthroughRequest,
@@ -54,6 +59,7 @@ import {
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
+import { newToken, TICKET_MS, tokenHash } from "./support.ts";
 
 type PlatformEnv = { Variables: { operator: Operator } };
 
@@ -299,6 +305,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       ...tenantRef(t),
       status: t.status,
       placement: t.placement,
+      databaseRef: t.databaseRef,
+      movingSince: t.movingSince?.toISOString() ?? null,
       host: main?.host ?? null,
       otherHosts: Math.max(0, domains.length - 1),
       activeStaff: counts.staff,
@@ -590,6 +598,46 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     return c.json(body);
   });
 
+  // TEN-11: is the platform working? The database answers (this reply), the worker's
+  // last pass, and the last backup restore test. Nothing about any agency.
+  r.get("/health", async (c) => {
+    const body = await asOperator(c, async (tx): Promise<PlatformHealth> => {
+      const [run] = await tx.execute<{ finished_at: string; late: boolean }>(sql`
+        select finished_at, finished_at < now() - make_interval(mins => ${WORKER_LATE_MINUTES}::int) as late
+        from platform.job_runs where job = 'worker'`);
+      const [test] = await tx.execute<{ tested_on: string; passed: boolean; note: string; by: string; old: boolean }>(sql`
+        select t.tested_on::text, t.passed, t.note, o.name as by, t.tested_on < current_date - ${RESTORE_TEST_EVERY_DAYS}::int as old
+        from platform.restore_tests t join platform.operators o on o.id = t.recorded_by
+        order by t.tested_on desc, t.recorded_at desc limit 1`);
+      return {
+        workerFinishedAt: run ? new Date(run.finished_at).toISOString() : null,
+        workerLate: !run || run.late,
+        lastRestoreTest: test ? { testedOn: test.tested_on, passed: test.passed, note: test.note, by: test.by } : null,
+        restoreTestDue: !test || !test.passed || test.old,
+      };
+    });
+    return c.json(body);
+  });
+
+  // TEN-11: log a backup restore test (Operations: each quarter, logged).
+  r.post("/restore-tests", async (c) => {
+    const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const testedOn = text(raw.testedOn);
+    const note = text(raw.note);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(testedOn) || Number.isNaN(Date.parse(`${testedOn}T00:00:00Z`))) throw new Invalid("Give the day the test ran");
+    if (typeof raw.passed !== "boolean") throw new Invalid("Say whether the restore worked");
+    if (note.length < 10) throw new Invalid("Say what was restored, where, and what was checked, in at least 10 characters");
+    if (note.length > 1000) throw new Invalid("Keep the note under 1,000 characters");
+    await asOperator(c, async (tx) => {
+      const [day] = await tx.execute<{ future: boolean; old: boolean }>(sql`
+        select ${testedOn}::date > current_date as future, ${testedOn}::date < current_date - ${RESTORE_TEST_BACKDATE_DAYS}::int as old`);
+      if (day!.future) throw new Invalid("The test day can't be in the future");
+      if (day!.old) throw new Invalid(`Log a test within ${RESTORE_TEST_BACKDATE_DAYS} days of running it`);
+      await tx.execute(sql`insert into platform.restore_tests (tested_on, passed, note, recorded_by) values (${testedOn}::date, ${raw.passed as boolean}, ${note}, ${c.var.operator.id})`);
+    });
+    return c.json({ ok: true }, 201);
+  });
+
   r.get("/break-glass", async (c) => {
     const since = new Date(Date.now() - 30 * DAY_MS);
     const body = await asOperator(c, async (tx) => {
@@ -709,6 +757,32 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Ask a second operator to decide, or leave it to run out");
     await asOperator(c, (tx) => tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id)));
     return c.json({ ok: true });
+  });
+
+  // TEN-10: the operator who holds running support access opens the agency's staff app. The link works once, for a minute.
+  r.post("/requests/:id/open", async (c) => {
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.kind !== "break_glass" || requestState(req, new Date()) !== "running") throw new Invalid("Only running support access opens the agency");
+    if (req.requestedBy !== c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Only the operator who asked for this access can use it");
+    const [main] = await asOperator(c, (tx) =>
+      tx
+        .select({ host: tenantDomains.host })
+        .from(tenantDomains)
+        .where(and(eq(tenantDomains.tenantId, req.tenantId), eq(tenantDomains.kind, "app")))
+        .orderBy(desc(tenantDomains.isPrimary), tenantDomains.host)
+        .limit(1),
+    );
+    if (!main) throw new Invalid("The agency has no staff app address yet");
+    const ticket = newToken();
+    await asOperator(c, (tx) =>
+      tx.execute(sql`insert into platform.support_tickets (request_id, token_hash, expires_at)
+        values (${id}, ${tokenHash(ticket)}, ${new Date(Date.now() + TICKET_MS).toISOString()}::timestamptz)`),
+    );
+    // The ticket rides in the fragment, which the browser never sends to a server or keeps in a log.
+    const origin = (opts.staffOrigin ?? "https://{host}").replace("{host}", main.host);
+    return c.json({ url: `${origin}/support#${ticket}` } satisfies SupportLink);
   });
 
   // TEN-10: support access ends early when the work is done.

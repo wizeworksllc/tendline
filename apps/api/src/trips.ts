@@ -1,25 +1,32 @@
-// The trip that arrived at a visit, and its miles (EXP-01, EXP-02, EXP-04).
-// Recorded at check-in from the routing adapter; the consultant may claim
-// different miles with a reason until the note is signed.
+// The trip that arrived at a visit or a facility session, and its miles
+// (EXP-01, EXP-02, EXP-04, Q-29). Recorded at check-in from the routing
+// adapter; the consultant may claim different miles on a visit with a reason
+// until the note is signed. A session's trip is paid as worked out.
 import { and, desc, eq, isNotNull, lte, ne, sql } from "drizzle-orm";
-import { clients, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
+import { alias } from "drizzle-orm/pg-core";
+import { clients, facilities, facilitySessions, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
 import type { AgencyRules, GeoPoint, VisitTrip } from "@tendline/contracts";
 import { commuteOff, mileageCents, tripStart, workedOutMiles } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
+const fromSession = alias(facilitySessions, "from_session");
+
 /** The trip for one visit, as the visit screens and the visit record show it. */
 export async function tripOf(tx: Tx, visitId: string): Promise<VisitTrip | null> {
   const [row] = await tx
-    .select({ t: trips, first: clients.firstName, last: clients.lastName })
+    .select({ t: trips, first: clients.firstName, last: clients.lastName, facility: facilities.name })
     .from(trips)
     .leftJoin(visits, eq(visits.id, trips.fromVisitId))
     .leftJoin(clients, eq(clients.id, visits.clientId))
+    .leftJoin(fromSession, eq(fromSession.id, trips.fromSessionId))
+    .leftJoin(facilities, eq(facilities.id, fromSession.facilityId))
     .where(eq(trips.visitId, visitId));
   if (!row) return null;
   const t = row.t;
   return {
     from: t.fromKind,
     fromClient: t.fromKind === "visit" && row.first && row.last ? { firstName: row.first, lastName: row.last } : null,
+    fromFacility: t.fromKind === "session" ? row.facility : null,
     roadMiles: t.roadMiles,
     estimated: t.estimated,
     commuteMiles: t.commuteMiles,
@@ -31,45 +38,75 @@ export async function tripOf(tx: Tx, visitId: string): Promise<VisitTrip | null>
   };
 }
 
+type Stop = { kind: "visit" | "session"; id: string; staffId: string };
+type Earlier = { kind: "visit" | "session"; id: string; at: Date; point: { lat: number; lng: number } | null };
+type Place = { outLat: number | null; outLng: number | null; inLat: number | null; inLng: number | null };
+
+/** Where a person left a stop: where they checked out, else where they checked in. */
+const leftFrom = (r: Place) =>
+  r.outLat !== null && r.outLng !== null ? { lat: r.outLat, lng: r.outLng } : r.inLat !== null && r.inLng !== null ? { lat: r.inLat, lng: r.inLng } : null;
+
 /**
- * EXP-01: at check-in, the trip from the person's last visit today (where they
- * checked out, else in), or from their start point for the first visit.
+ * The person's last stop earlier the same day (the agency's day the stop was
+ * checked into; D-26: a mileage day is a money day): a visit, or a facility
+ * session when the agency pays session mileage (Q-29).
  */
-export async function recordTrip(
-  tx: Tx,
-  routing: RoutingAdapter,
-  v: { id: string; staffId: string },
-  to: GeoPoint | null,
-  rules: AgencyRules,
-  by: string,
-): Promise<void> {
-  const checkedIn = sql`(select vv.check_in_at from app.visits vv where vv.id = ${v.id})`;
-  const [prev] = await tx
-    .select({ id: visits.id, outLat: visits.checkOutLat, outLng: visits.checkOutLng, inLat: visits.checkInLat, inLng: visits.checkInLng })
+async function earlierStop(tx: Tx, stop: Stop, checkedIn: ReturnType<typeof sql>, rules: AgencyRules): Promise<Earlier | null> {
+  const sameDay = (col: typeof visits.checkInAt | typeof facilitySessions.checkInAt) => sql`${col} >= date_trunc('day', ${checkedIn}) and ${col} < ${checkedIn}`;
+  const [visit] = await tx
+    .select({ id: visits.id, at: visits.checkInAt, outLat: visits.checkOutLat, outLng: visits.checkOutLng, inLat: visits.checkInLat, inLng: visits.checkInLng })
     .from(visits)
-    .where(
-      and(
-        eq(visits.staffId, v.staffId),
-        ne(visits.id, v.id),
-        isNotNull(visits.checkInAt),
-        // Earlier the same day: the agency's day this visit was checked into (D-26: a mileage day is a money day).
-        sql`${visits.checkInAt} >= date_trunc('day', ${checkedIn}) and ${visits.checkInAt} < ${checkedIn}`,
-      ),
-    )
+    .where(and(eq(visits.staffId, stop.staffId), stop.kind === "visit" ? ne(visits.id, stop.id) : undefined, isNotNull(visits.checkInAt), sameDay(visits.checkInAt)))
     .orderBy(desc(visits.checkInAt))
     .limit(1);
+  const [session] = rules.mileageFacilitySessions
+    ? await tx
+        .select({
+          id: facilitySessions.id,
+          at: facilitySessions.checkInAt,
+          outLat: facilitySessions.checkOutLat,
+          outLng: facilitySessions.checkOutLng,
+          inLat: facilitySessions.checkInLat,
+          inLng: facilitySessions.checkInLng,
+        })
+        .from(facilitySessions)
+        .where(
+          and(
+            eq(facilitySessions.staffId, stop.staffId),
+            stop.kind === "session" ? ne(facilitySessions.id, stop.id) : undefined,
+            isNotNull(facilitySessions.checkInAt),
+            sameDay(facilitySessions.checkInAt),
+          ),
+        )
+        .orderBy(desc(facilitySessions.checkInAt))
+        .limit(1)
+    : [];
+  const options: Earlier[] = [
+    ...(visit ? [{ kind: "visit" as const, id: visit.id, at: visit.at!, point: leftFrom(visit) }] : []),
+    ...(session ? [{ kind: "session" as const, id: session.id, at: session.at!, point: leftFrom(session) }] : []),
+  ];
+  return options.sort((a, b) => b.at.getTime() - a.at.getTime())[0] ?? null;
+}
+
+/**
+ * EXP-01, Q-29: at check-in, the trip from the person's last stop today, or
+ * from their start point for the first stop. A stop is a visit, or a facility
+ * session when the agency pays session mileage.
+ */
+export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to: GeoPoint | null, rules: AgencyRules, by: string): Promise<void> {
+  const checkedIn =
+    stop.kind === "visit"
+      ? sql`(select vv.check_in_at from app.visits vv where vv.id = ${stop.id})`
+      : sql`(select ss.check_in_at from app.facility_sessions ss where ss.id = ${stop.id})`;
+  const prev = await earlierStop(tx, stop, checkedIn, rules);
   const [person] = await tx
     .select({ lat: staff.startLat, lng: staff.startLng, commute: staff.commuteMiles })
     .from(staff)
-    .where(eq(staff.id, v.staffId));
-  const start = tripStart(!!prev, rules);
+    .where(eq(staff.id, stop.staffId));
+  const start = tripStart(prev?.kind ?? null, rules);
   const fromPoint =
-    start === "visit"
-      ? prev!.outLat !== null && prev!.outLng !== null
-        ? { lat: prev!.outLat, lng: prev!.outLng }
-        : prev!.inLat !== null && prev!.inLng !== null
-          ? { lat: prev!.inLat, lng: prev!.inLng }
-          : null
+    start === "visit" || start === "session"
+      ? prev!.point
       : start === "home" && person?.lat != null && person.lng != null
         ? { lat: person.lat, lng: person.lng }
         : null;
@@ -79,14 +116,16 @@ export async function recordTrip(
   const [rate] = await tx
     .select({ mills: mileageRates.rateMills })
     .from(mileageRates)
-    // The rate in effect on the visit's day, not on the day the trip is worked out (an offline check-in can arrive later).
+    // The rate in effect on the stop's day, not on the day the trip is worked out (an offline check-in can arrive later).
     .where(lte(mileageRates.effectiveFrom, sql`(${checkedIn})::date`))
     .orderBy(desc(mileageRates.effectiveFrom))
     .limit(1);
   await tx.insert(trips).values({
-    visitId: v.id,
+    visitId: stop.kind === "visit" ? stop.id : null,
+    sessionId: stop.kind === "session" ? stop.id : null,
     fromKind: start,
     fromVisitId: start === "visit" ? prev!.id : null,
+    fromSessionId: start === "session" ? prev!.id : null,
     fromLat: fromPoint?.lat ?? null,
     fromLng: fromPoint?.lng ?? null,
     toLat: to?.lat ?? null,

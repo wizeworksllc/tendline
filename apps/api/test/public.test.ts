@@ -63,7 +63,7 @@ beforeAll(async () => {
 afterAll(async () => { await t?.drop(); });
 
 describe("public site (WEB-01)", () => {
-  it("WEB-01 builds the site from each agency's own settings, and only for a known host", async () => {
+  it("WEB-01 TEN-05 WEB-04 builds the site from each agency's own settings, on its own domain, with its sign-in addresses, and only for a known host", async () => {
     const app = appWith();
     const res = await call(app, "/public/site", site);
     expect(res.status).toBe(200);
@@ -71,10 +71,13 @@ describe("public site (WEB-01)", () => {
     const demo = await json<PublicSite>(res);
     expect(demo.regionalCenters.length).toBeGreaterThan(0);
     expect(demo.services.every((s) => s.codes.length > 0)).toBe(true);
+    // WEB-04: the footer links to staff and family sign-in on the agency's own addresses.
     expect(demo.staffHost).toBe("app.demo.localhost");
+    expect(demo.portalHost).toBe("portal.demo.localhost");
 
     const tk = await json<PublicSite>(await call(app, "/public/site", "tk.localhost"));
     expect(tk.staffHost).toBe("app.tk.localhost");
+    expect(tk.portalHost).toBe("portal.tk.localhost");
     expect(tk.regionalCenters.map((c) => c.id)).not.toContain(demo.regionalCenters[0]!.id);
 
     expect((await call(app, "/public/site", "nobody.example.test")).status).toBe(404);
@@ -177,11 +180,13 @@ describe("public card page (WEB-06)", () => {
       }),
     );
     expect(client.id).toBeDefined();
-    await withTenant(t.app.db, { tenantId }, (tx) =>
-      tx.execute(sql`insert into app.cards (client_id, token, short_code, deactivated_at, deactivated_reason)
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      // The client got a card when added (CLIENT-04); these fixed ones take its place.
+      await tx.execute(sql`update app.cards set deactivated_at = now(), deactivated_reason = 'reissued' where client_id = ${client.id} and deactivated_at is null`);
+      await tx.execute(sql`insert into app.cards (client_id, token, short_code, deactivated_at, deactivated_reason)
         values (${client.id}, 'PUBLICCARDTOKENFIXTUREAAAA', 'DE-PUB1', null, null),
-               (${client.id}, 'PUBLICCARDTOKENFIXTUREBBBB', 'DE-PUB0', now(), 'reissued')`),
-    );
+               (${client.id}, 'PUBLICCARDTOKENFIXTUREBBBB', 'DE-PUB0', now(), 'reissued')`);
+    });
 
     const live = await call(app, "/public/cards/PUBLICCARDTOKENFIXTUREAAAA", site);
     expect(live.status).toBe(200);

@@ -13,7 +13,8 @@
     "import-tenants": "node --env-file-if-exists=../../.env src/import-cli.ts",
     "seed-dev": "node --env-file-if-exists=../../.env src/seed-dev-cli.ts",
     "reset-dev": "node --env-file-if-exists=../../.env src/reset-dev-cli.ts",
-    "load-course": "node --env-file-if-exists=../../.env src/load-course-cli.ts"
+    "load-course": "node --env-file-if-exists=../../.env src/load-course-cli.ts",
+    "move-tenant": "node --env-file-if-exists=../../.env src/move-tenant-cli.ts"
   },
   "exports": {
     ".": "./src/index.ts",

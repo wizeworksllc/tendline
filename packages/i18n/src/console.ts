@@ -31,10 +31,16 @@ export const consoleWords = {
     ended: "Ended",
   } satisfies Record<OperatorRequestState, string>,
   access: { read: "Read only", write: "Read and change" } satisfies Record<BreakGlassAccess, string>,
+  /** TEN-11: how a backup restore test went. */
+  restoreResult: { passed: "It worked", failed: "It failed" } satisfies Record<"passed" | "failed", string>,
   placement: {
     shared: "Shared Postgres server, row-level security by tenant",
     dedicated: "Its own database",
   } satisfies Record<"shared" | "dedicated", string>,
+  moving: {
+    now: (since: string) => `Moving since ${since}. Changes in this agency are paused until the copy is checked, usually a few minutes. Reading still works.`,
+    how: "An engineer moves an agency with the move tool, at a quiet time. Changes pause for a few minutes while the data is copied and checked. The console never holds the database passwords a move needs.",
+  },
   timeZone: {
     "America/Los_Angeles": "Pacific (Los Angeles)",
     "America/Denver": "Mountain (Denver)",

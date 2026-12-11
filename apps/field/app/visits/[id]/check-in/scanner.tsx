@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MyVisit } from "@tendline/contracts";
 import { AlertTriangle, CameraOff, CircleAlert, CircleCheck, Clock, MapPin } from "@tendline/ui/icons";
+import { startCamera, type CameraProblem } from "@/lib/camera";
 import { tokenFrom } from "@/lib/card";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
@@ -15,7 +16,7 @@ import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { checkIn } from "../actions";
 
-type Camera = "starting" | "on" | "off";
+type Camera = "starting" | "on" | CameraProblem;
 /** The four corners of the frame the code is held inside. */
 const CORNERS = [ // slop-ok: CSS classes for the frame drawing, not values or words
   "top-0 left-0 rounded-tl-field border-t-3 border-l-3",
@@ -39,6 +40,8 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   const reading = useRef(true);
   const place = useRef<Promise<Located> | null>(null);
   const [camera, setCamera] = useState<Camera>("starting");
+  /** Goes up by one when the person asks to try the camera again. */
+  const [attempt, setAttempt] = useState(0);
   const [located, setLocated] = useState<Located | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,8 +73,9 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   );
   const notACard = t.checkin.scanner.notACard;
 
+  useEffect(findPlace, [findPlace]);
+
   useEffect(() => {
-    findPlace();
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -101,16 +105,19 @@ export function Scanner({ mine }: { mine: MyVisit }) {
     };
 
     (async () => {
+      setCamera("starting");
+      const started = await startCamera();
+      if ("problem" in started) return void (stopped || setCamera(started.problem));
+      stream = started.stream;
+      if (stopped) return stream.getTracks().forEach((t) => t.stop());
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-        if (stopped) return stream.getTracks().forEach((t) => t.stop());
         const el = video.current!;
         el.srcObject = stream;
         await el.play();
         setCamera("on");
         read();
       } catch {
-        setCamera("off");
+        setCamera("busy");
       }
     })();
 
@@ -119,7 +126,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       if (timer) clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [findPlace, send, notACard]);
+  }, [send, notACard, attempt]);
 
   return (
     <main className={`${PAGE} flex flex-col gap-4 pb-8 md:pb-12`}>
@@ -149,7 +156,12 @@ export function Scanner({ mine }: { mine: MyVisit }) {
             ) : (
               <>
                 <CameraOff aria-hidden className="size-8" />
-                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff}</p>
+                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff[camera]}</p>
+                {camera !== "none" && camera !== "unsupported" && (
+                  <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                    {t.checkin.scanner.tryCamera}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -181,7 +193,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         </Alert>
       )}
 
-      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 w-full md:w-auto md:self-start lg:col-start-2 lg:justify-self-start">
+      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 h-auto min-h-12 w-full py-2 text-center whitespace-normal md:w-auto md:self-start lg:col-start-2 lg:justify-self-start">
         {t.checkin.scanner.byHand}
       </Button>
       </div>

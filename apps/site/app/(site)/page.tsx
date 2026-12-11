@@ -22,7 +22,7 @@ export default async function Home() {
             <p className="text-lg text-secondary sm:text-xl">{t.heroBody}</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/referral" className="btn btn-primary btn-lg">{t.makeReferral}</Link>
-              <Link href="#services" className="btn btn-lg">{t.whatWeDo}</Link>
+              {site.services.length > 0 && <Link href="#services" className="btn btn-lg">{t.whatWeDo}</Link>}
             </div>
           </div>
           {crisisLine && (

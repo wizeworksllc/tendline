@@ -8,10 +8,16 @@ import { withHudTiming } from "@tendline/adapter-hud";
 const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_DEV_NO_AUTH === "1";
 
 /** The pages that work signed out. */
-const OPEN = ["/sign-in", "/forgot-password", "/set-password"]; // slop-ok: this app's own signed-out paths
+const OPEN = ["/sign-in", "/forgot-password", "/set-password", "/support"]; // slop-ok: this app's own signed-out paths
 /** Pages drawn without the sidebar, signed in or not: the open pages and two-step setup. */
 const BARE = [...OPEN, "/two-step"]; // slop-ok: this app's own paths
-const COOKIES = ["tendline.session_token", "__Secure-tendline.session_token"]; // slop-ok: the session cookie's two names (plain and Secure)
+const COOKIES = [
+  "tendline.session_token",
+  "__Secure-tendline.session_token",
+  // TEN-10: Tendline support, let in for a time by a running grant.
+  "tendline.support",
+  "__Secure-tendline.support",
+]; // slop-ok: the session and support cookies' names (plain and Secure)
 
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(`${p}/`));
 

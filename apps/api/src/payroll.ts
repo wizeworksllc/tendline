@@ -9,8 +9,9 @@
 import { Hono, type Context } from "hono";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { auditEvents, facilitySessions, payExportLines, payPeriods, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { isSessionLine, sessionPayCode, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview } from "@tendline/contracts";
+import { isSessionLine, sessionPayCode, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type AgencyRules } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { agencyRules } from "./holidays.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayOf } from "./time.ts";
 import { cell } from "./visits.ts";
@@ -72,15 +73,18 @@ async function unpaidVisits(tx: Tx, endsOn: string): Promise<VisitPay[]> {
 
 /**
  * VISIT-10: done facility sessions not yet paid, dated on or before the
- * period's last day. Paid by their hours under a pay code of their own; they
- * carry no trip and no expenses.
+ * period's last day. Paid by their hours under a pay code of their own, with
+ * the drive to them when the agency pays it (Q-29); no expenses.
  */
 async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
-  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string }>(sql`
+  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string; miles: string | null; mileage_cents: string | null }>(sql`
     select fs.id, fs.staff_id, st.name, fs.scheduled_start::date::text as day, fs.service,
-      extract(epoch from (fs.check_out_at - fs.check_in_at)) / 60 as minutes
+      extract(epoch from (fs.check_out_at - fs.check_in_at)) / 60 as minutes,
+      t.claimed_miles as miles,
+      round(t.claimed_miles * coalesce(t.rate_mills, 0) / 10.0) as mileage_cents
     from app.facility_sessions fs
     join app.staff st on st.id = fs.staff_id
+    left join app.trips t on t.session_id = fs.id
     where fs.status = 'done'
       and fs.pay_period_id is null
       and fs.check_in_at is not null and fs.check_out_at is not null
@@ -94,8 +98,8 @@ async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
     day: r.day,
     payCode: sessionPayCode(r.service as PrivatePayService),
     hours: Math.max(0, Number(r.minutes)) / 60,
-    miles: 0,
-    mileageCents: 0,
+    miles: Number(r.miles ?? 0),
+    mileageCents: Number(r.mileage_cents ?? 0),
     expensesCents: 0,
   }));
 }
@@ -191,14 +195,51 @@ async function agencyToday(tx: Tx): Promise<string> {
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
-export function payrollCsv(p: PayPeriodSummary, lines: PayLine[], emails: Map<string, string>): string {
-  const head = ["Period start", "Period end", "Employee", "Employee email", "Date", "Pay code", "Visits", "Hours", "Miles", "Mileage amount", "Expenses amount", "Late correction"];
-  const rows = lines.map((l) =>
-    [p.startsOn, p.endsOn, l.staff.name, emails.get(l.staff.id) ?? "", l.day, l.payCode, l.visits, l.hours.toFixed(2), l.miles.toFixed(1), dollars(l.mileageCents), dollars(l.expensesCents), l.late ? "Yes" : "No"]
-      .map(cell)
-      .join(","),
-  );
-  return `${BOM}${[head.join(","), ...rows].join("\r\n")}\r\n`;
+/** The person on a line as the payroll system knows them. */
+export interface PayPerson {
+  email: string;
+  payrollId: string | null;
+}
+
+export type PayFileRules = Pick<AgencyRules, "payrollLayout" | "payrollMileageCode" | "payrollExpenseCode">;
+
+const csvOf = (rows: (string | number)[][]) => `${BOM}${rows.map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`;
+
+/**
+ * PAY-01 (Q-09): the payroll file. "detail" is one row a person, day and pay
+ * code. "earnings" is one row a person and earning code for the period: hours
+ * on each pay code, then mileage and expenses as amounts under the agency's codes.
+ */
+export function payrollCsv(p: PayPeriodSummary, lines: PayLine[], people: Map<string, PayPerson>, rules: PayFileRules): string {
+  const who = (id: string) => people.get(id) ?? { email: "", payrollId: null };
+  if (rules.payrollLayout === "detail") {
+    return csvOf([
+      ["Period start", "Period end", "Employee ID", "Employee", "Employee email", "Date", "Pay code", "Visits", "Hours", "Miles", "Mileage amount", "Expenses amount", "Late correction"],
+      ...lines.map((l) => [
+        p.startsOn, p.endsOn, who(l.staff.id).payrollId ?? "", l.staff.name, who(l.staff.id).email, l.day, l.payCode, l.visits,
+        l.hours.toFixed(2), l.miles.toFixed(1), dollars(l.mileageCents), dollars(l.expensesCents), l.late ? "Yes" : "No",
+      ]),
+    ]);
+  }
+  const byPerson = new Map<string, { name: string; hours: Map<string, number>; miles: number; mileageCents: number; expensesCents: number }>();
+  for (const l of lines) {
+    const t = byPerson.get(l.staff.id) ?? { name: l.staff.name, hours: new Map<string, number>(), miles: 0, mileageCents: 0, expensesCents: 0 };
+    t.hours.set(l.payCode, (t.hours.get(l.payCode) ?? 0) + l.hours);
+    t.miles += l.miles;
+    t.mileageCents += l.mileageCents;
+    t.expensesCents += l.expensesCents;
+    byPerson.set(l.staff.id, t);
+  }
+  const rows: (string | number)[][] = [["Employee ID", "Employee", "Employee email", "Earning code", "Hours", "Miles", "Amount", "Period start", "Period end"]];
+  for (const [id, t] of [...byPerson].sort((a, b) => a[1].name.localeCompare(b[1].name))) {
+    const person = [who(id).payrollId ?? "", t.name, who(id).email];
+    for (const [code, hours] of [...t.hours].sort((a, b) => a[0].localeCompare(b[0]))) {
+      if (hours > 0) rows.push([...person, code, hours.toFixed(2), "", "", p.startsOn, p.endsOn]);
+    }
+    if (t.mileageCents > 0) rows.push([...person, rules.payrollMileageCode, "", t.miles.toFixed(1), dollars(t.mileageCents), p.startsOn, p.endsOn]);
+    if (t.expensesCents > 0) rows.push([...person, rules.payrollExpenseCode, "", "", dollars(t.expensesCents), p.startsOn, p.endsOn]);
+  }
+  return csvOf(rows);
 }
 
 function parsePeriod(body: unknown): PayPeriodInput | string {
@@ -331,9 +372,10 @@ export function payrollRoutes(db: Db) {
       const d = await detail(tx, id);
       if (!d || d.status !== "exported") return d;
       const ids = [...new Set(d.lines.map((l) => l.staff.id))];
-      const people = ids.length ? await tx.select({ id: staff.id, email: staff.email }).from(staff).where(inArray(staff.id, ids)) : [];
-      await tx.insert(auditEvents).values(audit(c, "export", "pay_period", id, null, { lines: d.lines.length, format: "csv" }));
-      return { d, csv: payrollCsv(d, d.lines, new Map(people.map((x) => [x.id, x.email]))) };
+      const people = ids.length ? await tx.select({ id: staff.id, email: staff.email, payrollId: staff.payrollId }).from(staff).where(inArray(staff.id, ids)) : [];
+      const rules = await agencyRules(tx);
+      await tx.insert(auditEvents).values(audit(c, "export", "pay_period", id, null, { lines: d.lines.length, format: "csv", layout: rules.payrollLayout }));
+      return { d, csv: payrollCsv(d, d.lines, new Map(people.map((x) => [x.id, x])), rules) };
     });
     if (!out) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (!("csv" in out)) return fail(c, 400, "PAY_PERIOD", "Export the pay period first. The file is made from the locked lines");

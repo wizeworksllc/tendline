@@ -13,9 +13,9 @@ export interface TripRules {
   mileageFlagPercent: number;
 }
 
-/** Where the trip to a visit starts: the visit before it today, else home, unless the agency counts from the first visit. */
-export function tripStart(hasEarlierVisit: boolean, rules: TripRules): TripStart {
-  if (hasEarlierVisit) return "visit";
+/** Where a trip starts: the visit or facility session before it today (Q-29), else home, unless the agency counts from the first visit. */
+export function tripStart(earlier: "visit" | "session" | null, rules: TripRules): TripStart {
+  if (earlier) return earlier;
   return rules.mileageStart === "home" ? "home" : "none";
 }
 

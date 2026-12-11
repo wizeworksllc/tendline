@@ -160,6 +160,7 @@ export function StaffRecord({
                 ),
               ],
               ["Region", person.region ?? <Muted key="g">Not set</Muted>],
+              ["Payroll ID", person.payrollId ? <span key="y" className="font-mono">{person.payrollId}</span> : <Muted key="y">Not set</Muted>],
               [
                 "Sign-in",
                 <div key="i" className="flex flex-wrap items-start justify-between gap-2">
