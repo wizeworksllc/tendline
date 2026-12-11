@@ -13,7 +13,7 @@ Integrations are configured **per tenant** where the tenant has its own account 
 | Routing | Road miles between visits | `RoutingAdapter` (`@tendline/adapter-routing`, built) | Valhalla, self-hosted, set with `VALHALLA_URL`. Without it, development uses a straight-line × 1.3 estimate that is marked `estimated`; production refuses to start | Yes | Coordinates only, never leaves our network |
 | Geocoding | Address to coordinates, once per address | `GeocodingAdapter` | Built: self-hosted Nominatim (D-27), at `NOMINATIM_URL` | Yes | Addresses (treated as client data) |
 | Map display | Staff map views | MapLibre GL | Any tile provider | Yes | No: tiles only |
-| Email | Notifications, portal invites, private-pay invoices | `EmailAdapter` | Provider that signs a BAA | Yes | Minimal; no client details in email bodies |
+| Email | Notifications, portal invites, private-pay invoices | `EmailAdapter` | Provider that signs a BAA | Yes | Minimal; no client details in email bodies. HTML with a plain-text twin, no tracking (D-38). See [Email](email.md) |
 | Text messages | Portal sign-in codes, reminders | `SmsAdapter` | Provider that signs a BAA | Yes | No, by design; still under a BAA |
 | Monitoring | Traces, errors, metrics, alerts | OpenTelemetry | WizeLens | Yes | No: scrubbed before export |
 | Payroll | Approved hours, mileage, expenses | `PayrollExporter` (file) | Format set by each tenant's payroll provider | Yes (file) | Staff data |

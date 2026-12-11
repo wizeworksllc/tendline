@@ -778,6 +778,7 @@ export function parseProfile(raw: unknown): Partial<AgencyProfile> {
   const out: Partial<AgencyProfile> = {};
   if (b.legalName !== undefined) out.legalName = optionalText(b.legalName, "Legal name", 200);
   if (b.mainPhone !== undefined) out.mainPhone = optionalText(b.mainPhone, "Main phone", 40);
+  if (b.mailingAddress !== undefined) out.mailingAddress = optionalText(b.mailingAddress, "Mailing address", 200);
   if (b.referralEmail !== undefined) {
     out.referralEmail = optionalText(b.referralEmail, "Referral email", 200)?.toLowerCase() ?? null;
     if (out.referralEmail && !EMAIL.test(out.referralEmail)) throw new Invalid("Referral email is not an email address");

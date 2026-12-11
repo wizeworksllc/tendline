@@ -52,6 +52,22 @@ describe("PLAT-10 email through Azure Communication Services", () => {
     expect((seen!.init.headers as Record<string, string>).authorization).toMatch(/^HMAC-SHA256 /);
   });
 
+  it("D-38 sends the HTML twin beside the plain text", async () => {
+    let body: { content: Record<string, string> } | undefined;
+    const fake: Fetch = async (_url, init) => {
+      body = JSON.parse(init.body as string);
+      return new Response(null, { status: 202 });
+    };
+    await acsEmail({ connectionString: CONN, from: "DoNotReply@test.azurecomm.net", fetch: fake, now: () => AT }).send({
+      to: "dana.whitfield@example.org",
+      fromName: "x",
+      subject: "Your sign-in code: 481209",
+      text: "Your sign-in code is 481209.",
+      html: "<p>Your sign-in code is 481209.</p>",
+    });
+    expect(body!.content).toEqual({ subject: "Your sign-in code: 481209", plainText: "Your sign-in code is 481209.", html: "<p>Your sign-in code is 481209.</p>" });
+  });
+
   it("throws with the status and error code only, never the message text", async () => {
     const fake: Fetch = async () =>
       Response.json({ error: { code: "InvalidRecipient", message: "dana.whitfield@example.org is not valid" } }, { status: 400 });

@@ -325,12 +325,13 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
       // Made-up agency details for the General settings page; a detail already set is kept.
       await withTenant(db, { tenantId: t.id }, (tx) =>
-        tx.execute(sql`insert into app.agency_settings (legal_name, main_phone, referral_email)
-          values (${`${t.name}, Inc.`}, '(559) 555-0130', ${`intake@${t.slug}.example.test`})
+        tx.execute(sql`insert into app.agency_settings (legal_name, main_phone, referral_email, mailing_address)
+          values (${`${t.name}, Inc.`}, '(559) 555-0130', ${`intake@${t.slug}.example.test`}, '100 Example Way, Fresno, CA 93721')
           on conflict (tenant_id) do update set
             legal_name = coalesce(agency_settings.legal_name, excluded.legal_name),
             main_phone = coalesce(agency_settings.main_phone, excluded.main_phone),
-            referral_email = coalesce(agency_settings.referral_email, excluded.referral_email)`),
+            referral_email = coalesce(agency_settings.referral_email, excluded.referral_email),
+            mailing_address = coalesce(agency_settings.mailing_address, excluded.mailing_address)`),
       );
       // Made-up mileage rates: one in effect this year, one that starts next year.
       await withTenant(db, { tenantId: t.id }, (tx) =>
