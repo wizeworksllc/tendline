@@ -64,12 +64,14 @@ locals {
       type  = "sending address; not secret"
     }
     "CADDY-DATABASE-URL" = {
-      value = "postgres://caddy:${urlencode(random_password.caddy.result)}@${local.server}:5432/caddy?sslmode=require&statement_timeout=30000"
-      type  = "connection string; Caddy's certificate store (D-33)"
+      # No password: the storage plugin logs this address, so Caddy gets the
+      # password as PGPASSWORD from CADDY-DB-PASSWORD instead.
+      value = "postgres://caddy@${local.server}:5432/caddy?sslmode=require&statement_timeout=30000"
+      type  = "connection string without a password; Caddy's certificate store (D-33)"
     }
     "CADDY-DB-PASSWORD" = {
       value = random_password.caddy.result
-      type  = "password; the caddy-db-role Job sets it on the caddy login"
+      type  = "password; the caddy-db-role Job sets it on the caddy login, and Caddy reads it as PGPASSWORD"
     }
     "CADDY-DATABASE-ADMIN-URL" = {
       value = "postgresql://tendline_owner:${urlencode(random_password.owner.result)}@${local.server}:5432/caddy?sslmode=require"
