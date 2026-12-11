@@ -161,17 +161,18 @@ Canvas: [Tendline Operator console](https://claude.ai/artifact/Xb3rqCHcoar8g1Hic
 
 ## Content: news and library
 
-Pending Q-31 (not in the signed scope). Build only after it is answered. Navigation: add a "News and library" item to the staff sidebar when approved; until then the mockups reach it from Today.
+Built (D-49). Staff reach it from the "News and library" sidebar item, which counts what waits for the person. Consultants open it from Me and from the Today card. Families and facility staff read it under Documents in the portal. Public items show on the agency website's Resources page. Settings: General has the switch that lets BCBAs publish.
 
 | Screen | App | Route | Mockup | Requirements | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Today: From T&K cards | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | CONTENT-03, CONTENT-04 | At most two cards; a required one stays until confirmed |
-| News and library | staff | `/library` | [Library](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Library) | CONTENT-01, CONTENT-02 | Owners and operations see everything; others see what is addressed to them |
-| Article | staff | `/library/[id]` | [Article](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Article) | CONTENT-04, CONTENT-06 | Confirm records the version read |
-| Editor | staff | `/library/new` | [ContentEditor](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-ContentEditor) | CONTENT-02, CONTENT-05, CONTENT-06, CONTENT-07 | Audience, kind, end date, confirm, both languages, client-data warning |
-| Who has confirmed | staff | `/library/[id]/confirmations` | [ContentResults](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-ContentResults) | CONTENT-04 | One reminder per item; reminder text names nothing |
-| Today card and article (phone) | field | `/ , /library/[id]` | [ArticlePhone](https://claude.ai/artifact/XpVqPfrR8ZxEmqjXMyaYgq#artboard-ArticlePhone) | CONTENT-03, CONTENT-04, CONTENT-08 | Kept offline |
-| From T&K (phone) | portal | `/library` | [Library](https://claude.ai/artifact/LsDrXpJhy7tb4EsM59hupQ#artboard-Library) | CONTENT-02, CONTENT-06 | Under the Documents tab |
+| Today: From T&K cards | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | CONTENT-03, CONTENT-04 | Built. At most two cards under Needs you; a required one stays until the current version is confirmed |
+| News and library | staff | `/library` | [Library](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Library) | CONTENT-01, CONTENT-02 | Built. Tabs by kind and drafts; audience filter for those who publish; others see only what is addressed to them |
+| Article | staff | `/library/[id]` | [Article](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Article) | CONTENT-04, CONTENT-06 | Built. Confirm records the version read; only people the item is sent to are asked. Language switch when Spanish exists |
+| Editor | staff | `/library/new` | [ContentEditor](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-ContentEditor) | CONTENT-02, CONTENT-05, CONTENT-06, CONTENT-07 | Built, also at `/library/[id]/edit`. Heading, text, list and link blocks; images and files not yet. Live reach count, publish now or at a set time, versions |
+| Who has confirmed | staff | `/library/[id]/confirmations` | [ContentResults](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-ContentResults) | CONTENT-04 | Built. Counts, Not yet / Confirmed / Everyone, region filter. One reminder per item; the notice names nothing |
+| Today card and article (phone) | field | `/ , /library/[id]` | [ArticlePhone](https://claude.ai/artifact/XpVqPfrR8ZxEmqjXMyaYgq#artboard-ArticlePhone) | CONTENT-03, CONTENT-04, CONTENT-08 | Built, also `/library`, reached from Me. Confirm is a footer button. Offline copies not built yet |
+| From T&K (phone) | portal | `/library` | [Library](https://claude.ai/artifact/LsDrXpJhy7tb4EsM59hupQ#artboard-Library) | CONTENT-02, CONTENT-06 | Built. A "From {agency}" section under Documents, and `/library/[id]` |
+| Resources | site | `/resources`, `/resources/[id]` | none | CONTENT-08, WEB-01 | Built. Public items only. The header and footer link shows only when there is one |
 
 ## Still to mock up
 

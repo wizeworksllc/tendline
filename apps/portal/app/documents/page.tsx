@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import type { PortalDocument, PortalDocuments, PortalMe } from "@tendline/contracts";
-import { ChevronRight, Download, FileText, PenLine } from "@tendline/ui/icons";
+import { Badge, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import type { ContentShelf, ContentSummary, PortalDocument, PortalDocuments, PortalMe } from "@tendline/contracts";
+import { BookOpen, ChevronRight, Download, FileText, Megaphone, PenLine } from "@tendline/ui/icons";
 import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
-import { apiJson } from "@/lib/api";
+import { api, apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
@@ -22,7 +22,7 @@ const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round
 /** PORTAL-02: every plan sent to this person and every file staff shared, things to sign first. */
 export default async function DocumentsPage() {
   const me = await signedIn();
-  const list = await apiJson<PortalDocuments>("/portal/documents");
+  const [list, shelf, branding] = await Promise.all([apiJson<PortalDocuments>("/portal/documents"), getShelf(), getBranding()]);
   if (!list) notFound();
   const { lang, t, terms } = await words(me);
   const other = lang === "en" ? "es" : "en";
@@ -81,8 +81,56 @@ export default async function DocumentsPage() {
           </Card>
           </>
         )}
+        {shelf && shelf.items.length > 0 && <Shelf items={shelf.items} agency={branding!.displayName} lang={lang} today={today} t={t} terms={terms} />}
       </main>
     </>
+  );
+}
+
+/** CONTENT-02: the agency's news and guides. The documents come first, so a failed call leaves this part out. */
+async function getShelf(): Promise<ContentShelf | null> {
+  const res = await api("/portal/content");
+  return res.ok ? ((await res.json()) as ContentShelf) : null;
+}
+
+type Words = Awaited<ReturnType<typeof words>>;
+
+/** CONTENT-02, CONTENT-06: each item opens its page. A phone reads one column; from 768 px two. */
+function Shelf({ items, agency, lang, today, t, terms }: { items: ContentSummary[]; agency: string; lang: Words["lang"]; today: string; t: Words["t"]; terms: Words["terms"] }) {
+  return (
+    <section aria-labelledby="from-agency" className="flex flex-col gap-2 pt-2 md:gap-3">
+      <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
+      <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
+      <Card>
+        <CardBody className="px-4 py-1 md:px-6">
+          <ul className="grid md:grid-cols-2 md:gap-x-10">
+            {items.map((x) => {
+              const Icon = x.kind === "announcement" ? Megaphone : BookOpen;
+              return (
+                <li key={x.id} className="border-t border-base-300 first:border-t-0 md:[&:nth-child(2)]:border-t-0">
+                  <Link href={`/library/${x.id}`} className="flex min-h-16 items-start gap-3 py-3 text-base-content no-underline">
+                    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
+                      <Icon className="size-4.5" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-sm text-secondary">{terms.contentKind[x.kind]} · {longDay(x.publishedOn, lang, today)}</span>
+                      <span className="font-semibold">{x.title}</span>
+                      {x.summary && <span className="line-clamp-2 text-sm text-secondary">{x.summary}</span>}
+                    </span>
+                    {x.fallback && (
+                      <Badge color="neutral" variant="soft" className="shrink-0">
+                        {t.itemFallback}
+                      </Badge>
+                    )}
+                    <ChevronRight aria-hidden className="mt-2.5 size-4.5 shrink-0" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </CardBody>
+      </Card>
+    </section>
   );
 }
 

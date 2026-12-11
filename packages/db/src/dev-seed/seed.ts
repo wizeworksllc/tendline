@@ -24,6 +24,7 @@ import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
+import { seedContent, seedReads } from "./content.ts";
 import { fileURLToPath } from "node:url";
 import { loadCourse } from "../courses.ts";
 
@@ -323,6 +324,15 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(targets ? `${t.slug}: ${targets} hour targets` : `${t.slug}: already has hour targets, left as is`);
       const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
       lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
+      const news = await withTenant(db, { tenantId: t.id }, (tx) => seedContent(tx));
+      if (news.made) {
+        const people = await withTenant(db, { tenantId: t.id }, (tx) => tx.select({ id: staff.id }).from(staff).where(eq(staff.active, true)));
+        const pick = random(`${t.slug}:content`);
+        const items = news.live.map((id) => ({ id, confirm: news.confirm.includes(id) }));
+        let reads = 0;
+        for (const p of people) reads += await withTenant(db, { tenantId: t.id, userId: p.id }, (tx) => seedReads(tx, p.id, items, () => pick.next()));
+        lines.push(`${t.slug}: ${news.made} news and library items, ${reads} reads`);
+      } else lines.push(`${t.slug}: already has news and library items, left as is`);
       // Made-up agency details for the General settings page; a detail already set is kept.
       await withTenant(db, { tenantId: t.id }, (tx) =>
         tx.execute(sql`insert into app.agency_settings (legal_name, main_phone, referral_email, mailing_address)

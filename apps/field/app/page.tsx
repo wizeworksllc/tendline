@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { FacilitySession, MyDay, VisitSummary } from "@tendline/contracts";
+import type { ContentToday, FacilitySession, MyDay, VisitSummary } from "@tendline/contracts";
 import { AlertTriangle, Bell, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, MapPin, QrCode } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
@@ -11,6 +11,8 @@ import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { visitPath } from "@/lib/visit";
 import { localize } from "@tendline/i18n";
+import { getMyContent } from "./library/data";
+import { cardMark, KindIcon, MarkBadge } from "./library/marks";
 import { getNotifications } from "./notifications/data";
 import { getMyTraining } from "./training/data";
 
@@ -26,7 +28,7 @@ export default async function TodayPage() {
   const res = await api("/me/day");
   if (!res.ok) throw new Error(`GET /me/day failed with ${res.status}`);
   const day = (await res.json()) as MyDay;
-  const [branding, training, notices, w] = await Promise.all([getBranding(), getMyTraining(), getNotifications(), getWords()]);
+  const [branding, training, notices, news, w] = await Promise.all([getBranding(), getMyTraining(), getNotifications(), getMyContent(), getWords()]);
   const { t, f } = w;
   // LMS-02: a course the office gave this person, still to finish.
   const course = training.items.find((c) => !c.completedOn);
@@ -98,6 +100,8 @@ export default async function TodayPage() {
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-5">
+        {/* CONTENT-03: what the office sent that is new, changed or waits for a confirmation. After the next visit on a phone. */}
+        {news && news.cards.length > 0 && <div className="order-2"><NewsCards news={news} agency={branding!.displayName} w={w} /></div>}
         {owed.length > 0 && (
           <Card className="order-2">
             <CardBody className="gap-1 pb-2">
@@ -158,6 +162,38 @@ export default async function TodayPage() {
         </div>
       </main>
     </>
+  );
+}
+
+function NewsCards({ news, agency, w }: { news: ContentToday; agency: string; w: Words }) {
+  const { t } = w;
+  return (
+    <Card>
+      <CardBody className="gap-1 pb-2">
+        <Heading level={2} size={6}>{t.library.fromAgency(agency)}</Heading>
+        <List className="-mx-1">
+          {news.cards.map((c) => (
+            <ListRow key={c.id} className="p-0">
+              <Link href={`/library/${c.id}`} className="flex min-h-14 w-full items-start gap-3 rounded-field px-1 py-2.5 text-base-content no-underline hover:bg-base-200">
+                <KindIcon kind={c.kind} />
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                  <span className="font-semibold">{c.title}</span>
+                  {c.summary && <span className="line-clamp-2 text-sm text-base-content/70">{c.summary}</span>}
+                  <MarkBadge mark={cardMark(c, t.library)} />
+                </span>
+                <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-base-content/50" />
+              </Link>
+            </ListRow>
+          ))}
+        </List>
+        {news.more > 0 && (
+          <Link href="/library" className="link link-hover inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-primary">
+            {t.library.more(news.more)}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 

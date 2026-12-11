@@ -7,6 +7,6 @@ export const PLACES: { href: string; key: "today" | "crisis" | "me"; icon: Lucid
   { href: "/me", key: "me", icon: UserRound },
 ];
 
-/** My training and Notices open from Me, so Me stays lit there. */
+/** My training, Notices and News open from Me, so Me stays lit there. */
 export const isCurrent = (href: string, path: string) =>
-  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications")));
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library")));

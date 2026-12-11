@@ -188,6 +188,15 @@ export interface PortalWords {
   tryAgain: string;
   notFoundBody: string;
   goHome: string;
+
+  /** News and library (CONTENT-02, CONTENT-06) */
+  fromAgency: (agency: string) => string;
+  fromAgencyLede: string;
+  backToDocuments: string;
+  publishedOn: (date: string) => string;
+  shownUntil: (date: string) => string;
+  contentFallback: string;
+  itemFallback: string;
 }
 
 const en: PortalWords = {
@@ -358,6 +367,13 @@ const en: PortalWords = {
   tryAgain: "Try again",
   notFoundBody: "It may no longer be shared with you.",
   goHome: "Go home",
+  fromAgency: (agency) => `From ${agency}`,
+  fromAgencyLede: "News and guides the agency wrote for families and facilities.",
+  backToDocuments: "Back to Documents",
+  publishedOn: (date) => `Posted ${date}`,
+  shownUntil: (date) => `Shown until ${date}`,
+  contentFallback: "There is no Spanish version of this page yet, so it shows in English.",
+  itemFallback: "In English",
 };
 
 const es: PortalWords = {
@@ -527,6 +543,13 @@ const es: PortalWords = {
   tryAgain: "Intentar de nuevo",
   notFoundBody: "Puede que ya no esté compartida con usted.",
   goHome: "Ir al inicio",
+  fromAgency: (agency) => `De ${agency}`,
+  fromAgencyLede: "Noticias y guías que la agencia escribió para familias y centros.",
+  backToDocuments: "Volver a Documentos",
+  publishedOn: (date) => `Publicado el ${date}`,
+  shownUntil: (date) => `Visible hasta el ${date}`,
+  contentFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",
+  itemFallback: "En inglés",
 };
 
 export function portalWords(lang: Lang): PortalWords {

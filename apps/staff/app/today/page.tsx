@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, CalendarDays, CircleCheck, CircleX, PhoneCall } from "@tendline/ui/icons";
+import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PhoneCall, Pin } from "@tendline/ui/icons";
 import { monthLabel } from "@/lib/billing";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
@@ -12,6 +12,7 @@ import { daysUntil, formatShortDay } from "@/lib/format";
 import { clock, longDay, shiftDay, shortWeekday, visitState } from "@/lib/visits";
 import { soon } from "@/lib/crisis";
 import { listApprovals } from "@/app/approvals/data";
+import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
@@ -68,7 +69,7 @@ export default async function TodayPage() {
     notes: (supervises || roles.includes("owner")) && roleCan(roles, "dashboards", "read"),
     myCalls: supervises && roleCan(roles, "crisis_log", "read") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -80,6 +81,7 @@ export default async function TodayPage() {
     may.team ? getReport("hours", { team: "me" }) : null,
     may.notes ? overdueNotes(!roles.includes("owner")) : null,
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
+    getTodayContent(),
   ]);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
@@ -290,6 +292,45 @@ export default async function TodayPage() {
               )}
             </CardBody>
           </Card>
+
+          {news.cards.length > 0 && (
+            <Card>
+              <CardBody className="gap-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Heading level={2} size={5}>
+                    From the office
+                  </Heading>
+                  <Link href="/library" className={seeAll}>
+                    {news.more ? `${news.more} more in News and library` : "News and library"}
+                  </Link>
+                </div>
+                <List>
+                  {news.cards.map((c) => {
+                    const Icon = c.kind === "announcement" ? Megaphone : BookOpen;
+                    return (
+                      <ListRow key={c.id} className="items-start gap-3 px-0 py-3">
+                        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                        <ListColGrow className="flex min-w-0 flex-col gap-1">
+                          <span className="flex items-center gap-1.5">
+                            {c.pinned && <Pin aria-label="Pinned" className="size-4 shrink-0 text-primary" />}
+                            <Link href={`/library/${c.id}`} className="link link-hover font-semibold">
+                              {c.title}
+                            </Link>
+                          </span>
+                          <span className="line-clamp-2 text-secondary">{c.summary}</span>
+                          {c.requireConfirm ? (
+                            <StateLabel text="Confirm you've read it" tone="warning" />
+                          ) : c.updated ? (
+                            <StateLabel text="Updated" tone="waiting" />
+                          ) : null}
+                        </ListColGrow>
+                      </ListRow>
+                    );
+                  })}
+                </List>
+              </CardBody>
+            </Card>
+          )}
 
           {!day ? null : day.items.length ? (
             <VisitsTable

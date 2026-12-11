@@ -40,6 +40,8 @@ const GROUPS: Group[] = [
       { path: "/staff", open: 'main a[href^="/staff/"]' },
       { path: "/training" },
       { path: "/my-training" },
+      { path: "/library", open: 'main table a[href^="/library/"]' },
+      { path: "/library/new" },
       { path: "/billing" },
       { path: "/billing/payroll" },
       { path: "/billing/private-pay" },
@@ -62,7 +64,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }],
+    screens: [{ path: "/" }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",
@@ -72,12 +74,12 @@ const GROUPS: Group[] = [
   {
     app: "portal",
     login: "family",
-    screens: [{ path: "/" }, { path: "/documents" }, { path: "/training" }, { path: "/help" }],
+    screens: [{ path: "/" }, { path: "/documents", open: 'main a[href^="/library/"]' }, { path: "/training" }, { path: "/help" }],
   },
   {
     app: "site",
     login: null,
-    screens: [{ path: "/" }, { path: "/referral" }, { path: "/privacy" }, { path: "/terms" }],
+    screens: [{ path: "/" }, { path: "/referral" }, { path: "/privacy" }, { path: "/terms" }, { path: "/resources", open: 'main a[href^="/resources/"]' }],
   },
   {
     app: "console",

@@ -71,6 +71,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Training courses | R W | R W | — | R W own | R own | — | R assigned | R assigned |
 | Export all agency data | R | — | — | — | — | — | — | — |
 | Record retention | R W | — | — | — | — | — | — | — |
+| News and library | R W | R W | R | R | R | R | R addressed | R addressed |
 
 ## Rules
 
@@ -80,4 +81,5 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Removing a staff member ends their sessions on every device within 5 minutes and wipes cached client data from their phone at next contact.
 - Portal access for families and facilities is per client and per document. Sharing a document is an explicit action with its own audit entry.
 - Training courses are assigned to one person at a time: a portal contact, or a staff member. A family member or facility contact sees only the courses assigned to them, and lessons open in order. Staff with Training W own assign courses to contacts of their own clients. Only the office (Training W with no client limit: Owner, Ops) gives courses to staff, and sees staff assignments. Every staff member, whatever their roles, takes their own courses under My training.
+- News and library (CONTENT-02, CONTENT-08): everyone reads the items addressed to their role (and region, when the item names regions). Owner and Ops write, publish and see every item and who confirmed. An agency can let BCBAs write and publish too (Settings > General, off by default); a BCBA then sees every item as well. Families and facility contacts read in the portal only what is addressed to them.
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

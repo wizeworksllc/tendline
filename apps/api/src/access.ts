@@ -96,6 +96,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/courses(/.*)?"), need("training", "read")],
   [WRITE, p("/courses(/.*)?"), need("training", "write")],
 
+  // News and library (CONTENT-08). Everyone reads what is addressed to them. Writing needs Owner or
+  // Operations, or a BCBA when the agency allows it: a setting, so the route checks it, not this table.
+  ["*", p("/content(/.*)?"), need("content", "read")],
+
   // Settings. The lists every screen needs to name things are open to all staff.
   [READ, p("/settings/(regional-centers|holidays|note-templates|facilities)(/.*)?"), "signed_in"],
   [READ, p("/settings/audit"), need("audit_log", "read")],

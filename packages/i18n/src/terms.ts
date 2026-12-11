@@ -3,6 +3,12 @@
 
 import type {
   VisitPinState,
+  ContentKind,
+  ContentAudience,
+  ContentStatus,
+  ContentView,
+  ContentBlockKind,
+  ContentConfirmView,
   CardEndReason,
   CardReplaceReason,
   CaseRole,
@@ -96,6 +102,13 @@ export interface Terms {
   visitView: Record<VisitView, string>;
   /** The colour key on the Visits map. */
   visitPinState: Record<VisitPinState, string>;
+  /** CONTENT-01 to CONTENT-08: news and library. */
+  contentKind: Record<ContentKind, string>;
+  contentAudience: Record<ContentAudience, string>;
+  contentStatus: Record<ContentStatus, string>;
+  contentView: Record<ContentView, string>;
+  contentBlock: Record<ContentBlockKind, string>;
+  contentConfirmView: Record<ContentConfirmView, string>;
   visitLocation: Record<VisitLocation, string>;
   facilityType: Record<FacilityType, string>;
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
@@ -256,6 +269,12 @@ const en: Terms = {
   },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
   visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified yet" },
+  contentKind: { announcement: "Announcement", article: "Library" },
+  contentAudience: { owner: "Owners", operations: "Operations", billing: "Billing", bcba: "BCBAs", consultant: "Consultants", crisis: "Crisis line", family: "Families", facility: "Facility staff", public: "Public website" },
+  contentStatus: { draft: "Draft", scheduled: "Scheduled", live: "Published", ended: "Ended", archived: "Taken down" },
+  contentView: { all: "Everything", announcement: "Announcements", article: "Library", draft: "Drafts" },
+  contentBlock: { heading: "Heading", text: "Text", list: "List", link: "Link" },
+  contentConfirmView: { not_yet: "Not yet", confirmed: "Confirmed", all: "Everyone" },
   visitLocation: { home: "Home", community: "Community", facility: "Facility" },
   facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
   facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
@@ -269,6 +288,7 @@ const en: Terms = {
     card_inactive_scan: () => "A turned-off card was scanned at check-in",
     card_far_scans: () => "A card was scanned far from the client’s home 3 times in 30 days",
     records_due: () => "A discharged client’s records are past their keep-until date",
+    content_reminder: () => "An item in News and library needs your confirmation",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -469,6 +489,7 @@ const en: Terms = {
     training: "Training courses",
     data_export: "Export all agency data",
     record_retention: "Record retention",
+    content: "News and library",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -536,6 +557,7 @@ const en: Terms = {
     tenant_data: "All agency data",
     support_access: "Tendline support access",
     card: "Card",
+    content: "News and library item",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -638,6 +660,12 @@ const es: Terms = {
   },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
   visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Requiere revisión", other: "Sin verificar" },
+  contentKind: { announcement: "Anuncio", article: "Biblioteca" },
+  contentAudience: { owner: "Dueños", operations: "Operaciones", billing: "Facturación", bcba: "BCBA", consultant: "Consultores", crisis: "Línea de crisis", family: "Familias", facility: "Personal de centros", public: "Sitio web público" },
+  contentStatus: { draft: "Borrador", scheduled: "Programado", live: "Publicado", ended: "Terminado", archived: "Retirado" },
+  contentView: { all: "Todo", announcement: "Anuncios", article: "Biblioteca", draft: "Borradores" },
+  contentBlock: { heading: "Título", text: "Texto", list: "Lista", link: "Enlace" },
+  contentConfirmView: { not_yet: "Aún no", confirmed: "Confirmado", all: "Todos" },
   visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
   facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
   facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },
@@ -651,6 +679,7 @@ const es: Terms = {
     card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
     card_far_scans: () => "Una tarjeta se escaneó lejos del hogar del cliente 3 veces en 30 días",
     records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
+    content_reminder: () => "Un aviso de Noticias y biblioteca necesita su confirmación",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -851,6 +880,7 @@ const es: Terms = {
     training: "Cursos de capacitación",
     data_export: "Exportar todos los datos de la agencia",
     record_retention: "Conservación de registros",
+    content: "Noticias y biblioteca",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -918,6 +948,7 @@ const es: Terms = {
     tenant_data: "Todos los datos de la agencia",
     support_access: "Acceso del soporte de Tendline",
     card: "Tarjeta",
+    content: "Aviso de noticias y biblioteca",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",

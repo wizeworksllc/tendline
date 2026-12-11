@@ -12,4 +12,6 @@ export const PLACES: { href: string; key: Place; icon: LucideIcon }[] = [
 
 export const placesFor = (training: boolean) => PLACES.filter((p) => training || p.key !== "training");
 
-export const isCurrent = (href: string, path: string) => (href === "/" ? path === "/" : path.startsWith(href));
+/** A news or library page opens from Documents, so Documents stays lit there. */
+export const isCurrent = (href: string, path: string) =>
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/documents" && path.startsWith("/library"));

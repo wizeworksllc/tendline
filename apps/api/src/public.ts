@@ -12,10 +12,11 @@ import { referralReference } from "@tendline/domain";
 import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailBrand, newReferral, referralReceived, sendMail } from "@tendline/mail";
-import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
+import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type ContentPage, type ContentShelf, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
+import { askedLang, pageOf, shelfOf } from "./content.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
 
@@ -87,6 +88,7 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         mainPhone: settings?.mainPhone ?? null,
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
         portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
+        hasResources: (await shelfOf(tx, ["public"], "en")).length > 0,
         regionalCenters: centers,
         services: CLIENT_SERVICES.filter((k) => vendored.some((v) => v.kind === k)).map((kind) => ({
           kind,
@@ -96,6 +98,19 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
     });
     c.header("Cache-Control", "public, max-age=60");
     return c.json(body);
+  });
+
+  // CONTENT-08: the agency's items for the public, and one of them. No sign-in; nothing about anyone.
+  r.get("/resources", async (c) => {
+    const body = await inTenant(c, async (tx): Promise<ContentShelf> => ({ items: await shelfOf(tx, ["public"], askedLang(c)) }));
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json(body);
+  });
+  r.get("/resources/:id", async (c) => {
+    const page = await inTenant(c, (tx) => pageOf(tx, c.req.param("id"), ["public"], askedLang(c)));
+    if (!page) return fail(c, 404, "NOT_FOUND", "No page with that ID");
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json(page satisfies ContentPage);
   });
 
   // REF-01: the public form. Multipart, so the authorization can come with it.

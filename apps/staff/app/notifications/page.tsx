@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { received } from "@/lib/crisis";
 import { words } from "@/lib/words";
@@ -13,7 +13,7 @@ import { NoticeLink } from "./notice-link";
 export const metadata: Metadata = { title: "Notices" };
 
 /** The picture beside each kind of notice. A notice past its time is red; the others are amber. */
-const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | "text-error" }> = {
+const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | "text-error" | "text-primary" }> = {
   authorization_ending: { icon: CalendarDays, tone: "text-warning" },
   authorization_units_low: { icon: Timer, tone: "text-warning" },
   credential_expiring: { icon: IdCard, tone: "text-warning" },
@@ -23,6 +23,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   card_inactive_scan: { icon: QrCode, tone: "text-error" },
   card_far_scans: { icon: MapPin, tone: "text-error" },
   records_due: { icon: Archive, tone: "text-warning" },
+  content_reminder: { icon: Megaphone, tone: "text-primary" },
 };
 
 /**

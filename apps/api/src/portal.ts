@@ -28,6 +28,9 @@ import type { StorageAdapter } from "@tendline/adapter-storage";
 import {
   LANG_HEADER,
   type AuditEntity,
+  type ContentAudience,
+  type ContentPage,
+  type ContentShelf,
   type ContactRelationship,
   type PlanContent,
   type PlanRow,
@@ -48,6 +51,7 @@ import {
   type VisitRole,
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
+import { pageOf, shelfOf } from "./content.ts";
 
 import { Invalid, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned } from "./plans.ts";
@@ -287,6 +291,15 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       return { items };
     });
     return c.json(body);
+  });
+
+  // CONTENT-02: the agency's live items for families, or for facility staff, in the person's language.
+  const audiencesOf = (c: Context<PortalEnv>): ContentAudience[] => [...new Set(c.var.contacts.map((k): ContentAudience => (k.relationship === "facility" ? "facility" : "family")))];
+  r.get("/content", async (c) => c.json(await asPortal(c, async (tx): Promise<ContentShelf> => ({ items: await shelfOf(tx, audiencesOf(c), langOf(c)) }))));
+  r.get("/content/:id", async (c) => {
+    const lang = c.req.query("lang") === "en" || c.req.query("lang") === "es" ? (c.req.query("lang") as "en" | "es") : langOf(c);
+    const page = await asPortal(c, (tx) => pageOf(tx, c.req.param("id"), audiencesOf(c), lang));
+    return page ? c.json(page satisfies ContentPage) : fail(c, 404, "NOT_FOUND", "No item with that ID");
   });
 
   // A shared file. Only files staff marked for the family; the policy hides the rest.
