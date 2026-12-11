@@ -9,6 +9,33 @@ import { zoneOf, type Env } from "./http.ts";
 
 const iso = (t: Date | string | null | undefined) => (t == null ? null : new Date(t).toISOString());
 
+/**
+ * When each portal person last used the portal: the newer of their newest sign-in
+ * session and their newest audited action. Sign-in sessions live in the shared
+ * database (TEN-09); portal actions are audited with the same person ID.
+ */
+export async function portalLastActive(db: Db, tx: Tx, userIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!userIds.length) return out;
+  const [sessions, acted] = await Promise.all([
+    db.execute<{ id: string; at: Date | string }>(sql`
+      select user_id as id, max(greatest(created_at, updated_at)) as at
+      from auth.session where user_id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)}) group by user_id`),
+    tx
+      .select({ id: auditEvents.actorId, at: sql<Date | string>`max(${auditEvents.at})` })
+      .from(auditEvents)
+      .where(and(eq(auditEvents.actorType, "portal"), inArray(auditEvents.actorId, userIds)))
+      .groupBy(auditEvents.actorId),
+  ]);
+  for (const x of [...sessions, ...acted]) {
+    if (!x.id || x.at == null) continue;
+    const at = new Date(x.at).toISOString();
+    const had = out.get(x.id);
+    if (!had || at > had) out.set(x.id, at);
+  }
+  return out;
+}
+
 export function portalUserRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) =>
@@ -33,20 +60,8 @@ export function portalUserRoutes(db: Db) {
         .orderBy(asc(clients.lastName), asc(clients.firstName)),
     );
     const userIds = [...new Set(rows.map((x) => x.userId!))];
-    // Sign-in sessions live in the shared database (TEN-09); portal actions are audited with the same person ID.
-    const sessions = userIds.length
-      ? await db.execute<{ id: string; at: Date | string }>(sql`
-          select user_id as id, max(greatest(created_at, updated_at)) as at
-          from auth.session where user_id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)}) group by user_id`)
-      : [];
     const body = await inTenant(c, async (tx): Promise<PortalUserList> => {
-      const acted = userIds.length
-        ? await tx
-            .select({ id: auditEvents.actorId, at: sql<Date | string>`max(${auditEvents.at})` })
-            .from(auditEvents)
-            .where(and(eq(auditEvents.actorType, "portal"), inArray(auditEvents.actorId, userIds)))
-            .groupBy(auditEvents.actorId)
-        : [];
+      const last = await portalLastActive(db, tx, userIds);
       const people = new Map<string, PortalUser>();
       // When each person's newest contact record changed: its name, email and language win.
       const newest = new Map<string, number>();
@@ -67,12 +82,7 @@ export function portalUserRoutes(db: Db) {
         }
         people.get(id)!.clients.push({ ...x.client, relationship: x.relationship });
       }
-      const items = [...people.values()].map((p) => {
-        const times = [sessions.find((s) => s.id === p.userId)?.at, acted.find((a) => a.id === p.userId)?.at]
-          .filter((t): t is Date | string => t != null)
-          .map((t) => new Date(t).getTime());
-        return { ...p, lastActive: times.length ? new Date(Math.max(...times)).toISOString() : null };
-      });
+      const items = [...people.values()].map((p) => ({ ...p, lastActive: last.get(p.userId) ?? null }));
       items.sort((a, b) => a.name.localeCompare(b.name));
       await tx.insert(auditEvents).values(audit(c, "view", "contact", null, null, { list: "portal-users", count: items.length }));
       return { items };

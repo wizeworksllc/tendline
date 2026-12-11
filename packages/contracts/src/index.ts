@@ -622,6 +622,8 @@ export interface ClientContact {
   releaseExpiresOn: string | null;
   /** PORTAL-01: when they were let into the portal, or null. */
   portalInvitedOn: string | null;
+  /** PORTAL-01: when they last used the portal (ISO time); null when never, or not in the portal. Staff lists only. */
+  portalLastActive: string | null;
 }
 
 /** GET /api/v1/clients/:id/contacts: the client's contacts, those who speak for the client first. */
@@ -2834,6 +2836,18 @@ export type AuditView = (typeof AUDIT_VIEWS)[number];
 export const AUDIT_RANGES = [7, 30, 90] as const;
 export type AuditRange = (typeof AUDIT_RANGES)[number];
 export const AUDIT_PAGE_SIZE = 50;
+/** PLAT-03: the longest custom range, in days, from the first day to the last. */
+export const AUDIT_CUSTOM_MAX_DAYS = 366;
+
+/**
+ * The query keys GET /api/v1/settings/audit reads, also the page's URL.
+ * from and to (YYYY-MM-DD, both or neither) pick a custom range in place of days.
+ * Search words are never here: they go in the body of POST /settings/audit/search.
+ */
+export const AUDIT_LOG_QUERY = ["view", "days", "from", "to", "staff", "client", "page", "export"] as const;
+export type AuditLogQuery = Partial<Record<(typeof AUDIT_LOG_QUERY)[number], string>>;
+/** POST /api/v1/settings/audit/search: the same filters, and the words typed (a person, an action, a record, a client's name or UCI). */
+export type AuditSearch = AuditLogQuery & { q?: string };
 
 /** Where an entry came from: a person in the staff or field app, Tendline support's console, or the system itself. */
 export const AUDIT_SOURCES = ["staff", "field", "console", "system"] as const;
@@ -2931,6 +2945,10 @@ export interface AuditLog {
   pageSize: number;
   view: AuditView;
   days: AuditRange;
+  /** PLAT-03: the custom range shown, agency days, both ends kept; null when `days` is used. */
+  range: { from: string; to: string } | null;
+  /** True when search words narrowed the list. The words are never sent back. */
+  searched: boolean;
   /** Filters on one person or one client, with what to call them. */
   staff: { id: string; name: string } | null;
   client: { id: string; initials: string } | null;
