@@ -14,12 +14,13 @@ describe("general settings (PLAT-07)", () => {
   const send = (body: unknown, host = "app.demo.localhost") => call(app(), "/settings/general", host, { method: "PATCH", body: JSON.stringify(body) });
   const read = async (host = "app.demo.localhost") => json<GeneralSettings>(await call(app(), "/settings/general", host));
 
-  it("PLAT-07 keeps the agency's legal name, main phone and referral email, one field at a time", async () => {
-    expect(await read()).toEqual({ profile: { legalName: null, mainPhone: null, referralEmail: null }, timeZone: "America/Los_Angeles" });
+  it("PLAT-07 keeps the agency's legal name, main phone, mailing address and referral email, one field at a time", async () => {
+    expect(await read()).toEqual({ profile: { legalName: null, mainPhone: null, referralEmail: null, mailingAddress: null }, timeZone: "America/Los_Angeles" });
     const saved = await send({ legalName: "Demo Agency, Inc.", referralEmail: "Intake@Demo.example.test" });
     expect(saved.status).toBe(200);
-    expect((await json<GeneralSettings>(saved)).profile).toEqual({ legalName: "Demo Agency, Inc.", mainPhone: null, referralEmail: "intake@demo.example.test" });
+    expect((await json<GeneralSettings>(saved)).profile).toEqual({ legalName: "Demo Agency, Inc.", mainPhone: null, referralEmail: "intake@demo.example.test", mailingAddress: null });
     expect((await json<GeneralSettings>(await send({ mainPhone: "(559) 555-0144" }))).profile.legalName).toBe("Demo Agency, Inc.");
+    expect((await json<GeneralSettings>(await send({ mailingAddress: " 100 Example Way, Fresno, CA 93721 " }))).profile.mailingAddress).toBe("100 Example Way, Fresno, CA 93721");
     expect((await json<GeneralSettings>(await send({ legalName: "  " }))).profile.legalName).toBeNull();
   });
 
@@ -29,6 +30,7 @@ describe("general settings (PLAT-07)", () => {
     expect((await json<{ error: { message: string } }>(bad)).error.message).toBe("Referral email is not an email address");
     expect((await send({})).status).toBe(400);
     expect((await send({ legalName: "x".repeat(201) })).status).toBe(400);
+    expect((await send({ mailingAddress: "x".repeat(201) })).status).toBe(400);
   });
 
   it("PLAT-07 audits which details changed, and another agency keeps its own", async () => {
