@@ -65,7 +65,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RangeToolbar from={from} to={to} today={today} staff={options.staff} />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {total > 0 && (
             <a href={exportHref} className="btn btn-ghost" download>
               <Download aria-hidden /> Export

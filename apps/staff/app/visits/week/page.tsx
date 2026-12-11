@@ -93,7 +93,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
             </Link>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {items.length > 0 && (
             <a href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} className="btn btn-ghost" download>
               <Download aria-hidden /> Export week

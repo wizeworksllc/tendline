@@ -53,7 +53,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <VisitToolbar day={day} today={today} staff={options.staff} />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {items.length > 0 && (
             <a href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} className="btn btn-ghost" download>
               <Download aria-hidden /> Export day
