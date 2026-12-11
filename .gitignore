@@ -28,3 +28,6 @@ tests/e2e/playwright-report/
 
 # Written by deploy/release/pin.sh during a release.
 deploy/k8s/releases/
+
+# Email previews written by pnpm --filter @tendline/mail preview.
+packages/mail/.preview/

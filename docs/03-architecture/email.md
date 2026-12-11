@@ -1,12 +1,12 @@
 # Email
 
-Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address)
+Status: **Draft**. Decided in D-38. Built so far: step 1 (the adapter's HTML twin and the agency's mailing address) and step 2 (`@tendline/mail`, with the sign-in code as its first template)
 
 Every email Tendline sends, what it looks like today, what the design canvas asks for, and how to get from one to the other with one templated path. Requirement: PLAT-10. Design source: the "Tendline emails" design canvas (10 boards).
 
 ## 1. What is sent today
 
-All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin, but no caller sends one yet. Open and click tracking is off.
+All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in tests, SMTP to Mailpit locally, Azure Communication Services in Azure (D-34). Until D-38 the adapter took plain text only; it now also takes an HTML twin. The sign-in code is sent through `@tendline/mail`; the other ten still write their own plain text. Open and click tracking is off.
 
 | # | Email | To | Sent from | Mockup |
 | --- | --- | --- | --- | --- |

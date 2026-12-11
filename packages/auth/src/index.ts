@@ -13,8 +13,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, normalizeHost, operatorForUser, resolveTenant, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { mailBrand, sendMail, signInCode } from "@tendline/mail";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
 export type MemberRole = "staff" | "portal";
@@ -144,13 +145,17 @@ export function createAuth(opts: AuthOptions) {
         allowedAttempts: 5,
         disableSignUp: true,
         // The email never says what the code is for beyond signing in, and names no client.
-        sendVerificationOTP: async ({ email, otp, type }) => {
+        // It comes from the agency whose portal asked for it (PLAT-10, D-38); a host no agency
+        // answers on has no portal, so nobody there can be signing in.
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;
-          await opts.email.send({
+          const headers = ctx?.headers ?? ctx?.request?.headers;
+          const branding = headers ? await getMailBranding(db, opts.hostOf(headers)) : null;
+          if (!branding) return;
+          await sendMail(opts.email, signInCode, { code: otp, minutes: CODE_MINUTES }, {
             to: email,
-            fromName: opts.issuer ?? "Tendline",
-            subject: `Your sign-in code: ${otp}`,
-            text: [`Your sign-in code is ${otp}.`, `It works for ${CODE_MINUTES} minutes.`, "", "Never share this code, even with our staff. If you did not ask for it, you can ignore this email."].join("\n"),
+            brand: mailBrand(branding),
+            language: await portalContactLanguage(db, branding.tenantId, email),
           });
         },
       }),
