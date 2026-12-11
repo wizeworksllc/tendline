@@ -6,7 +6,7 @@ import { RuleSwitch } from "@/components/settings/rule-switch";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { setAutoApprove } from "./actions";
 import { getVerification } from "./data";
-import { EditChecksDialog, EditFirstVisitsDialog } from "./dialogs";
+import { EditChecksDialog, EditFirstVisitsDialog, EditNoteDeadlineDialog } from "./dialogs";
 
 export const metadata: Metadata = { title: "Visit verification" };
 
@@ -93,6 +93,18 @@ export default async function VisitVerificationPage() {
               <span className="flex items-center gap-3">
                 <span className="font-semibold">{rules.reviewFirstVisits ? `First ${rules.reviewFirstVisits}` : "Off"}</span>
                 <EditFirstVisitsDialog rules={rules} />
+              </span>
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
+              <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
+                <span className="font-semibold">When a note is overdue</span>
+                <span className="text-secondary">
+                  A note not signed this long after check-out shows on the supervisor's Today page.
+                </span>
+              </span>
+              <span className="flex items-center gap-3">
+                <span className="font-semibold">{rules.noteOverdueHours} hours</span>
+                <EditNoteDeadlineDialog rules={rules} />
               </span>
             </div>
           </CardBody>

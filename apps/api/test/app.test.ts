@@ -119,7 +119,7 @@ describe("visit verification settings (VISIT-02, APPR-01, PLAT-07)", () => {
 
   it("VISIT-02 APPR-01 starts from the documented limits and changes them within their ranges", async () => {
     expect((await page()).rules).toMatchObject({
-      checkInRadiusMeters: 150, gpsAccuracyMeters: 100, scheduleWindowMinutes: 60, clockSkewMinutes: 5, autoApprove: true, reviewFirstVisits: 0,
+      checkInRadiusMeters: 150, gpsAccuracyMeters: 100, scheduleWindowMinutes: 60, clockSkewMinutes: 5, autoApprove: true, reviewFirstVisits: 0, noteOverdueHours: 24,
     });
     expect((await rules({ checkInRadiusMeters: 200, clockSkewMinutes: 3, autoApprove: false, reviewFirstVisits: 3 })).status).toBe(200);
     expect((await page()).rules).toMatchObject({ checkInRadiusMeters: 200, gpsAccuracyMeters: 100, clockSkewMinutes: 3, autoApprove: false, reviewFirstVisits: 3 });
@@ -2201,6 +2201,11 @@ describe("reports (DASH-01, DASH-04)", () => {
     expect((await as<NotesOverdueReport>(other, "/reports/notes-overdue?team=me")).items).toEqual([]);
     // Without team, everyone the reader may see.
     expect((await get<NotesOverdueReport>("/reports/notes-overdue")).items.map((n) => n.staff.id)).toContain(staffId);
+    // D-39: the agency sets the deadline. Two days, and the note is not overdue yet.
+    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 48 })).status).toBe(200);
+    expect(await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me")).toEqual({ hours: 48, items: [] });
+    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 2 })).status).toBe(400);
+    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 24 })).status).toBe(200);
   });
 
   it("DASH-01 answers every report, and audits each read without names", async () => {

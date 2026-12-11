@@ -37,7 +37,6 @@ import {
   CRISIS_OUTCOMES,
   NO_REGION,
   NOTE_OPEN_STATUSES,
-  NOTE_OVERDUE_HOURS,
   REPORT_BILLING_MONTHS,
   REPORT_ENDING_DAYS,
   REPORT_MONTHS,
@@ -313,11 +312,12 @@ export function reportRoutes(db: Db) {
     return c.json(body);
   });
 
-  // DASH-03 ?team=me: checked-out visits whose note is not signed NOTE_OVERDUE_HOURS later, oldest first.
+  // DASH-03 ?team=me: checked-out visits whose note is not signed the agency's noteOverdueHours later, oldest first.
   // Without team, every one the reader may see.
   r.get("/reports/notes-overdue", async (c) => {
     const team = c.req.query("team") === "me";
     const body = await inTenant(c, async (tx): Promise<NotesOverdueReport> => {
+      const { noteOverdueHours } = await agencyRules(tx);
       const rows = await tx
         .select({
           visitId: visits.id,
@@ -334,7 +334,7 @@ export function reportRoutes(db: Db) {
         .where(
           and(
             inArray(visits.status, [...NOTE_OPEN_STATUSES]),
-            sql`${visits.checkOutAt} < now() - make_interval(hours => ${NOTE_OVERDUE_HOURS})`,
+            sql`${visits.checkOutAt} < now() - make_interval(hours => ${noteOverdueHours})`,
             team ? (c.var.userId ? eq(staff.supervisorId, c.var.userId) : sql`false`) : undefined,
           ),
         )
@@ -342,6 +342,7 @@ export function reportRoutes(db: Db) {
         .limit(200);
       await seen(c, tx, "notes_overdue", { region: team ? "team" : "all", count: rows.length });
       return {
+        hours: noteOverdueHours,
         items: rows.map((x) => ({
           visitId: x.visitId,
           staff: { id: x.staffId, name: x.staffName },

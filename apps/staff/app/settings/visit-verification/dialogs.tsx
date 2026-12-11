@@ -3,7 +3,7 @@
 import { Button } from "@wizeworks/silicaui-react";
 import { RULE_RANGES, type AgencyRules, type NumberRule } from "@tendline/contracts";
 import { FormDialog, TextField } from "@/components/form-dialog";
-import { updateChecks, updateFirstVisits } from "./actions";
+import { updateChecks, updateFirstVisits, updateNoteDeadline } from "./actions";
 
 const range = (key: NumberRule) => `From ${RULE_RANGES[key][0].toLocaleString()} to ${RULE_RANGES[key][1].toLocaleString()}`;
 
@@ -48,6 +48,22 @@ export function EditFirstVisitsDialog({ rules }: { rules: AgencyRules }) {
   return (
     <FormDialog trigger={<Button>Edit</Button>} title="Review a client's first visits" action={updateFirstVisits} submitLabel="Save" size="sm">
       {(v) => <NumberField rules={rules} values={v} name="reviewFirstVisits" label="Visits to review" hint="0 turns this off" />}
+    </FormDialog>
+  );
+}
+
+/** DASH-03: how many hours after check-out a note is overdue (D-39). */
+export function EditNoteDeadlineDialog({ rules }: { rules: AgencyRules }) {
+  return (
+    <FormDialog
+      trigger={<Button>Edit</Button>}
+      title="When a note is overdue"
+      description="A note not signed this long after check-out shows as overdue on the supervisor's Today page."
+      action={updateNoteDeadline}
+      submitLabel="Save"
+      size="sm"
+    >
+      {(v) => <NumberField rules={rules} values={v} name="noteOverdueHours" label="Hours after check-out" hint="24 is one day, 168 is a week" />}
     </FormDialog>
   );
 }

@@ -751,6 +751,7 @@ const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCom
   scheduleWindowMinutes: "The schedule window (minutes)",
   clockSkewMinutes: "The clock difference (minutes)",
   reviewFirstVisits: "The first visits to review",
+  noteOverdueHours: "The hours before a note is overdue",
 };
 
 /** PLAT-07: agency rules from any settings page. Only the rules sent change. */

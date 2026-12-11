@@ -1781,8 +1781,8 @@ export const REPORT_BILLING_MONTHS = [6, 12] as const;
 export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
 
 /**
- * DASH-03: a visit's note not signed this many hours after check-out is overdue.
- * Working answer until T&K confirms it (D-39).
+ * DASH-03: until the agency sets its own, a visit's note not signed this many
+ * hours after check-out is overdue (AgencyRules.noteOverdueHours, D-39).
  */
 export const NOTE_OVERDUE_HOURS = 24;
 
@@ -1799,6 +1799,8 @@ export interface OverdueNote {
 
 /** GET /api/v1/reports/notes-overdue?team=me (DASH-03): oldest first. */
 export interface NotesOverdueReport {
+  /** The agency's rule: hours after check-out. */
+  hours: number;
   items: OverdueNote[];
 }
 
@@ -2167,6 +2169,8 @@ export interface AgencyRules {
   autoApprove: boolean;
   /** A client's first this-many visits go to a supervisor even when they pass. 0 is off. */
   reviewFirstVisits: number;
+  /** DASH-03: a note not signed this many hours after check-out is overdue (D-39). */
+  noteOverdueHours: number;
 }
 
 /** The whole-number rules and the range each may take; the database checks the same ranges. */
@@ -2177,6 +2181,7 @@ export const RULE_RANGES = {
   scheduleWindowMinutes: [5, 240],
   clockSkewMinutes: [1, 60],
   reviewFirstVisits: [0, 10],
+  noteOverdueHours: [4, 168],
 } as const satisfies Partial<Record<keyof AgencyRules, readonly [number, number]>>;
 export type NumberRule = keyof typeof RULE_RANGES;
 

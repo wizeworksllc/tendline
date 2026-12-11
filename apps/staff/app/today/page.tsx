@@ -213,7 +213,7 @@ export default async function TodayPage() {
       key: "notes",
       tone: "warning",
       title: `${plural(overdue.length, "note is", "notes are")} overdue`,
-      detail: `Not signed a day after check-out. The oldest is ${first.staff.name}'s, from ${shortWeekday(first.checkedOut.day)}.`,
+      detail: `Not signed ${notes!.hours === 24 ? "a day" : `${notes!.hours} hours`} after check-out. The oldest is ${first.staff.name}'s, from ${shortWeekday(first.checkedOut.day)}.`,
       href: overdue.length === 1 ? `/visits/${first.visitId}` : "#notes-overdue",
       action: overdue.length === 1 ? "Open visit" : "See notes",
     });
@@ -326,7 +326,7 @@ export default async function TodayPage() {
 
           {team && <TeamHours report={team} />}
 
-          {notes && <NotesOverdue items={notes.items} />}
+          {notes && <NotesOverdue items={notes.items} hours={notes.hours} />}
 
           {referrals && <ReferralsOnClock items={onClock} total={onClock.length} />}
 

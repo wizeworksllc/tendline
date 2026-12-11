@@ -95,7 +95,7 @@ export function TeamHours({ report }: { report: HoursReport }) {
 }
 
 /** DASH-03: notes not signed a day after check-out, oldest first. Clients as initials. */
-export function NotesOverdue({ items }: { items: OverdueNote[] }) {
+export function NotesOverdue({ items, hours }: { items: OverdueNote[]; hours: number }) {
   const shown = items.slice(0, SHORT_LIST);
   return (
     <Card id="notes-overdue" className="scroll-mt-6">
@@ -121,7 +121,7 @@ export function NotesOverdue({ items }: { items: OverdueNote[] }) {
             {items.length > SHORT_LIST && <p className="pt-2 text-sm text-secondary">And {items.length - SHORT_LIST} more, newer than these.</p>}
           </>
         ) : (
-          <EmptyState icon={<CircleCheck aria-hidden />} title="No notes are overdue" description="A note not signed a day after its visit shows here." />
+          <EmptyState icon={<CircleCheck aria-hidden />} title="No notes are overdue" description={`A note not signed ${hours} hours after check-out shows here.`} />
         )}
       </CardBody>
     </Card>

@@ -608,6 +608,7 @@ export const agencySettings = app.table("agency_settings", {
   clockSkewMinutes: integer("clock_skew_minutes").notNull().default(5),
   autoApprove: boolean("auto_approve").notNull().default(true),
   reviewFirstVisits: integer("review_first_visits").notNull().default(0),
+  noteOverdueHours: integer("note_overdue_hours").notNull().default(24),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
