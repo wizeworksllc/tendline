@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { PlanStep } from "@tendline/contracts";
+import { ChevronRight } from "@tendline/ui/icons";
 import { getWords } from "@/lib/lang";
 
-/** The numbered steps of a client's final plan: what to do and what to say, to follow during a visit or a crisis call. */
-export async function PlanSteps({ plan }: { plan: { version: number; title: string; steps: PlanStep[] } }) {
+/**
+ * The numbered steps of a client's final plan: what to do and what to say, to follow during a visit or a crisis call.
+ * fullHref: the whole plan (VISIT-15), when the screen can open it.
+ */
+export async function PlanSteps({ plan, fullHref }: { plan: { version: number; title: string; steps: PlanStep[] }; fullHref?: string }) {
   const { t } = await getWords();
   return (
     <Card>
@@ -28,6 +33,12 @@ export async function PlanSteps({ plan }: { plan: { version: number; title: stri
             </ListRow>
           ))}
         </List>
+        {fullHref && (
+          <Link href={fullHref} className="-mx-1 flex min-h-11 items-center justify-between gap-2 border-t border-base-300 px-1 pt-1 font-semibold text-primary">
+            {t.visit.plan.full}
+            <ChevronRight aria-hidden className="size-4" />
+          </Link>
+        )}
       </CardBody>
     </Card>
   );

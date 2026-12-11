@@ -42,6 +42,7 @@ const en = {
   changedSinceText: (day: string) => `You confirmed the earlier version on ${day}. Read it again, then confirm this version.`,
   confirmAgain: "Confirm this version",
   notConfirmed: "The confirmation was not saved. Check the connection and try again.",
+  savedCopy: "No signal. You are reading the copy saved on this phone.",
   notFound: "This item is not here",
   notFoundText: "It was taken down, it ended, or it was not sent to you.",
 };
@@ -84,6 +85,7 @@ const es: typeof en = {
   changedSinceText: (day) => `Confirmó la versión anterior el ${day}. Léalo de nuevo y luego confirme esta versión.`,
   confirmAgain: "Confirmar esta versión",
   notConfirmed: "La confirmación no se guardó. Revise la conexión e intente de nuevo.",
+  savedCopy: "Sin señal. Está leyendo la copia guardada en este teléfono.",
   notFound: "Este artículo no está aquí",
   notFoundText: "Se retiró, terminó o no se le envió.",
 };

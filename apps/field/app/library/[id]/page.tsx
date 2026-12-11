@@ -8,6 +8,7 @@ import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
+import { SavedCopy } from "../saved-copy";
 import { ConfirmFooter } from "./confirm-form";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> };
@@ -69,6 +70,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
     <>
       <AppBar start={back} title={<span lang={item.lang}>{item.title}</span>} />
       <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-44 lg:pb-28" : "pb-12"}`}>
+        <SavedCopy />
         <div className="flex max-w-prose flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span className="text-sm text-base-content/70">{line}</span>

@@ -81,6 +81,7 @@ export {
   UserRound,
   Users,
   Wallet,
+  WifiOff,
   X,
   type LucideIcon,
 } from "lucide-react";

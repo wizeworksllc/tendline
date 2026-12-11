@@ -35,6 +35,7 @@ const en = {
   plan: {
     version: (n: number) => `Plan v${n}`,
     say: (words: string) => `Say: “${words}”`,
+    full: "Full plan",
   },
 };
 
@@ -70,6 +71,7 @@ const es: typeof en = {
   plan: {
     version: (n) => `Plan v${n}`,
     say: (words) => `Diga: “${words}”`,
+    full: "Plan completo",
   },
 };
 

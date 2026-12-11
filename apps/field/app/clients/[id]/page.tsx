@@ -123,7 +123,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </div>
           <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
             {k.plan ? (
-              <PlanSteps plan={k.plan} />
+              <PlanSteps plan={k.plan} fullHref={`/plans/${k.plan.id}?from=/clients/${id}`} />
             ) : (
               <Card>
                 <CardBody>
