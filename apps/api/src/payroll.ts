@@ -73,15 +73,18 @@ async function unpaidVisits(tx: Tx, endsOn: string): Promise<VisitPay[]> {
 
 /**
  * VISIT-10: done facility sessions not yet paid, dated on or before the
- * period's last day. Paid by their hours under a pay code of their own; they
- * carry no trip and no expenses.
+ * period's last day. Paid by their hours under a pay code of their own, with
+ * the drive to them when the agency pays it (Q-29); no expenses.
  */
 async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
-  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string }>(sql`
+  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string; miles: string | null; mileage_cents: string | null }>(sql`
     select fs.id, fs.staff_id, st.name, fs.scheduled_start::date::text as day, fs.service,
-      extract(epoch from (fs.check_out_at - fs.check_in_at)) / 60 as minutes
+      extract(epoch from (fs.check_out_at - fs.check_in_at)) / 60 as minutes,
+      t.claimed_miles as miles,
+      round(t.claimed_miles * coalesce(t.rate_mills, 0) / 10.0) as mileage_cents
     from app.facility_sessions fs
     join app.staff st on st.id = fs.staff_id
+    left join app.trips t on t.session_id = fs.id
     where fs.status = 'done'
       and fs.pay_period_id is null
       and fs.check_in_at is not null and fs.check_out_at is not null
@@ -95,8 +98,8 @@ async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
     day: r.day,
     payCode: sessionPayCode(r.service as PrivatePayService),
     hours: Math.max(0, Number(r.minutes)) / 60,
-    miles: 0,
-    mileageCents: 0,
+    miles: Number(r.miles ?? 0),
+    mileageCents: Number(r.mileage_cents ?? 0),
     expensesCents: 0,
   }));
 }

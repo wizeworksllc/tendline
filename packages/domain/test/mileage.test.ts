@@ -5,9 +5,10 @@ const rules = { mileageStart: "home" as const, mileageDeductCommute: true, milea
 
 describe("EXP-01 trips", () => {
   it("starts the day's first trip at home, or not at all when the agency counts from the first visit", () => {
-    expect(tripStart(false, rules)).toBe("home");
-    expect(tripStart(true, rules)).toBe("visit");
-    expect(tripStart(false, { ...rules, mileageStart: "first_visit" })).toBe("none");
+    expect(tripStart(null, rules)).toBe("home");
+    expect(tripStart("visit", rules)).toBe("visit");
+    expect(tripStart("session", rules)).toBe("session");
+    expect(tripStart(null, { ...rules, mileageStart: "first_visit" })).toBe("none");
   });
 
   it("takes the usual commute off the first trip from home only, never below zero", () => {

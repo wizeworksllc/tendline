@@ -620,6 +620,8 @@ export const agencySettings = app.table("agency_settings", {
   payrollLayout: text("payroll_layout", { enum: ["detail", "earnings"] }).notNull().default("detail"),
   payrollMileageCode: text("payroll_mileage_code").notNull().default("MILEAGE"),
   payrollExpenseCode: text("payroll_expense_code").notNull().default("REIMB"),
+  /** 0056 (Q-29): the drive to a facility session is paid, and the next trip starts there. */
+  mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -663,9 +665,12 @@ export const mileageRates = app.table("mileage_rates", {
 export const trips = app.table("trips", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
-  visitId: uuid("visit_id").notNull(),
+  /** 0056 (Q-29): a trip arrives at a visit or at a facility session, never both. */
+  visitId: uuid("visit_id"),
+  sessionId: uuid("session_id"),
   fromKind: text("from_kind", { enum: TRIP_STARTS }).notNull(),
   fromVisitId: uuid("from_visit_id"),
+  fromSessionId: uuid("from_session_id"),
   fromLat: numeric("from_lat", { precision: 9, scale: 6, mode: "number" }),
   fromLng: numeric("from_lng", { precision: 9, scale: 6, mode: "number" }),
   toLat: numeric("to_lat", { precision: 9, scale: 6, mode: "number" }),

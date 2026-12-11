@@ -246,7 +246,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", retentionRoutes(db));
   app.route("/settings", payrollFileRoutes(db));
   app.route("/", notificationRoutes(db));
-  app.route("/", facilitySessionRoutes(db));
+  app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
   /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
   const cardPlace: CardPlaceOf = async (c) => {
     const branding = await getPublicBranding(db, hostOf(c));

@@ -1035,8 +1035,8 @@ export interface VisitBehavior {
   items: BehaviorTally[];
 }
 
-/** Where the trip to a visit started (EXP-01): the person's start point, the visit before, or none counted. */
-export const TRIP_STARTS = ["home", "visit", "none"] as const;
+/** Where a trip started (EXP-01): the person's start point, the visit or facility session before (Q-29), or none counted. */
+export const TRIP_STARTS = ["home", "visit", "session", "none"] as const;
 export type TripStart = (typeof TRIP_STARTS)[number];
 
 /** The trip that arrived at a visit, and the miles claimed for it (EXP-01, EXP-02, EXP-04). */
@@ -1044,6 +1044,8 @@ export interface VisitTrip {
   from: TripStart;
   /** The visit the trip came from, as the phone names clients. Null unless `from` is visit. */
   fromClient: { firstName: string; lastName: string } | null;
+  /** The facility the trip came from. Null unless `from` is session. */
+  fromFacility: string | null;
   /** Road miles, or null when no route could be worked out. */
   roadMiles: number | null;
   /** The road miles are a straight-line estimate (local development only). */
@@ -2177,6 +2179,8 @@ export interface AgencyRules {
   reviewFirstVisits: number;
   /** DASH-03: a note not signed this many hours after check-out is overdue (D-39). */
   noteOverdueHours: number;
+  /** Q-29: the drive to a facility session is paid as mileage, and the next trip starts at the facility. */
+  mileageFacilitySessions: boolean;
   /** PAY-01 (Q-09): how the payroll file is laid out. */
   payrollLayout: PayrollLayout;
   /** PAY-01: the earning codes the payroll system uses for mileage and for expenses. */

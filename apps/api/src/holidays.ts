@@ -36,6 +36,7 @@ export async function agencyRules(tx: Tx): Promise<AgencyRules> {
     autoApprove: row?.autoApprove ?? true,
     reviewFirstVisits: row?.reviewFirstVisits ?? 0,
     noteOverdueHours: row?.noteOverdueHours ?? NOTE_OVERDUE_HOURS,
+    mileageFacilitySessions: row?.mileageFacilitySessions ?? true,
     payrollLayout: row?.payrollLayout ?? "detail",
     payrollMileageCode: row?.payrollMileageCode ?? "MILEAGE",
     payrollExpenseCode: row?.payrollExpenseCode ?? "REIMB",

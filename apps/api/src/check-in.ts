@@ -190,7 +190,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
           updatedBy: c.var.userId,
         })
         .where(eq(visits.id, id));
-      await recordTrip(tx, routing, { id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
+      await recordTrip(tx, routing, { kind: "visit", id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
       // A turned-off card in use may be lost or copied: Operations hears at once (visit-verification.md, card lifecycle step 4).
       // A visit is checked into once, so this runs once a visit. No ON CONFLICT: that reads
       // other people's notices, which the own_rows policy forbids.

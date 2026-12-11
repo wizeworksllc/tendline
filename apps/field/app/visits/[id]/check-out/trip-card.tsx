@@ -46,7 +46,9 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
       ? w.fromHome(clientName(visit.client))
       : trip.from === "visit" && trip.fromClient
         ? w.fromVisit(clientName(trip.fromClient), clientName(visit.client))
-        : w.to(clientName(visit.client));
+        : trip.from === "session" && trip.fromFacility
+          ? w.fromVisit(trip.fromFacility, clientName(visit.client))
+          : w.to(clientName(visit.client));
   const typed = Number(claimed);
   const backToWorked = claimed !== "" && Number.isFinite(typed) && Math.round(typed * 10) / 10 === (worked ?? 0);
 

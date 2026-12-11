@@ -31,6 +31,11 @@ export async function updateMileageRules(prev: FormState, form: FormData): Promi
   });
 }
 
+/** Q-29: whether the drive to a facility session is paid, and the next trip starts there. */
+export async function setFacilitySessionMileage(prev: FormState, form: FormData): Promise<FormState> {
+  return send(prev, form, "/settings/rules", "PATCH", { mileageFacilitySessions: form.get("on") === "true" });
+}
+
 /** EXP-01: whether the first and last trips take off the usual commute. */
 export async function setDeductCommute(prev: FormState, form: FormData): Promise<FormState> {
   return send(prev, form, "/settings/rules", "PATCH", { mileageDeductCommute: form.get("on") === "true" });

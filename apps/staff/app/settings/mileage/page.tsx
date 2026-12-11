@@ -7,7 +7,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { formatDay, perMileDollars } from "@/lib/format";
 import { words } from "@/lib/words";
-import { setDeductCommute } from "./actions";
+import { setDeductCommute, setFacilitySessionMileage } from "./actions";
 import { getMileage } from "./data";
 import { AddRateDialog, EditRulesDialog, RemoveRateDialog } from "./dialogs";
 
@@ -59,6 +59,14 @@ export default async function MileageSettingsPage() {
                 description="The first and last trips of the day subtract the person's usual commute."
                 on={rules.mileageDeductCommute}
                 action={setDeductCommute}
+              />
+            </div>
+            <div className="py-4">
+              <RuleSwitch
+                label="Pay the drive to facility sessions"
+                description="The drive to a training or consulting session at a facility is paid as mileage, and the next trip of the day starts at the facility. Off, sessions pay hours only."
+                on={rules.mileageFacilitySessions}
+                action={setFacilitySessionMileage}
               />
             </div>
             <Rule
