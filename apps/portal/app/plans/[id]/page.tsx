@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan, PortalPlanChange } from "@tendline/contracts";
+import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan } from "@tendline/contracts";
 import type { PortalWords } from "@tendline/i18n";
-import { CircleCheck, Clock, Minus, Plus } from "@tendline/ui/icons";
+import { CircleCheck, Clock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
-import { PAGE, TopBar } from "@/components/top-bar";
+import { ChangeItem } from "@/components/plan-changes";
+import { PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -55,8 +56,8 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
 
   return (
     <>
-      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} />
-      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5 ${signLink ? "pb-32 lg:pb-12" : ""}`}>
+      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} className={READING} />
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5 ${signLink ? "pb-32 lg:pb-12" : ""}`}>
         {signed === "1" && !plan.mySigner && (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />
@@ -86,7 +87,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                 {plan.changes.sections.length ? (
                   <ul className="flex flex-col">
                     {plan.changes.sections.map((c) => (
-                      <ChangeItem key={c.key} change={c} t={t} />
+                      <ChangeItem key={c.key} change={c} t={t} link />
                     ))}
                   </ul>
                 ) : (
@@ -110,7 +111,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                     </div>
                     {/* Long lines are hard to read: the text keeps a reading width on a wide screen. */}
                     <div className="max-w-prose">
-                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} t={t} />
+                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} version={plan.version} t={t} />
                     </div>
                   </CardBody>
                 </Card>
@@ -120,7 +121,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
 
           <aside className="contents lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto">
             {signLink && (
-              <Link href={signLink} className="btn btn-primary btn-lg btn-block hidden lg:inline-flex">
+              <Link href={signLink} className="btn btn-primary btn-lg btn-block hidden items-center lg:inline-flex">
                 {t.reviewAndSign}
               </Link>
             )}
@@ -180,34 +181,16 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
   );
 }
 
-/** One changed section: a link to it, then what was added and taken out. */
-function ChangeItem({ change, t }: { change: PortalPlanChange; t: PortalWords }) {
-  const lines = [...change.added.map((x) => ({ x, added: true })), ...change.removed.map((x) => ({ x, added: false }))];
+/** "New in version 3": the mark on a list item, step or row this version added. */
+function NewMark({ version, t }: { version: number; t: PortalWords }) {
   return (
-    <li className="flex flex-col gap-1 border-t border-primary/15 py-2.5 first:border-t-0">
-      <a href={`#${change.key}`} className="link link-hover self-start font-semibold text-primary">
-        {change.title}
-      </a>
-      {lines.length === 0 ? (
-        <p className="text-sm">{t.reworded}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {lines.map(({ x, added }) => (
-            <li key={`${added}-${x}`} className="flex items-start gap-2 text-sm">
-              {added ? <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <Minus aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />}
-              <span>
-                <span className="font-medium">{added ? t.added : t.removed}: </span>
-                {x}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
+    <Badge color="primary" variant="soft" size="sm" className="ms-2 align-middle">
+      {t.newIn(version)}
+    </Badge>
   );
 }
 
-function SectionBody({ section, value, added, t }: { section: PlanSectionTemplate; value: PlanSectionValue; added: string[]; t: PortalWords }) {
+function SectionBody({ section, value, added, version, t }: { section: PlanSectionTemplate; value: PlanSectionValue; added: string[]; version: number; t: PortalWords }) {
   if (section.kind === "text") return <p className="whitespace-pre-line">{value as string}</p>;
   if (section.kind === "steps") {
     return (
@@ -218,7 +201,10 @@ function SectionBody({ section, value, added, t }: { section: PlanSectionTemplat
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-semibold">{step.title}</span>
+              <span className="font-semibold">
+                {step.title}
+                {added.includes(step.title) && <NewMark version={version} t={t} />}
+              </span>
               {step.do && (
                 <span>
                   <span className="font-medium text-secondary">{t.stepDo}: </span>
@@ -241,7 +227,10 @@ function SectionBody({ section, value, added, t }: { section: PlanSectionTemplat
       <dl className="flex flex-col">
         {(value as PlanRow[]).map((row, i) => (
           <div key={i} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0 first:pt-0">
-            <dt className="font-semibold">{row.label}</dt>
+            <dt className="font-semibold">
+              {row.label}
+              {added.includes(row.detail ? `${row.label}: ${row.detail}` : row.label) && <NewMark version={version} t={t} />}
+            </dt>
             <dd className="text-secondary">{row.detail}</dd>
           </div>
         ))}
@@ -253,11 +242,7 @@ function SectionBody({ section, value, added, t }: { section: PlanSectionTemplat
       {(value as string[]).map((item, i) => (
         <li key={i}>
           {item}
-          {added.includes(item) && (
-            <Badge color="primary" variant="soft" size="sm" className="ms-2 align-middle">
-              {t.newMark}
-            </Badge>
-          )}
+          {added.includes(item) && <NewMark version={version} t={t} />}
         </li>
       ))}
     </ul>

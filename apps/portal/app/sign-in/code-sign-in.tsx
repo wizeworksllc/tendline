@@ -178,7 +178,8 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
         />
       </Field>
       <Button type="submit" color="primary" block loading={busy}>{t.sendCode}</Button>
-      <p className="text-center text-sm text-secondary">{t.noPassword}</p>
+      {/* From 1024 px the side panel says this. */}
+      <p className="text-center text-sm text-secondary lg:hidden">{t.noPassword}</p>
     </form>
   );
 }

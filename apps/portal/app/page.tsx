@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { PortalClient, PortalHome, PortalVisit } from "@tendline/contracts";
-import type { Lang, PortalWords } from "@tendline/i18n";
+import type { PortalClient, PortalHome, PortalTeamRole, PortalVisit } from "@tendline/contracts";
+import type { Lang, PortalWords, Terms } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/icons";
 import { CourseCard } from "@/components/course-card";
-import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
+import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
 import { clock, daysBetween, initials, longDay, telHref, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -20,15 +20,17 @@ const joinNames = (list: PortalClient[], lang: Lang) => new Intl.ListFormat(lang
 
 /**
  * PORTAL-02: the portal's home. A family sees the crisis line, anything that
- * waits for their signature, each client's next visit, and a course still to
- * finish (PORTAL-04). A facility sees the
- * same, with its residents in one list.
+ * waits for their signature, each client's next visit, their recent visits and
+ * team, and a course still to finish (PORTAL-04). A facility sees its residents
+ * by initials only: shift staff share the screen.
  */
 export default async function HomePage() {
   const branding = await getBranding();
   const home = await apiJson<PortalHome>("/portal/home");
   if (!branding || !home) notFound();
-  const { lang, t } = await words(home.me);
+  const { lang, t, terms } = await words(home.me);
+  const facility = home.me.facility;
+  const family = !facility;
   const firstName = home.me.name.split(/\s+/)[0] ?? home.me.name;
   const other = lang === "en" ? "es" : "en";
 
@@ -36,11 +38,12 @@ export default async function HomePage() {
     <>
       <TopBar
         mark={<AgencyMark branding={branding} size="sm" />}
-        title={t.hi(firstName)}
+        title={facility ? home.me.name : t.hi(firstName)}
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
+        className={READING}
       />
-      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5`}>
-        {home.me.facility ? (
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
+        {facility ? (
           <p className="text-sm text-secondary md:text-base">{t.facilityNote}</p>
         ) : (
           <div className="flex flex-col gap-0.5">
@@ -49,8 +52,10 @@ export default async function HomePage() {
           </div>
         )}
 
-        {/* A phone reads one column: crisis line, to sign, visits, courses, plans.
-            From 768 px the work is on the left and the crisis line and courses on the right. */}
+        {/* A phone reads one column: crisis line, to sign, next visit, courses, plans, recent visits, team.
+            From 768 px the visits and plans are on the left, recent visits under the next one, and
+            courses and the team on the right. From 1024 px the crisis line is in the page heading,
+            so its large card is for smaller screens. */}
         <div className="flex flex-col gap-3.5 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="contents md:flex md:flex-col md:gap-5">
             {home.toSign.length > 0 && (
@@ -65,25 +70,32 @@ export default async function HomePage() {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold">
                         {t.signThe(s.title)}
-                        {home.me.clients.length > 1 && <span className="font-normal"> · {s.client.name}</span>}
+                        {home.me.clients.length > 1 && <span className="font-normal"> · {facility ? initials(s.client.name) : s.client.name}</span>}
                       </span>
-                      {s.requestedBy && <span className="text-sm text-warning">{t.requestedBy(s.requestedBy)}</span>}
+                      <span className="text-sm text-warning">{t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}</span>
                     </span>
-                    <ChevronRight aria-hidden className="size-4.5 shrink-0" />
+                    {/* A phone has room for the chevron only; wider, the banner says what it opens. */}
+                    <span className="hidden shrink-0 font-semibold text-primary md:inline">{t.reviewAndSign}</span>
+                    <ChevronRight aria-hidden className="size-4.5 shrink-0 md:hidden" />
                   </Link>
                 ))}
               </div>
             )}
             <div className="order-3">
-              {home.me.facility ? (
+              {facility ? (
                 <Residents home={home} agency={branding.shortName ?? branding.displayName} lang={lang} t={t} />
               ) : (
                 <NextVisits home={home} officePhone={branding.supportPhone} lang={lang} t={t} />
               )}
             </div>
-            {!home.me.facility && home.plans.length > 0 && (
+            {family && home.plans.length > 0 && (
               <div className="order-5">
                 <PlansInUse home={home} lang={lang} t={t} />
+              </div>
+            )}
+            {family && (
+              <div className="order-6 md:order-4">
+                <RecentVisits home={home} lang={lang} t={t} />
               </div>
             )}
           </div>
@@ -92,7 +104,7 @@ export default async function HomePage() {
             {branding.crisisLineNumber && (
               <a
                 href={telHref(branding.crisisLineNumber)}
-                className="order-1 flex min-h-16 items-center gap-3 rounded-box bg-primary px-4 py-3 text-primary-content no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:px-5 md:py-4"
+                className="order-1 flex min-h-16 items-center lg:hidden gap-3 rounded-box bg-primary px-4 py-3 text-primary-content no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:px-5 md:py-4"
               >
                 <PhoneCall aria-hidden className="size-6 shrink-0" />
                 <span className="flex flex-col">
@@ -112,9 +124,14 @@ export default async function HomePage() {
                   ))}
               </div>
             )}
+            {family && home.team.length > 0 && (
+              <div className="order-7">
+                <YourTeam home={home} t={t} terms={terms} />
+              </div>
+            )}
             {/* A phone has the office one tap away in Help; a wider screen shows it here. */}
             {(branding.supportPhone || branding.supportEmail) && (
-              <Card className="order-6 hidden md:flex">
+              <Card className="order-8 hidden md:flex">
                 <CardBody className="gap-2 px-5 py-4">
                   <Heading level={2} size={6}>{t.office}</Heading>
                   <p className="text-sm text-secondary">{t.officeHelp}</p>
@@ -215,20 +232,90 @@ function PlansInUse({ home, lang, t }: { home: PortalHome; lang: Lang; t: Portal
   );
 }
 
-function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string; lang: Lang; t: PortalWords }) {
+/** PORTAL-02: the family's last visits that happened: the day, who came and how long. Never what it was for. */
+function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: PortalWords }) {
+  const many = home.me.clients.length > 1;
+  const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
+  return (
+    <Card>
+      <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+        <Heading level={2} size={6}>{t.recentVisits}</Heading>
+        {home.recentVisits.length === 0 ? (
+          <p className="text-secondary">{t.noRecentVisits}</p>
+        ) : (
+          <Table size="sm" stack="md">
+            <caption className="sr-only">{t.recentVisits}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.colDate}</th>
+                {many && <th scope="col">{t.colFor}</th>}
+                <th scope="col">{t.colWho}</th>
+                <th scope="col" className="text-right">{t.colLength}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {home.recentVisits.map((v, i) => (
+                <tr key={i}>
+                  <th scope="row" className="font-semibold">{weekday(v.day, lang)}</th>
+                  {many && <td data-label={t.colFor}>{name.get(v.clientId)}</td>}
+                  <td data-label={t.colWho}>{v.staff}</td>
+                  <td data-label={t.colLength} className="text-right whitespace-nowrap">
+                    <span className="font-mono">{t.visitLength(v.minutes)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** PORTAL-02: who works with the family, by name and role. */
+function YourTeam({ home, t, terms }: { home: PortalHome; t: PortalWords; terms: Terms }) {
+  const many = home.me.clients.length > 1;
+  const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
+  const role = (r: PortalTeamRole) => (r === "supervisor" ? t.teamSupervisor : terms.caseRole[r]);
   return (
     <Card>
       <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+        <Heading level={2} size={6}>{t.yourTeam}</Heading>
+        <ul className="flex flex-col">
+          {home.team.map((m) => (
+            <li key={`${m.clientId}-${m.name}`} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0">
+              <span className="font-medium">{m.name}</span>
+              <span className="text-sm text-secondary">{[role(m.role), many ? name.get(m.clientId) : null].filter(Boolean).join(" · ")}</span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+/**
+ * A facility's residents, by initials only: shift staff share the screen. A
+ * phone or tablet reads a list; from 1024 px a table with the plan, the next
+ * visit and "Read the update" on a plan made final in the last 7 days.
+ */
+function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string; lang: Lang; t: PortalWords }) {
+  const rows = home.me.clients.map((c) => {
+    const plan = home.plans.find((p) => p.clientId === c.id);
+    const v = home.nextVisits.find((x) => x.clientId === c.id);
+    const when = v ? visitWhen(v, home.today, lang) : null;
+    const fresh = plan ? daysBetween(plan.finalOn, home.today) <= UPDATE_DAYS : false;
+    return { id: c.id, who: initials(c.name), plan, when, fresh };
+  });
+  return (
+    <Card>
+      <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4 lg:pb-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} size={6}>{t.residents(agency)}</Heading>
           <span className="text-sm text-secondary">{home.me.clients.length}</span>
         </div>
-        <ul className="flex flex-col">
-          {home.me.clients.map((c) => {
-            const plan = home.plans.find((p) => p.clientId === c.id);
-            const v = home.nextVisits.find((x) => x.clientId === c.id);
-            const when = v ? visitWhen(v, home.today, lang) : null;
-            const fresh = plan ? daysBetween(plan.finalOn, home.today) <= UPDATE_DAYS : false;
+        <ul className="flex flex-col lg:hidden">
+          {rows.map(({ id, who, plan, when, fresh }) => {
             const detail = [
               plan ? t.residentPlan(plan.version) : t.noPlanYet,
               when ? (when.day ? t.visitOn(`${when.day} ${when.time}`) : t.visitToday(when.time)) : null,
@@ -237,11 +324,8 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
               .join(" · ");
             const body = (
               <>
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-[13px] font-bold text-primary">
-                  {initials(c.name)}
-                </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-semibold">{c.name}</span>
+                  <span className="font-semibold">{who}</span>
                   <span className="text-sm text-secondary">{detail}</span>
                 </span>
                 {fresh && (
@@ -249,21 +333,62 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
                     {t.readUpdate}
                   </Badge>
                 )}
+                {plan && <ChevronRight aria-hidden className="size-4.5 shrink-0" />}
               </>
             );
             return (
-              <li key={c.id} className="border-t border-base-300 first:border-t-0">
+              <li key={id} className="border-t border-base-300 first:border-t-0">
                 {plan ? (
-                  <Link href={`/plans/${plan.planId}`} className="flex items-center gap-3 py-3 text-base-content no-underline">
+                  <Link href={`/plans/${plan.planId}`} className="flex min-h-14 items-center gap-3 py-3 text-base-content no-underline">
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 py-3">{body}</div>
+                  <div className="flex min-h-14 items-center gap-3 py-3">{body}</div>
                 )}
               </li>
             );
           })}
         </ul>
+        <Table wrapperClassName="hidden lg:block">
+          <caption className="sr-only">{t.residents(agency)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.colResident}</th>
+              <th scope="col">{t.colPlan}</th>
+              <th scope="col">{t.colNextVisit}</th>
+              <th scope="col">
+                <span className="sr-only">{t.colStatus}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ id, who, plan, when, fresh }) => (
+              <tr key={id}>
+                <th scope="row" className="font-semibold">{who}</th>
+                <td>
+                  {plan ? (
+                    <span className="flex flex-col gap-0.5">
+                      <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary">
+                        {t.planVersion(plan.version)}
+                      </Link>
+                      {fresh && <span className="text-sm text-secondary">{t.finalOn(longDay(plan.finalOn, lang, home.today))}</span>}
+                    </span>
+                  ) : (
+                    <span className="text-secondary">{t.noPlanYet}</span>
+                  )}
+                </td>
+                <td>{when ? `${when.day ?? t.today} ${when.time}` : <span className="text-secondary">{t.notBooked}</span>}</td>
+                <td>
+                  {fresh && (
+                    <Badge color="warning" variant="soft">
+                      {t.readUpdate}
+                    </Badge>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       </CardBody>
     </Card>
   );

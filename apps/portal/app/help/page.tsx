@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { Mail, PhoneCall } from "@tendline/ui/icons";
-import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
+import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { getBranding } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -24,8 +24,8 @@ export default async function HelpPage() {
 
   return (
     <>
-      <TopBar title={t.helpTitle} language={<LanguageLink to={other} label={t.otherLanguage} back="/help" />} />
-      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5`}>
+      <TopBar title={t.helpTitle} language={<LanguageLink to={other} label={t.otherLanguage} back="/help" />} className={READING} />
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
         {/* One column on a phone; side by side from 768 px. */}
         <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
         {branding.crisisLineNumber && (
