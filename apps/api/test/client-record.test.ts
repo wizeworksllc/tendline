@@ -63,6 +63,8 @@ describe("client overview and visits (CLIENT-01)", () => {
     expect(overview.recentVisits).toEqual([]);
     expect(overview.plans).toEqual([]);
     expect(overview.pace).toBeNull();
+    // No final crisis plan yet, so the header has no "Open crisis plan".
+    expect((await get<ClientDetail>(`/clients/${clientId}`)).crisisPlanId).toBeNull();
     const visits = await get<ClientVisits>(`/clients/${clientId}/visits?range=all`);
     expect(visits.range).toBe("all");
     expect(visits.since).toBeNull();
@@ -117,6 +119,19 @@ describe("client contacts (CLIENT-01)", () => {
     expect(list.items.map((c) => c.relationship)).toEqual(["guardian", "school"]);
     expect(list.items[0]!.releaseExpiresOn).toBeNull();
     expect(list.items[1]!.releaseExpiresOn).toBe("2027-06-30");
+  });
+
+  it("CLIENT-01 shows a consultant only those who speak for the client or have a current release", async () => {
+    const aunt = { name: "Lee Fixture", relationship: "family", detail: "Aunt", phone: "(559) 555-0103", contactBy: ["call"] };
+    expect((await send(`/clients/${clientId}/contacts`, "POST", aunt)).status).toBe(201);
+    const asConsultant = { headers: { "x-tendline-dev-staff": consultant } };
+    const seen = (await (await call(`/clients/${clientId}/contacts`, host, asConsultant)).json()) as ClientContacts;
+    expect(seen.items.map((c) => c.name).sort()).toEqual(["Mesa School Office", "Pat Fixture"]);
+    const all = await get<ClientContacts>(`/clients/${clientId}/contacts`);
+    const hidden = all.items.find((c) => c.name === "Lee Fixture")!;
+    expect(hidden).toBeTruthy();
+    // The removal preview names the contact, so it is for those who can remove them.
+    expect((await call(`/clients/${clientId}/contacts/${hidden.id}/impact`, host, asConsultant)).status).toBe(403);
   });
 
   it("CLIENT-01 refuses a text with no phone number", async () => {

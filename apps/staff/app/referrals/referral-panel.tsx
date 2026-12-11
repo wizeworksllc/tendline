@@ -21,6 +21,7 @@ import { ageOn, fileSize, formatDay } from "@/lib/format";
 import { clockState, dueText } from "@/lib/referrals";
 import { words } from "@/lib/words";
 import { AcceptDialog, MoveDialog } from "./dialogs";
+import { MaskedUci } from "@/components/masked-uci";
 import { ReferralClock, ReferralStatusBadge } from "./referrals-table";
 
 /**
@@ -112,7 +113,7 @@ export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: R
           <dt className="text-secondary">Date of birth</dt>
           <dd>{formatDay(r.dob)} <span className="text-secondary">({age})</span></dd>
           <dt className="text-secondary">UCI</dt>
-          <dd>{r.uci ? <span className="font-mono">{r.uci}</span> : <span className="text-secondary">Not given</span>}</dd>
+          <dd>{r.uci ? <MaskedUci uci={r.uci} /> : <span className="text-secondary">Not given</span>}</dd>
           <dt className="text-secondary">Language at home</dt>
           <dd>{words.language[r.language]}</dd>
           {r.city && (

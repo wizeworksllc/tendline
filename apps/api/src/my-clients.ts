@@ -9,9 +9,9 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { auditEvents, authorizations, clients, clientTeam, facilities, plans, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { LEGAL_REPRESENTATIVES, PLAN_TYPES, type MyClient, type MyClientList, type MyClientRow, type PlanSectionTemplate, type PlanStep } from "@tendline/contracts";
+import { PLAN_TYPES, type MyClient, type MyClientList, type MyClientRow, type PlanSectionTemplate, type PlanStep } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { contactsOf } from "./client-people.ts";
+import { contactsOf, shareableContacts } from "./client-people.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayStart, split, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
@@ -105,7 +105,7 @@ export function myClientRoutes(db: Db) {
       // A consultant sees only those the agency may share with: the people who speak
       // for the client, and others with a signed release that has not ended.
       const people = await contactsOf(tx, id);
-      const contacts = (people?.items ?? []).filter((p) => LEGAL_REPRESENTATIVES.includes(p.relationship) || (p.releaseExpiresOn !== null && p.releaseExpiresOn >= people!.today));
+      const contacts = people ? shareableContacts(people, c.var.roles).items : [];
       const plan = stepsOf((await crisisPlans(tx, [id])).get(id));
       const auths = await tx
         .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed, endDate: authorizations.endDate })

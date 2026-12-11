@@ -441,6 +441,8 @@ export interface ClientDetail extends ClientSummary {
   authorizations: Authorization[];
   /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */
   counts: { visits: number; plans: number; crisisCalls: number };
+  /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
+  crisisPlanId: string | null;
   createdAt: string;
   updatedAt: string;
 }
