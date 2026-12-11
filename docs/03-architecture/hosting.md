@@ -85,7 +85,7 @@ A budget of $150 a month covers the three resource groups. The subscription's ow
 - Nonprod: one server, databases `tendline_dev` and `tendline_staging`, 7-day backups.
 - Production: its own server, 35-day point-in-time restore, geo-redundant backups (see [Operations](../05-delivery/operations.md)).
 - Roles: `tendline_owner` (server admin; migrations only), and one app role per environment (`tendline_app_dev`, `tendline_app_staging`, `tendline_app_prod`) that the migration Job creates (`packages/db/src/roles.ts`) with `NOSUPERUSER NOBYPASSRLS` and `CONNECT` on its own database only. The Job sends Postgres a SCRAM verifier (the stored form of a password), never the password itself. The migration Job also removes `CONNECT` from `PUBLIC` on that database, so no other login on the server can open it.
-- Caddy's certificate store: the `caddy` database and the `caddy` login, one per server (D-33). No client data. The `caddy-db-role` Job (`deploy/k8s/platform/jobs`) makes the login.
+- Caddy's certificate store: the `caddy` database and the `caddy` login, one per server (D-33). No client data. The `caddy-db-role` Job (`deploy/k8s/platform/jobs`) makes the login. Caddy's connection address holds no password, because the storage plugin logs it; Caddy reads the password from `PGPASSWORD`.
 - Passwords: Postgres keeps only SCRAM-SHA-256 hashes of login passwords. The plain passwords exist only in the vault, in the encrypted OpenTofu state, and in the Kubernetes Secrets the services read them from. A user's sign-in password is never stored; Better Auth keeps a salted scrypt hash.
 
 ## Images

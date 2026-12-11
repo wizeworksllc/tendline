@@ -202,8 +202,12 @@ jobs:
         run: kubectl apply -k deploy/k8s/releases/platform
       - name: Caddy's database login
         run: bash deploy/release/run-job.sh tendline-platform caddy-db-role 300 -- -f deploy/k8s/platform/jobs/caddy-db-role.yaml
+      # Restarted every release: Caddy reads its database password only at start,
+      # and the Job above may have just changed it.
       - name: Caddy rollout
-        run: kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
+        run: |
+          kubectl -n tendline-platform rollout restart deployment/caddy
+          kubectl -n tendline-platform rollout status deployment/caddy --timeout=10m
       - name: Database (REL-07)
         run: bash deploy/release/run-job.sh "tendline-$TARGET_ENV" migrate 900 -- -k "deploy/k8s/releases/$TARGET_ENV/migrate"
       - name: Apps (REL-09)

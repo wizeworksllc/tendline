@@ -48,13 +48,20 @@ spec:
           image: tendline-caddy
           args: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
           env:
-            # postgres://caddy:...@<server>:5432/caddy?sslmode=require, from the
-            # vault secret CADDY-DATABASE-URL (deploy/opentofu/azure).
+            # postgres://caddy@<server>:5432/caddy?sslmode=require, from the
+            # vault secret CADDY-DATABASE-URL (deploy/opentofu/azure). It holds
+            # no password: the storage plugin writes this address to the log.
             - name: CADDY_DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: caddy-db
                   key: url
+            # The Postgres driver (pgx) reads the password from here.
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: caddy-db
+                  key: password
           ports:
             - name: http
               containerPort: 8080
