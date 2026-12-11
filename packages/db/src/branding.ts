@@ -1,6 +1,7 @@
-import { sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
-import { normalizeHost } from "./tenant.ts";
+import { agencySettings, clientContacts } from "./schema.ts";
+import { normalizeHost, resolveTenant, withTenant } from "./tenant.ts";
 
 // A type alias, not an interface, so it satisfies execute()'s Record row bound.
 export type PublicBranding = {
@@ -42,4 +43,34 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
            terminology
       from platform.public_branding(${normalizeHost(host)})`);
   return row ?? null;
+}
+
+/** PLAT-10: the agency as its emails show it (D-38): its branding and the details from Settings > General. */
+export type MailBranding = PublicBranding & { tenantId: string; mainPhone: string | null; mailingAddress: string | null };
+
+/** The agency at this host, for an email, or null when no agency answers there. */
+export async function getMailBranding(db: Db, host: string): Promise<MailBranding | null> {
+  const [branding, tenant] = await Promise.all([getPublicBranding(db, host), resolveTenant(db, host)]);
+  if (!branding || !tenant) return null;
+  const [s] = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
+    tx.select({ mainPhone: agencySettings.mainPhone, mailingAddress: agencySettings.mailingAddress }).from(agencySettings),
+  );
+  return { ...branding, tenantId: tenant.tenantId, mainPhone: s?.mainPhone ?? null, mailingAddress: s?.mailingAddress ?? null };
+}
+
+/**
+ * The language a portal contact reads in, for mail sent to their sign-in
+ * address: English or Spanish, or null for another language or no contact
+ * (the agency's default is used then).
+ */
+export async function portalContactLanguage(db: Db, tenantId: string, email: string): Promise<"en" | "es" | null> {
+  const [row] = await withTenant(db, { tenantId }, (tx) =>
+    tx
+      .select({ language: clientContacts.language })
+      .from(clientContacts)
+      .where(and(isNotNull(clientContacts.userId), eq(sql`lower(${clientContacts.email})`, email.trim().toLowerCase())))
+      .orderBy(asc(clientContacts.createdAt))
+      .limit(1),
+  );
+  return row?.language === "en" || row?.language === "es" ? row.language : null;
 }

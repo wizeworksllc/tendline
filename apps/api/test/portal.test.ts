@@ -177,6 +177,15 @@ describe("portal invites (PORTAL-01)", () => {
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
   });
+
+  it("PLAT-10 the sign-in code comes from the portal's agency, in the contact's language, as text and HTML, and names no client", async () => {
+    expect((await browser().call("/auth/email-otp/send-verification-otp", PORTAL, { body: { email: "rosa.sample@example.test", type: "sign-in" } })).status).toBe(200);
+    const letter = mail.sent.at(-1)!;
+    expect(letter.subject).toMatch(/^Su código para entrar: \d{6}$/);
+    expect(letter.text).toContain(`Se lo enviamos porque alguien pidió entrar al portal de ${letter.fromName}`);
+    expect(letter.html).toContain("<!doctype html>");
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|Sample/);
+  });
 });
 
 describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
