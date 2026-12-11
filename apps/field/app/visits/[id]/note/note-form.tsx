@@ -200,7 +200,7 @@ export function NoteForm({ initial, today }: { initial: SessionNotePage; today: 
         }
       />
 
-      <main className={`${PAGE} flex flex-col gap-5 pb-44`}>
+      <main className={`${PAGE} flex flex-col gap-5 pb-44 md:pb-12`}>
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(16rem,22rem)] lg:items-start lg:gap-8">
         <div className="flex flex-col gap-0.5 lg:sticky lg:top-6 lg:order-2">
           <span className="font-semibold">

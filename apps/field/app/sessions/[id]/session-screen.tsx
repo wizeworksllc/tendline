@@ -72,7 +72,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5`}>
+      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5 md:pb-12`}>
         <Card className={s.status === "scheduled" ? "border-primary" : undefined}>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
