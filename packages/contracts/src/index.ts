@@ -441,6 +441,31 @@ export interface ClientDetail extends ClientSummary {
 export const CLIENT_TABS = ["overview", "visits", "plans", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
+/** CLIENT-04, CLIENT-06: why a card stopped working. */
+export const CARD_END_REASONS = ["lost", "damaged", "discharged", "reissued"] as const;
+export type CardEndReason = (typeof CARD_END_REASONS)[number];
+/** The reasons staff give when they replace a card. "reissued" is a card replaced for any other reason. */
+export const CARD_REPLACE_REASONS = ["lost", "damaged", "reissued"] as const;
+export type CardReplaceReason = (typeof CARD_REPLACE_REASONS)[number];
+
+/** POST /clients/:id/card: issue a card, or replace the active one (the reason is then required). */
+export interface CardIssueInput {
+  reason?: CardReplaceReason;
+}
+
+/**
+ * GET /clients/:id/card: the client's card to print, and the cards before it
+ * (CLIENT-04). The card carries no name: the client shows as initials on screen only.
+ */
+export interface ClientCardSheet {
+  client: { id: string; initials: string; status: ClientStatus };
+  /** Null when the client has no working card. */
+  card: { shortCode: string; issuedOn: string; url: string | null } | null;
+  /** The H.E.L.P. steps: the first steps of the newest final plan whose template prints them on the card. */
+  help: { planTitle: string; steps: string[] } | null;
+  past: { shortCode: string; issuedOn: string; endedOn: string; reason: CardEndReason }[];
+}
+
 /** The client's card that consultants scan at check-in (VISIT-02, CLIENT-04). */
 export interface ClientCard {
   shortCode: string;
@@ -856,6 +881,9 @@ export interface LocalTime {
 export const TIME_ZONE_COOKIE = "tz";
 export const TIME_ZONE_HEADER = "x-time-zone";
 
+/** D-37: the language a sign-in screen is shown in, sent with its calls so the emailed code matches. */
+export const LANG_HEADER = "x-tendline-lang";
+
 /**
  * An IANA zone name ("America/Los_Angeles") this runtime knows, or null.
  * Offsets and POSIX strings ("+05:00", "EST5EDT") are refused: their signs
@@ -1240,6 +1268,8 @@ export interface PlanSectionTemplate {
   onCard?: number;
   /** For rows: the client's target behaviors, offered by a session note's behaviors field (VISIT-07). */
   targets?: boolean;
+  /** D-37: the heading and hint in Spanish, shown to families who read Spanish. */
+  es?: { title: string; hint?: string };
 }
 
 export interface PlanStep {
@@ -2283,6 +2313,7 @@ export const AUDIT_ENTITIES = [
   "facility_session",
   "tenant_data",
   "support_access",
+  "card",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -2311,6 +2342,7 @@ export const NOTIFICATION_KINDS = [
   "referral_due_soon",
   "referral_overdue",
   "visit_sent_back",
+  "card_inactive_scan",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -2371,7 +2403,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string };
 }
 
 /** GET /api/v1/settings/audit */
@@ -2474,7 +2506,32 @@ export interface Me {
   email: string;
   title: string;
   roles: StaffRole[];
+  /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */
+  support?: SupportAccess;
 }
+
+/** TEN-10, D-32: a Tendline operator inside one agency's staff app, under an approved break-glass grant. */
+export interface SupportAccess {
+  requestId: string;
+  operatorName: string;
+  access: BreakGlassAccess;
+  /** When the grant ends (ISO 8601). Access stops then, or sooner if it is ended. */
+  endsAt: string;
+}
+
+/** POST /api/v1/platform/requests/:id/open: the one-time link into the agency's staff app. Works once, for one minute. */
+export interface SupportLink {
+  url: string;
+}
+
+/** POST /api/v1/support/enter: the support session the staff app keeps in its cookie, and what it allows. */
+export interface SupportEntered {
+  token: string;
+  access: SupportAccess;
+}
+
+/** The staff app's cookie that holds a support session (TEN-10). In production it carries the __Secure- prefix. */
+export const SUPPORT_COOKIE = "tendline.support";
 
 /** GET and PATCH /api/v1/me/preferences (NAV-05, NAV-08): the person's sidebar choices. */
 export interface MyPreferences {
@@ -3119,6 +3176,10 @@ export interface OperatorRequest {
 /** GET /api/v1/platform/tenants/:id */
 export interface TenantDetail extends TenantRow {
   plan: string | null;
+  /** TEN-09: the dedicated database's short name; null in the shared database. */
+  databaseRef: string | null;
+  /** TEN-09: when a move started; null when none is running. Changes are paused while it runs. */
+  movingSince: string | null;
   defaultLanguage: "en" | "es";
   timeZone: string;
   createdAt: string;

@@ -2,8 +2,9 @@
 // Every change the console makes goes through these (D-32). The API checks
 // the operator's role and the two-person rule; these only carry the form.
 import { redirect } from "next/navigation";
-import type { DomainKind, OperatorRequestKind, TenantDetail, TenantFlag } from "@tendline/contracts";
+import type { ApiError, DomainKind, OperatorRequestKind, SupportLink, TenantDetail, TenantFlag } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
+import { api } from "@/lib/api";
 import { act, submit } from "@/lib/submit";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -76,6 +77,14 @@ export async function approve(requestId: string): Promise<string | null> {
 
 export async function decline(requestId: string): Promise<string | null> {
   return act(`/platform/requests/${requestId}/decline`);
+}
+
+/** TEN-10: a one-time link into the agency's staff app, for the operator who holds the running grant. */
+export async function openAgency(requestId: string): Promise<{ url: string } | { error: string }> {
+  const res = await api(`/platform/requests/${requestId}/open`, { method: "POST" });
+  if (res.ok) return { url: ((await res.json()) as SupportLink).url };
+  if ([400, 403, 404].includes(res.status)) return { error: ((await res.json()) as ApiError).error.message };
+  throw new Error(`POST /platform/requests/:id/open failed with ${res.status}`);
 }
 
 export async function endAccess(requestId: string): Promise<string | null> {

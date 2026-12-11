@@ -28,3 +28,5 @@ tests/e2e/playwright-report/
 
 # Written by deploy/release/pin.sh during a release.
 deploy/k8s/releases/
+# Extra Next.js output folders (NEXT_DIST_DIR), such as a production copy for speed checks.
+.next-*/

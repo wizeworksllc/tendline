@@ -57,6 +57,30 @@ Cloud usage is billed to the account the platform runs in and is separate from t
 | Quarterly | Access review with T&K; restore test; review flags and thresholds |
 | Yearly | Risk assessment update; penetration test; BAA review; disaster recovery exercise, restoring the portable backup to a different cloud |
 
+## Move an agency's data
+
+TEN-09. Moves an agency between the shared database and a dedicated one, either way. Plan it with the agency for a quiet time: changes are paused for a few minutes; reading still works.
+
+1. Make the database: `create database tendline_<env>_<ref> owner tendline_owner` on the server. Put its two addresses in the vault and the environment's Secret: `TENANT_DATABASE_URL_<REF>` (the app login) and `TENANT_DATABASE_OWNER_URL_<REF>` (the owner). `<REF>` is the short name, such as `TK_OWN`.
+2. Release, or run the migration Job. It makes the app login on the new database and gives it the schema. The API and the worker now know the address.
+3. From a machine that can reach the server, with `DATABASE_OWNER_URL` and the owner address set:
+
+   ```bash
+   pnpm --filter @tendline/db move-tenant move <slug> --to <ref>
+   ```
+
+   It pauses changes, waits 11 seconds so every service sees the pause, copies every table, compares each one, and switches the route. It prints only table names and row counts. If anything fails, the route stays as it was and changes resume in the old place.
+4. Check the agency in the console: "Where the data lives" shows the new database. Open the agency's staff app.
+5. When the agency is happy (a day later is fine), remove the old copy, at a quiet time:
+
+   ```bash
+   pnpm --filter @tendline/db move-tenant purge <slug> --from shared
+   ```
+
+   It refuses the database the agency lives in now. It clears every table, the audit log included, because the live audit log moved with the agency.
+
+To move back, run `move <slug> --to shared`, then `purge <slug> --from <ref>`. A move into a database that still holds a copy of the agency is refused; purge that copy first.
+
 ## Offboarding and exit
 
 - Each tenant can export all of its data in open formats at any time (`/exports/full`).

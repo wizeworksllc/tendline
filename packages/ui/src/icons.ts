@@ -51,6 +51,7 @@ export {
   Pin,
   PinOff,
   Plus,
+  Printer,
   QrCode,
   Receipt,
   Search,

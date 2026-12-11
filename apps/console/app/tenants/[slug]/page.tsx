@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, Badge, Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
 import { TENANT_FLAGS, type TenantDetail } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { contrastRatio, initials, TENDLINE_COLORS } from "@tendline/ui";
@@ -166,11 +166,21 @@ export default async function TenantPage({ params }: Props) {
           </Section>
 
           <Section title="Where the data lives">
+            {tenant.movingSince && (
+              <Alert color="warning" variant="soft" className="mb-3">
+                <AlertContent>
+                  <AlertDescription>{t.moving.now(c.time(tenant.movingSince))}</AlertDescription>
+                </AlertContent>
+              </Alert>
+            )}
             <MetadataList>
-              <MetadataItem label="Database">{t.placement[tenant.placement]}</MetadataItem>
+              <MetadataItem label="Database">
+                {t.placement[tenant.placement]}
+                {tenant.databaseRef && <span className="text-secondary"> ({tenant.databaseRef})</span>}
+              </MetadataItem>
               <MetadataItem label="Backups">35-day point-in-time restore in production, copied to a second region</MetadataItem>
-              <MetadataItem label="Move to its own database">
-                <span className="text-secondary">Not built yet (TEN-09). Ask engineering to plan a move.</span>
+              <MetadataItem label="Moving it">
+                <span className="text-secondary">{t.moving.how}</span>
               </MetadataItem>
             </MetadataList>
           </Section>

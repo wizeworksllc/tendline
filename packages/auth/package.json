@@ -19,6 +19,7 @@
     "@tendline/adapter-email": "workspace:*",
     "@tendline/contracts": "workspace:*",
     "@tendline/db": "workspace:*",
+    "@tendline/i18n": "workspace:*",
     "better-auth": "1.7.30",
     "drizzle-orm": "^0.45.4",
     "zod": "4.6.7"

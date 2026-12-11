@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@wizeworks/silicaui-react";
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { approve, decline, endAccess } from "@/app/actions";
+import { approve, decline, endAccess, openAgency } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 
 /**
@@ -17,6 +17,7 @@ export function RequestActions({
   lines,
   canDecide,
   canEnd,
+  canOpen = false,
   endTitle,
 }: {
   id: string;
@@ -25,11 +26,14 @@ export function RequestActions({
   lines: ConsequenceLine[];
   canDecide: boolean;
   canEnd: boolean;
+  /** TEN-10: the operator who holds a running grant can open the agency's staff app. */
+  canOpen?: boolean;
   endTitle: string;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  if (!canDecide && !canEnd) return null;
+  const [opening, startOpen] = useTransition();
+  if (!canDecide && !canEnd && !canOpen) return null;
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap gap-2">
@@ -56,6 +60,21 @@ export function RequestActions({
               Decline
             </Button>
           </>
+        )}
+        {canOpen && (
+          <Button
+            size="sm"
+            loading={opening}
+            onClick={() =>
+              startOpen(async () => {
+                const got = await openAgency(id);
+                if ("url" in got) window.location.assign(got.url);
+                else setError(got.error);
+              })
+            }
+          >
+            Open the agency
+          </Button>
         )}
         {canEnd && (
           <ConfirmButton

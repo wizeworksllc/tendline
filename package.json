@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Tendline: white-label care operations platform. Monorepo.",
   "scripts": {
-    "dev": "turbo run dev --filter=@tendline/api --filter=@tendline/staff --filter=@tendline/field --filter=@tendline/portal --filter=@tendline/site",
+    "dev": "turbo run dev --filter=@tendline/api --filter=@tendline/staff --filter=@tendline/field --filter=@tendline/portal --filter=@tendline/site --filter=@tendline/console",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

@@ -2,12 +2,13 @@
 // directly: every request carries the agency's host forward as
 // X-Forwarded-Host, so the API resolves the same agency the browser asked for
 // (TEN-02), and carries the browser's sign-in cookie (PORTAL-01).
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
-import { TIME_ZONE_HEADER, type Branding } from "@tendline/contracts";
+import { LANG_HEADER, TIME_ZONE_HEADER, type Branding } from "@tendline/contracts";
+import { LANG_COOKIE } from "./lang-cookie";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
 
@@ -39,6 +40,9 @@ async function forwardedHeaders(): Promise<Record<string, string>> {
   // D-26: the API shows and reads times on the reader's own clock.
   const zone = await readerZone();
   if (zone) out[TIME_ZONE_HEADER] = zone;
+  // D-37: the language the person chose, so plan names and headings match the page. Without it the API uses their contact record's.
+  const lang = (await cookies()).get(LANG_COOKIE)?.value;
+  if (lang === "en" || lang === "es") out[LANG_HEADER] = lang;
   return out;
 }
 

@@ -24,6 +24,8 @@ export interface TestDatabase {
   app: Connection;
   /** The app role's URL, for tests that need their own pool. */
   appUrl: string;
+  /** The owner's URL, for tools that open their own connections (migrations, moves). */
+  ownerUrl: string;
   drop: () => Promise<void>;
 }
 
@@ -35,8 +37,9 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   } finally {
     await admin.end({ timeout: 5 });
   }
-  await migrate(urlFor(OWNER, name));
-  const owner = connect(urlFor(OWNER, name), { max: 2 });
+  const ownerUrl = urlFor(OWNER, name);
+  await migrate(ownerUrl);
+  const owner = connect(ownerUrl, { max: 2 });
   const appUrl = urlFor(APP, name);
   const app = connect(appUrl, { max: 4 });
   return {
@@ -44,6 +47,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     owner,
     app,
     appUrl,
+    ownerUrl,
     drop: async () => {
       await app.close();
       await owner.close();

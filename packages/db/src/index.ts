@@ -2,6 +2,21 @@ export * from "./schema.ts";
 export * as authSchema from "./auth-schema.ts";
 export { connect, type Db, type Tx, type Connection } from "./client.ts";
 export { withTenant, withOperator, operatorForUser, resolveTenant, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
+export {
+  Placement,
+  placementFromEnv,
+  usePlacement,
+  homeOf,
+  mirrorUser,
+  domainsOf,
+  dedicatedRefs,
+  appUrlVariable,
+  ownerUrlVariable,
+  PLACEMENT_TTL_MS,
+  type Home,
+  type PlacementOptions,
+} from "./placement.ts";
+export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "./move-tenant.ts";
 export { getPublicBranding, type PublicBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";

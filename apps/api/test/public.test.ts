@@ -177,11 +177,13 @@ describe("public card page (WEB-06)", () => {
       }),
     );
     expect(client.id).toBeDefined();
-    await withTenant(t.app.db, { tenantId }, (tx) =>
-      tx.execute(sql`insert into app.cards (client_id, token, short_code, deactivated_at, deactivated_reason)
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      // The client got a card when added (CLIENT-04); these fixed ones take its place.
+      await tx.execute(sql`update app.cards set deactivated_at = now(), deactivated_reason = 'reissued' where client_id = ${client.id} and deactivated_at is null`);
+      await tx.execute(sql`insert into app.cards (client_id, token, short_code, deactivated_at, deactivated_reason)
         values (${client.id}, 'PUBLICCARDTOKENFIXTUREAAAA', 'DE-PUB1', null, null),
-               (${client.id}, 'PUBLICCARDTOKENFIXTUREBBBB', 'DE-PUB0', now(), 'reissued')`),
-    );
+               (${client.id}, 'PUBLICCARDTOKENFIXTUREBBBB', 'DE-PUB0', now(), 'reissued')`);
+    });
 
     const live = await call(app, "/public/cards/PUBLICCARDTOKENFIXTUREAAAA", site);
     expect(live.status).toBe(200);

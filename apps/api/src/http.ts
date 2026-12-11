@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { cleanZone, TIME_ZONE_HEADER, type StaffRole } from "@tendline/contracts";
+import type { SupportGrant } from "./support.ts";
 
 export type Env = {
   Variables: {
@@ -9,10 +10,12 @@ export type Env = {
     roles: readonly StaffRole[];
     /** VISIT-06: set only on an offline action the sync route replays: when it happened, on the server's clock. */
     replayAt: Date | null;
+    /** TEN-10: a Tendline operator under a running support grant, not a staff member. userId is null then. */
+    support: SupportGrant | null;
   };
 };
 
-export const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429, code: string, message: string) =>
+export const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429 | 503, code: string, message: string) =>
   c.json({ error: { code, message } }, status);
 
 /** D-26: the zone of the device behind this request, from the header each app sends. Null: the agency's. */

@@ -1,6 +1,6 @@
 import { Badge, Button, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { Notification, NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Bell, CalendarDays, ChevronRight, IdCard, Inbox, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Bell, CalendarDays, ChevronRight, IdCard, Inbox, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
@@ -20,6 +20,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   referral_due_soon: Inbox,
   referral_overdue: AlertTriangle,
   visit_sent_back: Undo2,
+  card_inactive_scan: QrCode,
 };
 
 /** Where a notice opens in this app. Only a visit sent back has a screen here: its note. */

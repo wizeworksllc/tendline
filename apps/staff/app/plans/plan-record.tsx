@@ -346,7 +346,8 @@ export function HelpCard({ plan, section, branding }: { plan: PlanDetail; sectio
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="flex items-center gap-1.5 font-semibold">
                   <Avatar size="xs" color="primary" aria-hidden>{mark}</Avatar>
-                  {clientInitials(plan.client)}
+                  {/* The printed card names no one (CLIENT-04). */}
+                  H.E.L.P. in a crisis
                 </span>
                 {steps.length ? (
                   <ol className="list-inside list-decimal">
@@ -368,8 +369,9 @@ export function HelpCard({ plan, section, branding }: { plan: PlanDetail; sectio
               : plan.status === "superseded"
                 ? "No longer prints. The card uses the newer final version."
                 : `Until v${plan.version} is signed, the card keeps the steps it has.`}
-            {plan.card ? ` Card ${plan.card.shortCode} keeps its QR code.` : " This client has no card yet."}
+            {plan.card ? ` Card ${plan.card.shortCode} keeps its QR code.` : " This client has no working card."}
           </p>
+          <Link href={`/clients/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? "Print the card" : "Open the client card"}</Link>
         </CardBody>
       </Card>
     </section>

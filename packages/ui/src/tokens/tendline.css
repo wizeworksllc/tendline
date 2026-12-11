@@ -305,6 +305,11 @@
   :root .dropzone .dropzone-hint {
     color: color-mix(in oklab, var(--color-base-content) 75%, var(--color-base-100));
   }
+  /* When the file input inside is the keyboard control, the box shows its focus. */
+  :root .dropzone:has(.dropzone-input:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 
   :root .menu .menu-title {
     padding: 0 0.75rem 0.25rem;

@@ -1,7 +1,7 @@
 // The worker process (D-31): one pass over every agency every 15 minutes, and
 // one at start. A pass that fails is reported and the next one tries again;
 // every job is safe to run twice.
-import { connect } from "@tendline/db";
+import { connect, placementFromEnv, usePlacement } from "@tendline/db";
 import { emailFromEnv } from "@tendline/adapter-email";
 import { withSpan } from "@tendline/telemetry";
 import { runOnce } from "./run.ts";
@@ -11,6 +11,8 @@ const PASS_MINUTES = 15;
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
 const { db } = connect(url);
+// TEN-09: each agency's data in its own place; dedicated databases from TENANT_DATABASE_URL_<REF>.
+usePlacement(db, placementFromEnv(db));
 const opts = { email: emailFromEnv(process.env), staffOrigin: process.env.STAFF_APP_ORIGIN ?? "https://{host}", fieldOrigin: process.env.FIELD_APP_ORIGIN ?? "https://{host}" };
 
 async function pass() {

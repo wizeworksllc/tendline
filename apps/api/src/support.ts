@@ -1,0 +1,91 @@
+// TEN-10, D-32: a Tendline operator inside one agency's staff app, under an
+// approved break-glass grant. The console makes a one-time ticket for the
+// operator who holds the grant; the staff app trades it here for a support
+// session and keeps that in a cookie on the agency's address. Every request
+// under it checks that the grant still runs (0048_support_sessions.sql), and
+// everything done is audited as the operator (audit.ts).
+import { createHash, randomBytes } from "node:crypto";
+import { Hono, type Context } from "hono";
+import { getCookie } from "hono/cookie";
+import { sql } from "drizzle-orm";
+import { resolveTenant, withTenant, type Db } from "@tendline/db";
+import { SUPPORT_COOKIE, type SupportAccess, type SupportEntered } from "@tendline/contracts";
+import { fail } from "./http.ts";
+
+/** How long a ticket from the console works. */
+export const TICKET_MS = 60_000;
+
+/** A new random token, for a ticket or a session. Only its hash is stored. */
+export const newToken = () => randomBytes(32).toString("base64url");
+export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** The support access on this request, from its cookie: either name, plain or __Secure-. */
+export function supportToken(c: Context): string | null {
+  return getCookie(c, SUPPORT_COOKIE) ?? getCookie(c, `__Secure-${SUPPORT_COOKIE}`) ?? null;
+}
+
+export interface SupportGrant extends SupportAccess {
+  operatorId: string;
+}
+
+type GrantRow = {
+  request_id: string;
+  operator_id: string;
+  operator_name: string;
+  access: "read" | "write";
+  ends_at: Date | string;
+};
+
+const grantOf = (r: GrantRow): SupportGrant => ({
+  requestId: r.request_id,
+  operatorId: r.operator_id,
+  operatorName: r.operator_name,
+  access: r.access,
+  endsAt: new Date(r.ends_at).toISOString(),
+});
+
+/** The running grant behind a support cookie on this agency, or null. */
+export async function supportOf(db: Db, token: string, tenantId: string): Promise<SupportGrant | null> {
+  const [row] = await db.execute<GrantRow>(sql`select * from platform.support_session(${tokenHash(token)}, ${tenantId}::uuid)`);
+  return row ? grantOf(row) : null;
+}
+
+/** One line in the agency's audit log, as the operator. Names no client. */
+const record = (db: Db, tenantId: string, g: SupportGrant, event: "opened" | "left") =>
+  withTenant(db, { tenantId }, (tx) =>
+    tx.execute(sql`insert into app.audit_events (actor_id, actor_type, action, entity, detail)
+      values (${g.operatorId}, 'platform', 'break_glass', 'support_access', ${JSON.stringify({ event, operator: g.operatorName, access: g.access, request: g.requestId })}::jsonb)`),
+  );
+
+/** Served on the agency's staff app address, before the staff sign-in check. */
+export function supportRoutes(db: Db, opts: { hostOf: (c: Context) => string }) {
+  const r = new Hono();
+
+  r.post("/enter", async (c) => {
+    const tenant = await resolveTenant(db, opts.hostOf(c));
+    if (!tenant || tenant.domainKind !== "app") return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = (await c.req.json().catch(() => null)) as { ticket?: unknown } | null;
+    const ticket = typeof body?.ticket === "string" ? body.ticket : "";
+    const token = newToken();
+    const [row] = ticket
+      ? await db.execute<GrantRow>(sql`select * from platform.open_support_session(${tokenHash(ticket)}, ${tokenHash(token)}, ${tenant.tenantId}::uuid)`)
+      : [];
+    if (!row) return fail(c, 403, "FORBIDDEN", "This link has been used or has run out. Open the agency again from the console");
+    const grant = grantOf(row);
+    await record(db, tenant.tenantId, grant, "opened");
+    const access = { requestId: grant.requestId, operatorName: grant.operatorName, access: grant.access, endsAt: grant.endsAt };
+    return c.json({ token, access } satisfies SupportEntered);
+  });
+
+  r.post("/leave", async (c) => {
+    const tenant = await resolveTenant(db, opts.hostOf(c));
+    const token = supportToken(c);
+    if (!tenant || !token) return c.json({ ok: true });
+    const grant = await supportOf(db, token, tenant.tenantId);
+    await db.execute(sql`select platform.leave_support_session(${tokenHash(token)})`);
+    if (grant) await record(db, tenant.tenantId, grant, "left");
+    return c.json({ ok: true });
+  });
+
+  return r;
+}

@@ -65,6 +65,8 @@ export const tenants = platform.table("tenants", {
   plan: text("plan"),
   placement: text("placement", { enum: ["shared", "dedicated"] }).notNull().default("shared"),
   databaseRef: text("database_ref"),
+  /** TEN-09: set while a move copies the agency's data; its transactions are read-only until the move ends. */
+  movingSince: timestamp("moving_since", { withTimezone: true }),
   defaultLanguage: text("default_language", { enum: ["en", "es"] }).notNull().default("en"),
   timeZone: text("time_zone").notNull().default("America/Los_Angeles"),
   featureFlags: jsonb("feature_flags").$type<Record<string, boolean>>().notNull().default({}),
@@ -332,6 +334,8 @@ export const planTemplates = app.table("plan_templates", {
   tenantId: tenantId(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   name: text("name").notNull(),
+  /** 0049, D-37: the plan's name in Spanish, for families who read Spanish. */
+  nameEs: text("name_es"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
   signerRoles: text("signer_roles", { enum: SIGNER_ROLES }).array().notNull().default(sql`'{}'`),
   reviewMonths: integer("review_months"),
@@ -347,6 +351,8 @@ export const plans = app.table("plans", {
   templateId: uuid("template_id").notNull(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   title: text("title").notNull(),
+  /** 0049, D-37: copied from the template's Spanish name. */
+  titleEs: text("title_es"),
   version: integer("version").notNull(),
   status: text("status", { enum: PLAN_STATUSES }).notNull().default("draft"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),

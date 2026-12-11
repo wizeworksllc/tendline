@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { connect } from "@tendline/db";
+import { connect, placementFromEnv, usePlacement } from "@tendline/db";
 import { routingFromEnv } from "@tendline/adapter-routing";
 import { geocodingFromEnv } from "@tendline/adapter-geocoding";
 import { storageFromEnv } from "@tendline/adapter-storage";
@@ -20,6 +20,8 @@ const secret = process.env.BETTER_AUTH_SECRET ?? "";
 if (secret.length < 32 && process.env.NODE_ENV === "production") throw new Error("BETTER_AUTH_SECRET must be at least 32 characters");
 
 const { db } = connect(url);
+// TEN-09: each agency's data in its own place; dedicated databases from TENANT_DATABASE_URL_<REF>.
+usePlacement(db, placementFromEnv(db));
 const trustForwardedHost = process.env.TRUST_FORWARDED_HOST === "1";
 const email = emailFromEnv(process.env);
 const auth = createAuth({
@@ -45,6 +47,7 @@ const app = createApp({
   consoleHost: process.env.CONSOLE_HOST ?? null,
   edgeHost: process.env.EDGE_HOST,
   staffOrigin: process.env.STAFF_APP_ORIGIN,
+  siteOrigin: process.env.SITE_ORIGIN,
   requireMfa: process.env.AUTH_REQUIRE_MFA !== "0" || process.env.NODE_ENV === "production",
 });
 const port = Number(process.env.API_PORT ?? 4000);

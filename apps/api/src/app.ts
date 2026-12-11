@@ -3,7 +3,8 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getPublicBranding, resolveTenant, withTenant, type Db } from "@tendline/db";
+import { getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
 import { documentRoutes } from "./documents.ts";
@@ -33,6 +34,7 @@ import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
 import { checkInRoutes } from "./check-in.ts";
 import { replayedAt, replaySecret, syncRoutes } from "./sync.ts";
+import { supportOf, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
@@ -50,7 +52,7 @@ import { trainingRoutes } from "./training.ts";
 import type { Auth } from "@tendline/auth";
 import { staff } from "@tendline/db";
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 export interface AppOptions {
   db: Db;
@@ -82,6 +84,8 @@ export interface AppOptions {
   edgeHost?: string | undefined;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
+  /** CLIENT-04: how a card's QR code address is written, with {host} for the agency's card or website address. Default https://{host}. */
+  siteOrigin?: string | undefined;
 }
 
 /** The route template that answers this request, such as /api/v1/clients/:id. Middleware (method ALL) is skipped. */
@@ -154,9 +158,8 @@ export function createApp(opts: AppOptions) {
   const email = opts.email ?? memoryEmail();
   /** The agency's portal address (null when it has none) and the name its email comes from. */
   const portal = async (c: Context<Env>) => {
-    const [row] = await withTenant(db, { tenantId: c.var.tenantId }, (tx) =>
-      tx.execute<{ host: string }>(sql`select host from platform.current_tenant_domains() where kind = 'portal' order by is_primary desc, host limit 1`),
-    );
+    // Listed main address first (current_tenant_domains), so the first portal one is the one to use.
+    const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "portal");
     const agency = (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency";
     return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency };
   };
@@ -185,6 +188,9 @@ export function createApp(opts: AppOptions) {
     return row ?? null;
   };
 
+  // TEN-10: support access trades the console's one-time ticket for a session here, before the sign-in check.
+  app.route("/support", supportRoutes(db, { hostOf }));
+
   // Everything below is tenant data: tenant from host, then a signed-in user.
   app.use("/*", async (c, next) => {
     const tenant = await resolveTenant(db, hostOf(c));
@@ -194,7 +200,18 @@ export function createApp(opts: AppOptions) {
     // PORTAL-01: the portal address serves only /portal. Staff data never answers there, even in local development.
     if (tenant.domainKind === "portal") return fail(c, 404, "NOT_FOUND", "Not found");
     c.set("tenantId", tenant.tenantId);
-    if (opts.devNoAuth) {
+    c.set("support", null);
+    // TEN-10: a Tendline operator under a running support grant, on the staff app's address only.
+    const supportCookie = tenant.domainKind === "app" ? supportToken(c) : null;
+    const support = supportCookie ? await supportOf(db, supportCookie, tenant.tenantId) : null;
+    if (support) {
+      c.set("support", support);
+      c.set("userId", null);
+      c.set("roles", STAFF_ROLES);
+      if (support.access === "read" && c.req.method !== "GET" && c.req.method !== "HEAD") {
+        return fail(c, 403, "SUPPORT_READ_ONLY", "Your support access to this agency is read only. Ask for read and change access in the console");
+      }
+    } else if (opts.devNoAuth) {
       // DEV and tests only: a real session when there is one, else the staff
       // member a test names in a header, else nobody (the staff app's Owner).
       const session = await signedInStaff(c, tenant.tenantId);
@@ -226,7 +243,18 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", dataExportRoutes(db, storage));
   app.route("/", notificationRoutes(db));
   app.route("/", facilitySessionRoutes(db));
-  app.route("/", clientRoutes(db, geocoding));
+  /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
+  const cardPlace: CardPlaceOf = async (c) => {
+    const branding = await getPublicBranding(db, hostOf(c));
+    const domains = await domainsOf(db, c.var.tenantId);
+    const row = domains.find((d) => d.kind === "card") ?? domains.find((d) => d.kind === "website");
+    return {
+      prefix: cardPrefix(branding?.shortName, branding?.tenantSlug ?? ""),
+      origin: row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null,
+    };
+  };
+  app.route("/", clientRoutes(db, geocoding, cardPlace));
+  app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
   // The staff app's own address: the host this request came through.
   const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
@@ -262,6 +290,8 @@ export function createApp(opts: AppOptions) {
     if (e instanceof NeedsOk) return fail(c, 409, "NEEDS_OK", e.message);
     if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", "That already exists for this agency");
     if (pgCode(e) === "23503") return fail(c, 400, "VALIDATION", "That Regional Center or staff member does not exist");
+    // TEN-09: the agency's data is moving to another database, and changes wait until it is there.
+    if (pgCode(e) === "25006") return fail(c, 503, "MOVING", "Your agency's data is moving to its own database. Changes are paused for a few minutes. Try again soon");
     // Never log the message: a failed query's text carries its values, which can be client data.
     recordError(e, routeOf(c));
     process.stderr.write(`api error ${String(pgCode(e) ?? e.name)} on ${c.req.method} ${routeOf(c)}

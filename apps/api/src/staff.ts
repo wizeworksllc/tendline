@@ -183,8 +183,9 @@ export function staffRoutes(db: Db, auth?: Auth) {
     const creds = await tx.select().from(credentials).where(inArray(credentials.staffId, ids));
     // PLAT-01: who has been invited, who has set a password, and who has two-step sign-in on.
     const userIds = rows.map((x) => x.person.userId).filter((u): u is string => Boolean(u));
+    // Sign-in lives in the shared database, wherever the agency's data is (TEN-09).
     const logins = userIds.length
-      ? await tx.execute<{ id: string; two_step: boolean; has_password: boolean }>(sql`
+      ? await db.execute<{ id: string; two_step: boolean; has_password: boolean }>(sql`
           select u.id, u.two_factor_enabled as two_step,
                  exists (select 1 from auth.account a where a.user_id = u.id and a.provider_id = 'credential' and a.password is not null) as has_password
           from auth."user" u where u.id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)})`)

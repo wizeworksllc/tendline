@@ -191,6 +191,14 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         })
         .where(eq(visits.id, id));
       await recordTrip(tx, routing, { id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
+      // A turned-off card in use may be lost or copied: Operations hears at once (visit-verification.md, card lifecycle step 4).
+      // A visit is checked into once, so this runs once a visit. No ON CONFLICT: that reads
+      // other people's notices, which the own_rows policy forbids.
+      if (card?.state === "inactive") {
+        await tx.execute(sql`
+          insert into app.notifications (staff_id, kind, entity_id, dedupe_key)
+          select s.id, 'card_inactive_scan', ${id}, ${`card_inactive_scan:${id}`} from app.staff s where s.active and 'operations' = any(s.roles)`);
+      }
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { checkIn: input.method, flags: flags.map((f) => f.code) }));
       return visitDetail(tx, id);
     });

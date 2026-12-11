@@ -57,3 +57,10 @@ export async function requestRenewal(id: string, authId: string, prev: FormState
   const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/renewal`;
   return (await submit(prev, form, { path, method: "POST", refresh: BASE })).state;
 }
+
+/** CLIENT-04, VISIT-02: issue a card, or replace the working one with the reason picked. The old card stops at once. */
+export async function issueClientCard(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const reason = form.get("reason");
+  const path = `${BASE}/${encodeURIComponent(id)}/card`;
+  return (await submit(prev, form, { path, method: "POST", body: reason ? { reason: String(reason) } : {}, refresh: BASE })).state;
+}

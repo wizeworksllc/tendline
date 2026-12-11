@@ -17,6 +17,7 @@ import {
 } from "@tendline/contracts";
 import { addMember, memberRoleByEmail, removeMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { familyEmailWords } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, viewerToday } from "./time.ts";
@@ -352,22 +353,9 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
       await tx.insert(auditEvents).values(audit(c, "share", "contact", contactId, id, { portal: true }));
       return contactsOf(tx, id);
     });
-    // The email names no client: only the agency and where to sign in.
+    // The email names no client: only the agency and where to sign in. In the contact's language (D-37).
     await opts.email
-      .send({
-        to: k.email,
-        fromName: agency,
-        subject: `Your ${agency} family portal`,
-        text: [
-          `Hi ${k.name},`,
-          "",
-          `${agency} set up the family portal for you. There you can read and sign documents and see upcoming visits.`,
-          "",
-          link,
-          "",
-          "Sign in with this email address. There is no password: we email you a code each time.",
-        ].join("\n"),
-      })
+      .send({ to: k.email, fromName: agency, ...familyEmailWords(k.language === "es" ? "es" : "en").invite({ name: k.name, agency, link }) })
       .catch(() => process.stderr.write("api: a portal invite email failed\n"));
     return c.json(body);
   });

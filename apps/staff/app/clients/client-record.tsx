@@ -14,6 +14,7 @@ import { words } from "@/lib/words";
 import { AuthorizationsTable } from "./[id]/authorizations-table";
 import { ClientVisitsTable } from "./[id]/visits-table";
 import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, RenewalButton, type CenterOption } from "./dialogs";
+import { IssueCardButton } from "./card-dialogs";
 
 /** Days before an authorization ends when the office is told to ask for a renewal. */
 const RENEW_WITHIN_DAYS = 30;
@@ -177,7 +178,10 @@ export function ClientRecord({
 
         <aside className="flex min-w-0 flex-col gap-6" aria-label="Card, people and profile">
           <section aria-labelledby="card" className="flex flex-col gap-3">
-            <h2 id="card" className="flex min-h-9 items-end">Card</h2>
+            <div className="flex min-h-9 items-end justify-between gap-3">
+              <h2 id="card">Card</h2>
+              {overview.card && <Link href={`${base}/card`} className="link link-hover text-sm">Print or replace</Link>}
+            </div>
             <Definitions
               rows={
                 overview.card
@@ -186,9 +190,10 @@ export function ClientRecord({
                       ["Active since", formatDay(overview.card.since)],
                       ["Last scan", overview.card.lastScan ? upcoming(overview.card.lastScan, today) : <Muted key="s">Not scanned yet</Muted>],
                     ]
-                  : [["Code", <Muted key="c">No card issued. Consultants check in by hand.</Muted>]]
+                  : [["Code", <Muted key="c">{client.status === "discharged" ? "Turned off at discharge." : "No card issued. Consultants check in by hand."}</Muted>]]
               }
             />
+            {!overview.card && client.status !== "discharged" && can.clientEdit && <IssueCardButton clientId={client.id} />}
           </section>
 
           {!crisisOnly && (

@@ -43,12 +43,14 @@ import {
   type TenantList,
   type TenantRef,
   type TenantRow,
+  type SupportLink,
   type UsagePage,
   type UsageRow,
   cleanZone,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
+import { newToken, TICKET_MS, tokenHash } from "./support.ts";
 
 type PlatformEnv = { Variables: { operator: Operator } };
 
@@ -278,6 +280,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       ...tenantRef(t),
       status: t.status,
       placement: t.placement,
+      databaseRef: t.databaseRef,
+      movingSince: t.movingSince?.toISOString() ?? null,
       host: main?.host ?? null,
       otherHosts: Math.max(0, domains.length - 1),
       activeStaff: counts.staff,
@@ -636,6 +640,32 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Ask a second operator to decide, or leave it to run out");
     await asOperator(c, (tx) => tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id)));
     return c.json({ ok: true });
+  });
+
+  // TEN-10: the operator who holds running support access opens the agency's staff app. The link works once, for a minute.
+  r.post("/requests/:id/open", async (c) => {
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.kind !== "break_glass" || requestState(req, new Date()) !== "running") throw new Invalid("Only running support access opens the agency");
+    if (req.requestedBy !== c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Only the operator who asked for this access can use it");
+    const [main] = await asOperator(c, (tx) =>
+      tx
+        .select({ host: tenantDomains.host })
+        .from(tenantDomains)
+        .where(and(eq(tenantDomains.tenantId, req.tenantId), eq(tenantDomains.kind, "app")))
+        .orderBy(desc(tenantDomains.isPrimary), tenantDomains.host)
+        .limit(1),
+    );
+    if (!main) throw new Invalid("The agency has no staff app address yet");
+    const ticket = newToken();
+    await asOperator(c, (tx) =>
+      tx.execute(sql`insert into platform.support_tickets (request_id, token_hash, expires_at)
+        values (${id}, ${tokenHash(ticket)}, ${new Date(Date.now() + TICKET_MS).toISOString()}::timestamptz)`),
+    );
+    // The ticket rides in the fragment, which the browser never sends to a server or keeps in a log.
+    const origin = (opts.staffOrigin ?? "https://{host}").replace("{host}", main.host);
+    return c.json({ url: `${origin}/support#${ticket}` } satisfies SupportLink);
   });
 
   // TEN-10: support access ends early when the work is done.

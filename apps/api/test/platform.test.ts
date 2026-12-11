@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
-import type { BreakGlassPage, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
+import type { BreakGlassPage, Me, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -144,6 +144,62 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
     const next = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting")!;
     await expect(t.owner.db.execute(sql`update platform.operator_requests set ended_at = now() where id = ${next.id}`)).rejects.toThrow();
+  });
+
+  it("TEN-10 opens the agency's staff app for the operator who holds the grant, read only, audited as them, until it ends", async () => {
+    const agency = (path: string, init: { method?: string; body?: unknown; cookie?: string } = {}) =>
+      app().request(`http://x/api/v1${path}`, {
+        method: init.method ?? "GET",
+        headers: { host: "app.demo.localhost", "content-type": "application/json", ...(init.cookie ? { cookie: `tendline.support=${init.cookie}` } : {}) },
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      });
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Plan PDF does not open for one client", access: "read", hours: 1 };
+    for (const left of (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.filter((x) => x.tenant.id === demoId)) {
+      await call(`/platform/requests/${left.id}/decline`, ops.admin, { method: "POST" });
+    }
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const grant = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting" && x.tenant.id === demoId)!;
+    // Not before it is approved, and only by the operator who asked.
+    expect((await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" })).status).toBe(400);
+    expect((await call(`/platform/requests/${grant.id}/approve`, ops.admin, { method: "POST" })).status).toBe(200);
+    expect((await call(`/platform/requests/${grant.id}/open`, ops.admin, { method: "POST" })).status).toBe(403);
+    const { url } = await json<SupportLink>(await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" }));
+    expect(url).toMatch(/^https:\/\/app\.demo\.localhost\/support#[\w-]{43}$/);
+    const ticket = url.split("#")[1]!;
+
+    // The ticket works once, on this agency's staff address only.
+    expect((await agency("/support/enter", { method: "POST", body: { ticket } })).status).toBe(200);
+    expect((await agency("/support/enter", { method: "POST", body: { ticket } })).status).toBe(403);
+    const { url: again } = await json<SupportLink>(await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" }));
+    const entered = await json<SupportEntered>(await agency("/support/enter", { method: "POST", body: { ticket: again.split("#")[1] } }));
+    expect(entered.access).toMatchObject({ requestId: grant.id, operatorName: "Pat Support", access: "read" });
+    const token = entered.token;
+
+    const me = await json<Me>(await agency("/me", { cookie: token }));
+    expect(me).toMatchObject({ name: "Pat Support", title: "Tendline support", support: { access: "read", requestId: grant.id } });
+    expect((await agency("/clients", { cookie: token })).status).toBe(200);
+    const [seen] = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute<{ actor_type: string; actor_id: string; detail: { support?: string } }>(sql`select actor_type, actor_id, detail from app.audit_events where action = 'view' order by at desc limit 1`),
+    );
+    expect(seen).toMatchObject({ actor_type: "platform", actor_id: ops.support, detail: { support: grant.id } });
+    const write = await agency("/settings/regional-centers", { method: "POST", cookie: token, body: { name: "Should not save" } });
+    expect(write.status).toBe(403);
+    expect(((await write.json()) as { error: { code: string } }).error.code).toBe("SUPPORT_READ_ONLY");
+    // A support cookie means nothing on another agency's address.
+    expect((await app().request("http://x/api/v1/me", { headers: { host: "app.tk.localhost", cookie: `tendline.support=${token}` } })).status).toBe(401);
+
+    // Leaving ends this session; ending the grant ends every session.
+    const { url: third } = await json<SupportLink>(await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" }));
+    const other = (await json<SupportEntered>(await agency("/support/enter", { method: "POST", body: { ticket: third.split("#")[1] } }))).token;
+    expect((await agency("/support/leave", { method: "POST", cookie: token })).status).toBe(200);
+    expect((await agency("/me", { cookie: token })).status).toBe(401);
+    expect((await json<Me>(await agency("/me", { cookie: other }))).support).toBeDefined();
+    expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
+    expect((await agency("/me", { cookie: other })).status).toBe(401);
+    const events = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute<{ event: string }>(sql`select detail->>'event' as event from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
+    );
+    expect(events.map((e) => e.event)).toEqual(["opened", "opened", "opened", "left"]);
   });
 
   it("TEN-11 counts use per agency for a month, with totals", async () => {

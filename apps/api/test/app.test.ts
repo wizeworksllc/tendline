@@ -1306,6 +1306,8 @@ describe("visits (VISIT-01)", () => {
       await withTenant(t.app.db, { tenantId }, async (tx) => {
         await tx.execute(sql`update app.clients set address_lat = ${HOME.lat}, address_lng = ${HOME.lng} where id = ${clientId}`);
         await tx.execute(sql`update app.staff set start_lat = ${HOME.lat + 0.03}, start_lng = ${HOME.lng}, commute_miles = 1 where id = ${consultant}`);
+        // The client got a card when added (CLIENT-04); these fixed ones take its place.
+        await tx.execute(sql`update app.cards set deactivated_at = now(), deactivated_reason = 'reissued' where client_id = ${clientId} and deactivated_at is null`);
         await tx.execute(sql`insert into app.cards (client_id, token, short_code, deactivated_at, deactivated_reason)
           values (${clientId}, ${OLD_TOKEN}, 'DE-OLD1', now(), 'reissued'), (${clientId}, ${TOKEN}, 'DE-AB12', null, null)`);
       });
@@ -1440,6 +1442,21 @@ describe("visits (VISIT-01)", () => {
     // Check-out adds the visit's length, and does not repeat a flag from check-in.
     const out = await json<VisitDetail>(await checkOut(id, { point: null }));
     expect(out.flags.map((f) => f.code)).toEqual(["CARD_INACTIVE", "NO_LOCATION", "CLOCK_SKEW", "DURATION_UNUSUAL"]);
+
+    // Every active Operations person hears about the turned-off card at once, about the visit only.
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const ops = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ id: string }>(sql`select id from app.staff where active and 'operations' = any(roles)`),
+    );
+    expect(ops.length).toBeGreaterThan(0);
+    for (const o of ops) {
+      const list = await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": o.id } }));
+      const notice = list.items.filter((n) => n.kind === "card_inactive_scan" && n.href === `/visits/${id}`);
+      expect(notice).toHaveLength(1);
+      expect(notice[0]!.subject).toMatch(/^[A-Z].[A-Z].$/);
+    }
+    const mine = await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": consultant } }));
+    expect(mine.items.some((n) => n.kind === "card_inactive_scan")).toBe(false);
   });
 
   it("EXP-01 EXP-02 records the trip from the visit before, and takes different miles only with a reason", async () => {
@@ -1831,7 +1848,8 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     const due = `${r.respondBy.day}T${r.respondBy.time}`;
     expect(due >= respondBy(received, new Set())).toBe(true);
     expect(r.minutesLeft).toBeGreaterThan(0);
-    expect((await get<NavCounts>("/me/nav-counts")).referrals).toBeGreaterThan(0);
+    // The badge counts referrals due within a day. On a Friday the clock skips the weekend, so a new one is not due yet.
+    if ((r.minutesLeft ?? 0) < 24 * 60) expect((await get<NavCounts>("/me/nav-counts")).referrals).toBeGreaterThan(0);
 
     const future = agencyNow(-120);
     expect((await refer({ receivedAt: future })).status).toBe(400);

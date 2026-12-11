@@ -2,6 +2,8 @@
 // A screen shows a value through these, never through its own copy of the list.
 
 import type {
+  CardEndReason,
+  CardReplaceReason,
   CaseRole,
   ContactMethod,
   DocumentKind,
@@ -67,6 +69,10 @@ import type { Lang } from "./index.ts";
 export interface Terms {
   staffRole: Record<StaffRole, string>;
   clientStatus: Record<ClientStatus, string>;
+  /** CLIENT-04: why a card stopped working. */
+  cardEndReason: Record<CardEndReason, string>;
+  /** What staff pick when they replace a card. */
+  cardReplaceReason: Record<CardReplaceReason, string>;
   /** Short, for tables: "FBS". */
   service: Record<ClientService, string>;
   /** Full, for sentences and forms: "Focus Based Services". */
@@ -181,6 +187,8 @@ const en: Terms = {
     crisis: "Crisis line",
   },
   clientStatus: { active: "Active", on_hold: "On hold", discharged: "Discharged" },
+  cardEndReason: { lost: "Lost", damaged: "Damaged", discharged: "Client discharged", reissued: "Replaced" },
+  cardReplaceReason: { lost: "Lost", damaged: "Damaged", reissued: "Another reason" },
   service: { crisis: "Crisis", fbs: "FBS", consulting: "Consulting", training: "Training" },
   serviceLong: {
     crisis: "Crisis behavior management",
@@ -244,6 +252,7 @@ const en: Terms = {
     referral_due_soon: () => "Referral needs an answer within 4 hours",
     referral_overdue: () => "Referral is past its answer time",
     visit_sent_back: () => "Visit sent back to you",
+    card_inactive_scan: () => "A turned-off card was scanned at check-in",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -484,6 +493,7 @@ const en: Terms = {
     audit_log: "Audit log",
     tenant_data: "All agency data",
     support_access: "Tendline support access",
+    card: "Card",
     session: "Session",
     note_template: "Note template",
     team_member: "Care team",
@@ -530,6 +540,8 @@ const es: Terms = {
     crisis: "Línea de crisis",
   },
   clientStatus: { active: "Activo", on_hold: "En pausa", discharged: "Dado de alta" },
+  cardEndReason: { lost: "Perdida", damaged: "Dañada", discharged: "Cliente dado de alta", reissued: "Reemplazada" },
+  cardReplaceReason: { lost: "Perdida", damaged: "Dañada", reissued: "Otro motivo" },
   service: { crisis: "Crisis", fbs: "FBS", consulting: "Consultoría", training: "Capacitación" },
   serviceLong: {
     crisis: "Manejo de conducta en crisis",
@@ -593,6 +605,7 @@ const es: Terms = {
     referral_due_soon: () => "El referido necesita respuesta en menos de 4 horas",
     referral_overdue: () => "El referido pasó su hora de respuesta",
     visit_sent_back: () => "Le devolvieron una visita",
+    card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -833,6 +846,7 @@ const es: Terms = {
     audit_log: "Registro de auditoría",
     tenant_data: "Todos los datos de la agencia",
     support_access: "Acceso del soporte de Tendline",
+    card: "Tarjeta",
     session: "Sesión",
     note_template: "Plantilla de nota",
     team_member: "Equipo de atención",

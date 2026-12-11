@@ -108,6 +108,24 @@ async function codeSignIn(browser: Browser, origin: string, email: string): Prom
   return context;
 }
 
+/** True when the saved cookies for this login still hold a session that has passed two-step. */
+async function stillSignedIn(browser: Browser, name: LoginName, origin: string): Promise<boolean> {
+  if (!existsSync(stateFile(name))) return false;
+  const context = await browser.newContext({ storageState: stateFile(name) });
+  try {
+    const page = await context.newPage();
+    // The dev API restarts when a shared file changes: wait for it rather than fail.
+    for (let i = 0; ; i++) {
+      const res = await page.goto(`${origin}/api/v1/auth/get-session`).catch(() => null);
+      const status = res?.status() ?? 500;
+      if (status < 500 || i === 10) return status === 200 && ((await res?.text()) ?? "").includes('"user"');
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 setup("sign in every test login", async ({ browser }) => {
   setup.setTimeout(240_000);
   expect(password.length, "DEV_STAFF_PASSWORD in .env").toBeGreaterThan(11);
@@ -116,6 +134,8 @@ setup("sign in every test login", async ({ browser }) => {
   await resetTwoStep(keys);
   for (const name of Object.keys(LOGINS) as LoginName[]) {
     const login = LOGINS[name];
+    // A saved sign-in that still works is kept: signing in on every run trips the code and password rate limits.
+    if (await stillSignedIn(browser, name, ORIGINS[login.app])) continue;
     const context = login.app === "portal" ? await codeSignIn(browser, ORIGINS.portal, login.email) : await passwordSignIn(browser, name, ORIGINS[login.app], keys);
     await context.storageState({ path: stateFile(name) });
     await context.close();

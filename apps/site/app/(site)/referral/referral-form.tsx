@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import {
   Alert,
   AlertContent,
@@ -49,6 +49,14 @@ function check(name: FieldName, form: FormData, file: File | null, t: SiteWords)
       if (file.size > DOCUMENT_MAX_BYTES) return t.errors.fileSize;
       return (DOCUMENT_TYPES as readonly string[]).includes(file.type) || /\.(pdf|jpe?g|png|heic)$/i.test(file.name) ? null : t.errors.fileType;
   }
+}
+
+/** A file input opens its picker on Enter or Space, the same way a click on the box does. */
+function openPickerOnKey(e: KeyboardEvent<HTMLInputElement>) {
+  e.stopPropagation();
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  e.currentTarget.click();
 }
 
 const ALL: FieldName[] = ["coordinatorName", "regionalCenterId", "coordinatorEmail", "firstName", "lastName", "dob", "uci", "service", "reason", "file"]; // slop-ok: this form's own field names, in page order
@@ -289,8 +297,13 @@ export function ReferralForm({
             previewImages={false}
             title={t.attach}
             hint={t.attachHint}
-            // The box is the button; the file input inside it only carries the file, so screen readers skip it.
-            inputProps={{ inert: true }}
+            // The real file input is the control: Tab reaches it, Enter or Space opens the picker, and
+            // screen readers name it. The box around it only takes the mouse and dropped files, so it is
+            // not a second button wrapped around the first (WCAG 4.1.2).
+            role="none"
+            tabIndex={-1}
+            // Enter and Space open the picker from the input itself; the box never sees them.
+            inputProps={{ tabIndex: 0, "aria-label": t.attach, onKeyDown: openPickerOnKey }}
           />
           {errors.file && <FieldStatus status="error" attached={false}>{errors.file}</FieldStatus>}
         </div>

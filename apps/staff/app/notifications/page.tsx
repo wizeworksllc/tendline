@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Bell, CalendarDays, IdCard, Inbox, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Bell, CalendarDays, IdCard, Inbox, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { received } from "@/lib/crisis";
 import { words } from "@/lib/words";
@@ -20,6 +20,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   referral_due_soon: { icon: Inbox, tone: "text-warning" },
   referral_overdue: { icon: AlertTriangle, tone: "text-error" },
   visit_sent_back: { icon: Undo2, tone: "text-warning" },
+  card_inactive_scan: { icon: QrCode, tone: "text-error" },
 };
 
 /**
@@ -31,7 +32,7 @@ export default async function NotificationsPage() {
   const [list, today] = await Promise.all([getNotifications(), readerToday()]);
   const description =
     list.unread === 0
-      ? "Nothing unread. Authorizations, credentials, referrals and visits that need you show here."
+      ? "Nothing unread. Authorizations, credentials, referrals, visits and card scans that need you show here."
       : `${list.unread} unread. Open a notice to go to the record it is about.`;
 
   return (

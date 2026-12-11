@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, normalizeHost, operatorForUser, resolveTenant, type Db } from "@tendline/db";
+import { authSchema, mirrorUser, normalizeHost, operatorForUser, resolveTenant, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
@@ -22,7 +22,8 @@ export type MemberRole = "staff" | "portal";
 const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
 
 // The limits live in contracts so the sign-in screens show the same numbers.
-import { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+import { familyEmailWords } from "@tendline/i18n";
 export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
 
 export interface AuthOptions {
@@ -144,14 +145,11 @@ export function createAuth(opts: AuthOptions) {
         allowedAttempts: 5,
         disableSignUp: true,
         // The email never says what the code is for beyond signing in, and names no client.
-        sendVerificationOTP: async ({ email, otp, type }) => {
+        // D-37: in the language of the screen that asked for it.
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;
-          await opts.email.send({
-            to: email,
-            fromName: opts.issuer ?? "Tendline",
-            subject: `Your sign-in code: ${otp}`,
-            text: [`Your sign-in code is ${otp}.`, `It works for ${CODE_MINUTES} minutes.`, "", "Never share this code, even with our staff. If you did not ask for it, you can ignore this email."].join("\n"),
-          });
+          const lang = ctx?.request?.headers.get(LANG_HEADER) === "es" ? "es" : "en";
+          await opts.email.send({ to: email, fromName: opts.issuer ?? "Tendline", ...familyEmailWords(lang).code({ otp, minutes: CODE_MINUTES }) });
         },
       }),
     ],
@@ -164,6 +162,9 @@ export type Auth = ReturnType<typeof createAuth>;
  * Lets a person sign in to one agency: finds or makes their user by email and
  * adds the membership. Signing in still needs a password (staff, set from the
  * emailed link) or a code (portal). Returns the user's id.
+ *
+ * TEN-09: an agency in a dedicated database gets a key-only copy of the user
+ * there, so its staff or contact row can point to it.
  */
 export async function addMember(auth: Auth, db: Db, input: { tenantId: string; email: string; name: string; role: MemberRole }): Promise<string> {
   const ctx = await auth.$context;
@@ -174,6 +175,7 @@ export async function addMember(auth: Auth, db: Db, input: { tenantId: string; e
     .insert(authSchema.member)
     .values({ organizationId: input.tenantId, userId: user.id, role: input.role })
     .onConflictDoUpdate({ target: [authSchema.member.organizationId, authSchema.member.userId], set: { role: input.role } });
+  await mirrorUser(db, input.tenantId, user.id);
   return user.id;
 }
 

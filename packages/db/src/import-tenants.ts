@@ -90,6 +90,8 @@ interface CredentialTypeFile {
 interface PlanTemplateFile {
   type: PlanType;
   name: string;
+  /** D-37: the plan's name in Spanish. Each section may carry `es: { title, hint }`. */
+  nameEs?: string;
   sections: PlanSectionTemplate[];
   signerRoles?: SignerRole[];
   reviewMonths?: number | null;
@@ -116,6 +118,7 @@ function checkPlanTemplate(t: PlanTemplateFile, where: string) {
   const bad = (why: string) => new Error(`${where}: ${t.type ?? "template"}: ${why}`);
   if (!PLAN_TYPES.includes(t.type)) throw bad(`unknown plan type`);
   if (!t.name?.trim()) throw bad("name is empty");
+  if (t.nameEs !== undefined && !t.nameEs.trim()) throw bad("nameEs is empty");
   if (!Array.isArray(t.sections) || !t.sections.length) throw bad("no sections");
   const keys = new Set<string>();
   for (const s of t.sections) {
@@ -125,6 +128,7 @@ function checkPlanTemplate(t: PlanTemplateFile, where: string) {
     if (!s.title?.trim()) throw bad(`section "${s.key}" has no title`);
     if (!PLAN_SECTION_KINDS.includes(s.kind)) throw bad(`section "${s.key}" has an unknown kind`);
     if (s.targets && s.kind !== "rows") throw bad(`section "${s.key}" lists target behaviors, so its kind must be rows`);
+    if (s.es !== undefined && !s.es.title?.trim()) throw bad(`section "${s.key}" has a Spanish part with no title`);
   }
   for (const r of t.signerRoles ?? []) if (!SIGNER_ROLES.includes(r)) throw bad(`unknown signer role "${r}"`);
 }
@@ -355,7 +359,7 @@ export async function importTenants(opts: {
         for (const pt of planTemplateRows) checkPlanTemplate(pt, planFile);
         await withTenant(db, { tenantId }, async (tx) => {
           for (const pt of planTemplateRows) {
-            const values = { name: pt.name, sections: pt.sections, signerRoles: pt.signerRoles ?? [], reviewMonths: pt.reviewMonths ?? null };
+            const values = { name: pt.name, nameEs: pt.nameEs?.trim() || null, sections: pt.sections, signerRoles: pt.signerRoles ?? [], reviewMonths: pt.reviewMonths ?? null };
             await tx
               .insert(planTemplates)
               .values({ type: pt.type, ...values })

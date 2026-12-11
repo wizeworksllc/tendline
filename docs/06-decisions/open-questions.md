@@ -20,7 +20,7 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-14 | Record retention period T&K wants (Title 17 and policy)? | Retention jobs | T&K counsel | Feb 1 |
 | Q-15 | Which private-pay customers exist and how are they invoiced? | Private pay module | Billing | Jan 8 |
 | Q-16 | Website: keep the current domain and host? Who approves copy? | Website rework | Owner | Jan 8 |
-| Q-17 | Spanish: which screens and documents need Spanish at go-live? | Translation work | Ops | Jan 8 |
+| Q-17 | Spanish: which screens and documents need Spanish at go-live? | Translation work. Working answer until T&K confirms: D-37 | Ops | Jan 8 |
 | Q-18 | Are there consultants who work outside the listed counties? | Region settings | Ops | Jan 8 |
 | Q-19 | Any other systems in use (EHR, scheduling, texting tools) we should replace or connect? | Scope | Ops | Dec 18 |
 | Q-20 | Which cloud account hosts the platform: T&K's own (Option A) or WizeWorks'? | Account setup, billing, BAA party | T&K | Dec 18 |
@@ -34,3 +34,4 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-28 | ~~Which Azure subscription holds the nonprod cluster?~~ Answered by D-29: the existing WizeWorks subscription, in Tendline's own resource groups; production gets its own | | | |
 | Q-29 | Is the drive to and from a facility session paid as mileage, and does the next visit's trip start at the facility? | Mileage for facility sessions (VISIT-10). Built until answered: sessions pay hours only, and the next visit's trip starts at the last visit | Ops | Jan 8 |
 | Q-30 | Which email provider replaces Azure Communication Services before it retires on Sep 30, 2028? Amazon SES (AWS BAA; can show each agency's name as the sender) is the first choice | ACS Email gets security fixes only, and Microsoft may stop new setups at any time (D-34) | Brandon | Before production, and no later than mid-2028 |
+| Q-31 | Announcements and library (CONTENT-01 to CONTENT-08): an add-on quoted separately, or traded for something in the March 1 scope? About two to three weeks of work | Not in the signed scope; T&K's old project had it | Brandon / T&K | Jan 8 |

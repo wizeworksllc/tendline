@@ -239,7 +239,7 @@ export function StatusMenu({ client }: { client: ClientDetail }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Discharge ${fullName(client)}?`}
-        description="Their open authorizations end today. The record is kept, and they can be made active again."
+        description="Their open authorizations end today and their card stops working at once. The record is kept, and they can be made active again with a new card."
         action={set}
         submitLabel="Discharge"
         size="sm"

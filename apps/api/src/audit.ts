@@ -11,12 +11,16 @@ export const audit = (
   entityId: string | null,
   clientId: string | null,
   detail = {},
-) => ({
-  actorType: c.var.userId ? ("staff" as const) : ("system" as const),
-  actorId: c.var.userId,
-  action,
-  entity,
-  entityId,
-  clientId,
-  detail,
-});
+) =>
+  // TEN-10: under support access the operator is the actor, and the grant is named, so the Owner sees who did it.
+  c.var.support
+    ? { actorType: "platform" as const, actorId: c.var.support.operatorId, action, entity, entityId, clientId, detail: { ...detail, support: c.var.support.requestId } }
+    : {
+        actorType: c.var.userId ? ("staff" as const) : ("system" as const),
+        actorId: c.var.userId,
+        action,
+        entity,
+        entityId,
+        clientId,
+        detail,
+      };

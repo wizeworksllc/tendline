@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cleanZone, clientScopeOf, type StaffRole } from "@tendline/contracts";
 import type { Db, Tx } from "./client.ts";
+import { homeOf } from "./placement.ts";
 
 export interface TenantContext {
   tenantId: string;
@@ -57,10 +58,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * pooled connection never carries one tenant into the next request. The
  * session runs in the agency's time zone, so current_date is the agency's day;
  * app.viewer_zone() is the reader's (0038_viewer_zone.sql).
+ *
+ * TEN-09: the transaction opens in the agency's own database (placement.ts).
+ * While the agency is moving it is read-only, so no change is left behind.
  */
 export async function withTenant<T>(db: Db, ctx: TenantContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
   if (!UUID.test(ctx.tenantId)) throw new Error("withTenant: tenantId must be a UUID");
-  return db.transaction(async (tx) => {
+  const home = await homeOf(db, ctx.tenantId);
+  return home.db.transaction(async (tx) => {
+    if (home.readOnly) await tx.execute(sql`set transaction read only`);
     await tx.execute(sql`
       select set_config('app.tenant_id', ${ctx.tenantId}, true),
              set_config('app.user_id', ${ctx.userId ?? ""}, true),
@@ -68,7 +74,7 @@ export async function withTenant<T>(db: Db, ctx: TenantContext, fn: (tx: Tx) => 
              set_config('app.scope', 'all', true),
              set_config('app.portal', '', true),
              set_config('app.portal_user', '', true),
-             set_config('TimeZone', coalesce(platform.tenant_time_zone(${ctx.tenantId}::uuid), 'UTC'), true),
+             set_config('TimeZone', coalesce(${home.timeZone}::text, platform.tenant_time_zone(${ctx.tenantId}::uuid), 'UTC'), true),
              app.set_viewer_zone(${cleanZone(ctx.zone) ?? ""})`);
     if (ctx.portal) {
       if (ctx.userId || ctx.roles) throw new Error("withTenant: a portal session has no staff member or roles");

@@ -4,11 +4,11 @@
 
 ## What it does
 
-Host to tenant lookup (`tenant_domains`), branding tokens, terminology, feature flags (`ai_pack`, `phone_integration`, `payroll_direct`, `nfc_cards`), and placement routing (shared or dedicated database).
+Host to tenant lookup (`tenant_domains`), branding tokens, terminology and feature flags (`ai_pack`, `phone_integration`, `payroll_direct`, `nfc_cards`). Placement routing (TEN-09) is in `@tendline/db` (`src/placement.ts`), because `withTenant` uses it.
 
 | | |
 | --- | --- |
-| Requirements | TEN-02, TEN-03, TEN-04, TEN-08, TEN-09 |
+| Requirements | TEN-02, TEN-03, TEN-04, TEN-08 |
 | Specified in | [Architecture: white-label multi-tenancy](../../docs/03-architecture/architecture.md#white-label-multi-tenancy) |
 | Depends on | db |
 | Future repository | tendline-platform |

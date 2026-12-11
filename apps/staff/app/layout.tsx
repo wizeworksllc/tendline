@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
+import { SupportBanner } from "@/components/support-banner";
 import { TimeZone } from "@/components/time-zone";
 import { UnknownHost } from "@/components/unknown-host";
 import { getBranding, requestHost } from "@/lib/api";
@@ -54,7 +55,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="min-h-dvh bg-base-200 lg:flex">
             <StaffSidebar branding={branding} user={user} />
             {/* pb-24 keeps the last row clear of the phone dock. */}
-            <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
+            <main className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">
+              {user.support && <SupportBanner support={user.support} />}
+              {children}
+            </main>
           </div>
         ) : (
           // Signed out: the sign-in pages draw their own frame (PLAT-01).

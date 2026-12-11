@@ -26,6 +26,7 @@ import {
 import type { Auth } from "@tendline/auth";
 import type { StorageAdapter } from "@tendline/adapter-storage";
 import {
+  LANG_HEADER,
   type AuditEntity,
   type ContactRelationship,
   type PlanContent,
@@ -151,6 +152,20 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   }
 
   const myContactIds = (c: Context<PortalEnv>) => c.var.contacts.map((k) => k.id);
+
+  /** D-37: the portal's language for this request: the person's choice, which the portal sends, else their contact record's. */
+  const langOf = (c: Context<PortalEnv>): "en" | "es" => {
+    const chosen = c.req.header(LANG_HEADER);
+    if (chosen === "en" || chosen === "es") return chosen;
+    return c.var.contacts[0]?.language === "es" ? "es" : "en";
+  };
+  /** A plan's name in the reader's language, when its template had one. */
+  const titleIn = (c: Context<PortalEnv>) => (langOf(c) === "es" ? sql<string>`coalesce(${plans.titleEs}, ${plans.title})` : plans.title);
+  /** A section's heading and hint in the reader's language, when the template had them. */
+  const sectionIn = (lang: "en" | "es") => (s: PlanSectionTemplate): PlanSectionTemplate => {
+    const { es, ...rest } = s;
+    return lang === "es" && es ? { ...rest, title: es.title, ...(es.hint ? { hint: es.hint } : {}) } : rest;
+  };
   /** This person as a learner: their contact rows and their clients. */
   const learner = async (c: Context<PortalEnv>, tx: Tx): Promise<Learner> => ({ contactIds: myContactIds(c), clients: await myClients(c, tx) });
 
@@ -169,7 +184,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   /** Plan versions with a signature this person still owes. */
   async function toSignOf(c: Context<PortalEnv>, tx: Tx, list: Map<string, PortalClient>): Promise<PortalToSign[]> {
     const rows = await tx
-      .select({ planId: plans.id, title: plans.title, version: plans.version, clientId: plans.clientId, sentOn: day(plans.sentAt), bcba: staff.name })
+      .select({ planId: plans.id, title: titleIn(c), version: plans.version, clientId: plans.clientId, sentOn: day(plans.sentAt), bcba: staff.name })
       .from(planSigners)
       .innerJoin(plans, eq(plans.id, planSigners.planId))
       .innerJoin(clients, eq(clients.id, plans.clientId))
@@ -200,7 +215,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .where(and(inArray(visits.clientId, ids), eq(visits.status, "scheduled"), sql`${visits.scheduledStart} > now()`))
         .orderBy(visits.clientId, asc(visits.scheduledStart));
       const finals = await tx
-        .select({ clientId: plans.clientId, planId: plans.id, title: plans.title, version: plans.version, finalOn: day(plans.finalAt) })
+        .select({ clientId: plans.clientId, planId: plans.id, title: titleIn(c), version: plans.version, finalOn: day(plans.finalAt) })
         .from(plans)
         .where(and(inArray(plans.clientId, ids), eq(plans.status, "final")))
         .orderBy(desc(plans.finalAt), asc(plans.title));
@@ -228,7 +243,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       const owed = new Set((await toSignOf(c, tx, list)).map((x) => x.planId));
       // Row-level security already limits plans to those sent to sign or final, and files to those shared.
       const planRows = await tx
-        .select({ id: plans.id, title: plans.title, version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
+        .select({ id: plans.id, title: titleIn(c), version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
         .from(plans)
         .where(inArray(plans.clientId, ids));
       const fileRows = await tx
@@ -315,7 +330,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const [previous] = p.p.supersedesId
       ? await tx.select({ version: plans.version, content: plans.content }).from(plans).where(eq(plans.id, p.p.supersedesId))
       : [];
-    const sections = p.p.sections as PlanSectionTemplate[];
+    const lang = langOf(c);
+    const sections = (p.p.sections as PlanSectionTemplate[]).map(sectionIn(lang));
     const content = p.p.content as PlanContent;
     const before = (previous?.content ?? {}) as PlanContent;
     const changed = previous
@@ -330,7 +346,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const owed = p.p.status === "signing" ? signers.find((s) => s.contactId && mine.has(s.contactId) && !s.signedOn) : undefined;
     return {
       id: p.p.id,
-      title: p.p.title,
+      title: (lang === "es" && p.p.titleEs) || p.p.title,
       version: p.p.version,
       status: p.p.status,
       client: list.get(p.p.clientId)!,

@@ -7,6 +7,7 @@ import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { familyEmailWords } from "@tendline/i18n";
 import {
   PLAN_DUE_DAYS,
   PLAN_TYPES,
@@ -204,19 +205,14 @@ export function planRoutes(db: Db, opts: PlanOptions) {
    * Emails each portal signer that something waits in the portal. The email
    * names no client and no document (no PHI in email): only the agency and the link.
    */
-  async function tellPortalSigners(c: Context<Env>, people: Array<{ email: string | null; name: string }>) {
-    const to = people.filter((x): x is { email: string; name: string } => Boolean(x.email));
+  async function tellPortalSigners(c: Context<Env>, people: Array<{ email: string | null; name: string; language: string | null }>) {
+    const to = people.filter((x): x is { email: string; name: string; language: string | null } => Boolean(x.email));
     if (!to.length) return;
     const { link, agency } = await opts.portal(c);
     if (!link) return;
     for (const person of to) {
       await opts.email
-        .send({
-          to: person.email,
-          fromName: agency,
-          subject: "Something is ready for you to sign",
-          text: [`Hi ${person.name},`, "", `${agency} sent you something to read and sign in the family portal:`, link, "", "Sign in with this email address. We will email you a code."].join("\n"),
-        })
+        .send({ to: person.email, fromName: agency, ...familyEmailWords(person.language === "es" ? "es" : "en").toSign({ name: person.name, agency, link }) })
         // The plan is sent either way; staff see the portal status on the plan.
         .catch(() => process.stderr.write("api: a portal notice email failed\n"));
     }
@@ -314,6 +310,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
           templateId: template.id,
           type: input.type,
           title: template.name,
+          titleEs: template.nameEs,
           version: 1,
           sections: template.sections,
           createdBy: c.var.userId,
@@ -352,6 +349,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
           templateId: template?.id ?? p.templateId,
           type: p.type,
           title: template?.name ?? p.title,
+          titleEs: template ? template.nameEs : p.titleEs,
           version: p.version + 1,
           sections,
           content,
@@ -437,7 +435,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       await tx.update(plans).set({ status: "signing", sentAt: sql`now()`, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "signing" }));
       const tell = await tx
-        .select({ email: clientContacts.email, name: clientContacts.name })
+        .select({ email: clientContacts.email, name: clientContacts.name, language: clientContacts.language })
         .from(planSigners)
         .innerJoin(clientContacts, eq(clientContacts.id, planSigners.contactId))
         .where(and(eq(planSigners.planId, id), portalOpen));
