@@ -227,7 +227,7 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | TEN-03 | M | Branding | Per tenant: name, logos, colors, fonts, PWA name and icons, email sender domain, SMS sender, card templates, legal pages, support contact |
 | TEN-04 | M | Terminology | Per-tenant labels for key terms (for example "consultant") in English and Spanish |
 | TEN-05 | M | Tenant website | Each tenant's public site, referral form and card page served from its own domain using the website module |
-| TEN-06 | M | Platform console | Platform admins create, configure and suspend tenants; set domains, branding, plans and add-on flags; see usage; never see client data |
+| TEN-06 | M | Platform console | Platform admins create, configure and suspend tenants; set domains, branding, plans and add-on flags; see usage; never see client data. Every change an operator makes is recorded in the console's own audit log, which every operator can read and nobody can change |
 | TEN-07 | M | Onboarding without deployment | A new tenant goes live through the console and settings import, with no code change or release. Short names Tendline uses for its own addresses (`www`, `console`, `dev`, `staging` and the others in `RESERVED_TENANT_SLUGS`) are refused |
 | TEN-08 | M | Per-tenant flags | Add-ons and Phase 4 features switch on per tenant |
 | TEN-09 | M | Placement | A tenant can be moved from the shared database to a dedicated database without code changes |
