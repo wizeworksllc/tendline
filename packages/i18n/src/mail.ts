@@ -49,6 +49,18 @@ export interface MailWords {
     addMore: string;
     why: (site: string) => string;
   };
+  walkthroughRequest: {
+    subject: (agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (name: string, agency: string) => string;
+    name: string;
+    agency: string;
+    email: string;
+    phone: string;
+    next: string;
+    why: string;
+  };
   newReferral: {
     subject: (reference: string) => string;
     preheader: (due: string) => string;
@@ -163,6 +175,18 @@ const en: MailWords = {
     addMore: "To add the authorization or anything else, reply to this email and quote the reference.",
     why: (site) => `For privacy, this email does not name the person you referred. You sent this referral through ${site}.`,
   },
+  walkthroughRequest: {
+    subject: (agency) => `Walkthrough request: ${agency}`,
+    preheader: "Someone asked for a walkthrough on tendline.app.",
+    heading: "A walkthrough request came in",
+    lede: (name, agency) => `${name} at ${agency} asked for a walkthrough on tendline.app.`,
+    name: "Name",
+    agency: "Agency",
+    email: "Email",
+    phone: "Phone",
+    next: "Reply to this email to write to them. Their message, if they left one, is in the Tendline console under Walkthroughs. Mark the request answered there once you have.",
+    why: "You get this because your address is set to receive walkthrough requests from tendline.app.",
+  },
   newReferral: {
     subject: (reference) => `New referral from the website: ${reference}`,
     preheader: (due) => `The reply is due by ${due}.`,
@@ -271,6 +295,18 @@ const es: MailWords = {
     replyBy: "Respondemos antes de",
     addMore: "Para agregar la autorización u otra cosa, responda a este correo y mencione el número.",
     why: (site) => `Por privacidad, este correo no nombra a la persona que refirió. Envió esta referencia desde ${site}.`,
+  },
+  walkthroughRequest: {
+    subject: (agency) => `Solicitud de demostración: ${agency}`,
+    preheader: "Alguien pidió una demostración en tendline.app.",
+    heading: "Llegó una solicitud de demostración",
+    lede: (name, agency) => `${name}, de ${agency}, pidió una demostración en tendline.app.`,
+    name: "Nombre",
+    agency: "Agencia",
+    email: "Correo",
+    phone: "Teléfono",
+    next: "Responda a este correo para escribirle. Su mensaje, si dejó uno, está en la consola de Tendline, en Walkthroughs. Márquela como respondida allí cuando lo haga.",
+    why: "Recibe esto porque su dirección está configurada para recibir las solicitudes de demostración de tendline.app.",
   },
   newReferral: {
     subject: (reference) => `Nueva referencia del sitio web: ${reference}`,

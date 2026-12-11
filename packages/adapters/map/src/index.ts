@@ -1,4 +1,4 @@
-// Map display (Q-26, D-46). The page asks for a map with pins; this adapter
+// Map display (Q-26, D-47). The page asks for a map with pins; this adapter
 // decides which library draws it and where the map pictures (tiles) come from.
 // Today: MapLibre GL, with tiles from one style address set by MAP_STYLE_URL.
 // Production points it at our own tiles (a Protomaps PMTiles file in our

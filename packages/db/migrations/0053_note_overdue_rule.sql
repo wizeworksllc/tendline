@@ -1,4 +1,4 @@
--- 0053 Note deadline (DASH-03, D-41)
+-- 0053 Note deadline (DASH-03, D-42)
 --
 -- How many hours after check-out a visit's note counts as overdue. The Owner
 -- and Operations set it with the other visit rules; 24 hours until they do.

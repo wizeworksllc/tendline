@@ -52,7 +52,10 @@ import {
   RESTORE_TEST_EVERY_DAYS,
   WORKER_LATE_MINUTES,
   type UsageRow,
+  type WalkthroughList,
+  type WalkthroughRequest,
   cleanZone,
+  isReservedSlug,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -111,6 +114,22 @@ function requestState(r: { decision: string | null; endsAt: Date | null; endedAt
 export function platformRoutes(db: Db, opts: PlatformOptions) {
   const r = new Hono<PlatformEnv>();
   const consoleHost = opts.consoleHost ? normalizeHost(opts.consoleHost) : null;
+  /*
+   * TEN-02, MKT-01: Tendline's own names, which Caddy answers before it asks
+   * which agency a host belongs to. The apex is the console's name without
+   * `console.` and an environment label (console.dev.tendline.app gives
+   * tendline.app). The apex itself, and any name under it made only of reserved
+   * words (www, dev, staging, console, www.dev, ...), is never an agency's, in
+   * any environment. app.tk.dev.tendline.app is fine: `tk` is an agency.
+   */
+  const apex = (() => {
+    if (!consoleHost) return null;
+    const site = consoleHost.replace(/^console\./, "");
+    const labels = site.split(".");
+    return labels.length > 2 ? labels.slice(-2).join(".") : site;
+  })();
+  const isPlatformHost = (host: string) =>
+    !!apex && (host === apex || (host.endsWith(`.${apex}`) && host.slice(0, -apex.length - 1).split(".").every(isReservedSlug)));
 
   /** The operator behind a console session, or "mfa" when they have no second factor yet. */
   const signedInOperator = async (c: Context): Promise<Operator | "mfa" | null> => {
@@ -336,6 +355,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const zone = text(raw.timeZone) || "America/Los_Angeles";
     if (!name) throw new Invalid("Enter the agency's name");
     if (!SLUG.test(slug)) throw new Invalid("The short name uses 2 to 31 lowercase letters, numbers and dashes, and starts with a letter or number");
+    if (isReservedSlug(slug)) throw new Invalid(`"${slug}" is kept for Tendline's own addresses. Choose another short name`);
     if (!cleanZone(zone) || zone === "UTC") throw new Invalid("Choose a time zone such as America/Los_Angeles");
     try {
       const id = await asOperator(c, async (tx) => {
@@ -413,7 +433,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const kind = raw.kind as DomainKind;
     if (!HOST.test(host)) throw new Invalid("Enter an address such as app.agency.org, without https://");
     if (!(DOMAIN_KINDS as readonly string[]).includes(kind)) throw new Invalid("Choose which app the address opens");
-    if (consoleHost && host === consoleHost) throw new Invalid("That is the console's own address");
+    if (isPlatformHost(host)) throw new Invalid("That address is one of Tendline's own (the console or the Tendline website)");
     try {
       await asOperator(c, async (tx) => {
         const [t] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, id));
@@ -521,6 +541,44 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   });
 
   // TEN-11: counts per agency for one month. For support and capacity, not for billing agencies.
+  // MKT-07: walkthroughs asked for on Tendline's own website, newest first.
+  r.get("/walkthroughs", async (c) => {
+    const body = await asOperator(c, async (tx) => {
+      const rows = await tx.execute<{
+        id: string; name: string; email: string; phone: string | null; agency: string; message: string | null;
+        received_at: Date | string; answered_at: Date | string | null; answered_by: string | null;
+      }>(sql`select w.id, w.name, w.email, w.phone, w.agency, w.message, w.received_at, w.answered_at, o.name as answered_by
+        from platform.walkthrough_requests w left join platform.operators o on o.id = w.answered_by
+        order by w.received_at desc limit 200`);
+      const [count] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.walkthrough_requests where answered_at is null`);
+      const iso = (d: Date | string) => new Date(d).toISOString();
+      const items: WalkthroughRequest[] = rows.map((w) => ({
+        id: w.id,
+        name: w.name,
+        email: w.email,
+        phone: w.phone,
+        agency: w.agency,
+        message: w.message,
+        receivedAt: iso(w.received_at),
+        answered: w.answered_at ? { at: iso(w.answered_at), by: w.answered_by ?? "An operator" } : null,
+      }));
+      return { items, waiting: count?.n ?? 0 } satisfies WalkthroughList;
+    });
+    return c.json(body);
+  });
+
+  // MKT-07: someone has written back. Once marked, it stays marked.
+  r.post("/walkthroughs/:id/answered", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const done = await asOperator(c, (tx) =>
+      tx.execute<{ id: string }>(sql`update platform.walkthrough_requests set answered_by = ${c.var.operator.id}, answered_at = now()
+        where id = ${id} and answered_at is null returning id`),
+    );
+    if (!done.length) return fail(c, 409, "ALREADY_ANSWERED", "Someone already marked this request answered, or it is gone");
+    return c.body(null, 204);
+  });
+
   r.get("/usage", async (c) => {
     const months = recentMonths(new Date(), USAGE_MONTHS);
     const asked = c.req.query("month");

@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
-import type { BreakGlassPage, Me, PlatformHealth, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage } from "@tendline/contracts";
+import type { BreakGlassPage, Me, PlatformHealth, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage, WalkthroughList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -83,6 +83,10 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(withHost.domains).toEqual([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]);
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.demo.localhost", kind: "app" } }))).toMatch(/already uses/);
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "https://x", kind: "app" } }))).toMatch(/without https/);
+    // TEN-02, MKT-01: Tendline's own names, from any environment, are never an agency's.
+    for (const host of [CONSOLE, "www.localhost", "staging.localhost", "www.dev.localhost", "console.staging.localhost"]) {
+      expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host, kind: "website" } })), host).toMatch(/Tendline's own/);
+    }
     // The new address resolves to the new agency at once: no deploy (TEN-07).
     expect((await resolveTenant(t.app.db, "app.riverbend.localhost"))?.tenantId).toBe(made.id);
 
@@ -97,6 +101,15 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { flags: { made_up: true } } }))).toMatch(/Unknown add-on/);
     // A live agency keeps its staff app address.
     expect(await message(await call(`/platform/domains/${live.domains[0]!.id}`, ops.admin, { method: "DELETE" }))).toMatch(/keeps at least one/);
+  });
+
+  it("TEN-07 refuses a short name Tendline uses for its own addresses", async () => {
+    const body = { name: "Some Agency", defaultLanguage: "en", timeZone: "America/Los_Angeles" };
+    for (const slug of ["www", "console", "dev", "staging", "WWW"]) {
+      const res = await call("/platform/tenants", ops.admin, { method: "POST", body: { ...body, slug } });
+      expect(res.status, slug).toBe(400);
+      expect(await message(res), slug).toMatch(/kept for Tendline/);
+    }
   });
 
   it("TEN-06 suspends only with a second operator, and signs the agency out", async () => {
@@ -241,5 +254,52 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(now.lastRestoreTest).toMatchObject({ testedOn: today, passed: true, by: expect.any(String) });
     // Without an operator, the tables stay shut.
     expect((await call("/platform/health", null)).status).toBe(401);
+  });
+});
+
+describe("MKT-07 walkthrough requests", () => {
+  const ask = (a: ReturnType<typeof createApp>, body: unknown) =>
+    a.request("http://x/api/v1/walkthrough-requests", { method: "POST", headers: { host: "www.localhost", "content-type": "application/json" }, body: JSON.stringify(body) });
+  const good = { name: "Rosa Diaz", email: "Rosa@Agency.example.test", agency: "Sunrise Behavior Services", phone: "", message: "We have 40 consultants." };
+
+  it("MKT-07 saves a request from anyone, tells WizeWorks by email without the message, and shows it to operators only", async () => {
+    const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email, walkthroughEmail: "hello@ops.example.test" });
+    const before = email.sent.length;
+    expect((await ask(a, good)).status).toBe(201);
+    const mail = email.sent.slice(before);
+    expect(mail).toHaveLength(1);
+    expect(mail[0]).toMatchObject({ to: "hello@ops.example.test", replyTo: "rosa@agency.example.test", subject: "Walkthrough request: Sunrise Behavior Services" });
+    expect(mail[0]!.text).not.toContain("40 consultants");
+    expect(mail[0]!.html).not.toContain("40 consultants");
+    expect(mail[0]!.text).toContain("Rosa Diaz at Sunrise Behavior Services asked for a walkthrough");
+
+    expect((await call("/platform/walkthroughs", null)).status).toBe(401);
+    const list = await json<WalkthroughList>(await call("/platform/walkthroughs", ops.support));
+    expect(list.waiting).toBe(1);
+    expect(list.items[0]).toMatchObject({ name: "Rosa Diaz", email: "rosa@agency.example.test", phone: null, agency: "Sunrise Behavior Services", message: "We have 40 consultants.", answered: null });
+    // The app role reads nothing without an operator.
+    expect((await t.app.db.execute(sql`select id from platform.walkthrough_requests`)).length).toBe(0);
+  });
+
+  it("MKT-07 marks a request answered once, in the operator's name", async () => {
+    const [first] = (await json<WalkthroughList>(await call("/platform/walkthroughs", ops.admin))).items;
+    expect((await call(`/platform/walkthroughs/${first!.id}/answered`, ops.support, { method: "POST" })).status).toBe(204);
+    expect((await call(`/platform/walkthroughs/${first!.id}/answered`, ops.admin, { method: "POST" })).status).toBe(409);
+    const list = await json<WalkthroughList>(await call("/platform/walkthroughs", ops.admin));
+    expect(list.waiting).toBe(0);
+    expect(list.items[0]!.answered).toMatchObject({ by: "Pat Support" });
+  });
+
+  it("MKT-07 says what to fix, keeps nothing from a robot, and limits one sender", async () => {
+    const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email });
+    expect(await message(await ask(a, { ...good, email: "not-an-email" }))).toMatch(/email address/);
+    expect(await message(await ask(a, { ...good, agency: "" }))).toMatch(/agency/);
+    expect(await message(await ask(a, { ...good, message: "x".repeat(2001) }))).toMatch(/2000/);
+    const robot = await ask(a, { ...good, name: "Robot", website: "http://spam.example.test" });
+    expect(robot.status).toBe(201);
+    const names = (await json<WalkthroughList>(await call("/platform/walkthroughs", ops.admin))).items.map((x) => x.name);
+    expect(names).not.toContain("Robot");
+    for (let i = 0; i < 2; i++) await ask(a, good);
+    expect((await ask(a, good)).status).toBe(429);
   });
 });

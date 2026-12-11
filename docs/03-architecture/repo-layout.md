@@ -15,6 +15,7 @@ apps/                 Deployables. One container image each.
   portal/             Family and facility portal
   site/               Tenant public website, referral form, card page /c/{token}
   console/            Platform operator console (no client data)
+  www/                Tendline's own website, tendline.app (no tenant, no client data)
 packages/             Libraries. No package imports an app.
   config/             tsconfig, ESLint (cloud-SDK ban), Prettier
   domain/             Pure business rules, no I/O
@@ -47,7 +48,7 @@ docs/                 This specification
 
 Tooling: pnpm workspaces, Turborepo, TypeScript, Node 24.
 
-## Why seven apps and not one
+## Why eight apps and not one
 
 The [architecture](architecture.md) draws one Next.js container for web and API. This layout splits them, for reasons that matter most when the repo splits:
 
@@ -55,6 +56,7 @@ The [architecture](architecture.md) draws one Next.js container for web and API.
 - **The console never sees client data.** Its own app, on its own domain, with no route that could return a client, is easier to prove than a guarded section of a shared app.
 - **The consultant app is offline-first.** Its service worker and cache are simplest to reason about when nothing else shares its origin.
 - **The site is public.** It caches differently and must never load staff code.
+- **Tendline's own website is not an agency's.** `www` has no tenant, no database of its own and no sign-in (its one form goes to the API, MKT-07), so it can never show one agency's data or another agency's brand (D-39).
 
 If memory is short on the nonprod cluster, `staff`, `portal` and `console` can be served by one container in early development. The folders stay separate.
 

@@ -11,7 +11,7 @@ import { VisitsMap } from "./visits-map";
 
 export const metadata: Metadata = { title: "Visits map" };
 
-/** VISIT-01, D-46: where the day's visits checked in, initials only, for one consultant or region or everyone. */
+/** VISIT-01, D-47: where the day's visits checked in, initials only, for one consultant or region or everyone. */
 export default async function VisitsMapPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitMapQuery = Object.fromEntries(VISIT_MAP_QUERY.map((k) => [k, raw[k] || undefined]));

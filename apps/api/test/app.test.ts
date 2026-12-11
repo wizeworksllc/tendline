@@ -1400,7 +1400,7 @@ describe("visits (VISIT-01)", () => {
     expect(out.units).toBe(unitsFor(50, out.service.unit));
   });
 
-  it("VISIT-01 puts the day's check-in points on the map with initials only (D-46)", async () => {
+  it("VISIT-01 puts the day's check-in points on the map with initials only (D-47)", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "qr", token: TOKEN, point: near(40) })).status).toBe(200);
     const map = await get<VisitMap>(`/visits/map?staff=${consultant}`);
@@ -2217,7 +2217,7 @@ describe("reports (DASH-01, DASH-04)", () => {
     expect((await as<NotesOverdueReport>(other, "/reports/notes-overdue?team=me")).items).toEqual([]);
     // Without team, everyone the reader may see.
     expect((await get<NotesOverdueReport>("/reports/notes-overdue")).items.map((n) => n.staff.id)).toContain(staffId);
-    // D-41: the agency sets the deadline. Two days, and the note is not overdue yet.
+    // D-42: the agency sets the deadline. Two days, and the note is not overdue yet.
     expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 48 })).status).toBe(200);
     expect(await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me")).toEqual({ hours: 48, items: [] });
     expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 2 })).status).toBe(400);

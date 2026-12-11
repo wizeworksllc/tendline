@@ -81,7 +81,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 ## Retention
 
 - Audit logs and HIPAA documentation: at least 6 years.
-- Client records: per Title 17 and T&K policy (confirm the period with counsel). The Owner sets it on Settings: Record retention: 7 years after discharge by default (5 at least), and a minor's records at least until 19 (D-42).
+- Client records: per Title 17 and T&K policy (confirm the period with counsel). The Owner sets it on Settings: Record retention: 7 years after discharge by default (5 at least), and a minor's records at least until 19 (D-43).
 - Discharged clients' cards deactivated at once; records kept read-only for the retention period. When the period ends, the worker tells the Owner, who can hold the records longer. Disposal is a separate, logged step the Owner starts after counsel agrees; it is not built yet.
 
 ## California

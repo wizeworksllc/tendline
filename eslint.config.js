@@ -23,7 +23,7 @@ export default tseslint.config(
           },
           {
             group: ["maplibre-gl", "maplibre-gl/*", "pmtiles"],
-            message: "The map library belongs in packages/adapters/map only (D-46). Use @tendline/adapter-map.",
+            message: "The map library belongs in packages/adapters/map only (D-47). Use @tendline/adapter-map.",
           },
           {
             group: ["../../packages/*", "../../../packages/*", "../../apps/*", "../../../apps/*"],

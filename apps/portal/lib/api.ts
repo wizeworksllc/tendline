@@ -40,7 +40,7 @@ async function forwardedHeaders(): Promise<Record<string, string>> {
   // D-26: the API shows and reads times on the reader's own clock.
   const zone = await readerZone();
   if (zone) out[TIME_ZONE_HEADER] = zone;
-  // D-39: the language the person chose, so plan names and headings match the page. Without it the API uses their contact record's.
+  // D-40: the language the person chose, so plan names and headings match the page. Without it the API uses their contact record's.
   const lang = (await cookies()).get(LANG_COOKIE)?.value;
   if (lang === "en" || lang === "es") out[LANG_HEADER] = lang;
   return out;

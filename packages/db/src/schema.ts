@@ -114,6 +114,19 @@ export const operatorRequests = platform.table("operator_requests", {
   endedAt: timestamp("ended_at", { withTimezone: true }),
 });
 
+/** MKT-07: a walkthrough asked for on Tendline's own website (0047). Added only through platform.add_walkthrough_request. */
+export const walkthroughRequests = platform.table("walkthrough_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  agency: text("agency").notNull(),
+  message: text("message"),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  answeredBy: uuid("answered_by"),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+});
+
 const audit = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
@@ -338,7 +351,7 @@ export const planTemplates = app.table("plan_templates", {
   tenantId: tenantId(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   name: text("name").notNull(),
-  /** 0049, D-39: the plan's name in Spanish, for families who read Spanish. */
+  /** 0049, D-40: the plan's name in Spanish, for families who read Spanish. */
   nameEs: text("name_es"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
   signerRoles: text("signer_roles", { enum: SIGNER_ROLES }).array().notNull().default(sql`'{}'`),
@@ -355,7 +368,7 @@ export const plans = app.table("plans", {
   templateId: uuid("template_id").notNull(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   title: text("title").notNull(),
-  /** 0049, D-39: copied from the template's Spanish name. */
+  /** 0049, D-40: copied from the template's Spanish name. */
   titleEs: text("title_es"),
   version: integer("version").notNull(),
   status: text("status", { enum: PLAN_STATUSES }).notNull().default("draft"),

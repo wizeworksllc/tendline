@@ -30,6 +30,7 @@ import {
   type PlanType,
   type SignerRole,
   type StaffRole,
+  isReservedSlug,
 } from "@tendline/contracts";
 import { cleanNoteFields } from "@tendline/domain";
 import { withTenant } from "./tenant.ts";
@@ -90,7 +91,7 @@ interface CredentialTypeFile {
 interface PlanTemplateFile {
   type: PlanType;
   name: string;
-  /** D-39: the plan's name in Spanish. Each section may carry `es: { title, hint }`. */
+  /** D-40: the plan's name in Spanish. Each section may carry `es: { title, hint }`. */
   nameEs?: string;
   sections: PlanSectionTemplate[];
   signerRoles?: SignerRole[];
@@ -244,6 +245,7 @@ export async function importTenants(opts: {
       const dir = join(opts.tenantsDir, folder);
       const t = await readJson<TenantFile>(join(dir, "tenant.json"));
       if (!t?.slug) continue;
+      if (isReservedSlug(t.slug)) throw new Error(`tenants/${folder}: "${t.slug}" is kept for Tendline's own addresses (RESERVED_TENANT_SLUGS)`);
 
       const [row] = await db
         .insert(tenants)

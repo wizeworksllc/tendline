@@ -22,6 +22,7 @@ resources:
   - ../../base/portal
   - ../../base/site
   - ../../base/console
+  - ../../base/www
   - hud
 
 configMapGenerator:
@@ -44,6 +45,8 @@ configMapGenerator:
       # The name agency domains point their CNAME at (TEN-02). The wildcard
       # DNS record covers it.
       - EDGE_HOST=edge.dev.tendline.app
+      # MKT-07: where a walkthrough request from the website is announced.
+      - WALKTHROUGH_EMAIL=hello@wize.works
       - VALHALLA_URL=http://valhalla.tendline-platform.svc.cluster.local:8002
       # Nonprod runs no Nominatim (hosting.md).
       - GEOCODING=off
@@ -64,7 +67,7 @@ configMapGenerator:
   - name: staff-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1
-      # D-46: nonprod holds made-up data only, so its map uses OpenFreeMap's
+      # D-47: nonprod holds made-up data only, so its map uses OpenFreeMap's
       # public tiles. Production points this at our own PMTiles style.
       - MAP_STYLE_URL=https://tiles.openfreemap.org/styles/positron
   - name: field-settings
@@ -77,6 +80,9 @@ configMapGenerator:
     literals:
       - TENDLINE_API_URL=http://api/api/v1
   - name: console-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
+  - name: www-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1
 
@@ -102,6 +108,9 @@ images:
     newTag: latest
   - name: tendline-console
     newName: crtendlinenonprodcus.azurecr.io/tendline-console
+    newTag: latest
+  - name: tendline-www
+    newName: crtendlinenonprodcus.azurecr.io/tendline-www
     newTag: latest
   - name: tendline-wizelens-hub
     newName: crtendlinenonprodcus.azurecr.io/tendline-wizelens-hub

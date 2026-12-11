@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import type { BreakGlassPage, Operator } from "@tendline/contracts";
+import type { BreakGlassPage, Operator, WalkthroughList } from "@tendline/contracts";
 import { authWords, consoleWords, navText } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { apiRaw } from "@/lib/api";
@@ -11,23 +11,26 @@ export const SIDEBAR_COOKIE = "tl_console_sidebar";
 const LANG = "en";
 const t = consoleWords;
 
-/** Requests waiting for a second operator. A failure shows no badge rather than breaking every page. */
-async function waiting(): Promise<number> {
+/** A count for a badge, or 0. A failure shows no badge rather than breaking every page. */
+async function countOf<T>(path: string, pick: (page: T) => number): Promise<number> {
   try {
-    const res = await apiRaw("/platform/break-glass");
+    const res = await apiRaw(path);
     if (!res.ok) return 0;
-    const page = (await res.json()) as BreakGlassPage;
-    return page.open.filter((r) => r.state === "waiting").length;
+    return pick((await res.json()) as T);
     // slop-ok: the badge is a hint; every page must still load when it can't be counted.
   } catch {
     return 0;
   }
 }
 
-/** The console's sidebar: Tendline's mark, the three places, and the operator. */
+/** The console's sidebar: Tendline's mark, its places, and the operator. */
 export async function ConsoleSidebar({ operator }: { operator: Operator }) {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
-  const count = await waiting();
+  // Requests waiting for a second operator, and walkthroughs nobody has answered (MKT-07).
+  const [count, unanswered] = await Promise.all([
+    countOf<BreakGlassPage>("/platform/break-glass", (p) => p.open.filter((r) => r.state === "waiting").length),
+    countOf<WalkthroughList>("/platform/walkthroughs", (p) => p.waiting),
+  ]);
   const data: SidebarData = {
     tenant: { name: "Tendline console", initials: "TL", logoUrl: "/brand/tendline-symbol.svg", switchable: false, href: "/tenants" },
     sections: [
@@ -38,6 +41,7 @@ export async function ConsoleSidebar({ operator }: { operator: Operator }) {
           label: t.nav[e.id],
           href: e.href,
           ...(e.id === "breakGlass" && count ? { count, countLabel: t.nav.breakGlassCount } : {}),
+          ...(e.id === "walkthroughs" && unanswered ? { count: unanswered, countLabel: t.nav.walkthroughsCount } : {}),
         })),
       },
     ],

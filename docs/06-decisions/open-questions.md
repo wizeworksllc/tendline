@@ -12,26 +12,26 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-06 | How are units counted for each service (hours, 15-minute increments, rounding)? | Unit math, billing | T&K Billing | Dec 18 |
 | Q-07 | What does the session note contain today, and does it differ by service? | Note templates | BCBA | Dec 18 |
 | Q-08 | How is the crisis line answered today (personal phones, forwarding, service)? | Crisis module; phone add-on | Ops | Dec 18 |
-| Q-09 | Who is the payroll provider, and what import format does it take? | Payroll export. Built until answered: D-43, two layouts the agency picks on Settings: Payroll file, with each person's payroll ID and the agency's earning codes | Ops | Jan 8 |
+| Q-09 | Who is the payroll provider, and what import format does it take? | Payroll export. Built until answered: D-44, two layouts the agency picks on Settings: Payroll file, with each person's payroll ID and the agency's earning codes | Ops | Jan 8 |
 | Q-10 | What is the mileage policy (rate, start point, commute deduction)? | Mileage rules. Built until answered: the rate, start point and commute rule are settings; the commute comes off the first trip from home only | Ops | Jan 8 |
 | Q-11 | What SharePoint lists and libraries are in use, and how much history matters? | Migration scope | Ops | Dec 18 |
 | Q-12 | Do consultants use personal or company phones? Which models? | PWA support, device policy | Ops | Jan 8 |
 | Q-13 | Is T&K a covered entity or a business associate of the Regional Centers? | HIPAA posture, BAAs | T&K counsel | Jan 8 |
-| Q-14 | Record retention period T&K wants (Title 17 and policy)? | Retention jobs. Built until answered: D-42, the Owner sets the period (7 years after discharge, a minor's records until 19) and nothing is deleted on its own | T&K counsel | Feb 1 |
-| Q-15 | Which private-pay customers exist and how are they invoiced? | Private pay module. Built until answered: D-44 | Billing | Jan 8 |
+| Q-14 | Record retention period T&K wants (Title 17 and policy)? | Retention jobs. Built until answered: D-43, the Owner sets the period (7 years after discharge, a minor's records until 19) and nothing is deleted on its own | T&K counsel | Feb 1 |
+| Q-15 | Which private-pay customers exist and how are they invoiced? | Private pay module. Built until answered: D-45 | Billing | Jan 8 |
 | Q-16 | Website: keep the current domain and host? Who approves copy? | Website rework | Owner | Jan 8 |
-| Q-17 | Spanish: which screens and documents need Spanish at go-live? | Translation work. Working answer until T&K confirms: D-39 | Ops | Jan 8 |
+| Q-17 | Spanish: which screens and documents need Spanish at go-live? | Translation work. Working answer until T&K confirms: D-40 | Ops | Jan 8 |
 | Q-18 | Are there consultants who work outside the listed counties? | Region settings | Ops | Jan 8 |
 | Q-19 | Any other systems in use (EHR, scheduling, texting tools) we should replace or connect? | Scope | Ops | Dec 18 |
 | Q-20 | Which cloud account hosts the platform: T&K's own (Option A) or WizeWorks'? | Account setup, billing, BAA party | T&K | Dec 18 |
 | Q-21 | Which domains does T&K want for app, portal, website and cards? | Branding, certificates | T&K | Jan 8 |
 | Q-22 | ~~Geocoding: a provider that signs a BAA, or self-hosted Nominatim?~~ Answered by D-27: self-hosted Nominatim | | | |
 | Q-23 | If T&K resells, who supports other agencies' users: T&K or WizeWorks under a plan? | Support model, platform roles | T&K | Before second tenant |
-| Q-24 | Trademark search for "Tendline" and register `tendline.app` / `tendline.care`. `tendline.app` registered at Cloudflare Dec 10, 2026; the trademark search and `tendline.care` are still open | Clear the name before public use | Brandon / counsel | Before marketing site |
+| Q-24 | Trademark search for "Tendline" and register `tendline.app` / `tendline.care`. `tendline.app` registered at Cloudflare Dec 10, 2026. Trademark search done Dec 11, 2026 (Brandon): no conflicting mark found. Only `tendline.care` is still open | Clear the name before public use | Brandon | Before launch |
 | Q-25 | ~~Where does the pilot's real data live?~~ Answered by D-28: the production cluster, in the account Q-20 picks. Q-20 must be answered by Jan 8 so production exists before the pilot | | | |
-| Q-26 | Map tiles for the staff Visits map: a paid tile service (for example MapTiler or Stadia; a monthly fee) or self-hosted tiles? | The Visits: Map view; tile requests carry no client data either way. Built until answered: D-46, MapLibre GL behind the map adapter; production uses our own PMTiles file, dev and staging use OpenFreeMap; `MAP_STYLE_URL` changes the tiles with no release | WizeWorks / Owner | Before the map view |
+| Q-26 | Map tiles for the staff Visits map: a paid tile service (for example MapTiler or Stadia; a monthly fee) or self-hosted tiles? | The Visits: Map view; tile requests carry no client data either way. Built until answered: D-47, MapLibre GL behind the map adapter; production uses our own PMTiles file, dev and staging use OpenFreeMap; `MAP_STYLE_URL` changes the tiles with no release | WizeWorks / Owner | Before the map view |
 | Q-27 | ~~Production web application firewall?~~ Answered by D-30: Coraza with the OWASP Core Rule Set in Caddy | | | |
 | Q-28 | ~~Which Azure subscription holds the nonprod cluster?~~ Answered by D-29: the existing WizeWorks subscription, in Tendline's own resource groups; production gets its own | | | |
-| Q-29 | Is the drive to and from a facility session paid as mileage, and does the next visit's trip start at the facility? | Mileage for facility sessions (VISIT-10). Built until answered: D-45, the drive to a session is paid and the next trip starts at the facility; Settings: Mileage turns it off | Ops | Jan 8 |
+| Q-29 | Is the drive to and from a facility session paid as mileage, and does the next visit's trip start at the facility? | Mileage for facility sessions (VISIT-10). Built until answered: D-46, the drive to a session is paid and the next trip starts at the facility; Settings: Mileage turns it off | Ops | Jan 8 |
 | Q-30 | Which email provider replaces Azure Communication Services before it retires on Sep 30, 2028? Amazon SES (AWS BAA; can show each agency's name as the sender) is the first choice | ACS Email gets security fixes only, and Microsoft may stop new setups at any time (D-34) | Brandon | Before production, and no later than mid-2028 |
 | Q-31 | Announcements and library (CONTENT-01 to CONTENT-08): an add-on quoted separately, or traded for something in the March 1 scope? About two to three weeks of work | Not in the signed scope; T&K's old project had it | Brandon / T&K | Jan 8 |

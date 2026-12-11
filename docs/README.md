@@ -2,7 +2,7 @@
 
 The complete specification for **Tendline**, the care operations platform built by WizeWorks, with T&K Innovators as its first agency. Go-live target: **March 1, 2027**.
 
-Tendline is the platform's own name: it appears on the operator console, the platform's marketing site, contracts and a "Powered by Tendline" credit. Each agency's staff, families and facilities see that agency's brand. The platform is white-label and multi-tenant from the first line of code (T&K is tenant #1), and portable across clouds: it launches on Azure but depends only on managed Postgres, object storage and Kubernetes, which every major cloud provides.
+Tendline is the platform's own name: it appears on the operator console, the platform's own website (`tendline.app`, `apps/www`), contracts and a "Powered by Tendline" credit. Each agency's staff, families and facilities see that agency's brand. The platform is white-label and multi-tenant from the first line of code (T&K is tenant #1), and portable across clouds: it launches on Azure but depends only on managed Postgres, object storage and Kubernetes, which every major cloud provides.
 
 These docs are the source of truth for what gets built. When code and docs disagree, fix one of them in the same pull request.
 

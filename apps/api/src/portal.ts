@@ -153,7 +153,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
 
   const myContactIds = (c: Context<PortalEnv>) => c.var.contacts.map((k) => k.id);
 
-  /** D-39: the portal's language for this request: the person's choice, which the portal sends, else their contact record's. */
+  /** D-40: the portal's language for this request: the person's choice, which the portal sends, else their contact record's. */
   const langOf = (c: Context<PortalEnv>): "en" | "es" => {
     const chosen = c.req.header(LANG_HEADER);
     if (chosen === "en" || chosen === "es") return chosen;

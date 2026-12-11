@@ -172,7 +172,7 @@ describe("portal invites (PORTAL-01)", () => {
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
     const ok = await signIn(rosa, "rosa.sample@example.test", PORTAL, "es");
     expect(ok.status).toBe(200);
-    // D-39: the code comes in the language of the screen that asked for it.
+    // D-40: the code comes in the language of the screen that asked for it.
     expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para entrar: \d{6}$/);
     expect(mail.sent.at(-2)!.subject).toMatch(/^Your sign-in code: \d{6}$/);
     const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
@@ -249,7 +249,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
 
     const list = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL));
     expect(list.items.map((d) => [d.kind, d.title, d.state])).toEqual([
-      // D-39: Rosa reads Spanish, so the plan has its Spanish name.
+      // D-40: Rosa reads Spanish, so the plan has its Spanish name.
       ["plan", "Plan de seguridad", "to_sign"],
       ["file", "Progress report", "file"],
     ]);
@@ -314,7 +314,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     ]);
   });
 
-  it("PORTAL-02, D-39 shows the plan's name and headings in the reader's language, and their words as written", async () => {
+  it("PORTAL-02, D-40 shows the plan's name and headings in the reader's language, and their words as written", async () => {
     const es = await json<PortalPlan>(await rosa.call(`/portal/plans/${planId}`, PORTAL));
     expect(es.title).toBe("Plan de seguridad");
     expect(es.sections.map((x) => x.title)).toEqual(["Desencadenantes", "Qué hacer", "A quién llamar"]);

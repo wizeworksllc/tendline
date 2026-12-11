@@ -181,6 +181,20 @@ Not in the signed scope (Q-31). Agencies share news and reference material with 
 | WEB-05 | M | Accessible | WCAG 2.1 AA |
 | WEB-06 | M | Public QR landing page | Scanning a card with a phone camera shows the crisis line and next steps, with no client information |
 
+## MKT: Tendline's own website
+
+Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` in production, `dev.tendline.app` and `staging.tendline.app` before it, with `www.` forwarding to each. Each agency's own public site is WEB. Decision: [D-39](../06-decisions/decision-log.md).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| MKT-01 | M | Pages per mockup | Home, How it works, For your agency, Security, Apps, Questions, Contact, Privacy, Accessibility, Photo credits; one primary button, "Book a walkthrough", which opens Contact; phones get the bottom dock. No sign-in page: each agency signs in at its own address (TEN-02) |
+| MKT-02 | M | Photographs of the work | Openly licensed (CC0 or public domain) documentary photos, each with alt text and a credit on /photo-credits; never AI-generated, never shown as an agency's clients |
+| MKT-03 | M | Search metadata | Unique title and a description of 160 characters or less per page, canonical links to `https://tendline.app`, a share image per page, a sitemap with images, schema.org data (Organization, WebSite, SoftwareApplication, WebPage, BreadcrumbList, ImageObject with licence, HowTo, FAQPage) |
+| MKT-04 | M | AI answer engines | `/llms.txt` and `/llms-full.txt` made from the page words; robots.txt names and lets in the search and AI crawlers; every FAQ answer visible on the page, never behind a click |
+| MKT-05 | M | Nonprod never indexed | Outside prod, every response, photos included, carries `X-Robots-Tag: noindex`. robots.txt disallows nothing and names no sitemap, so crawlers fetch a page and read that header (a disallowed page can still be listed as a bare address); decided per request from `TENDLINE_ENV`, so one image serves every environment |
+| MKT-06 | M | Fast and accessible | WCAG 2.1 AA; fonts and images served from the site (no third-party requests, no cookies, no analytics); images sized per screen |
+| MKT-07 | M | Walkthrough requests | /contact asks for name, work email and agency, with phone and a message optional, and no client information. The site passes it server-side to the API, which saves it in `platform.walkthrough_requests` (no tenant), emails `WALKTHROUGH_EMAIL` with reply-to set to the sender and without the message, and shows it in the console under Walkthroughs, where an operator marks it answered once. A filled hidden field is answered as sent and nothing is kept; 5 sends per address per hour |
+
 ## PLAT: Platform-wide
 
 | ID | Pri | Requirement | Acceptance criteria |
@@ -207,7 +221,7 @@ Not in the signed scope (Q-31). Agencies share news and reference material with 
 | TEN-04 | M | Terminology | Per-tenant labels for key terms (for example "consultant") in English and Spanish |
 | TEN-05 | M | Tenant website | Each tenant's public site, referral form and card page served from its own domain using the website module |
 | TEN-06 | M | Platform console | Platform admins create, configure and suspend tenants; set domains, branding, plans and add-on flags; see usage; never see client data |
-| TEN-07 | M | Onboarding without deployment | A new tenant goes live through the console and settings import, with no code change or release |
+| TEN-07 | M | Onboarding without deployment | A new tenant goes live through the console and settings import, with no code change or release. Short names Tendline uses for its own addresses (`www`, `console`, `dev`, `staging` and the others in `RESERVED_TENANT_SLUGS`) are refused |
 | TEN-08 | M | Per-tenant flags | Add-ons and Phase 4 features switch on per tenant |
 | TEN-09 | M | Placement | A tenant can be moved from the shared database to a dedicated database without code changes |
 | TEN-10 | M | Break-glass | Operator access to a tenant requires a reason, expires in 24 hours, is logged, and is shown to that tenant's Owner |

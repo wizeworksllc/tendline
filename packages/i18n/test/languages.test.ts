@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { authWords, certificateWords, mailWords, portalWords, siteWords, type Lang } from "../src/index.ts";
 import { strings } from "./strings.ts";
 
-// PLAT-02, PORTAL-05, D-39: what families read is in English and Spanish. The
+// PLAT-02, PORTAL-05, D-40: what families read is in English and Spanish. The
 // field app has its own test (VISIT-11); the staff app and the console stay English.
 const BOOKS: Record<string, (lang: Lang) => unknown> = {
   portal: portalWords,

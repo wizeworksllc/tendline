@@ -148,7 +148,7 @@ export function createAuth(opts: AuthOptions) {
         disableSignUp: true,
         // The email never says what the code is for beyond signing in, and names no client.
         // It comes from the agency whose portal asked for it (PLAT-10), in the language of the
-        // screen that asked (D-39), else the contact's own; a host no agency answers on has no
+        // screen that asked (D-40), else the contact's own; a host no agency answers on has no
         // portal, so nobody there can be signing in.
         sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;

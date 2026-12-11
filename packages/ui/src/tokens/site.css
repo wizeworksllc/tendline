@@ -1,0 +1,106 @@
+/* Themes for Tendline's own marketing site (apps/www). Import after
+ * tendline.css. Each is applied to one section with data-theme, so everything
+ * inside (buttons, badges, cards) takes its colours (do-not-do §1: tokens only).
+ *
+ *   tendline-graphite   The dark bands the brand board shows on the site:
+ *                       Graphite surface, Paper text, Cobalt Light accents
+ *                       (Cobalt on Graphite is only 2.75:1).
+ *   showcase-one/-two/-three
+ *                       Three made-up agencies, drawn side by side to show that
+ *                       each agency brings its own colour. Not real tenants;
+ *                       real agency colours come from tenant branding.
+ */
+@plugin "@wizeworks/silicaui/theme" {
+  name: tendline-graphite;
+  color-scheme: dark;
+
+  --color-base-100: #2b2b2e;
+  --color-base-200: #1e1e21;
+  --color-base-300: #45454a;
+  --color-base-content: #f5f4f1;
+
+  /* White text on Cobalt is 5.1:1; the button keeps its brand colour. */
+  --color-primary: #3d5afe;
+  --color-primary-content: #ffffff;
+  /* Secondary text on Graphite: 9.0:1. */
+  --color-secondary: #c9c9ce;
+  --color-secondary-content: #2b2b2e;
+  --color-accent: #8a9bff;
+  --color-accent-content: #2b2b2e;
+  --color-neutral: #f5f4f1;
+  --color-neutral-content: #2b2b2e;
+  --color-success: #7fcf9f;
+  --color-success-content: #1e1e21;
+  --color-warning: #f2b45a;
+  --color-warning-content: #1e1e21;
+
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --radius-selector: 9999px;
+  --depth: 0;
+}
+
+@plugin "@wizeworks/silicaui/theme" {
+  name: showcase-one;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f4f1;
+  --color-base-300: #e4e2dd;
+  --color-base-content: #2b2b2e;
+  --color-primary: #223f99;
+  --color-primary-content: #ffffff;
+  --color-secondary: #6b6b70;
+  --color-secondary-content: #ffffff;
+
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --radius-selector: 9999px;
+  --depth: 0;
+}
+
+@plugin "@wizeworks/silicaui/theme" {
+  name: showcase-two;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f4f1;
+  --color-base-300: #e4e2dd;
+  --color-base-content: #2b2b2e;
+  --color-primary: #a3262a;
+  --color-primary-content: #ffffff;
+  --color-secondary: #6b6b70;
+  --color-secondary-content: #ffffff;
+
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --radius-selector: 9999px;
+  --depth: 0;
+}
+
+@plugin "@wizeworks/silicaui/theme" {
+  name: showcase-three;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f4f1;
+  --color-base-300: #e4e2dd;
+  --color-base-content: #2b2b2e;
+  --color-primary: #1f6f5c;
+  --color-primary-content: #ffffff;
+  --color-secondary: #6b6b70;
+  --color-secondary-content: #ffffff;
+
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --radius-selector: 9999px;
+  --depth: 0;
+}
