@@ -8,6 +8,7 @@ import { Hono, type Context } from "hono";
 import { and, desc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
 import {
   authSchema,
+  getMailBranding,
   normalizeHost,
   operatorForUser,
   operatorRequests,
@@ -23,6 +24,7 @@ import {
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { mailBrand, mailLanguage, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
 import {
   BREAK_GLASS_ACCESS,
   BREAK_GLASS_HOURS,
@@ -579,12 +581,23 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   const requestRow = (c: Context<PlatformEnv>, id: string) =>
     asOperator(c, async (tx) => (await tx.select().from(operatorRequests).where(eq(operatorRequests.id, id)))[0] ?? null);
 
-  /** Emails every active Owner of the agency. Says who, why and until when, in the agency's clock. Names no client. */
-  const tellOwners = async (tenantId: string, subject: string, lines: string[]) => {
+  /**
+   * Emails every active Owner of the agency that support can see its data
+   * (PLAT-10). Says who, why and until when, in the agency's clock. Names no client.
+   */
+  const tellOwners = async (tenantId: string, agency: { name: string; host: string | null }, data: SupportAccessData) => {
+    // Each Owner's own app language when they chose one; the agency's default otherwise.
     const owners = await withTenant(db, { tenantId }, (tx) =>
-      tx.execute<{ email: string; name: string }>(sql`select email, name from app.staff where active and 'owner' = any(roles)`),
+      tx.execute<{ email: string; language: string | null }>(
+        sql`select s.email, p.language from app.staff s left join app.user_preferences p on p.staff_id = s.id where s.active and 'owner' = any(s.roles)`,
+      ),
     );
-    for (const o of owners) await opts.email.send({ to: o.email, fromName: "Tendline", subject, text: [`Hello ${o.name.split(" ")[0]},`, "", ...lines].join("\n") });
+    const branding = agency.host ? await getMailBranding(db, agency.host) : null;
+    // Only the agency's name and language are read from it: Tendline sends this in its own look.
+    const brand = mailBrand(
+      branding ?? { displayName: agency.name, shortName: null, theme: {}, defaultLanguage: "en", crisisLineNumber: null, supportPhone: null, supportEmail: null, mainPhone: null, mailingAddress: null },
+    );
+    for (const o of owners) await sendMail(opts.email, supportAccess, data, { to: o.email, brand, language: mailLanguage(o.language) });
   };
 
   const breakGlassAudit = (tenantId: string, operatorId: string, detail: Record<string, unknown>) =>
@@ -616,13 +629,15 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         event: "started", operator: requester?.name, approvedBy: c.var.operator.name, reason: req.reason, ticket: req.ticket, access: req.access, until: endsAt!.toISOString(),
       });
       const until = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: detail.timeZone, timeZoneName: "short" }).format(endsAt!);
-      await tellOwners(req.tenantId, "Tendline support has access to your agency", [
-        `${requester?.name ?? "A Tendline operator"} from Tendline support can ${req.access === "write" ? "see and change" : "see"} ${detail.name}'s records until ${until}.`,
-        `Reason: ${req.reason}${req.ticket ? ` (ticket ${req.ticket})` : ""}`,
-        `Approved by ${c.var.operator.name}.`,
-        "",
-        "Every page they open is in your audit log in Settings. Reply to this email if you did not expect it.",
-      ]);
+      await tellOwners(req.tenantId, { name: detail.name, host: detail.host }, {
+        operator: requester?.name ?? "A Tendline operator",
+        approvedBy: c.var.operator.name,
+        write: req.access === "write",
+        reason: req.reason,
+        ticket: req.ticket,
+        until,
+        auditLog: detail.host ? `${(opts.staffOrigin ?? "https://{host}").replace("{host}", detail.host)}/settings/audit-log` : null,
+      });
     }
     return c.json({ ok: true });
   });

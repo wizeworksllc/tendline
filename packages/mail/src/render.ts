@@ -5,8 +5,8 @@
 import { toEmailHtml, type EmailDocument, type EmailFrame, type LayoutChild, type SectionNode } from "@wizeworks/silicaui-builder/email";
 import { mailWords, type Lang, type MailWords } from "@tendline/i18n";
 import type { EmailAdapter, EmailAttachment } from "@tendline/adapter-email";
-import type { MailBrand, MailColors } from "./brand.ts";
-import { blockText, cardNodes, esc, html, spacer, type Block, type Ids } from "./blocks.ts";
+import { mailBrand, type MailBrand, type MailColors } from "./brand.ts";
+import { MONO, blockText, cardNodes, esc, html, spacer, type Block, type Ids } from "./blocks.ts";
 
 /** Who reads it. Family mail carries the agency's crisis line. */
 export type Audience = "family" | "staff" | "partner";
@@ -17,11 +17,15 @@ export interface Built {
   blocks: Block[];
   /** Why this person got the email, at its foot. */
   why: string;
+  /** A short ID shown at the right of the header band, such as a support ticket. */
+  badge?: string | null | undefined;
 }
 
 export interface Template<D> {
   id: string;
   audience: Audience;
+  /** Mail Tendline sends as itself, in its own look, rather than as the agency. */
+  fromTendline?: boolean;
   build(data: D, words: MailWords, brand: MailBrand): Built;
 }
 
@@ -40,23 +44,39 @@ function section(id: Ids, bg: string, children: LayoutChild[], pad: { x: number;
   return { id: id(), kind: "section", bg, paddingX: pad.x, paddingY: pad.y, align: "left", ...(marginX ? { marginX } : {}), children };
 }
 
-function band(brand: MailBrand): string {
+/** The agency's colour with its mark and name; Tendline's own mail is Graphite with its name and the badge. */
+function band(brand: MailBrand, fromTendline: boolean, badge: string | null): string {
   const c = brand.light;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${c.primary};border-radius:16px 16px 0 0;border-collapse:separate"><tr><td class="tl-band" style="padding:20px 36px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.18);color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td><td style="padding-left:12px;color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td></tr></table></td></tr></table>`;
+  const bg = fromTendline ? c.text : c.primary;
+  const mark = fromTendline
+    ? ""
+    : `<td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.18);color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td>`;
+  const name = `<td style="${fromTendline ? "" : "padding-left:12px;"}color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td>`;
+  const right = badge ? `<td align="right" style="font-family:${MONO};font-size:13px;color:#C9C9CE">${esc(badge)}</td>` : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg};border-radius:16px 16px 0 0;border-collapse:separate"><tr><td class="tl-band" style="padding:20px 36px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${mark}${name}</tr></table></td>${right}</tr></table></td></tr></table>`;
 }
 
 function cardEnd(c: MailColors): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="tl-card" height="18" style="height:18px;background:${c.card};border-radius:0 0 16px 16px;font-size:0;line-height:0">&nbsp;</td></tr></table>`;
 }
 
-function footerLines(brand: MailBrand, why: string, words: MailWords): string[] {
+/** Tendline's own mail ends with why it was sent; an agency's adds its name, address and phone. */
+function footerLines(brand: MailBrand, why: string, words: MailWords, fromTendline: boolean): string[] {
+  if (fromTendline) return [why];
   return [why, [brand.name, brand.address].filter(Boolean).join(", "), ...(brand.phone ? [brand.phone] : []), words.frame.poweredBy];
 }
 
-function frame(brand: MailBrand, audience: Audience, why: string, words: MailWords, id: Ids): EmailFrame {
+interface FrameParts {
+  audience: Audience;
+  fromTendline: boolean;
+  why: string;
+  badge: string | null;
+}
+
+function frame(brand: MailBrand, f: FrameParts, words: MailWords, id: Ids): EmailFrame {
   const c = brand.light;
   const crisis =
-    audience === "family" && brand.crisisLine
+    f.audience === "family" && !f.fromTendline && brand.crisisLine
       ? [
           html(
             id,
@@ -65,12 +85,12 @@ function frame(brand: MailBrand, audience: Audience, why: string, words: MailWor
           spacer(id, 14),
         ]
       : [];
-  const lines = footerLines(brand, why, words).map((line) =>
+  const lines = footerLines(brand, f.why, words, f.fromTendline).map((line) =>
     html(id, `<p class="tl-muted" style="margin:0 0 6px;font-size:13px;line-height:19px;color:${c.muted}">${esc(line)}</p>`),
   );
   return {
-    label: "Agency frame",
-    header: [section(id, c.canvas, [spacer(id, 32)], { x: 0, y: 0 }), section(id, c.canvas, [html(id, band(brand))], { x: 0, y: 0 }, GUTTER)],
+    label: f.fromTendline ? "Tendline frame" : "Agency frame",
+    header: [section(id, c.canvas, [spacer(id, 32)], { x: 0, y: 0 }), section(id, c.canvas, [html(id, band(brand, f.fromTendline, f.badge))], { x: 0, y: 0 }, GUTTER)],
     footer: [
       section(id, c.canvas, [html(id, cardEnd(c))], { x: 0, y: 0 }, GUTTER),
       section(id, c.canvas, [...crisis, ...lines, spacer(id, 24)], { x: GUTTER + 8, y: 24 }),
@@ -105,10 +125,25 @@ function headCss(brand: MailBrand): string {
 }`;
 }
 
+/** Tendline's own look, for the mail it sends as itself (support access, for one). */
+const TENDLINE_BRAND = mailBrand({
+  displayName: "Tendline",
+  shortName: null,
+  theme: {},
+  defaultLanguage: "en",
+  crisisLineNumber: null,
+  supportPhone: null,
+  supportEmail: null,
+  mainPhone: null,
+  mailingAddress: null,
+});
+
 export function render<D>(template: Template<D>, data: D, ctx: { brand: MailBrand; language?: Lang | null }): Rendered {
-  const { brand } = ctx;
-  const words = mailWords(ctx.language ?? brand.language);
-  const built = template.build(data, words, brand);
+  const fromTendline = template.fromTendline ?? false;
+  const words = mailWords(ctx.language ?? ctx.brand.language);
+  // The words may name the agency; the look is Tendline's when Tendline sends it.
+  const built = template.build(data, words, ctx.brand);
+  const brand = fromTendline ? TENDLINE_BRAND : ctx.brand;
   let n = 0;
   const id: Ids = () => `n${++n}`;
   const c = brand.light;
@@ -130,14 +165,19 @@ export function render<D>(template: Template<D>, data: D, ctx: { brand: MailBran
   const text = [
     blockText(built.blocks),
     ...(template.audience === "family" && brand.crisisLine ? [`${words.frame.crisis} ${brand.crisisLine}`] : []),
-    footerLines(brand, built.why, words).join("\n"),
+    footerLines(brand, built.why, words, fromTendline).join("\n"),
   ].join("\n\n");
   return {
     subject: built.subject,
     preheader: built.preheader,
-    html: toEmailHtml(doc, { frame: frame(brand, template.audience, built.why, words, id), head: { css: headCss(brand) } }),
+    html: toEmailHtml(doc, { frame: frame(brand, { audience: template.audience, fromTendline, why: built.why, badge: built.badge ?? null }, words, id), head: { css: headCss(brand) } }),
     text: `${text}\n`,
   };
+}
+
+/** A person's language as email speaks it: English or Spanish, else null for the agency's default. */
+export function mailLanguage(code: string | null | undefined): Lang | null {
+  return code === "en" || code === "es" ? code : null;
 }
 
 export interface SendOptions {
@@ -145,6 +185,7 @@ export interface SendOptions {
   brand: MailBrand;
   /** The reader's own language; the agency's default when they have none. */
   language?: Lang | null;
+  /** Where a reply goes; the agency's support address when not given. */
   replyTo?: string | undefined;
   attachments?: EmailAttachment[] | undefined;
 }
@@ -152,5 +193,14 @@ export interface SendOptions {
 /** Renders the template and sends it from the agency. */
 export async function sendMail<D>(email: EmailAdapter, template: Template<D>, data: D, o: SendOptions): Promise<void> {
   const m = render(template, data, { brand: o.brand, language: o.language ?? null });
-  await email.send({ to: o.to, fromName: o.brand.name, replyTo: o.replyTo, subject: m.subject, text: m.text, html: m.html, attachments: o.attachments });
+  const fromTendline = template.fromTendline ?? false;
+  await email.send({
+    to: o.to,
+    fromName: fromTendline ? "Tendline" : o.brand.name,
+    replyTo: o.replyTo ?? (fromTendline ? undefined : (o.brand.replyTo ?? undefined)),
+    subject: m.subject,
+    text: m.text,
+    html: m.html,
+    attachments: o.attachments,
+  });
 }

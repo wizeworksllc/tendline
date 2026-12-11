@@ -7,6 +7,7 @@ import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
 import {
   PLAN_DUE_DAYS,
   PLAN_TYPES,
@@ -193,7 +194,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
 export interface PlanOptions {
   email: EmailAdapter;
   /** The agency's portal address, or null when it has none; and the name its email comes from. */
-  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string }>;
+  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
 }
 
 export function planRoutes(db: Db, opts: PlanOptions) {
@@ -201,22 +202,17 @@ export function planRoutes(db: Db, opts: PlanOptions) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
   /**
-   * Emails each portal signer that something waits in the portal. The email
-   * names no client and no document (no PHI in email): only the agency and the link.
+   * Emails each portal signer that something waits in the portal (PLAT-10). The
+   * email names no client and no document (no PHI in email): only the agency,
+   * the staff member who sent it, and the link.
    */
-  async function tellPortalSigners(c: Context<Env>, people: Array<{ email: string | null; name: string }>) {
-    const to = people.filter((x): x is { email: string; name: string } => Boolean(x.email));
+  async function tellPortalSigners(c: Context<Env>, people: Array<{ email: string | null; language: string }>, from: string | null) {
+    const to = people.filter((x): x is { email: string; language: string } => Boolean(x.email));
     if (!to.length) return;
-    const { link, agency } = await opts.portal(c);
+    const { link, brand } = await opts.portal(c);
     if (!link) return;
     for (const person of to) {
-      await opts.email
-        .send({
-          to: person.email,
-          fromName: agency,
-          subject: "Something is ready for you to sign",
-          text: [`Hi ${person.name},`, "", `${agency} sent you something to read and sign in the family portal:`, link, "", "Sign in with this email address. We will email you a code."].join("\n"),
-        })
+      await sendMail(opts.email, toSign, { link, from }, { to: person.email, brand, language: mailLanguage(person.language) })
         // The plan is sent either way; staff see the portal status on the plan.
         .catch(() => process.stderr.write("api: a portal notice email failed\n"));
     }
@@ -437,14 +433,15 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       await tx.update(plans).set({ status: "signing", sentAt: sql`now()`, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "signing" }));
       const tell = await tx
-        .select({ email: clientContacts.email, name: clientContacts.name })
+        .select({ email: clientContacts.email, language: clientContacts.language })
         .from(planSigners)
         .innerJoin(clientContacts, eq(clientContacts.id, planSigners.contactId))
         .where(and(eq(planSigners.planId, id), portalOpen));
-      return { detail: await loadDetail(tx, id), tell };
+      const [me] = c.var.userId ? await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, c.var.userId)) : [];
+      return { detail: await loadDetail(tx, id), tell, from: me?.name ?? null };
     });
     if (!detail) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    await tellPortalSigners(c, detail.tell);
+    await tellPortalSigners(c, detail.tell, detail.from);
     return c.json(detail.detail);
   });
 

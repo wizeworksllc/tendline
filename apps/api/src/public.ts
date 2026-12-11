@@ -7,10 +7,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { auditEvents, cards, agencySettings, getPublicBranding, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, agencySettings, getMailBranding, normalizeHost, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import { referralReference } from "@tendline/domain";
 import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { mailBrand, referralReceived, sendMail } from "@tendline/mail";
 import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
@@ -148,26 +149,20 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       });
 
       // Mail never blocks the referral: it is saved, and staff see it in the queue either way.
-      const branding = await getPublicBranding(db, opts.hostOf(c));
-      const agency = branding?.displayName ?? "The agency";
+      // The site answered this request, so its agency has branding (the 404 above otherwise).
+      const branding = await getMailBranding(db, opts.hostOf(c));
       // An email has no reader's device: the agency's clock, with its zone named (D-26).
       const due = zonedWords(sent.due, sent.agencyZone);
+      const received = zonedWords(new Date(), sent.agencyZone);
       const mail = [
-        opts.email.send({
-          to: input.coordinatorEmail,
-          fromName: agency,
-          replyTo: sent.inbox ?? undefined,
-          subject: `Referral received: ${sent.reference}`,
-          text: [
-            `We received your referral. Its reference is ${sent.reference}.`,
-            `We will reply by ${due}.`,
-            "",
-            "To add something, such as the authorization, reply to this email and quote the reference.",
-            "This email does not name the person you referred, for their privacy.",
-            "",
-            agency,
-          ].join("\n"),
-        }),
+        branding
+          ? sendMail(
+              opts.email,
+              referralReceived,
+              { reference: sent.reference, received, due, site: normalizeHost(opts.hostOf(c)), canReply: Boolean(sent.inbox) },
+              { to: input.coordinatorEmail, brand: mailBrand(branding), replyTo: sent.inbox ?? undefined },
+            )
+          : Promise.reject(new Error("no branding")),
         sent.inbox
           ? opts.email.send({
               to: sent.inbox,
