@@ -19,6 +19,7 @@ export function SiteHeader({
   t,
   lang,
   hasServices,
+  hasTeam,
   hasResources,
 }: {
   branding: Branding;
@@ -26,6 +27,7 @@ export function SiteHeader({
   t: SiteWords;
   lang: Lang;
   hasServices: boolean;
+  hasTeam: boolean;
   hasResources: boolean;
 }) {
   return (
@@ -36,6 +38,8 @@ export function SiteHeader({
         </Link>
         <nav aria-label={t.mainNav} className="flex shrink-0 gap-x-6">
           {hasServices && <Link href="/#services" className={`${NAV_LINK} max-sm:hidden`}>{t.services}</Link>}
+          {/* WEB-09: only when the agency shows someone. */}
+          {hasTeam && <Link href="/#team" className={`${NAV_LINK} max-md:hidden`}>{t.ourTeam}</Link>}
           {/* CONTENT-08: only when the agency has live items for the public. */}
           {hasResources && <Link href="/resources" className={`${NAV_LINK} max-sm:hidden`}>{t.resources}</Link>}
           <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className={NAV_LINK} />

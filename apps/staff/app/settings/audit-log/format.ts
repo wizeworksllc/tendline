@@ -92,6 +92,8 @@ export function what(e: AuditEntry): { text: string; href: string | null } {
       return { text: kind, href: "/settings/note-templates" };
     case "site_image":
       return { text: kind, href: "/settings/website" };
+    case "website_team":
+      return { text: `${kind} · ${e.name ?? "staff member"}`, href: "/settings/website" };
     case "audit_log":
       return { text: kind, href: null };
     case "tenant_data":

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Heading } from "@wizeworks/silicaui-react";
 import { SERVICE_PHOTO_SLOT, sitePhotoWidths, type SiteImage, type SiteImageSlot } from "@tendline/contracts";
+import { initials } from "@tendline/ui";
 import { PhoneCall } from "@tendline/ui/icons";
 import { getBranding, getSite } from "@/lib/api";
 import { telHref } from "@/lib/format";
@@ -94,6 +95,35 @@ export default async function Home() {
                   </span>
                   <p className="text-secondary">{t.serviceAbout[s.kind]}</p>
                   <span className="text-sm">{t.serviceCodes(s.codes)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {site.website.team.length > 0 && (
+        <section id="team" aria-labelledby="team-title" className="scroll-mt-4 border-t border-base-300 bg-base-100 py-14 sm:py-16">
+          <div className={`${SHELL} flex flex-col gap-8`}>
+            <div className="flex flex-wrap items-end gap-x-14 gap-y-3">
+              <Heading level={2} id="team-title" className="flex-[1_1_24rem] text-balance">{t.teamTitle}</Heading>
+              <p className="flex-[1_1_20rem] text-secondary">{t.teamBody}</p>
+            </div>
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
+              {site.website.team.map((m) => (
+                <li key={m.staffId} className="flex flex-col gap-3">
+                  {/* WEB-09: the person's portrait, or their initials until the agency uploads one. Named in the text below. */}
+                  {m.portrait ? (
+                    <img src={m.portrait.src} alt="" width={m.portrait.width ?? 800} height={m.portrait.height ?? 800} loading="lazy" decoding="async" className="aspect-square h-auto w-full rounded-box object-cover" />
+                  ) : (
+                    <span aria-hidden className="grid aspect-square w-full place-items-center rounded-box bg-base-200 text-4xl font-semibold text-secondary">
+                      {initials(null, m.name)}
+                    </span>
+                  )}
+                  <span className="flex flex-col">
+                    <span className="text-lg font-semibold">{m.name}</span>
+                    <span className="text-sm text-secondary">{m.title[lang]}</span>
+                  </span>
                 </li>
               ))}
             </ul>

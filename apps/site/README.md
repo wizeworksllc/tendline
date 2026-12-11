@@ -1,6 +1,6 @@
 # Tenant website
 
-`@tendline/site` · Status: **Built** (home, referral form, referral sent, privacy, terms, nondiscrimination notice, accessibility statement, the footer (WEB-07), the agency's own logo, icon, wordmark and photos (WEB-08), card page, not found; English and Spanish). Runs on port 3002 in dev (`http://tk.localhost:3002`).
+`@tendline/site` · Status: **Built** (home, referral form, referral sent, privacy, terms, nondiscrimination notice, accessibility statement, the footer (WEB-07), the agency's own logo, icon, wordmark and photos (WEB-08), the team (WEB-09), card page, not found; English and Spanish). Runs on port 3002 in dev (`http://tk.localhost:3002`).
 
 ## What it does
 

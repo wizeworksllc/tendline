@@ -75,6 +75,7 @@ import {
   type AgencyProfile,
   type LocalText,
   type WebsiteSettings,
+  type WebsiteTeamInput,
   type NoteTemplateInput,
   type AgencyRules,
   MILEAGE_STARTS,
@@ -874,9 +875,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1095,4 +1096,14 @@ export function parseSession(raw: unknown, creating: boolean): SessionChanges {
   if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
   if (b.acknowledge === true) out.acknowledge = true;
   return out;
+}
+
+/** WEB-09: a person's public title, in both languages, and their place on the website. */
+export function parseWebsiteTeam(raw: unknown): WebsiteTeamInput {
+  const b = asBody(raw);
+  const title = localText(b.title, "Public title", 80);
+  if (!title) throw new Invalid("Enter the public title in English and in Spanish");
+  const position = b.position === undefined ? 1 : b.position;
+  if (typeof position !== "number" || !Number.isInteger(position) || position < 1 || position > 99) throw new Invalid("The place on the website is a whole number from 1 to 99");
+  return { title, position };
 }

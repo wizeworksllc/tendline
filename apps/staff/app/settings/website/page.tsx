@@ -6,9 +6,10 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
 import { getBrandingSettings } from "../branding/data";
 import { getGeneral } from "../general/data";
-import { getWebsite } from "./data";
+import { getActiveStaff, getWebsite } from "./data";
 import { EditWebsiteDialog } from "./dialogs";
 import { ImageSlot } from "./images";
+import { AddTeamMemberDialog, TeamMemberCard } from "./team";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -39,7 +40,9 @@ const From = ({ value, page, href }: { value: React.ReactNode; page: string; hre
  * with the page that sets them, so there is one place for each.
  */
 export default async function WebsitePage() {
-  const [website, general, branding, domains] = await Promise.all([getWebsite(), getGeneral(), getBranding(), getBrandingSettings()]);
+  const [website, general, branding, domains, people] = await Promise.all([getWebsite(), getGeneral(), getBranding(), getBrandingSettings(), getActiveStaff()]);
+  const shown = new Set(website.team.map((m) => m.staffId));
+  const candidates = people.filter((p) => !shown.has(p.id));
   const site = domains.domains.find((d) => d.kind === "website" && d.primary);
   const imageIn = (slot: SiteImageSlot) => website.images.find((i) => i.slot === slot) ?? null;
   const agencyName = branding?.displayName ?? "Agency";
@@ -85,6 +88,29 @@ export default async function WebsitePage() {
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="website-team" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="website-team">Team on the website</h2>
+            <p className="text-secondary">
+              The people families meet, with a portrait and a public title. Only active staff show. Ask each person before you show their photo and name.
+            </p>
+          </div>
+          <AddTeamMemberDialog candidates={candidates} />
+        </div>
+        {website.team.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {website.team.map((m) => (
+              <TeamMemberCard key={m.staffId} member={m} />
+            ))}
+          </div>
+        ) : (
+          <p>
+            <span className="text-secondary">No one is shown yet. The website leaves the team section off until you add someone.</span>
+          </p>
+        )}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-2">

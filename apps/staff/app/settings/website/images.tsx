@@ -25,6 +25,7 @@ import {
 import {
   BRAND_IMAGE_MAX_BYTES,
   BRAND_IMAGE_SLOTS,
+  PORTRAIT_MIN_SIZE,
   SITE_PHOTO_MAX_BYTES,
   SITE_PHOTO_MIN_WIDTH,
   type ApiError,
@@ -69,7 +70,7 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
             <p className="text-sm text-secondary">{use.where}</p>
           </div>
           <div className="flex gap-2">
-            <UploadImageDialog slot={slot} replacing={Boolean(image)} />
+            <UploadImageDialog url={`/settings/website/images/${slot}`} name={name.toLowerCase()} kind={brand ? "brand" : "photo"} shape={use.shape} replacing={Boolean(image)} />
             {image && (
               <RemoveButton
                 label="Remove"
@@ -106,14 +107,27 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
 }
 
 /**
- * WEB-08: upload one image to a place. It goes up with real progress and can
- * be cancelled (components.md: FileUpload); the server reads the type and size
- * from the bytes again.
+ * WEB-08, WEB-09: upload one image to a place, or a person's portrait. It goes
+ * up with real progress and can be cancelled (components.md: FileUpload); the
+ * server reads the type and size from the bytes again.
  */
-function UploadImageDialog({ slot, replacing }: { slot: SiteImageSlot; replacing: boolean }) {
+export function UploadImageDialog({
+  url,
+  name,
+  kind,
+  shape,
+  replacing,
+}: {
+  url: string;
+  /** What is uploaded, as in "Upload the logo": "logo", "portrait of Ana Reyes". */
+  name: string;
+  kind: "brand" | "photo" | "portrait";
+  shape: string;
+  replacing: boolean;
+}) {
   const router = useRouter();
-  const brand = isBrand(slot);
-  const name = words.siteImageSlot[slot];
+  const brand = kind === "brand";
+  const photo = kind === "photo";
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [altEn, setAltEn] = useState("");
@@ -140,18 +154,18 @@ function UploadImageDialog({ slot, replacing }: { slot: SiteImageSlot; replacing
   function send(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return setError("Choose an image to upload");
-    if (!brand && (!altEn.trim() || !altEs.trim())) return setError("Describe the photo in English and in Spanish");
-    if (!brand && !consent) return setError("Confirm the photo shows no client, or that you have their written consent");
+    if (photo && (!altEn.trim() || !altEs.trim())) return setError("Describe the photo in English and in Spanish");
+    if (!brand && !consent) return setError(photo ? "Confirm the photo shows no client, or that you have their written consent" : "Confirm this person agreed to show their photo and name");
     const form = new FormData();
     form.set("file", file);
-    if (!brand) {
+    if (photo) {
       form.set("altEn", altEn.trim());
       form.set("altEs", altEs.trim());
-      form.set("consent", "1");
     }
+    if (!brand) form.set("consent", "1");
     const req = new XMLHttpRequest();
     xhr.current = req;
-    req.open("PUT", `/settings/website/images/${slot}`);
+    req.open("PUT", url);
     req.upload.onprogress = (p) => p.lengthComputable && setProgress(Math.round((p.loaded / p.total) * 100));
     req.onload = () => {
       xhr.current = null;
@@ -189,12 +203,10 @@ function UploadImageDialog({ slot, replacing }: { slot: SiteImageSlot; replacing
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{`${replacing ? "Replace" : "Upload"} the ${name.toLowerCase()}`}</DialogTitle>
+          <DialogTitle>{`${replacing ? "Replace" : "Upload"} the ${name}`}</DialogTitle>
         </DialogHeader>
         <DialogDescription>
-          {brand
-            ? `${USE[slot].shape} An SVG stays sharp at every size. Anyone can see it on your website.`
-            : `${USE[slot].shape} Anyone can see it on your website.`}
+          {brand ? `${shape} An SVG stays sharp at every size. Anyone can see it on your website.` : `${shape} Anyone can see it on your website.`}
         </DialogDescription>
         <form onSubmit={send} className="mt-2 flex flex-col gap-4">
           {uploading ? (
@@ -211,10 +223,16 @@ function UploadImageDialog({ slot, replacing }: { slot: SiteImageSlot; replacing
                 setError(null);
               }}
               title="Drop an image here, or click to choose one"
-              hint={brand ? "SVG, PNG, WebP or JPEG, up to 2 MB" : `JPEG, PNG or WebP, at least ${SITE_PHOTO_MIN_WIDTH} pixels wide, up to 8 MB`}
+              hint={
+                brand
+                  ? "SVG, PNG, WebP or JPEG, up to 2 MB"
+                  : photo
+                    ? `JPEG, PNG or WebP, at least ${SITE_PHOTO_MIN_WIDTH} pixels wide, up to 8 MB`
+                    : `JPEG, PNG or WebP, at least ${PORTRAIT_MIN_SIZE} pixels wide and tall, up to 8 MB`
+              }
             />
           )}
-          {!brand && (
+          {photo && (
             <>
               <Field>
                 <FieldLabel required>What the photo shows, in English</FieldLabel>
@@ -225,10 +243,12 @@ function UploadImageDialog({ slot, replacing }: { slot: SiteImageSlot; replacing
                 <FieldControl lang="es" value={altEs} onChange={(e) => setAltEs(e.target.value)} maxLength={200} required disabled={uploading} autoComplete="off" />
               </Field>
               <p className="text-sm text-secondary">People who cannot see the photo hear this instead. Say what is in it: &quot;Two staff members at a table with a parent&quot;.</p>
-              <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={uploading} color="primary">
-                This photo shows no client, or I have their written consent to show it
-              </Checkbox>
             </>
+          )}
+          {!brand && (
+            <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={uploading} color="primary">
+              {photo ? "This photo shows no client, or I have their written consent to show it" : "This person agreed to show this photo and their name on the website"}
+            </Checkbox>
           )}
           {error && (
             <Alert role="alert" color="error" variant="soft">

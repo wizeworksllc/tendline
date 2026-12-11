@@ -39,6 +39,10 @@ export interface SiteWords {
   howReferralsBody: string;
   steps: { title: string; body: string }[];
   whereWeWork: string;
+  /** WEB-09: the team section, and its link in the header. */
+  ourTeam: string;
+  teamTitle: string;
+  teamBody: string;
   whereBody: (centers: string[]) => string;
   countiesServed: string;
   outsideArea: string;
@@ -254,6 +258,9 @@ const en: SiteWords = {
     { title: "First visit", body: "We call the family to book it, in their language." },
   ],
   whereWeWork: "Where we work",
+  ourTeam: "Our team",
+  teamTitle: "The people who come to your door",
+  teamBody: "Behavior analysts and trained consultants who work in your area.",
   whereBody: (centers) => `We take referrals from ${list(centers, "and")}.`,
   countiesServed: "Counties",
   outsideArea: "Outside this area? Call us and we will tell you who can help.",
@@ -725,6 +732,9 @@ const es: SiteWords = {
     { title: "Primera visita", body: "Llamamos a la familia para programarla, en su idioma." },
   ],
   whereWeWork: "Dónde trabajamos",
+  ourTeam: "Nuestro equipo",
+  teamTitle: "Las personas que llegan a su puerta",
+  teamBody: "Analistas de conducta y consultores capacitados que trabajan en su zona.",
   whereBody: (centers) => `Recibimos referidos de ${list(centers, "y")}.`,
   countiesServed: "Condados",
   outsideArea: "¿Está fuera de esta zona? Llámenos y le diremos quién puede ayudar.",

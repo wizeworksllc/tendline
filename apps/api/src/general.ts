@@ -8,7 +8,7 @@ import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, We
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
 import { parseProfile, parseWebsite } from "./parse.ts";
-import { imagesOf } from "./site-images.ts";
+import { imagesOf, teamOf } from "./site-images.ts";
 
 async function general(tx: Tx): Promise<GeneralSettings> {
   const [[row], [zone]] = await Promise.all([
@@ -36,6 +36,7 @@ export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
     tagline: row?.tagline ?? null,
     bcbaCertificate: row?.bcbaCertificate ?? null,
     images: await imagesOf(tx),
+    team: await teamOf(tx),
   };
 }
 

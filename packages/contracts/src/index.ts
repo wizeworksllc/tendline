@@ -2482,6 +2482,25 @@ export interface WebsiteSettings {
   bcbaCertificate: string | null;
   /** WEB-08: the brand images and photos the agency uploaded, one per slot at most. */
   images: SiteImage[];
+  /** WEB-09: the people the agency shows on its website, in its order. Active staff only. */
+  team: WebsiteTeamMember[];
+}
+
+/** WEB-09: a person shown on the agency's website. */
+export interface WebsiteTeamMember {
+  staffId: string;
+  name: string;
+  title: LocalText;
+  /** 1 is first; people with the same number are in name order. */
+  position: number;
+  /** A square portrait, or null until one is uploaded. */
+  portrait: SiteImage | null;
+}
+
+/** WEB-09: PUT /settings/website/team/:staffId. */
+export interface WebsiteTeamInput {
+  title: LocalText;
+  position: number;
 }
 
 /**
@@ -2493,6 +2512,12 @@ export const BRAND_IMAGE_SLOTS = ["logo", "logo_dark", "icon", "wordmark", "word
 /** WEB-08: photos on the website: the home page's, and one beside each service. */
 export const SITE_PHOTO_SLOTS = ["hero", "service_crisis", "service_fbs", "service_consulting", "service_training"] as const;
 export const SITE_IMAGE_SLOTS = [...BRAND_IMAGE_SLOTS, ...SITE_PHOTO_SLOTS] as const;
+/** WEB-09: every kind of stored image: the places above, and a person's portrait. */
+export const STORED_IMAGE_SLOTS = [...SITE_IMAGE_SLOTS, "portrait"] as const;
+export type StoredImageSlot = (typeof STORED_IMAGE_SLOTS)[number];
+/** WEB-09: a portrait is kept square, this many pixels on a side, and must be at least PORTRAIT_MIN_SIZE. */
+export const PORTRAIT_SIZE = 800;
+export const PORTRAIT_MIN_SIZE = 400;
 export type BrandImageSlot = (typeof BRAND_IMAGE_SLOTS)[number];
 export type SitePhotoSlot = (typeof SITE_PHOTO_SLOTS)[number];
 export type SiteImageSlot = (typeof SITE_IMAGE_SLOTS)[number];
@@ -2525,7 +2550,7 @@ export const sitePhotoWidths = (width: number): number[] => [...SITE_PHOTO_SMALL
  * each of sitePhotoWidths(width).
  */
 export interface SiteImage {
-  slot: SiteImageSlot;
+  slot: StoredImageSlot;
   src: string;
   contentType: SiteImageType;
   /** Null for a drawing that gives no size. */
@@ -2579,6 +2604,7 @@ export const AUDIT_ENTITIES = [
   "card",
   "content",
   "site_image",
+  "website_team",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

@@ -1,7 +1,7 @@
 // Drizzle table definitions. The SQL migrations in ../migrations are the
 // source of truth; these mirror them for typed queries.
 import { sql } from "drizzle-orm";
-import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint } from "drizzle-orm/pg-core";
+import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
 import {
   BREAK_GLASS_ACCESS,
   OPERATOR_REQUEST_KINDS,
@@ -59,7 +59,7 @@ import {
   CONTENT_KINDS,
   type ContentBlock,
   type LocalText,
-  SITE_IMAGE_SLOTS,
+  STORED_IMAGE_SLOTS,
   BRAND_IMAGE_TYPES,
 } from "@tendline/contracts";
 
@@ -578,11 +578,24 @@ export const referralFiles = app.table("referral_files", {
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** WEB-09: a person shown on the agency's website, with a public title (migration 0060). */
+export const websiteTeam = app.table("website_team", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  titleEn: text("title_en").notNull(),
+  titleEs: text("title_es").notNull(),
+  position: smallint("position").notNull().default(1),
+  ...audit,
+});
+
 /** WEB-08: an image on the agency's public website, one per slot (migration 0060). The bytes are in object storage. */
 export const siteImages = app.table("site_images", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
-  slot: text("slot", { enum: SITE_IMAGE_SLOTS }).notNull(),
+  slot: text("slot", { enum: STORED_IMAGE_SLOTS }).notNull(),
+  /** WEB-09: the person a portrait shows. */
+  staffId: uuid("staff_id"),
   blobKey: text("blob_key").notNull(),
   contentType: text("content_type", { enum: BRAND_IMAGE_TYPES }).notNull(),
   sizeBytes: integer("size_bytes").notNull(),

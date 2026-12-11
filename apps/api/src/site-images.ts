@@ -13,8 +13,8 @@ import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { asc, eq } from "drizzle-orm";
-import { auditEvents, siteImages, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { auditEvents, siteImages, staff, websiteTeam, withTenant, type Db, type Tx } from "@tendline/db";
 import { siteImageKey, type StorageAdapter } from "@tendline/adapter-storage";
 import {
   BRAND_IMAGE_MAX_BYTES,
@@ -24,14 +24,18 @@ import {
   SITE_PHOTO_MAX_PIXELS,
   SITE_PHOTO_MIN_WIDTH,
   SITE_PHOTO_WIDTH,
+  PORTRAIT_MIN_SIZE,
+  PORTRAIT_SIZE,
   sitePhotoWidths,
   type SiteImage,
   type SiteImageSlot,
+  type StoredImageSlot,
+  type WebsiteTeamMember,
   type SiteImageType,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { fail, zoneOf, type Env } from "./http.ts";
-import { Invalid } from "./parse.ts";
+import { fail, UUID, zoneOf, type Env } from "./http.ts";
+import { Invalid, parseWebsiteTeam } from "./parse.ts";
 
 // One picture at a time, and nothing kept between them: the API's memory stays small.
 sharp.cache(false);
@@ -55,10 +59,18 @@ export interface SavedImage {
  * and saved again as WebP, turned the way the camera says, with nothing else
  * from the file. Throws Invalid for a picture that will not decode.
  */
-export async function saveImage(slot: SiteImageSlot, bytes: Uint8Array, facts: ImageFacts): Promise<SavedImage> {
+export async function saveImage(slot: StoredImageSlot, bytes: Uint8Array, facts: ImageFacts): Promise<SavedImage> {
   if (facts.contentType === "image/svg+xml") return { ...facts, main: bytes, smaller: [] };
   const decode = () => sharp(bytes, { limitInputPixels: SITE_PHOTO_MAX_PIXELS, failOn: "error" }).rotate();
   try {
+    if (slot === "portrait") {
+      // WEB-09: square, cut around what stands out most, which in a portrait is the face.
+      const { data, info } = await decode()
+        .resize({ width: PORTRAIT_SIZE, height: PORTRAIT_SIZE, fit: "cover", position: sharp.strategy.attention })
+        .webp({ quality: 82 })
+        .toBuffer({ resolveWithObject: true });
+      return { contentType: "image/webp", width: info.width, height: info.height, main: new Uint8Array(data), smaller: [] };
+    }
     if (isBrand(slot)) {
       const { data, info } = await decode()
         .resize({ width: BRAND_PICTURE_SIZE, height: BRAND_PICTURE_SIZE, fit: "inside", withoutEnlargement: true })
@@ -84,7 +96,7 @@ export interface ImageFacts {
   height: number | null;
 }
 
-const isBrand = (slot: SiteImageSlot) => (BRAND_IMAGE_SLOTS as readonly string[]).includes(slot);
+const isBrand = (slot: StoredImageSlot) => (BRAND_IMAGE_SLOTS as readonly string[]).includes(slot);
 const isSlot = (v: string): v is SiteImageSlot => (SITE_IMAGE_SLOTS as readonly string[]).includes(v);
 
 /** The size in a JPEG's frame header: the first start-of-frame marker after the markers before it. */
@@ -156,7 +168,14 @@ export function readImage(bytes: Uint8Array): ImageFacts | null {
 }
 
 /** WEB-08: why an image cannot go in this slot, or null when it can. */
-export function slotProblem(slot: SiteImageSlot, facts: ImageFacts, sizeBytes: number): string | null {
+export function slotProblem(slot: StoredImageSlot, facts: ImageFacts, sizeBytes: number): string | null {
+  if (slot === "portrait") {
+    if (facts.contentType === "image/svg+xml") return "A portrait must be a JPEG, PNG or WebP picture";
+    if (sizeBytes > SITE_PHOTO_MAX_BYTES) return "A portrait must be 8 MB or smaller";
+    if ((facts.width ?? 0) * (facts.height ?? 0) > SITE_PHOTO_MAX_PIXELS) return "This photo is too large. Save it at 6000 pixels wide or smaller, and upload it again.";
+    if ((facts.width ?? 0) < PORTRAIT_MIN_SIZE || (facts.height ?? 0) < PORTRAIT_MIN_SIZE) return `A portrait must be at least ${PORTRAIT_MIN_SIZE} pixels wide and tall`;
+    return null;
+  }
   if (isBrand(slot)) {
     if (sizeBytes > BRAND_IMAGE_MAX_BYTES) return "A logo, icon or wordmark must be 2 MB or smaller";
     const raster = facts.contentType !== "image/svg+xml";
@@ -183,15 +202,32 @@ export async function imagesOf(tx: Tx): Promise<SiteImage[]> {
   const rows = await tx.select().from(siteImages).orderBy(asc(siteImages.createdAt));
   return SITE_IMAGE_SLOTS.flatMap((slot) => {
     const r = rows.find((x) => x.slot === slot);
-    if (!r) return [];
-    return [{
-      slot,
-      src: `/media/${r.id}`,
-      contentType: r.contentType,
-      width: r.width,
-      height: r.height,
-      alt: r.altEn && r.altEs ? { en: r.altEn, es: r.altEs } : null,
-    }];
+    return r ? [asImage(r)] : [];
+  });
+}
+
+const asImage = (r: typeof siteImages.$inferSelect): SiteImage => ({
+  slot: r.slot,
+  src: `/media/${r.id}`,
+  contentType: r.contentType,
+  width: r.width,
+  height: r.height,
+  alt: r.altEn && r.altEs ? { en: r.altEn, es: r.altEs } : null,
+});
+
+/** WEB-09: the people shown on the website, in the agency's order, then by name. Active staff only. */
+export async function teamOf(tx: Tx): Promise<WebsiteTeamMember[]> {
+  const rows = await tx
+    .select({ staffId: websiteTeam.staffId, name: staff.name, titleEn: websiteTeam.titleEn, titleEs: websiteTeam.titleEs, position: websiteTeam.position })
+    .from(websiteTeam)
+    .innerJoin(staff, eq(staff.id, websiteTeam.staffId))
+    .where(eq(staff.active, true))
+    .orderBy(asc(websiteTeam.position), asc(staff.name));
+  const ids = rows.map((r) => r.staffId);
+  const portraits = ids.length ? await tx.select().from(siteImages).where(and(eq(siteImages.slot, "portrait"), inArray(siteImages.staffId, ids))) : [];
+  return rows.map((r) => {
+    const p = portraits.find((x) => x.staffId === r.staffId);
+    return { staffId: r.staffId, name: r.name, title: { en: r.titleEn, es: r.titleEs }, position: r.position, portrait: p ? asImage(p) : null };
   });
 }
 
@@ -269,8 +305,88 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
     return c.json({ images: body });
   });
 
+  // WEB-09: show a person on the website, or change their public title and place. Active staff only.
+  r.put("/website/team/:staffId", async (c) => {
+    const staffId = c.req.param("staffId");
+    if (!UUID.test(staffId)) return fail(c, 404, "NOT_FOUND", NO_PERSON);
+    const input = parseWebsiteTeam(await c.req.json().catch(() => null));
+    const team = await inTenant(c, async (tx) => {
+      const [person] = await tx.select({ active: staff.active }).from(staff).where(eq(staff.id, staffId));
+      if (!person) return null;
+      if (!person.active) throw new Invalid("Only active staff can be shown on the website");
+      const values = { titleEn: input.title.en, titleEs: input.title.es, position: input.position, updatedAt: new Date(), updatedBy: c.var.userId };
+      await tx
+        .insert(websiteTeam)
+        .values({ staffId, ...values, createdBy: c.var.userId })
+        .onConflictDoUpdate({ target: [websiteTeam.tenantId, websiteTeam.staffId], set: values });
+      await tx.insert(auditEvents).values(audit(c, "update", "website_team", staffId, null, { position: input.position }));
+      return teamOf(tx);
+    });
+    return team ? c.json({ team }) : fail(c, 404, "NOT_FOUND", NO_PERSON);
+  });
+
+  // WEB-09: take a person off the website, with their portrait.
+  r.delete("/website/team/:staffId", async (c) => {
+    const staffId = c.req.param("staffId");
+    if (!UUID.test(staffId)) return fail(c, 404, "NOT_FOUND", NO_PERSON);
+    const team = await inTenant(c, async (tx) => {
+      const gone = await tx.delete(websiteTeam).where(eq(websiteTeam.staffId, staffId)).returning({ id: websiteTeam.id });
+      if (!gone[0]) return null;
+      await tx.delete(siteImages).where(and(eq(siteImages.slot, "portrait"), eq(siteImages.staffId, staffId)));
+      await tx.insert(auditEvents).values(audit(c, "update", "website_team", staffId, null, { removed: true }));
+      return teamOf(tx);
+    });
+    return team ? c.json({ team }) : fail(c, 404, "NOT_FOUND", "This person is not on the website");
+  });
+
+  // WEB-09: a person's portrait. Multipart: file, and consent ("1": the person agreed to show it with their name).
+  r.put(
+    "/website/team/:staffId/portrait",
+    bodyLimit({ maxSize: SITE_PHOTO_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "A portrait must be 8 MB or smaller") }),
+    async (c) => {
+      const staffId = c.req.param("staffId");
+      if (!UUID.test(staffId)) return fail(c, 404, "NOT_FOUND", NO_PERSON);
+      const form = await c.req.parseBody().catch(() => null);
+      const file = form?.file;
+      if (!(file instanceof File) || file.size === 0) throw new Invalid("Choose a photo to upload");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const facts = readImage(bytes);
+      if (!facts) throw new Invalid("This file is not a photo. Upload a JPEG, PNG or WebP. A phone's HEIC photo can be saved as JPEG first.");
+      const problem = slotProblem("portrait", facts, bytes.byteLength);
+      if (problem) throw new Invalid(problem);
+      if (form?.consent !== "1") throw new Invalid("Confirm this person agreed to show their photo and name on the website");
+      const saved = await saveImage("portrait", bytes, facts);
+
+      const team = await inTenant(c, async (tx) => {
+        const [shown] = await tx.select({ id: websiteTeam.id }).from(websiteTeam).where(eq(websiteTeam.staffId, staffId));
+        if (!shown) return null;
+        const id = randomUUID();
+        const blobKey = siteImageKey(c.var.tenantId, id);
+        await storage.put(blobKey, saved.main, saved.contentType);
+        await tx.delete(siteImages).where(and(eq(siteImages.slot, "portrait"), eq(siteImages.staffId, staffId)));
+        await tx.insert(siteImages).values({
+          id,
+          slot: "portrait",
+          staffId,
+          blobKey,
+          contentType: saved.contentType,
+          sizeBytes: saved.main.byteLength,
+          sha256: createHash("sha256").update(saved.main).digest("hex"),
+          width: saved.width,
+          height: saved.height,
+          createdBy: c.var.userId,
+        });
+        await tx.insert(auditEvents).values(audit(c, "update", "website_team", staffId, null, { portrait: true, uploaded: facts.contentType }));
+        return teamOf(tx);
+      });
+      return team ? c.json({ team }) : fail(c, 404, "NOT_FOUND", "Add this person to the website first");
+    },
+  );
+
   return r;
 }
+
+const NO_PERSON = "No staff member with that ID";
 
 /**
  * WEB-08: an image's bytes, for the public website, at a smaller width when

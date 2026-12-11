@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { PublicSite, SiteImage } from "@tendline/contracts";
+import type { PublicSite, SiteImage, StaffDetail, WebsiteTeamMember } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { readImage, slotProblem } from "../src/site-images.ts";
 import { Invalid } from "../src/parse.ts";
@@ -205,5 +205,63 @@ describe("uploading website images (WEB-08)", () => {
     );
     expect(audits.at(-1)).toMatchObject({ action: "update", detail: { slot: "hero", removed: true } });
     expect(audits.some((a) => a.detail.slot === "icon" && a.detail.uploaded === "image/svg+xml")).toBe(true);
+  });
+});
+
+describe("the team on the website (WEB-09)", () => {
+  const json = (path: string, method: string, body: unknown) => call(path, staff, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const teamOf = async (res: Response) => ((await res.json()) as { team: WebsiteTeamMember[] }).team;
+  const person = async (name: string) =>
+    ((await (await json("/staff", "POST", { name, email: `${name.toLowerCase().replace(/\s+/g, ".")}@demo.example.test`, roles: ["consultant"], title: "Consultant" })).json()) as StaffDetail).id;
+  const portrait = (staffId: string, bytes: Uint8Array, consent = true) => {
+    const form = new FormData();
+    if (consent) form.set("consent", "1");
+    form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], "portrait.jpg"));
+    return call(`/settings/website/team/${staffId}/portrait`, staff, { method: "PUT", body: form });
+  };
+  const TITLE = { en: "BCBA, clinical director", es: "BCBA, directora clínica" };
+
+  it("WEB-09 shows active staff in the agency's order with a title in both languages and a square portrait", async () => {
+    const ana = await person("Ana Fixture");
+    const ben = await person("Ben Fixture");
+    expect(await message(await json(`/settings/website/team/${ana}`, "PUT", { title: { en: "BCBA", es: "" }, position: 1 }))).toBe(
+      "Enter the public title in English and in Spanish, or clear both",
+    );
+    expect(await message(await json(`/settings/website/team/${ana}`, "PUT", { title: { en: "", es: "" } }))).toBe("Enter the public title in English and in Spanish");
+    expect((await json(`/settings/website/team/${ana}`, "PUT", { title: TITLE, position: 100 })).status).toBe(400);
+
+    await json(`/settings/website/team/${ben}`, "PUT", { title: { en: "Behavior consultant", es: "Consultor de conducta" }, position: 2 });
+    const team = await teamOf(await json(`/settings/website/team/${ana}`, "PUT", { title: TITLE, position: 1 }));
+    expect(team.map((m) => [m.name, m.position, m.portrait])).toEqual([["Ana Fixture", 1, null], ["Ben Fixture", 2, null]]);
+
+    // A portrait needs the person's agreement, and is cut square at 800.
+    expect(await message(await portrait(ana, await picture(1200, 1600), false))).toBe("Confirm this person agreed to show their photo and name on the website");
+    expect(await message(await portrait(ana, await picture(300, 300)))).toMatch(/at least 400 pixels/);
+    const withPortrait = await teamOf(await portrait(ana, await picture(1200, 1600)));
+    expect(withPortrait[0]!.portrait).toMatchObject({ slot: "portrait", contentType: "image/webp", width: 800, height: 800, alt: null });
+
+    // The website shows the same, and the portrait is not one of the place images.
+    const publicSite = (await (await call("/public/site", site)).json()) as PublicSite;
+    expect(publicSite.website.team.map((m) => m.name)).toEqual(["Ana Fixture", "Ben Fixture"]);
+    expect(publicSite.website.images.some((i) => i.slot === "portrait")).toBe(false);
+    expect((await call(`/public${withPortrait[0]!.portrait!.src}`, site)).status).toBe(200);
+    expect((await call(`/public${withPortrait[0]!.portrait!.src}`, otherSite)).status).toBe(404);
+
+    // Made inactive: off the website. Taken off: the portrait goes too.
+    await json(`/staff/${ben}`, "PATCH", { active: false });
+    expect((await teamOf(await json(`/settings/website/team/${ana}`, "PUT", { title: TITLE, position: 1 }))).map((m) => m.name)).toEqual(["Ana Fixture"]);
+    expect(await message(await json(`/settings/website/team/${ben}`, "PUT", { title: TITLE }))).toBe("Only active staff can be shown on the website");
+    expect(await teamOf(await call(`/settings/website/team/${ana}`, staff, { method: "DELETE" }))).toEqual([]);
+    expect((await call(`/public${withPortrait[0]!.portrait!.src}`, site)).status).toBe(404);
+    expect((await portrait(ana, await picture(1200, 1600))).status).toBe(404);
+  });
+
+  it("WEB-09 never shows one agency's staff on another agency's website", async () => {
+    const other = (await (await call("/public/site", otherSite)).json()) as PublicSite;
+    expect(other.website.team).toEqual([]);
+    expect((await json(`/settings/website/team/${await person("Cara Fixture")}`, "PUT", { title: TITLE })).status).toBe(200);
+    // The same ID from another agency's staff app finds no one.
+    const id = (await (await call("/public/site", site)).json() as PublicSite).website.team[0]!.staffId;
+    expect((await call(`/settings/website/team/${id}`, "app.tk.localhost", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: TITLE }) })).status).toBe(404);
   });
 });

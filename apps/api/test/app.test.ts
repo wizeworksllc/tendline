@@ -51,7 +51,7 @@ describe("website settings (WEB-07)", () => {
   const message = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
 
   it("WEB-07 keeps the footer's public email, phone hours, tagline and BCBA certificate, one field at a time", async () => {
-    expect(await read()).toEqual({ publicEmail: null, phoneHours: null, tagline: null, bcbaCertificate: null, images: [] });
+    expect(await read()).toEqual({ publicEmail: null, phoneHours: null, tagline: null, bcbaCertificate: null, images: [], team: [] });
     const saved = await send({ publicEmail: "Hello@Demo.example.test", phoneHours: { en: " Weekdays 8 AM to 5 PM ", es: "Entre semana, de 8 a 5" } });
     expect(saved.status).toBe(200);
     expect(await json<WebsiteSettings>(saved)).toEqual({
@@ -60,6 +60,7 @@ describe("website settings (WEB-07)", () => {
       tagline: null,
       bcbaCertificate: null,
       images: [],
+      team: [],
     });
     const next = await json<WebsiteSettings>(await send({ bcbaCertificate: "1-23-45678" }));
     expect(next.publicEmail).toBe("hello@demo.example.test");
