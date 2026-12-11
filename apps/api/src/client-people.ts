@@ -4,7 +4,8 @@
 // people around a client, so every read and change writes an audit event
 // (PLAT-03), with no names in its detail.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { portalLastActive } from "./portal-users.ts";
 import { auditEvents, clientContacts, clientTeam, clients, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CONTACT_RELATIONSHIPS,
@@ -69,6 +70,7 @@ const contactOut = (r: typeof clientContacts.$inferSelect, invitedOn: string | n
   contactBy: r.contactBy,
   releaseExpiresOn: r.releaseExpiresOn,
   portalInvitedOn: r.userId ? invitedOn : null,
+  portalLastActive: null,
 });
 
 /**
@@ -279,6 +281,18 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
     const body = await inTenant(c, async (tx) => {
       const found = await contactsOf(tx, id);
       const list = found && shareableContacts(found, c.var.roles);
+      if (list) {
+        // PORTAL-01: when each portal contact last used the portal.
+        const users = await tx
+          .select({ id: clientContacts.id, userId: clientContacts.userId })
+          .from(clientContacts)
+          .where(and(eq(clientContacts.clientId, id), isNotNull(clientContacts.userId)));
+        const last = await portalLastActive(db, tx, users.map((u) => u.userId!));
+        for (const k of list.items) {
+          const user = users.find((u) => u.id === k.id)?.userId;
+          k.portalLastActive = user ? (last.get(user) ?? null) : null;
+        }
+      }
       if (list) await tx.insert(auditEvents).values(audit(c, "view", "contact", null, id, { count: list.items.length }));
       return list;
     });

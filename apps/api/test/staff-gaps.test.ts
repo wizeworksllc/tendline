@@ -7,6 +7,8 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type {
+  AuditLog,
+  ClientContacts,
   ClientDetail,
   PlansToSign,
   PortalUserList,
@@ -254,5 +256,69 @@ describe("batch 2: visits, clients and staff (VISIT-01, APPR-02, CLIENT-01, STAF
       tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where entity = 'staff' and action = 'export'`),
     );
     expect(logged!.n).toBe(1);
+  });
+});
+
+describe("batch 3: audit log search and a custom range (PLAT-03)", () => {
+  const search = (body: object) => send("/settings/audit/search", "POST", body);
+
+  it("PLAT-03 finds entries by a client's name or UCI, shows initials only, and keeps the words out of the log", async () => {
+    // Opening the client is an audited view of that client.
+    await get(`/clients/${clientId}`);
+    const byName = (await (await search({ q: "gaps fix", days: "7" })).json()) as AuditLog;
+    expect(byName.searched).toBe(true);
+    expect(byName.items.length).toBeGreaterThan(0);
+    expect(byName.items.every((e) => e.client?.id === clientId)).toBe(true);
+    expect(JSON.stringify(byName)).not.toContain("Gaps");
+    expect(byName.total).toBe(byName.counts.all);
+    const byUci = (await (await search({ q: "7100001" })).json()) as AuditLog;
+    expect(byUci.items.map((e) => e.id)).toEqual(byName.items.map((e) => e.id));
+    const [read] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: Record<string, unknown> }>(sql`select detail from app.audit_events where entity = 'audit_log' order by at desc limit 1`),
+    );
+    expect(read!.detail.search).toBe(true);
+    expect(JSON.stringify(read!.detail)).not.toMatch(/gaps|7100001/i);
+  });
+
+  it("PLAT-03 finds entries by the person and the action, and takes LIKE's wildcards literally", async () => {
+    const byPerson = (await (await search({ q: "north fixture" })).json()) as AuditLog;
+    expect(byPerson.items.length).toBeGreaterThan(0);
+    const byAction = (await (await search({ q: "export", view: "export" })).json()) as AuditLog;
+    expect(byAction.items.every((e) => e.action === "export" || e.action === "share")).toBe(true);
+    const wild = (await (await search({ q: "%" })).json()) as AuditLog;
+    expect(wild.items).toEqual([]);
+  });
+
+  it("PLAT-03 refuses search words in the URL", async () => {
+    const res = await call("/settings/audit?q=Gaps");
+    expect(res.status).toBe(400);
+    expect(await message(res)).toBe("Send search words to POST /settings/audit/search, not in the URL");
+  });
+
+  it("PLAT-03 shows a custom range of agency days, and refuses a bad one", async () => {
+    const today = agencyToday();
+    const log = await get<AuditLog>(`/settings/audit?from=${inDays(-1)}&to=${today}`);
+    expect(log.range).toEqual({ from: inDays(-1), to: today });
+    expect(log.items.length).toBeGreaterThan(0);
+    const past = await get<AuditLog>(`/settings/audit?from=2020-01-01&to=2020-01-31`);
+    expect(past.items).toEqual([]);
+    expect(await message(await call(`/settings/audit?from=${today}`))).toBe("Pick both dates of the range, written YYYY-MM-DD");
+    expect(await message(await call(`/settings/audit?from=${today}&to=${inDays(-1)}`))).toBe("The last day is before the first day");
+    expect(await message(await call(`/settings/audit?from=2024-01-01&to=2025-01-02`))).toBe("Pick at most 366 days");
+    expect(await message(await call(`/settings/audit?from=2025-02-30&to=2025-03-01`))).toBe("Pick both dates of the range, written YYYY-MM-DD");
+  });
+});
+
+describe("batch 3: contacts (PORTAL-01)", () => {
+  it("PORTAL-01 shows when each portal contact last used the portal", async () => {
+    const [user] = await t.app.db.execute<{ id: string }>(sql`select id from auth."user" where email = 'pat.fixture@example.test'`);
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.audit_events (actor_type, actor_id, action, entity, entity_id, client_id, detail)
+        values ('portal', ${user!.id}, 'view', 'visit', null, ${clientId}, '{}'::jsonb)`),
+    );
+    const list = await get<ClientContacts>(`/clients/${clientId}/contacts`);
+    const pat = list.items.find((k) => k.name === "Pat Fixture")!;
+    expect(Date.parse(pat.portalLastActive!)).toBeGreaterThan(Date.now() - 60_000);
+    expect(list.items.find((k) => k.name === "No Portal Fixture")!.portalLastActive).toBeNull();
   });
 });

@@ -5,6 +5,8 @@ import { Hono, type Context } from "hono";
 import { sql, type SQL } from "drizzle-orm";
 import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
 import {
+  AUDIT_CUSTOM_MAX_DAYS,
+  AUDIT_LOG_QUERY,
   AUDIT_PAGE_SIZE,
   AUDIT_RANGES,
   AUDIT_VIEWS,
@@ -13,10 +15,11 @@ import {
   type AuditEntry,
   type AuditLog,
   type AuditRange,
+  type AuditSearch,
   type AuditView,
 } from "@tendline/contracts";
-import { type Env, UUID, zoneOf } from "./http.ts";
-import { local, split, viewerToday } from "./time.ts";
+import { type Env, UUID, fail, zoneOf } from "./http.ts";
+import { dayStart, local, split, viewerToday } from "./time.ts";
 
 /** The actions each filter shows. */
 const VIEW_ACTIONS: Record<Exclude<AuditView, "all">, AuditAction[]> = {
@@ -101,9 +104,39 @@ export function auditLogRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=  ?days=7|30|90  ?staff=<id>  ?client=<id>  ?page=  ?export=csv
+  /** A custom range: both ends real dates, in order, and at most AUDIT_CUSTOM_MAX_DAYS long. A message when it is not. */
+  function customRange(from: string | undefined, to: string | undefined): { from: string; to: string } | string | null {
+    if (!from && !to) return null;
+    const real = (d: string | undefined) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+    if (!real(from) || !real(to)) return "Pick both dates of the range, written YYYY-MM-DD";
+    if (to! < from!) return "The last day is before the first day";
+    const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
+    if (span > AUDIT_CUSTOM_MAX_DAYS) return `Pick at most ${AUDIT_CUSTOM_MAX_DAYS} days`;
+    return { from: from!, to: to! };
+  }
+
+  // ?view=  ?days=7|30|90 or ?from=&to=  ?staff=<id>  ?client=<id>  ?page=  ?export=csv
   r.get("/audit", async (c) => {
-    const q = c.req.query();
+    if (c.req.query("q") !== undefined) return fail(c, 400, "VALIDATION", "Send search words to POST /settings/audit/search, not in the URL");
+    return read(c, Object.fromEntries(AUDIT_LOG_QUERY.map((k) => [k, c.req.query(k)])));
+  });
+
+  // PLAT-03: the same log, narrowed by words typed. A client's name stays out of the URL and every log.
+  r.post("/audit/search", async (c) => {
+    const raw: unknown = await c.req.json().catch(() => null);
+    if (typeof raw !== "object" || raw === null) return fail(c, 400, "VALIDATION", "Send a JSON object");
+    const b = raw as Record<string, unknown>;
+    const pick = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : undefined);
+    const q = pick("q");
+    return read(c, { ...Object.fromEntries(AUDIT_LOG_QUERY.map((k) => [k, pick(k)])), ...(q ? { q } : {}) });
+  });
+
+  async function read(c: Context<Env>, q: AuditSearch) {
+    const range = customRange(q.from, q.to);
+    if (typeof range === "string") return fail(c, 400, "VALIDATION", range);
+    // The words typed, with LIKE's own wildcards taken literally.
+    const words = typeof q.q === "string" ? q.q.trim().slice(0, 100) : "";
+    const like = `%${words.replace(/[\\%_]/g, "\\$&")}%`;
     const view = AUDIT_VIEWS.find((v) => v === q.view) ?? "all";
     const days: AuditRange = AUDIT_RANGES.find((d) => String(d) === q.days) ?? 7;
     const staffId = q.staff && UUID.test(q.staff) ? q.staff : null;
@@ -114,10 +147,18 @@ export function auditLogRoutes(db: Db) {
     // Break-glass stays in view for at least 30 days, whatever period is picked.
     const glassDays = Math.max(days, BREAK_GLASS_DAYS);
 
+    const period = range ? sql`a.at >= ${dayStart(range.from)} and a.at < ${dayStart(range.to, 1)}` : sql`a.at >= now() - make_interval(days => ${days})`;
+    // Matches the person, the action, the kind of record, the record's name, or the client's name or UCI.
+    const found = words
+      ? sql`(s.name ilike ${like} or a.action::text ilike ${like} or replace(a.entity::text, '_', ' ') ilike ${like} or (${NAME}) ilike ${like}
+          or k.first_name ilike ${like} or k.last_name ilike ${like} or (k.first_name || ' ' || k.last_name) ilike ${like} or k.uci = ${words})`
+      : null;
+
     const body = await inTenant(c, async (tx): Promise<AuditLog> => {
-      const scope: SQL[] = [sql`a.at >= now() - make_interval(days => ${days})`];
+      const scope: SQL[] = [period];
       if (staffId) scope.push(sql`a.actor_id = ${staffId}`);
       if (clientId) scope.push(sql`a.client_id = ${clientId}`);
+      if (found) scope.push(found);
       const where = sql.join(scope, sql` and `);
       const shown = view === "all" ? where : sql`${where} and ${inList(VIEW_ACTIONS[view])}`;
 
@@ -140,13 +181,16 @@ export function auditLogRoutes(db: Db) {
               (Object.keys(VIEW_ACTIONS) as Exclude<AuditView, "all">[]).map((v) => sql`count(*) filter (where ${inList(VIEW_ACTIONS[v])})::int as ${sql.identifier(v)}`),
               sql`, `,
             )}
-          from ${auditEvents} a where ${where}`),
+          from ${auditEvents} a
+          left join app.staff s on s.id = a.actor_id
+          left join app.clients k on k.id = a.client_id
+          where ${where}`),
         tx.execute<{ count: number; last: string | null }>(sql`
           select count(*)::int as count, ${local(sql`max(a.at)`)} as last
           from ${auditEvents} a where a.action = 'break_glass' and a.at >= now() - make_interval(days => ${glassDays})`),
         tx.execute<{ id: string; name: string }>(sql`
           select distinct s.id, s.name from ${auditEvents} a join app.staff s on s.id = a.actor_id
-          where a.at >= now() - make_interval(days => ${days}) order by s.name`),
+          where ${period} order by s.name`),
         staffId ? tx.execute<{ id: string; name: string }>(sql`select id, name from app.staff where id = ${staffId}`) : Promise.resolve([]),
         clientId
           ? tx.execute<{ id: string; initials: string }>(sql`select id, left(first_name, 1) || '.' || left(last_name, 1) || '.' as initials from app.clients where id = ${clientId}`)
@@ -169,7 +213,7 @@ export function auditLogRoutes(db: Db) {
         entity: "audit_log",
         entityId: null,
         clientId,
-        detail: { list: view, days, count: rows.length, ...(staffId ? { staffId } : {}) },
+        detail: { list: view, ...(range ?? { days }), count: rows.length, ...(staffId ? { staffId } : {}), ...(words ? { search: true } : {}) },
       });
 
       return {
@@ -180,6 +224,8 @@ export function auditLogRoutes(db: Db) {
         pageSize,
         view,
         days,
+        range,
+        searched: words !== "",
         staff: who ?? null,
         client: whose ?? null,
         counts: counts!,
@@ -188,7 +234,7 @@ export function auditLogRoutes(db: Db) {
       };
     });
     return c.json(body);
-  });
+  }
 
   return r;
 }
