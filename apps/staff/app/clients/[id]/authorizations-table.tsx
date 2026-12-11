@@ -3,6 +3,7 @@ import type { Authorization } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState } from "@/lib/clients";
+import { getWords } from "@/lib/lang";
 import { formatShortDay } from "@/lib/format";
 import { ChangeTermsDialog, RenewalButton } from "../dialogs";
 
@@ -10,9 +11,10 @@ const serviceCodes = (a: Authorization) =>
   `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
 
 /** replacedBy: the version that took this one's place (AUTH-07). */
-function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; actions: boolean; today: string }) {
+async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; actions: boolean; today: string }) {
+  const { lang } = await getWords();
   if (replacedBy) return <StateLabel text={`Replaced by version ${replacedBy.version}`} tone="muted" />;
-  const state = authState(a, today);
+  const state = authState(a, today, lang);
   const open = a.status !== "ended";
   return (
     <div className="flex flex-col items-start gap-1">

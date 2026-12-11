@@ -1,5 +1,6 @@
-// Words for client screens (CLIENT-01, AUTH-01).
+// Words for client screens (CLIENT-01, AUTH-01), in the reader's language (NAV-12).
 import type { Authorization, ClientStatus } from "@tendline/contracts";
+import { staffWords, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 import { daysUntil } from "./format";
 
@@ -16,13 +17,14 @@ export const fullName = (c: { firstName: string; lastName: string }) => `${c.fir
 export const listName = (c: { firstName: string; lastName: string }) => `${c.lastName}, ${c.firstName}`;
 
 /** What an authorization's status means today, in words, with a tone for its icon. */
-export function authState(a: Pick<Authorization, "status" | "endDate"> & { startDate?: string }, today: string): { text: string; tone: Tone } {
+export function authState(a: Pick<Authorization, "status" | "endDate"> & { startDate?: string }, today: string, lang: Lang): { text: string; tone: Tone } {
+  const w = staffWords(lang).shared.authorization;
   const left = daysUntil(a.endDate, today);
-  if (a.status === "ended" || left < 0) return { text: "Ended", tone: "muted" };
-  if (a.startDate && daysUntil(a.startDate, today) > 0) return { text: "Not started", tone: "ok" };
-  if (a.status === "renewal_requested") return { text: "Renewal requested", tone: left <= 30 ? "warning" : "ok" };
-  if (left <= 30) return { text: left === 0 ? "Ends today" : `Ends in ${left} day${left === 1 ? "" : "s"}`, tone: "warning" };
-  return { text: "In effect", tone: "ok" };
+  if (a.status === "ended" || left < 0) return { text: w.ended, tone: "muted" };
+  if (a.startDate && daysUntil(a.startDate, today) > 0) return { text: w.notStarted, tone: "ok" };
+  if (a.status === "renewal_requested") return { text: w.renewalRequested, tone: left <= 30 ? "warning" : "ok" };
+  if (left <= 30) return { text: left === 0 ? w.endsToday : w.endsIn(left), tone: "warning" };
+  return { text: w.inEffect, tone: "ok" };
 }
 
 /** "A.S.": how a review queue names a client, as in the design (APPR-02). */

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Breadcrumb } from "@wizeworks/silicaui-react";
+import { getWords } from "@/lib/lang";
 import { settingsFor } from "@/lib/settings-nav";
 import { currentUser } from "@/lib/session";
 import { SettingsNav } from "./settings-nav";
@@ -19,11 +20,12 @@ export async function SettingsPage({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { t } = await getWords();
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
         <Breadcrumb>
-          <li><Link href="/settings">Settings</Link></li>
+          <li><Link href="/settings">{t.shared.settingsNav.title}</Link></li>
           <li><span aria-current="page">{title}</span></li>
         </Breadcrumb>
         <header className="flex flex-wrap items-end justify-between gap-4">

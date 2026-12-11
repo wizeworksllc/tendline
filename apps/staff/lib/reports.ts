@@ -1,6 +1,7 @@
 // Words, numbers and links for the Reports pages (DASH-01 to DASH-04).
 import type { ReportName } from "@tendline/contracts";
-import { monthLabel, monthTabs } from "./billing";
+import { staffFormat, staffWords, type Lang } from "@tendline/i18n";
+import { monthTabs } from "./billing";
 
 /** A report's address with only the filters that are set. */
 export function reportHref(name: ReportName, query: Record<string, string | number | null | undefined> = {}): string {
@@ -13,9 +14,11 @@ export function reportHref(name: ReportName, query: Record<string, string | numb
 }
 
 /** The months a monthly report offers, newest first, as select options. */
-export function monthOptions(today: string, count: number) {
+export function monthOptions(today: string, count: number, lang: Lang) {
   const current = today.slice(0, 7);
-  return monthTabs(current, count).map((m) => ({ value: m, label: m === current ? `${monthLabel(m)} to date` : monthLabel(m) }));
+  const f = staffFormat(lang);
+  const toDate = staffWords(lang).shared.report.monthToDate;
+  return monthTabs(current, count).map((m) => ({ value: m, label: m === current ? toDate(f.month(m)) : f.month(m) }));
 }
 
 /** 1,234.5: at most one decimal. */
@@ -34,7 +37,7 @@ export const signed = (n: number) => {
 export const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
 
 /** Minutes as "45 min", "3 h 10 min" or "2 days 4 h". */
-export function minutesText(m: number): string {
+export function minutesText(m: number, lang: Lang): string {
   if (m < 60) return `${m} min`;
   if (m < 48 * 60) {
     const h = Math.floor(m / 60);
@@ -43,7 +46,8 @@ export function minutesText(m: number): string {
   }
   const d = Math.floor(m / 1440);
   const h = Math.round((m % 1440) / 60);
-  return h ? `${d} days ${h} h` : `${d} days`;
+  const days = staffWords(lang).shared.report.days(d);
+  return h ? `${days} ${h} h` : days;
 }
 
 /** Rows as CSV text: every field quoted, so commas and quotes in names are safe. */

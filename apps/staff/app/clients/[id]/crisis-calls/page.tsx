@@ -17,6 +17,7 @@ import { words } from "@/lib/words";
 import { getClient } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 
 export const metadata: Metadata = { title: "Client crisis calls" };
 
@@ -25,13 +26,14 @@ const PAGE_SIZE = 50;
 const SUMMARY_DAYS = 90;
 
 /** One call in full: who called, what happened, what was done, and what comes next. */
-function CallDetail({ call, now, canMark }: { call: CrisisCall; now: string; canMark: boolean }) {
-  const follow = followUpState(call.followUp);
+async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: string; canMark: boolean }) {
+  const { lang } = await getWords();
+  const follow = followUpState(call.followUp, lang);
   return (
     <Card id="call" className="scroll-mt-20">
       <CardBody className="gap-4">
         <div className="flex flex-col gap-0.5">
-          <Heading level={2} size={6}>{received(call.receivedAt, now)}</Heading>
+          <Heading level={2} size={6}>{received(call.receivedAt, now, lang)}</Heading>
           <p className="text-secondary">
             Taken by {call.takenBy.name}
             {call.minutes !== null && ` · ${call.minutes} min`}
@@ -77,6 +79,7 @@ export default async function ClientCallsPage({
   const [client, list, can] = await Promise.all([getClient(id), listCalls({ view: "all", client: id, page: q.page }), rights()]);
   if (!client) notFound();
   const now = await readerToday();
+  const { lang } = await getWords();
   const chosen = list.items.find((k) => k.id === q.call) ?? list.items[0];
   const since = shiftDay(now, -SUMMARY_DAYS);
   const recent = list.items.filter((k) => k.receivedAt.day >= since);
@@ -118,13 +121,13 @@ export default async function ClientCallsPage({
             <Card>
               <List aria-label="Calls">
                 {list.items.map((k) => {
-                  const follow = followUpState(k.followUp);
+                  const follow = followUpState(k.followUp, lang);
                   const current = k.id === chosen.id;
                   return (
                     <ListRow key={k.id} className={current ? "bg-primary/5" : undefined}>
                       <Link href={href(k.id)} aria-current={current ? "true" : undefined} className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <span className="font-semibold">{received(k.receivedAt, now)}</span>
+                          <span className="font-semibold">{received(k.receivedAt, now, lang)}</span>
                           <span className="text-sm text-secondary">{words.crisisOutcome[k.outcome]}</span>
                         </span>
                         <span className="line-clamp-2 text-sm text-secondary">{k.situation}</span>

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { dollars, formatShortDay } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { BASE, invoiceName, invoiceState } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { words } from "@/lib/words";
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "Private pay" };
 /** BILL-07: private-pay invoices by state, what is owed, and a way to start the next one. */
 export default async function PrivatePayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [raw, can] = await Promise.all([searchParams, rights()]);
+  const { lang } = await getWords();
   const p = await getPrivatePay(raw.view);
   const overdue = p.view === "open" ? p.invoices.filter((i) => i.overdue).length : 0;
   const total = p.counts.open + p.counts.paid + p.counts.void;
@@ -83,12 +85,12 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                 </thead>
                 <tbody>
                   {p.invoices.map((i) => {
-                    const s = invoiceState(i);
+                    const s = invoiceState(i, lang);
                     return (
                       <tr key={i.id}>
                         <th scope="row" className="font-normal">
                           <span className="flex flex-col gap-0.5">
-                            <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i)}</Link>
+                            <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i, lang)}</Link>
                             {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                           </span>
                         </th>

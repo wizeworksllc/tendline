@@ -7,6 +7,7 @@ import { StateLabel } from "@/components/state-label";
 import { centerState, monthShort, unitsText } from "@/lib/billing";
 import { dollars, formatDay, formatShortDay } from "@/lib/format";
 import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { invoiceLine } from "./format";
 import { ActiveForm } from "./inline-forms";
 import { WorksheetStatus } from "./worksheet-status";
@@ -138,7 +139,8 @@ export function CenterDetail({ center }: { center: RegionalCenterDetail }) {
 }
 
 /** Counts from client records, and where this month's and last month's billing stand (BILL-01, BILL-05). */
-function Tiles({ center }: { center: RegionalCenterDetail }) {
+async function Tiles({ center }: { center: RegionalCenterDetail }) {
+  const { lang } = await getWords();
   const { month, current, lastMonth, last } = center.billing;
   const sheet = `/billing/${center.id}`;
   return (
@@ -161,7 +163,7 @@ function Tiles({ center }: { center: RegionalCenterDetail }) {
           </StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>{monthShort(month)} so far</StatTitle>
+          <StatTitle>{monthShort(month, lang)} so far</StatTitle>
           <StatValue className="tabular-nums">{dollars(current.amountCents)}</StatValue>
           <StatDesc>
             {unitsText(current.units)} units
@@ -171,7 +173,7 @@ function Tiles({ center }: { center: RegionalCenterDetail }) {
           </StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>{monthShort(lastMonth)} invoice</StatTitle>
+          <StatTitle>{monthShort(lastMonth, lang)} invoice</StatTitle>
           <StatValue className="tabular-nums">{dollars(last.invoice?.amountCents ?? last.amountCents)}</StatValue>
           <StatDesc><LastMonth center={center} /></StatDesc>
         </Stat>
@@ -180,11 +182,12 @@ function Tiles({ center }: { center: RegionalCenterDetail }) {
   );
 }
 
-function LastMonth({ center }: { center: RegionalCenterDetail }) {
+async function LastMonth({ center }: { center: RegionalCenterDetail }) {
+  const { lang } = await getWords();
   const { lastMonth, last } = center.billing;
   const i = last.invoice;
   const href = `/billing/${center.id}?month=${lastMonth}`;
-  if (i?.paidCents != null) return <StateLabel {...centerState(last)} />;
+  if (i?.paidCents != null) return <StateLabel {...centerState(last, lang)} />;
   if (i) return <>Entered {formatShortDay(i.enteredOn)}{i.enteredBy && ` by ${i.enteredBy}`}, awaiting payment</>;
   if (!last.lines) return <>Nothing to bill</>;
   return (

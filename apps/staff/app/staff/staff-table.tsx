@@ -4,11 +4,13 @@ import type { StaffSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { monthShort } from "@/lib/billing";
 import { credentialLine, roleList } from "@/lib/staff";
+import { getWords } from "@/lib/lang";
 
-function Credentials({ s }: { s: StaffSummary }) {
+async function Credentials({ s }: { s: StaffSummary }) {
+  const { lang } = await getWords();
   // Expiry is only tracked for people who still work here.
   if (!s.active) return <span className="text-secondary">Not tracked</span>;
-  const line = credentialLine(s.credentials);
+  const line = credentialLine(s.credentials, lang);
   return (
     <div className="flex flex-col items-start gap-1">
       <StateLabel text={line.text} tone={line.tone} />
@@ -31,7 +33,8 @@ function Hours({ m }: { m: StaffSummary["month"] }) {
 }
 
 /** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, supervisor, caseload and hours. */
-export function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
+export async function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
+  const { lang } = await getWords();
   return (
     <Card>
       <Table hover stack="xl">
@@ -41,7 +44,7 @@ export function StaffTable({ people, month }: { people: StaffSummary[]; month: s
             <th scope="col" className="hidden @3xl:table-cell">Roles</th>
             <th scope="col" className="hidden @5xl:table-cell">Supervisor</th>
             <th scope="col" className="hidden text-right @4xl:table-cell">Clients</th>
-            <th scope="col" className="whitespace-nowrap text-right">Hours, {monthShort(month)}</th>
+            <th scope="col" className="whitespace-nowrap text-right">Hours, {monthShort(month, lang)}</th>
             <th scope="col">Credentials</th>
           </tr>
         </thead>
@@ -52,12 +55,12 @@ export function StaffTable({ people, month }: { people: StaffSummary[]; month: s
                 <Link href={`/staff/${s.id}`} className="link link-hover">{s.name}</Link>
                 <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
               </th>
-              <td className="hidden @3xl:table-cell">{roleList(s.roles)}</td>
+              <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
               <td className="hidden @5xl:table-cell">{s.supervisor?.name ?? <span className="text-secondary">None</span>}</td>
               <td className="hidden text-right tabular-nums @4xl:table-cell">
                 {s.roles.includes("bcba") ? s.caseload : <span className="text-secondary" aria-label="Not a BCBA">–</span>}
               </td>
-              <td data-label={`Hours, ${monthShort(month)}`} className="text-right"><Hours m={s.month} /></td>
+              <td data-label={`Hours, ${monthShort(month, lang)}`} className="text-right"><Hours m={s.month} /></td>
               <td><Credentials s={s} /></td>
             </tr>
           ))}

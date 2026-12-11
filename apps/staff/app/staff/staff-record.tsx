@@ -9,6 +9,7 @@ import { fullName, listName } from "@/lib/clients";
 import { words } from "@/lib/words";
 import { formatDay } from "@/lib/format";
 import { credentialState, languageList, roleList } from "@/lib/staff";
+import { getWords } from "@/lib/lang";
 import { BOOKABLE_ROLES } from "@tendline/contracts";
 import { monthLabel } from "@/lib/billing";
 import { ContactDialog, CredentialDialog, HourTargetDialog, RoleDialog, StaffStatusMenu } from "./dialogs";
@@ -17,9 +18,10 @@ const days = (c: Credential | null) => c?.daysLeft ?? null;
 
 /** STAFF-01, STAFF-02: one person's record. Credentials first: they decide whether this person can see clients. */
 /** edit: the reader writes staff records; invite: they manage sign-ins. A BCBA reading their team gets neither. */
-export function StaffRecord({
+export async function StaffRecord({
   person, types, people, edit, invite, reports, today,
 }: { person: StaffDetail; types: CredentialType[]; people: StaffMember[]; edit: boolean; invite: boolean; reports: boolean; today: string }) {
+  const { lang } = await getWords();
   const delivers = person.active && person.roles.some((r) => (BOOKABLE_ROLES as readonly string[]).includes(r));
   const replaced = person.history.filter((c) => !c.latest);
   const optional = types.filter((t) => !person.required.some((r) => r.type.id === t.id));
@@ -73,7 +75,7 @@ export function StaffRecord({
               key: r.type.id,
               name: r.type.name,
               credential: r.credential,
-              state: credentialState(r.state, days(r.credential)),
+              state: credentialState(r.state, days(r.credential), lang),
               // A credential that never expires is added once; there is nothing to renew.
               action:
                 edit && person.active && (!r.credential || r.type.expires) ? (
@@ -89,7 +91,7 @@ export function StaffRecord({
             <CredentialRows
               rows={person.history
                 .filter((c) => c.latest && optional.some((t) => t.id === c.type.id))
-                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, days(c)), action: null }))}
+                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, days(c), lang), action: null }))}
             />
           </>
         )}
@@ -123,7 +125,7 @@ export function StaffRecord({
                   <Muted key="p">Not set</Muted>
                 ),
               ],
-              ["Languages", languageList(person.languages)],
+              ["Languages", languageList(person.languages, lang)],
               ["Started", person.startDate ? formatDay(person.startDate) : <Muted key="s">Not set</Muted>],
             ]}
           />
@@ -136,7 +138,7 @@ export function StaffRecord({
           </div>
           <Definitions
             rows={[
-              ["Roles", roleList(person.roles)],
+              ["Roles", roleList(person.roles, lang)],
               [
                 "Supervisor",
                 person.supervisor ? (

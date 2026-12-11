@@ -10,6 +10,7 @@ import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName } from "@/lib/clients";
 import { clockRange, duration, flagReason, shortWeekday } from "@/lib/visits";
 import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 
 // The search box sits beside the tabs and the table sits below, so they share the words typed.
 // The words stay in the browser: a client's name never goes into the address or a log.
@@ -125,6 +126,7 @@ export function ApprovalsTable({ items, view, selected, query }: { items: Approv
 }
 
 function Reason({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
+  const { lang } = useWords();
   if (view === "auto") return <StateLabel text="Passed every check" tone="ok" />;
   if (view === "sent_back") return <span>{v.last?.comment ?? words.approvalDecision.sent_back}</span>;
   const [first, ...rest] = v.flags;
@@ -135,7 +137,7 @@ function Reason({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
     <span className="flex items-start gap-2">
       <AlertTriangle aria-hidden className="mt-0.5 size-4 flex-none text-warning" />
       <span>
-        {flagReason(first)}
+        {flagReason(first, lang)}
         {rest.length > 0 && <span className="text-secondary"> and {rest.length} more</span>}
       </span>
     </span>

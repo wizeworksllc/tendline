@@ -10,6 +10,7 @@ import { daysUntil, formatDay, formatShortDay } from "@/lib/format";
 import { planState, planWhen } from "@/lib/plans";
 import type { Rights } from "@/lib/rights";
 import { upcoming, unitsText } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { AuthorizationsTable } from "./[id]/authorizations-table";
 import { ClientVisitsTable } from "./[id]/visits-table";
@@ -57,7 +58,7 @@ export function RenewalAlert({ client, pace, today }: { client: ClientDetail; pa
 }
 
 /** CLIENT-01: the record's first tab. What decides billing and safety first: authorizations, visits, plans. */
-export function ClientRecord({
+export async function ClientRecord({
   client,
   overview,
   today,
@@ -78,6 +79,7 @@ export function ClientRecord({
   facilities: { id: string; name: string }[];
   can: Rights;
 }) {
+  const { lang } = await getWords();
   const crisisOnly = client.crisisOnly;
   const rc = client.regionalCenter.shortName ?? client.regionalCenter.name;
   const open = client.authorizations.filter((a) => a.status !== "ended");
@@ -138,7 +140,7 @@ export function ClientRecord({
             </div>
             {client.nextVisit && (
               <p className="text-secondary">
-                Next visit: <Link href={`/visits/${client.nextVisit.id}`} className="link link-hover">{upcoming(client.nextVisit.start, today)}</Link>
+                Next visit: <Link href={`/visits/${client.nextVisit.id}`} className="link link-hover">{upcoming(client.nextVisit.start, today, lang)}</Link>
               </p>
             )}
             {overview.recentVisits.length ? (
@@ -167,9 +169,9 @@ export function ClientRecord({
                     <ListRow key={p.id} className="flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <span className="flex min-w-0 flex-col">
                         <Link href={`/plans/${p.id}`} className="link link-hover font-semibold">{p.title}</Link>
-                        <span className="text-sm text-secondary">Version {p.version} · {planWhen(p, today)}</span>
+                        <span className="text-sm text-secondary">Version {p.version} · {planWhen(p, today, lang)}</span>
                       </span>
-                      <StateLabel {...planState(p, today)} />
+                      <StateLabel {...planState(p, today, lang)} />
                     </ListRow>
                   ))}
                 </List>
@@ -194,7 +196,7 @@ export function ClientRecord({
                   ? [
                       ["Code", <span key="c" className="font-mono">{overview.card.shortCode}</span>],
                       ["Active since", formatDay(overview.card.since)],
-                      ["Last scan", overview.card.lastScan ? upcoming(overview.card.lastScan, today) : <Muted key="s">Not scanned yet</Muted>],
+                      ["Last scan", overview.card.lastScan ? upcoming(overview.card.lastScan, today, lang) : <Muted key="s">Not scanned yet</Muted>],
                     ]
                   : [["Code", <Muted key="c">{client.status === "discharged" ? "Turned off at discharge." : "No card issued. Consultants check in by hand."}</Muted>]]
               }

@@ -19,6 +19,7 @@ import { AlertTriangle, ChevronLeft, Clock, FileText } from "@tendline/ui/icons"
 import { received } from "@/lib/crisis";
 import { ageOn, fileSize, formatDay } from "@/lib/format";
 import { clockState, dueText } from "@/lib/referrals";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { AcceptDialog, MoveDialog } from "./dialogs";
 import { MaskedUci } from "@/components/masked-uci";
@@ -28,10 +29,11 @@ import { ReferralClock, ReferralStatusBadge } from "./referrals-table";
  * REF-04 to REF-07: one referral beside the queue, with what is needed to
  * answer it: who it is for, why, the coordinator, the clock and the history.
  */
-export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: ReferralDetail; bcbas: StaffMember[]; today: string; back: string }) {
+export async function ReferralPanel({ referral: r, bcbas, today, back }: { referral: ReferralDetail; bcbas: StaffMember[]; today: string; back: string }) {
+  const { lang } = await getWords();
   const name = `${r.firstName} ${r.lastName}`;
   const open = !REFERRAL_FINAL.includes(r.status);
-  const clock = clockState(r);
+  const clock = clockState(r, lang);
   const age = ageOn(r.dob, today);
   return (
     <Card>
@@ -54,9 +56,9 @@ export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: R
           <Alert color={clock.tone === "overdue" ? "error" : clock.tone === "soon" ? "warning" : "info"} variant="soft">
             {clock.tone === "running" ? <Clock aria-hidden /> : <AlertTriangle aria-hidden />}
             <AlertContent>
-              <AlertTitle>{clock.tone === "overdue" ? clock.text : `Respond by ${dueText(r.respondBy, today)}`}</AlertTitle>
+              <AlertTitle>{clock.tone === "overdue" ? clock.text : `Respond by ${dueText(r.respondBy, today, lang)}`}</AlertTitle>
               <AlertDescription>
-                {clock.tone === "overdue" ? `It was due ${dueText(r.respondBy, today)}. ` : ""}
+                {clock.tone === "overdue" ? `It was due ${dueText(r.respondBy, today, lang)}. ` : ""}
                 Contacting the coordinator stops the clock. Weekends and the agency's holidays do not count.
               </AlertDescription>
             </AlertContent>
@@ -95,7 +97,7 @@ export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: R
 
         <dl className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>dd]:max-sm:mb-2.5 [&>dt]:max-sm:text-sm">
           <dt className="text-secondary">Received</dt>
-          <dd>{received(r.receivedAt, today)}, by {words.referralSource[r.source].toLowerCase()}</dd>
+          <dd>{received(r.receivedAt, today, lang)}, by {words.referralSource[r.source].toLowerCase()}</dd>
           {r.respondedAt && (
             <>
               <dt className="text-secondary">First response</dt>
@@ -223,7 +225,7 @@ export function ReferralPanel({ referral: r, bcbas, today, back }: { referral: R
           <Timeline className="[&>li]:grid-cols-[minmax(0,9rem)_auto_minmax(0,1fr)]">
             {r.events.map((e, i) => (
               <TimelineItem key={i}>
-                <TimelineStart className="pb-3 text-sm text-secondary">{received(e.at, today)}</TimelineStart>
+                <TimelineStart className="pb-3 text-sm text-secondary">{received(e.at, today, lang)}</TimelineStart>
                 <TimelineMiddle />
                 <TimelineEnd className="flex flex-col gap-0.5 pb-3">
                   <span className="font-semibold">{words.referralStatus[e.status]}</span>

@@ -3,6 +3,7 @@
 import { createContext, use, useEffect, useState, useTransition } from "react";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import type { ClientList, ClientListQuery } from "@tendline/contracts";
+import { useWords } from "@/components/lang";
 import { ClientsTable } from "./clients-table";
 import { findClients } from "./search-actions";
 
@@ -22,6 +23,7 @@ export const useClientSearch = () => use(SearchContext);
  * match it under the same tab and filters.
  */
 export function ClientResults({ filters, flagMissing, children }: { filters: ClientListQuery; flagMissing: boolean; children: React.ReactNode }) {
+  const { lang } = useWords();
   const [q] = useClientSearch();
   const words = q.trim();
   const [found, setFound] = useState<{ words: string; list: ClientList } | null>(null);
@@ -56,7 +58,7 @@ export function ClientResults({ filters, flagMissing, children }: { filters: Cli
             ? "No clients match."
             : `${list.total} ${list.total === 1 ? "client matches" : "clients match"}${list.total > list.items.length ? `. Showing the first ${list.items.length}; type more to narrow it` : ""}.`}
       </p>
-      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} />}
+      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} lang={lang} />}
       {list && list.items.length === 0 && (
         <Card>
           <CardBody>

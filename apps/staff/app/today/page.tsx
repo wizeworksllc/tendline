@@ -11,6 +11,7 @@ import { listName } from "@/lib/clients";
 import { daysUntil, formatShortDay } from "@/lib/format";
 import { clock, longDay, shiftDay, shortWeekday, visitState } from "@/lib/visits";
 import { soon } from "@/lib/crisis";
+import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/approvals/data";
 import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
@@ -52,6 +53,7 @@ interface Task {
  */
 export default async function TodayPage() {
   const user = await currentUser();
+  const { lang } = await getWords();
   const roles = user?.roles ?? [];
   const supervises = roles.includes("bcba");
   const may = {
@@ -396,7 +398,7 @@ export default async function TodayPage() {
                           {shortWeekday(v.scheduledStart.day)} · {v.staff.name}
                         </span>
                       </ListColGrow>
-                      <StateLabel {...visitState(v)} />
+                      <StateLabel {...visitState(v, lang)} />
                     </ListRow>
                   ))}
                 </List>
@@ -458,7 +460,8 @@ export default async function TodayPage() {
 }
 
 /** CRISIS-01: who answers the crisis line now, who is next, and the next time nobody does. */
-function OnCallNow({ week }: { week: OnCallWeek }) {
+async function OnCallNow({ week }: { week: OnCallWeek }) {
+  const { lang } = await getWords();
   const today = week.today.day;
   const nowKey = `${week.today.day}T${week.today.time}`;
   const key = (t: { day: string; time: string }) => `${t.day}T${t.time}`;
@@ -480,7 +483,7 @@ function OnCallNow({ week }: { week: OnCallWeek }) {
           <p className="flex items-start gap-2">
             <PhoneCall aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             <span>
-              <span className="font-semibold">{week.now.staff.name}</span> until {soon(week.now.end, today)}
+              <span className="font-semibold">{week.now.staff.name}</span> until {soon(week.now.end, today, lang)}
             </span>
           </p>
         ) : (
@@ -493,13 +496,13 @@ function OnCallNow({ week }: { week: OnCallWeek }) {
           <ul className="flex flex-col gap-1 text-sm text-secondary">
             {next && (
               <li>
-                Next: {next.staff.name}, {soon(next.start, today)} to {soon(next.end, today)}
+                Next: {next.staff.name}, {soon(next.start, today, lang)} to {soon(next.end, today, lang)}
               </li>
             )}
             {gap && !gapNow && (
               <li className="flex items-start gap-1.5">
                 <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
-                Nobody from {soon(gap.start, today)} to {soon(gap.end, today)}
+                Nobody from {soon(gap.start, today, lang)} to {soon(gap.end, today, lang)}
               </li>
             )}
           </ul>

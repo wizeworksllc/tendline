@@ -7,6 +7,7 @@ import { dollars, formatShortDay, today } from "@/lib/format";
 import { monthLabel, monthShort } from "@/lib/billing";
 import { hours, minutesText, percent } from "@/lib/reports";
 import { words } from "@/lib/words";
+import { staffLang } from "@/lib/lang";
 import { getReport } from "../../data";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -16,6 +17,7 @@ const ENDING_DAYS = 30;
 export async function GET(_req: Request, { params }: { params: Promise<{ month: string }> }) {
   const { month } = await params;
   if (!MONTH.test(month)) return new Response("Choose a month from the Monthly report menu.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  const lang = await staffLang();
   const read = { month, export: "pdf" };
   const [hoursReport, verification, referrals, crisis, billing, ending, branding] = await Promise.all([
     getReport("hours", read),
@@ -56,7 +58,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ month: 
             ["Answered on time", String(referralMonth.onTime)],
             ["Answered late, or late and not answered", String(referralMonth.late)],
             ["Waiting, not due yet", String(referralMonth.waiting)],
-            ["Average time to first answer", referralMonth.averageMinutes === null ? "–" : minutesText(referralMonth.averageMinutes)],
+            ["Average time to first answer", referralMonth.averageMinutes === null ? "–" : minutesText(referralMonth.averageMinutes, lang)],
             ["Accepted", String(referralMonth.accepted)],
             ["Declined", String(referralMonth.declined)],
             ["Waitlisted", String(referralMonth.waitlisted)],
@@ -66,16 +68,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ month: 
     },
     {
       title: "Crisis calls",
-      note: `${crisis.calls} calls${crisis.averageMinutes === null ? "" : `, ${minutesText(Math.round(crisis.averageMinutes))} on average`}. Follow-ups: ${crisis.followUps.done} done, ${crisis.followUps.open} open.`,
+      note: `${crisis.calls} calls${crisis.averageMinutes === null ? "" : `, ${minutesText(Math.round(crisis.averageMinutes), lang)} on average`}. Follow-ups: ${crisis.followUps.done} done, ${crisis.followUps.open} open.`,
       columns: [{ label: "Outcome" }, { label: "Calls", width: 70, numeric: true }],
       rows: crisis.outcomes.filter((o) => o.count > 0).map((o) => [words.crisisOutcome[o.outcome], String(o.count)]),
       empty: "No crisis calls this month.",
     },
     {
       title: "Billing by Regional Center",
-      note: `The last ${BILLING_MONTHS} months, from ${monthShort(billing.from)}. Not entered: ended months with approved visits still to enter in eBilling.`,
+      note: `The last ${BILLING_MONTHS} months, from ${monthShort(billing.from, lang)}. Not entered: ended months with approved visits still to enter in eBilling.`,
       columns: [{ label: "Regional Center" }, { label: "Billed", width: 76, numeric: true }, { label: "Paid", width: 76, numeric: true }, { label: "Awaiting", width: 76, numeric: true }, { label: "Not entered", width: 92, numeric: true }],
-      rows: billing.rows.map((r) => [r.center.shortName ?? r.center.name, dollars(r.billedCents), dollars(r.paidCents), dollars(r.awaitingCents), r.notEntered.length ? r.notEntered.map(monthShort).join(", ") : "None"]),
+      rows: billing.rows.map((r) => [r.center.shortName ?? r.center.name, dollars(r.billedCents), dollars(r.paidCents), dollars(r.awaitingCents), r.notEntered.length ? r.notEntered.map((m) => monthShort(m, lang)).join(", ") : "None"]),
       total: ["All centers", dollars(billing.totals.billedCents), dollars(billing.totals.paidCents), dollars(billing.totals.awaitingCents), behind ? `${behind} ${behind === 1 ? "center" : "centers"}` : "None"],
       empty: "No Regional Center billing in these months.",
     },

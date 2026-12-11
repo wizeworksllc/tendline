@@ -11,6 +11,7 @@ import { dollars, formatShortDay } from "@/lib/format";
 import { rights } from "@/lib/rights";
 import { getBilling } from "./data";
 import { HeldList } from "./held-list";
+import { getWords } from "@/lib/lang";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -22,6 +23,7 @@ const sum = (rows: BillingCenterMonth[], key: "lines" | "held" | "units" | "amou
 /** BILL-01, BILL-03, BILL-05, BILL-06: every Regional Center's worksheet for a month, what is held, and last month's payments. */
 export default async function BillingPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { lang } = await getWords();
   const [b, can] = await Promise.all([getBilling(raw.month), rights()]);
   const current = b.today.slice(0, 7);
   const tabs = monthTabs(current, BILLING_MONTH_TABS);
@@ -60,7 +62,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
       <StatusTabs
         label="Month"
-        tabs={tabs.map((m, i) => ({ label: i === 0 || m.slice(0, 4) !== current.slice(0, 4) ? monthLabel(m) : monthShort(m), href: href(m), current: m === b.month }))}
+        tabs={tabs.map((m, i) => ({ label: i === 0 || m.slice(0, 4) !== current.slice(0, 4) ? monthLabel(m) : monthShort(m, lang), href: href(m), current: m === b.month }))}
       />
 
       {b.centers.length ? (
@@ -79,7 +81,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </thead>
             <tbody>
               {b.centers.map((c) => {
-                const s = centerState(c);
+                const s = centerState(c, lang);
                 const setUp = !c.center.layoutChecked && !c.invoice;
                 return (
                   <tr key={c.center.id}>
@@ -108,7 +110,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">{monthShort(b.month)} total</th>
+                <th scope="row">{monthShort(b.month, lang)} total</th>
                 <td data-label="Lines" className="text-end tabular-nums">{sum(b.centers, "lines")}</td>
                 <td data-label="Held" className="text-end tabular-nums">{sum(b.centers, "held")}</td>
                 <td data-label="Units" className="hidden text-end tabular-nums @2xl:table-cell">{unitsText(sum(b.centers, "units"))}</td>
@@ -158,10 +160,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {b.previous.centers.length > 0 && (
           <Card>
             <CardBody className="gap-2">
-              <Heading level={2} size={5}>{monthShort(b.previous.month)}</Heading>
+              <Heading level={2} size={5}>{monthShort(b.previous.month, lang)}</Heading>
               <List>
                 {b.previous.centers.map((c) => {
-                  const s = centerState(c, true);
+                  const s = centerState(c, lang, true);
                   const i = c.invoice;
                   return (
                     <ListRow key={c.center.id} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">

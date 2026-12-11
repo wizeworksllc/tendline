@@ -1,7 +1,7 @@
 // NAV-12: the language this person reads the staff app in. Their choice on
 // this device (a cookie the language setting writes), else the choice saved
 // with their preferences, else the agency's default.
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { getBranding, getPreferences } from "./api";
@@ -18,6 +18,18 @@ export const staffLang = cache(async (): Promise<Lang> => {
   if (isLang(saved)) return saved;
   return (await getBranding())?.defaultLanguage ?? "en";
 });
+
+/**
+ * TEN-02: the language for an address no agency owns, where there is no agency
+ * default and nobody to ask. The device's choice if it made one, else Spanish
+ * when the browser asks for it first.
+ */
+export async function visitorLang(): Promise<Lang> {
+  const chosen = (await cookies()).get(LANG_COOKIE)?.value;
+  if (isLang(chosen)) return chosen;
+  const asked = (await headers()).get("accept-language")?.trim().slice(0, 2).toLowerCase();
+  return asked === "es" ? "es" : "en";
+}
 
 /**
  * Everything a server screen needs to speak the person's language: the app's

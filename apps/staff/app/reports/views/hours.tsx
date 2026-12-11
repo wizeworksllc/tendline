@@ -7,6 +7,8 @@ import { fullName } from "@/lib/clients";
 import { formatShortDay } from "@/lib/format";
 import { monthLabel, monthShort } from "@/lib/billing";
 import { hours, tenths, monthOptions, percent, reportHref, signed } from "@/lib/reports";
+import type { Lang } from "@tendline/i18n";
+import { getWords } from "@/lib/lang";
 import { clockRange } from "@/lib/visits";
 import { words } from "@/lib/words";
 import { MeterList } from "../meter-list";
@@ -16,10 +18,11 @@ import { ReportHeader } from "../report-header";
 const target = (id: string) => `/staff/${id}#hour-target`;
 
 /** "December to date" while the month runs, "November 2026" once it is over. */
-const period = (r: HoursReport) => (r.monthOver ? monthLabel(r.month) : `${monthShort(r.month)} to date`);
+const period = (r: HoursReport, lang: Lang) => (r.monthOver ? monthLabel(r.month) : `${monthShort(r.month, lang)} to date`);
 
 /** DASH-01, DASH-04: hours delivered against target, by region, then by person, then the person's visits. */
-export function HoursView({ r, query }: { r: HoursReport; query: Record<string, string> }) {
+export async function HoursView({ r, query }: { r: HoursReport; query: Record<string, string> }) {
+  const { lang } = await getWords();
   const current = r.today.slice(0, 7);
   const month = r.month === current ? undefined : r.month;
   const regionName = (key: string) => r.rows.find((x) => x.key === key)?.label ?? (key === "none" ? "No region" : key);
@@ -44,11 +47,11 @@ export function HoursView({ r, query }: { r: HoursReport; query: Record<string, 
     <>
       <ReportHeader
         name="hours"
-        title={`Hours against target, ${period(r)}`}
+        title={`Hours against target, ${period(r, lang)}`}
         about={`Hours from check-in to check-out on visits that took place and facility sessions that ended. The target is the monthly target times the share of working days passed: ${days}.${holidays}`}
         exportQuery={query}
       >
-        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS)} />
+        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS, lang)} />
       </ReportHeader>
 
       {here && (

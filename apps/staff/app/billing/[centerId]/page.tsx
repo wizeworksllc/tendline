@@ -9,6 +9,7 @@ import { dollars, formatShortDay } from "@/lib/format";
 import { getWorksheet } from "../data";
 import { EnterDialog, PaymentDialog } from "../dialogs";
 import { HeldList } from "../held-list";
+import { getWords } from "@/lib/lang";
 
 export const metadata: Metadata = { title: "Billing worksheet" };
 
@@ -105,10 +106,11 @@ function Days({ line }: { line: WorksheetLineOut }) {
 /** BILL-01, BILL-02, BILL-05, BILL-06: one center's month, line by line, as it is typed into eBilling. */
 export default async function WorksheetPage({ params, searchParams }: { params: Promise<{ centerId: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ centerId }, raw] = await Promise.all([params, searchParams]);
+  const { lang } = await getWords();
   const w = await getWorksheet(centerId, raw.month);
   if (!w) notFound();
   const back = w.month === w.today.slice(0, 7) ? "/billing" : `/billing?month=${w.month}`;
-  const state = centerState({ center: w.center, state: w.state, lines: w.totals.lines, held: w.held.length, units: w.totals.units, amountCents: w.totals.amountCents, invoice: w.invoice });
+  const state = centerState({ center: w.center, state: w.state, lines: w.totals.lines, held: w.held.length, units: w.totals.units, amountCents: w.totals.amountCents, invoice: w.invoice }, lang);
   const summary = `${plural(w.totals.lines, "line")} · ${unitsText(w.totals.units)} units · ${dollars(w.totals.amountCents)}`;
   const canEnter = !w.invoice && w.monthOver && w.lines.length > 0;
 

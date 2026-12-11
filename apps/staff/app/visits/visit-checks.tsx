@@ -2,6 +2,7 @@ import { List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type VisitCheck, type VisitDetail, type VisitFlag } from "@tendline/contracts";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { flagDetail } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 
 const CHECKED: readonly string[] = VISIT_CHECKS.flatMap((c) => VISIT_CHECK_FLAGS[c]);
@@ -20,7 +21,8 @@ function checkState(check: VisitCheck, v: VisitDetail): { text: string; tone: To
 
 /** VISIT-04: each check on a visit, what it looks at, and what it found. */
 /** `brief` shows each check's name and result only, for a panel that already explains the flag. */
-export function VisitChecks({ visit: v, brief = false }: { visit: VisitDetail; brief?: boolean }) {
+export async function VisitChecks({ visit: v, brief = false }: { visit: VisitDetail; brief?: boolean }) {
+  const { lang } = await getWords();
   const otherFlags = v.flags.filter((f) => !CHECKED.includes(f.code));
   return (
     <List>
@@ -35,7 +37,7 @@ export function VisitChecks({ visit: v, brief = false }: { visit: VisitDetail; b
               </div>
               {!brief && <span className="text-sm text-secondary">{words.visitCheckAsks[check]}</span>}
               {!brief && s.failed.map((f) => {
-                const detail = flagDetail(f);
+                const detail = flagDetail(f, lang);
                 return detail ? <span key={f.code} className="text-sm">{detail}</span> : null;
               })}
               {check === "card" && v.manualReasonCode && (
@@ -55,7 +57,7 @@ export function VisitChecks({ visit: v, brief = false }: { visit: VisitDetail; b
               <span className="font-medium">{words.visitFlag[f.code]}</span>
               <StateLabel text="Flagged" tone="warning" />
             </div>
-            {flagDetail(f) && <span className="text-sm">{flagDetail(f)}</span>}
+            {flagDetail(f, lang) && <span className="text-sm">{flagDetail(f, lang)}</span>}
           </ListColGrow>
         </ListRow>
       ))}

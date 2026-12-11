@@ -6,6 +6,7 @@ import { StateLabel } from "@/components/state-label";
 import { monthLabel, monthShort } from "@/lib/billing";
 import { formatShortDay } from "@/lib/format";
 import { minutesText, monthOptions, percent, reportHref } from "@/lib/reports";
+import { getWords } from "@/lib/lang";
 import { clock } from "@/lib/visits";
 import { words } from "@/lib/words";
 import { MeterList } from "../meter-list";
@@ -13,15 +14,16 @@ import { RangeSelect } from "@/components/range-select";
 import { ReportHeader } from "../report-header";
 
 /** CRISIS-04: the month's crisis calls, how they ended, and the follow-ups still open. */
-export function CrisisView({ r, query }: { r: CrisisReport; query: Record<string, string> }) {
+export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<string, string> }) {
+  const { lang } = await getWords();
   const current = r.today.slice(0, 7);
   const month = r.month === current ? undefined : r.month;
   const outcomeHref = (outcome: string) => reportHref("crisis", { month, outcome });
   const listTitle = r.outcome === "all" ? "All calls" : r.outcome ? words.crisisOutcome[r.outcome] : "";
   return (
     <>
-      <ReportHeader name="crisis" title={`Crisis calls, ${r.monthOver ? monthLabel(r.month) : `${monthShort(r.month)} to date`}`} exportQuery={query}>
-        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS)} reset={["outcome"]} />
+      <ReportHeader name="crisis" title={`Crisis calls, ${r.monthOver ? monthLabel(r.month) : `${monthShort(r.month, lang)} to date`}`} exportQuery={query}>
+        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS, lang)} reset={["outcome"]} />
       </ReportHeader>
 
       {r.calls ? (
@@ -35,7 +37,7 @@ export function CrisisView({ r, query }: { r: CrisisReport; query: Record<string
               </Stat>
               <Stat>
                 <StatTitle>Average length</StatTitle>
-                <StatValue className="tabular-nums">{r.averageMinutes === null ? "–" : minutesText(r.averageMinutes)}</StatValue>
+                <StatValue className="tabular-nums">{r.averageMinutes === null ? "–" : minutesText(r.averageMinutes, lang)}</StatValue>
                 <StatDesc>Of calls with a length logged</StatDesc>
               </Stat>
               <Stat>
@@ -107,7 +109,7 @@ export function CrisisView({ r, query }: { r: CrisisReport; query: Record<string
                         <span className="font-semibold">{formatShortDay(x.receivedAt.day)}</span>
                         <span className="block text-sm text-secondary">
                           {clock(x.receivedAt.time)}
-                          {x.minutes !== null && ` · ${minutesText(x.minutes)}`}
+                          {x.minutes !== null && ` · ${minutesText(x.minutes, lang)}`}
                         </span>
                       </th>
                       <td data-label="Client"><Link href={`/clients/${x.clientId}`} className="link link-hover">{x.initials}</Link></td>

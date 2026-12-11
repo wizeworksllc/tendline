@@ -12,6 +12,7 @@ import { planState, planWhen, signatureCount } from "@/lib/plans";
 import { getClient, getClientPlans } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 
 export const metadata: Metadata = { title: "Client plans" };
 
@@ -37,6 +38,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
   const [client, list, templates, can] = await Promise.all([getClient(id), getClientPlans(id), planTemplates(), rights()]);
   if (!client || !list) notFound();
   const now = await readerToday();
+  const { lang } = await getWords();
   // A plan type the client has no version of yet can be started here.
   const startable = templates.filter((t) => !list.items.some((p) => p.type === t.type));
   const note = inUseNote(list.items);
@@ -72,7 +74,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
               </thead>
               <tbody>
                 {list.items.map((p) => {
-                  const state = planState(p, now);
+                  const state = planState(p, now, lang);
                   return (
                   <tr key={p.id}>
                     <th scope="row">
@@ -83,8 +85,8 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                       {/* The final version is the one consultants and families see. */}
                       <StateLabel tone={state.tone} text={state.text === "Final" ? "In use" : state.text} />
                     </td>
-                    <td data-label="Signatures" className="tabular-nums">{signatureCount(p)}</td>
-                    <td data-label="Last change">{planWhen(p, now)}</td>
+                    <td data-label="Signatures" className="tabular-nums">{signatureCount(p, lang)}</td>
+                    <td data-label="Last change">{planWhen(p, now, lang)}</td>
                   </tr>
                   );
                 })}

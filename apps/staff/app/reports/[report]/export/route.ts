@@ -7,13 +7,15 @@ import { percent, toCsv } from "@/lib/reports";
 import { credentialState } from "@/lib/staff";
 import { words } from "@/lib/words";
 import { zoneLabel } from "@/lib/zone";
+import { staffLang } from "@/lib/lang";
+import type { Lang } from "@tendline/i18n";
 import { getReport, reportQuery, type ReportData } from "../../data";
 
 type Rows = (string | number | null)[][];
 const cents = (n: number | null) => (n === null ? null : (n / 100).toFixed(2));
 
-/** zone: the clock the times are on, named in the headings (D-26), so a file opened in another zone does not mislead. */
-const BUILD: { [N in ReportName]: (r: ReportData[N], zone: string) => { file: string; rows: Rows } } = {
+/** zone: the clock the times are on, named in the headings (D-26), so a file opened in another zone does not mislead. lang: the reader's language (NAV-12). */
+const BUILD: { [N in ReportName]: (r: ReportData[N], zone: string, lang: Lang) => { file: string; rows: Rows } } = {
   hours: (r, zone) =>
     r.person
       ? {
@@ -116,11 +118,11 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], zone: string) => { file: st
           file: `crisis-outcomes-${r.month}`,
           rows: [["Outcome", "Calls", "Share"], ...r.outcomes.map((o) => [words.crisisOutcome[o.outcome], o.count, percent(o.count, r.calls)]), ["All calls", r.calls, ""]],
         },
-  credentials: (r) =>
+  credentials: (r, _zone, lang) =>
     r.type
       ? {
           file: `credentials-${r.type.name}`,
-          rows: [["Person", "Title", "State", "Expires"], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, null).text, p.expiresOn])],
+          rows: [["Person", "Title", "State", "Expires"], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, null, lang).text, p.expiresOn])],
         }
       : {
           file: "credentials",
@@ -159,7 +161,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ repo
   const query = reportQuery(report, Object.fromEntries(new URL(request.url).searchParams));
   // The API records a CSV read as an export in the audit log (PLAT-03).
   const data = await getReport(report, { ...query, export: "csv" });
-  const { file, rows } = (BUILD[report] as (r: unknown, zone: string) => { file: string; rows: Rows })(data, await zoneLabel());
+  const lang = await staffLang();
+  const { file, rows } = (BUILD[report] as (r: unknown, zone: string, lang: Lang) => { file: string; rows: Rows })(data, await zoneLabel(lang), lang);
   return new Response(toCsv(rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",

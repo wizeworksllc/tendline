@@ -5,6 +5,7 @@ import { StateLabel } from "@/components/state-label";
 import { monthLabel } from "@/lib/billing";
 import { formatShortDay } from "@/lib/format";
 import { minutesText, percent, reportHref } from "@/lib/reports";
+import { getWords } from "@/lib/lang";
 import { clock } from "@/lib/visits";
 import { words } from "@/lib/words";
 import { ReportHeader } from "../report-header";
@@ -16,7 +17,8 @@ const open = (x: ReportReferral) => {
 };
 
 /** REF-05: how fast referrals got an answer, month by month, and the referrals behind each month. */
-export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<string, string> }) {
+export async function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<string, string> }) {
+  const { lang } = await getWords();
   const current = r.today.slice(0, 7);
   const monthHref = (m: string) => reportHref("referrals", { month: m });
   return (
@@ -61,7 +63,7 @@ export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<
                   {m.onTime + m.late > 0 && <span className="text-secondary"> of {m.onTime + m.late}</span>}
                 </td>
                 <td data-label="Late" className={`text-end tabular-nums ${m.late ? "font-semibold text-error" : ""}`}>{m.late}</td>
-                <td data-label="Average answer" className="text-end tabular-nums">{m.averageMinutes === null ? "–" : minutesText(m.averageMinutes)}</td>
+                <td data-label="Average answer" className="text-end tabular-nums">{m.averageMinutes === null ? "–" : minutesText(m.averageMinutes, lang)}</td>
                 <td data-label="Accepted" className="hidden text-end tabular-nums @3xl:table-cell">{m.accepted}</td>
                 <td data-label="Waitlisted" className="hidden text-end tabular-nums @3xl:table-cell">{m.waitlisted}</td>
                 <td data-label="Declined" className="hidden text-end tabular-nums @3xl:table-cell">{m.declined}</td>
@@ -100,7 +102,7 @@ export function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<
                   </td>
                   <td data-label="First answer">
                     {x.minutes !== null ? (
-                      <StateLabel text={`${minutesText(x.minutes)}${x.onTime ? "" : ", late"}`} tone={x.onTime ? "ok" : "error"} />
+                      <StateLabel text={`${minutesText(x.minutes, lang)}${x.onTime ? "" : ", late"}`} tone={x.onTime ? "ok" : "error"} />
                     ) : x.onTime === false ? (
                       <StateLabel text="Not answered, late" tone="error" />
                     ) : (

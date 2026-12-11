@@ -4,6 +4,7 @@ import type { CrisisCall } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName } from "@/lib/clients";
 import { followUpState, received } from "@/lib/crisis";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { DoneButton } from "./done-button";
 
@@ -12,7 +13,8 @@ import { DoneButton } from "./done-button";
  * the full name is one click away on their record. A follow-up that is not
  * done can be marked done from its row, by someone who may write to the log.
  */
-export function CallsTable({ items, today, wide = false, canMark }: { items: CrisisCall[]; today: string; wide?: boolean; canMark: boolean }) {
+export async function CallsTable({ items, today, wide = false, canMark }: { items: CrisisCall[]; today: string; wide?: boolean; canMark: boolean }) {
+  const { lang } = await getWords();
   return (
     <Card>
       <Table stack="lg">
@@ -29,12 +31,12 @@ export function CallsTable({ items, today, wide = false, canMark }: { items: Cri
         </thead>
         <tbody>
           {items.map((k) => {
-            const follow = followUpState(k.followUp);
+            const follow = followUpState(k.followUp, lang);
             return (
               <tr key={k.id}>
                 <th scope="row" className="align-top">
                   <span className="flex flex-col">
-                    <span className="whitespace-nowrap">{received(k.receivedAt, today)}</span>
+                    <span className="whitespace-nowrap">{received(k.receivedAt, today, lang)}</span>
                     {k.minutes !== null && <span className="font-normal text-secondary">{k.minutes} min</span>}
                   </span>
                 </th>

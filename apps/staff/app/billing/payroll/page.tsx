@@ -5,6 +5,7 @@ import { Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
 import { getPayroll } from "./data";
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Payroll" };
 /** PAY-01, PAY-02: every pay period, the one to export next, and a way to open the next one. */
 export default async function PayrollPage() {
   const [p, can] = await Promise.all([getPayroll(), rights()]);
+  const { lang } = await getWords();
   const ready = p.periods.filter((x) => x.status === "open" && hasEnded(x, p.today)).length;
   const hasOpen = p.periods.some((x) => x.status === "open");
   const description = ready
@@ -51,13 +53,13 @@ export default async function PayrollPage() {
             </thead>
             <tbody>
               {p.periods.map((x) => {
-                const s = periodState(x, p.today);
+                const s = periodState(x, p.today, lang);
                 const toExport = x.status === "open" && hasEnded(x, p.today);
                 return (
                   <tr key={x.id}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold">{periodLabel(x)}</Link>
+                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold">{periodLabel(x, lang)}</Link>
                         {x.exportedBy && <span className="text-sm text-secondary">By {x.exportedBy.name}</span>}
                       </span>
                     </th>

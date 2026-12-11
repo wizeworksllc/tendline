@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "@tendline/ui/icons";
 import { FormDialog } from "@/components/form-dialog";
 import { shiftDay } from "@/lib/visits";
 import { span, weekLabel } from "@/lib/crisis";
+import { useWords } from "@/components/lang";
 import { saveRoster } from "./actions";
 
 interface Row {
@@ -20,6 +21,7 @@ interface Row {
 
 /** CRISIS-01: who is on call, shift by shift, for one week. Shifts that have ended are shown but stay as they were. */
 export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{ id: string; name: string }> }) {
+  const { lang } = useWords();
   const start = (): Row[] =>
     week.shifts
       .filter((s) => !s.past && s.start.day >= week.week)
@@ -59,7 +61,7 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
   return (
     <FormDialog
       trigger={<Button>Edit roster</Button>}
-      title={`On-call roster, ${weekLabel(week.week)}`}
+      title={`On-call roster, ${weekLabel(week.week, lang)}`}
       description="One person is on call at a time. Shifts can run past the end of the week. Times are your time."
       action={saveRoster.bind(null, week.week)}
       submitLabel="Save roster"
@@ -67,7 +69,7 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
       before={
         ended.length ? (
           <p className="text-secondary">
-            Ended, kept as they were: {ended.map((s) => `${span(s)}, ${s.staff.name}`).join("; ")}.
+            Ended, kept as they were: {ended.map((s) => `${span(s, lang)}, ${s.staff.name}`).join("; ")}.
           </p>
         ) : undefined
       }

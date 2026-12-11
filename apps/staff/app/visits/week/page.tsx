@@ -9,6 +9,7 @@ import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { weekLabel } from "@/lib/crisis";
 import { clock, shiftDay, visitState } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { visitOptions, weekVisits } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { ExportLink } from "../export-link";
@@ -21,14 +22,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const dayName = (isoDay: string, opts: Intl.DateTimeFormatOptions) => new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 
 /** One visit on the board: when, whose (initials), and its state as a Silica state badge. The whole card opens the visit. */
-function Chip({ v }: { v: VisitSummary }) {
+async function Chip({ v }: { v: VisitSummary }) {
+  const { lang } = await getWords();
   return (
     <Link href={`/visits/${v.id}`} className={clickableCardClasses({ className: "no-underline" })}>
       <CardBody className="items-start gap-1 p-2 text-sm">
         <span className="font-semibold tabular-nums">
           {clock(v.scheduledStart.time)} · {clientInitials(v.client)}
         </span>
-        <StateLabel {...visitState(v)} />
+        <StateLabel {...visitState(v, lang)} />
       </CardBody>
     </Link>
   );
@@ -41,6 +43,7 @@ function Chip({ v }: { v: VisitSummary }) {
  */
 export default async function VisitsWeekPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { week: asked } = await searchParams;
+  const { lang } = await getWords();
   const [w, options] = await Promise.all([weekVisits(asked), visitOptions()]);
   const { week, today, items, counts } = w;
   const thisWeek = shiftDay(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
@@ -53,14 +56,14 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
 
   const summary = counts.all
     ? [
-        `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week)}: ${plural(counts.all, "visit", "visits")}.`,
+        `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week, lang)}: ${plural(counts.all, "visit", "visits")}.`,
         counts.done ? `${counts.done} done.` : "",
         counts.attention ? `${plural(counts.attention, "needs", "need")} attention.` : "",
         counts.upcoming ? `${counts.upcoming} still to come.` : "",
       ]
         .filter(Boolean)
         .join(" ")
-    : `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week)}: no visits booked.`;
+    : `${week === thisWeek ? "This week" : "Week"}, ${weekLabel(week, lang)}: no visits booked.`;
 
   const dayHref = week === thisWeek ? "/visits" : `/visits?day=${week}`;
   const head = (d: string) => (
@@ -89,7 +92,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                 <ChevronRight aria-hidden />
               </Link>
             </div>
-            <span className="font-semibold">{weekLabel(week)}</span>
+            <span className="font-semibold">{weekLabel(week, lang)}</span>
             {week !== thisWeek && (
               <Link href="/visits/week" className="btn">
                 This week
@@ -107,7 +110,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
           <CardBody>
             <EmptyState
               icon={<MapPin aria-hidden />}
-              title={`No visits booked ${week === thisWeek ? "this week" : `for ${weekLabel(week)}`}`}
+              title={`No visits booked ${week === thisWeek ? "this week" : `for ${weekLabel(week, lang)}`}`}
               description="Visits booked for the week show here, one row for each consultant."
             />
           </CardBody>
@@ -115,7 +118,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
       ) : (
         <>
           <Card className="hidden xl:block">
-            <Table size="sm" className="table-fixed" aria-label={`Visits, ${weekLabel(week)}`}>
+            <Table size="sm" className="table-fixed" aria-label={`Visits, ${weekLabel(week, lang)}`}>
               <thead>
                 <tr>
                   <th scope="col" className="w-40">
@@ -172,7 +175,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                               </Link>
                               <span className="text-sm text-secondary">{v.staff.name}</span>
                             </span>
-                            <StateLabel {...visitState(v)} />
+                            <StateLabel {...visitState(v, lang)} />
                           </ListRow>
                         ))}
                     </List>

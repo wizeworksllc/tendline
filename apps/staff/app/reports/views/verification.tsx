@@ -4,21 +4,23 @@ import { REPORT_MONTHS, type VerificationReport } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { monthLabel, monthShort } from "@/lib/billing";
 import { monthOptions, percent, reportHref } from "@/lib/reports";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { MeterList } from "../meter-list";
 import { RangeSelect } from "@/components/range-select";
 import { ReportHeader } from "../report-header";
 
 /** VISIT-03: the share of visits that passed every check, per person, and the checks that fail most. */
-export function VerificationView({ r, query }: { r: VerificationReport; query: Record<string, string> }) {
+export async function VerificationView({ r, query }: { r: VerificationReport; query: Record<string, string> }) {
+  const { lang } = await getWords();
   const current = r.today.slice(0, 7);
   const month = r.month === current ? undefined : r.month;
   const visits = (staffId: string) => reportHref("hours", { month, staff: staffId });
   const t = r.totals;
   return (
     <>
-      <ReportHeader name="verification" title={`Visit verification, ${r.monthOver ? monthLabel(r.month) : `${monthShort(r.month)} to date`}`} exportQuery={query}>
-        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS)} />
+      <ReportHeader name="verification" title={`Visit verification, ${r.monthOver ? monthLabel(r.month) : `${monthShort(r.month, lang)} to date`}`} exportQuery={query}>
+        <RangeSelect label="Month" param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS, lang)} />
       </ReportHeader>
 
       {r.rows.length ? (

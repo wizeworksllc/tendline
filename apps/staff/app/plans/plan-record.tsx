@@ -5,6 +5,7 @@ import { CircleCheck, CircleDashed, QrCode } from "@tendline/ui/icons";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { formatDay, formatShortDay } from "@/lib/format";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { ReviseDialog, SendDialog, SignDialog, SignersDialog, TakeBackDialog } from "./dialogs";
 import { SectionDialog } from "./section-editor";
@@ -12,7 +13,7 @@ import { SectionDialog } from "./section-editor";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** CLIENT-02: one version of a plan. A draft is edited section by section in dialogs; a final one is read only. */
-export function PlanRecord({
+export async function PlanRecord({
   plan,
   today,
   staff,
@@ -31,6 +32,7 @@ export function PlanRecord({
   /** PLAT-01: writing sections and starting a review need plans write; sending, taking back and signing need signatures write. */
   can: PlanRights;
 }) {
+  const { lang } = await getWords();
   const draft = plan.status === "draft";
   const prev = plan.previous;
   const cardSection = plan.sections.find((s) => s.kind === "steps" && s.onCard);
@@ -53,13 +55,13 @@ export function PlanRecord({
           <p className="text-secondary">
             {fullName(plan.client)} · {plan.regionalCenter}
             {prev && ` · Started from v${prev.version}`}
-            {` · ${planWhen(plan, today)}`}
+            {` · ${planWhen(plan, today, lang)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {plan.status === "draft" && can.sign && <SendDialog plan={plan} />}
           {plan.status === "signing" && can.sign && <TakeBackDialog plan={plan} />}
-          {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today).tone !== "ok"} />}
+          {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}
           {latest && (
             <Link href={`/plans/${latest.id}`} className="btn btn-primary">
               Open v{latest.version} {words.planStatus[latest.status].toLowerCase()}
@@ -78,10 +80,10 @@ export function PlanRecord({
           </AlertContent>
         </Alert>
       )}
-      {plan.status === "final" && plan.reviewDue && planState(plan, today).tone !== "ok" && (
-        <Alert color={planState(plan, today).tone === "error" ? "error" : "warning"} variant="soft">
+      {plan.status === "final" && plan.reviewDue && planState(plan, today, lang).tone !== "ok" && (
+        <Alert color={planState(plan, today, lang).tone === "error" ? "error" : "warning"} variant="soft">
           <AlertContent>
-            <AlertTitle>{planState(plan, today).text}</AlertTitle>
+            <AlertTitle>{planState(plan, today, lang).text}</AlertTitle>
             <AlertDescription>
               {latest ? `v${latest.version} is being written.` : "Start a review to copy this plan into a new draft. This version stays in use until the new one is signed."}
             </AlertDescription>

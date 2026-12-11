@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { received } from "@/lib/crisis";
 import { words } from "@/lib/words";
 import { readerToday } from "@/lib/zone";
+import { getWords } from "@/lib/lang";
 import { readAllNotices } from "./actions";
 import { getNotifications } from "./data";
 import { NoticeLink } from "./notice-link";
@@ -32,7 +33,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
  * the person about new notices links here and names nobody.
  */
 export default async function NotificationsPage() {
-  const [list, today] = await Promise.all([getNotifications(), readerToday()]);
+  const [list, today, { lang }] = await Promise.all([getNotifications(), readerToday(), getWords()]);
   const description =
     list.unread === 0
       ? "Nothing unread. Authorizations, credentials, referrals, visits and card scans that need you show here."
@@ -81,7 +82,7 @@ export default async function NotificationsPage() {
                           New
                         </Badge>
                       )}
-                      {received(n.at, today)}
+                      {received(n.at, today, lang)}
                     </span>
                   </ListRow>
                 );

@@ -4,6 +4,7 @@ import type { VisitSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { clock, clockRange, duration, shortWeekday, unitsText, visitState } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 
 /**
@@ -12,7 +13,8 @@ import { words } from "@/lib/words";
  * withDate puts the day above the time, for a list longer than one day. Clients
  * show as initials, as on the week board and the map; the link opens the record.
  */
-export function VisitsTable({ visits, header, withDate = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean }) {
+export async function VisitsTable({ visits, header, withDate = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean }) {
+  const { lang } = await getWords();
   return (
     <Card>
       {header}
@@ -30,7 +32,7 @@ export function VisitsTable({ visits, header, withDate = false }: { visits: Visi
         </thead>
         <tbody>
           {visits.map((v) => {
-            const state = visitState(v);
+            const state = visitState(v, lang);
             const length = v.minutes;
             return (
               <tr key={v.id}>

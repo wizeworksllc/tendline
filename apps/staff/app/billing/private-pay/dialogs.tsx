@@ -9,6 +9,7 @@ import { ChoiceField, FormDialog, picked, TextAreaField, TextField } from "@/com
 import { dollars, formatDay } from "@/lib/format";
 import { invoiceName, rateText } from "@/lib/private-pay";
 import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import {
   addLine,
   addSessions,
@@ -164,6 +165,7 @@ export function RateDialog({ customerId, today, hasRates }: { customerId: string
 }
 
 export function RemoveRateButton({ customerId, rate }: { customerId: string; rate: CustomerRateOut }) {
+  const { lang } = useWords();
   return (
     <ConfirmButton
       trigger={(open) => (
@@ -173,7 +175,7 @@ export function RemoveRateButton({ customerId, rate }: { customerId: string; rat
       )}
       title={`Remove the ${words.service[rate.service].toLowerCase()} rate from ${formatDay(rate.effectiveFrom)}?`}
       lines={[
-        { tone: "main", result: "The rate is removed", detail: `${rateText(rate.rateCents, rate.unit)} will not start.` },
+        { tone: "main", result: "The rate is removed", detail: `${rateText(rate.rateCents, rate.unit, lang)} will not start.` },
         { tone: "none", result: "Nothing else changes", detail: "It has not started, so no invoice uses it." },
       ]}
       confirmLabel="Remove rate"
@@ -341,6 +343,7 @@ export function IssueDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
 }
 
 export function EmailAgainButton({ invoice }: { invoice: PrivateInvoiceDetail }) {
+  const { lang } = useWords();
   return (
     <ConfirmButton
       trigger={(open) => (
@@ -349,7 +352,7 @@ export function EmailAgainButton({ invoice }: { invoice: PrivateInvoiceDetail })
           {invoice.emailedTo ? "Email again" : "Email invoice"}
         </Button>
       )}
-      title={`Email ${invoiceName(invoice).toLowerCase()} to ${invoice.customer.email}?`}
+      title={`Email ${invoiceName(invoice, lang).toLowerCase()} to ${invoice.customer.email}?`}
       lines={[
         { tone: "main", result: "The PDF is emailed", detail: `To ${invoice.customer.email}, with the amount and due date in the message.` },
         { tone: "none", result: "The invoice does not change", detail: "Its number, lines and due date stay." },
@@ -364,12 +367,13 @@ export function EmailAgainButton({ invoice }: { invoice: PrivateInvoiceDetail })
 
 /** BILL-07: what the customer paid. A second save corrects it. */
 export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
+  const { lang } = useWords();
   const corrected = invoice.paidCents !== null;
   return (
     <FormDialog
       trigger={<Button color={corrected ? undefined : "primary"}>{corrected ? "Correct payment" : "Record payment"}</Button>}
       title={corrected ? "Correct the payment" : "Record the payment"}
-      description={`${invoiceName(invoice)} is for ${dollars(invoice.amountCents)}.`}
+      description={`${invoiceName(invoice, lang)} is for ${dollars(invoice.amountCents)}.`}
       action={recordPayment.bind(null, invoice.id)}
       submitLabel="Save payment"
       size="sm"
@@ -388,10 +392,11 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
 }
 
 export function VoidDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
+  const { lang } = useWords();
   return (
     <FormDialog
       trigger={<Button variant="ghost">Void</Button>}
-      title={`Void ${invoiceName(invoice).toLowerCase()}?`}
+      title={`Void ${invoiceName(invoice, lang).toLowerCase()}?`}
       description="The customer owes nothing on it. It keeps its number, and the PDF prints as void. This can't be undone."
       action={voidInvoice.bind(null, invoice.id)}
       submitLabel="Void invoice"

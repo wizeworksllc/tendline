@@ -3,6 +3,8 @@ import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitStatus, VisitSummary } from "@tendline/contracts";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { clock, duration, flagReason, shortWeekday, unitsText } from "@/lib/visits";
+import type { Lang } from "@tendline/i18n";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 
 const TONE: Record<VisitStatus, Tone> = {
@@ -17,11 +19,11 @@ const TONE: Record<VisitStatus, Tone> = {
 };
 
 /** What the checks found, in a few words: the first failed check, or that all passed. */
-function checkText(v: VisitSummary): string {
+function checkText(v: VisitSummary, lang: Lang): string {
   if (v.status === "cancelled") return "Not held";
   if (!v.checkIn) return "No check-in";
   const [first, ...rest] = v.flags;
-  if (v.verification === "flagged" && first) return rest.length ? `${flagReason(first)}, and ${rest.length} more` : flagReason(first);
+  if (v.verification === "flagged" && first) return rest.length ? `${flagReason(first, lang)}, and ${rest.length} more` : flagReason(first, lang);
   return v.checkOut ? "Every check passed" : "Checked in";
 }
 
@@ -30,7 +32,8 @@ function checkText(v: VisitSummary): string {
  * checked in and out; a visit with no check-in shows its booked time. The
  * table stacks into blocks on a narrow screen.
  */
-export function ClientVisitsTable({ visits, today, compact = false }: { visits: VisitSummary[]; today: string; compact?: boolean }) {
+export async function ClientVisitsTable({ visits, today, compact = false }: { visits: VisitSummary[]; today: string; compact?: boolean }) {
+  const { lang } = await getWords();
   return (
     <Card>
       <Table hover stack="2xl">
@@ -72,7 +75,7 @@ export function ClientVisitsTable({ visits, today, compact = false }: { visits: 
                 <td data-label="Length" className="whitespace-nowrap tabular-nums">
                   {length !== null ? duration(length) : v.status === "in_progress" ? "Under way" : <span className="text-secondary">None</span>}
                 </td>
-                <td data-label="Checks" className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v)}</td>
+                <td data-label="Checks" className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
                 {!compact && (
                   <td className="hidden whitespace-nowrap text-right tabular-nums @5xl:table-cell">
                     {v.units !== null ? unitsText(v.units, v.service.unit) : <span className="text-secondary">None</span>}

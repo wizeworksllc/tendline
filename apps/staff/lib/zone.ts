@@ -4,6 +4,7 @@
 // loads, which is drawn again as soon as the cookie is set.
 import { cookies } from "next/headers";
 import { cleanZone, TIME_ZONE_COOKIE } from "@tendline/contracts";
+import { staffWords, type Lang } from "@tendline/i18n";
 
 /** The cookie holds a bare IANA name: its characters need no escaping in a cookie. */
 export async function readerZone(): Promise<string | null> {
@@ -17,6 +18,6 @@ export async function readerToday(): Promise<string> {
 }
 
 /** The clock's name for a spreadsheet heading. With no cookie the API used the agency's zone. */
-export async function zoneLabel(): Promise<string> {
-  return (await readerZone()) ?? "agency time";
+export async function zoneLabel(lang: Lang): Promise<string> {
+  return (await readerZone()) ?? staffWords(lang).shared.agencyTime;
 }

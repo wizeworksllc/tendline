@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import { words } from "@/lib/words";
 import { toCsv } from "@/lib/reports";
 import { zoneLabel } from "@/lib/zone";
+import { staffLang } from "@/lib/lang";
 import { auditQuery, getAuditLog } from "../data";
 import { actionText, what, who } from "../format";
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     what(e).text,
     words.auditSource[e.source],
   ]);
-  const zone = await zoneLabel();
+  const zone = await zoneLabel(await staffLang());
   const csv = toCsv([[`Date (${zone})`, `Time (${zone})`, "Who", "Action", "What", "From"], ...rows]);
   return new Response(csv, {
     headers: {

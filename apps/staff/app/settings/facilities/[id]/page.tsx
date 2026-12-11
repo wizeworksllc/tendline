@@ -8,6 +8,8 @@ import { Definitions, Muted } from "@/components/definitions";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { clockRange, duration, flagReason, shortWeekday } from "@/lib/visits";
 import { words } from "@/lib/words";
+import type { Lang } from "@tendline/i18n";
+import { getWords } from "@/lib/lang";
 import { visitOptions } from "../../../visits/data";
 import { getVerification } from "../../visit-verification/data";
 import { getCustomerChoices, getFacilities, getSessions } from "../data";
@@ -28,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Where a session stands, in words, with the first flag when it has one. */
-function sessionState(s: FacilitySession): { text: string; tone: Tone } {
+function sessionState(s: FacilitySession, lang: Lang): { text: string; tone: Tone } {
   if (s.status === "cancelled") return { text: "Cancelled", tone: "muted" };
   if (s.status === "scheduled") return { text: "Booked", tone: "waiting" };
   if (s.status === "in_progress") return { text: "In progress", tone: "waiting" };
-  if (s.flags.length) return { text: flagReason(s.flags[0]!), tone: "warning" };
+  if (s.flags.length) return { text: flagReason(s.flags[0]!, lang), tone: "warning" };
   return { text: "Done, verified", tone: "ok" };
 }
 
@@ -91,7 +93,8 @@ export default async function FacilityPage({ params }: Props) {
   );
 }
 
-function SessionTable({ caption, sessions, staff, today }: { caption: string; sessions: FacilitySession[]; staff: { id: string; name: string; title: string }[]; today: string }) {
+async function SessionTable({ caption, sessions, staff, today }: { caption: string; sessions: FacilitySession[]; staff: { id: string; name: string; title: string }[]; today: string }) {
+  const { lang } = await getWords();
   return (
     <Card>
       <Table wrapperClassName="@container">
@@ -107,7 +110,7 @@ function SessionTable({ caption, sessions, staff, today }: { caption: string; se
         </thead>
         <tbody>
           {sessions.map((s) => {
-            const state = sessionState(s);
+            const state = sessionState(s, lang);
             return (
               <tr key={s.id} className={s.status === "cancelled" ? "text-secondary" : undefined}>
                 <th scope="row" className="font-normal">

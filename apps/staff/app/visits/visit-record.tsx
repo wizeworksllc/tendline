@@ -10,6 +10,7 @@ import { fullName } from "@/lib/clients";
 import { dollars, formatShortDay } from "@/lib/format";
 import { milesText } from "@/lib/payroll";
 import { clock, clockRange, duration, lasted, longDay, unitsText, visitState } from "@/lib/visits";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { CancelVisitDialog, MoveVisitDialog } from "./dialogs";
@@ -17,7 +18,7 @@ import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
 
 /** VISIT-01, VISIT-04: one visit, what each check found, and what it uses of the authorization. */
-export function VisitRecord({
+export async function VisitRecord({
   visit: v,
   staff,
   facilities,
@@ -33,8 +34,9 @@ export function VisitRecord({
   /** APPR-02: the reader may approve the visit or send it back. */
   canApprove: boolean;
 }) {
+  const { lang } = await getWords();
   const place = v.facility ? v.facility.name : words.visitLocation[v.location].toLowerCase();
-  const state = visitState(v);
+  const state = visitState(v, lang);
   const name = fullName(v.client);
   const day = v.scheduledStart.day;
   const scheduled = v.status === "scheduled";

@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from
 import { PageHeader } from "@/components/page-header";
 import { listStaff } from "@/app/clients/data";
 import { at, handoffs, span, weekLabel } from "@/lib/crisis";
+import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { shiftDay } from "@/lib/visits";
 import { CallsTable } from "./calls-table";
@@ -20,6 +21,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** CRISIS-01 to CRISIS-04: who is on call, the calls of the last days, and where to log a new one. */
 export default async function CrisisPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { lang } = await getWords();
   const asked = raw.week && /^\d{4}-\d{2}-\d{2}$/.test(raw.week) ? raw.week : undefined;
   const roles = (await currentUser())?.roles ?? [];
   // The roster is a staff record: Owner and Operations set it.
@@ -44,7 +46,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
         title="Crisis line"
         description={
           now
-            ? `The 24/7 line for clients with crisis plans. ${now.staff.name} is on call until ${at(now.end)}.`
+            ? `The 24/7 line for clients with crisis plans. ${now.staff.name} is on call until ${at(now.end, lang)}.`
             : "The 24/7 line for clients with crisis plans."
         }
         actions={
@@ -123,13 +125,14 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 }
 
 /** CRISIS-01: the week's shifts and the gaps between them, in time order. */
-function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
+async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
+  const { lang } = await getWords();
   type Slot = { kind: "shift"; s: OnCallShift } | { kind: "gap"; s: OnCallWeek["gaps"][number] };
   const key = (x: Slot) => `${x.s.start.day}T${x.s.start.time}`;
   const slots: Slot[] = [...week.shifts.map((s): Slot => ({ kind: "shift", s })), ...week.gaps.map((s): Slot => ({ kind: "gap", s }))].sort((a, b) =>
     key(a).localeCompare(key(b)),
   );
-  const handoff = handoffs(week.shifts);
+  const handoff = handoffs(week.shifts, lang);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (
     <section aria-labelledby="roster">
@@ -138,10 +141,10 @@ function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <Heading id="roster" size={5}>
-                On-call roster, {week.week === thisWeek ? "this week" : weekLabel(week.week)}
+                On-call roster, {week.week === thisWeek ? "this week" : weekLabel(week.week, lang)}
               </Heading>
               <span className="text-secondary">
-                {week.week === thisWeek ? weekLabel(week.week) : ""}
+                {week.week === thisWeek ? weekLabel(week.week, lang) : ""}
                 {handoff ? `${week.week === thisWeek ? " · " : ""}${handoff}` : ""}
               </span>
             </div>
@@ -165,7 +168,7 @@ function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
                   <li key={`${x.kind}-${key(x)}`}>
                     <Card className={current ? "h-full border-primary" : "h-full"}>
                       <CardBody className="gap-0.5 p-3">
-                        <span className="text-secondary">{span(x.s, week.week)}</span>
+                        <span className="text-secondary">{span(x.s, lang, week.week)}</span>
                         {x.kind === "shift" ? (
                           <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
                         ) : (

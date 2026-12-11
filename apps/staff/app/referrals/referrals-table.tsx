@@ -9,6 +9,7 @@ import { StateLabel } from "@/components/state-label";
 import { received } from "@/lib/crisis";
 import { clockState, shortName, type ClockFields, type ClockTone } from "@/lib/referrals";
 import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
 
@@ -48,7 +49,8 @@ const CLOCK_ICON: Record<ClockTone, { Icon: typeof Clock; className: string }> =
 
 /** REF-04: the clock as an icon and words, red when overdue and amber in the last hours. */
 export function ReferralClock({ r }: { r: ClockFields }) {
-  const c = clockState(r);
+  const { lang } = useWords();
+  const c = clockState(r, lang);
   const { Icon, className } = CLOCK_ICON[c.tone];
   return (
     <span className="flex items-start gap-2">
@@ -67,6 +69,7 @@ export function ReferralStatusBadge({ status }: { status: ReferralStatus }) {
 
 /** REF-04, REF-05: the queue. Choosing a person opens the referral in the panel beside the list. */
 export function ReferralsTable({ items, selected, today, query }: { items: ReferralSummary[]; selected: string | null; today: string; query: string }) {
+  const { lang } = useWords();
   const [q] = use(SearchContext);
   const shown = items.filter((r) => matches(r, q));
   const href = (id: string) => `/referrals?${new URLSearchParams([...new URLSearchParams(query), ["referral", id]])}`;
@@ -99,7 +102,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
               <tr key={r.id} aria-current={r.id === selected ? "true" : undefined}>
                 <th scope="row" className="font-normal">
                   <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold whitespace-nowrap">{received(r.receivedAt, today)}</span>
+                    <span className="font-semibold whitespace-nowrap">{received(r.receivedAt, today, lang)}</span>
                     <span className="text-sm text-secondary">{words.referralSource[r.source]} · {r.regionalCenter.shortName ?? r.regionalCenter.name}</span>
                   </span>
                 </th>

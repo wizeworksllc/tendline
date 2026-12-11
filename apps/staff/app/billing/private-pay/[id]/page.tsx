@@ -6,6 +6,8 @@ import type { PrivateInvoiceDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { dollars, formatDay, formatShortDay } from "@/lib/format";
+import { getWords } from "@/lib/lang";
+import type { Lang } from "@tendline/i18n";
 import { BASE, invoiceName, invoiceState, quantityText, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { words } from "@/lib/words";
@@ -15,8 +17,8 @@ import { DeleteDraftButton, EmailAgainButton, IssueDialog, LineDialog, MemoDialo
 export const metadata: Metadata = { title: "Private-pay invoice" };
 
 /** What just happened, from the redirect after issuing or emailing. */
-function Flash({ i, raw }: { i: PrivateInvoiceDetail; raw: Record<string, string | undefined> }) {
-  const name = invoiceName(i);
+function Flash({ i, raw, lang }: { i: PrivateInvoiceDetail; raw: Record<string, string | undefined>; lang: Lang }) {
+  const name = invoiceName(i, lang);
   // Once paid or void, the advice from issuing no longer fits.
   const fresh = i.status === "issued";
   const shown =
@@ -87,10 +89,11 @@ function StatusAlert({ i }: { i: PrivateInvoiceDetail }) {
 /** BILL-07: one private-pay invoice. A draft takes lines; an issued one is emailed, paid or voided. */
 export default async function PrivateInvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, raw, can] = await Promise.all([params, searchParams, rights()]);
+  const { lang } = await getWords();
   const i = await getInvoice(id);
   if (!i) notFound();
-  const name = invoiceName(i);
-  const state = invoiceState(i);
+  const name = invoiceName(i, lang);
+  const state = invoiceState(i, lang);
   const draft = i.status === "draft";
   const edit = can.billing;
   const pdf = `${BASE}/${i.id}/pdf`;
@@ -158,7 +161,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
         </div>
       </header>
 
-      <Flash i={i} raw={raw} />
+      <Flash i={i} raw={raw} lang={lang} />
       <StatusAlert i={i} />
       {draft && edit && i.sessions.length > 0 && (
         <Alert color="info" variant="soft">
@@ -195,10 +198,10 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
                     <td data-label="Description">
                       <span className="flex flex-col gap-0.5">
                         <span>{l.description}</span>
-                        <span className="text-sm text-secondary">{words.service[l.service]} · {rateText(l.rateCents, l.unit)}</span>
+                        <span className="text-sm text-secondary">{words.service[l.service]} · {rateText(l.rateCents, l.unit, lang)}</span>
                       </span>
                     </td>
-                    <td data-label="Quantity" className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit)}</td>
+                    <td data-label="Quantity" className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
                     <td data-label="Amount" className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
                     {draft && edit && (
                       <td className="text-end">

@@ -6,6 +6,7 @@ import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Download, Lock, Wallet } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { dollars, formatDay, formatShortDay } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { byStaff, hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
 import { getPayPeriod } from "../data";
@@ -75,14 +76,15 @@ function StatusAlert({ p, justExported }: { p: PayPeriodDetail; justExported: bo
 /** PAY-01, PAY-02: one pay period, by person and line, to review before it is exported. */
 export default async function PayPeriodPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, raw, can] = await Promise.all([params, searchParams, rights()]);
+  const { lang } = await getWords();
   const p = await getPayPeriod(id);
   if (!p) notFound();
-  const label = periodLabel(p);
+  const label = periodLabel(p, lang);
   const people = byStaff(p.lines);
   const late = p.lines.filter((l) => l.late).length;
   const showExpenses = p.expensesCents > 0;
   const showSessions = p.sessions > 0;
-  const state = periodState(p, p.today);
+  const state = periodState(p, p.today, lang);
   const open = p.status === "open";
   const summary = `${plural(p.staff, "person", "people")} · ${plural(p.visits, "visit")}${showSessions ? ` · ${plural(p.sessions, "facility session")}` : ""} · ${hoursText(p.hours)} hours · ${milesText(p.miles)} miles`;
 

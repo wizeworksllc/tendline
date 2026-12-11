@@ -8,7 +8,8 @@ import { UnknownHost } from "@/components/unknown-host";
 import { getBranding, requestHost } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
-import { staffLang } from "@/lib/lang";
+import { staffLang, visitorLang } from "@/lib/lang";
+import { staffWords } from "@tendline/i18n";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: branding
       ? { default: branding.displayName, template: `%s | ${branding.displayName}` }
-      : "Unknown address",
+      : staffWords(await visitorLang()).shared.unknownHost.pageTitle,
     icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
   };
 }
@@ -34,10 +35,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   if (!branding) {
     const host = await requestHost();
+    const lang = await visitorLang();
     return (
-      <html lang="en">
+      <html lang={lang}>
         <body className="font-sans text-base-content antialiased">
-          <UnknownHost host={host} local={isLocal} />
+          <UnknownHost host={host} local={isLocal} lang={lang} />
         </body>
       </html>
     );

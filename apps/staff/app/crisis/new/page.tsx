@@ -12,6 +12,7 @@ import { NO_ACCESS_PATH } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 import { fullName } from "@/lib/clients";
 import { received } from "@/lib/crisis";
+import { getWords } from "@/lib/lang";
 import { formatDay } from "@/lib/format";
 import { words } from "@/lib/words";
 import { CallForm } from "../call-form";
@@ -26,6 +27,7 @@ const empty = (v: unknown) => v === undefined || (Array.isArray(v) ? v.length ==
 /** CRISIS-02 and CRISIS-03: the call form, with the client's plan and card beside it. */
 export default async function LogCallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentUser();
+  const { lang } = await getWords();
   // Owner and Operations read the log but don't take calls.
   if (!roleCan(user?.roles ?? [], "crisis_log", "write")) redirect(NO_ACCESS_PATH);
   const id = (await searchParams).client;
@@ -90,7 +92,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
                 <List>
                   {screen.calls.map((k) => (
                     <ListRow key={k.id} className="flex-col items-start gap-0.5 px-0 py-2">
-                      <span className="font-semibold">{received(k.receivedAt, week.today.day)} · {words.crisisOutcome[k.outcome]}</span>
+                      <span className="font-semibold">{received(k.receivedAt, week.today.day, lang)} · {words.crisisOutcome[k.outcome]}</span>
                       <span className="text-secondary">{k.situation}</span>
                     </ListRow>
                   ))}

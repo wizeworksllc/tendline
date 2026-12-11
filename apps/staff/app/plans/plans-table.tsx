@@ -9,6 +9,7 @@ import { Search } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName } from "@/lib/clients";
 import { planAction, planState, planWhen, signatureCount, type PlanRights } from "@/lib/plans";
+import { useWords } from "@/components/lang";
 
 // The search box sits beside the tabs and the table below, so they share the words typed.
 // The words stay in the browser: a client's name never goes into the address or a log.
@@ -66,6 +67,7 @@ function matches(p: PlanSummary, q: string) {
 
 /** CLIENT-02: the current version of each plan, with where it stands and the next thing to do. */
 export function PlansTable({ items, today, can }: { items: PlanSummary[]; today: string; can: PlanRights }) {
+  const { lang } = useWords();
   const [q] = use(SearchContext);
   const shown = items.filter((p) => matches(p, q));
   if (!shown.length) {
@@ -98,13 +100,13 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
               </td>
               <td data-label="Version"><span className="font-mono">v{p.version}</span></td>
               <td data-label="Status">
-                <StateLabel {...planState(p, today)} />
+                <StateLabel {...planState(p, today, lang)} />
               </td>
-              <td data-label="Signatures" className="hidden tabular-nums @3xl:table-cell">{signatureCount(p)}</td>
-              <td data-label="Updated" className="hidden text-secondary @4xl:table-cell">{planWhen(p, today)}</td>
+              <td data-label="Signatures" className="hidden tabular-nums @3xl:table-cell">{signatureCount(p, lang)}</td>
+              <td data-label="Updated" className="hidden text-secondary @4xl:table-cell">{planWhen(p, today, lang)}</td>
               <td className="text-right">
                 <Link href={`/plans/${p.id}`} className="link link-primary font-semibold whitespace-nowrap">
-                  {planAction(p, today, can)}
+                  {planAction(p, today, can, lang)}
                 </Link>
               </td>
             </tr>

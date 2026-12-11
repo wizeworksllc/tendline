@@ -4,6 +4,7 @@ import { Badge, Breadcrumb, Card, CardBody, EmptyState, Table } from "@wizeworks
 import { Building2 } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { dollars } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { BASE, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { words } from "@/lib/words";
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Private-pay customers" };
 /** BILL-07: the facilities and agencies billed directly, their rates today and what they owe. */
 export default async function CustomersPage() {
   const [{ customers }, can] = await Promise.all([getCustomers(), rights()]);
+  const { lang } = await getWords();
   return (
     <div className="flex flex-col gap-5">
       <Breadcrumb>
@@ -57,7 +59,7 @@ export default async function CustomersPage() {
                       <span className="flex flex-col gap-0.5">
                         {cu.rates.map((r) => (
                           <span key={r.id} className="whitespace-nowrap">
-                            {words.service[r.service]} <span className="tabular-nums">{rateText(r.rateCents, r.unit)}</span>
+                            {words.service[r.service]} <span className="tabular-nums">{rateText(r.rateCents, r.unit, lang)}</span>
                           </span>
                         ))}
                       </span>

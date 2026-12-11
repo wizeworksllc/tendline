@@ -1,19 +1,20 @@
 import { EmptyState } from "@wizeworks/silicaui-react";
+import { staffWords, type Lang } from "@tendline/i18n";
 
 /** Shown when no agency owns the address in the browser (TEN-02). */
-export function UnknownHost({ host, local }: { host: string; local: boolean }) {
+export function UnknownHost({ host, local, lang }: { host: string; local: boolean; lang: Lang }) {
+  const w = staffWords(lang).shared.unknownHost;
   return (
     <main className="grid min-h-dvh place-items-center bg-base-200 p-6">
       <EmptyState
-        title="No agency uses this address"
+        title={w.title}
         description={
           <>
-            <span className="font-mono">{host}</span> is not linked to an agency. Check the address, or ask your
-            agency for the right one.
+            <span className="font-mono">{host}</span> {w.notLinked}
             {local && (
               <>
-                {" "}On this computer, each agency is at{" "}
-                <span className="font-mono">app.&lt;slug&gt;.localhost:3000</span>, where the slug is in its{" "}
+                {" "}{w.localAt}{" "}
+                <span className="font-mono">app.&lt;slug&gt;.localhost:3000</span>{w.localSlug}{" "}
                 <span className="font-mono">tenants/&lt;agency&gt;/tenant.json</span>.
               </>
             )}

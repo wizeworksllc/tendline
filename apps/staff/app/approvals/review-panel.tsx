@@ -7,6 +7,7 @@ import { clientInitials } from "@/lib/clients";
 import { formatShortDay } from "@/lib/format";
 import { clockRange, duration, flagNote, flagReason, shortWeekday, unitsText } from "@/lib/visits";
 import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
 import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
@@ -15,7 +16,8 @@ import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+  const { lang } = await getWords();
   const title = `${clientInitials(v.client)} · ${v.service.name}`;
   const from = v.checkIn ?? v.scheduledStart;
   const to = v.checkOut ?? v.scheduledEnd;
@@ -46,8 +48,8 @@ export function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: {
           v.flags.map((f) => (
             <Alert key={f.code} color="warning" variant="soft">
               <AlertContent>
-                <AlertTitle>{flagReason(f)}</AlertTitle>
-                {(flagNote(f) || context(f, v)) && <AlertDescription>{[flagNote(f), context(f, v)].filter(Boolean).join(" ")}</AlertDescription>}
+                <AlertTitle>{flagReason(f, lang)}</AlertTitle>
+                {(flagNote(f, lang) || context(f, v)) && <AlertDescription>{[flagNote(f, lang), context(f, v)].filter(Boolean).join(" ")}</AlertDescription>}
               </AlertContent>
             </Alert>
           ))}

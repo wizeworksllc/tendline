@@ -5,6 +5,7 @@ import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, M
 import { Receipt } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { dollars, formatDay, formatShortDay } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { BASE, invoiceName, invoiceState, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { words } from "@/lib/words";
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: "Private-pay customer" };
 /** BILL-07: one customer: who to bill, their rates by start date, and their invoices. */
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, can] = await Promise.all([params, rights()]);
+  const { lang } = await getWords();
   const cu = await getCustomer(id);
   if (!cu) notFound();
   const cityLine = [cu.city, [cu.state, cu.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -93,7 +95,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 {cu.allRates.map((r) => (
                   <tr key={r.id} className={r.current || r.upcoming ? undefined : "text-secondary"}>
                     <th scope="row" className="font-normal">{words.service[r.service]}</th>
-                    <td data-label="Rate" className="text-end whitespace-nowrap tabular-nums">{rateText(r.rateCents, r.unit)}</td>
+                    <td data-label="Rate" className="text-end whitespace-nowrap tabular-nums">{rateText(r.rateCents, r.unit, lang)}</td>
                     <td data-label="Starts" className="whitespace-nowrap">{formatDay(r.effectiveFrom)}</td>
                     <td data-label="Status">{rateState(r)}</td>
                     {can.billing && <td className="text-end">{r.upcoming && <RemoveRateButton customerId={cu.id} rate={r} />}</td>}
@@ -126,12 +128,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             </thead>
             <tbody>
               {cu.invoices.map((i) => {
-                const s = invoiceState(i);
+                const s = invoiceState(i, lang);
                 return (
                   <tr key={i.id}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i)}</Link>
+                        <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i, lang)}</Link>
                         {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                       </span>
                     </th>

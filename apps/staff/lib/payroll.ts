@@ -1,13 +1,14 @@
-// PAY-01, PAY-02: how pay periods read on screen. Shared by the list and the period page.
+// PAY-01, PAY-02: how pay periods read on screen, in the reader's language
+// (NAV-12). Shared by the list and the period page.
 import { isSessionLine, type PayLine, type PayPeriodSummary } from "@tendline/contracts";
+import { LOCALES, staffFormat, staffWords, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
-import { formatShortDay } from "./format";
 
-const range = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const utc = (isoDay: string) => new Date(`${isoDay}T00:00:00Z`);
 
 /** "Jan 1 – 14, 2026", or "Dec 28, 2025 – Jan 10, 2026" across a year. */
-export const periodLabel = (p: { startsOn: string; endsOn: string }) => range.formatRange(utc(p.startsOn), utc(p.endsOn));
+export const periodLabel = (p: { startsOn: string; endsOn: string }, lang: Lang) =>
+  new Intl.DateTimeFormat(LOCALES[lang], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).formatRange(utc(p.startsOn), utc(p.endsOn));
 
 const hoursFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const milesFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -18,10 +19,12 @@ export const milesText = (m: number) => milesFormat.format(m);
 export const hasEnded = (p: { endsOn: string }, today: string) => p.endsOn < today;
 
 /** Where a period stands, as words and a tone for StateLabel. */
-export function periodState(p: PayPeriodSummary, today: string): { text: string; tone: Tone } {
-  if (p.status === "exported") return { text: `Exported ${formatShortDay(p.exportedOn!)}`, tone: "ok" };
-  if (hasEnded(p, today)) return { text: "Ready to export", tone: "warning" };
-  return { text: `Open until ${formatShortDay(p.endsOn)}`, tone: "muted" };
+export function periodState(p: PayPeriodSummary, today: string, lang: Lang): { text: string; tone: Tone } {
+  const w = staffWords(lang).shared.payroll;
+  const f = staffFormat(lang);
+  if (p.status === "exported") return { text: w.exported(f.dateShort(p.exportedOn!)), tone: "ok" };
+  if (hasEnded(p, today)) return { text: w.readyToExport, tone: "warning" };
+  return { text: w.openUntil(f.dateShort(p.endsOn)), tone: "muted" };
 }
 
 export interface StaffTotal {

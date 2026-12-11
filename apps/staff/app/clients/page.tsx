@@ -8,6 +8,7 @@ import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { CLIENT_LIST_QUERY, CLIENT_STATUSES, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
+import { getWords } from "@/lib/lang";
 import { words } from "@/lib/words";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
 import { ClientResults, ClientSearchProvider } from "./client-search";
@@ -24,6 +25,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** CLIENT-01: everyone the agency serves, by status, with the authorization that ends next. */
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { lang } = await getWords();
   const f: ClientFilters = Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const status = CLIENT_STATUSES.find((t) => t === f.status) ?? "active";
   const roles = (await currentUser())?.roles ?? [];
@@ -91,7 +93,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       <ClientResults filters={{ ...f, status }} flagMissing={open}>
       {items.length ? (
         <>
-          <ClientsTable clients={items} flagMissing={open} today={today} />
+          <ClientsTable clients={items} flagMissing={open} today={today} lang={lang} />
           <Pager page={page} pageSize={pageSize} total={total} />
         </>
       ) : (

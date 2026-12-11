@@ -7,13 +7,14 @@ import { authState, listName } from "@/lib/clients";
 import { words } from "@/lib/words";
 import { formatShortDay } from "@/lib/format";
 import { upcoming } from "@/lib/visits";
+import type { Lang } from "@tendline/i18n";
 
 /**
  * CLIENT-01 list. A narrow screen stacks each client into a block with their next authorization; a wide one adds the rest.
  * The next visit shows from 56rem; services, which the units column already names, only on the widest screens.
  * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed.
  */
-export function ClientsTable({ clients, flagMissing, today }: { clients: ClientSummary[]; flagMissing: boolean; today: string }) {
+export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientSummary[]; flagMissing: boolean; today: string; lang: Lang }) {
   return (
     <Card>
       <Table hover stack="xl">
@@ -31,7 +32,7 @@ export function ClientsTable({ clients, flagMissing, today }: { clients: ClientS
         <tbody>
           {clients.map((c) => {
             const next = c.nextAuthorization;
-            const state = next ? authState(next, today) : null;
+            const state = next ? authState(next, today, lang) : null;
             return (
               <tr key={c.id}>
                 <th scope="row">
@@ -70,7 +71,7 @@ export function ClientsTable({ clients, flagMissing, today }: { clients: ClientS
                 <td className="hidden whitespace-nowrap @4xl:table-cell">
                   {c.nextVisit ? (
                     <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover">
-                      {upcoming(c.nextVisit.start, today)}
+                      {upcoming(c.nextVisit.start, today, lang)}
                     </Link>
                   ) : (
                     <span className="text-secondary">None booked</span>
