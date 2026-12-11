@@ -4,7 +4,9 @@
 # The host's suffix picks the namespace: *.dev.tendline.app goes to
 # tendline-dev, *.staging.tendline.app to tendline-staging. Which app serves a
 # host comes from that namespace's database (tenant_domains), by asking its API.
-# The console has no agency, so its two hosts are written here.
+# The console and Tendline's own website have no agency, so their hosts are
+# written here. The website is the environment's own name, dev.tendline.app
+# and staging.tendline.app (MKT-01); www. in front of either forwards there.
 
 # The certificate check. Caddy asks http://127.0.0.1:9001/ask?domain=<host>;
 # this hands the question to the right namespace's API (internal port 4001),
@@ -12,11 +14,11 @@
 http://127.0.0.1:9001 {
 	bind 127.0.0.1
 
-	@console expression `{query.domain} in ["console.dev.tendline.app", "console.staging.tendline.app"]`
+	@platform expression `{query.domain} in ["console.dev.tendline.app", "console.staging.tendline.app", "dev.tendline.app", "staging.tendline.app", "www.dev.tendline.app", "www.staging.tendline.app"]`
 	@dev expression `{query.domain}.endsWith(".dev.tendline.app")`
 	@staging expression `{query.domain}.endsWith(".staging.tendline.app")`
 
-	handle @console {
+	handle @platform {
 		respond 200
 	}
 	handle @dev {
@@ -41,8 +43,8 @@ https:// {
 	import access_log
 
 	map {host} {ns} {
-		~\.dev\.tendline\.app$       tendline-dev
-		~\.staging\.tendline\.app$   tendline-staging
+		~(^|\.)dev\.tendline\.app$       tendline-dev
+		~(^|\.)staging\.tendline\.app$   tendline-staging
 		default                      ""
 	}
 
@@ -56,6 +58,13 @@ https:// {
 
 		@console host console.dev.tendline.app console.staging.tendline.app
 		reverse_proxy @console console.{ns}.svc.cluster.local:80
+
+		# MKT-01: Tendline's own website, on the environment's bare name. Never
+		# indexed here: the app sends X-Robots-Tag: noindex outside prod (MKT-05).
+		@wwwalias host www.dev.tendline.app www.staging.tendline.app
+		redir @wwwalias https://{labels.2}.tendline.app{uri} 308
+		@www host dev.tendline.app staging.tendline.app
+		reverse_proxy @www www.{ns}.svc.cluster.local:80
 
 		# Which app serves this host? The API answers 200 with X-Tendline-App,
 		# or 404, which goes straight back to the browser.

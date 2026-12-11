@@ -21,6 +21,7 @@ resources:
   - ../../base/portal
   - ../../base/site
   - ../../base/console
+  - ../../base/www
 
 configMapGenerator:
   # PLAT-11: every app sends traces and metrics to the cluster's collector,
@@ -37,6 +38,8 @@ configMapGenerator:
       # The name agency domains point their CNAME at (TEN-02). The wildcard
       # DNS record covers it.
       - EDGE_HOST=edge.dev.tendline.app
+      # MKT-07: where a walkthrough request from the website is announced.
+      - WALKTHROUGH_EMAIL=hello@wize.works
       - VALHALLA_URL=http://valhalla.tendline-platform.svc.cluster.local:8002
       # Nonprod runs no Nominatim (hosting.md).
       - GEOCODING=off
@@ -69,6 +72,9 @@ configMapGenerator:
   - name: console-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1
+  - name: www-settings
+    literals:
+      - TENDLINE_API_URL=http://api/api/v1
 
 images:
   # The release sets the digest it built (REL-02).
@@ -92,4 +98,7 @@ images:
     newTag: latest
   - name: tendline-console
     newName: crtendlinenonprodcus.azurecr.io/tendline-console
+    newTag: latest
+  - name: tendline-www
+    newName: crtendlinenonprodcus.azurecr.io/tendline-www
     newTag: latest

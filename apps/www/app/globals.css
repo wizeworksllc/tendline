@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Tailwind's automatic scan does not find this app's files when Turbopack runs
+   from the monorepo root, so name every folder that holds class names. Silica's
+   React components live in node_modules, which is never scanned by default. */
+@source "../app";
+@source "../components";
+@source "../content";
+@source "../lib";
+@source "../node_modules/@wizeworks/silicaui-react/dist";
+/* Build output repeats old class names; scanning it brings back deleted classes. */
+@source not "../.next";
+
+@plugin "@wizeworks/silicaui";
+
+/* Tendline's own theme, then the site's dark band and the three made-up
+   agencies (packages/ui/src/tokens/site.css). No agency's tokens are ever
+   painted on this site. */
+@import "@tendline/ui/tendline.css";
+@import "@tendline/ui/site.css";
+
+/* MKT-06: the faces are served from this site by next/font (app/layout.tsx),
+   so no request leaves for Google and nothing shifts when they load. Unlayered,
+   so it wins over every theme's own --font-sans. */
+[data-theme] {
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+}
+
+/* Brand guide: DM Sans 600 for headings. Silica's ramp is heavier. */
+@layer components {
+  :root :is(h1, h2, h3, h4, h5, h6, .display, .display-1, .display-2, .display-3) {
+    font-weight: 600;
+  }
+}
+
+/* Anchors land below the sticky header. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

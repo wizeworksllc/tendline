@@ -87,6 +87,7 @@ jobs:
           - { image: portal, file: apps/portal/Dockerfile, context: . }
           - { image: site, file: apps/site/Dockerfile, context: . }
           - { image: console, file: apps/console/Dockerfile, context: . }
+          - { image: www, file: apps/www/Dockerfile, context: . }
           - { image: caddy, file: deploy/images/caddy/Dockerfile, context: deploy/images/caddy }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,7 +214,7 @@ jobs:
       - name: Apps (REL-09)
         run: |
           kubectl apply -k "deploy/k8s/releases/$TARGET_ENV/apps"
-          for app in api worker staff field portal site console; do
+          for app in api worker staff field portal site console www; do
             kubectl -n "tendline-$TARGET_ENV" rollout status "deployment/$app" --timeout=10m
           done
       - name: Synthetic data (dev only, REL-11)

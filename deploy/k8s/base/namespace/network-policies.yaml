@@ -2,7 +2,7 @@
 # default deny, then only the paths the architecture draws.
 #
 # Pods carry tendline.app/role:
-#   front    staff, field, portal, site, console  (reached by Caddy)
+#   front    staff, field, portal, site, console, www  (reached by Caddy)
 #   api      api                                  (reached by front, worker, Caddy's certificate check)
 #   worker   worker                               (reached by nothing)
 #   migrate  the migration Job                    (reached by nothing)

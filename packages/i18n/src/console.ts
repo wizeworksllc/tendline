@@ -12,7 +12,7 @@ import type {
 
 export const consoleWords = {
   product: "Operator console",
-  nav: { main: "Console", tenants: "Tenants", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator" },
+  nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator" },
   noClientData: "No client data is shown here.",
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {

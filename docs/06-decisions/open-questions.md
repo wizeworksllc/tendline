@@ -27,7 +27,7 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-21 | Which domains does T&K want for app, portal, website and cards? | Branding, certificates | T&K | Jan 8 |
 | Q-22 | ~~Geocoding: a provider that signs a BAA, or self-hosted Nominatim?~~ Answered by D-27: self-hosted Nominatim | | | |
 | Q-23 | If T&K resells, who supports other agencies' users: T&K or WizeWorks under a plan? | Support model, platform roles | T&K | Before second tenant |
-| Q-24 | Trademark search for "Tendline" and register `tendline.app` / `tendline.care`. `tendline.app` registered at Cloudflare Dec 10, 2026; the trademark search and `tendline.care` are still open | Clear the name before public use | Brandon / counsel | Before marketing site |
+| Q-24 | Trademark search for "Tendline" and register `tendline.app` / `tendline.care`. `tendline.app` registered at Cloudflare Dec 10, 2026. Trademark search done Dec 11, 2026 (Brandon): no conflicting mark found. Only `tendline.care` is still open | Clear the name before public use | Brandon | Before launch |
 | Q-25 | ~~Where does the pilot's real data live?~~ Answered by D-28: the production cluster, in the account Q-20 picks. Q-20 must be answered by Jan 8 so production exists before the pilot | | | |
 | Q-26 | Map tiles for the staff Visits map: a paid tile service (for example MapTiler or Stadia; a monthly fee) or self-hosted tiles? | The Visits: Map view; tile requests carry no client data either way | WizeWorks / Owner | Before the map view |
 | Q-27 | ~~Production web application firewall?~~ Answered by D-30: Coraza with the OWASP Core Rule Set in Caddy | | | |

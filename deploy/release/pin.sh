@@ -13,7 +13,7 @@ name="${registry%%.*}"
 # Every digest is looked up before anything is written, so a missing image
 # stops the release here.
 declare -A digests
-for image in api worker staff field portal site console caddy; do
+for image in api worker staff field portal site console www caddy; do
   d="$(az acr repository show -n "$name" --image "tendline-$image:$commit" --query digest -o tsv 2>/dev/null || true)"
   if [ -z "$d" ]; then
     echo "No image tendline-$image:$commit in $registry. Only commits built on main can be deployed." >&2
@@ -33,7 +33,7 @@ mkdir -p "$out/$env/apps" "$out/$env/migrate" "$out/platform"
 
 {
   printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../../overlays/%s\nimages:\n' "$env"
-  for app in api worker staff field portal site console; do image_entry "$app"; done
+  for app in api worker staff field portal site console www; do image_entry "$app"; done
 } > "$out/$env/apps/kustomization.yaml"
 
 {

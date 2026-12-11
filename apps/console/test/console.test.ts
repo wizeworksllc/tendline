@@ -24,7 +24,7 @@ const request = (kind: OperatorRequest["kind"]): OperatorRequest => ({
 
 describe("console (D-32)", () => {
   it("TEN-06 has the three places, each once, under its own address", () => {
-    expect(NAV.map((e) => e.id)).toEqual(["tenants", "usage", "breakGlass"]);
+    expect(NAV.map((e) => e.id)).toEqual(["tenants", "walkthroughs", "usage", "breakGlass"]);
     expect(new Set(NAV.map((e) => e.href)).size).toBe(NAV.length);
   });
 
