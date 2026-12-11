@@ -107,7 +107,8 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                       <span className="text-secondary">Platform</span>
                     )}
                   </td>
-                  <td data-label="Detail" className="max-w-md"><Detail e={e} /></td>
+                  {/* Stacked on a phone, Silica pushes the last cell to the end like a row button; the detail is text, so it starts at the left. */}
+                  <td data-label="Detail" className="ms-0! @5xl:max-w-md"><Detail e={e} /></td>
                 </tr>
               ))}
             </tbody>
