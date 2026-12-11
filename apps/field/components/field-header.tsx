@@ -14,7 +14,7 @@ export function FieldHeader({ mark, agency }: { mark: React.ReactNode; agency: s
   const path = usePathname();
   const { t } = useWords();
   return (
-    <Navbar className="sticky top-0 z-30 hidden min-h-16 gap-6 border-b border-base-300 bg-base-100 px-8 md:flex lg:px-10">
+    <Navbar className="z-30 hidden min-h-16 shrink-0 gap-6 bg-transparent px-8 md:flex lg:px-10">
       <NavbarStart className="gap-6">
         <Link href="/" className="flex items-center gap-2.5 text-base-content no-underline">
           {mark}

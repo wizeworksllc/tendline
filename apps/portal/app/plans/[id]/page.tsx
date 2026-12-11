@@ -118,7 +118,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
             </section>
           </div>
 
-          <aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto">
+          <aside className="contents lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto">
             {signLink && (
               <Link href={signLink} className="btn btn-primary btn-lg btn-block hidden lg:inline-flex">
                 {t.reviewAndSign}

@@ -5,7 +5,7 @@
  */
 export function ActionFooter({ children }: { children: React.ReactNode }) {
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex-row md:items-center md:justify-end md:gap-6 md:px-8 md:pb-4 lg:px-10 md:[&>p]:mr-auto md:[&>[role=alert]]:mr-auto">
+    <footer className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:inset-x-2 md:bottom-2 md:flex-row md:items-center md:justify-end md:gap-6 md:rounded-b-box md:border md:px-8 md:pb-4 lg:px-10 md:[&>p]:mr-auto md:[&>[role=alert]]:mr-auto">
       {children}
     </footer>
   );

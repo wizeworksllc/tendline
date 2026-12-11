@@ -191,6 +191,51 @@
     border-radius: 0.625rem;
   }
 
+  /* The app frame (navigation.md §5). Where the app's navigation shows (the
+     sidebar from 1024 px, the top header from 768 px), its surface is the
+     frame, and the page sits in it as a rounded panel, 8 px in from every
+     edge the navigation does not hold. The panel scrolls; the frame never
+     does. The panel's outline takes over from the navigation's own line.
+     Below that width the page fills the screen on Paper, as before.
+     `data-nav` says where the navigation is: "side" or "top". */
+  :root .app-frame {
+    background-color: var(--color-base-200);
+  }
+  :root .app-frame > .app-canvas {
+    background-color: var(--color-base-200);
+  }
+  @media (width >= 64rem) {
+    :root .app-frame[data-nav="side"] {
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--sidebar-surface);
+    }
+    :root .app-frame[data-nav="side"] .sidebar {
+      border-inline-end-color: transparent;
+    }
+    :root .app-frame[data-nav="side"] > .app-canvas {
+      height: calc(100dvh - 1rem);
+      margin: 0.5rem 0.5rem 0.5rem 0;
+      overflow-y: auto;
+      border: 1px solid var(--color-base-300);
+      border-radius: var(--radius-box);
+    }
+  }
+  @media (width >= 48rem) {
+    :root .app-frame[data-nav="top"] {
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--sidebar-surface);
+    }
+    :root .app-frame[data-nav="top"] > .app-canvas {
+      min-height: 0;
+      margin: 0 0.5rem 0.5rem;
+      overflow-y: auto;
+      border: 1px solid var(--color-base-300);
+      border-radius: var(--radius-box);
+    }
+  }
+
   /* The phone top bar with the agency. */
   :root .navbar[data-app-bar] {
     min-height: 3.5rem;

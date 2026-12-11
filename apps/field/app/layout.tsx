@@ -68,9 +68,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           ) : (
             <>
               {/* A phone has the dock at the bottom; a tablet or laptop has the header, and screens use the full width. */}
-              <div className="flex min-h-dvh flex-col bg-base-200">
+              <div className="app-frame flex min-h-dvh flex-col" data-nav="top">
                 <FieldHeader mark={<TenantTile branding={branding} />} agency={branding.displayName} />
-                {children}
+                <div className="app-canvas flex flex-1 flex-col">{children}</div>
               </div>
               <FieldDock />
               <OutboxSync />
