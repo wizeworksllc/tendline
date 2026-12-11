@@ -291,6 +291,8 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     // The words typed, with LIKE's own wildcards taken literally.
     const q = typeof f.q === "string" ? f.q.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") : "";
     const rc = f.rc;
+    // CLIENT-01: "me" is the reader's own caseload as BCBA.
+    const bcba = f.bcba === "me" ? c.var.userId : f.bcba && UUID.test(f.bcba) ? f.bcba : null;
     const attention = (["ending", "unauthorized"] as const).find((a) => a === f.attention) ?? null;
     const sort = f.sort === "ending" ? "ending" : "name";
     const page = Math.max(1, Math.min(10_000, Number.parseInt(f.page ?? "1", 10) || 1));
@@ -304,6 +306,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
           )
         : undefined,
       rc && UUID.test(rc) ? eq(clients.regionalCenterId, rc) : undefined,
+      f.bcba ? (bcba ? eq(clients.bcbaId, bcba) : sql`false`) : undefined,
     );
     return inTenant(c, async (tx): Promise<ClientList> => {
       const rows = await clientQuery(tx, and(shared, eq(clients.status, status)));

@@ -217,3 +217,42 @@ describe("renewal request (AUTH-06)", () => {
     expect(draft.text).toContain("Why: Behaviors at school are still daily.");
   });
 });
+
+describe("batch 2: visits, clients and staff (VISIT-01, APPR-02, CLIENT-01, STAFF-01)", () => {
+  it("VISIT-01 APPR-02 shows the consultant's region and phone, and who approved the visit", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.staff set phone = '(555) 010-0101' where id = ${north}`));
+    const day = inDays(2);
+    const listed = await get<VisitList>(`/visits?day=${day}&region=North`);
+    const visit = listed.items[0]!;
+    expect(visit.staff).toMatchObject({ id: north, region: "North", phone: "(555) 010-0101" });
+    expect(visit.approvedBy).toBeNull();
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.approvals (visit_id, decision, decided_by) values (${visit.id}, 'approved', ${south})`),
+    );
+    const again = (await get<VisitList>(`/visits?day=${day}&region=North`)).items[0]!;
+    expect(again.approvedBy).toEqual({ id: south, name: "South Fixture" });
+  });
+
+  it("CLIENT-01 filters clients by BCBA, with me for the reader's own caseload", async () => {
+    const bcba = ((await (await send("/staff", "POST", { name: "Bcba Fixture", email: "bcba.fixture@demo.example.test", roles: ["bcba"], title: "BCBA" })).json()) as StaffDetail).id;
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.clients set bcba_id = ${bcba} where id = ${clientId}`));
+    const ids = async (query: string, headers: Record<string, string> = {}) => (await get<{ items: { id: string }[] }>(`/clients?${query}`, headers)).items.map((x) => x.id);
+    expect(await ids(`bcba=${bcba}`)).toEqual([clientId]);
+    expect(await ids("bcba=me", asStaff(bcba))).toEqual([clientId]);
+    expect(await ids("bcba=me", asStaff(north))).toEqual([]);
+    expect(await ids("bcba=not-an-id")).toEqual([]);
+  });
+
+  it("STAFF-01 exports the staff list with the same filters, and audits it", async () => {
+    const res = await call("/staff/export?role=consultant");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toBe('attachment; filename="staff-active.csv"');
+    const [head, ...rows] = (await res.text()).replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(head!.split(",").slice(0, 5)).toEqual(["Name", "Title", "Roles", "Region", "Languages"]);
+    expect(rows.map((r) => r.split(",")[0])).toEqual(["North Fixture", "South Fixture"]);
+    const [logged] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where entity = 'staff' and action = 'export'`),
+    );
+    expect(logged!.n).toBe(1);
+  });
+});

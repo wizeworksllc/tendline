@@ -50,6 +50,10 @@ export function rowsQuery(tx: Tx, where: SQL | undefined) {
       v: visits,
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
       staffName: staff.name,
+      staffRegion: staff.region,
+      staffPhone: staff.phone,
+      approverId: sql<string | null>`(select a.decided_by from app.approvals a where a.visit_id = ${visits.id} and a.decision = 'approved' order by a.decided_at desc limit 1)`,
+      approverName: sql<string | null>`(select s.name from app.approvals a join app.staff s on s.id = a.decided_by where a.visit_id = ${visits.id} and a.decision = 'approved' order by a.decided_at desc limit 1)`,
       serviceName: vendorServices.name,
       unit: vendorServices.unit,
       serviceKind: vendorServices.kind,
@@ -76,7 +80,8 @@ export function summaryOut(r: Row): VisitSummary {
     id: r.v.id,
     status: r.v.status,
     client: r.client,
-    staff: { id: r.v.staffId, name: r.staffName },
+    staff: { id: r.v.staffId, name: r.staffName, region: r.staffRegion, phone: r.staffPhone },
+    approvedBy: r.approverId && r.approverName ? { id: r.approverId, name: r.approverName } : null,
     service: { name: r.serviceName, unit: r.unit, kind: r.serviceKind },
     location: r.v.locationType,
     scheduledStart: split(r.start)!,
@@ -428,6 +433,7 @@ export function visitRoutes(db: Db) {
             last: clients.lastName,
             staffId: visits.staffId,
             staffName: staff.name,
+            city: clients.city,
           })
           .from(visits)
           .innerJoin(clients, eq(clients.id, visits.clientId))
@@ -449,6 +455,7 @@ export function visitRoutes(db: Db) {
         id: x.id,
         initials: `${x.first.slice(0, 1)}.${x.last.slice(0, 1)}.`.toUpperCase(),
         staff: { id: x.staffId, name: x.staffName },
+        city: x.city,
         checkIn: x.checkIn!.slice(11, 16),
         location: x.location,
         state: pinState(x.status, x.verification),
