@@ -17,7 +17,7 @@ export function LayoutSwitch({
   listHref?: string;
   mapHref?: string;
 }) {
-  const item = (on: boolean) => `btn join-item ${on ? "btn-active" : ""}`;
+  const item = (on: boolean) => `btn join-item max-sm:flex-1 ${on ? "btn-active" : ""}`;
   const links: [Layout, string, string][] = [
     ["week", "Week", weekHref],
     ["day", "Day", dayHref],
@@ -26,7 +26,7 @@ export function LayoutSwitch({
   ];
   return (
     <nav aria-label="Visits layout">
-      <Join>
+      <Join className="max-sm:flex max-sm:w-full">
         {links.map(([key, text, href]) => (
           <Link key={key} href={href} className={item(current === key)} aria-current={current === key ? "page" : undefined}>
             {text}

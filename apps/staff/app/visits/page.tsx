@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { Download, MapPin } from "@tendline/ui/icons";
+import { MapPin } from "@tendline/ui/icons";
+import { ExportLink } from "./export-link";
+import { VisitsBar } from "./visits-bar";
 import { VISIT_LIST_QUERY, VISIT_VIEWS } from "@tendline/contracts";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
@@ -51,19 +53,18 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
         actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <VisitToolbar day={day} today={today} staff={options.staff} />
-        <div className="flex flex-wrap items-center gap-2">
-          {items.length > 0 && (
-            <a href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} className="btn btn-ghost" download>
-              <Download aria-hidden /> Export day
-            </a>
-          )}
-          <LayoutSwitch current="day" dayHref={href({})} weekHref={day === today ? "/visits/week" : `/visits/week?week=${day}`}
-          mapHref={day === today ? "/visits/map" : `/visits/map?day=${day}`}
+      <VisitsBar
+        filters={<VisitToolbar day={day} today={today} staff={options.staff} />}
+        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} label="Export day" />}
+        layout={
+          <LayoutSwitch
+            current="day"
+            dayHref={href({})}
+            weekHref={day === today ? "/visits/week" : `/visits/week?week=${day}`}
+            mapHref={day === today ? "/visits/map" : `/visits/map?day=${day}`}
           />
-        </div>
-      </div>
+        }
+      />
 
       <StatusTabs
         label="Visits shown"

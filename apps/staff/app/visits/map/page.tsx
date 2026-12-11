@@ -6,6 +6,7 @@ import { longDay } from "@/lib/visits";
 import { mapVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { LayoutSwitch } from "../layout-switch";
+import { VisitsBar } from "../visits-bar";
 import { VisitToolbar } from "../toolbar";
 import { VisitsMap } from "./visits-map";
 
@@ -36,10 +37,10 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
         actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <VisitToolbar day={day} today={today} staff={options.staff} base="/visits/map" regions={regions} />
-        <LayoutSwitch current="map" dayHref={`/visits${onDay}`} weekHref={weekHref} mapHref={`/visits/map${onDay}`} />
-      </div>
+      <VisitsBar
+        filters={<VisitToolbar day={day} today={today} staff={options.staff} base="/visits/map" regions={regions} />}
+        layout={<LayoutSwitch current="map" dayHref={`/visits${onDay}`} weekHref={weekHref} mapHref={`/visits/map${onDay}`} />}
+      />
 
       <VisitsMap tiles={tilesFromEnv(process.env)} pins={pins} waiting={waiting} />
     </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
-import { ChevronLeft, ChevronRight, Download, MapPin } from "@tendline/ui/icons";
+import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
@@ -11,7 +11,9 @@ import { weekLabel } from "@/lib/crisis";
 import { clock, shiftDay, visitState } from "@/lib/visits";
 import { visitOptions, weekVisits } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
+import { ExportLink } from "../export-link";
 import { LayoutSwitch } from "../layout-switch";
+import { VisitsBar } from "../visits-bar";
 
 export const metadata: Metadata = { title: "Visits this week" };
 
@@ -76,32 +78,29 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
         actions={<ScheduleVisitDialog options={options} day={week <= today ? today : week} />}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1">
-            <Link href={href(shiftDay(week, -7))} className="btn btn-ghost btn-square" aria-label="Previous week">
-              <ChevronLeft aria-hidden />
-            </Link>
-            <Link href={href(shiftDay(week, 7))} className="btn btn-ghost btn-square" aria-label="Next week">
-              <ChevronRight aria-hidden />
-            </Link>
-          </div>
-          <span className="font-semibold">{weekLabel(week)}</span>
-          {week !== thisWeek && (
-            <Link href="/visits/week" className="btn">
-              This week
-            </Link>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {items.length > 0 && (
-            <a href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} className="btn btn-ghost" download>
-              <Download aria-hidden /> Export week
-            </a>
-          )}
-          <LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />
-        </div>
-      </div>
+      <VisitsBar
+        filters={
+          <>
+            <div className="flex items-center gap-1">
+              <Link href={href(shiftDay(week, -7))} className="btn btn-ghost btn-square" aria-label="Previous week">
+                <ChevronLeft aria-hidden />
+              </Link>
+              <Link href={href(shiftDay(week, 7))} className="btn btn-ghost btn-square" aria-label="Next week">
+                <ChevronRight aria-hidden />
+              </Link>
+            </div>
+            <span className="font-semibold">{weekLabel(week)}</span>
+            {week !== thisWeek && (
+              <Link href="/visits/week" className="btn">
+                This week
+              </Link>
+            )}
+          </>
+        }
+        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} label="Export week" />}
+        layout={<LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />}
+        oneRow="compact"
+      />
 
       {!items.length ? (
         <Card>

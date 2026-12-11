@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_RANGE_PAGE, VISIT_RANGE_QUERY, VISIT_VIEWS, type VisitRangeQuery } from "@tendline/contracts";
-import { Download, MapPin } from "@tendline/ui/icons";
+import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
@@ -13,6 +13,8 @@ import { rangeVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { LayoutSwitch } from "../layout-switch";
 import { VisitsTable } from "../visits-table";
+import { ExportLink } from "../export-link";
+import { VisitsBar } from "../visits-bar";
 import { RangeToolbar } from "./range-toolbar";
 
 export const metadata: Metadata = { title: "Visits list" };
@@ -63,17 +65,12 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
     <div className="flex flex-col gap-5">
       <PageHeader title="Visits" description={summary} actions={<ScheduleVisitDialog options={options} day={today} staffId={f.staff} />} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <RangeToolbar from={from} to={to} today={today} staff={options.staff} />
-        <div className="flex flex-wrap items-center gap-2">
-          {total > 0 && (
-            <a href={exportHref} className="btn btn-ghost" download>
-              <Download aria-hidden /> Export
-            </a>
-          )}
-          <LayoutSwitch current="list" dayHref="/visits" weekHref="/visits/week" listHref={href({})} />
-        </div>
-      </div>
+      <VisitsBar
+        filters={<RangeToolbar from={from} to={to} today={today} staff={options.staff} />}
+        exportLink={total > 0 && <ExportLink href={exportHref} label="Export" />}
+        layout={<LayoutSwitch current="list" dayHref="/visits" weekHref="/visits/week" listHref={href({})} />}
+        oneRow="wide"
+      />
 
       <StatusTabs
         label="Visits shown"
