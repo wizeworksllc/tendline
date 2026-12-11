@@ -59,6 +59,8 @@ import {
   CONTENT_KINDS,
   type ContentBlock,
   type LocalText,
+  SITE_IMAGE_SLOTS,
+  BRAND_IMAGE_TYPES,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -574,6 +576,23 @@ export const referralFiles = app.table("referral_files", {
   sha256: text("sha256").notNull(),
   blobKey: text("blob_key").notNull(),
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** WEB-08: an image on the agency's public website, one per slot (migration 0060). The bytes are in object storage. */
+export const siteImages = app.table("site_images", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  slot: text("slot", { enum: SITE_IMAGE_SLOTS }).notNull(),
+  blobKey: text("blob_key").notNull(),
+  contentType: text("content_type", { enum: BRAND_IMAGE_TYPES }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  altEn: text("alt_en"),
+  altEs: text("alt_es"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
 });
 
 export const referralEvents = app.table("referral_events", {

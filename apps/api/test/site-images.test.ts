@@ -1,0 +1,209 @@
+// WEB-08: the images an agency uploads for its website: what is accepted,
+// where each one goes, and that one agency never reaches another's.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import sharp from "sharp";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { memoryStorage } from "@tendline/adapter-storage";
+import type { PublicSite, SiteImage } from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+import { readImage, slotProblem } from "../src/site-images.ts";
+import { Invalid } from "../src/parse.ts";
+
+let t: TestDatabase;
+const storage = memoryStorage();
+const staff = "app.demo.localhost";
+const site = "demo.localhost";
+const otherSite = "tk.localhost";
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, storage });
+const call = (path: string, host: string, init?: RequestInit) => app().request(`http://x/api/v1${path}`, { ...init, headers: { host, ...init?.headers } });
+const message = async (res: Response) => ((await res.json()) as { error: { message: string } }).error.message;
+
+/** A PNG's signature and header: enough to read its size. */
+function png(width: number, height: number): Uint8Array {
+  const b = new Uint8Array(33);
+  b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  const v = new DataView(b.buffer);
+  v.setUint32(16, width);
+  v.setUint32(20, height);
+  return b;
+}
+
+/** A JPEG with one header block before its frame. */
+function jpeg(width: number, height: number): Uint8Array {
+  return new Uint8Array([
+    0xff, 0xd8,
+    0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0x03, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]);
+}
+
+/** An extended WebP: its size is in the VP8X chunk. */
+function webp(width: number, height: number): Uint8Array {
+  const b = new Uint8Array(32);
+  b.set(new TextEncoder().encode("RIFF"), 0);
+  b.set(new TextEncoder().encode("WEBPVP8X"), 8);
+  const w = width - 1;
+  const h = height - 1;
+  b.set([w & 0xff, (w >> 8) & 0xff, (w >> 16) & 0xff, h & 0xff, (h >> 8) & 0xff, (h >> 16) & 0xff], 24);
+  return b;
+}
+
+/** A real picture of one color, which the API can decode. */
+async function picture(width: number, height: number, format: "jpeg" | "png" = "jpeg", exif?: Record<string, Record<string, string>>): Promise<Uint8Array> {
+  let p = sharp({ create: { width, height, channels: 3, background: { r: 120, g: 140, b: 160 } } });
+  if (exif) p = p.withExif(exif);
+  return new Uint8Array(await (format === "png" ? p.png() : p.jpeg()).toBuffer());
+}
+
+const svg = (body: string, attrs = 'viewBox="0 0 64 64"') => new TextEncoder().encode(`<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`);
+
+const put = (slot: string, bytes: Uint8Array, fields: Record<string, string> = {}, host = staff) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], "upload.bin"));
+  return call(`/settings/website/images/${slot}`, host, { method: "PUT", body: form });
+};
+const imagesOf = async (res: Response) => ((await res.json()) as { images: SiteImage[] }).images;
+const PHOTO = { altEn: "Two staff members at a table", altEs: "Dos miembros del personal en una mesa", consent: "1" };
+
+let tenantId: string;
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  tenantId = (await resolveTenant(t.app.db, staff))!.tenantId;
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("reading an image (WEB-08)", () => {
+  it("WEB-08 reads the type and size from the bytes of a PNG, JPEG, WebP and SVG", () => {
+    expect(readImage(png(1600, 1200))).toEqual({ contentType: "image/png", width: 1600, height: 1200 });
+    expect(readImage(jpeg(2000, 1500))).toEqual({ contentType: "image/jpeg", width: 2000, height: 1500 });
+    expect(readImage(webp(1800, 1350))).toEqual({ contentType: "image/webp", width: 1800, height: 1350 });
+    expect(readImage(svg("<circle r='4'/>"))).toEqual({ contentType: "image/svg+xml", width: 64, height: 64 });
+    expect(readImage(svg("", 'width="240px" height="60"'))).toEqual({ contentType: "image/svg+xml", width: 240, height: 60 });
+    expect(readImage(svg(""))?.contentType).toBe("image/svg+xml");
+  });
+
+  it("WEB-08 refuses a file that is not an image, and a drawing with anything active in it", () => {
+    expect(readImage(new TextEncoder().encode("%PDF-1.7"))).toBeNull();
+    expect(readImage(new TextEncoder().encode("<html><svg></svg></html>"))).toBeNull();
+    for (const body of [
+      "<script>alert(1)</script>",
+      '<rect onload="alert(1)"/>',
+      '<a href="javascript:alert(1)"><rect/></a>',
+      '<image href="https://elsewhere.example.test/x.png"/>',
+      "<foreignObject><div/></foreignObject>",
+      "<style>@import url(https://elsewhere.example.test/a.css);</style>",
+    ]) {
+      expect(() => readImage(svg(body)), body).toThrow(Invalid);
+    }
+    // A gradient used inside the drawing is fine.
+    expect(readImage(svg('<defs><linearGradient id="g"/></defs><rect fill="url(#g)"/><use href="#g"/>'))?.contentType).toBe("image/svg+xml");
+  });
+
+  it("WEB-08 checks the shape and size each place needs", () => {
+    const facts = (contentType: "image/png" | "image/svg+xml" | "image/jpeg", width: number, height: number) => ({ contentType, width, height });
+    expect(slotProblem("icon", facts("image/png", 512, 512), 1000)).toBeNull();
+    expect(slotProblem("icon", facts("image/png", 600, 200), 1000)).toMatch(/An icon is square/);
+    expect(slotProblem("icon", facts("image/png", 64, 64), 1000)).toMatch(/at least 128 pixels/);
+    expect(slotProblem("icon", facts("image/svg+xml", 16, 16), 1000)).toBeNull();
+    expect(slotProblem("logo", facts("image/svg+xml", 64, 64), 1000)).toMatch(/wider than it is tall/);
+    expect(slotProblem("wordmark", facts("image/png", 400, 30), 1000)).toMatch(/too small/);
+    expect(slotProblem("logo", facts("image/png", 800, 200), 3 * 1024 * 1024)).toMatch(/2 MB/);
+    expect(slotProblem("hero", facts("image/svg+xml", 2000, 1600), 1000)).toMatch(/JPEG, PNG or WebP/);
+    expect(slotProblem("hero", facts("image/jpeg", 800, 600), 1000)).toMatch(/at least 1200 pixels wide/);
+    expect(slotProblem("hero", facts("image/jpeg", 9000, 6000), 1000)).toMatch(/too large/);
+    expect(slotProblem("service_fbs", facts("image/jpeg", 1600, 1200), 1000)).toBeNull();
+  });
+});
+
+describe("uploading website images (WEB-08)", () => {
+  it("WEB-08 keeps one image per place, shows it on the website, and replaces it with a new address", async () => {
+    const first = await put("icon", svg("<circle r='4'/>"));
+    expect(first.status).toBe(200);
+    const [icon] = await imagesOf(first);
+    expect(icon).toMatchObject({ slot: "icon", contentType: "image/svg+xml", width: 64, height: 64, alt: null });
+    expect(icon!.src).toMatch(/^\/media\/[0-9a-f-]{36}$/);
+
+    const publicSite = (await (await call("/public/site", site)).json()) as PublicSite;
+    expect(publicSite.website.images).toEqual([icon]);
+
+    const file = await call(`/public${icon!.src}`, site);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-type")).toBe("image/svg+xml");
+    expect(file.headers.get("cache-control")).toContain("immutable");
+    expect(file.headers.get("content-security-policy")).toContain("sandbox");
+    expect(file.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await file.text()).toContain("<circle");
+
+    // Replacing: a new address, and the old one is gone.
+    const [replaced] = await imagesOf(await put("icon", await picture(256, 256, "png")));
+    expect(replaced!.src).not.toBe(icon!.src);
+    // A picture is saved again as WebP.
+    expect(replaced).toMatchObject({ contentType: "image/webp", width: 256, height: 256 });
+    expect((await call(`/public${icon!.src}`, site)).status).toBe(404);
+    expect((await call(`/public${replaced!.src}`, site)).status).toBe(200);
+  });
+
+  it("WEB-08 never sends one agency's image to another agency's website", async () => {
+    const [icon] = await imagesOf(await put("icon", await picture(256, 256, "png")));
+    expect((await call(`/public${icon!.src}`, otherSite)).status).toBe(404);
+    const other = (await (await call("/public/site", otherSite)).json()) as PublicSite;
+    expect(other.website.images).toEqual([]);
+  });
+
+  it("WEB-08 asks for a photo's description in both languages and the client consent check", async () => {
+    const photo = await picture(2400, 1920, "jpeg", { IFD0: { Make: "Example Camera", Copyright: "Made up" } });
+    expect(await message(await put("hero", photo, { altEn: "Staff at a table", consent: "1" }))).toBe("Describe the photo in Spanish, in 200 characters or fewer");
+    expect(await message(await put("hero", photo, { altEn: "Staff at a table", altEs: "Personal en una mesa" }))).toBe(
+      "Confirm the photo shows no client, or that you have their written consent to show it",
+    );
+    expect(await message(await put("hero", svg("<rect/>"), PHOTO))).toBe("A photo must be a JPEG, PNG or WebP picture");
+    expect(await message(await put("hero", new TextEncoder().encode("%PDF-1.7"), PHOTO))).toMatch(/^This file is not a photo/);
+    expect(await message(await put("hero", svg("<script/>"), PHOTO))).toMatch(/^This drawing has scripts/);
+
+    const images = await imagesOf(await put("hero", photo, PHOTO));
+    const hero = images.find((i) => i.slot === "hero")!;
+    // Kept at most 1920 wide, as WebP, in the same shape.
+    expect(hero).toMatchObject({ contentType: "image/webp", width: 1920, height: 1536, alt: { en: PHOTO.altEn, es: PHOTO.altEs } });
+    // Brand images first, then photos.
+    expect(images.map((i) => i.slot)).toEqual(["icon", "hero"]);
+
+    const full = new Uint8Array(await (await call(`/public${hero.src}`, site)).arrayBuffer());
+    const fullFacts = await sharp(full).metadata();
+    expect([fullFacts.format, fullFacts.width, fullFacts.exif]).toEqual(["webp", 1920, undefined]);
+    for (const w of [640, 1280]) {
+      const res = await call(`/public${hero.src}?w=${w}`, site);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+      expect((await sharp(new Uint8Array(await res.arrayBuffer())).metadata()).width).toBe(w);
+    }
+    // A width it is not kept at gets the photo itself.
+    expect((await sharp(new Uint8Array(await (await call(`/public${hero.src}?w=900`, site)).arrayBuffer())).metadata()).width).toBe(1920);
+  });
+
+  it("WEB-08 refuses a picture that will not decode", async () => {
+    expect(await message(await put("service_fbs", jpeg(1600, 1200), PHOTO))).toBe("This picture could not be read. Save it again as a JPEG or PNG, and upload it again.");
+  });
+
+  it("WEB-08 refuses a place that does not exist, and removes an image with an audit entry", async () => {
+    expect((await put("banner", await picture(800, 200, "png"))).status).toBe(404);
+    const removed = await call("/settings/website/images/hero", staff, { method: "DELETE" });
+    expect(removed.status).toBe(200);
+    expect((await imagesOf(removed)).map((i) => i.slot)).toEqual(["icon"]);
+    const audits = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ action: string; detail: Record<string, unknown> }>(sql`select action, detail from app.audit_events where entity = 'site_image' order by at, id`),
+    );
+    expect(audits.at(-1)).toMatchObject({ action: "update", detail: { slot: "hero", removed: true } });
+    expect(audits.some((a) => a.detail.slot === "icon" && a.detail.uploaded === "image/svg+xml")).toBe(true);
+  });
+});

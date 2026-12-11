@@ -874,9 +874,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<WebsiteSettings> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images">> {
   const b = asBody(raw);
-  const out: Partial<WebsiteSettings> = {};
+  const out: Partial<Omit<WebsiteSettings, "images">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");

@@ -12,6 +12,7 @@ import {
   contentReads,
   contentVersions,
   sessionNotes,
+  siteImages,
   trips,
   approvals,
   auditEvents,
@@ -525,6 +526,13 @@ export const fixtures: Record<string, Fixture> = {
     const item = await fixtures.content_items!(tx, tenantId);
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(contentReads).values({ itemId: item, staffId: person, readVersion: 1, ...withTenantId(tenantId) }).returning({ id: contentReads.id });
+    return r!.id;
+  },
+  site_images: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(siteImages)
+      .values({ slot: "icon", blobKey: `tenants/${tenantId}/site/fixture`, contentType: "image/png", sizeBytes: 1, sha256: "0", width: 256, height: 256, ...withTenantId(tenantId) })
+      .returning({ id: siteImages.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

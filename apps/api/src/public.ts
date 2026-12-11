@@ -15,9 +15,10 @@ import { mailBrand, newReferral, referralReceived, sendMail } from "@tendline/ma
 import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type ContentPage, type ContentShelf, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
-import { type Env, fail, zoneOf } from "./http.ts";
+import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { askedLang, pageOf, shelfOf } from "./content.ts";
 import { websiteOf } from "./general.ts";
+import { sendSiteImage } from "./site-images.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
 
@@ -104,6 +105,14 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
     });
     c.header("Cache-Control", "public, max-age=60");
     return c.json(body);
+  });
+
+  // WEB-08: an image on the agency's website. Its ID is the address; the agency comes from the host.
+  r.get("/media/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No image with that ID");
+    const w = Number(c.req.query("w"));
+    return sendSiteImage(c, db, opts.storage, id, Number.isInteger(w) && w > 0 ? w : null);
   });
 
   // CONTENT-08: the agency's items for the public, and one of them. No sign-in; nothing about anyone.

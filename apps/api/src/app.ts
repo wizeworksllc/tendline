@@ -20,6 +20,7 @@ import { payrollFileRoutes } from "./payroll-file.ts";
 import { holidayRoutes } from "./holidays.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { generalRoutes } from "./general.ts";
+import { siteImageRoutes } from "./site-images.ts";
 import { mileageRoutes } from "./mileage.ts";
 import { verificationRoutes } from "./verification.ts";
 import { noteTemplateRoutes } from "./note-templates.ts";
@@ -248,6 +249,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", holidayRoutes(db));
   app.route("/settings", auditLogRoutes(db));
   app.route("/settings", generalRoutes(db));
+  app.route("/settings", siteImageRoutes(db, storage));
   app.route("/settings", mileageRoutes(db));
   app.route("/settings", verificationRoutes(db));
   app.route("/settings", noteTemplateRoutes(db));

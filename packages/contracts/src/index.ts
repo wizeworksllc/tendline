@@ -2480,6 +2480,59 @@ export interface WebsiteSettings {
   tagline: LocalText | null;
   /** The clinical lead's BACB certificate number, which anyone can look up. */
   bcbaCertificate: string | null;
+  /** WEB-08: the brand images and photos the agency uploaded, one per slot at most. */
+  images: SiteImage[];
+}
+
+/**
+ * WEB-08: the agency's brand images. A logo is the full lockup (mark and
+ * name); a wordmark is the name alone; an icon is the square mark. The _dark
+ * ones are drawn for dark backgrounds, such as the website footer.
+ */
+export const BRAND_IMAGE_SLOTS = ["logo", "logo_dark", "icon", "wordmark", "wordmark_dark"] as const;
+/** WEB-08: photos on the website: the home page's, and one beside each service. */
+export const SITE_PHOTO_SLOTS = ["hero", "service_crisis", "service_fbs", "service_consulting", "service_training"] as const;
+export const SITE_IMAGE_SLOTS = [...BRAND_IMAGE_SLOTS, ...SITE_PHOTO_SLOTS] as const;
+export type BrandImageSlot = (typeof BRAND_IMAGE_SLOTS)[number];
+export type SitePhotoSlot = (typeof SITE_PHOTO_SLOTS)[number];
+export type SiteImageSlot = (typeof SITE_IMAGE_SLOTS)[number];
+/** The photo slot beside each service on the website. */
+export const SERVICE_PHOTO_SLOT: Record<ClientService, SitePhotoSlot> = {
+  crisis: "service_crisis",
+  fbs: "service_fbs",
+  consulting: "service_consulting",
+  training: "service_training",
+};
+/** Brand images may be drawings (SVG); photos are pictures only. Read from the bytes, never the name. */
+export const BRAND_IMAGE_TYPES = ["image/svg+xml", "image/png", "image/webp", "image/jpeg"] as const;
+export const SITE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export type SiteImageType = (typeof BRAND_IMAGE_TYPES)[number];
+export const BRAND_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const SITE_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+/** A photo narrower than this looks soft on a wide screen. */
+export const SITE_PHOTO_MIN_WIDTH = 1200;
+/** A photo larger than this takes too much memory to resize: 40 megapixels. */
+export const SITE_PHOTO_MAX_PIXELS = 40_000_000;
+/** WEB-08: a photo is kept as WebP at most this wide, and also at each smaller width here, for phones. */
+export const SITE_PHOTO_WIDTH = 1920;
+export const SITE_PHOTO_SMALLER_WIDTHS = [640, 1280] as const;
+/** The widths a photo is kept at: the smaller ones under its own width, then its own. */
+export const sitePhotoWidths = (width: number): number[] => [...SITE_PHOTO_SMALLER_WIDTHS.filter((w) => w < width), width];
+
+/**
+ * WEB-08: one uploaded image. `src` is the website's own address for it, and
+ * changes when the image is replaced. A photo is also at `src?w=<width>` for
+ * each of sitePhotoWidths(width).
+ */
+export interface SiteImage {
+  slot: SiteImageSlot;
+  src: string;
+  contentType: SiteImageType;
+  /** Null for a drawing that gives no size. */
+  width: number | null;
+  height: number | null;
+  /** What a photo shows, for people who cannot see it. Brand images are named by the agency's name instead. */
+  alt: LocalText | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -2525,6 +2578,7 @@ export const AUDIT_ENTITIES = [
   "support_access",
   "card",
   "content",
+  "site_image",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

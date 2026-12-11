@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { LocalText } from "@tendline/contracts";
+import { BRAND_IMAGE_SLOTS, SITE_PHOTO_SLOTS, type LocalText, type SiteImageSlot } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
@@ -8,6 +8,7 @@ import { getBrandingSettings } from "../branding/data";
 import { getGeneral } from "../general/data";
 import { getWebsite } from "./data";
 import { EditWebsiteDialog } from "./dialogs";
+import { ImageSlot } from "./images";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -40,6 +41,8 @@ const From = ({ value, page, href }: { value: React.ReactNode; page: string; hre
 export default async function WebsitePage() {
   const [website, general, branding, domains] = await Promise.all([getWebsite(), getGeneral(), getBranding(), getBrandingSettings()]);
   const site = domains.domains.find((d) => d.kind === "website" && d.primary);
+  const imageIn = (slot: SiteImageSlot) => website.images.find((i) => i.slot === slot) ?? null;
+  const agencyName = branding?.displayName ?? "Agency";
 
   return (
     <SettingsPage
@@ -56,6 +59,34 @@ export default async function WebsitePage() {
         </>
       }
     >
+      <section aria-labelledby="brand-images" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="brand-images">Logo, icon and wordmark</h2>
+          <p className="text-secondary">
+            Upload what you have. The website picks the best one for each place, and falls back to your name when one is missing.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {BRAND_IMAGE_SLOTS.map((slot) => (
+            <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="site-photos" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="site-photos">Photos</h2>
+          <p className="text-secondary">
+            Use your own photos of your staff and your office. A photo of a client needs their written consent, because it can show that they get services.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {SITE_PHOTO_SLOTS.map((slot) => (
+            <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
+          ))}
+        </div>
+      </section>
+
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-labelledby="footer-details" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
