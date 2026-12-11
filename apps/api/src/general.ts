@@ -18,6 +18,7 @@ async function general(tx: Tx): Promise<GeneralSettings> {
     legalName: row?.legalName ?? null,
     mainPhone: row?.mainPhone ?? null,
     referralEmail: row?.referralEmail ?? null,
+    mailingAddress: row?.mailingAddress ?? null,
   };
   return { profile, timeZone: zone!.tz };
 }

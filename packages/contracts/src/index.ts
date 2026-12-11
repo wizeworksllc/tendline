@@ -887,7 +887,7 @@ export interface LocalTime {
 export const TIME_ZONE_COOKIE = "tz";
 export const TIME_ZONE_HEADER = "x-time-zone";
 
-/** D-37: the language a sign-in screen is shown in, sent with its calls so the emailed code matches. */
+/** D-39: the language a sign-in screen is shown in, sent with its calls so the emailed code matches. */
 export const LANG_HEADER = "x-tendline-lang";
 
 /**
@@ -952,11 +952,11 @@ export interface VisitWeek {
   counts: VisitCounts;
 }
 
-/** How a pin on the Visits map is coloured (D-44). The words live in i18n. */
+/** How a pin on the Visits map is coloured (D-46). The words live in i18n. */
 export const VISIT_PIN_STATES = ["verified", "in_progress", "review", "other"] as const;
 export type VisitPinState = (typeof VISIT_PIN_STATES)[number];
 
-/** One visit's check-in point. Initials only: the map never shows a client's name (D-44). */
+/** One visit's check-in point. Initials only: the map never shows a client's name (D-46). */
 export interface VisitMapPin {
   id: string;
   /** "A.S." */
@@ -1309,7 +1309,7 @@ export interface PlanSectionTemplate {
   onCard?: number;
   /** For rows: the client's target behaviors, offered by a session note's behaviors field (VISIT-07). */
   targets?: boolean;
-  /** D-37: the heading and hint in Spanish, shown to families who read Spanish. */
+  /** D-39: the heading and hint in Spanish, shown to families who read Spanish. */
   es?: { title: string; hint?: string };
 }
 
@@ -1823,7 +1823,7 @@ export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
 
 /**
  * DASH-03: until the agency sets its own, a visit's note not signed this many
- * hours after check-out is overdue (AgencyRules.noteOverdueHours, D-39).
+ * hours after check-out is overdue (AgencyRules.noteOverdueHours, D-41).
  */
 export const NOTE_OVERDUE_HOURS = 24;
 
@@ -2210,7 +2210,7 @@ export interface AgencyRules {
   autoApprove: boolean;
   /** A client's first this-many visits go to a supervisor even when they pass. 0 is off. */
   reviewFirstVisits: number;
-  /** DASH-03: a note not signed this many hours after check-out is overdue (D-39). */
+  /** DASH-03: a note not signed this many hours after check-out is overdue (D-41). */
   noteOverdueHours: number;
   /** Q-29: the drive to a facility session is paid as mileage, and the next trip starts at the facility. */
   mileageFacilitySessions: boolean;
@@ -2406,6 +2406,8 @@ export interface AgencyProfile {
   mainPhone: string | null;
   /** REF-01: where notices of a new referral go. */
   referralEmail: string | null;
+  /** PLAT-10: the office address on one line, in every email's footer. */
+  mailingAddress: string | null;
 }
 
 /** GET /api/v1/settings/general. The name, crisis line and language come with the agency's branding. */

@@ -57,7 +57,7 @@ configMapGenerator:
   - name: staff-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1
-      # D-44: nonprod holds made-up data only, so its map uses OpenFreeMap's
+      # D-46: nonprod holds made-up data only, so its map uses OpenFreeMap's
       # public tiles. Production points this at our own PMTiles style.
       - MAP_STYLE_URL=https://tiles.openfreemap.org/styles/positron
   - name: field-settings

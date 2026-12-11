@@ -2,7 +2,8 @@
 // own transaction and scope, behind a transaction lock, so two workers never
 // run the same agency at once: the second skips it and the next pass catches up.
 import { sql } from "drizzle-orm";
-import { getPublicBranding, domainsOf, withTenant, type Db } from "@tendline/db";
+import { domainsOf, getMailBranding, withTenant, type Db } from "@tendline/db";
+import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
 import { sendDigests } from "./digest.ts";
@@ -37,9 +38,10 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
       const field = hosts.find((h) => h.kind === "field")?.host;
       // With no staff app address there is no link to send: the notices wait in the app.
       if (!app) return { slug: a.slug, ran: true, notices, emails: 0 };
-      const agency = (await getPublicBranding(db, app))?.displayName ?? "Your agency";
+      const branding = await getMailBranding(db, app);
+      if (!branding) return { slug: a.slug, ran: true, notices, emails: 0 };
       const emails = await sendDigests(tx, opts.email, {
-        agency,
+        brand: mailBrand(branding),
         staffApp: opts.staffOrigin.replace("{host}", app),
         fieldApp: field ? opts.fieldOrigin.replace("{host}", field) : null,
       });

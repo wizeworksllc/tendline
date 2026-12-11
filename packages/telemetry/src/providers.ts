@@ -23,6 +23,19 @@ export function telemetryOn(env: NodeJS.ProcessEnv): boolean {
   return Boolean(env.OTEL_EXPORTER_OTLP_ENDPOINT) && env.OTEL_SDK_DISABLED !== "true";
 }
 
+/**
+ * D-37: the dev WizeLens hub, a second place each span goes, for the HUD.
+ * Only in dev (TENDLINE_ENV=dev, TENDLINE_HUD=on), with the hub's address and
+ * token. Spans go there through the same scrubber as to the collector.
+ */
+export function hudExport(env: NodeJS.ProcessEnv): { url: string; token: string } | null {
+  if (env.TENDLINE_HUD !== "on" || env.TENDLINE_ENV !== "dev") return null;
+  const url = env.TENDLINE_HUD_URL;
+  const token = env.TENDLINE_HUD_TOKEN;
+  if (!url || !token) return null;
+  return { url: `${url.replace(/\/+$/, "")}/v1/traces`, token };
+}
+
 /** Registers the global providers. The OTLP exporters read OTEL_EXPORTER_OTLP_ENDPOINT themselves. */
 export function startProviders(service: string, env: NodeJS.ProcessEnv): Providers {
   const resource = resourceFromAttributes({
@@ -34,9 +47,15 @@ export function startProviders(service: string, env: NodeJS.ProcessEnv): Provide
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
+  const hud = hudExport(env);
   const tracerProvider = new TracerProvider({
     resource,
-    spanProcessors: [new BatchSpanProcessor({ exporter: new ScrubbingSpanExporter(new OTLPTraceExporter()) })],
+    spanProcessors: [
+      new BatchSpanProcessor({ exporter: new ScrubbingSpanExporter(new OTLPTraceExporter()) }),
+      ...(hud
+        ? [new BatchSpanProcessor({ exporter: new ScrubbingSpanExporter(new OTLPTraceExporter({ url: hud.url, headers: { Authorization: `Bearer ${hud.token}` } })) })]
+        : []),
+    ],
   });
   trace.setGlobalTracerProvider(tracerProvider);
 

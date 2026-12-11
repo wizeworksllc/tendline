@@ -338,7 +338,7 @@ export const planTemplates = app.table("plan_templates", {
   tenantId: tenantId(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   name: text("name").notNull(),
-  /** 0049, D-37: the plan's name in Spanish, for families who read Spanish. */
+  /** 0049, D-39: the plan's name in Spanish, for families who read Spanish. */
   nameEs: text("name_es"),
   sections: jsonb("sections").$type<PlanSectionTemplate[]>().notNull(),
   signerRoles: text("signer_roles", { enum: SIGNER_ROLES }).array().notNull().default(sql`'{}'`),
@@ -355,7 +355,7 @@ export const plans = app.table("plans", {
   templateId: uuid("template_id").notNull(),
   type: text("type", { enum: PLAN_TYPES }).notNull(),
   title: text("title").notNull(),
-  /** 0049, D-37: copied from the template's Spanish name. */
+  /** 0049, D-39: copied from the template's Spanish name. */
   titleEs: text("title_es"),
   version: integer("version").notNull(),
   status: text("status", { enum: PLAN_STATUSES }).notNull().default("draft"),
@@ -603,6 +603,7 @@ export const agencySettings = app.table("agency_settings", {
   legalName: text("legal_name"),
   mainPhone: text("main_phone"),
   referralEmail: text("referral_email"),
+  mailingAddress: text("mailing_address"),
   mileageStart: text("mileage_start", { enum: ["home", "first_visit"] }).notNull().default("home"),
   mileageDeductCommute: boolean("mileage_deduct_commute").notNull().default(true),
   mileageFlagPercent: integer("mileage_flag_percent").notNull().default(10),

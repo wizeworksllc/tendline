@@ -54,12 +54,3 @@ export const agencyLocal = (col: SQL | AnyColumn) => sql<string | null>`to_char(
 /** "2026-12-10T09:04" on the agency's clock, as a moment. */
 export const agencyAt = (stampText: string) => sql`(${stampText}::timestamp::timestamptz)`;
 
-/**
- * A moment in words for an email or a PDF, on the agency's clock and naming it,
- * so a reader in another zone is not misled: "Wednesday, March 3 at 5:00 PM PST".
- */
-export function zonedWords(at: Date, zone: string): string {
-  const day = at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: zone });
-  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" });
-  return `${day} at ${time}`;
-}

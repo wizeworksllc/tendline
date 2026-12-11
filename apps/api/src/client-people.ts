@@ -17,7 +17,7 @@ import {
 } from "@tendline/contracts";
 import { addMember, memberRoleByEmail, removeMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { familyEmailWords } from "@tendline/i18n";
+import { mailLanguage, portalInvite, sendMail, type MailBrand } from "@tendline/mail";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, viewerToday } from "./time.ts";
@@ -87,7 +87,7 @@ export interface ClientPeopleOptions {
   auth: Auth | undefined;
   email: EmailAdapter;
   /** The agency's portal address, or null when it has none; and the name its email comes from. */
-  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string }>;
+  portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
 }
 
 export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
@@ -338,7 +338,7 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
     if (!k) return fail(c, 404, "NOT_FOUND", "No contact with that ID");
     if (k.userId && k.portalInvitedAt) throw new Invalid(`${k.name} can already use the portal`);
     if (!k.email) throw new Invalid(`Add an email for ${k.name} first. The portal sends their sign-in code there`);
-    const { link, agency } = await opts.portal(c);
+    const { link, brand } = await opts.portal(c);
     if (!link) throw new Invalid("This agency has no portal address yet");
     // One membership per person per agency: a staff member's email never becomes a portal sign-in.
     if ((await memberRoleByEmail(db, { tenantId: c.var.tenantId, email: k.email })) === "staff") {
@@ -353,10 +353,8 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
       await tx.insert(auditEvents).values(audit(c, "share", "contact", contactId, id, { portal: true }));
       return contactsOf(tx, id);
     });
-    // The email names no client: only the agency and where to sign in. In the contact's language (D-37).
-    await opts.email
-      .send({ to: k.email, fromName: agency, ...familyEmailWords(k.language === "es" ? "es" : "en").invite({ name: k.name, agency, link }) })
-      .catch(() => process.stderr.write("api: a portal invite email failed\n"));
+    // The email names no client: only the agency and where to sign in (PLAT-10).
+    await sendMail(opts.email, portalInvite, { name: k.name, link }, { to: k.email, brand, language: mailLanguage(k.language) });
     return c.json(body);
   });
 

@@ -58,7 +58,9 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
 
     const toOps = email.sent.filter((m) => m.to === "olive@demo.example.test");
     expect(toOps).toHaveLength(1);
-    expect(toOps[0]!.subject).toBe("You have 4 new notices in Tendline");
+    // The demo agency speaks Spanish by default, and this person chose no language of their own (PLAT-10).
+    expect(toOps[0]!.subject).toBe("Tiene 4 avisos nuevos en Tendline");
+    expect(toOps[0]!.fromName).toBe("Harbor Behavioral (Demo)");
     expect(toOps[0]!.text).toContain("https://app.demo.localhost/notifications");
     // A consultant reads notices in the consultant app.
     expect(email.sent.find((m) => m.to === "cole@demo.example.test")!.text).toContain("https://field.demo.localhost/notifications");

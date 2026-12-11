@@ -8,6 +8,8 @@ import { getBranding, requestHost } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { hudOn } from "@tendline/adapter-hud";
+import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
 
 const isLocal = process.env.NODE_ENV !== "production";
@@ -50,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="font-sans text-base-content antialiased">
+        <Hud on={hudOn()} />
         <TimeZone />
         {user ? (
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">

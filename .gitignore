@@ -30,3 +30,6 @@ tests/e2e/playwright-report/
 deploy/k8s/releases/
 # Extra Next.js output folders (NEXT_DIST_DIR), such as a production copy for speed checks.
 .next-*/
+
+# Email previews written by pnpm --filter @tendline/mail preview.
+packages/mail/.preview/

@@ -32,7 +32,7 @@ export async function updateFirstVisits(prev: FormState, form: FormData): Promis
   return send(prev, form, body);
 }
 
-/** DASH-03: how many hours after check-out a note is overdue (D-39). */
+/** DASH-03: how many hours after check-out a note is overdue (D-41). */
 export async function updateNoteDeadline(prev: FormState, form: FormData): Promise<FormState> {
   const body = numbers(form, ["noteOverdueHours"]);
   if (!body) return refused(prev, form, "Enter the hours as a whole number, for example 24");

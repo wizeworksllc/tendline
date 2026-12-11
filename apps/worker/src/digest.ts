@@ -6,13 +6,14 @@
 import { sql } from "drizzle-orm";
 import type { Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { mailLanguage, notices, sendMail, type MailBrand } from "@tendline/mail";
 import { FIELD_APP_ROLES, type StaffRole } from "@tendline/contracts";
 
 const FRESH_HOURS = 48;
 
 export interface DigestOptions {
-  /** The agency's name, as the sender. */
-  agency: string;
+  /** How the agency's email looks (PLAT-10). */
+  brand: MailBrand;
   /** The staff app's address for this agency: "https://app.tk.example.org". */
   staffApp: string;
   /** The consultant app's address, where a consultant reads their notices. Null sends them to the staff app. */
@@ -24,31 +25,21 @@ export async function sendDigests(tx: Tx, email: EmailAdapter, opts: DigestOptio
   await tx.execute(sql`
     update app.notifications set emailed_at = now()
     where emailed_at is null and created_at < now() - make_interval(hours => ${FRESH_HOURS}::int)`);
-  const people = await tx.execute<{ staff_id: string; email: string; name: string; roles: StaffRole[]; ids: string[] }>(sql`
-    select n.staff_id, s.email, s.name, s.roles, array_agg(n.id::text order by n.created_at) as ids
+  // Each person's own app language, or the agency's default when they chose none.
+  const people = await tx.execute<{ staff_id: string; email: string; roles: StaffRole[]; language: string | null; ids: string[] }>(sql`
+    select n.staff_id, s.email, s.roles, p.language, array_agg(n.id::text order by n.created_at) as ids
     from app.notifications n join app.staff s on s.id = n.staff_id and s.active
+    left join app.user_preferences p on p.staff_id = s.id
     where n.emailed_at is null and n.read_at is null
-    group by n.staff_id, s.email, s.name, s.roles
+    group by n.staff_id, s.email, s.name, s.roles, p.language
     order by s.name`);
   let sent = 0;
   for (const p of people) {
     const count = p.ids.length;
     const fieldOnly = opts.fieldApp && p.roles.length > 0 && p.roles.every((r) => FIELD_APP_ROLES.includes(r));
     const app = (fieldOnly ? opts.fieldApp! : opts.staffApp).replace(/\/$/, "");
-    await email.send({
-      to: p.email,
-      fromName: opts.agency,
-      subject: count === 1 ? "You have a new notice in Tendline" : `You have ${count} new notices in Tendline`,
-      text: [
-        `Hello ${p.name.split(" ")[0]},`,
-        "",
-        `${count === 1 ? "There is a new notice" : `There are ${count} new notices`} for you in Tendline. Sign in to read ${count === 1 ? "it" : "them"}:`,
-        "",
-        `${app}/notifications`,
-        "",
-        "This email leaves out client details on purpose.",
-      ].join("\n"),
-    });
+    // Not sent: the notices stay unmarked, so the next run tries again (until they are two days old).
+    if (!(await sendMail(email, notices, { count, link: `${app}/notifications` }, { to: p.email, brand: opts.brand, language: mailLanguage(p.language) }))) continue;
     await tx.execute(sql`update app.notifications set emailed_at = now() where id = any(${`{${p.ids.join(",")}}`}::uuid[])`);
     sent += 1;
   }

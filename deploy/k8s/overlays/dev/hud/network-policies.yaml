@@ -1,0 +1,41 @@
+# The dev HUD (D-37). Ports are numbers, not names: see
+# ../../../base/namespace/network-policies.yaml.
+#
+# Every pod in tendline-dev may send traces to the hub.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-hud
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              tendline.app/role: hud
+      ports:
+        - { protocol: TCP, port: 5960 }
+---
+# The hub takes traces from this namespace and the HUD's reads from Caddy.
+# It calls nothing (default-deny keeps its egress shut, but for DNS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hud
+spec:
+  podSelector:
+    matchLabels:
+      tendline.app/role: hud
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tendline-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: caddy
+      ports:
+        - { protocol: TCP, port: 5960 }

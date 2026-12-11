@@ -90,7 +90,7 @@ interface CredentialTypeFile {
 interface PlanTemplateFile {
   type: PlanType;
   name: string;
-  /** D-37: the plan's name in Spanish. Each section may carry `es: { title, hint }`. */
+  /** D-39: the plan's name in Spanish. Each section may carry `es: { title, hint }`. */
   nameEs?: string;
   sections: PlanSectionTemplate[];
   signerRoles?: SignerRole[];

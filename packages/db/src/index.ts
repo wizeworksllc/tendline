@@ -17,7 +17,7 @@ export {
   type PlacementOptions,
 } from "./placement.ts";
 export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "./move-tenant.ts";
-export { getPublicBranding, type PublicBranding } from "./branding.ts";
+export { getPublicBranding, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";
 export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts";

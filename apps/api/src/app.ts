@@ -3,7 +3,8 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
@@ -136,7 +137,7 @@ export function createApp(opts: AppOptions) {
   };
 
   // Public: the agency's website, with no sign-in (REF-01, WEB-06). No client data comes back.
-  app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf }));
+  app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf, staffOrigin: opts.staffOrigin }));
 
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;
@@ -158,12 +159,14 @@ export function createApp(opts: AppOptions) {
   app.route("/portal", portalRoutes(db, { auth, storage, hostOf }));
 
   const email = opts.email ?? memoryEmail();
-  /** The agency's portal address (null when it has none) and the name its email comes from. */
+  /** The agency's portal address (null when it has none), its name, and how its email looks (PLAT-10). */
   const portal = async (c: Context<Env>) => {
     // Listed main address first (current_tenant_domains), so the first portal one is the one to use.
     const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "portal");
-    const agency = (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency";
-    return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency };
+    // The request reached this agency through this host, so the agency answers there.
+    const branding = await getMailBranding(db, hostOf(c));
+    if (!branding) throw new Error("No agency answers at this request's address");
+    return { link: row ? (opts.portalOrigin ?? "https://{host}").replace("{host}", row.host) : null, agency: branding.displayName, brand: mailBrand(branding) };
   };
 
   /**
@@ -290,6 +293,7 @@ export function createApp(opts: AppOptions) {
     privatePayRoutes(db, {
       email,
       agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency",
+      mailBrand: async (c) => (await portal(c)).brand,
     }),
   );
 

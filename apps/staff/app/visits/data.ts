@@ -21,7 +21,7 @@ export async function rangeVisits(f: VisitRangeQuery): Promise<VisitRange | { er
   return (await res.json()) as VisitRange;
 }
 
-/** One day's check-in points for the map, initials only (D-44). The API audits the read. */
+/** One day's check-in points for the map, initials only (D-46). The API audits the read. */
 export async function mapVisits(f: VisitMapQuery): Promise<VisitMap> {
   const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
   const res = await api(`/visits/map?${params}`);

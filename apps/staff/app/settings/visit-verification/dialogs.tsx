@@ -52,7 +52,7 @@ export function EditFirstVisitsDialog({ rules }: { rules: AgencyRules }) {
   );
 }
 
-/** DASH-03: how many hours after check-out a note is overdue (D-39). */
+/** DASH-03: how many hours after check-out a note is overdue (D-41). */
 export function EditNoteDeadlineDialog({ rules }: { rules: AgencyRules }) {
   return (
     <FormDialog

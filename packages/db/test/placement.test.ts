@@ -33,7 +33,7 @@ beforeAll(async () => {
   const rows = await shared.owner.db.select().from(tenants);
   tk = rows.find((r) => r.slug === "tk")!.id;
   demo = rows.find((r) => r.slug === "demo")!.id;
-  await seedDev(shared.ownerUrl, { tk: 6, demo: 4 });
+  await seedDev(shared.ownerUrl, shared.appUrl, { tk: 6, demo: 4 });
   // A staff member with a sign-in: app.staff.user_id points into auth.user.
   const [user] = await shared.owner.db.execute<{ id: string }>(sql`insert into auth."user" (name, email) values ('Rae Test', 'rae@tk.test') returning id`);
   await withTenant(shared.owner.db, { tenantId: tk }, (tx) => tx.execute(sql`update app.staff set user_id = ${user!.id} where id = (select id from app.staff order by email limit 1)`));

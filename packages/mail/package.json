@@ -1,0 +1,22 @@
+{
+  "name": "@tendline/mail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Every email Tendline sends: templates, frames and rendering",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "preview": "node --env-file-if-exists=../../.env src/preview-cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tendline/adapter-email": "workspace:*",
+    "@tendline/i18n": "workspace:*",
+    "@wizeworks/silicaui-builder": "^0.62.0"
+  }
+}

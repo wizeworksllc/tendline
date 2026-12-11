@@ -65,6 +65,9 @@ importers:
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@tendline/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -81,6 +84,9 @@ importers:
 
   apps/console:
     dependencies:
+      '@tendline/adapter-hud':
+        specifier: workspace:*
+        version: link:../../packages/adapters/hud
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -127,6 +133,9 @@ importers:
 
   apps/field:
     dependencies:
+      '@tendline/adapter-hud':
+        specifier: workspace:*
+        version: link:../../packages/adapters/hud
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -179,6 +188,9 @@ importers:
 
   apps/portal:
     dependencies:
+      '@tendline/adapter-hud':
+        specifier: workspace:*
+        version: link:../../packages/adapters/hud
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -222,6 +234,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@tendline/adapter-hud':
+        specifier: workspace:*
+        version: link:../../packages/adapters/hud
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -268,6 +283,9 @@ importers:
 
   apps/staff:
     dependencies:
+      '@tendline/adapter-hud':
+        specifier: workspace:*
+        version: link:../../packages/adapters/hud
       '@tendline/adapter-map':
         specifier: workspace:*
         version: link:../../packages/adapters/map
@@ -329,6 +347,9 @@ importers:
       '@tendline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@tendline/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -347,6 +368,25 @@ importers:
         version: 8.0.2
 
   packages/adapters/geocoding: {}
+
+  packages/adapters/hud:
+    dependencies:
+      '@opentelemetry/api':
+        specifier: ^1.10.0
+        version: 1.10.0
+      '@wizeworks/lens-react':
+        specifier: 1.0.0-rc.2
+        version: 1.0.0-rc.2(react@19.3.1)
+    devDependencies:
+      '@opentelemetry/context-async-hooks':
+        specifier: ^3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/adapters/map:
     dependencies:
@@ -396,6 +436,9 @@ importers:
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@tendline/mail':
+        specifier: workspace:*
+        version: link:../mail
       better-auth:
         specifier: 1.7.30
         version: 1.7.30(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.6)(kysely@0.29.9)(pg@8.23.1)(postgres@4.3.0))(next@16.5.1(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)))
@@ -448,6 +491,18 @@ importers:
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../contracts
+
+  packages/mail:
+    dependencies:
+      '@tendline/adapter-email':
+        specifier: workspace:*
+        version: link:../adapters/email
+      '@tendline/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@wizeworks/silicaui-builder':
+        specifier: ^0.62.0
+        version: 0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
 
   packages/telemetry:
     dependencies:
@@ -1535,6 +1590,24 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
+  '@wizeworks/lens-browser@1.0.0-rc.2':
+    resolution: {integrity: sha512-lLVK1wCiwiaSlXkG50BeIYw9Ms6Q92o34hNML3rW2SZ4pXf3EEcKXHl6ZFqM+jElnhj36eeNr/YYOXJR7vijkA==}
+
+  '@wizeworks/lens-core@1.0.0-rc.2':
+    resolution: {integrity: sha512-rNh9Nr9GUfSmu3Kpe/9LX984UvQPf2C71xgJka+DyZHI+iLGkeNqdKrfwY+MLB8+6ZD/e/hQlXg4MyetflFoPQ==}
+
+  '@wizeworks/lens-react@1.0.0-rc.2':
+    resolution: {integrity: sha512-qD67lVjEvLTUM4k6b+xBhRu5Fv3PNjeADXvcbOazmuzoiLYoWXixK2xOaFrRLKDezWWbWtIRfElf6AMMm7oPTg==}
+    peerDependencies:
+      react: '>=18'
+
+  '@wizeworks/silicaui-builder@0.62.0':
+    resolution: {integrity: sha512-dGw1c1Gbx75Fdz9bOwajpWLpx5SOm9k0BPKg6ES3bzZeeDQtMRqXqQ/sUfWDs+baA3B2OebbfCow6XMBgP12Cg==}
+    peerDependencies:
+      '@wizeworks/silicaui-react': '>=0.0.0'
+      react: '>=18'
+      react-dom: '>=18'
+
   '@wizeworks/silicaui-html@0.62.0':
     resolution: {integrity: sha512-fKEG09bjF6CB8L96+vN1Amd1KkexlgbuttMvIocoPqQ1P2sTYUpBLjCvfu0gBkAHAz9uoBLvCW0ymA2O5DlARQ==}
     peerDependencies:
@@ -1542,6 +1615,13 @@ packages:
     peerDependenciesMeta:
       '@wizeworks/silicaui':
         optional: true
+
+  '@wizeworks/silicaui-panels@0.62.0':
+    resolution: {integrity: sha512-yUxK4GNekNNdGZvk7HbXYp40ZbWnmikuaR590giegjF3OhjIe8jWWcQD2uDJI7suh3jz8zf6k21IuB7+9eeDLw==}
+    peerDependencies:
+      '@wizeworks/silicaui-react': '>=0.0.0'
+      react: '>=18'
+      react-dom: '>=18'
 
   '@wizeworks/silicaui-react@0.62.0':
     resolution: {integrity: sha512-WlsyRqoCEJBPoR1gzpuGH8ZtZm7gGEP9IC3iQG0VsHJ7U2AcD4hppU3wg4egeYGdUCx/IsJm5XQTByB/veWB3g==}
@@ -2282,6 +2362,12 @@ packages:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
       react: ^19.3.1
+
+  react-resizable-panels@2.1.9:
+    resolution: {integrity: sha512-z77+X08YDIrgAes4jl8xhnUu1LNIRp4+E7cv4xHmLOxxUPO/ML7PSrE813b90vj7xvQ1lcf7g2uA9GeMZonjhQ==}
+    peerDependencies:
+      react: ^16.14.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+      react-dom: ^16.14.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
@@ -3365,9 +3451,39 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
+  '@wizeworks/lens-browser@1.0.0-rc.2':
+    dependencies:
+      '@wizeworks/lens-core': 1.0.0-rc.2
+
+  '@wizeworks/lens-core@1.0.0-rc.2': {}
+
+  '@wizeworks/lens-react@1.0.0-rc.2(react@19.3.1)':
+    dependencies:
+      '@wizeworks/lens-browser': 1.0.0-rc.2
+      '@wizeworks/lens-core': 1.0.0-rc.2
+      react: 19.3.1
+
+  '@wizeworks/silicaui-builder@0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+    dependencies:
+      '@wizeworks/silicaui': 0.62.0(tailwindcss@4.3.5)
+      '@wizeworks/silicaui-html': 0.62.0(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))
+      '@wizeworks/silicaui-panels': 0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@wizeworks/silicaui-react': 0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - tailwindcss
+
   '@wizeworks/silicaui-html@0.62.0(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))':
     optionalDependencies:
       '@wizeworks/silicaui': 0.62.0(tailwindcss@4.3.5)
+
+  '@wizeworks/silicaui-panels@0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@wizeworks/silicaui-react': 0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-resizable-panels: 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -3952,6 +4068,11 @@ snapshots:
     dependencies:
       react: 19.3.1
       scheduler: 0.28.0
+
+  react-resizable-panels@2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   react@19.3.1: {}
 

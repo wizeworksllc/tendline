@@ -1,0 +1,6 @@
+# The dev HUD (D-37). Dev only: staging and production never include this folder.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - network-policies.yaml

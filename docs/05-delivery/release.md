@@ -58,14 +58,16 @@ deploy/release/add-operator.sh dev "<name>" <email> platform_admin
 
 It emails a "Set your password" link to that environment's console. The console asks for a second factor on first sign-in. A suspension or support access needs a second platform admin to approve it, so a real team needs two.
 
+To see the WizeLens HUD on a dev page, open `/_wizelens/` on that address once and give the token: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-HUD-TOKEN --query value -o tsv`.
+
 ## Before the first release (nonprod)
 
 - [x] Where nonprod lives: the existing WizeWorks subscription, own resource groups (D-29).
 - [x] OpenTofu for the bootstrap and the environment, written and validated (`deploy/opentofu`).
 - [x] The repository is on GitHub: `wizeworksllc/tendline`, private (Dec 11, 2026).
-- [ ] `main` protected: pull requests only, and the `ci` checks must pass.
+- [ ] `main` protected: pull requests only, and the `ci` checks must pass. GitHub refuses this for a private repository on the free plan; it needs GitHub Pro or a paid organization plan.
 - [x] The GitHub identity: the bootstrap applied again with the subject prefix `repo:wizeworksllc@350084568/tendline@1492304692` (GitHub's fixed-ID form). It trusts `main` and the `dev` and `staging` environments, never a pull request.
-- [ ] In GitHub: the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, the secret `TOFU_STATE_PASSPHRASE`, and the environments `dev` and `staging` (staging limited to `v*` tags and `main`) (`deploy/opentofu/README.md`).
+- [x] In GitHub: the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, the secret `TOFU_STATE_PASSPHRASE`, and the environments `dev` and `staging` (staging limited to `v*` tags and `main`) (`deploy/opentofu/README.md`).
 - [x] The image registry `crtendlinenonprodcus.azurecr.io` (D-35). The cluster pulls with its own identity; no registry password exists.
 - [x] `deploy/opentofu/bootstrap` applied for nonprod (Dec 10, 2026). Applied again with the GitHub subject prefix once the repository exists.
 - [x] `deploy/opentofu/azure` for nonprod: network, cluster, reserved IP, Postgres, vault, storage, secrets (Dec 10, 2026), and the `caddy` database and its secrets (D-33).
@@ -91,7 +93,7 @@ It emails a "Set your password" link to that environment's console. The console 
 - [x] The migration Job removes `CONNECT` from `PUBLIC` on its environment's database. Tested: another login is refused (`packages/db/test/roles.test.ts`). Confirm on Azure at the first deploy, where the admin is not a superuser.
 - [ ] On staging, before real data: send a note that trips a firewall rule, and check that none of its text is in Caddy's logs or in WizeLens.
 - [x] `ci.yml` and `release.yml` (`.github/workflows`), checked with actionlint and shellcheck. Each release's manifests, pinned by digest, were accepted by the cluster in a test run. A commit with no image in the registry is refused.
-- [ ] The first release: merge to `main`, then watch dev come up.
+- [x] The first release: merge to `main`, then watch dev come up (Dec 11, 2026, run 48746301728). Then the dev seed and sign-ins (D-36), and the HUD (D-37).
 
 ## Before the pilot (production, early February)
 

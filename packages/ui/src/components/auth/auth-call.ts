@@ -12,7 +12,7 @@ export interface AuthResult<T> {
   data: T | null;
 }
 
-/** `lang` is the screen's language: an email the call sends (a sign-in code) is written in it (D-37). */
+/** `lang` is the screen's language: an email the call sends (a sign-in code) is written in it (D-39). */
 export async function authCall<T = unknown>(path: string, body: unknown, lang?: Lang): Promise<AuthResult<T>> {
   try {
     const res = await fetch(`/api/v1/auth${path}`, {

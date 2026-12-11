@@ -1,4 +1,4 @@
--- D-37: Spanish for what families read. A plan template may name its plan in
+-- D-39: Spanish for what families read. A plan template may name its plan in
 -- Spanish (its section headings carry theirs in the sections JSON). Each plan
 -- keeps its own copy, like the English title, so a later template change only
 -- affects plans started after it.

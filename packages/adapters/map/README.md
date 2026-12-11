@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | Requirements | VISIT-01 (Visits: Map), PLAT-10 |
-| Decision | D-44 |
+| Decision | D-46 |
 | Specified in | [Integrations](../../../docs/03-architecture/integrations.md) |
 | Touches client data | No. Pins are drawn in the browser; tile requests carry only the map area shown |
 | Future repository | tendline-platform |

@@ -26,6 +26,7 @@ packages/             Libraries. No package imports an app.
   i18n/               English and Spanish, terminology overrides
   telemetry/          OpenTelemetry and the PHI scrubber
   documents/          PDFs and spreadsheets: cards, worksheets, invoices
+  mail/               Every email: templates, the agency frame, HTML and plain text
   adapters/           The ONLY place a vendor SDK may appear
     storage/ email/ sms/ geocoding/ routing/ map/ payroll/ model/ telephony/
 tenants/              Per-agency configuration as data (no code, no client data)

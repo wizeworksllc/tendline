@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@tendline/adapter-hud": "workspace:*",
     "@tendline/contracts": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@tendline/telemetry": "workspace:*",

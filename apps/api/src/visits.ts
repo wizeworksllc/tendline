@@ -388,7 +388,7 @@ export function visitRoutes(db: Db) {
     return c.json(body);
   });
 
-  // VISIT-01, D-44: ?day ?staff ?region. One day's check-in points for the map. Initials only, never a name.
+  // VISIT-01, D-46: ?day ?staff ?region. One day's check-in points for the map. Initials only, never a name.
   r.get("/visits/map", async (c) => {
     const dayParam = c.req.query("day") ?? "";
     const staffId = c.req.query("staff");

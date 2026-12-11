@@ -23,7 +23,7 @@ const TONE: Record<VisitPinState, Tone> = { verified: "ok", in_progress: "waitin
 const pinLabel = (p: VisitMapPin) => `${p.initials}, ${p.staff.name}, checked in ${clock(p.checkIn)}, ${words.visitPinState[p.state]}`;
 
 /**
- * VISIT-01, D-44: the day's check-in points. Choosing a pin marks its row;
+ * VISIT-01, D-46: the day's check-in points. Choosing a pin marks its row;
  * choosing a row brings its pin into view. The list is the whole map in words,
  * so nobody needs the picture to use the page.
  */

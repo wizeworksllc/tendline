@@ -13,8 +13,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, mirrorUser, normalizeHost, operatorForUser, resolveTenant, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, mirrorUser, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
 export type MemberRole = "staff" | "portal";
@@ -23,7 +24,6 @@ const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", fie
 
 // The limits live in contracts so the sign-in screens show the same numbers.
 import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
-import { familyEmailWords } from "@tendline/i18n";
 export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
 
 export interface AuthOptions {
@@ -109,11 +109,13 @@ export function createAuth(opts: AuthOptions) {
         const host = request ? opts.hostOf(request.headers) : "";
         if (!host) return;
         const link = `${opts.secureCookies ? "https" : "http"}://${host}/set-password?token=${encodeURIComponent(token)}`;
-        await opts.email.send({
+        // An agency's staff app sends it as the agency; the operator console, where no agency answers, as Tendline (PLAT-10).
+        const branding = await getMailBranding(db, host);
+        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS }, {
           to: user.email,
-          fromName: opts.issuer ?? "Tendline",
-          subject: "Set your password",
-          text: [`Hi ${user.name},`, "", "Use this link to set your password and sign in:", link, "", `The link works for ${SET_PASSWORD_HOURS} hours. If you did not expect this email, you can ignore it.`].join("\n"),
+          brand: branding ? mailBrand(branding) : TENDLINE_BRAND,
+          language: branding ? await staffLanguage(db, branding.tenantId, user.email) : "en",
+          asTendline: !branding,
         });
       },
     },
@@ -145,11 +147,21 @@ export function createAuth(opts: AuthOptions) {
         allowedAttempts: 5,
         disableSignUp: true,
         // The email never says what the code is for beyond signing in, and names no client.
-        // D-37: in the language of the screen that asked for it.
+        // It comes from the agency whose portal asked for it (PLAT-10), in the language of the
+        // screen that asked (D-39), else the contact's own; a host no agency answers on has no
+        // portal, so nobody there can be signing in.
         sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;
-          const lang = ctx?.request?.headers.get(LANG_HEADER) === "es" ? "es" : "en";
-          await opts.email.send({ to: email, fromName: opts.issuer ?? "Tendline", ...familyEmailWords(lang).code({ otp, minutes: CODE_MINUTES }) });
+          const headers = ctx?.headers ?? ctx?.request?.headers;
+          const branding = headers ? await getMailBranding(db, opts.hostOf(headers)) : null;
+          if (!branding) return;
+          const screen = headers?.get(LANG_HEADER);
+          // A failed send is logged by sendMail; the person asks for a new code.
+          await sendMail(opts.email, signInCode, { code: otp, minutes: CODE_MINUTES }, {
+            to: email,
+            brand: mailBrand(branding),
+            language: screen === "es" || screen === "en" ? screen : await portalContactLanguage(db, branding.tenantId, email),
+          });
         },
       }),
     ],

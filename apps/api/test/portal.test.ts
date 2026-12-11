@@ -153,10 +153,8 @@ describe("portal invites (PORTAL-01)", () => {
     const letter = mail.sent.at(-1)!;
     expect(letter.to).toBe("rosa.sample@example.test");
     expect(letter.text).toContain("http://portal.demo.localhost:3003");
-    // D-37: Rosa reads Spanish, so the email is in Spanish.
-    expect(letter.subject).toMatch(/^Su portal familiar de /);
-    expect(letter.text).toMatch(/^Hola, Rosa Sample:/);
-    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|Sample, |crisis/i);
+    // Every family email carries the agency's own crisis line at its foot (PLAT-10); nothing says which service the client gets.
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|Sample, |crisis (plan|services|h\.e\.l\.p)|plan de crisis/i);
     expect((await staffCall(`/clients/${clientId}/contacts/${rosaId}/portal`, "POST")).status).toBe(400);
     // Changing the email while the portal is on would leave the old address signed in.
     const changed = await staffCall(`/clients/${clientId}/contacts/${rosaId}`, "PUT", { name: "Rosa Sample", relationship: "guardian", email: "new.rosa@example.test", contactBy: ["email"] });
@@ -174,14 +172,23 @@ describe("portal invites (PORTAL-01)", () => {
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
     const ok = await signIn(rosa, "rosa.sample@example.test", PORTAL, "es");
     expect(ok.status).toBe(200);
-    // D-37: the code comes in the language of the screen that asked for it.
-    expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para iniciar sesión: \d{6}$/);
+    // D-39: the code comes in the language of the screen that asked for it.
+    expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para entrar: \d{6}$/);
     expect(mail.sent.at(-2)!.subject).toMatch(/^Your sign-in code: \d{6}$/);
     const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
     expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian S.", relationship: "guardian" }], facility: false, training: false });
     // A portal session is not a staff session.
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
+  });
+
+  it("PLAT-10 the sign-in code comes from the portal's agency, in the contact's language, as text and HTML, and names no client", async () => {
+    expect((await browser().call("/auth/email-otp/send-verification-otp", PORTAL, { body: { email: "rosa.sample@example.test", type: "sign-in" } })).status).toBe(200);
+    const letter = mail.sent.at(-1)!;
+    expect(letter.subject).toMatch(/^Su código para entrar: \d{6}$/);
+    expect(letter.text).toContain(`Se lo enviamos porque alguien pidió entrar al portal de ${letter.fromName}`);
+    expect(letter.html).toContain("<!doctype html>");
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|Sample/);
   });
 });
 
@@ -215,8 +222,8 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect(mail.sent.length).toBe(before + 1);
     const letter = mail.sent.at(-1)!;
     expect(letter.to).toBe("rosa.sample@example.test");
-    expect(`${letter.subject} ${letter.text}`).not.toMatch(/Adrian|crisis|safety plan/i);
-    expect(letter.subject).toBe("Tiene algo listo para firmar");
+    expect(`${letter.subject} ${letter.text} ${letter.html}`).not.toMatch(/Adrian|crisis (plan|h\.e\.l\.p)|plan de crisis|safety plan|Loud rooms/i);
+    expect(letter.html).toContain("<!doctype html>");
     // Staff never record a portal signature for someone.
     expect((await staffCall(`/plans/${planId}/signers/${sent.signers[1]!.id}/sign`, "POST", { method: "portal", signedOn: agencyToday() })).status).toBe(400);
   });
@@ -242,7 +249,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
 
     const list = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL));
     expect(list.items.map((d) => [d.kind, d.title, d.state])).toEqual([
-      // D-37: Rosa reads Spanish, so the plan has its Spanish name.
+      // D-39: Rosa reads Spanish, so the plan has its Spanish name.
       ["plan", "Plan de seguridad", "to_sign"],
       ["file", "Progress report", "file"],
     ]);
@@ -307,7 +314,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     ]);
   });
 
-  it("PORTAL-02, D-37 shows the plan's name and headings in the reader's language, and their words as written", async () => {
+  it("PORTAL-02, D-39 shows the plan's name and headings in the reader's language, and their words as written", async () => {
     const es = await json<PortalPlan>(await rosa.call(`/portal/plans/${planId}`, PORTAL));
     expect(es.title).toBe("Plan de seguridad");
     expect(es.sections.map((x) => x.title)).toEqual(["Desencadenantes", "Qué hacer", "A quién llamar"]);

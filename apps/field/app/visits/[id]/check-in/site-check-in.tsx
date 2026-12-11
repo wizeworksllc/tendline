@@ -55,7 +55,7 @@ export function SiteCheckIn({ mine, facility }: { mine: MyVisit; facility: strin
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5`}>
+      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5 md:pb-12`}>
         <Card>
           <CardBody className="gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">

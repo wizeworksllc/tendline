@@ -67,6 +67,16 @@ describe("PLAT-11 scrubbing", () => {
     expect(scrubName("GET /clients/:id")).toBe("GET /clients/:id");
   });
 
+  it("PLAT-11 takes IDs and tokens out of the paths in a span name", () => {
+    expect(scrubName("fetch GET http://api/api/v1/public/cards/Xk3_9fQ2mZpL7aB1cD4eF6")).toBe("fetch GET http://api/api/v1/public/cards/:id");
+    expect(scrubName("fetch GET http://api/api/v1/clients/3f2a9c4e-8b1d-4e5f-9a6b-7c8d9e0f1a2b/contacts")).toBe("fetch GET http://api/api/v1/clients/:id/contacts");
+    expect(scrubName("GET /visits/2026-12-11")).toBe("GET /visits/:id");
+    expect(scrubName("render route (app) /c/[token]")).toBe("render route (app) /c/[token]");
+    expect(scrubName("GET /sign-in")).toBe("GET /sign-in");
+    expect(scrubName("fetch GET http://api/api/v1/me/preferences")).toBe("fetch GET http://api/api/v1/me/preferences");
+    expect(scrubName("render route (app) /[...slug]")).toBe("render route (app) /[...slug]");
+  });
+
   it("PLAT-11 no client data reaches an exported span", async () => {
     const memory = new InMemorySpanExporter();
     const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter: new ScrubbingSpanExporter(memory) })] });

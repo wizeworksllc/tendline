@@ -85,7 +85,7 @@ A budget of $150 a month covers the three resource groups. The subscription's ow
 - Nonprod: one server, databases `tendline_dev` and `tendline_staging`, 7-day backups.
 - Dedicated databases (TEN-09): an agency moved to its own database gets one on the same server (or its own server), with the same schema. Its addresses go in the vault and the environment's Secrets as `TENANT_DATABASE_URL_<REF>` (API and worker) and `TENANT_DATABASE_OWNER_URL_<REF>` (migration Job). The migration Job makes the environment's login and runs every migration on each of them, so code and schema always match. None exists yet.
 - Production: its own server, 35-day point-in-time restore, geo-redundant backups (see [Operations](../05-delivery/operations.md)).
-- Roles: `tendline_owner` (server admin; migrations only), and one app role per environment (`tendline_app_dev`, `tendline_app_staging`, `tendline_app_prod`) that the migration Job creates (`packages/db/src/roles.ts`) with `NOSUPERUSER NOBYPASSRLS` and `CONNECT` on its own database only. The Job sends Postgres a SCRAM verifier (the stored form of a password), never the password itself. The migration Job also removes `CONNECT` from `PUBLIC` on that database, so no other login on the server can open it.
+- Roles: `tendline_owner` (server admin; migrations only), and one app role per environment (`tendline_app_dev`, `tendline_app_staging`, `tendline_app_prod`) that the migration Job creates (`packages/db/src/roles.ts`) with `NOSUPERUSER NOBYPASSRLS` and `CONNECT` on its own database only. The Job sends Postgres a SCRAM verifier (the stored form of a password), never the password itself. The migration Job also removes `CONNECT` from `PUBLIC` on that database, so no other login on the server can open it. On Azure the server admin has `BYPASSRLS`: row-level security does not limit it. So code that runs as `tendline_owner` names the agency in each query, or does agency work through the app role (the dev seed does).
 - Caddy's certificate store: the `caddy` database and the `caddy` login, one per server (D-33). No client data. The `caddy-db-role` Job (`deploy/k8s/platform/jobs`) makes the login. Caddy's connection address holds no password, because the storage plugin logs it; Caddy reads the password from `PGPASSWORD`.
 - Passwords: Postgres keeps only SCRAM-SHA-256 hashes of login passwords. The plain passwords exist only in the vault, in the encrypted OpenTofu state, and in the Kubernetes Secrets the services read them from. A user's sign-in password is never stored; Better Auth keeps a salted scrypt hash.
 
@@ -96,6 +96,16 @@ The release builds one image per app per commit on `main` and pushes it to Azure
 ## Email
 
 The API and the worker send through Azure Communication Services (`EMAIL_DRIVER=acs`, D-34), from `donotreply@<env>.tendline.app`. Each sending domain is verified in Azure through DNS records at Cloudflare (`tofu output email_dns_records`). A message never carries client details. Microsoft retires ACS Email on Sep 30, 2028; the replacement is Q-30. Locally, mail goes to Mailpit over SMTP.
+
+## The dev HUD
+
+Dev pages can show the WizeLens HUD: each request a page makes, with its trace through the app, the API and the database (D-37).
+
+- A WizeLens hub runs in `tendline-dev` (`deploy/k8s/overlays/dev/hud`, image `tendline-wizelens-hub`). It keeps traces in memory for 24 hours and calls nothing.
+- Each dev service sends its scrubbed spans to the hub as well as to the collector (`packages/telemetry`, `hudExport`). The hub gets nothing the collector does not.
+- Caddy sends `/_wizelens` on any dev address to the hub, and answers 404 for it everywhere else.
+- The hub asks for its token (`DEV-HUD-TOKEN` in the vault) on every call. To see the HUD, open `https://<a dev address>/_wizelens/` once and give the token; the hub keeps it in a cookie for that address. A visitor without it gets no HUD.
+- Staging and production run no hub, set no `TENDLINE_HUD`, and the code checks `TENDLINE_ENV=dev` as well.
 
 ## Files
 
