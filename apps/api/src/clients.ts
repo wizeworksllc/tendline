@@ -1,13 +1,14 @@
 // Clients and their authorizations (CLIENT-01, CLIENT-05, AUTH-01, AUTH-06, AUTH-07).
 // Client data is PHI: every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
-import { and, asc, eq, ilike, inArray, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
   authorizations,
   cards,
   clients,
   facilities,
+  plans,
   regionalCenters,
   staff,
   vendorServices,
@@ -156,6 +157,15 @@ async function loadDetail(tx: Tx, id: string): Promise<ClientDetail | null> {
     dischargedAt: c.dischargedAt,
     authorizations: sorted.map(authOut),
     counts: await countsOf(tx, id),
+    crisisPlanId:
+      (
+        await tx
+          .select({ id: plans.id })
+          .from(plans)
+          .where(and(eq(plans.clientId, id), eq(plans.type, "crisis"), eq(plans.status, "final")))
+          .orderBy(desc(plans.finalAt))
+          .limit(1)
+      )[0]?.id ?? null,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };

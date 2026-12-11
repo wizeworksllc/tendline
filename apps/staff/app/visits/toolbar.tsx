@@ -43,7 +43,7 @@ export function VisitToolbar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <>
       <div className="flex items-center gap-1">
         <Link href={href({ day: shiftDay(day, -1) })} className="btn btn-ghost btn-square" aria-label="Previous day">
           <ChevronLeft aria-hidden />
@@ -93,6 +93,6 @@ export function VisitToolbar({
           </NativeSelect>
         </>
       )}
-    </div>
+    </>
   );
 }

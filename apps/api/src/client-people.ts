@@ -9,7 +9,9 @@ import { auditEvents, clientContacts, clientTeam, clients, staff, visits, withTe
 import {
   CONTACT_RELATIONSHIPS,
   LEGAL_REPRESENTATIVES,
+  ROLE_ACCESS,
   type Impact,
+  type StaffRole,
   type ClientContact,
   type ClientContacts,
   type ClientTeam,
@@ -68,6 +70,21 @@ const contactOut = (r: typeof clientContacts.$inferSelect, invitedOn: string | n
   releaseExpiresOn: r.releaseExpiresOn,
   portalInvitedOn: r.userId ? invitedOn : null,
 });
+
+/**
+ * The contacts a person may see. Those who can change client details, or read
+ * every client, see them all. Others (a consultant, the crisis line) see only the
+ * people who speak for the client and those with a signed release that has not
+ * ended: the agency may not share the client with anyone else.
+ */
+export function shareableContacts(list: ClientContacts, roles: readonly StaffRole[]): ClientContacts {
+  const all = roles.some((r) => {
+    const a = ROLE_ACCESS.client_details[r];
+    return !!a && (a.can.includes("write") || !a.scope);
+  });
+  if (all) return list;
+  return { ...list, items: list.items.filter((k) => LEGAL_REPRESENTATIVES.includes(k.relationship) || (k.releaseExpiresOn !== null && k.releaseExpiresOn >= list.today)) };
+}
 
 export async function contactsOf(tx: Tx, clientId: string): Promise<ClientContacts | null> {
   if (!(await clientExists(tx, clientId))) return null;
@@ -260,7 +277,8 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_CLIENT);
     const body = await inTenant(c, async (tx) => {
-      const list = await contactsOf(tx, id);
+      const found = await contactsOf(tx, id);
+      const list = found && shareableContacts(found, c.var.roles);
       if (list) await tx.insert(auditEvents).values(audit(c, "view", "contact", null, id, { count: list.items.length }));
       return list;
     });

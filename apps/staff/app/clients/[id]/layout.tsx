@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar, Badge, Breadcrumb } from "@wizeworks/silicaui-react";
 import { CLIENT_TABS, MAX_PINS, type ClientTab } from "@tendline/contracts";
-import { PhoneCall } from "@tendline/ui/icons";
+import { PhoneCall, Siren } from "@tendline/ui/icons";
 import { visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { fullName, STATUS_COLOR } from "@/lib/clients";
@@ -15,6 +15,7 @@ import { words } from "@/lib/words";
 import { getClient } from "../data";
 import { StatusMenu } from "../dialogs";
 import { ClientTabs } from "./client-tabs";
+import { MaskedUci } from "@/components/masked-uci";
 import { readerToday } from "@/lib/zone";
 
 /**
@@ -72,11 +73,17 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </div>
             <p className="text-secondary">
               {facts.join(" · ")}
-              {client.uci && <span className="whitespace-nowrap"> · UCI <span className="font-mono">{client.uci}</span></span>}
+              {client.uci && <span className="whitespace-nowrap"> · UCI <MaskedUci uci={client.uci} /></span>}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {client.crisisPlanId && can.see.plans && (
+            <Link href={`/plans/${client.crisisPlanId}`} className="btn">
+              <Siren aria-hidden />
+              Open crisis plan
+            </Link>
+          )}
           {client.status !== "discharged" && can.crisisLog && (
             <Link href={`/crisis/new?client=${client.id}`} className="btn">
               <PhoneCall aria-hidden />

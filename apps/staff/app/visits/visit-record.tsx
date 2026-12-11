@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { SessionNotePage, VisitDetail, VisitOptions } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
+import { MaskedUci } from "@/components/masked-uci";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
@@ -10,6 +11,7 @@ import { dollars, formatShortDay } from "@/lib/format";
 import { milesText } from "@/lib/payroll";
 import { clock, clockRange, duration, lasted, longDay, unitsText, visitState } from "@/lib/visits";
 import { words } from "@/lib/words";
+import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { CancelVisitDialog, MoveVisitDialog } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
@@ -21,12 +23,15 @@ export function VisitRecord({
   facilities,
   note,
   me,
+  canApprove,
 }: {
   visit: VisitDetail;
   staff: VisitOptions["staff"];
   facilities: VisitOptions["facilities"];
   note: SessionNotePage | null;
   me: string | null;
+  /** APPR-02: the reader may approve the visit or send it back. */
+  canApprove: boolean;
 }) {
   const place = v.facility ? v.facility.name : words.visitLocation[v.location].toLowerCase();
   const state = visitState(v);
@@ -34,6 +39,9 @@ export function VisitRecord({
   const day = v.scheduledStart.day;
   const scheduled = v.status === "scheduled";
   const method = v.checkInMethod ? words.checkInMethod[v.checkInMethod] : null;
+  const waiting = v.status === "submitted";
+  // The latest send-back or reopen comment: the reviewer reads it first.
+  const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
   return (
     <article aria-labelledby="visit-title" className="flex flex-col gap-6">
@@ -55,12 +63,16 @@ export function VisitRecord({
             {longDay(day)}, {clockRange(v.scheduledStart.time, v.scheduledEnd.time)}. {v.service.name} at {place}, with {v.staff.name}.
           </p>
         </div>
-        {scheduled && (
-          <div className="flex flex-wrap gap-2">
-            <MoveVisitDialog visit={v} staff={staff} facilities={facilities} />
-            <CancelVisitDialog visit={v} />
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {scheduled && (
+            <>
+              <MoveVisitDialog visit={v} staff={staff} facilities={facilities} />
+              <CancelVisitDialog visit={v} />
+            </>
+          )}
+          {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">Open in approvals</Link>}
+          <Link href={`/clients/${v.client.id}`} className="btn">Open client</Link>
+        </div>
       </header>
 
       {v.late && (
@@ -80,6 +92,45 @@ export function VisitRecord({
             <AlertDescription>{v.cancelReason}</AlertDescription>
           </AlertContent>
         </Alert>
+      )}
+
+      {waiting && (
+        <Alert color="warning" variant="soft">
+          <AlertContent>
+            <AlertTitle>Needs review</AlertTitle>
+            <AlertDescription>
+              A check flagged this visit, so its billing line waits until someone approves it.
+              {!canApprove && " A BCBA or the owner reviews it."}
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+
+      {waiting && canApprove && (
+        <section aria-labelledby="review" className="flex flex-col gap-3">
+          <h2 id="review" className="flex min-h-9 items-center">Review</h2>
+          <Card>
+            <CardBody className="gap-4">
+              {lastAsk && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm text-secondary">
+                    {words.approvalDecision[lastAsk.decision]} {formatShortDay(lastAsk.at.day)}
+                    {lastAsk.by ? ` by ${lastAsk.by.name}` : ""}
+                  </span>
+                  <p>{lastAsk.comment}</p>
+                </div>
+              )}
+              <div className="flex flex-col gap-1">
+                <span className="text-sm text-secondary">{v.staff.name}'s explanation</span>
+                {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{v.staff.name} did not add one.</p>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ApproveButton id={v.id} next={`/visits/${v.id}`} />
+                <SendBackDialog id={v.id} next={`/visits/${v.id}`} consultant={v.staff.name} />
+              </div>
+            </CardBody>
+          </Card>
+        </section>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -204,7 +255,7 @@ export function VisitRecord({
           <Definitions
             rows={[
               ["Client", <Link key="c" href={`/clients/${v.client.id}`} className="link link-primary">{name}</Link>],
-              ["UCI", v.client.uci ? <span key="u" className="font-mono">{v.client.uci}</span> : <Muted key="u">Not set</Muted>],
+              ["UCI", v.client.uci ? <MaskedUci key="u" uci={v.client.uci} /> : <Muted key="u">Not set</Muted>],
               ["Consultant", <Link key="s" href={`/staff/${v.staff.id}`} className="link link-primary">{v.staff.name}</Link>],
               ["Location", v.facility ? <span key="l">{v.facility.name}</span> : words.visitLocation[v.location]],
             ]}
@@ -233,6 +284,37 @@ export function VisitRecord({
             ]}
           />
         </section>
+
+        {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
+          <section aria-labelledby="history" className="flex flex-col gap-3 lg:col-span-2">
+            <h2 id="history" className="flex min-h-9 items-center">Review history</h2>
+            <Card>
+              <CardBody className="gap-3">
+                {v.explanation && !(waiting && canApprove) && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm text-secondary">{v.staff.name}'s explanation</span>
+                    <p>{v.explanation}</p>
+                  </div>
+                )}
+                {v.history.length > 0 ? (
+                  <ol className="flex flex-col gap-2">
+                    {v.history.map((h, i) => (
+                      <li key={i} className="flex flex-col">
+                        <span>
+                          <span className="font-medium">{words.approvalDecision[h.decision]}</span>
+                          <span className="text-secondary"> · {formatShortDay(h.at.day)}, {clock(h.at.time)}{h.by ? ` · ${h.by.name}` : ""}</span>
+                        </span>
+                        {h.comment && <span>{h.comment}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <Muted>No decision yet.</Muted>
+                )}
+              </CardBody>
+            </Card>
+          </section>
+        )}
       </div>
     </article>
   );

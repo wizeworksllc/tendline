@@ -26,6 +26,8 @@ export interface Rights {
   training: boolean;
   /** PLAT-06: downloading every record and file the agency holds. The Owner alone. */
   dataExport: boolean;
+  /** APPR-02: approve a flagged visit or send it back. */
+  approve: boolean;
   /** Sees every client, so filters by BCBA or person make sense. */
   everyone: boolean;
   /** What the reader may open at all, for tabs and links. */
@@ -48,6 +50,7 @@ export const rights = cache(async (): Promise<Rights> => {
     payroll: w("payroll_export"),
     training: w("training"),
     dataExport: roleCan(roles, "data_export", "read"),
+    approve: roleCan(roles, "approve_visits", "approve"),
     everyone: clientScopeOf(roles) === "all",
     see: {
       visits: roleCan(roles, "schedule", "read"),

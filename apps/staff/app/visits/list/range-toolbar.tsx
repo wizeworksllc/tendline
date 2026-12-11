@@ -38,7 +38,7 @@ export function RangeToolbar({ from, to, today, staff }: { from: string; to: str
   const on = (p: { from: string; to: string }) => p.from === from && p.to === to;
 
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center gap-2.5 lg:w-auto">
+    <>
       <div className="flex w-full items-center gap-2 sm:w-auto">
         <label htmlFor={fromId} className="sr-only">From</label>
         <Input id={fromId} type="date" value={from} max={to} onChange={(e) => e.target.value && router.push(href({ from: e.target.value }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
@@ -66,6 +66,6 @@ export function RangeToolbar({ from, to, today, staff }: { from: string; to: str
           <option key={s.id} value={s.id}>{s.name}</option>
         ))}
       </NativeSelect>
-    </div>
+    </>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Input, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
-import { Users } from "@tendline/ui/icons";
+import { Search, Users } from "@tendline/ui/icons";
 import { RangeSelect } from "@/components/range-select";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StatusTabs } from "@/components/status-tabs";
@@ -17,11 +17,15 @@ export const metadata: Metadata = { title: "Users and roles" };
 const BASE = "/settings/users";
 
 /** PLAT-01: who has a staff account and what each role can do. */
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ view?: string; role?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ view?: string; role?: string; q?: string }> }) {
   const query = await searchParams;
   const roles = query.view === "roles";
   const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
   const people = await getPeople();
+  // Staff names are not about clients, so the search can live in the address.
+  const q = query.q?.trim().slice(0, 80) ?? "";
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = terms.length ? people.items.filter((p) => terms.every((w) => `${p.name} ${p.email}`.toLowerCase().includes(w))) : people.items;
 
   return (
     <SettingsPage
@@ -37,7 +41,22 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             { label: "Roles", href: `${BASE}?view=roles`, current: roles },
           ]}
         />
-        {roles ? <Roles role={role} /> : <PeopleTable people={people} />}
+        {!roles && (
+          <form role="search" action={BASE} className="relative w-full sm:w-72">
+            <label htmlFor="people-q" className="sr-only">Search people</label>
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+            <Input id="people-q" name="q" type="search" defaultValue={q} placeholder="Search people" className="w-full pl-9" enterKeyHint="search" />
+          </form>
+        )}
+        {roles ? <Roles role={role} /> : q && !found.length ? (
+          <Card>
+            <CardBody>
+              <EmptyState icon={<Users aria-hidden />} title="No one by that name or email" description="Try part of a name, or clear the search." />
+            </CardBody>
+          </Card>
+        ) : (
+          <PeopleTable people={{ ...people, items: found }} />
+        )}
       </section>
       {roles && <Rules />}
     </SettingsPage>

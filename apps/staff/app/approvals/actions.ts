@@ -7,8 +7,11 @@ import { submit } from "@/lib/submit";
 
 const BASE = "/approvals";
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-/** Where to go after a decision: the next visit in the queue, so review keeps its pace. */
-const after = (next: string) => (next ? `${BASE}?${next}` : BASE);
+/**
+ * Where to go after a decision: the next visit in the queue, so review keeps its
+ * pace. A decision made on the visit record passes its own path, and stays there.
+ */
+const after = (next: string) => (next.startsWith("/") ? next : next ? `${BASE}?${next}` : BASE);
 
 /** APPR-02: approve a visit waiting for review. */
 export async function approveVisit(id: string, next: string, prev: FormState, form: FormData): Promise<FormState> {

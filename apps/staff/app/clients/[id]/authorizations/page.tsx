@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { getRegionalCenter } from "@/app/settings/regional-centers/data";
 import { words } from "@/lib/words";
-import { getClient } from "../../data";
+import { getClient, getOverview } from "../../data";
+import { RenewalAlert } from "../../client-record";
 import { AddAuthorizationDialog } from "../../dialogs";
 import { AuthorizationsTable } from "../authorizations-table";
 import { rights } from "@/lib/rights";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Client authorizations" };
 /** AUTH-01, AUTH-03, AUTH-06: every authorization the client has had, open ones first. */
 export default async function ClientAuthorizationsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [client, can] = await Promise.all([getClient(id), rights()]);
+  const [client, can, overview] = await Promise.all([getClient(id), rights(), getOverview(id)]);
   if (!client) notFound();
   const open = client.status !== "discharged" && can.authorizations;
   const center = await getRegionalCenter(client.regionalCenter.id);
@@ -24,6 +25,7 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
 
   return (
     <div className="flex flex-col gap-4">
+      {open && overview && <RenewalAlert client={client} pace={overview.pace} today={await readerToday()} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-secondary">What {rc} has authorized, and how much is used. A visit counts against its authorization once it is approved.</p>
         {open && (

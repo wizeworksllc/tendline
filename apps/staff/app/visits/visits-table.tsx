@@ -2,14 +2,15 @@ import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
-import { listName } from "@/lib/clients";
+import { clientInitials } from "@/lib/clients";
 import { clock, clockRange, duration, shortWeekday, unitsText, visitState } from "@/lib/visits";
 import { words } from "@/lib/words";
 
 /**
  * VISIT-01: visits in time order. A narrow screen stacks each visit into a
  * block; wider ones add the consultant, the check-in times and the units.
- * withDate puts the day above the time, for a list longer than one day.
+ * withDate puts the day above the time, for a list longer than one day. Clients
+ * show as initials, as on the week board and the map; the link opens the record.
  */
 export function VisitsTable({ visits, header, withDate = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean }) {
   return (
@@ -41,8 +42,7 @@ export function VisitsTable({ visits, header, withDate = false }: { visits: Visi
                   <span className="text-secondary @3xl:hidden"> · {v.staff.name}</span>
                 </td>
                 <th scope="row">
-                  <Link href={`/clients/${v.client.id}`} className="link link-hover">{listName(v.client)}</Link>
-                  {v.client.uci && <div className="whitespace-nowrap font-mono font-normal text-secondary">UCI {v.client.uci}</div>}
+                  <Link href={`/clients/${v.client.id}`} className="link link-hover">{clientInitials(v.client)}</Link>
                 </th>
                 <td className="hidden @3xl:table-cell">{v.staff.name}</td>
                 <td className="hidden @4xl:table-cell">

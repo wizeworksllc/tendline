@@ -38,6 +38,24 @@ function renewalNote(a: Authorization, pace: ClientOverview["pace"], today: stri
     : `Authorization ${a.number} ends ${formatShortDay(a.endDate)}. ${leftText.charAt(0).toUpperCase()}${leftText.slice(1)}${paceText}.`;
 }
 
+/** AUTH-06: the renewal warning, on Overview and on the Authorizations tab. */
+export function RenewalAlert({ client, pace, today }: { client: ClientDetail; pace: ClientOverview["pace"]; today: string }) {
+  const first = client.authorizations.find((a) => a.status !== "ended");
+  const note = first ? renewalNote(first, pace, today) : null;
+  if (!note || !first) return null;
+  return (
+    <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
+      <AlertContent>
+        <AlertTitle>Time to ask for a renewal</AlertTitle>
+        <AlertDescription>{note}</AlertDescription>
+      </AlertContent>
+      <AlertActions>
+        <RenewalButton clientId={client.id} authId={first.id} />
+      </AlertActions>
+    </Alert>
+  );
+}
+
 /** CLIENT-01: the record's first tab. What decides billing and safety first: authorizations, visits, plans. */
 export function ClientRecord({
   client,
@@ -64,8 +82,6 @@ export function ClientRecord({
   const rc = client.regionalCenter.shortName ?? client.regionalCenter.name;
   const open = client.authorizations.filter((a) => a.status !== "ended");
   const ended = client.authorizations.length - open.length;
-  const first = open[0];
-  const note = first ? renewalNote(first, overview.pace, today) : null;
   const base = `/clients/${client.id}`;
 
   return (
@@ -78,17 +94,7 @@ export function ClientRecord({
           </AlertContent>
         </Alert>
       )}
-      {note && first && can.authorizations && (
-        <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
-          <AlertContent>
-            <AlertTitle>Time to ask for a renewal</AlertTitle>
-            <AlertDescription>{note}</AlertDescription>
-          </AlertContent>
-          <AlertActions>
-            <RenewalButton clientId={client.id} authId={first.id} />
-          </AlertActions>
-        </Alert>
-      )}
+      {can.authorizations && <RenewalAlert client={client} pace={overview.pace} today={today} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">

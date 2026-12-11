@@ -85,7 +85,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
 | Clients | `Users` | `/clients` | All staff roles | – | CLIENT-01 |
-| Visits | `MapPin` | `/visits` | Owner, Ops, BCBA | – | VISIT-01 |
+| Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
 | Training | `GraduationCap` | `/training` | Owner, Ops, BCBA, Consultant | – | LMS-02 |
 | Crisis line | `PhoneCall` | `/crisis` | Owner, Ops, BCBA, Crisis line consultant | – (status, §8) | CRISIS-01 |

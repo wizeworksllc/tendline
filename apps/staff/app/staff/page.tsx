@@ -25,7 +25,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const status = f.status === "inactive" ? "inactive" : "active";
   const can = await rights();
   const [list, people] = await Promise.all([listStaffPage({ ...f, status }), can.staff ? listStaff() : Promise.resolve([])]);
-  const { items, counts, attention, total, page, pageSize } = list;
+  const { items, month, counts, attention, total, page, pageSize } = list;
 
   const href = (changes: Partial<StaffFilters>) => {
     const next = { ...f, page: undefined, ...changes };
@@ -73,7 +73,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
 
       {items.length ? (
         <>
-          <StaffTable people={items} />
+          <StaffTable people={items} month={month} />
           <Pager page={page} pageSize={pageSize} total={total} />
         </>
       ) : (

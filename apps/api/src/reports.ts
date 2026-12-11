@@ -132,6 +132,36 @@ async function targetsFor(tx: Tx, month: string): Promise<Map<string, number>> {
   return new Map(rows.filter((r) => r.hours > 0).map((r) => [r.staffId, r.hours]));
 }
 
+/** PLAT-07: each person's month target, lowered by the holidays' share of working days when the rule is on. */
+async function scaledTargets(tx: Tx, m: ReportMonth, holidaysLowerTargets: boolean): Promise<Map<string, number>> {
+  const w = m.workingDays;
+  const scale = holidaysLowerTargets && w.total + w.holidays ? w.total / (w.total + w.holidays) : 1;
+  return new Map([...(await targetsFor(tx, m.month))].map(([id, hours]) => [id, hours * scale]));
+}
+
+/**
+ * DASH-04 on the Staff list: each person's hours this month (visits and facility
+ * sessions, as the Hours report counts them) and their month target.
+ */
+export async function hoursThisMonth(tx: Tx): Promise<{ month: string; byPerson: Map<string, { hours: number; target: number | null }> }> {
+  const m = await reportMonth(tx, undefined);
+  const { holidaysLowerTargets } = await agencyRules(tx);
+  const targets = await scaledTargets(tx, m, holidaysLowerTargets);
+  const delivered = await tx.select({ staffId: visits.staffId, hours: sql<number>`coalesce(sum(${visitHours}), 0)::float` }).from(visits).where(inMonth(m.month)).groupBy(visits.staffId);
+  const taught = await tx
+    .select({ staffId: facilitySessions.staffId, hours: sql<number>`coalesce(sum(${sessionHours}), 0)::float` })
+    .from(facilitySessions)
+    .where(sessionsInMonth(m.month))
+    .groupBy(facilitySessions.staffId);
+  const byPerson = new Map<string, { hours: number; target: number | null }>();
+  for (const id of new Set([...delivered.map((d) => d.staffId), ...taught.map((d) => d.staffId), ...targets.keys()])) {
+    const hours = (delivered.find((d) => d.staffId === id)?.hours ?? 0) + (taught.find((d) => d.staffId === id)?.hours ?? 0);
+    const target = targets.get(id);
+    byPerson.set(id, { hours: round1(hours), target: target === undefined ? null : round1(target) });
+  }
+  return { month: m.month, byPerson };
+}
+
 export function reportRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -156,8 +186,7 @@ export function reportRoutes(db: Db) {
       const w = m.workingDays;
       const days = holidaysLowerTargets ? { passed: w.passed, total: w.total } : { passed: w.passed + w.holidaysPassed, total: w.total + w.holidays };
       const share = days.total ? days.passed / days.total : 1;
-      const scale = holidaysLowerTargets && w.total + w.holidays ? w.total / (w.total + w.holidays) : 1;
-      const targets = new Map([...(await targetsFor(tx, m.month))].map(([id, hours]) => [id, hours * scale]));
+      const targets = await scaledTargets(tx, m, holidaysLowerTargets);
       const delivered = await tx
         .select({ staffId: visits.staffId, n: sql<number>`count(*)::int`, hours: sql<number>`coalesce(sum(${visitHours}), 0)::float`, verified: sql<number>`count(*) filter (where ${visits.verification} = 'verified')::int` })
         .from(visits)
