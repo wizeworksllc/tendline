@@ -26,8 +26,8 @@ export default async function MePage() {
 
   return (
     <>
-      <AppBar title={t.me.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:pb-12 md:gap-5`}>
+      <AppBar title={t.me.title} sync />
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         <OutboxNotice />
         <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
         <Card>

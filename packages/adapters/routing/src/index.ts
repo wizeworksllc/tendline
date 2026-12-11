@@ -10,6 +10,8 @@ export interface Point {
 
 export interface RoadDistance {
   miles: number;
+  /** Driving time in whole minutes, at least 1. */
+  minutes: number;
   /** True when the miles are a straight-line estimate, not a road route. */
   estimated: boolean;
 }
@@ -22,6 +24,8 @@ export interface RoutingAdapter {
 const METERS_PER_MILE = 1609.344;
 /** Roads are longer than a straight line; about a third longer in towns. */
 const ROAD_FACTOR = 1.3;
+/** The estimate's driving speed in miles an hour, town roads with lights. */
+const ESTIMATE_MPH = 25;
 
 function straightMeters(a: Point, b: Point): number {
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -36,7 +40,8 @@ const tenths = (n: number) => Math.round(n * 10) / 10;
 export function straightLineEstimate(): RoutingAdapter {
   return {
     async roadMiles(from, to) {
-      return { miles: tenths((straightMeters(from, to) * ROAD_FACTOR) / METERS_PER_MILE), estimated: true };
+      const miles = (straightMeters(from, to) * ROAD_FACTOR) / METERS_PER_MILE;
+      return { miles: tenths(miles), minutes: Math.max(1, Math.round((miles / ESTIMATE_MPH) * 60)), estimated: true };
     },
   };
 }
@@ -69,9 +74,12 @@ export function valhalla(baseUrl: string, opts: { timeoutMs?: number; fetch?: Fe
           signal: AbortSignal.timeout(opts.timeoutMs ?? 3000),
         });
         if (!res.ok) return null;
-        const body = (await res.json()) as { trip?: { summary?: { length?: number } } };
+        const body = (await res.json()) as { trip?: { summary?: { length?: number; time?: number } } };
         const miles = body.trip?.summary?.length;
-        return typeof miles === "number" && Number.isFinite(miles) ? { miles: tenths(miles), estimated: false } : null;
+        const seconds = body.trip?.summary?.time;
+        if (typeof miles !== "number" || !Number.isFinite(miles)) return null;
+        const minutes = typeof seconds === "number" && Number.isFinite(seconds) ? Math.max(1, Math.round(seconds / 60)) : Math.max(1, Math.round((miles / ESTIMATE_MPH) * 60));
+        return { miles: tenths(miles), minutes, estimated: false };
       } catch (e) {
         if (unreachable(e)) return null;
         throw e;

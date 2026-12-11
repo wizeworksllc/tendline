@@ -282,7 +282,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db));
   app.route("/", behaviorRoutes(db));
-  app.route("/", meRoutes(db));
+  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", approvalRoutes(db));

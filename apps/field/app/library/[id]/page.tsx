@@ -42,7 +42,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
     return (
       <>
         <AppBar start={back} title={t.library.title} />
-        <main className={`${PAGE} pb-28 md:pb-12`}>
+        <main className={`${PAGE} pb-28 lg:pb-12`}>
           <Card>
             <CardBody>
               <EmptyState icon={<Newspaper aria-hidden />} title={t.library.notFound} description={t.library.notFoundText} />
@@ -58,6 +58,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
   const again = owed && item.confirmedVersion !== null;
   const line = [
     terms.contentKind[item.kind],
+    item.authorRole ? t.library.from(terms.staffRole[item.authorRole]) : null,
     item.publishAt ? t.library.published(f.shortDay(item.publishAt.day)) : null,
     item.endsOn ? t.library.until(f.shortDay(item.endsOn)) : null,
   ]
@@ -67,7 +68,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
   return (
     <>
       <AppBar start={back} title={<span lang={item.lang}>{item.title}</span>} />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-44 md:pb-28" : "pb-12"}`}>
+      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-44 lg:pb-28" : "pb-12"}`}>
         <div className="flex max-w-prose flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span className="text-sm text-base-content/70">{line}</span>

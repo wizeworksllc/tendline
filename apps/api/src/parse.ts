@@ -28,6 +28,7 @@ import {
   type ManualReason,
   CLIENT_SERVICES,
   NOTE_TEMPLATE_LIMITS,
+  CRISIS_CONCERNS,
   CRISIS_OUTCOMES,
   FOLLOW_UP_KINDS,
   CLIENT_STATUSES,
@@ -50,6 +51,7 @@ import {
   type ClientService,
   type ClientStatus,
   type CrisisCallInput,
+  type CrisisConcern,
   type LocalTime,
   type OnCallShiftInput,
   type InvoiceMethod,
@@ -614,6 +616,14 @@ export function parseOnCallWeek(raw: unknown): { week: string; shifts: OnCallShi
 }
 
 /** POST /crisis-calls (CRISIS-02, CRISIS-04). */
+/** CRISIS-02: what is happening, one or more, kept in list order with no repeats. */
+function concernsOf(raw: unknown): CrisisConcern[] {
+  const given = raw === undefined || raw === null || raw === "" ? [] : Array.isArray(raw) ? raw : [raw];
+  const picked = new Set(given.map((x) => oneOf(x, CRISIS_CONCERNS, "What's happening")));
+  if (!picked.size) throw new Invalid("Choose what's happening");
+  return CRISIS_CONCERNS.filter((k) => picked.has(k));
+}
+
 export function parseCrisisCall(raw: unknown): CrisisCallInput {
   const b = asBody(raw);
   const followUp = oneOf(b.followUp ?? "none", FOLLOW_UP_KINDS, "Follow-up");
@@ -630,6 +640,7 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
     receivedAt: localTime(b.receivedAt, "Call"),
     minutes,
     caller: requiredText(b.caller, "Caller", 1, 120),
+    concerns: concernsOf(b.concerns),
     situation: requiredText(b.situation, "What happened", 1, 2000),
     actions: optionalText(b.actions, "What you did", 2000) ?? "",
     outcome: oneOf(b.outcome, CRISIS_OUTCOMES, "Outcome"),

@@ -1,14 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { PortalDock } from "@/components/portal-dock";
-import { PortalHeader } from "@/components/portal-header";
+import { PortalSidebar, type PortalSidebarData } from "@/components/portal-sidebar";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
+import { SIDEBAR_COOKIE } from "@/lib/places";
 import { BARE_HEADER } from "@/lib/bare";
 import { words } from "@/lib/lang";
 import { currentPerson } from "@/lib/session";
-import { AgencyMark } from "@tendline/ui/agency-mark";
+import { initials } from "@tendline/ui";
+import { navText, type Lang, type PortalWords } from "@tendline/i18n";
+import type { Branding, PortalMe } from "@tendline/contracts";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
@@ -71,17 +74,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             children
           ) : (
             <>
-              {/* A phone has the dock at the bottom; a tablet or computer has the header, and pages use the full width. */}
-              <div className="app-frame flex min-h-dvh flex-col" data-nav="top">
-                <PortalHeader
-                  mark={<AgencyMark branding={branding} size="sm" />}
-                  agency={branding.displayName}
-                  label={t.mainNav}
-                  labels={places}
-                  training={me?.training ?? false}
-                  language={{ to: lang === "en" ? "es" : "en", label: t.otherLanguage }}
-                />
-                <div className="app-canvas flex flex-1 flex-col">{children}</div>
+              {/* Under 1024 px the dock is at the bottom; from 1024 px the sidebar is on the left and the page is a panel beside it. */}
+              <div className="app-frame min-h-dvh lg:flex" data-nav="side">
+                <PortalSidebar data={await sidebarData(branding, me, lang, t, places)} />
+                <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
             </>
@@ -91,4 +87,34 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </body>
     </html>
   );
+}
+
+/** The sidebar's words, the agency and the person, read on the server. */
+async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"]): Promise<PortalSidebarData> {
+  const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
+  const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
+  return {
+    tenant: {
+      name: branding.displayName,
+      initials: initials(branding.shortName, branding.displayName),
+      ...(branding.mark ? { logoUrl: branding.mark } : {}),
+      switchable: false,
+      href: "/",
+    },
+    user: { name: me?.name ?? "", role: me?.facility ? t.roleFacility : t.roleFamily, initials: me ? initials(null, me.name) : "" },
+    collapsed: saved === "1" ? true : saved === "0" ? false : null,
+    training: me?.training ?? false,
+    places,
+    labels: {
+      nav: t.mainNav,
+      collapse: nav("collapse"),
+      expand: nav("expand"),
+      search: nav("search"),
+      switchAgency: nav("switchAgency"),
+      settings: nav("settings"),
+      poweredBy: t.poweredBy,
+      close: nav("close"),
+      more: nav("more"),
+    },
+  };
 }

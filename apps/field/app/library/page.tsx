@@ -29,7 +29,7 @@ export default async function LibraryPage() {
   return (
     <>
       <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.library.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {live.length === 0 ? (
           <Card>
             <CardBody>

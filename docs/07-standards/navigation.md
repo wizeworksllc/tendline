@@ -8,12 +8,14 @@ Requirements: NAV-01 to NAV-14 (bottom of this doc, and in [requirements](../01-
 
 ## 1. Where it is used
 
+Every app people work in has this sidebar on a laptop or desktop: it says "you are here to do something". Only the sites people read, `apps/site` and `apps/www`, have a title bar instead (Brandon, 2026-12-11).
+
 | App | Navigation |
 | --- | --- |
 | `apps/staff` | This sidebar, with tenant branding |
 | `apps/console` | This sidebar, with the Tendline theme. No pinned clients, no on-call status |
-| `apps/field` | Not this. Under 768 px a `Dock` at the bottom (Today, Crisis, Me); task screens have a footer action instead. News and library opens from Me and from the Today card, and Me stays current on `/library`. From 768 px one header with the agency and the same places (`field-header.tsx`) |
-| `apps/portal` | Not this. Under 768 px a top bar per page and a `Dock` at the bottom (Home, Documents, Training when they have a course, Help). News and library items sit under Documents, and Documents stays current on `/library/[id]`. From 768 px one header instead: the agency, the same places, and the other language; pages use the full width (`portal-header.tsx`) |
+| `apps/field` | This sidebar from 1024 px, with tenant branding: Today, Crisis line, Me, then the sync state ("Everything sent", "3 waiting to send") above the person. No search, no pins, no settings button; sign-out stays on Me, where it warns about items waiting to send. The collapse choice is kept on the device (`tl_sidebar` cookie). Under 1024 px a `Dock` at the bottom (Today, Crisis, Me) instead of the shared phone navigation (`phoneNav={false}`), and each main screen's top bar shows the sync state; task screens have a footer action instead of the dock. News and library opens from Me and from the Today card, and Me stays current on `/library` (`field-sidebar.tsx`, `field-dock.tsx`) |
+| `apps/portal` | From 1024 px this sidebar (`portal-sidebar.tsx`, `phoneNav={false}`): the agency, Home, Documents, Training when they have a course, and Help, then the person as Family or Home staff. No search and no sign-out; sign-out stays on Help. The fold choice is kept on the device in a cookie. Under 1024 px a top bar per page and a `Dock` at the bottom with the same places. News and library items sit under Documents, and Documents stays current on `/library/[id]`. The other language is at the end of each main screen's top bar at every width |
 | `apps/site` | None |
 
 ## 2. Where the code goes
@@ -100,7 +102,7 @@ The sidebar is Silica's `Sidebar` from `@wizeworks/silicaui-react` (`SidebarProv
 | Part | Silica piece | Look |
 | --- | --- | --- |
 | Panel | `Sidebar` | 264 px wide, 68 px as a rail. Warm surface (`--sidebar-surface`, mixed from Stone and Paper). 14 px by 12 px padding, 18 px between regions, no lines between them. From 1024 px no line on the right: the page panel's outline takes its place. Under 1024 px it is not shown |
-| Frame and page panel | The app shell in every app's root layout (`.app-frame` with `data-nav`, and `.app-canvas`, set in the theme) | Where the app's navigation shows, its surface (`--sidebar-surface`) is the whole frame, and the page sits in it as a Paper panel with a 12 px radius (`--radius-box`) and a 1 px Stone outline, 8 px in from every edge the navigation does not hold. Staff and console (`data-nav="side"`): from 1024 px, 8 px from the top, right and bottom. Portal and field (`data-nav="top"`): from 768 px, under the header, 8 px from the left, right and bottom; the header has no fill and no line. The panel scrolls; the navigation and frame stay still. A task screen's action footer is the panel's bottom strip (`--action-footer-h`, 72 px, marked `data-action-footer`): the scrolling part stops above it, so it never covers the scroll bar. Below those widths the page fills the screen on Paper |
+| Frame and page panel | The app shell in every app's root layout (`.app-frame` with `data-nav`, and `.app-canvas`, set in the theme) | Where the app's navigation shows, its surface (`--sidebar-surface`) is the whole frame, and the page sits in it as a Paper panel with a 12 px radius (`--radius-box`) and a 1 px Stone outline, 8 px in from every edge the navigation does not hold. Staff, console, field and portal (`data-nav="side"`): from 1024 px, 8 px from the top, right and bottom. `data-nav="top"` is kept in the theme for an app with a header, and none uses it now. The panel scrolls; the navigation and frame stay still. A task screen's action footer is the panel's bottom strip (`--action-footer-h`, 72 px, marked `data-action-footer`): the scrolling part stops above it, so it never covers the scroll bar. Below those widths the page fills the screen on Paper |
 | Tenant tile | `Avatar` (rounded, primary) or the logo, then the name, in `SidebarHeaderBrand` | 32 px tile with an 8 px radius. In the rail the tile stays, above the collapse button |
 | Collapse button | `SidebarTrigger` | 32 px, quiet text colour |
 | Search | `Button` (the plain default) with `Kbd` | Full width, white with a Stone border. In the rail: a square icon button |

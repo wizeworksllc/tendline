@@ -1,4 +1,4 @@
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody } from "@wizeworks/silicaui-react";
 import { CircleCheck, PhoneCall } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { getBranding } from "@/lib/api";
@@ -21,8 +21,11 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <AppBar title={t.crisis.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:pb-12 md:gap-5`}>
+      <AppBar
+        title={t.crisis.title}
+        end={mine ? <Badge color="error" variant="soft">{t.crisis.onCallChip}</Badge> : undefined}
+      />
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         {saved && (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

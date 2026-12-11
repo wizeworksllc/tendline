@@ -14,6 +14,7 @@ import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { QrImage } from "@tendline/ui/qr-image";
 import { checkIn } from "../actions";
 
 type Camera = "starting" | "on" | CameraProblem;
@@ -40,6 +41,9 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   const reading = useRef(true);
   const place = useRef<Promise<Located> | null>(null);
   const [camera, setCamera] = useState<Camera>("starting");
+  // Read after the page loads: the server does not know which address the phone should open.
+  const [origin, setOrigin] = useState<string | null>(null);
+  useEffect(() => setOrigin(window.location.origin), []);
   /** Goes up by one when the person asks to try the camera again. */
   const [attempt, setAttempt] = useState(0);
   const [located, setLocated] = useState<Located | null>(null);
@@ -129,7 +133,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   }, [send, notACard, attempt]);
 
   return (
-    <main className={`${PAGE} flex flex-col gap-4 pb-8 md:pb-12`}>
+    <main className={`${PAGE} flex flex-col gap-4 pb-8 lg:pb-12`}>
       {/* A phone reads one column. From 1024 px the camera is on the left and the rest beside it. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
       <div className="order-1 flex flex-col gap-0.5 lg:order-none lg:col-start-2 lg:row-start-1">
@@ -191,6 +195,20 @@ export function Scanner({ mine }: { mine: MyVisit }) {
             <AlertDescription>{error}</AlertDescription>
           </AlertContent>
         </Alert>
+      )}
+
+      {/* A laptop seldom has a camera to scan with: this opens the same check-in on the phone.
+          The code holds this app's address and the visit's ID, nothing about the client. */}
+      {camera !== "on" && camera !== "starting" && origin && (
+        <Card className="order-6 hidden lg:col-start-2 lg:flex">
+          <CardBody className="flex-row items-center gap-4 py-3">
+            <QrImage value={`${origin}/visits/${v.id}/check-in`} label={t.checkin.scanner.onPhoneLabel} size={112} className="shrink-0 rounded-field" />
+            <span className="flex flex-col gap-1">
+              <span className="font-semibold">{t.checkin.scanner.onPhone}</span>
+              <span className="text-sm text-base-content/70">{t.checkin.scanner.onPhoneText}</span>
+            </span>
+          </CardBody>
+        </Card>
       )}
 
       <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 h-auto min-h-12 w-full py-2 text-center whitespace-normal md:w-auto md:self-start lg:col-start-2 lg:justify-self-start">

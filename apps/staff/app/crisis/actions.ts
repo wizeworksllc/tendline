@@ -40,6 +40,7 @@ export async function logCall(prev: FormState, form: FormData): Promise<FormStat
     receivedAt: { day: text(form, "day"), time: text(form, "time") },
     minutes: minutes ? Number(minutes) : null,
     caller: text(form, "caller"),
+    concerns: form.getAll("concerns").map((v) => String(v)) as CrisisCallInput["concerns"],
     situation: text(form, "situation"),
     actions: text(form, "actions"),
     outcome: text(form, "outcome") as CrisisCallInput["outcome"],

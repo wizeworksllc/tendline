@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
   CardBody,
+  CheckboxGroup,
+  CheckboxOption,
   Field,
   FieldControl,
   FieldDescription,
@@ -19,18 +21,18 @@ import {
   NativeSelect,
   Textarea,
 } from "@wizeworks/silicaui-react";
-import { CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type CrisisOutcome, type FollowUpKind, type LocalTime } from "@tendline/contracts";
+import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type CrisisConcern, type CrisisOutcome, type FollowUpKind, type LocalTime } from "@tendline/contracts";
 import { CircleAlert } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { logCall } from "../actions";
 
-type Missing = "caller" | "situation" | "outcome" | "followUpStaffId";
+type Missing = "caller" | "concerns" | "situation" | "outcome" | "followUpStaffId";
 
 /**
  * CRISIS-02: log the call in under a minute. The time starts as now and the
- * person who took it is this phone's consultant; only who called, what happened
- * and how it ended are needed. A follow-up names who does it (CRISIS-04).
+ * person who took it is this phone's consultant; only who called, what is
+ * happening, what happened and how it ended are needed. A follow-up names who does it (CRISIS-04).
  */
 export function CallForm({ clientId, me, staff, now }: { clientId: string; me: string; staff: Array<{ id: string; name: string }>; now: LocalTime }) {
   const router = useRouter();
@@ -39,6 +41,7 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
   const [when, setWhen] = useState<LocalTime>(now);
   const [changingTime, setChangingTime] = useState(false);
   const [caller, setCaller] = useState("");
+  const [concerns, setConcerns] = useState<CrisisConcern[]>([]);
   const [situation, setSituation] = useState("");
   const [actions, setActions] = useState("");
   const [minutes, setMinutes] = useState("");
@@ -50,12 +53,21 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);
+  // A clock from when the form opened: the call is usually still going, so this is its length so far.
+  const [opened] = useState(() => Date.now());
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const tick = setInterval(() => setSeconds(Math.floor((Date.now() - opened) / 1000)), 1000);
+    return () => clearInterval(tick);
+  }, [opened]);
+  const timerMinutes = Math.max(1, Math.ceil(seconds / 60));
 
   const clear = (k: Missing) => setMissing((m) => (m.has(k) ? new Set([...m].filter((x) => x !== k)) : m));
 
   async function save() {
     const empty = new Set<Missing>();
     if (!caller.trim()) empty.add("caller");
+    if (!concerns.length) empty.add("concerns");
     if (!situation.trim()) empty.add("situation");
     if (!outcome) empty.add("outcome");
     if (followUp !== "none" && !doer) empty.add("followUpStaffId");
@@ -76,6 +88,7 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
       receivedAt: when,
       minutes: minutes ? Number(minutes) : null,
       caller: caller.trim(),
+      concerns: CRISIS_CONCERNS.filter((k) => concerns.includes(k)),
       situation: situation.trim(),
       actions: actions.trim(),
       outcome: outcome!,
@@ -101,6 +114,9 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
                 <span className="text-sm text-base-content/70">{t.callStarted}</span>
                 <span className="font-mono text-lg tabular-nums">
                   {when.day === now.day ? f.clock(when.time) : `${f.shortDay(when.day)}, ${f.clock(when.time)}`}
+                </span>
+                <span className="text-sm text-base-content/70">
+                  {t.onThisCall} <span className="font-mono tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
                 </span>
               </div>
               <Button onClick={() => setChangingTime((x) => !x)} aria-expanded={changingTime} className="min-h-11">
@@ -136,6 +152,27 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
           />
           {missing.has("caller") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <FieldDescription>{t.whoCalledHint}</FieldDescription>}
         </Field>
+
+        <Fieldset id="call-concerns" className="scroll-mt-20 gap-1">
+          <FieldsetLegend>{t.whatsHappening}</FieldsetLegend>
+          <CheckboxGroup
+            value={concerns}
+            onValueChange={(v) => {
+              setConcerns(v as CrisisConcern[]);
+              clear("concerns");
+            }}
+            aria-invalid={missing.has("concerns") || undefined}
+            color="primary"
+            className="gap-0 sm:grid sm:grid-cols-2"
+          >
+            {CRISIS_CONCERNS.map((k) => (
+              <CheckboxOption key={k} value={k} className="min-h-11">
+                {terms.crisisConcern[k]}
+              </CheckboxOption>
+            ))}
+          </CheckboxGroup>
+          {missing.has("concerns") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <p className="text-sm text-base-content/70">{t.whatsHappeningHint}</p>}
+        </Fieldset>
 
         <Field id="call-situation" className="scroll-mt-20">
           <FieldLabel className="font-semibold">{t.whatHappened}</FieldLabel>
@@ -184,7 +221,10 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
           <FieldLabel className="font-semibold">
             {t.lengthMinutes} <span className="font-normal text-base-content/70">{t.optional}</span>
           </FieldLabel>
-          <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
+            <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>
+          </div>
         </Field>
 
         <Fieldset className="gap-2">

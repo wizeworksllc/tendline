@@ -1,15 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { FieldDock } from "@/components/field-dock";
-import { FieldHeader } from "@/components/field-header";
-import { TenantTile } from "@/components/tenant-tile";
+import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
+import { SIDEBAR_COOKIE } from "@/lib/places";
 import { OutboxSync } from "@/components/outbox-sync";
 import { ServiceWorker } from "@/components/service-worker";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
 import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
+import { currentUser } from "@/lib/session";
+import { initials } from "@tendline/ui";
+import { navText, terms } from "@tendline/i18n";
+import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
@@ -70,10 +74,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             children
           ) : (
             <>
-              {/* A phone has the dock at the bottom; a tablet or laptop has the header, and screens use the full width. */}
-              <div className="app-frame flex min-h-dvh flex-col" data-nav="top">
-                <FieldHeader mark={<TenantTile branding={branding} />} agency={branding.displayName} />
-                <div className="app-canvas flex flex-1 flex-col">{children}</div>
+              {/* Under 1024 px the dock at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
+              <div className="app-frame min-h-dvh lg:flex" data-nav="side">
+                <FieldSidebar data={await sidebarData(branding, lang, t)} />
+                <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <FieldDock />
               <OutboxSync />
@@ -86,4 +90,34 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </body>
     </html>
   );
+}
+
+/** The sidebar's words, agency and person, read on the server for the first paint. */
+async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<ReturnType<typeof getWords>>["t"]): Promise<FieldSidebarData> {
+  const [me, saved] = await Promise.all([currentUser(), cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value)]);
+  const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
+  const role = me?.roles.includes("consultant") ? "consultant" : me?.roles[0];
+  return {
+    tenant: {
+      name: branding.displayName,
+      initials: initials(branding.shortName, branding.displayName),
+      ...(branding.mark ? { logoUrl: branding.mark } : {}),
+      switchable: false,
+      href: "/",
+    },
+    user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "" },
+    collapsed: saved === "1" ? true : saved === "0" ? false : null,
+    places: { today: nav("today"), crisis: nav("crisis"), me: t.places.me },
+    labels: {
+      nav: t.places.main,
+      collapse: nav("collapse"),
+      expand: nav("expand"),
+      search: nav("search"),
+      switchAgency: nav("switchAgency"),
+      settings: nav("settings"),
+      poweredBy: nav("poweredBy"),
+      close: nav("close"),
+      more: nav("more"),
+    },
+  };
 }

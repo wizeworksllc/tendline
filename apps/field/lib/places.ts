@@ -10,3 +10,6 @@ export const PLACES: { href: string; key: "today" | "crisis" | "me"; icon: Lucid
 /** My training, Notices and News open from Me, so Me stays lit there. */
 export const isCurrent = (href: string, path: string) =>
   href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library")));
+
+/** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
+export const SIDEBAR_COOKIE = "tl_sidebar";

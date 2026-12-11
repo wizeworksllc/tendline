@@ -30,6 +30,10 @@ const en = {
     holdInFrame: "Hold the code inside the frame",
     notOnMap: "This address isn’t on the map yet, so your supervisor reviews the visit.",
     byHand: "Can’t scan? Check in by hand",
+    /** On a laptop with no camera: open this check-in on the phone instead. */
+    onPhone: "Check in on your phone",
+    onPhoneText: "Point your phone’s camera at this code. It opens this check-in. The code holds no client details.",
+    onPhoneLabel: "Code that opens this check-in on a phone",
   },
   /**
    * Where the phone is. The session screen passes its own act, who and what;
@@ -96,6 +100,9 @@ const es: typeof en = {
     holdInFrame: "Mantenga el código dentro del marco",
     notOnMap: "Esta dirección aún no está en el mapa, así que su supervisor revisa la visita.",
     byHand: "¿No puede escanear? Registre la llegada a mano",
+    onPhone: "Registre la llegada en su teléfono",
+    onPhoneText: "Apunte la cámara de su teléfono a este código. Abre este registro. El código no tiene datos del cliente.",
+    onPhoneLabel: "Código que abre este registro en un teléfono",
   },
   place: {
     act: "registrar la llegada",

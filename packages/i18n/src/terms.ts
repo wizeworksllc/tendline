@@ -41,6 +41,7 @@ import type {
   ReferralView,
   ApprovalDecision,
   CrisisCallView,
+  CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
   ApprovalView,
@@ -144,6 +145,8 @@ export interface Terms {
   signerRole: Record<SignerRole, string>;
   signMethod: Record<SignMethod, string>;
   crisisOutcome: Record<CrisisOutcome, string>;
+  /** CRISIS-02: what is happening on a call. */
+  crisisConcern: Record<CrisisConcern, string>;
   followUpKind: Record<FollowUpKind, string>;
   crisisCallView: Record<CrisisCallView, string>;
   clientTab: Record<ClientTab, string>;
@@ -356,6 +359,13 @@ const en: Terms = {
     returned: "Client returned or found",
     emergency: "911 called",
     other: "Other",
+  },
+  crisisConcern: {
+    elopement: "Elopement",
+    harm_others: "Aggression toward others",
+    self_harm: "Self-injury",
+    property: "Property destruction",
+    other: "Something else",
   },
   followUpKind: { none: "None", visit: "Visit", task: "Task" },
   crisisCallView: { open: "Open follow-ups", all: "All calls" },
@@ -761,6 +771,13 @@ const es: Terms = {
     returned: "El cliente volvió o fue encontrado",
     emergency: "Se llamó al 911",
     other: "Otro",
+  },
+  crisisConcern: {
+    elopement: "Fuga",
+    harm_others: "Agresión a otros",
+    self_harm: "Autolesión",
+    property: "Daño a la propiedad",
+    other: "Otra cosa",
   },
   followUpKind: { none: "Ninguno", visit: "Visita", task: "Tarea" },
   crisisCallView: { open: "Seguimientos abiertos", all: "Todas las llamadas" },

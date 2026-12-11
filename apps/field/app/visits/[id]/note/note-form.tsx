@@ -22,6 +22,7 @@ import {
   FieldsetLegend,
   Filter,
   FilterItem,
+  Heading,
   MetadataItem,
   MetadataList,
   Textarea,
@@ -49,8 +50,12 @@ type Saving = { state: "saved" } | { state: "pending" } | { state: "saving" } | 
  * VISIT-07, VISIT-09: the session note. One control per field kind, saved a
  * moment after each change, then signed once. Signing locks the note and
  * submits the visit; the API approves it on its own when the agency allows.
+ *
+ * `inVisit`: the note as a card on the visit screen from 1024 px, beside the
+ * plan and the visit (the consultant app mockup). Answers save the same way;
+ * signing waits for check-out, on the note's own screen.
  */
-export function NoteForm({ initial, today }: { initial: SessionNotePage; today: string }) {
+export function NoteForm({ initial, today, inVisit = false }: { initial: SessionNotePage; today: string; inVisit?: boolean }) {
   const router = useRouter();
   const { t, terms, f } = useWords();
   const [page, setPage] = useState(initial);
@@ -174,10 +179,41 @@ export function NoteForm({ initial, today }: { initial: SessionNotePage; today: 
       setConfirming(false);
       setPage(result.page);
       setSaving({ state: "saved" });
-      // From 768 px the page panel scrolls, not the window (navigation.md §5).
+      // From 1024 px the page panel scrolls, not the window (navigation.md §5).
       window.scrollTo({ top: 0, behavior: "smooth" });
       document.querySelector(".app-canvas")?.scrollTo({ top: 0, behavior: "smooth" });
     });
+  }
+
+  if (inVisit) {
+    return (
+      <Card>
+        <CardBody className="gap-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <Heading level={2} size={6}>{t.note.title}</Heading>
+              <span className="text-sm text-base-content/70">
+                {template && `${template.name} v${template.version}`}
+                {of > 0 && ` · ${t.note.progress(done, of)}`}
+              </span>
+            </div>
+            <SaveState saving={saving} savedAt={note?.savedAt ?? null} idle={t.note.notStarted} today={today} locked={false} />
+          </div>
+          {saving.state === "failed" && (
+            <Alert color="error" variant="soft" role="alert">
+              <CircleAlert aria-hidden />
+              <AlertContent>
+                <AlertTitle>{t.note.notSavedTitle}</AlertTitle>
+                <AlertDescription>{saving.error}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          {fields.map((field) => (
+            <NoteControl key={field.key} field={field} value={answers[field.key]} behaviors={page.behaviors} disabled={false} missing={false} onChange={(v) => change(field.key, v)} />
+          ))}
+        </CardBody>
+      </Card>
+    );
   }
 
   return (
@@ -200,7 +236,7 @@ export function NoteForm({ initial, today }: { initial: SessionNotePage; today: 
         }
       />
 
-      <main className={`${PAGE} flex flex-col gap-5 pb-44 md:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-5 pb-44 lg:pb-12`}>
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(16rem,22rem)] lg:items-start lg:gap-8">
         <div className="flex flex-col gap-0.5 lg:sticky lg:top-6 lg:order-2">
           <span className="font-semibold">

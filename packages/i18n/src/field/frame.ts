@@ -34,6 +34,15 @@ const en = {
     booked: (range: string) => `Booked ${range}`,
     openVisit: "Open the visit",
     checkIn: "Check in",
+    /** The drive to the next visit, from the stop before it. */
+    leaveBy: (time: string) => `Leave by ${time} to arrive on time`,
+    /** On a visit whose client moved since this person last went there. */
+    newAddress: "New address",
+    thisWeek: "This week",
+    hours: (hours: string) => `${hours} hours`,
+    hoursText: "Checked-in time on visits and facility sessions, Monday to Sunday.",
+    /** The line under the date on a laptop. */
+    summary: (n: number) => (n === 1 ? "1 visit today." : `${n} visits today.`),
   },
   me: {
     title: "Me",
@@ -84,6 +93,12 @@ const es: typeof en = {
     booked: (range) => `Programada ${range}`,
     openVisit: "Abrir la visita",
     checkIn: "Registrar llegada",
+    leaveBy: (time) => `Salga a las ${time} para llegar a tiempo`,
+    newAddress: "Dirección nueva",
+    thisWeek: "Esta semana",
+    hours: (hours) => `${hours} horas`,
+    hoursText: "Tiempo registrado en visitas y sesiones en centros, de lunes a domingo.",
+    summary: (n) => (n === 1 ? "1 visita hoy." : `${n} visitas hoy.`),
   },
   me: {
     title: "Yo",

@@ -2,21 +2,22 @@
 // synthetic crisis calls for clients with a final crisis plan. One shift next
 // week is left empty, so the roster shows a gap to fill.
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { CrisisOutcome, FollowUpKind, PlanSectionTemplate } from "@tendline/contracts";
+import type { CrisisConcern, CrisisOutcome, FollowUpKind, PlanSectionTemplate } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { clients, crisisCalls, onCallShifts, plans, staff } from "../schema.ts";
 import { random } from "./random.ts";
 
 const CALLERS = ["Mother", "Father", "Grandmother", "Aunt", "Foster parent", "Group home staff", "Day program staff", "Older brother"];
-const SITUATIONS = [
-  "Refused bedtime and threw items in the bedroom. No injuries.",
-  "Left the house after a schedule change. Found at a neighbor's within 20 minutes.",
-  "Loud and pacing in the living room. Caller asked whether to call the police.",
-  "Hitting the wall after a video game was turned off. Siblings moved to another room.",
-  "Would not get out of the car at the day program. Screaming and kicking the seat.",
-  "Upset after a visitor arrived without warning. Hiding under the table and crying.",
-  "Grabbed a staff member's arm during dinner. Let go when asked. No marks.",
-  "Repeating the same question for an hour and getting louder. Not sleeping.",
+/** What happened, with the kinds a consultant would tick for it (CRISIS-02). */
+const SITUATIONS: [string, CrisisConcern[]][] = [
+  ["Refused bedtime and threw items in the bedroom. No injuries.", ["property"]],
+  ["Left the house after a schedule change. Found at a neighbor's within 20 minutes.", ["elopement"]],
+  ["Loud and pacing in the living room. Caller asked whether to call the police.", ["other"]],
+  ["Hitting the wall after a video game was turned off. Siblings moved to another room.", ["property", "self_harm"]],
+  ["Would not get out of the car at the day program. Screaming and kicking the seat.", ["property"]],
+  ["Upset after a visitor arrived without warning. Hiding under the table and crying.", ["other"]],
+  ["Grabbed a staff member's arm during dinner. Let go when asked. No marks.", ["harm_others"]],
+  ["Repeating the same question for an hour and getting louder. Not sleeping.", ["other"]],
 ];
 const ACTIONS = [
   "Talked the caller through plan steps 1 to 3. Stayed on the line until calm.",
@@ -87,13 +88,18 @@ export async function seedCrisis(tx: Tx, slug: string): Promise<{ shifts: number
       const [{ taker } = { taker: null }] = await tx.execute<{ taker: string | null }>(
         sql`select staff_id as taker from app.on_call_shifts where starts_at <= ${received} and ends_at > ${received} limit 1`,
       );
+      // Drawn in the same order as before CRISIS-02 added the kinds, so the rest of the seed stays the same.
+      const minutes = r.int(4, 35);
+      const caller = r.pick(CALLERS);
+      const [situation, concerns] = r.pick(SITUATIONS);
       await tx.insert(crisisCalls).values({
         clientId: c.id,
         takenBy: taker ?? pool[0]!.id,
         receivedAt: received,
-        minutes: r.int(4, 35),
-        caller: r.pick(CALLERS),
-        situation: r.pick(SITUATIONS),
+        minutes,
+        caller,
+        concerns,
+        situation,
         actions: r.pick(ACTIONS),
         outcome: r.weighted(OUTCOMES),
         followUp,

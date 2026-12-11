@@ -39,6 +39,7 @@ function CallDetail({ call, now, canMark }: { call: CrisisCall; now: string; can
         </div>
         <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
           <MetadataItem label="Caller">{call.caller}</MetadataItem>
+          {call.concerns.length > 0 && <MetadataItem label="What’s happening">{call.concerns.map((c) => words.crisisConcern[c]).join(", ")}</MetadataItem>}
           <MetadataItem label="What happened"><span className="whitespace-pre-line">{call.situation}</span></MetadataItem>
           <MetadataItem label="What was done"><span className="whitespace-pre-line">{call.actions}</span></MetadataItem>
           <MetadataItem label="Outcome">{words.crisisOutcome[call.outcome]}</MetadataItem>

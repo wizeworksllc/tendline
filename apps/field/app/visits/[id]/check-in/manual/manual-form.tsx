@@ -78,7 +78,7 @@ export function ManualForm({ mine }: { mine: MyVisit }) {
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-2xl flex-col gap-5 pb-36 md:pb-12`}>
+      <main className={`${PAGE} flex max-w-2xl flex-col gap-5 pb-36 lg:pb-12`}>
         <Card>
           <CardBody className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
             <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
