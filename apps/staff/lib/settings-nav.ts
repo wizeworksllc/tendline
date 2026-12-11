@@ -32,6 +32,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
     entries: [
       { slug: "general", label: "General", req: "PLAT-07", sprint: "", summary: "The agency's name, time zone, referral email and default language.", need: AGENCY },
       { slug: "branding", label: "Branding", req: "TEN-03", sprint: "", summary: "Logos, colors, fonts and the support contact families see.", need: AGENCY },
+      { slug: "website", label: "Website", req: "WEB-07", sprint: "", summary: "What the public website's footer shows: email, phone hours, tagline and BCBA certificate.", need: AGENCY },
       { slug: "users", label: "Users and roles", req: "PLAT-01", sprint: "", summary: "Who has a staff account, their roles, and what each role can do.", need: AGENCY },
     ],
   },

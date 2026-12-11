@@ -180,6 +180,7 @@ In scope, not an add-on (Q-31, answered Dec 11, 2026; D-49). Agencies share news
 | WEB-04 | M | Staff and portal sign-in links | In header or footer |
 | WEB-05 | M | Accessible | WCAG 2.1 AA |
 | WEB-06 | M | Public QR landing page | Scanning a card with a phone camera shows the crisis line and next steps, with no client information |
+| WEB-07 | M | Footer that shows the agency is real | Every way to reach the agency (the crisis line first, the intake phone and its hours, the public email, the office), the Regional Centers it is vendored with and its vendor numbers, its BCBA's certificate number, the privacy policy, a nondiscrimination notice with free language help, and an accessibility statement. The agency sets the footer's own details in Settings: Website, in English and Spanish together. A detail not set is left off. The crisis line and the notices cannot be turned off |
 
 ## MKT: Tendline's own website
 

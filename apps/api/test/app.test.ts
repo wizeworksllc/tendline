@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
+import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -41,6 +41,43 @@ describe("general settings (PLAT-07)", () => {
     );
     expect(row!.detail).toEqual({ fields: ["legalName"] });
     expect((await read("app.tk.localhost")).profile.mainPhone).toBeNull();
+  });
+});
+
+describe("website settings (WEB-07)", () => {
+  const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
+  const send = (body: unknown, host = "app.demo.localhost") => call(app(), "/settings/website", host, { method: "PATCH", body: JSON.stringify(body) });
+  const read = async (host = "app.demo.localhost") => json<WebsiteSettings>(await call(app(), "/settings/website", host));
+  const message = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
+
+  it("WEB-07 keeps the footer's public email, phone hours, tagline and BCBA certificate, one field at a time", async () => {
+    expect(await read()).toEqual({ publicEmail: null, phoneHours: null, tagline: null, bcbaCertificate: null });
+    const saved = await send({ publicEmail: "Hello@Demo.example.test", phoneHours: { en: " Weekdays 8 AM to 5 PM ", es: "Entre semana, de 8 a 5" } });
+    expect(saved.status).toBe(200);
+    expect(await json<WebsiteSettings>(saved)).toEqual({
+      publicEmail: "hello@demo.example.test",
+      phoneHours: { en: "Weekdays 8 AM to 5 PM", es: "Entre semana, de 8 a 5" },
+      tagline: null,
+      bcbaCertificate: null,
+    });
+    const next = await json<WebsiteSettings>(await send({ bcbaCertificate: "1-23-45678" }));
+    expect(next.publicEmail).toBe("hello@demo.example.test");
+    expect(next.bcbaCertificate).toBe("1-23-45678");
+    expect((await json<WebsiteSettings>(await send({ phoneHours: { en: "", es: " " } }))).phoneHours).toBeNull();
+  });
+
+  it("WEB-07 refuses words in one language only, a bad email and an empty change", async () => {
+    const oneLanguage = await send({ tagline: { en: "Behavior services in the Central Valley.", es: "" } });
+    expect(oneLanguage.status).toBe(400);
+    expect(await message(oneLanguage)).toBe("Enter the tagline in English and in Spanish, or clear both");
+    expect(await message(await send({ tagline: "Behavior services" }))).toBe("Send the tagline as { en, es }");
+    expect(await message(await send({ publicEmail: "hello@demo" }))).toBe("Public email is not an email address");
+    expect((await send({})).status).toBe(400);
+    expect((await send({ bcbaCertificate: "x".repeat(21) })).status).toBe(400);
+  });
+
+  it("WEB-07 another agency keeps its own footer details", async () => {
+    expect((await read("app.tk.localhost")).publicEmail).toBeNull();
   });
 });
 

@@ -6,7 +6,7 @@ import { portalHref, staffHref } from "@/lib/links";
 
 /** The website's frame: skip link, header, content, footer. The card page has its own, smaller frame. */
 export async function SiteFrame({ children }: { children: React.ReactNode }) {
-  const [branding, site, { t, lang }] = await Promise.all([getBranding(), getSite(), words()]);
+  const [branding, site, { t, terms, lang }] = await Promise.all([getBranding(), getSite(), words()]);
   return (
     <>
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-base-100 focus:px-4 focus:py-2">
@@ -14,7 +14,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       </a>
       <SiteHeader branding={branding!} t={t} lang={lang} hasServices={site.services.length > 0} hasResources={site.hasResources} />
       <main id="content" className="flex-1">{children}</main>
-      <SiteFooter branding={branding!} site={site} t={t} staffHref={await staffHref(site)} portalHref={await portalHref(site)} />
+      <SiteFooter branding={branding!} site={site} t={t} terms={terms} lang={lang} staffHref={await staffHref(site)} portalHref={await portalHref(site)} />
     </>
   );
 }

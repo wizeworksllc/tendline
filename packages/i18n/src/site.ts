@@ -141,6 +141,36 @@ export interface SiteWords {
   onThisPage: string;
   privacyPage: (facts: LegalFacts) => LegalPage;
   termsPage: (facts: LegalFacts) => LegalPage;
+  /** Footer (WEB-07): every way to reach the agency, and why to trust it. */
+  footerTitle: string;
+  footerLede: string;
+  crisisCard: string;
+  dangerFirst: string;
+  intakeCard: string;
+  emailCard: string;
+  emailNote: string;
+  officeCard: string;
+  officeNote: string;
+  directions: string;
+  vendoredWith: (centers: string[]) => string;
+  vendorNumbers: (numbers: string[]) => string;
+  bcbaLed: string;
+  bcbaCertificate: (n: string) => string;
+  privacyHow: string;
+  privacyPolicy: string;
+  /** In Spanish in both languages: it is for the reader who does not read English. */
+  languageHelp: string;
+  languageHelpMore: string;
+  forYou: string;
+  about: string;
+  language: string;
+  legal: string;
+  copyright: (year: number, agency: string) => string;
+  backToTop: string;
+  nondiscriminationTitle: string;
+  accessibilityTitle: string;
+  nondiscriminationPage: (facts: LegalFacts) => LegalPage;
+  accessibilityPage: (facts: LegalFacts) => LegalPage;
 }
 
 /** What the privacy and terms pages name, from the agency's settings at render time (WEB-02). */
@@ -150,6 +180,8 @@ export interface LegalFacts {
   phone: string | null;
   email: string | null;
   crisisLine: string | null;
+  /** The office address on one line (WEB-07). */
+  address: string | null;
   /** The website's address, as the visitor reached it. */
   host: string;
 }
@@ -315,6 +347,132 @@ const en: SiteWords = {
   termsTitle: "Terms of use",
   inShort: "In short",
   onThisPage: "On this page",
+  footerTitle: "Every way to reach us, in one place.",
+  footerLede: "Call, write or stop by. If we can't help, we'll tell you who can.",
+  crisisCard: "Clients in crisis, day and night",
+  dangerFirst: "If someone is in danger, call 911 first.",
+  intakeCard: "Intake and referrals",
+  emailCard: "Email",
+  emailNote: "Email is not private. Send client details with the referral form instead.",
+  officeCard: "Office",
+  officeNote: "Visits by appointment",
+  directions: "Get directions",
+  vendoredWith: (centers) => `Vendored with ${list(centers, "and")}`,
+  vendorNumbers: (numbers) => `${numbers.length === 1 ? "Vendor no." : "Vendor nos."} ${numbers.join(", ")}`,
+  bcbaLed: "Clinical work led by a BCBA",
+  bcbaCertificate: (n) => `Certification no. ${n}`,
+  privacyHow: "How we handle your information",
+  privacyPolicy: "Privacy policy",
+  languageHelp: "Ayuda en español, sin costo",
+  languageHelpMore: "Free help in other languages too",
+  forYou: "For you",
+  about: "About",
+  language: "Language",
+  legal: "Legal",
+  // slop-ok: the copyright sign, not an emoji
+  copyright: (year, agency) => `© ${year} ${agency}`,
+  backToTop: "Back to top",
+  nondiscriminationTitle: "Nondiscrimination notice",
+  accessibilityTitle: "Accessibility",
+  nondiscriminationPage: (f) => ({
+    lede: `${f.agency} follows federal and California civil rights laws. We do not discriminate on the basis of race, color, national origin, age, disability or sex.`,
+    effective: `Effective ${effectiveDate("en-US")}`,
+    summary: [
+      "We do not turn people away or treat them differently because of race, color, national origin, age, disability or sex.",
+      "We give free help to people with disabilities, and free interpreters and translated papers to people whose main language is not English.",
+      "If you think we failed to do this, you can tell us, and you can complain to the U.S. Department of Health and Human Services.",
+    ],
+    sections: {
+      help: {
+        title: "Free help we give",
+        body: [
+          "For people with disabilities, so they can talk with us well:",
+          ["Qualified sign language interpreters.", "Written information in other formats, such as large print, audio and accessible electronic files."],
+          "For people whose main language is not English:",
+          ["Qualified interpreters.", "Information written in other languages."],
+          f.phone ? `To ask for any of these, call ${f.phone}.` : "To ask for any of these, tell your consultant or our intake team.",
+        ],
+      },
+      "language-help": {
+        title: "Language help",
+        body: [
+          f.phone
+            ? `Si habla español, tiene a su disposición servicios gratuitos de asistencia lingüística. Llame al ${f.phone}.`
+            : "Si habla español, tiene a su disposición servicios gratuitos de asistencia lingüística.",
+          "If you speak another language, ask for an interpreter. It costs you nothing.",
+        ],
+      },
+      grievance: {
+        title: "If you think we discriminated",
+        body: [
+          `If you believe ${f.agency} failed to give these services or discriminated in another way, you can file a grievance with us. We will answer in writing.`,
+          [
+            ...(f.phone ? [`Phone: ${f.phone}`] : []),
+            ...(f.email ? [`Email: ${f.email}`] : []),
+            ...(f.address ? [`Mail: ${f.address}`] : []),
+          ],
+          "If you need help filing a grievance, ask us and we will help.",
+        ],
+      },
+      ocr: {
+        title: "Complaints to the federal government",
+        body: [
+          "You can also file a civil rights complaint with the U.S. Department of Health and Human Services, Office for Civil Rights:",
+          [
+            "Online: ocrportal.hhs.gov",
+            "Phone: 1-800-368-1019, TDD 1-800-537-7697",
+            "Mail: U.S. Department of Health and Human Services, 200 Independence Avenue SW, Room 509F, HHH Building, Washington, DC 20201",
+          ],
+          "Complaint forms are at hhs.gov/ocr/complaints.",
+        ],
+      },
+    },
+  }),
+  accessibilityPage: (f) => ({
+    lede: `${f.agency} wants everyone to be able to use this website, including people who use a screen reader, a keyboard alone or a larger text size.`,
+    effective: `Effective ${effectiveDate("en-US")}`,
+    summary: [
+      "We build this site to meet the Web Content Accessibility Guidelines (WCAG) 2.1, level AA.",
+      "Every page works by keyboard and with a screen reader, in English and Spanish.",
+      "If something does not work for you, tell us. We will help you another way and fix it.",
+    ],
+    sections: {
+      standard: {
+        title: "What we do",
+        body: [
+          "We check each page against WCAG 2.1 level AA. That means, among other things:",
+          [
+            "Text is dark enough to read against its background.",
+            "Every link, button and form field can be reached and used with a keyboard, and shows where you are.",
+            "Form fields have labels, and errors say what to fix.",
+            "Pages still work when text is made twice as large, and on a small phone screen.",
+            "Nothing flashes or moves on its own.",
+          ],
+        ],
+      },
+      limits: {
+        title: "What may not work well",
+        body: [
+          "Some files we post, such as PDFs from other organizations, may not be fully accessible. Ask us and we will send the same information another way.",
+        ],
+      },
+      "other-ways": {
+        title: "Other ways to reach us",
+        body: [
+          f.phone
+            ? `You never need this website to get our services. You can make a referral or ask a question by phone at ${f.phone}.`
+            : "You never need this website to get our services. You can make a referral or ask a question by phone.",
+        ],
+      },
+      contact: {
+        title: "Tell us about a problem",
+        body: [
+          "Tell us the page and what went wrong. We will answer within two business days.",
+          contactItems(f, "Phone", "Email", "Website"),
+        ],
+      },
+    },
+  }),
   privacyPage: (f) => ({
     lede: `How ${f.agency} handles the information it receives through this website.`,
     effective: `Effective ${effectiveDate("en-US")}`,
@@ -660,6 +818,132 @@ const es: SiteWords = {
   termsTitle: "Términos de uso",
   inShort: "En resumen",
   onThisPage: "En esta página",
+  footerTitle: "Todas las formas de comunicarse con nosotros, en un solo lugar.",
+  footerLede: "Llame, escriba o visítenos. Si no podemos ayudarle, le diremos quién puede.",
+  crisisCard: "Clientes en crisis, de día y de noche",
+  dangerFirst: "Si alguien está en peligro, llame primero al 911.",
+  intakeCard: "Admisión y referencias",
+  emailCard: "Correo electrónico",
+  emailNote: "El correo electrónico no es privado. Envíe los datos del cliente con el formulario de referencia.",
+  officeCard: "Oficina",
+  officeNote: "Visitas con cita",
+  directions: "Cómo llegar",
+  vendoredWith: (centers) => `Proveedor de ${list(centers, "y")}`,
+  vendorNumbers: (numbers) => `${numbers.length === 1 ? "N.º de proveedor" : "Números de proveedor"} ${numbers.join(", ")}`,
+  bcbaLed: "Trabajo clínico dirigido por un BCBA",
+  bcbaCertificate: (n) => `N.º de certificación ${n}`,
+  privacyHow: "Cómo tratamos su información",
+  privacyPolicy: "Política de privacidad",
+  languageHelp: "Ayuda en español, sin costo",
+  languageHelpMore: "También ayuda gratis en otros idiomas",
+  forYou: "Para usted",
+  about: "Sobre nosotros",
+  language: "Idioma",
+  legal: "Legal",
+  // slop-ok: the copyright sign, not an emoji
+  copyright: (year, agency) => `© ${year} ${agency}`,
+  backToTop: "Volver arriba",
+  nondiscriminationTitle: "Aviso de no discriminación",
+  accessibilityTitle: "Accesibilidad",
+  nondiscriminationPage: (f) => ({
+    lede: `${f.agency} cumple las leyes federales y de California de derechos civiles. No discriminamos por raza, color, origen nacional, edad, discapacidad o sexo.`,
+    effective: `Vigente desde el ${effectiveDate("es-US")}`,
+    summary: [
+      "No rechazamos a nadie ni le tratamos de forma diferente por su raza, color, origen nacional, edad, discapacidad o sexo.",
+      "Damos ayuda gratis a las personas con discapacidad, e intérpretes y documentos traducidos gratis a quienes no hablan inglés como idioma principal.",
+      "Si cree que no lo hicimos, puede decírnoslo y puede presentar una queja ante el Departamento de Salud y Servicios Humanos de los EE. UU.",
+    ],
+    sections: {
+      help: {
+        title: "Ayuda gratis que damos",
+        body: [
+          "Para personas con discapacidad, para que puedan comunicarse bien con nosotros:",
+          ["Intérpretes calificados de lenguaje de señas.", "Información escrita en otros formatos, como letra grande, audio y archivos electrónicos accesibles."],
+          "Para personas cuyo idioma principal no es el inglés:",
+          ["Intérpretes calificados.", "Información escrita en otros idiomas."],
+          f.phone ? `Para pedir cualquiera de estos servicios, llame al ${f.phone}.` : "Para pedir cualquiera de estos servicios, dígaselo a su consultor o a nuestro equipo de admisión.",
+        ],
+      },
+      "language-help": {
+        title: "Ayuda con el idioma",
+        body: [
+          f.phone
+            ? `Si habla español, tiene a su disposición servicios gratuitos de asistencia lingüística. Llame al ${f.phone}.`
+            : "Si habla español, tiene a su disposición servicios gratuitos de asistencia lingüística.",
+          "Si habla otro idioma, pida un intérprete. No le cuesta nada.",
+        ],
+      },
+      grievance: {
+        title: "Si cree que le discriminamos",
+        body: [
+          `Si cree que ${f.agency} no le dio estos servicios o le discriminó de otra forma, puede presentarnos una queja. Le responderemos por escrito.`,
+          [
+            ...(f.phone ? [`Teléfono: ${f.phone}`] : []),
+            ...(f.email ? [`Correo electrónico: ${f.email}`] : []),
+            ...(f.address ? [`Correo postal: ${f.address}`] : []),
+          ],
+          "Si necesita ayuda para presentar una queja, pídanosla y le ayudaremos.",
+        ],
+      },
+      ocr: {
+        title: "Quejas ante el gobierno federal",
+        body: [
+          "También puede presentar una queja de derechos civiles ante la Oficina de Derechos Civiles del Departamento de Salud y Servicios Humanos de los EE. UU.:",
+          [
+            "En línea: ocrportal.hhs.gov",
+            "Teléfono: 1-800-368-1019, TDD 1-800-537-7697",
+            "Correo postal: U.S. Department of Health and Human Services, 200 Independence Avenue SW, Room 509F, HHH Building, Washington, DC 20201",
+          ],
+          "Los formularios de queja están en hhs.gov/ocr/complaints.",
+        ],
+      },
+    },
+  }),
+  accessibilityPage: (f) => ({
+    lede: `${f.agency} quiere que todas las personas puedan usar este sitio, también quienes usan un lector de pantalla, solo el teclado o un tamaño de letra más grande.`,
+    effective: `Vigente desde el ${effectiveDate("es-US")}`,
+    summary: [
+      "Hacemos este sitio para cumplir las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.1, nivel AA.",
+      "Todas las páginas funcionan con el teclado y con un lector de pantalla, en inglés y en español.",
+      "Si algo no le funciona, díganoslo. Le ayudaremos de otra forma y lo arreglaremos.",
+    ],
+    sections: {
+      standard: {
+        title: "Lo que hacemos",
+        body: [
+          "Revisamos cada página con las WCAG 2.1 nivel AA. Eso significa, entre otras cosas:",
+          [
+            "El texto es lo bastante oscuro para leerse sobre su fondo.",
+            "Todos los enlaces, botones y campos se pueden usar con el teclado, y se ve dónde está usted.",
+            "Los campos tienen etiquetas, y los errores dicen qué corregir.",
+            "Las páginas siguen funcionando con el texto al doble de tamaño y en la pantalla de un teléfono pequeño.",
+            "Nada parpadea ni se mueve solo.",
+          ],
+        ],
+      },
+      limits: {
+        title: "Lo que puede no funcionar bien",
+        body: [
+          "Algunos archivos que publicamos, como PDF de otras organizaciones, pueden no ser del todo accesibles. Pídanoslo y le enviaremos la misma información de otra forma.",
+        ],
+      },
+      "other-ways": {
+        title: "Otras formas de comunicarse con nosotros",
+        body: [
+          f.phone
+            ? `Nunca necesita este sitio para recibir nuestros servicios. Puede hacer una referencia o una pregunta por teléfono al ${f.phone}.`
+            : "Nunca necesita este sitio para recibir nuestros servicios. Puede hacer una referencia o una pregunta por teléfono.",
+        ],
+      },
+      contact: {
+        title: "Avísenos de un problema",
+        body: [
+          "Díganos la página y qué falló. Le responderemos en un plazo de dos días hábiles.",
+          contactItems(f, "Teléfono", "Correo electrónico", "Sitio web"),
+        ],
+      },
+    },
+  }),
   privacyPage: (f) => ({
     lede: `Cómo ${f.agency} trata la información que recibe por medio de este sitio web.`,
     effective: `Vigente desde el ${effectiveDate("es-US")}`,

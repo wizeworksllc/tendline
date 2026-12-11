@@ -59,6 +59,9 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("PATCH", "/settings/general", "owner")).toBe(true);
     expect(allowed("PATCH", "/settings/general", "billing")).toBe(false);
     expect(allowed("GET", "/settings/general", "billing")).toBe(true);
+    // WEB-07: the website footer's details are settings too.
+    expect(allowed("PATCH", "/settings/website", "owner")).toBe(true);
+    expect(allowed("PATCH", "/settings/website", "billing")).toBe(false);
     // Those who change settings read them too: every settings page opens for them.
     for (const role of ["owner", "operations"] as const) for (const page of ["general", "verification", "mileage", "facilities"]) expect(allowed("GET", `/settings/${page}`, role)).toBe(true);
     expect(allowed("GET", "/settings/verification", "consultant")).toBe(false);

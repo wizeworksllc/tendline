@@ -1683,6 +1683,11 @@ export interface PublicSite {
   portalHost: string | null;
   /** CONTENT-08: the agency has live items for the public, so the site shows Resources. */
   hasResources: boolean;
+  /** WEB-07: the footer's contact and trust details. */
+  mailingAddress: string | null;
+  /** The active vendor numbers, one per Regional Center and service, without repeats. */
+  vendorNumbers: string[];
+  website: WebsiteSettings;
 }
 
 /**
@@ -2453,6 +2458,28 @@ export interface GeneralSettings {
   profile: AgencyProfile;
   /** IANA name, for example America/Los_Angeles. Set when Tendline sets the agency up. */
   timeZone: string;
+}
+
+/** Words the public reads, in both of the site's languages. Both or neither (WEB-07). */
+export interface LocalText {
+  en: string;
+  es: string;
+}
+
+/**
+ * WEB-07: what the agency's website footer shows that is set nowhere else
+ * (GET/PATCH /api/v1/settings/website, only the fields sent change).
+ * The phones, address, Regional Centers and vendor numbers come from General and Regional Centers.
+ */
+export interface WebsiteSettings {
+  /** The address the public writes to. Not the referral inbox. */
+  publicEmail: string | null;
+  /** When the main phone is answered, for example "Weekdays 8 AM to 5 PM". */
+  phoneHours: LocalText | null;
+  /** One or two sentences under the agency's name: who it serves and where. */
+  tagline: LocalText | null;
+  /** The clinical lead's BACB certificate number, which anyone can look up. */
+  bcbaCertificate: string | null;
 }
 
 // ---------------------------------------------------------------------------

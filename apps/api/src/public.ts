@@ -17,6 +17,7 @@ import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
 import { askedLang, pageOf, shelfOf } from "./content.ts";
+import { websiteOf } from "./general.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
 
@@ -78,14 +79,19 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         .where(eq(regionalCenters.active, true))
         .orderBy(asc(regionalCenters.name));
       const vendored = await tx
-        .select({ kind: vendorServices.kind, code: vendorServices.serviceCode })
+        .select({ kind: vendorServices.kind, code: vendorServices.serviceCode, vendorNumber: vendorServices.vendorNumber })
         .from(vendorServices)
         .innerJoin(regionalCenters, eq(regionalCenters.id, vendorServices.regionalCenterId))
         .where(and(eq(regionalCenters.active, true), eq(vendorServices.active, true)));
-      const [settings] = await tx.select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone }).from(agencySettings);
+      const [settings] = await tx
+        .select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone, mailingAddress: agencySettings.mailingAddress })
+        .from(agencySettings);
       return {
         legalName: settings?.legalName ?? null,
         mainPhone: settings?.mainPhone ?? null,
+        mailingAddress: settings?.mailingAddress ?? null,
+        vendorNumbers: [...new Set(vendored.map((v) => v.vendorNumber))].sort(),
+        website: await websiteOf(tx),
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
         portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         hasResources: (await shelfOf(tx, ["public"], "en")).length > 0,

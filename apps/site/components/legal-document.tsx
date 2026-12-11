@@ -6,15 +6,17 @@ import { getBranding, getSite, requestHost } from "@/lib/api";
 type LegalFacts = Parameters<SiteWords["privacyPage"]>[0];
 type LegalPage = ReturnType<SiteWords["privacyPage"]>;
 
-/** WEB-02: what the privacy and terms pages name, from this agency's settings. */
+/** WEB-02, WEB-07: what the legal pages name, from this agency's settings. */
 export async function legalFacts(): Promise<LegalFacts> {
   const [branding, site, host] = await Promise.all([getBranding(), getSite(), requestHost()]);
   if (!branding) notFound();
   return {
     agency: site.legalName ?? branding.displayName,
     phone: site.mainPhone,
-    email: branding.supportEmail,
+    // WEB-07: the address the public writes to, when the agency set one.
+    email: site.website.publicEmail ?? branding.supportEmail,
     crisisLine: branding.crisisLineNumber,
+    address: site.mailingAddress,
     host,
   };
 }
