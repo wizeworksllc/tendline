@@ -3,30 +3,31 @@
 import { Button, Card, Table } from "@wizeworks/silicaui-react";
 import type { Holiday, HolidaysPage } from "@tendline/contracts";
 import { FormDialog, TextField } from "@/components/form-dialog";
-import { formatDay, formatShortDay } from "@/lib/format";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { addHoliday, copyHolidays, removeHoliday, updateHoliday } from "./actions";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 function HolidayFields({ v, day, name, year }: { v: Record<string, string> | null; day?: string; name?: string; year: number }) {
+  const { t } = useWords();
+  const s = t.settings;
   return (
     <div className="grid gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
-      <TextField label="Date" name="day" type="date" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : `In ${year} or later`} />
-      <TextField label="Name" name="name" defaultValue={v?.name ?? name} required maxLength={80} />
+      <TextField label={s.holidays.date} name="day" type="date" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : s.holidays.inYearOrLater(year)} />
+      <TextField label={s.name} name="name" defaultValue={v?.name ?? name} required maxLength={80} />
     </div>
   );
 }
 
 /** PLAT-07: add a day the agency is closed. */
 export function AddHolidayDialog({ year }: { year: number }) {
+  const { t } = useWords();
+  const w = t.settings.holidays;
   return (
     <FormDialog
-      trigger={<Button>Add holiday</Button>}
-      title="Add a holiday"
-      description="The referral clock skips it, and visits booked that day show on this list."
+      trigger={<Button>{w.add}</Button>}
+      title={w.addTitle}
+      description={w.addText}
       action={addHoliday}
-      submitLabel="Add holiday"
+      submitLabel={w.add}
     >
       {(v) => <HolidayFields v={v} year={year} />}
     </FormDialog>
@@ -34,12 +35,14 @@ export function AddHolidayDialog({ year }: { year: number }) {
 }
 
 export function EditHolidayDialog({ holiday, year }: { holiday: Holiday; year: number }) {
+  const { t } = useWords();
+  const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" aria-label={`Edit ${holiday.name}`}>Edit</Button>}
-      title={`Edit ${holiday.name}`}
+      trigger={<Button size="sm" aria-label={s.editNamed(holiday.name)}>{t.common.edit}</Button>}
+      title={s.editNamed(holiday.name)}
       action={updateHoliday.bind(null, holiday.id)}
-      submitLabel="Save"
+      submitLabel={t.common.save}
     >
       {(v) => <HolidayFields v={v} day={holiday.day} name={holiday.name} year={year} />}
     </FormDialog>
@@ -47,13 +50,15 @@ export function EditHolidayDialog({ holiday, year }: { holiday: Holiday; year: n
 }
 
 export function RemoveHolidayDialog({ holiday }: { holiday: Holiday }) {
+  const { t, f } = useWords();
+  const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost" aria-label={`Remove ${holiday.name}`}>Remove</Button>}
-      title={`Remove ${holiday.name}?`}
-      description={`${formatDay(holiday.day)} becomes a working day again. The referral clock and hour targets count it.`}
+      trigger={<Button size="sm" variant="ghost" aria-label={s.removeField(holiday.name)}>{t.common.remove}</Button>}
+      title={s.removeNamed(holiday.name)}
+      description={s.holidays.removeText(f.date(holiday.day))}
       action={removeHoliday.bind(null, holiday.id)}
-      submitLabel="Remove holiday"
+      submitLabel={s.holidays.removeHoliday}
       submitColor="error"
       size="sm"
     >
@@ -64,19 +69,18 @@ export function RemoveHolidayDialog({ holiday }: { holiday: Holiday }) {
 
 /** PLAT-07: last year's holidays on this year's dates, checked before they are added. */
 export function CopyHolidaysDialog({ page }: { page: HolidaysPage }) {
+  const { t, terms, f } = useWords();
+  const w = t.settings.holidays;
   const adding = page.copy.filter((h) => !h.skip).length;
   const kept = page.copy.filter((h) => h.kept && !h.skip).length;
+  const from = page.year - 1;
   return (
     <FormDialog
-      trigger={<Button>Copy {page.year - 1}</Button>}
-      title={`Copy ${page.year - 1} holidays to ${page.year}`}
-      description={
-        kept
-          ? `Holidays that fall on a set weekday, like Labor Day, move to that weekday. ${plural(kept, "holiday keeps its", "holidays keep their")} month and day: check ${kept === 1 ? "it" : "them"}.`
-          : "Holidays that fall on a set weekday, like Labor Day, move to that weekday. A weekend date moves to the day it is observed."
-      }
+      trigger={<Button>{w.copy(from)}</Button>}
+      title={w.copyTitle(from, page.year)}
+      description={kept ? w.copyKept(kept) : w.copyText}
       action={copyHolidays.bind(null, page.year)}
-      submitLabel={adding ? `Add ${plural(adding, "holiday", "holidays")}` : "Nothing to add"}
+      submitLabel={adding ? w.addN(adding) : w.nothingToAdd}
       size="lg"
       before={
         <Card>
@@ -84,18 +88,18 @@ export function CopyHolidaysDialog({ page }: { page: HolidaysPage }) {
             <thead>
               <tr>
                 <th scope="col">{page.year}</th>
-                <th scope="col">Holiday</th>
-                <th scope="col">In {page.year - 1}</th>
-                <th scope="col"><span className="sr-only">Note</span></th>
+                <th scope="col">{w.holiday}</th>
+                <th scope="col">{w.inYear(from)}</th>
+                <th scope="col"><span className="sr-only">{w.note}</span></th>
               </tr>
             </thead>
             <tbody>
               {page.copy.map((h) => (
                 <tr key={h.day} className={h.skip ? "text-secondary" : undefined}>
-                  <th scope="row" className="font-normal whitespace-nowrap">{formatShortDay(h.day)}</th>
-                  <td data-label="Holiday">{h.name}</td>
-                  <td data-label={`In ${page.year - 1}`} className="text-secondary whitespace-nowrap">{formatShortDay(h.from)}</td>
-                  <td data-label="Note">{h.skip ? words.holidayCopySkip[h.skip] : h.kept ? <span className="font-semibold">Same date, check it</span> : null}</td>
+                  <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(h.day)}</th>
+                  <td data-label={w.holiday}>{h.name}</td>
+                  <td data-label={w.inYear(from)} className="text-secondary whitespace-nowrap">{f.dateShort(h.from)}</td>
+                  <td data-label={w.note}>{h.skip ? terms.holidayCopySkip[h.skip] : h.kept ? <span className="font-semibold">{w.sameDate}</span> : null}</td>
                 </tr>
               ))}
             </tbody>

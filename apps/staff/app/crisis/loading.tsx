@@ -1,9 +1,11 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
+import { getWords } from "@/lib/lang";
 
 /** Shaped like the crisis line page. */
-export default function Loading() {
+export default async function Loading() {
+  const { t } = await getWords();
   return (
-    <div role="status" aria-busy="true" aria-label="Loading crisis line" className="flex flex-col gap-5">
+    <div role="status" aria-busy="true" aria-label={t.office.crisis.loading} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-full max-w-md" />

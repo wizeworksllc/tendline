@@ -1,8 +1,12 @@
 "use server";
 
 import type { NumberRule } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
 import type { FormState } from "@/lib/form-state";
+import { staffLang } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
+
+const words = async () => staffWords(await staffLang()).settings.verification;
 
 const send = async (prev: FormState, form: FormData, body: unknown) =>
   (await submit(prev, form, { path: "/settings/rules", method: "PATCH", body, refresh: "/settings/visit-verification" })).state;
@@ -21,21 +25,21 @@ function numbers(form: FormData, keys: NumberRule[]): Partial<Record<NumberRule,
 /** VISIT-02: the limits each check uses. */
 export async function updateChecks(prev: FormState, form: FormData): Promise<FormState> {
   const body = numbers(form, ["checkInRadiusMeters", "gpsAccuracyMeters", "scheduleWindowMinutes", "clockSkewMinutes"]);
-  if (!body) return refused(prev, form, "Enter each limit as a whole number");
+  if (!body) return refused(prev, form, (await words()).limitsError);
   return send(prev, form, body);
 }
 
 /** APPR-01: how many of a client's first visits a supervisor checks. */
 export async function updateFirstVisits(prev: FormState, form: FormData): Promise<FormState> {
   const body = numbers(form, ["reviewFirstVisits"]);
-  if (!body) return refused(prev, form, "Enter a whole number. 0 turns this off");
+  if (!body) return refused(prev, form, (await words()).firstVisitsError);
   return send(prev, form, body);
 }
 
 /** DASH-03: how many hours after check-out a note is overdue (D-42). */
 export async function updateNoteDeadline(prev: FormState, form: FormData): Promise<FormState> {
   const body = numbers(form, ["noteOverdueHours"]);
-  if (!body) return refused(prev, form, "Enter the hours as a whole number, for example 24");
+  if (!body) return refused(prev, form, (await words()).hoursError);
   return send(prev, form, body);
 }
 

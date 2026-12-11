@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { ClientDetail, ClientInput } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
+import { getWords } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
 
 const BASE = "/clients";
@@ -40,7 +41,7 @@ export async function updateClient(id: string, prev: FormState, form: FormData):
 /** AUTH-01: record an authorization. */
 export async function addAuthorization(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
-  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, "Enter the units authorized, for example 60");
+  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
   const body = {
     vendorServiceId: form.get("vendorServiceId"),
     number: String(form.get("number") ?? "").trim(),
@@ -55,7 +56,7 @@ export async function addAuthorization(id: string, prev: FormState, form: FormDa
 /** AUTH-07: new terms make a new version. The old version ends; its visits not yet billed move over. */
 export async function changeAuthorization(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
   const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
-  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, "Enter the units authorized, for example 60");
+  if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
   const body = {
     number: String(form.get("number") ?? "").trim(),
     startDate: form.get("startDate"),

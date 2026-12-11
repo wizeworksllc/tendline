@@ -1,9 +1,11 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
+import { getWords } from "@/lib/lang";
 
 /** Shaped like the private-pay page: breadcrumb, header, the three totals, tabs, then the invoices. */
-export default function Loading() {
+export default async function Loading() {
+  const { t } = await getWords();
   return (
-    <div role="status" aria-busy="true" aria-label="Loading private pay" className="flex flex-col gap-5">
+    <div role="status" aria-busy="true" aria-label={t.office.privatePay.loading} className="flex flex-col gap-5">
       <Skeleton className="h-4 w-40" />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-8 w-40" />

@@ -32,33 +32,22 @@ import {
   type SiteImage,
   type SiteImageSlot,
 } from "@tendline/contracts";
+import { useWords } from "@/components/lang";
 import { RemoveButton } from "@/components/remove-button";
-import { words } from "@/lib/words";
 import { removeSiteImage } from "./actions";
 
 const isBrand = (slot: SiteImageSlot) => (BRAND_IMAGE_SLOTS as readonly string[]).includes(slot);
-
-/** Where each image shows, and what shows when there is none. */
-const USE: Record<SiteImageSlot, { where: string; without: string; shape: string }> = {
-  logo: { where: "The top of every page, and sign-in pages.", without: "The icon and the wordmark, or the icon and your name.", shape: "Wide: the mark and the name together." },
-  logo_dark: { where: "The website footer, on the dark background.", without: "The icon and the dark wordmark, or your name in white.", shape: "Wide, drawn in light colors." },
-  icon: { where: "Beside your name at the top of the website and in the footer, and on the browser tab.", without: "Your initials on your main color.", shape: "Square: the mark on its own." },
-  wordmark: { where: "Beside the icon, when there is no logo.", without: "Your name in text.", shape: "Wide: the name on its own." },
-  wordmark_dark: { where: "Beside the icon in the footer, when there is no dark logo.", without: "Your name in white text.", shape: "Wide, drawn in light colors." },
-  hero: { where: "The top of the home page.", without: "The home page shows no photo.", shape: "A wide photo, 5 by 4 or wider." },
-  service_crisis: { where: "Beside crisis services on the home page.", without: "The service shows no photo.", shape: "A photo, 4 by 3." },
-  service_fbs: { where: "Beside behavior services on the home page.", without: "The service shows no photo.", shape: "A photo, 4 by 3." },
-  service_consulting: { where: "Beside consulting on the home page.", without: "The service shows no photo.", shape: "A photo, 4 by 3." },
-  service_training: { where: "Beside training on the home page.", without: "The service shows no photo.", shape: "A photo, 4 by 3." },
-};
 
 const BRAND_ACCEPT = "image/svg+xml,image/png,image/webp,image/jpeg,.svg,.png,.webp,.jpg,.jpeg";
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
 /** WEB-08: one place for an image, with what is there now and the buttons to change it. */
 export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; image: SiteImage | null; agencyName: string }) {
-  const use = USE[slot];
-  const name = words.siteImageSlot[slot];
+  const { lang, t, terms } = useWords();
+  const w = t.settings.website.image;
+  // Where the image shows, what shows when there is none, and the shape it needs.
+  const use = w.use[slot];
+  const name = terms.siteImageSlot[slot];
   const dark = slot.endsWith("_dark");
   const brand = isBrand(slot);
   return (
@@ -70,15 +59,15 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
             <p className="text-sm text-secondary">{use.where}</p>
           </div>
           <div className="flex gap-2">
-            <UploadImageDialog url={`/settings/website/images/${slot}`} name={name.toLowerCase()} kind={brand ? "brand" : "photo"} shape={use.shape} replacing={Boolean(image)} />
+            <UploadImageDialog url={`/settings/website/images/${slot}`} the={use.the} kind={brand ? "brand" : "photo"} shape={use.shape} replacing={Boolean(image)} />
             {image && (
               <RemoveButton
-                label="Remove"
-                title={`Remove the ${name.toLowerCase()}?`}
-                confirmLabel="Remove image"
-                pendingLabel="Removing…"
-                cancelLabel="Keep image"
-                impact={async () => ({ lines: [{ tone: "main", result: "It comes off the website at once", detail: `In its place: ${use.without.charAt(0).toLowerCase()}${use.without.slice(1)}` }], error: null })}
+                label={t.common.remove}
+                title={w.removeTitle(use.the)}
+                confirmLabel={w.removeImage}
+                pendingLabel={t.settings.removing}
+                cancelLabel={w.keepImage}
+                impact={async () => ({ lines: [{ tone: "main", result: w.offNow, detail: w.inPlace(`${use.without.charAt(0).toLowerCase()}${use.without.slice(1)}`) }], error: null })}
                 remove={() => removeSiteImage(slot)}
               />
             )}
@@ -88,18 +77,18 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
           <div data-theme={dark ? "dark" : undefined} className={`flex items-center justify-center rounded-field bg-base-200 ${brand ? "h-28 p-4" : "aspect-[4/3] overflow-hidden"}`}>
             <img
               src={image.src}
-              alt={brand ? `${agencyName} ${name.toLowerCase()}` : (image.alt?.en ?? "")}
+              alt={brand ? w.brandAlt(agencyName, name) : (image.alt?.[lang] ?? "")}
               className={brand ? "max-h-full max-w-full object-contain" : "size-full object-cover"}
             />
           </div>
         ) : (
           <p className="text-sm">
-            <span className="text-secondary">Not uploaded. The website shows: </span>
+            <span className="text-secondary">{w.notUploaded}</span>
             {use.without}
           </p>
         )}
         {image && !brand && image.alt && (
-          <p className="text-sm text-secondary">{`Described as: ${image.alt.en}`}</p>
+          <p className="text-sm text-secondary">{w.describedAs(image.alt[lang])}</p>
         )}
       </CardBody>
     </Card>
@@ -113,18 +102,20 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
  */
 export function UploadImageDialog({
   url,
-  name,
+  the,
   kind,
   shape,
   replacing,
 }: {
   url: string;
-  /** What is uploaded, as in "Upload the logo": "logo", "portrait of Ana Reyes". */
-  name: string;
+  /** What is uploaded, with its article, as in "Upload the logo": "the logo", "the portrait of Ana Reyes". */
+  the: string;
   kind: "brand" | "photo" | "portrait";
   shape: string;
   replacing: boolean;
 }) {
+  const { t } = useWords();
+  const w = t.settings.website.image;
   const router = useRouter();
   const brand = kind === "brand";
   const photo = kind === "photo";
@@ -153,9 +144,9 @@ export function UploadImageDialog({
 
   function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return setError("Choose an image to upload");
-    if (photo && (!altEn.trim() || !altEs.trim())) return setError("Describe the photo in English and in Spanish");
-    if (!brand && !consent) return setError(photo ? "Confirm you may use this photo, and that it shows no client or you have their written consent" : "Confirm this person agreed to show their photo and name");
+    if (!file) return setError(w.chooseImage);
+    if (photo && (!altEn.trim() || !altEs.trim())) return setError(w.describeBoth);
+    if (!brand && !consent) return setError(photo ? w.confirmPhoto : w.confirmPortrait);
     const form = new FormData();
     form.set("file", file);
     if (photo) {
@@ -178,13 +169,13 @@ export function UploadImageDialog({
       try {
         setError((JSON.parse(req.responseText) as ApiError).error.message);
       } catch {
-        setError("The upload did not finish. Try again.");
+        setError(w.failed);
       }
     };
     req.onerror = () => {
       xhr.current = null;
       setProgress(null);
-      setError("The upload did not finish. Check the connection and try again.");
+      setError(w.offline);
     };
     req.onabort = () => {
       xhr.current = null;
@@ -199,18 +190,16 @@ export function UploadImageDialog({
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger>
-        <Button size="sm">{replacing ? "Replace" : "Upload"}</Button>
+        <Button size="sm">{replacing ? w.replace : w.upload}</Button>
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{`${replacing ? "Replace" : "Upload"} the ${name}`}</DialogTitle>
+          <DialogTitle>{w.uploadTitle(replacing, the)}</DialogTitle>
         </DialogHeader>
-        <DialogDescription>
-          {brand ? `${shape} An SVG stays sharp at every size. Anyone can see it on your website.` : `${shape} Anyone can see it on your website.`}
-        </DialogDescription>
+        <DialogDescription>{brand ? w.aboutBrand(shape) : w.about(shape)}</DialogDescription>
         <form onSubmit={send} className="mt-2 flex flex-col gap-4">
           {uploading ? (
-            <Progress color="primary" value={progress} showValue label={`Uploading ${file?.name ?? ""}`} />
+            <Progress color="primary" value={progress} showValue label={w.uploading(file?.name ?? "")} />
           ) : (
             <FileUpload
               accept={brand ? BRAND_ACCEPT : PHOTO_ACCEPT}
@@ -222,32 +211,26 @@ export function UploadImageDialog({
                 setFiles(last ? [last] : []);
                 setError(null);
               }}
-              title="Drop an image here, or click to choose one"
-              hint={
-                brand
-                  ? "SVG, PNG, WebP or JPEG, up to 2 MB"
-                  : photo
-                    ? `JPEG, PNG or WebP, at least ${SITE_PHOTO_MIN_WIDTH} pixels wide, up to 8 MB`
-                    : `JPEG, PNG or WebP, at least ${PORTRAIT_MIN_SIZE} pixels wide and tall, up to 8 MB`
-              }
+              title={w.drop}
+              hint={brand ? w.brandHint : photo ? w.photoHint(SITE_PHOTO_MIN_WIDTH) : w.portraitHint(PORTRAIT_MIN_SIZE)}
             />
           )}
           {photo && (
             <>
               <Field>
-                <FieldLabel required>What the photo shows, in English</FieldLabel>
-                <FieldControl value={altEn} onChange={(e) => setAltEn(e.target.value)} maxLength={200} required disabled={uploading} autoComplete="off" />
+                <FieldLabel required>{w.altEn}</FieldLabel>
+                <FieldControl lang="en" value={altEn} onChange={(e) => setAltEn(e.target.value)} maxLength={200} required disabled={uploading} autoComplete="off" />
               </Field>
               <Field>
-                <FieldLabel required>What the photo shows, in Spanish</FieldLabel>
+                <FieldLabel required>{w.altEs}</FieldLabel>
                 <FieldControl lang="es" value={altEs} onChange={(e) => setAltEs(e.target.value)} maxLength={200} required disabled={uploading} autoComplete="off" />
               </Field>
-              <p className="text-sm text-secondary">People who cannot see the photo hear this instead. Say what is in it: &quot;Two staff members at a table with a parent&quot;.</p>
+              <p className="text-sm text-secondary">{w.altText}</p>
             </>
           )}
           {!brand && (
             <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={uploading} color="primary">
-              {photo ? "We may use this photo (our own, or licensed stock), and it shows no client, or we have their written consent" : "This person agreed to show this photo and their name on the website"}
+              {photo ? w.consentPhoto : w.consentPortrait}
             </Checkbox>
           )}
           {error && (
@@ -258,14 +241,14 @@ export function UploadImageDialog({
           <DialogFooter>
             {uploading ? (
               <Button type="button" variant="ghost" color="neutral" onClick={() => xhr.current?.abort()}>
-                Cancel upload
+                {w.cancelUpload}
               </Button>
             ) : (
               <DialogClose>
-                <Button type="button" variant="ghost" color="neutral">Cancel</Button>
+                <Button type="button" variant="ghost" color="neutral">{t.common.cancel}</Button>
               </DialogClose>
             )}
-            <Button type="submit" loading={uploading} disabled={!file}>{replacing ? "Replace" : "Upload"}</Button>
+            <Button type="submit" loading={uploading} disabled={!file}>{replacing ? w.replace : w.upload}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

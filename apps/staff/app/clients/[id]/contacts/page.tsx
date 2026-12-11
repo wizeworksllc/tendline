@@ -4,29 +4,35 @@ import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { LEGAL_REPRESENTATIVES, type ClientContact } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
 import { StateLabel, type Tone } from "@/components/state-label";
-import { formatShortDay } from "@/lib/format";
-import { words } from "@/lib/words";
+import type { StaffFormat, StaffWords } from "@tendline/i18n";
+import { getWords } from "@/lib/lang";
 import { getClient, getContacts } from "../../data";
 import { ContactDialog, PortalInviteButton, PortalOffButton, RemoveContactButton } from "../people-dialogs";
 import { rights } from "@/lib/rights";
 
-export const metadata: Metadata = { title: "Client contacts" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.contacts.pageTitle };
+}
 
 /** Days before a release ends when it shows as ending soon. */
 const SOON_DAYS = 30;
 
 /** Whether the agency may share with a contact: they speak for the client, or a release covers today. */
-function releaseState(k: ClientContact, today: string): { text: string; tone: Tone } {
-  if (LEGAL_REPRESENTATIVES.includes(k.relationship)) return { text: "Speaks for the client", tone: "ok" };
-  if (!k.releaseExpiresOn) return { text: "No release signed", tone: "warning" };
-  if (k.releaseExpiresOn < today) return { text: `Release ended ${formatShortDay(k.releaseExpiresOn)}`, tone: "error" };
+function releaseState(k: ClientContact, today: string, w: StaffWords["clients"]["contacts"], f: StaffFormat): { text: string; tone: Tone } {
+  if (LEGAL_REPRESENTATIVES.includes(k.relationship)) return { text: w.speaksFor, tone: "ok" };
+  if (!k.releaseExpiresOn) return { text: w.noRelease, tone: "warning" };
+  if (k.releaseExpiresOn < today) return { text: w.releaseEnded(f.dateShort(k.releaseExpiresOn)), tone: "error" };
   const days = Math.round((Date.parse(`${k.releaseExpiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-  return { text: `Release until ${formatShortDay(k.releaseExpiresOn)}`, tone: days <= SOON_DAYS ? "warning" : "ok" };
+  return { text: w.releaseUntil(f.dateShort(k.releaseExpiresOn)), tone: days <= SOON_DAYS ? "warning" : "ok" };
 }
 
 /** CLIENT-01: the people and places the agency may reach about the client, and how. */
 export default async function ClientContactsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { t, terms, f } = await getWords();
+  const w = t.clients.contacts;
+  const k0 = t.clients.field;
   const [client, list, can] = await Promise.all([getClient(id), getContacts(id), rights()]);
   if (!client || !list) notFound();
   const open = client.status !== "discharged" && can.clientEdit;
@@ -34,9 +40,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">
-          Who to reach about the client, and how. The Service Coordinator is on the Overview.
-        </p>
+        <p className="max-w-prose text-secondary">{w.lede}</p>
         {open && <ContactDialog clientId={client.id} />}
       </div>
 
@@ -46,13 +50,13 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
             <Table stack="2xl">
               <thead>
                 <tr>
-                  <th scope="col">Contact</th>
-                  <th scope="col">Phone and email</th>
-                  <th scope="col">Language</th>
-                  <th scope="col">May be reached by</th>
-                  <th scope="col">Sharing</th>
-                  <th scope="col">Family portal</th>
-                  <th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{w.contact}</th>
+                  <th scope="col">{w.phoneEmail}</th>
+                  <th scope="col">{k0.language}</th>
+                  <th scope="col">{w.reachedBy}</th>
+                  <th scope="col">{w.sharing}</th>
+                  <th scope="col">{w.portal}</th>
+                  <th scope="col"><span className="sr-only">{k0.actions}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -61,34 +65,34 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                     <th scope="row">
                       {k.name}
                       <div className="font-normal text-secondary">
-                        {[words.contactRelationship[k.relationship], k.detail].filter(Boolean).join(" · ")}
+                        {[terms.contactRelationship[k.relationship], k.detail].filter(Boolean).join(" · ")}
                       </div>
                     </th>
-                    <td data-label="Phone and email">
+                    <td data-label={w.phoneEmail}>
                       <div className="flex flex-col gap-0.5">
                         {k.phone && <a href={`tel:${k.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{k.phone}</a>}
                         {k.email && <a href={`mailto:${k.email}`} className="link link-hover break-all">{k.email}</a>}
                       </div>
                     </td>
-                    <td data-label="Language">{words.language[k.language]}</td>
-                    <td data-label="Reached by">
-                      {k.contactBy.length ? k.contactBy.map((m) => words.contactMethod[m]).join(", ") : <span className="text-secondary">Not to be contacted</span>}
+                    <td data-label={k0.language}>{terms.language[k.language]}</td>
+                    <td data-label={w.reachedByShort}>
+                      {k.contactBy.length ? k.contactBy.map((m) => terms.contactMethod[m]).join(", ") : <span className="text-secondary">{w.notToContact}</span>}
                     </td>
-                    <td data-label="Sharing">
-                      <StateLabel {...releaseState(k, list.today)} />
+                    <td data-label={w.sharing}>
+                      <StateLabel {...releaseState(k, list.today, w, f)} />
                     </td>
-                    <td data-label="Family portal">
+                    <td data-label={w.portal}>
                       {k.portalInvitedOn ? (
                         <span className="inline-flex flex-wrap items-center gap-2">
-                          <StateLabel tone="ok" text={`Since ${formatShortDay(k.portalInvitedOn)}`} />
+                          <StateLabel tone="ok" text={w.since(f.dateShort(k.portalInvitedOn))} />
                           {open && <PortalOffButton clientId={client.id} contact={k} />}
                         </span>
                       ) : !k.email ? (
-                        <span className="text-secondary">Needs an email</span>
+                        <span className="text-secondary">{w.needsEmail}</span>
                       ) : open ? (
                         <PortalInviteButton clientId={client.id} contact={k} />
                       ) : (
-                        <span className="text-secondary">Not invited</span>
+                        <span className="text-secondary">{w.notInvited}</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap text-right">
@@ -108,14 +112,12 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
       ) : (
         <Card>
           <CardBody>
-            <EmptyState icon={<Users aria-hidden />} title="No contacts yet" description="Add the guardian or parent first: they sign plans and consents." />
+            <EmptyState icon={<Users aria-hidden />} title={w.none} description={w.noneText} />
           </CardBody>
         </Card>
       )}
 
-      <p className="max-w-prose text-sm text-secondary">
-        Texts never name the client or anything about their care. Anyone who does not speak for the client needs a current release before staff share anything with them. The family portal shows only the plans sent to a contact and the files marked as shared; its emails never name the client.
-      </p>
+      <p className="max-w-prose text-sm text-secondary">{w.footnote}</p>
     </div>
   );
 }

@@ -3,7 +3,10 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { LanguageSetting } from "./language-setting";
 
-export const metadata: Metadata = { title: "Language" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.language.title };
+}
 
 /** NAV-12: English or Spanish for this person, on every device. */
 export default async function LanguageSettingsPage() {

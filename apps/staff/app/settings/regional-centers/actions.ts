@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import type { RegionalCenter, RegionalCenterInput } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
+import { staffLang } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
 
 const BASE = "/settings/regional-centers";
@@ -41,7 +43,7 @@ export async function updateRegionalCenter(id: string, prev: FormState, form: Fo
 /** PLAT-07: a vendored service and its first rate. */
 export async function addVendorService(centerId: string, prev: FormState, form: FormData): Promise<FormState> {
   const rateCents = centsFrom(String(form.get("rate") ?? ""));
-  if (rateCents === null) return refused(prev, form, "Enter the rate in dollars, for example 96.20");
+  if (rateCents === null) return refused(prev, form, staffWords(await staffLang()).settings.centers.rateError);
   const body = {
     name: form.get("name"),
     vendorNumber: form.get("vendorNumber"),
@@ -58,7 +60,7 @@ export async function addVendorService(centerId: string, prev: FormState, form: 
 /** PLAT-07: a new rate with its start date. Earlier rates are kept. */
 export async function addRate(serviceId: string, prev: FormState, form: FormData): Promise<FormState> {
   const rateCents = centsFrom(String(form.get("rate") ?? ""));
-  if (rateCents === null) return refused(prev, form, "Enter the rate in dollars, for example 96.20");
+  if (rateCents === null) return refused(prev, form, staffWords(await staffLang()).settings.centers.rateError);
   const path = `/settings/vendor-services/${encodeURIComponent(serviceId)}/rates`;
   return (await send(prev, form, path, "POST", { rateCents, effectiveFrom: form.get("effectiveFrom") })).state;
 }

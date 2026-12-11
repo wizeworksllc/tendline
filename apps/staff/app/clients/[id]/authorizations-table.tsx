@@ -4,7 +4,6 @@ import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { formatShortDay } from "@/lib/format";
 import { ChangeTermsDialog, RenewalButton } from "../dialogs";
 
 const serviceCodes = (a: Authorization) =>
@@ -12,14 +11,15 @@ const serviceCodes = (a: Authorization) =>
 
 /** replacedBy: the version that took this one's place (AUTH-07). */
 async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; actions: boolean; today: string }) {
-  const { lang } = await getWords();
-  if (replacedBy) return <StateLabel text={`Replaced by version ${replacedBy.version}`} tone="muted" />;
+  const { lang, t, f } = await getWords();
+  const w = t.clients.authorizations;
+  if (replacedBy) return <StateLabel text={w.replacedBy(replacedBy.version)} tone="muted" />;
   const state = authState(a, today, lang);
   const open = a.status !== "ended";
   return (
     <div className="flex flex-col items-start gap-1">
       <StateLabel {...state} />
-      {a.renewalRequestedOn && <span className="text-secondary">Asked {formatShortDay(a.renewalRequestedOn)}</span>}
+      {a.renewalRequestedOn && <span className="text-secondary">{w.asked(f.dateShort(a.renewalRequestedOn))}</span>}
       {actions && open && (
         <div className="flex flex-wrap gap-2">
           {a.status === "active" && state.tone === "warning" && <RenewalButton clientId={clientId} authId={a.id} />}
@@ -32,18 +32,21 @@ async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Auth
 
 /** A table that stacks each authorization into a block on a narrow screen, so nothing scrolls sideways. */
 /** today: the reader's, for "Ends in 3 days". */
-export function AuthorizationsTable({ authorizations, clientId, actions, today }: { authorizations: Authorization[]; clientId: string; actions: boolean; today: string }) {
+export async function AuthorizationsTable({ authorizations, clientId, actions, today }: { authorizations: Authorization[]; clientId: string; actions: boolean; today: string }) {
+  const { t, f } = await getWords();
+  const w = t.clients.authorizations;
+  const k = t.clients.field;
   const successor = new Map(authorizations.filter((a) => a.supersedesId).map((a) => [a.supersedesId!, a]));
   return (
     <Card>
       <Table stack="xl">
         <thead>
           <tr>
-            <th scope="col">Service</th>
-            <th scope="col">Number</th>
-            <th scope="col">Dates</th>
-            <th scope="col">Units used</th>
-            <th scope="col">Status</th>
+            <th scope="col">{k.service}</th>
+            <th scope="col">{w.number}</th>
+            <th scope="col">{w.dates}</th>
+            <th scope="col">{w.unitsUsed}</th>
+            <th scope="col">{k.status}</th>
           </tr>
         </thead>
         <tbody>
@@ -53,12 +56,12 @@ export function AuthorizationsTable({ authorizations, clientId, actions, today }
                 {a.service.name}
                 <div className="font-mono font-normal text-secondary">{serviceCodes(a)}</div>
               </th>
-              <td data-label="Number">
+              <td data-label={w.number}>
                 <span className="font-mono">{a.number}</span>
-                {a.version > 1 && <div className="text-secondary">Version {a.version}</div>}
+                {a.version > 1 && <div className="text-secondary">{k.version(a.version)}</div>}
               </td>
-              <td data-label="Dates" className="whitespace-nowrap">
-                {formatShortDay(a.startDate)} to {formatShortDay(a.endDate)}
+              <td data-label={w.dates} className="whitespace-nowrap">
+                {k.range(f.dateShort(a.startDate), f.dateShort(a.endDate))}
               </td>
               <td>
                 <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />

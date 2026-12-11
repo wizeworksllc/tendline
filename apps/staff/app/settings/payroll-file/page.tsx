@@ -2,41 +2,49 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { PayrollFilePage } from "@tendline/contracts";
+import type { StaffWords } from "@tendline/i18n";
 import { IdCard } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getPayrollFile } from "./data";
 import { EditPayrollFileDialog } from "./dialogs";
 
-export const metadata: Metadata = { title: "Payroll file" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages["payroll-file"].label };
+}
 
-/** The columns of each layout and what they hold. */
-function columns(page: PayrollFilePage): [string, string][] {
+/**
+ * The columns of each layout and what they hold. The names are the file's own
+ * header row (apps/api/src/payroll.ts), which the payroll system reads, so
+ * they stay as the file has them in every language.
+ */
+function columns(page: PayrollFilePage, w: StaffWords["settings"]["payrollFile"]["holdsText"]): [string, string][] {
   const person: [string, string][] = [
-    ["Employee ID", "The person's payroll ID, set on their staff record"],
-    ["Employee", "Their name"],
-    ["Employee email", "Their work email"],
+    ["Employee ID", w.employeeId],
+    ["Employee", w.employee],
+    ["Employee email", w.email],
   ];
   if (page.layout === "detail") {
     return [
-      ["Period start, Period end", "The pay period"],
+      ["Period start, Period end", w.period],
       ...person,
-      ["Date", "The day worked"],
-      ["Pay code", "The service code, or FACILITY- and the service for a facility session"],
-      ["Visits", "Visits or sessions on the line"],
-      ["Hours", "Checked hours, to 2 decimal places"],
-      ["Miles, Mileage amount", "Miles paid and their amount in dollars"],
-      ["Expenses amount", "Approved expenses in dollars"],
-      ["Late correction", "Yes for work approved after its own period was exported"],
+      ["Date", w.date],
+      ["Pay code", w.payCode],
+      ["Visits", w.visits],
+      ["Hours", w.hours],
+      ["Miles, Mileage amount", w.miles],
+      ["Expenses amount", w.expenses],
+      ["Late correction", w.late],
     ];
   }
   return [
     ...person,
-    ["Earning code", `A pay code for hours, ${page.mileageCode} for mileage or ${page.expenseCode} for expenses`],
-    ["Hours", "Hours on a pay code row"],
-    ["Miles", `Miles on the ${page.mileageCode} row`],
-    ["Amount", `Dollars on the ${page.mileageCode} and ${page.expenseCode} rows`],
-    ["Period start, Period end", "The pay period"],
+    ["Earning code", w.earningCode(page.mileageCode, page.expenseCode)],
+    ["Hours", w.earningHours],
+    ["Miles", w.earningMiles(page.mileageCode)],
+    ["Amount", w.amount(page.mileageCode, page.expenseCode)],
+    ["Period start, Period end", w.period],
   ];
 }
 
@@ -58,39 +66,40 @@ function Rule({ name, text, value }: { name: string; text: string; value: React.
  * the earning codes for mileage and expenses, and who still needs a payroll ID.
  */
 export default async function PayrollFileSettingsPage() {
-  const page = await getPayrollFile();
+  const [page, { t, terms }] = await Promise.all([getPayrollFile(), getWords()]);
+  const w = t.settings.payrollFile;
 
   return (
-    <SettingsPage title="Payroll file" description="How the file from each pay period is laid out, so your payroll system can import it.">
+    <SettingsPage title={t.shared.settingsNav.pages["payroll-file"].label} description={w.lede}>
       <section aria-labelledby="layout" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={4} id="layout">Layout</Heading>
+          <Heading level={2} size={4} id="layout">{w.layout}</Heading>
           <EditPayrollFileDialog page={page} />
         </div>
         <Card>
           <CardBody className="divide-y divide-base-300 py-1">
-            <Rule name="Layout" text={words.payrollLayoutNote[page.layout]} value={words.payrollLayout[page.layout]} />
-            <Rule name="Mileage earning code" text="The code for mileage paid on top of wages." value={<code>{page.mileageCode}</code>} />
-            <Rule name="Expenses earning code" text="The code for expenses paid back, such as parking." value={<code>{page.expenseCode}</code>} />
+            <Rule name={w.layout} text={terms.payrollLayoutNote[page.layout]} value={terms.payrollLayout[page.layout]} />
+            <Rule name={w.mileageCode} text={w.mileageCodeText} value={<code>{page.mileageCode}</code>} />
+            <Rule name={w.expenseCode} text={w.expenseCodeText} value={<code>{page.expenseCode}</code>} />
           </CardBody>
         </Card>
       </section>
 
       <section aria-labelledby="columns" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="columns">Columns in the file</Heading>
+        <Heading level={2} size={4} id="columns">{w.columns}</Heading>
         <Card>
           <Table wrapperClassName="@container">
             <thead>
               <tr>
-                <th scope="col">Column</th>
-                <th scope="col" className="hidden @2xl:table-cell">What it holds</th>
+                <th scope="col">{w.column}</th>
+                <th scope="col" className="hidden @2xl:table-cell">{w.holds}</th>
               </tr>
             </thead>
             <tbody>
-              {columns(page).map(([name, text]) => (
+              {columns(page, w.holdsText).map(([name, text]) => (
                 <tr key={name}>
                   <th scope="row" className="@2xl:whitespace-nowrap">
-                    {name}
+                    <span lang="en">{name}</span>
                     <span className="block font-normal text-secondary @2xl:hidden">{text}</span>
                   </th>
                   <td className="hidden text-secondary @2xl:table-cell">{text}</td>
@@ -99,15 +108,15 @@ export default async function PayrollFileSettingsPage() {
             </tbody>
           </Table>
         </Card>
-        <p className="text-secondary">The file is a CSV in UTF-8, one header row, then the rows. Excel and most payroll systems can open it.</p>
+        <p className="text-secondary">{w.csv}</p>
       </section>
 
       <section aria-labelledby="missing" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="missing">People without a payroll ID</Heading>
+        <Heading level={2} size={4} id="missing">{w.missing}</Heading>
         {page.missing.length ? (
           <Card>
             <CardBody className="gap-3">
-              <p className="text-secondary">Their rows have a blank Employee ID, so the payroll system may not match them. Add the ID on each person&apos;s staff record, under Role and team.</p>
+              <p className="text-secondary">{w.missingText}</p>
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
                 {page.missing.map((p) => (
                   <li key={p.id}>
@@ -120,7 +129,7 @@ export default async function PayrollFileSettingsPage() {
         ) : (
           <Card>
             <CardBody>
-              <EmptyState size="sm" icon={<IdCard aria-hidden />} title="Everyone who delivers visits has a payroll ID" />
+              <EmptyState size="sm" icon={<IdCard aria-hidden />} title={w.allHave} />
             </CardBody>
           </Card>
         )}

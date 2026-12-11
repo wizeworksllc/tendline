@@ -4,31 +4,33 @@ import { notFound } from "next/navigation";
 import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
 import { Receipt } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
-import { dollars, formatDay, formatShortDay } from "@/lib/format";
+import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { BASE, invoiceName, invoiceState, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
-import { words } from "@/lib/words";
 import { getCustomer } from "../../data";
 import { ActiveButton, CustomerDialog, NewInvoiceDialog, RateDialog, RemoveRateButton } from "../../dialogs";
 
-export const metadata: Metadata = { title: "Private-pay customer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).t.office.customers.oneTitle };
+}
 
 /** BILL-07: one customer: who to bill, their rates by start date, and their invoices. */
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, can] = await Promise.all([params, rights()]);
-  const { lang } = await getWords();
+  const { lang, t, terms, f } = await getWords();
+  const w = t.office.customers;
   const cu = await getCustomer(id);
   if (!cu) notFound();
   const cityLine = [cu.city, [cu.state, cu.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const rateState = (r: (typeof cu.allRates)[number]) => (r.current ? "In effect" : r.upcoming ? `Starts ${formatShortDay(r.effectiveFrom)}` : "Replaced");
+  const rateState = (r: (typeof cu.allRates)[number]) => (r.current ? w.inEffect : r.upcoming ? w.startsOn(f.dateShort(r.effectiveFrom)) : w.replaced);
 
   return (
     <article aria-labelledby="customer-title" className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/billing">Billing</Link></li>
-        <li><Link href={BASE}>Private pay</Link></li>
-        <li><Link href={`${BASE}/customers`}>Customers</Link></li>
+        <li><Link href="/billing">{t.office.billing.title}</Link></li>
+        <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
+        <li><Link href={`${BASE}/customers`}>{w.title}</Link></li>
         <li><span aria-current="page">{cu.name}</span></li>
       </Breadcrumb>
 
@@ -36,11 +38,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 id="customer-title">{cu.name}</h1>
-            {!cu.active && <Badge variant="ghost">Inactive</Badge>}
+            {!cu.active && <Badge variant="ghost">{w.inactive}</Badge>}
           </div>
           <p className="text-secondary">
-            Owes {dollars(cu.openCents)}
-            {cu.overdueCents > 0 && <span className="font-semibold text-error"> · {dollars(cu.overdueCents)} overdue</span>}
+            {w.owes(dollars(cu.openCents))}
+            {cu.overdueCents > 0 && <span className="font-semibold text-error">{w.overdueAmount(dollars(cu.overdueCents))}</span>}
           </p>
         </div>
         {can.billing && (
@@ -56,48 +58,48 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <Card>
           <CardBody>
             <MetadataList>
-              <MetadataItem label="Contact">{cu.contactName ?? <span className="text-secondary">Not given</span>}</MetadataItem>
-              <MetadataItem label="Invoice email">{cu.email ? <a href={`mailto:${cu.email}`} className="link link-hover break-all">{cu.email}</a> : <span className="text-warning">None. Invoices can't be emailed.</span>}</MetadataItem>
-              <MetadataItem label="Phone">{cu.phone ? <a href={`tel:${cu.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{cu.phone}</a> : <span className="text-secondary">Not given</span>}</MetadataItem>
-              <MetadataItem label="Address">
+              <MetadataItem label={w.contact}>{cu.contactName ?? <span className="text-secondary">{w.notGiven}</span>}</MetadataItem>
+              <MetadataItem label={w.invoiceEmail}>{cu.email ? <a href={`mailto:${cu.email}`} className="link link-hover break-all">{cu.email}</a> : <span className="text-warning">{w.noEmail}</span>}</MetadataItem>
+              <MetadataItem label={w.phone}>{cu.phone ? <a href={`tel:${cu.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{cu.phone}</a> : <span className="text-secondary">{w.notGiven}</span>}</MetadataItem>
+              <MetadataItem label={w.address}>
                 {cu.addressLine || cityLine ? (
                   <span className="flex flex-col">
                     {cu.addressLine && <span>{cu.addressLine}</span>}
                     {cityLine && <span>{cityLine}</span>}
                   </span>
                 ) : (
-                  <span className="text-secondary">Not given</span>
+                  <span className="text-secondary">{w.notGiven}</span>
                 )}
               </MetadataItem>
-              <MetadataItem label="Days to pay">{cu.termsDays === 0 ? "Due on receipt" : `${cu.termsDays} days from the invoice date`}</MetadataItem>
+              <MetadataItem label={w.daysToPay}>{cu.termsDays === 0 ? w.dueOnReceipt : w.daysFrom(cu.termsDays)}</MetadataItem>
             </MetadataList>
           </CardBody>
         </Card>
 
         <Card className="@container">
           <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">
-            <Heading level={2} size={5}>Rates</Heading>
+            <Heading level={2} size={5}>{w.rates}</Heading>
             {can.billing && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.allRates.length > 0} />}
           </CardBody>
           {cu.allRates.length ? (
             <Table stack="lg" size="sm">
-              <caption className="sr-only">Rates for {cu.name}, newest first</caption>
+              <caption className="sr-only">{w.ratesCaption(cu.name)}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Service</th>
-                  <th scope="col" className="text-end">Rate</th>
-                  <th scope="col">Starts</th>
-                  <th scope="col">Status</th>
-                  {can.billing && <th scope="col"><span className="sr-only">Remove</span></th>}
+                  <th scope="col">{w.service}</th>
+                  <th scope="col" className="text-end">{w.rate}</th>
+                  <th scope="col">{w.starts}</th>
+                  <th scope="col">{w.status}</th>
+                  {can.billing && <th scope="col"><span className="sr-only">{t.common.remove}</span></th>}
                 </tr>
               </thead>
               <tbody>
                 {cu.allRates.map((r) => (
                   <tr key={r.id} className={r.current || r.upcoming ? undefined : "text-secondary"}>
-                    <th scope="row" className="font-normal">{words.service[r.service]}</th>
-                    <td data-label="Rate" className="text-end whitespace-nowrap tabular-nums">{rateText(r.rateCents, r.unit, lang)}</td>
-                    <td data-label="Starts" className="whitespace-nowrap">{formatDay(r.effectiveFrom)}</td>
-                    <td data-label="Status">{rateState(r)}</td>
+                    <th scope="row" className="font-normal">{terms.service[r.service]}</th>
+                    <td data-label={w.rate} className="text-end whitespace-nowrap tabular-nums">{rateText(r.rateCents, r.unit, lang)}</td>
+                    <td data-label={w.starts} className="whitespace-nowrap">{f.date(r.effectiveFrom)}</td>
+                    <td data-label={w.status}>{rateState(r)}</td>
                     {can.billing && <td className="text-end">{r.upcoming && <RemoveRateButton customerId={cu.id} rate={r} />}</td>}
                   </tr>
                 ))}
@@ -105,7 +107,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             </Table>
           ) : (
             <CardBody>
-              <p className="text-secondary">No rates yet. Add the rate for each service you bill this customer for. Lines on invoices use it.</p>
+              <p className="text-secondary">{w.noRatesText}</p>
             </CardBody>
           )}
         </Card>
@@ -113,17 +115,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
       <Card className="@container">
         <CardBody className="gap-3 pb-0">
-          <Heading level={2} size={5}>Invoices ({cu.invoices.length})</Heading>
+          <Heading level={2} size={5}>{w.invoices(cu.invoices.length)}</Heading>
         </CardBody>
         {cu.invoices.length ? (
           <Table stack="xl">
-            <caption className="sr-only">Invoices for {cu.name}</caption>
+            <caption className="sr-only">{w.invoicesCaption(cu.name)}</caption>
             <thead>
               <tr>
-                <th scope="col">Invoice</th>
-                <th scope="col" className="hidden @2xl:table-cell">Date</th>
-                <th scope="col" className="text-end">Amount</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t.office.privatePay.invoice}</th>
+                <th scope="col" className="hidden @2xl:table-cell">{t.office.privatePay.date}</th>
+                <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                <th scope="col">{w.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -137,9 +139,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                         {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                       </span>
                     </th>
-                    <td data-label="Date" className="hidden whitespace-nowrap @2xl:table-cell">{i.issuedOn ? formatShortDay(i.issuedOn) : "Not issued"}</td>
-                    <td data-label="Amount" className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                    <td data-label="Status"><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={t.office.privatePay.date} className="hidden whitespace-nowrap @2xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : t.office.privatePay.notIssued}</td>
+                    <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
+                    <td data-label={w.status}><StateLabel text={s.text} tone={s.tone} /></td>
                   </tr>
                 );
               })}
@@ -147,7 +149,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </Table>
         ) : (
           <CardBody>
-            <EmptyState size="sm" icon={<Receipt aria-hidden />} title="No invoices yet" description={cu.rates.length ? "Start one with New invoice." : "Add a rate, then start an invoice."} />
+            <EmptyState size="sm" icon={<Receipt aria-hidden />} title={w.noInvoices} description={cu.rates.length ? w.startOne : w.rateThenInvoice} />
           </CardBody>
         )}
       </Card>

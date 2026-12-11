@@ -24,16 +24,8 @@ export function millsFrom(typed: string): number | null {
   return Math.round(Number(s) * 1000);
 }
 
-// Calendar dates (YYYY-MM-DD) are formatted in UTC so they never shift a day.
-const day = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+// Calendar dates (YYYY-MM-DD) are read in UTC so they never shift a day.
 const utc = (isoDay: string) => new Date(`${isoDay}T00:00:00Z`);
-/** True when a calendar date is in another year than now, so the words must name the year. */
-export const otherYear = (isoDay: string) => Number(isoDay.slice(0, 4)) !== new Date().getFullYear();
-/** "Dec 1, 2026". English only: screens use f.date (NAV-12). */
-export const formatDay = (isoDay: string) => day.format(utc(isoDay));
-/** "Dec 1", or "Dec 1, 2027" when it is not this year. English only: screens use f.dateShort (NAV-12). */
-export const formatShortDay = (isoDay: string) => (otherYear(isoDay) ? day : shortDay).format(utc(isoDay));
 
 /**
  * Today as YYYY-MM-DD on the browser's clock. For a client component only:

@@ -2,10 +2,9 @@ import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitStatus, VisitSummary } from "@tendline/contracts";
 import { StateLabel, type Tone } from "@/components/state-label";
-import { clock, duration, flagReason, shortWeekday, unitsText } from "@/lib/visits";
-import type { Lang } from "@tendline/i18n";
+import { flagReason } from "@/lib/visits";
+import { staffWords, type Lang } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
-import { words } from "@/lib/words";
 
 const TONE: Record<VisitStatus, Tone> = {
   scheduled: "muted",
@@ -20,11 +19,12 @@ const TONE: Record<VisitStatus, Tone> = {
 
 /** What the checks found, in a few words: the first failed check, or that all passed. */
 function checkText(v: VisitSummary, lang: Lang): string {
-  if (v.status === "cancelled") return "Not held";
-  if (!v.checkIn) return "No check-in";
+  const w = staffWords(lang).clients.visits;
+  if (v.status === "cancelled") return w.notHeld;
+  if (!v.checkIn) return w.noCheckIn;
   const [first, ...rest] = v.flags;
-  if (v.verification === "flagged" && first) return rest.length ? `${flagReason(first, lang)}, and ${rest.length} more` : flagReason(first, lang);
-  return v.checkOut ? "Every check passed" : "Checked in";
+  if (v.verification === "flagged" && first) return rest.length ? w.andMore(flagReason(first, lang), rest.length) : flagReason(first, lang);
+  return v.checkOut ? w.allPassed : w.checkedIn;
 }
 
 /**
@@ -33,19 +33,20 @@ function checkText(v: VisitSummary, lang: Lang): string {
  * table stacks into blocks on a narrow screen.
  */
 export async function ClientVisitsTable({ visits, today, compact = false }: { visits: VisitSummary[]; today: string; compact?: boolean }) {
-  const { lang } = await getWords();
+  const { lang, t, terms, f } = await getWords();
+  const w = t.clients.visits;
   return (
     <Card>
       <Table hover stack="2xl">
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Consultant</th>
-            {!compact && <th scope="col" className="hidden @4xl:table-cell">Service</th>}
-            <th scope="col">Length</th>
-            <th scope="col">Checks</th>
-            {!compact && <th scope="col" className="hidden @5xl:table-cell text-right">Units</th>}
-            <th scope="col">Status</th>
+            <th scope="col">{w.date}</th>
+            <th scope="col">{w.consultant}</th>
+            {!compact && <th scope="col" className="hidden @4xl:table-cell">{t.clients.field.service}</th>}
+            <th scope="col">{w.length}</th>
+            <th scope="col">{w.checks}</th>
+            {!compact && <th scope="col" className="hidden @5xl:table-cell text-right">{w.units}</th>}
+            <th scope="col">{t.clients.field.status}</th>
           </tr>
         </thead>
         <tbody>
@@ -56,33 +57,32 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
               <tr key={v.id}>
                 <th scope="row" className="whitespace-nowrap">
                   <Link href={`/visits/${v.id}`} className="link link-hover">
-                    {from.day === today ? "Today" : shortWeekday(from.day)}
+                    {from.day === today ? t.common.today : f.shortDay(from.day)}
                   </Link>
                   <div className="font-normal tabular-nums text-secondary">
-                    {clock(from.time)}
-                    {v.checkOut && `–${clock(v.checkOut.time)}`}
+                    {v.checkOut ? f.clockRange(from.time, v.checkOut.time) : f.clock(from.time)}
                   </div>
                 </th>
-                <td data-label="Consultant">{v.staff.name}</td>
+                <td data-label={w.consultant}>{v.staff.name}</td>
                 {!compact && (
                   <td className="hidden @4xl:table-cell">
                     <div className="flex flex-col gap-0.5">
-                      <span>{v.service.kind ? words.service[v.service.kind] : v.service.name}</span>
-                      <span className="text-secondary">{words.visitLocation[v.location]}</span>
+                      <span>{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
+                      <span className="text-secondary">{terms.visitLocation[v.location]}</span>
                     </div>
                   </td>
                 )}
-                <td data-label="Length" className="whitespace-nowrap tabular-nums">
-                  {length !== null ? duration(length) : v.status === "in_progress" ? "Under way" : <span className="text-secondary">None</span>}
+                <td data-label={w.length} className="whitespace-nowrap tabular-nums">
+                  {length !== null ? f.duration(length) : v.status === "in_progress" ? w.underWay : <span className="text-secondary">{w.noValue}</span>}
                 </td>
-                <td data-label="Checks" className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
+                <td data-label={w.checks} className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
                 {!compact && (
                   <td className="hidden whitespace-nowrap text-right tabular-nums @5xl:table-cell">
-                    {v.units !== null ? unitsText(v.units, v.service.unit) : <span className="text-secondary">None</span>}
+                    {v.units !== null ? f.units(v.units, v.service.unit) : <span className="text-secondary">{w.noValue}</span>}
                   </td>
                 )}
                 <td>
-                  <StateLabel text={words.visitStatus[v.status]} tone={TONE[v.status]} />
+                  <StateLabel text={terms.visitStatus[v.status]} tone={TONE[v.status]} />
                 </td>
               </tr>
             );

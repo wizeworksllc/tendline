@@ -1,12 +1,13 @@
 // Words and numbers for the Regional Centers screens (PLAT-07).
 import type { InvoiceMethod } from "@tendline/contracts";
-import { words } from "@/lib/words";
+import { LOCALES, staffWords, terms, type Lang } from "@tendline/i18n";
 
-const list = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
-export const counties = (names: string[]) => list.format(names);
+/** "Fresno, Kings and Tulare", in the reader's language. */
+export const counties = (names: string[], lang: Lang) => new Intl.ListFormat(LOCALES[lang], { style: "long", type: "conjunction" }).format(names);
 
 /** "Monthly invoice through DDS eBilling for Fresno, Kings and Tulare counties" */
-export function invoiceLine(method: InvoiceMethod, names: string[]) {
-  if (!names.length) return words.invoiceMethodLong[method];
-  return `${words.invoiceMethodLong[method]} for ${counties(names)} ${names.length === 1 ? "county" : "counties"}`;
+export function invoiceLine(method: InvoiceMethod, names: string[], lang: Lang) {
+  const long = terms(lang).invoiceMethodLong[method];
+  if (!names.length) return long;
+  return staffWords(lang).settings.centers.invoiceFor(long, counties(names, lang), names.length === 1);
 }

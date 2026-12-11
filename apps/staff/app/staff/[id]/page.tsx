@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { roleCan } from "@tendline/contracts";
 import { listStaff } from "@/app/clients/data";
+import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
 import { getStaff, listCredentialTypes } from "../data";
@@ -13,8 +14,8 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const person = await getStaff((await params).id);
-  return { title: person?.name ?? "Not found" };
+  const [person, { t }] = await Promise.all([getStaff((await params).id), getWords()]);
+  return { title: person?.name ?? t.visits.notFound };
 }
 
 export default async function StaffMemberPage({ params }: Props) {

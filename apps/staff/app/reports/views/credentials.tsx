@@ -5,25 +5,26 @@ import { IdCard } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { credentialState } from "@/lib/staff";
 import { getWords } from "@/lib/lang";
-import { formatShortDay } from "@/lib/format";
 import { percent, reportHref } from "@/lib/reports";
 import { ReportHeader } from "../report-header";
 
 /** STAFF-02: each required credential across active staff, and the people behind each number. */
-export function CredentialsView({ r, query }: { r: CredentialsReport; query: Record<string, string> }) {
+export async function CredentialsView({ r, query }: { r: CredentialsReport; query: Record<string, string> }) {
+  const { t, f } = await getWords();
+  const w = t.office.reports.credentials;
   const typeHref = (id: string) => reportHref("credentials", { type: id });
   const gaps = r.rows.reduce((s, x) => s + x.expired + x.missing, 0);
   return (
     <>
       <ReportHeader
         name="credentials"
-        about={`Credentials the roles of active staff require, as of ${formatShortDay(r.today)}. ${gaps ? `${gaps} are expired or missing.` : "None are expired or missing."}`}
+        about={w.about(f.dateShort(r.today), gaps)}
         exportQuery={query}
       />
 
       {r.type && (
         <Breadcrumb>
-          <li><Link href={reportHref("credentials")}>All credentials</Link></li>
+          <li><Link href={reportHref("credentials")}>{w.all}</Link></li>
           <li><span aria-current="page">{r.type.name}</span></li>
         </Breadcrumb>
       )}
@@ -33,12 +34,12 @@ export function CredentialsView({ r, query }: { r: CredentialsReport; query: Rec
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">Credential</th>
-                <th scope="col" className="text-end">Required of</th>
-                <th scope="col" className="text-end">Current</th>
-                <th scope="col" className="text-end">Expiring</th>
-                <th scope="col" className="text-end">Expired</th>
-                <th scope="col" className="text-end">Missing</th>
+                <th scope="col">{w.credential}</th>
+                <th scope="col" className="text-end">{w.requiredOf}</th>
+                <th scope="col" className="text-end">{w.current}</th>
+                <th scope="col" className="text-end">{w.expiring}</th>
+                <th scope="col" className="text-end">{w.expired}</th>
+                <th scope="col" className="text-end">{w.missing}</th>
               </tr>
             </thead>
             <tbody>
@@ -47,14 +48,14 @@ export function CredentialsView({ r, query }: { r: CredentialsReport; query: Rec
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <Link href={typeHref(x.type.id)} className="link link-hover font-semibold">{x.type.name}</Link>
-                      {!x.type.expires && <span className="text-sm text-secondary">Does not expire</span>}
+                      {!x.type.expires && <span className="text-sm text-secondary">{w.noExpiry}</span>}
                     </span>
                   </th>
-                  <td data-label="Required of" className="text-end tabular-nums">{x.required} {x.required === 1 ? "person" : "people"}</td>
-                  <td data-label="Current" className="text-end tabular-nums">{percent(x.current, x.required)}</td>
-                  <td data-label="Expiring" className={`text-end tabular-nums ${x.expiring ? "font-semibold" : ""}`}>{x.expiring}</td>
-                  <td data-label="Expired" className={`text-end tabular-nums ${x.expired ? "font-semibold text-error" : ""}`}>{x.expired}</td>
-                  <td data-label="Missing" className={`text-end tabular-nums ${x.missing ? "font-semibold text-error" : ""}`}>{x.missing}</td>
+                  <td data-label={w.requiredOf} className="text-end tabular-nums">{w.people(x.required)}</td>
+                  <td data-label={w.current} className="text-end tabular-nums">{percent(x.current, x.required)}</td>
+                  <td data-label={w.expiring} className={`text-end tabular-nums ${x.expiring ? "font-semibold" : ""}`}>{x.expiring}</td>
+                  <td data-label={w.expired} className={`text-end tabular-nums ${x.expired ? "font-semibold text-error" : ""}`}>{x.expired}</td>
+                  <td data-label={w.missing} className={`text-end tabular-nums ${x.missing ? "font-semibold text-error" : ""}`}>{x.missing}</td>
                 </tr>
               ))}
             </tbody>
@@ -65,13 +66,13 @@ export function CredentialsView({ r, query }: { r: CredentialsReport; query: Rec
           <CardBody>
             <EmptyState
               icon={<IdCard aria-hidden />}
-              title="No credentials are required yet"
-              description="Mark which roles need each credential in Settings, and this report fills in."
+              title={w.emptyTitle}
+              description={w.emptyText}
             />
           </CardBody>
         </Card>
       )}
-      <p className="-mt-2 text-sm text-secondary">Expiring means it ends within 30 days. Open a credential to see who holds it.</p>
+      <p className="-mt-2 text-sm text-secondary">{w.note}</p>
 
       {r.type && (
         <Card className="@container">
@@ -81,9 +82,9 @@ export function CredentialsView({ r, query }: { r: CredentialsReport; query: Rec
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">Person</th>
-                <th scope="col">State</th>
-                <th scope="col">Expires</th>
+                <th scope="col">{w.person}</th>
+                <th scope="col">{w.state}</th>
+                <th scope="col">{w.expires}</th>
               </tr>
             </thead>
             <tbody>
@@ -95,8 +96,8 @@ export function CredentialsView({ r, query }: { r: CredentialsReport; query: Rec
                       <span className="text-sm text-secondary">{p.title}</span>
                     </span>
                   </th>
-                  <td data-label="State"><State state={p.state} expiresOn={p.expiresOn} today={r.today} /></td>
-                  <td data-label="Expires" className="tabular-nums">{p.expiresOn ? formatShortDay(p.expiresOn) : "–"}</td>
+                  <td data-label={w.state}><State state={p.state} expiresOn={p.expiresOn} today={r.today} /></td>
+                  <td data-label={w.expires} className="tabular-nums">{p.expiresOn ? f.dateShort(p.expiresOn) : "–"}</td>
                 </tr>
               ))}
             </tbody>

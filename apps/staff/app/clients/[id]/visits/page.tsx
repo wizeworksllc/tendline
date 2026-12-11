@@ -4,15 +4,16 @@ import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats
 import { CLIENT_VISIT_RANGES } from "@tendline/contracts";
 import { CalendarDays } from "@tendline/ui/icons";
 import { Pager } from "@/components/pager";
-import { formatShortDay } from "@/lib/format";
-import { unitsText } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getClientVisits } from "../../data";
 import { RangePills } from "../range-pills";
 import { ClientVisitsTable } from "../visits-table";
 import { readerToday } from "@/lib/zone";
 
-export const metadata: Metadata = { title: "Client visits" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.visits.pageTitle };
+}
 
 const PAGE_SIZE = 25;
 
@@ -26,6 +27,8 @@ export default async function ClientVisitsPage({
 }) {
   const { id } = await params;
   const q = await searchParams;
+  const { t, terms, f } = await getWords();
+  const w = t.clients.visits;
   const asked = CLIENT_VISIT_RANGES.find((r) => r === q.range);
   const list = await getClientVisits(id, asked, q.page);
   if (!list) notFound();
@@ -34,41 +37,41 @@ export default async function ClientVisitsPage({
   const unit = a?.unit ?? "15min";
   const ranges = CLIENT_VISIT_RANGES.filter((r) => r !== "authorization" || a);
   const label = (r: (typeof CLIENT_VISIT_RANGES)[number]) =>
-    r === "authorization" && list.since && list.range === "authorization" ? `Since ${formatShortDay(list.since)} (this authorization)` : words.clientVisitRange[r];
-  const period = list.since ? `since ${formatShortDay(list.since)}` : "in all";
+    r === "authorization" && list.since && list.range === "authorization" ? w.sinceAuth(f.dateShort(list.since)) : terms.clientVisitRange[r];
+  const since = list.since ? f.dateShort(list.since) : null;
 
   return (
     <div className="flex flex-col gap-4">
       <RangePills
-        label="Period"
+        label={w.period}
         options={ranges.map((r) => ({ label: label(r), href: r === ranges[0] ? base : `${base}?range=${r}`, current: r === list.range }))}
       />
 
       <Stats className="grid w-full grid-cols-2 bg-base-100 md:grid-flow-col md:grid-cols-none md:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
         <Stat>
-          <StatTitle>Visits {period}</StatTitle>
+          <StatTitle>{w.visits(since)}</StatTitle>
           <StatValue className="tabular-nums">{list.summary.visits}</StatValue>
         </Stat>
         {a && list.range === "authorization" ? (
           <Stat>
-            <StatTitle>Units used</StatTitle>
-            <StatValue className="tabular-nums">{unitsText(a.unitsUsed, a.unit)}</StatValue>
-            <StatDesc>Of {unitsText(a.unitsAuthorized, a.unit)}. Approved visits only</StatDesc>
+            <StatTitle>{w.unitsUsed}</StatTitle>
+            <StatValue className="tabular-nums">{f.units(a.unitsUsed, a.unit)}</StatValue>
+            <StatDesc>{w.unitsOf(f.units(a.unitsAuthorized, a.unit))}</StatDesc>
           </Stat>
         ) : (
           <Stat>
-            <StatTitle>Units on these visits</StatTitle>
-            <StatValue className="tabular-nums">{unitsText(list.summary.units, unit)}</StatValue>
-            <StatDesc>Including visits not yet approved</StatDesc>
+            <StatTitle>{w.unitsOnThese}</StatTitle>
+            <StatValue className="tabular-nums">{f.units(list.summary.units, unit)}</StatValue>
+            <StatDesc>{w.including}</StatDesc>
           </Stat>
         )}
         <Stat>
-          <StatTitle>Passed every check</StatTitle>
-          <StatValue className="tabular-nums">{list.summary.verifiedFirstPass === null ? "None yet" : `${list.summary.verifiedFirstPass}%`}</StatValue>
-          <StatDesc>Of visits checked out</StatDesc>
+          <StatTitle>{w.passed}</StatTitle>
+          <StatValue className="tabular-nums">{list.summary.verifiedFirstPass === null ? w.noneYet : `${list.summary.verifiedFirstPass}%`}</StatValue>
+          <StatDesc>{w.ofCheckedOut}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>Cancelled</StatTitle>
+          <StatTitle>{w.cancelled}</StatTitle>
           <StatValue className="tabular-nums">{list.summary.cancelled}</StatValue>
         </Stat>
       </Stats>
@@ -79,12 +82,12 @@ export default async function ClientVisitsPage({
         ) : (
           <Card>
             <CardBody>
-              <EmptyState icon={<CalendarDays aria-hidden />} title={`No visits ${period}`} description="Visits show here once their start time has passed." />
+              <EmptyState icon={<CalendarDays aria-hidden />} title={w.none(since)} description={w.noneText} />
             </CardBody>
           </Card>
         )}
         <Pager page={list.page} pageSize={PAGE_SIZE} total={list.total} />
-        {list.items.length > 0 && <p className="text-sm text-secondary">Times are when the consultant checked in and out. A visit with no check-in shows its booked start.</p>}
+        {list.items.length > 0 && <p className="text-sm text-secondary">{w.footnote}</p>}
       </div>
     </div>
   );

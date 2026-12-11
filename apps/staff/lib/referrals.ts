@@ -5,7 +5,7 @@ import { staffFormat, staffWords, type Lang } from "@tendline/i18n";
 import { duration, shiftDay } from "./visits";
 
 /** "22 h" from three hours up, "2 h 15 min" below, so the last hours read exactly. The same in both languages. */
-export const left = (minutes: number) => (minutes >= 180 ? `${Math.floor(minutes / 60)} h` : duration(Math.max(1, minutes)));
+export const left = (minutes: number) => (minutes >= 180 ? `${Math.floor(minutes / 60)}\u00a0h` : duration(Math.max(1, minutes)));
 
 export type ClockTone = "overdue" | "soon" | "running" | "answered" | "late";
 export type ClockFields = Pick<ReferralSummary, "status" | "minutesLeft" | "receivedAt" | "respondBy" | "respondedAt" | "answeredInMinutes" | "answeredLateMinutes">;

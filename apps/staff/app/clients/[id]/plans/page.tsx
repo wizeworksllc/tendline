@@ -13,19 +13,23 @@ import { getClient, getClientPlans } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
+import type { StaffWords } from "@tendline/i18n";
 
-export const metadata: Metadata = { title: "Client plans" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.plansTab.pageTitle };
+}
 
 /** In use while a newer version is being written or signed: say which one consultants and families see. */
-function inUseNote(items: PlanSummary[]): { title: string; text: string } | null {
+function inUseNote(items: PlanSummary[], w: StaffWords["clients"]["plansTab"]): { title: string; text: string } | null {
   for (const type of PLAN_TYPES) {
     const mine = items.filter((p) => p.type === type);
     const final = mine.find((p) => p.status === "final");
     const next = mine.find((p) => p.status === "draft" || p.status === "signing");
     if (final && next) {
       return {
-        title: `Version ${final.version} stays in use`,
-        text: `Consultants and families see version ${final.version} of the ${final.title} until version ${next.version} is signed by everyone listed. Then version ${next.version} replaces it everywhere, including the card steps.`,
+        title: w.inUseTitle(final.version),
+        text: w.inUseText(final.version, final.title, next.version),
       };
     }
   }
@@ -38,16 +42,17 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
   const [client, list, templates, can] = await Promise.all([getClient(id), getClientPlans(id), planTemplates(), rights()]);
   if (!client || !list) notFound();
   const now = await readerToday();
-  const { lang } = await getWords();
+  const { lang, t } = await getWords();
+  const w = t.clients.plansTab;
   // A plan type the client has no version of yet can be started here.
   const startable = templates.filter((t) => !list.items.some((p) => p.type === t.type));
-  const note = inUseNote(list.items);
+  const note = inUseNote(list.items, w);
   const name = { id: client.id, firstName: client.firstName, lastName: client.lastName, preferredName: client.preferredName, uci: client.uci, status: client.status };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">A signed plan is locked. A change starts a new version, and the signed one stays in use until the new one is signed.</p>
+        <p className="max-w-prose text-secondary">{w.lede}</p>
         {startable.length > 0 && client.status !== "discharged" && can.plans && <NewPlanDialog templates={startable} clients={[name]} clientId={client.id} />}
       </div>
 
@@ -66,10 +71,10 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
             <Table hover stack="xl">
               <thead>
                 <tr>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Signatures</th>
-                  <th scope="col">Last change</th>
+                  <th scope="col">{w.plan}</th>
+                  <th scope="col">{t.clients.field.status}</th>
+                  <th scope="col">{w.signatures}</th>
+                  <th scope="col">{w.lastChange}</th>
                 </tr>
               </thead>
               <tbody>
@@ -79,14 +84,14 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                   <tr key={p.id}>
                     <th scope="row">
                       <Link href={`/plans/${p.id}`} className="link link-hover">{p.title}</Link>
-                      <div className="font-normal text-secondary">Version {p.version}</div>
+                      <div className="font-normal text-secondary">{t.clients.field.version(p.version)}</div>
                     </th>
                     <td>
                       {/* The final version is the one consultants and families see. */}
-                      <StateLabel tone={state.tone} text={state.text === "Final" ? "In use" : state.text} />
+                      <StateLabel tone={state.tone} text={p.status === "final" && state.tone === "ok" ? w.inUse : state.text} />
                     </td>
-                    <td data-label="Signatures" className="tabular-nums">{signatureCount(p, lang)}</td>
-                    <td data-label="Last change">{planWhen(p, now, lang)}</td>
+                    <td data-label={w.signatures} className="tabular-nums">{signatureCount(p, lang)}</td>
+                    <td data-label={w.lastChange}>{planWhen(p, now, lang)}</td>
                   </tr>
                   );
                 })}
@@ -97,7 +102,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
       ) : (
         <Card>
           <CardBody>
-            <EmptyState icon={<FileText aria-hidden />} title="No plans yet" description="Start the client's first plan from one of the agency's templates." />
+            <EmptyState icon={<FileText aria-hidden />} title={w.none} description={w.noneText} />
           </CardBody>
         </Card>
       )}

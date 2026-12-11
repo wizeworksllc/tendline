@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { REPORTS, type ReportName } from "@tendline/contracts";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getReport, reportQuery } from "../data";
 import { AuthorizationsView } from "../views/authorizations";
 import { BillingView } from "../views/billing";
@@ -17,8 +17,8 @@ type Props = { params: Promise<{ report: string }>; searchParams: Promise<Record
 const known = (name: string): name is ReportName => (REPORTS as readonly string[]).includes(name);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { report } = await params;
-  return { title: known(report) ? words.report[report] : "Reports" };
+  const [{ report }, { t, terms }] = await Promise.all([params, getWords()]);
+  return { title: known(report) ? terms.report[report] : t.office.reports.title };
 }
 
 /** DASH-01 to DASH-04: one report, with its filters from the address. */

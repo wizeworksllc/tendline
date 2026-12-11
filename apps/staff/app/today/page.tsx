@@ -3,13 +3,12 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
 import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PhoneCall, Pin } from "@tendline/ui/icons";
-import { monthLabel } from "@/lib/billing";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { listName } from "@/lib/clients";
-import { daysUntil, formatShortDay } from "@/lib/format";
-import { clock, longDay, shiftDay, shortWeekday, visitState } from "@/lib/visits";
+import { daysUntil } from "@/lib/format";
+import { shiftDay, visitState } from "@/lib/visits";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/approvals/data";
@@ -27,9 +26,10 @@ import { VisitsTable } from "@/app/visits/visits-table";
 import { currentUser } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
 
-export const metadata: Metadata = { title: "Today" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.today.title };
+}
 
 /** One thing someone has to act on, and where to act on it. */
 interface Task {
@@ -53,7 +53,8 @@ interface Task {
  */
 export default async function TodayPage() {
   const user = await currentUser();
-  const { lang } = await getWords();
+  const { lang, t: words, f } = await getWords();
+  const t = words.visits.today;
   const roles = user?.roles ?? [];
   const supervises = roles.includes("bcba");
   const may = {
@@ -95,77 +96,75 @@ export default async function TodayPage() {
     tasks.push({
       key: "late",
       tone: "warning",
-      title: `${plural(late, "visit has", "visits have")} not been checked into`,
-      detail: late === 1
-        ? "It was booked to start more than 15 minutes ago. Call the consultant, or move the visit."
-        : "Each was booked to start more than 15 minutes ago. Call the consultant, or move the visit.",
+      title: t.late.title(late),
+      detail: t.late.text(late),
       href: "/visits?view=attention",
-      action: "See visits",
+      action: t.seeVisits,
     });
   }
   if (review?.counts.review) {
     tasks.push({
       key: "review",
       tone: "warning",
-      title: `${plural(review.counts.review, "visit waits", "visits wait")} for review`,
+      title: t.review.title(review.counts.review),
       detail: [
-        oldest ? `The oldest is from ${shortWeekday(oldest.scheduledStart.day)}.` : "",
-        flagged ? `${plural(flagged, "is", "are")} flagged.` : "None are flagged.",
+        oldest ? t.review.oldest(f.shortDay(oldest.scheduledStart.day)) : "",
+        flagged ? t.review.flagged(flagged) : t.review.noneFlagged,
       ]
         .filter(Boolean)
         .join(" "),
       href: "/approvals",
-      action: "Review",
+      action: t.review.action,
     });
   }
   if (review?.counts.sent_back) {
     tasks.push({
       key: "sent-back",
       tone: "warning",
-      title: `${plural(review.counts.sent_back, "visit is", "visits are")} sent back`,
-      detail: review.counts.sent_back === 1 ? "It waits for its consultant to fix it or explain it." : "Each waits for its consultant to fix it or explain it.",
+      title: t.sentBack.title(review.counts.sent_back),
+      detail: t.sentBack.text(review.counts.sent_back),
       href: "/approvals?view=sent_back",
-      action: "See visits",
+      action: t.seeVisits,
     });
   }
   if (may.renewals && clients?.attention.unauthorized) {
     tasks.push({
       key: "unauthorized",
       tone: "error",
-      title: `${plural(clients.attention.unauthorized, "active client has", "active clients have")} no open authorization`,
-      detail: "Their visits can't be billed until the Regional Center sends a new one.",
+      title: t.unauthorized.title(clients.attention.unauthorized),
+      detail: t.unauthorized.text,
       href: "/clients?attention=unauthorized",
-      action: "See clients",
+      action: t.seeClients,
     });
   }
   if (may.renewals && clients?.attention.ending) {
     tasks.push({
       key: "ending",
       tone: "warning",
-      title: `${plural(clients.attention.ending, "authorization ends", "authorizations end")} within 30 days`,
-      detail: clients.attention.ending === 1 ? "Ask the Regional Center for the renewal before the last day." : "Ask the Regional Center for each renewal before the last day.",
+      title: t.ending.title(clients.attention.ending),
+      detail: t.ending.text(clients.attention.ending),
       href: "/clients?attention=ending&sort=ending",
-      action: "See clients",
+      action: t.seeClients,
     });
   }
   if (staff?.attention.lapsed) {
     tasks.push({
       key: "lapsed",
       tone: "error",
-      title: `${plural(staff.attention.lapsed, "staff member has", "staff have")} a lapsed or missing credential`,
-      detail: "Ask for the renewed or missing card, and add it to their record.",
+      title: t.lapsed.title(staff.attention.lapsed),
+      detail: t.lapsed.text,
       href: "/staff?attention=lapsed",
-      action: "See staff",
+      action: t.seeStaff,
     });
   }
   if (staff?.attention.expiring) {
     tasks.push({
       key: "expiring",
       tone: "warning",
-      title: `${plural(staff.attention.expiring, "staff member has", "staff have")} a credential that expires within 30 days`,
-      detail: "Ask for the renewed card now.",
+      title: t.expiring.title(staff.attention.expiring),
+      detail: t.expiring.text,
       href: "/staff?attention=expiring",
-      action: "See staff",
+      action: t.seeStaff,
     });
   }
   // DASH-02: new referrals on the 24-hour clock (REF-04).
@@ -176,20 +175,20 @@ export default async function TodayPage() {
     tasks.push({
       key: "referrals-overdue",
       tone: "error",
-      title: `${plural(pastDue, "referral is", "referrals are")} past the answer time`,
-      detail: "Call or email the Service Coordinator with a decision or a waitlist date.",
+      title: t.referralsOverdue.title(pastDue),
+      detail: t.referralsOverdue.text,
       href: "/referrals",
-      action: "Answer",
+      action: t.answer,
     });
   }
   if (dueSoon) {
     tasks.push({
       key: "referrals-due",
       tone: "warning",
-      title: `${plural(dueSoon, "referral needs", "referrals need")} an answer within a day`,
-      detail: "The 24-hour clock counts working days only.",
+      title: t.referralsDue.title(dueSoon),
+      detail: t.referralsDue.text,
       href: "/referrals",
-      action: "Answer",
+      action: t.answer,
     });
   }
   // DASH-02: month-end readiness. Last month's worksheets that are not yet in the eBilling portal.
@@ -200,13 +199,10 @@ export default async function TodayPage() {
     tasks.push({
       key: "month-end",
       tone: "warning",
-      title: `${plural(notEntered.length, "worksheet", "worksheets")} for ${monthLabel(lastMonth.month)} ${notEntered.length === 1 ? "is" : "are"} not entered`,
-      detail: [
-        "Enter each in the Regional Center's eBilling portal, then mark it entered.",
-        held ? `${plural(held, "visit is", "visits are")} held back.` : "",
-      ].filter(Boolean).join(" "),
+      title: t.monthEnd.title(notEntered.length, f.month(lastMonth.month)),
+      detail: [t.monthEnd.text, held ? t.monthEnd.held(held) : ""].filter(Boolean).join(" "),
       href: `/billing?month=${lastMonth.month}`,
-      action: "Open billing",
+      action: t.openBilling,
     });
   }
   // DASH-03: notes not signed a day after check-out.
@@ -216,10 +212,10 @@ export default async function TodayPage() {
     tasks.push({
       key: "notes",
       tone: "warning",
-      title: `${plural(overdue.length, "note is", "notes are")} overdue`,
-      detail: `Not signed ${notes!.hours === 24 ? "a day" : `${notes!.hours} hours`} after check-out. The oldest is ${first.staff.name}'s, from ${shortWeekday(first.checkedOut.day)}.`,
+      title: t.notes.title(overdue.length),
+      detail: t.notes.text(notes!.hours, first.staff.name, f.shortDay(first.checkedOut.day)),
       href: overdue.length === 1 ? `/visits/${first.visitId}` : "#notes-overdue",
-      action: overdue.length === 1 ? "Open visit" : "See notes",
+      action: overdue.length === 1 ? t.openVisit : t.seeNotes,
     });
   }
   // CRISIS-05: a BCBA reads the calls for their clients the next morning.
@@ -230,10 +226,10 @@ export default async function TodayPage() {
     tasks.push({
       key: "crisis-calls",
       tone: "info",
-      title: `${plural(fresh.length, "crisis call", "crisis calls")} for your clients since yesterday`,
-      detail: `The last: ${listName(last.client)}, ${last.receivedAt.day === today0 ? "today" : "yesterday"} at ${clock(last.receivedAt.time)}, taken by ${last.takenBy.name}.`,
+      title: t.crisis.title(fresh.length),
+      detail: t.crisis.text(listName(last.client), last.receivedAt.day === today0, f.clock(last.receivedAt.time), last.takenBy.name),
       href: `/crisis/calls?view=all&bcba=${user!.id}`,
-      action: "Read log",
+      action: t.readLog,
     });
   }
 
@@ -243,10 +239,8 @@ export default async function TodayPage() {
 
   const counts = day?.counts;
   const summary = [
-    !counts ? "" : counts.all
-      ? `${plural(counts.all, "visit", "visits")} today${counts.done ? `, ${counts.done} done` : ""}${late ? `, ${late} not checked into` : ""}.`
-      : "No visits booked today.",
-    tasks.length ? `${plural(tasks.length, "thing needs", "things need")} you.` : "Nothing needs you.",
+    !counts ? "" : counts.all ? t.visitsToday(counts.all, counts.done, late) : t.noVisits,
+    tasks.length ? t.needYou(tasks.length) : t.nothing,
   ].filter(Boolean).join(" ");
 
   const ending = clients?.items.slice(0, SHORT_LIST) ?? [];
@@ -257,14 +251,14 @@ export default async function TodayPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={today ? longDay(today) : "Today"} description={summary} actions={options && today ? <ScheduleVisitDialog options={options} day={today} /> : undefined} />
+      <PageHeader title={today ? f.label(f.longDay(today)) : t.title} description={summary} actions={options && today ? <ScheduleVisitDialog options={options} day={today} /> : undefined} />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6 @container">
           <Card>
             <CardBody className="gap-1">
               <Heading level={2} size={5}>
-                Needs you
+                {t.needsYou}
               </Heading>
               {tasks.length ? (
                 <List>
@@ -288,8 +282,8 @@ export default async function TodayPage() {
               ) : (
                 <EmptyState
                   icon={<CircleCheck aria-hidden />}
-                  title="Nothing needs you now"
-                  description="Late check-ins, referrals on the clock, visits to review, overdue notes, worksheets to enter, and authorizations and credentials to renew show here when your role looks after them."
+                  title={t.nothingNow}
+                  description={t.nothingNowText}
                 />
               )}
             </CardBody>
@@ -300,10 +294,10 @@ export default async function TodayPage() {
               <CardBody className="gap-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <Heading level={2} size={5}>
-                    From the office
+                    {t.office}
                   </Heading>
                   <Link href="/library" className={seeAll}>
-                    {news.more ? `${news.more} more in News and library` : "News and library"}
+                    {news.more ? t.moreInLibrary(news.more) : t.library}
                   </Link>
                 </div>
                 <List>
@@ -314,16 +308,16 @@ export default async function TodayPage() {
                         <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
                         <ListColGrow className="flex min-w-0 flex-col gap-1">
                           <span className="flex items-center gap-1.5">
-                            {c.pinned && <Pin aria-label="Pinned" className="size-4 shrink-0 text-primary" />}
+                            {c.pinned && <Pin aria-label={t.pinned} className="size-4 shrink-0 text-primary" />}
                             <Link href={`/library/${c.id}`} className="link link-hover font-semibold">
                               {c.title}
                             </Link>
                           </span>
                           <span className="line-clamp-2 text-secondary">{c.summary}</span>
                           {c.requireConfirm ? (
-                            <StateLabel text="Confirm you've read it" tone="warning" />
+                            <StateLabel text={t.confirmRead} tone="warning" />
                           ) : c.updated ? (
-                            <StateLabel text="Updated" tone="waiting" />
+                            <StateLabel text={t.updated} tone="waiting" />
                           ) : null}
                         </ListColGrow>
                       </ListRow>
@@ -340,10 +334,10 @@ export default async function TodayPage() {
               header={
                 <CardBody className="flex-row flex-wrap items-baseline justify-between gap-2 pb-2">
                   <Heading level={2} size={5}>
-                    Today&apos;s visits
+                    {t.visits}
                   </Heading>
                   <Link href="/visits" className={seeAll}>
-                    Open Visits
+                    {t.openVisits}
                   </Link>
                 </CardBody>
               }
@@ -352,12 +346,12 @@ export default async function TodayPage() {
             <Card>
               <CardBody className="gap-1">
                 <Heading level={2} size={5}>
-                  Today&apos;s visits
+                  {t.visits}
                 </Heading>
                 <EmptyState
                   icon={<CalendarDays aria-hidden />}
-                  title="No visits booked today"
-                  description="Visits booked for today show here in time order, with what each check found."
+                  title={t.noVisitsTitle}
+                  description={t.noVisitsText}
                 />
               </CardBody>
             </Card>
@@ -378,11 +372,11 @@ export default async function TodayPage() {
             <CardBody className="gap-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <Heading level={2} size={5}>
-                  Waiting longest for review
+                  {t.waitingLongest}
                 </Heading>
                 {review.counts.review > SHORT_LIST && (
                   <Link href="/approvals" className={seeAll}>
-                    See all {review.counts.review}
+                    {t.seeAll(review.counts.review)}
                   </Link>
                 )}
               </div>
@@ -395,7 +389,7 @@ export default async function TodayPage() {
                           {listName(v.client)}
                         </Link>
                         <span className="text-sm text-secondary">
-                          {shortWeekday(v.scheduledStart.day)} · {v.staff.name}
+                          {f.shortDay(v.scheduledStart.day)} · {v.staff.name}
                         </span>
                       </ListColGrow>
                       <StateLabel {...visitState(v, lang)} />
@@ -403,7 +397,7 @@ export default async function TodayPage() {
                   ))}
                 </List>
               ) : (
-                <EmptyState icon={<CircleCheck aria-hidden />} title="No visits wait for review" description="Submitted visits show here, oldest first." />
+                <EmptyState icon={<CircleCheck aria-hidden />} title={t.noneWait} description={t.noneWaitText} />
               )}
             </CardBody>
           </Card>
@@ -414,11 +408,11 @@ export default async function TodayPage() {
             <CardBody className="gap-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <Heading level={2} size={5}>
-                  Authorizations ending
+                  {t.authEnding}
                 </Heading>
                 {clients.attention.ending > SHORT_LIST && (
                   <Link href="/clients?attention=ending&sort=ending" className={seeAll}>
-                    See all {clients.attention.ending}
+                    {t.seeAll(clients.attention.ending)}
                   </Link>
                 )}
               </div>
@@ -434,8 +428,8 @@ export default async function TodayPage() {
                             {listName(c)}
                           </Link>
                           <span className="text-sm text-secondary">
-                            {a.serviceName} · Ends {formatShortDay(a.endDate)}
-                            {left >= 0 && ` (${left === 0 ? "today" : plural(left, "day", "days")})`}
+                            {a.serviceName} · {t.ends(f.dateShort(a.endDate))}
+                            {left >= 0 && t.left(left)}
                           </span>
                         </ListColGrow>
                         <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} />
@@ -446,8 +440,8 @@ export default async function TodayPage() {
               ) : (
                 <EmptyState
                   icon={<CircleCheck aria-hidden />}
-                  title="No authorizations end within 30 days"
-                  description="Authorizations that end soon show here, soonest first."
+                  title={t.noneEnd}
+                  description={t.noneEndText}
                 />
               )}
             </CardBody>
@@ -461,7 +455,8 @@ export default async function TodayPage() {
 
 /** CRISIS-01: who answers the crisis line now, who is next, and the next time nobody does. */
 async function OnCallNow({ week }: { week: OnCallWeek }) {
-  const { lang } = await getWords();
+  const { lang, t: words } = await getWords();
+  const t = words.visits.today;
   const today = week.today.day;
   const nowKey = `${week.today.day}T${week.today.time}`;
   const key = (t: { day: string; time: string }) => `${t.day}T${t.time}`;
@@ -473,36 +468,36 @@ async function OnCallNow({ week }: { week: OnCallWeek }) {
       <CardBody className="gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <Heading level={2} size={5}>
-            On call now
+            {t.onCall}
           </Heading>
           <Link href="/crisis" className="link link-primary shrink-0 text-sm font-semibold">
-            Roster
+            {t.roster}
           </Link>
         </div>
         {week.now ? (
           <p className="flex items-start gap-2">
             <PhoneCall aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             <span>
-              <span className="font-semibold">{week.now.staff.name}</span> until {soon(week.now.end, today, lang)}
+              <span className="font-semibold">{week.now.staff.name}</span>{t.until(soon(week.now.end, today, lang))}
             </span>
           </p>
         ) : (
           <p className="flex items-start gap-2">
             <CircleX aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
-            <span className="font-semibold">Nobody is on call now</span>
+            <span className="font-semibold">{t.nobodyOnCall}</span>
           </p>
         )}
         {(next || (gap && !gapNow)) && (
           <ul className="flex flex-col gap-1 text-sm text-secondary">
             {next && (
               <li>
-                Next: {next.staff.name}, {soon(next.start, today, lang)} to {soon(next.end, today, lang)}
+                {t.next(next.staff.name, soon(next.start, today, lang), soon(next.end, today, lang))}
               </li>
             )}
             {gap && !gapNow && (
               <li className="flex items-start gap-1.5">
                 <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
-                Nobody from {soon(gap.start, today, lang)} to {soon(gap.end, today, lang)}
+                {t.gap(soon(gap.start, today, lang), soon(gap.end, today, lang))}
               </li>
             )}
           </ul>

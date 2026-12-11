@@ -3,20 +3,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
 import { CONTENT_CONFIRM_VIEWS, type ContentConfirmView, type LocalTime } from "@tendline/contracts";
+import type { StaffFormat } from "@tendline/i18n";
 import { CircleCheck } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
-import { formatDay, formatShortDay } from "@/lib/format";
-import { clock } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { RemindButton } from "../../buttons";
 import { getConfirmations } from "../../data";
 
-export const metadata: Metadata = { title: "Who has confirmed · News and library" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: `${t.office.library.confirmations.title} · ${t.office.library.title}` };
+}
 
-const when = (t: LocalTime) => `${formatShortDay(t.day)}, ${clock(t.time)}`;
+const at = (x: LocalTime, f: StaffFormat) => `${f.dateShort(x.day)}, ${f.clock(x.time)}`;
 
 /** CONTENT-04: who has confirmed the live version, who opened it, and who has not. One reminder per item. */
 export default async function ConfirmationsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -26,6 +28,9 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
   const region = raw.region && raw.region !== "all" ? raw.region : undefined;
   const data = await getConfirmations(id, view, region);
   if (!data) notFound();
+  const { t, terms, f } = await getWords();
+  const w = t.office.library.confirmations;
+  const when = (x: LocalTime) => at(x, f);
 
   const href = (v: ContentConfirmView) => {
     const q = new URLSearchParams(Object.entries({ view: v === "not_yet" ? undefined : v, region }).filter(([, x]) => x) as [string, string][]).toString();
@@ -36,49 +41,49 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
   return (
     <div className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/library">News and library</Link></li>
+        <li><Link href="/library">{t.office.library.title}</Link></li>
         <li><Link href={`/library/${id}`}>{data.title}</Link></li>
-        <li><span aria-current="page">Who has confirmed</span></li>
+        <li><span aria-current="page">{w.title}</span></li>
       </Breadcrumb>
       <PageHeader
-        title="Who has confirmed"
-        description={`${data.title}, version ${data.liveVersion} from ${formatDay(data.versionOn)}. A new version asks everyone to confirm again.`}
+        title={w.title}
+        description={w.lede(data.title, data.liveVersion, f.date(data.versionOn))}
         actions={data.remindedAt ? undefined : <RemindButton id={id} waiting={waiting} />}
       />
 
       <Stats className="grid w-full grid-cols-2 bg-base-100 md:grid-flow-col md:grid-cols-none md:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
         <Stat>
-          <StatTitle>Sent to</StatTitle>
+          <StatTitle>{w.sentTo}</StatTitle>
           <StatValue className="tabular-nums">{data.sentTo}</StatValue>
-          <StatDesc>Staff it is addressed to</StatDesc>
+          <StatDesc>{w.sentToText}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>Confirmed</StatTitle>
+          <StatTitle>{w.confirmed}</StatTitle>
           <StatValue className="tabular-nums">{data.confirmed}</StatValue>
-          <StatDesc>{data.sentTo ? `${Math.round((data.confirmed / data.sentTo) * 100)}% of them` : "No one yet"}</StatDesc>
+          <StatDesc>{data.sentTo ? w.share(Math.round((data.confirmed / data.sentTo) * 100)) : w.noOne}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>Opened</StatTitle>
+          <StatTitle>{w.opened}</StatTitle>
           <StatValue className="tabular-nums">{data.opened}</StatValue>
-          <StatDesc>Opened it, no confirmation yet</StatDesc>
+          <StatDesc>{w.openedText}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>Not opened</StatTitle>
+          <StatTitle>{w.notOpened}</StatTitle>
           <StatValue className="tabular-nums">{data.notOpened}</StatValue>
-          <StatDesc>Have not opened it</StatDesc>
+          <StatDesc>{w.notOpenedText}</StatDesc>
         </Stat>
       </Stats>
 
-      {data.remindedAt && <p className="text-sm text-secondary">A reminder went out {when(data.remindedAt)}. Each item gets one reminder.</p>}
+      {data.remindedAt && <p className="text-sm text-secondary">{w.reminded(when(data.remindedAt))}</p>}
 
-      <StatusTabs label="Who to show" tabs={CONTENT_CONFIRM_VIEWS.map((v) => ({ label: words.contentConfirmView[v], href: href(v), count: data.counts[v], current: v === view }))}>
+      <StatusTabs label={w.whoToShow} tabs={CONTENT_CONFIRM_VIEWS.map((v) => ({ label: terms.contentConfirmView[v], href: href(v), count: data.counts[v], current: v === view }))}>
         {data.regions.length > 1 && (
           <RangeSelect
-            label="Region"
+            label={w.region}
             param="region"
             value={region ?? "all"}
             fallback="all"
-            options={[{ value: "all", label: "All regions" }, ...data.regions.map((r) => ({ value: r, label: r }))]}
+            options={[{ value: "all", label: w.allRegions }, ...data.regions.map((r) => ({ value: r, label: r }))]}
           />
         )}
       </StatusTabs>
@@ -86,28 +91,28 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
       <Card className="@container">
         {data.people.length ? (
           <Table hover stack="md">
-            <caption className="sr-only">Staff this item is addressed to</caption>
+            <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Role</th>
-                <th scope="col">Region</th>
-                <th scope="col">Confirmed</th>
+                <th scope="col">{w.person}</th>
+                <th scope="col">{w.role}</th>
+                <th scope="col">{w.region}</th>
+                <th scope="col">{w.confirmed}</th>
               </tr>
             </thead>
             <tbody>
               {data.people.map((p) => (
                 <tr key={p.id}>
                   <th scope="row" className="font-semibold">{p.name}</th>
-                  <td data-label="Role">{p.roles.map((r) => words.staffRole[r]).join(", ")}</td>
-                  <td data-label="Region">{p.region ?? "–"}</td>
-                  <td data-label="Confirmed">
+                  <td data-label={w.role}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
+                  <td data-label={w.region}>{p.region ?? "–"}</td>
+                  <td data-label={w.confirmed}>
                     {p.confirmedAt ? (
                       <StateLabel text={when(p.confirmedAt)} tone="ok" />
                     ) : p.openedAt ? (
-                      <StateLabel text={`Opened ${when(p.openedAt)}`} tone="warning" />
+                      <StateLabel text={w.openedAt(when(p.openedAt))} tone="warning" />
                     ) : (
-                      <StateLabel text="Not opened" tone="muted" />
+                      <StateLabel text={w.notOpened} tone="muted" />
                     )}
                   </td>
                 </tr>
@@ -118,8 +123,8 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
           <CardBody>
             <EmptyState
               icon={<CircleCheck aria-hidden />}
-              title={view === "not_yet" ? "Everyone has confirmed" : "No one here yet"}
-              description={view === "not_yet" ? "Every person this item is addressed to has confirmed the current version." : "When people confirm they have read it, they show here."}
+              title={view === "not_yet" ? w.everyone : w.noOneHere}
+              description={view === "not_yet" ? w.everyoneText : w.noOneHereText}
             />
           </CardBody>
         )}

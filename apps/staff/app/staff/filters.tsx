@@ -4,10 +4,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { NativeSelect, SearchInput } from "@wizeworks/silicaui-react";
 import { STAFF_ROLES } from "@tendline/contracts";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 
 /** Search by name or email, and filter by role. Both live in the address; any change goes back to page 1. */
 export function StaffFiltersBar() {
+  const { t: words, terms } = useWords();
+  const t = words.visits.staff;
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -32,17 +34,17 @@ export function StaffFiltersBar() {
   return (
     <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
       <SearchInput
-        aria-label="Search by name or email"
-        placeholder="Search by name or email"
+        aria-label={t.search}
+        placeholder={t.search}
         value={q}
         onValueChange={setQ}
         className="min-w-0 flex-1 basis-full sm:w-64 sm:basis-auto"
       />
-      <label htmlFor={roleId} className="sr-only">Role</label>
+      <label htmlFor={roleId} className="sr-only">{t.role}</label>
       <NativeSelect id={roleId} value={params.get("role") ?? ""} onChange={(e) => go({ role: e.target.value })} className="min-w-0 flex-1 sm:w-auto sm:flex-none">
-        <option value="">All roles</option>
+        <option value="">{t.allRoles}</option>
         {STAFF_ROLES.map((r) => (
-          <option key={r} value={r}>{words.staffRole[r]}</option>
+          <option key={r} value={r}>{terms.staffRole[r]}</option>
         ))}
       </NativeSelect>
     </div>

@@ -3,19 +3,21 @@ import { notFound } from "next/navigation";
 import { authWords } from "@tendline/i18n";
 import { AuthFrame, ForgotForm } from "@tendline/ui/auth";
 import { getBranding } from "@/lib/api";
+import { staffLang } from "@/lib/lang";
 
-const LANG = "en";
-
-export const metadata: Metadata = { title: authWords(LANG).forgotTitle, robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: authWords(await staffLang()).forgotTitle, robots: { index: false } };
+}
 
 /** PLAT-01: a link to set a new password, by email. */
 export default async function ForgotPasswordPage() {
   const branding = await getBranding();
   if (!branding) notFound();
-  const t = authWords(LANG);
+  const lang = await staffLang();
+  const t = authWords(lang);
   return (
     <AuthFrame branding={branding} poweredBy={t.poweredBy} below={<a href="/sign-in" className="link link-hover text-primary">{t.backToSignIn}</a>}>
-      <ForgotForm lang={LANG} />
+      <ForgotForm lang={lang} />
     </AuthFrame>
   );
 }

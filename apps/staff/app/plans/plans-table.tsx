@@ -22,6 +22,8 @@ export function PlanSearch({ children }: { children: React.ReactNode }) {
 
 /** Search, and a BCBA picker for people who see every client (an empty list hides it). */
 export function PlanFilters({ bcbas }: { bcbas: { id: string; name: string }[] }) {
+  const { t } = useWords();
+  const w = t.clients.plans;
   const [q, setQ] = use(SearchContext);
   const router = useRouter();
   const params = useSearchParams();
@@ -29,14 +31,14 @@ export function PlanFilters({ bcbas }: { bcbas: { id: string; name: string }[] }
   const bcbaId = useId();
   return (
     <>
-      <label htmlFor={searchId} className="sr-only">Search client or plan</label>
+      <label htmlFor={searchId} className="sr-only">{w.search}</label>
       <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search client or plan" className="w-full pl-9" />
+        <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={w.search} className="w-full pl-9" />
       </div>
       {bcbas.length > 0 && (
         <>
-      <label htmlFor={bcbaId} className="sr-only">BCBA</label>
+      <label htmlFor={bcbaId} className="sr-only">{t.clients.field.bcba}</label>
       <NativeSelect
         id={bcbaId}
         value={params.get("bcba") ?? ""}
@@ -48,7 +50,7 @@ export function PlanFilters({ bcbas }: { bcbas: { id: string; name: string }[] }
         }}
         className="w-full sm:w-auto"
       >
-        <option value="">All BCBAs</option>
+        <option value="">{w.allBcbas}</option>
         {bcbas.map((s) => (
           <option key={s.id} value={s.id}>{s.name}</option>
         ))}
@@ -67,13 +69,14 @@ function matches(p: PlanSummary, q: string) {
 
 /** CLIENT-02: the current version of each plan, with where it stands and the next thing to do. */
 export function PlansTable({ items, today, can }: { items: PlanSummary[]; today: string; can: PlanRights }) {
-  const { lang } = useWords();
+  const { lang, t } = useWords();
+  const w = t.clients.plans;
   const [q] = use(SearchContext);
   const shown = items.filter((p) => matches(p, q));
   if (!shown.length) {
     return (
       <Card>
-        <EmptyState size="sm" title="No plans match" description="Check the spelling, or search by the client's UCI or the plan's name." />
+        <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
       </Card>
     );
   }
@@ -82,28 +85,28 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
       <Table hover stack="lg">
         <thead>
           <tr>
-            <th scope="col">Client</th>
-            <th scope="col">Plan</th>
-            <th scope="col">Version</th>
-            <th scope="col">Status</th>
-            <th scope="col" className="hidden @3xl:table-cell">Signatures</th>
-            <th scope="col" className="hidden @4xl:table-cell">Updated</th>
-            <th scope="col"><span className="sr-only">Action</span></th>
+            <th scope="col">{w.client}</th>
+            <th scope="col">{w.plan}</th>
+            <th scope="col">{w.version}</th>
+            <th scope="col">{t.clients.field.status}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{w.signatures}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{w.updated}</th>
+            <th scope="col"><span className="sr-only">{w.actionCol}</span></th>
           </tr>
         </thead>
         <tbody>
           {shown.map((p) => (
             <tr key={p.id}>
               <th scope="row" title={fullName(p.client)}>{clientInitials(p.client)}</th>
-              <td data-label="Plan">
+              <td data-label={w.plan}>
                 <Link href={`/plans/${p.id}`} className="link link-hover font-semibold">{p.title}</Link>
               </td>
-              <td data-label="Version"><span className="font-mono">v{p.version}</span></td>
-              <td data-label="Status">
+              <td data-label={w.version}><span className="font-mono">v{p.version}</span></td>
+              <td data-label={t.clients.field.status}>
                 <StateLabel {...planState(p, today, lang)} />
               </td>
-              <td data-label="Signatures" className="hidden tabular-nums @3xl:table-cell">{signatureCount(p, lang)}</td>
-              <td data-label="Updated" className="hidden text-secondary @4xl:table-cell">{planWhen(p, today, lang)}</td>
+              <td data-label={w.signatures} className="hidden tabular-nums @3xl:table-cell">{signatureCount(p, lang)}</td>
+              <td data-label={w.updated} className="hidden text-secondary @4xl:table-cell">{planWhen(p, today, lang)}</td>
               <td className="text-right">
                 <Link href={`/plans/${p.id}`} className="link link-primary font-semibold whitespace-nowrap">
                   {planAction(p, today, can, lang)}

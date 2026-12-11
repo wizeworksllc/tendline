@@ -8,7 +8,6 @@ import { CircleCheck, CircleDashed, CircleX, Clock, AlertTriangle, Search } from
 import { StateLabel } from "@/components/state-label";
 import { received } from "@/lib/crisis";
 import { clockState, shortName, type ClockFields, type ClockTone } from "@/lib/referrals";
-import { words } from "@/lib/words";
 import { useWords } from "@/components/lang";
 
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
@@ -20,14 +19,15 @@ export function ReferralSearch({ children }: { children: React.ReactNode }) {
 }
 
 export function ReferralSearchBox() {
+  const { t } = useWords();
   const [q, setQ] = use(SearchContext);
   const id = useId();
   return (
     <>
-      <label htmlFor={id} className="sr-only">Search referrals</label>
+      <label htmlFor={id} className="sr-only">{t.clients.referrals.search}</label>
       <div className="relative w-full sm:w-64">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search referrals" className="w-full pl-9" />
+        <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.clients.referrals.search} className="w-full pl-9" />
       </div>
     </>
   );
@@ -62,14 +62,16 @@ export function ReferralClock({ r }: { r: ClockFields }) {
 
 /** New stands out, since it is the one on the clock; accepted reads as done; the rest are quiet. */
 export function ReferralStatusBadge({ status }: { status: ReferralStatus }) {
-  if (status === "new") return <Badge color="primary" variant="soft">{words.referralStatus.new}</Badge>;
-  if (status === "accepted") return <StateLabel text={words.referralStatus.accepted} tone="ok" />;
-  return <StateLabel text={words.referralStatus[status]} tone="muted" />;
+  const { terms } = useWords();
+  if (status === "new") return <Badge color="primary" variant="soft">{terms.referralStatus.new}</Badge>;
+  if (status === "accepted") return <StateLabel text={terms.referralStatus.accepted} tone="ok" />;
+  return <StateLabel text={terms.referralStatus[status]} tone="muted" />;
 }
 
 /** REF-04, REF-05: the queue. Choosing a person opens the referral in the panel beside the list. */
 export function ReferralsTable({ items, selected, today, query }: { items: ReferralSummary[]; selected: string | null; today: string; query: string }) {
-  const { lang } = useWords();
+  const { lang, t, terms } = useWords();
+  const w = t.clients.referrals;
   const [q] = use(SearchContext);
   const shown = items.filter((r) => matches(r, q));
   const href = (id: string) => `/referrals?${new URLSearchParams([...new URLSearchParams(query), ["referral", id]])}`;
@@ -77,7 +79,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
   if (!shown.length) {
     return (
       <Card>
-        <EmptyState size="sm" title="No referrals match" description="Check the spelling, or search by the coordinator or the Regional Center." />
+        <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
       </Card>
     );
   }
@@ -86,12 +88,12 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
       <Table hover stack="lg">
         <thead>
           <tr>
-            <th scope="col">Received</th>
-            <th scope="col">Person</th>
-            <th scope="col" className="hidden @3xl:table-cell">Service</th>
-            <th scope="col" className="hidden @4xl:table-cell">Coordinator</th>
-            <th scope="col">Response</th>
-            <th scope="col">Status</th>
+            <th scope="col">{w.received}</th>
+            <th scope="col">{w.person}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{t.clients.field.service}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{w.coordinator}</th>
+            <th scope="col">{w.response}</th>
+            <th scope="col">{t.clients.field.status}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,33 +105,33 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
                 <th scope="row" className="font-normal">
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold whitespace-nowrap">{received(r.receivedAt, today, lang)}</span>
-                    <span className="text-sm text-secondary">{words.referralSource[r.source]} · {r.regionalCenter.shortName ?? r.regionalCenter.name}</span>
+                    <span className="text-sm text-secondary">{terms.referralSource[r.source]} · {r.regionalCenter.shortName ?? r.regionalCenter.name}</span>
                   </span>
                 </th>
-                <td data-label="Person">
+                <td data-label={w.person}>
                   <span className="flex flex-col gap-0.5">
                     <Link href={href(r.id)} scroll={false} className="link link-hover font-semibold">
                       {shortName(r)}
                     </Link>
                     <span className="text-sm text-secondary">
-                      DOB {r.dob.slice(0, 4)}
-                      <span className="@3xl:hidden"> · {words.service[r.service]}</span>
+                      {w.born(r.dob.slice(0, 4))}
+                      <span className="@3xl:hidden"> · {terms.service[r.service]}</span>
                     </span>
                   </span>
                 </td>
-                <td data-label="Service" className="hidden @3xl:table-cell">
+                <td data-label={t.clients.field.service} className="hidden @3xl:table-cell">
                   <span className="flex flex-col items-start gap-1">
-                    {words.service[r.service]}
-                    {r.reviewAge !== null && !done && <StateLabel text={`Under ${r.reviewAge}`} tone="warning" />}
+                    {terms.service[r.service]}
+                    {r.reviewAge !== null && !done && <StateLabel text={w.under(r.reviewAge)} tone="warning" />}
                   </span>
                 </td>
-                <td data-label="Coordinator" className="hidden @4xl:table-cell">
+                <td data-label={w.coordinator} className="hidden @4xl:table-cell">
                   <span className="flex flex-col gap-0.5">
                     <span>{r.coordinator.name}</span>
                     {r.coordinator.phone && <span className="text-sm text-secondary whitespace-nowrap">{r.coordinator.phone}</span>}
                   </span>
                 </td>
-                <td data-label="Response">
+                <td data-label={w.response}>
                   {waiting && r.lastNote ? (
                     <span className="flex items-start gap-2">
                       <CircleDashed aria-hidden className="mt-0.5 size-4 flex-none text-secondary" />
@@ -139,7 +141,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
                     <ReferralClock r={r} />
                   )}
                 </td>
-                <td data-label="Status" className="basis-full">
+                <td data-label={t.clients.field.status} className="basis-full">
                   <ReferralStatusBadge status={r.status} />
                 </td>
               </tr>

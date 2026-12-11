@@ -6,22 +6,25 @@ import { FileText } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { currentUser } from "@/lib/session";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/clients/data";
 import { listPlans, people, planTemplates, type PlanFilters } from "./data";
 import { NewPlanDialog } from "./dialogs";
 import { PlanFilters as Filters, PlanSearch, PlansTable } from "./plans-table";
 
-export const metadata: Metadata = { title: "Plans" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.plans.title };
+}
 
 /** CLIENT-02: every client's plans, by what needs doing, with versions and signatures. */
 export default async function PlansPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  const { t, terms } = await getWords();
+  const w = t.clients.plans;
   const f: PlanFilters = Object.fromEntries(PLAN_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = PLAN_VIEWS.find((v) => v === f.view) ?? "action";
-  const type = PLAN_TYPES.find((t) => t === f.type);
+  const type = PLAN_TYPES.find((pt) => pt === f.type);
   const roles = (await currentUser())?.roles ?? [];
   const canWrite = roleCan(roles, "plans", "write");
   // Someone who sees only their own clients has no BCBA to pick: the list is already theirs.
@@ -42,13 +45,13 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/plans${p.size ? `?${p}` : ""}`;
   };
-  const usedTypes = PLAN_TYPES.filter((t) => templates.some((x) => x.type === t) || byType[t] > 0);
+  const usedTypes = PLAN_TYPES.filter((pt) => templates.some((x) => x.type === pt) || byType[pt] > 0);
   const total = usedTypes.reduce((n, t) => n + byType[t], 0);
 
   const summary = [
-    `${type ? words.planTypePlural[type] : "Crisis plans, FBS plans, assessments and progress reports"} for ${everyone ? "the caseload" : "your clients"}.`,
-    counts.action ? `${plural(counts.action, "needs", "need")} action.` : "Nothing needs action.",
-    counts.due ? `${plural(counts.due, "plan reaches its", "plans reach their")} review date within 30 days.` : "",
+    w.summary(type ? terms.planTypePlural[type] : w.everyKind, everyone),
+    counts.action ? w.action(counts.action) : w.noAction,
+    counts.due ? w.due(counts.due) : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -56,11 +59,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   return (
     <PlanSearch>
       <div className="flex flex-col gap-5">
-        <PageHeader title="Plans" description={summary} actions={canWrite ? <NewPlanDialog templates={templates} clients={index.clients} /> : undefined} />
+        <PageHeader title={w.title} description={summary} actions={canWrite ? <NewPlanDialog templates={templates} clients={index.clients} /> : undefined} />
 
         <StatusTabs
-          label="Plans shown"
-          tabs={PLAN_VIEWS.map((v) => ({ label: words.planView[v], href: href({ view: v === "action" ? undefined : v }), count: counts[v], current: v === view }))}
+          label={w.statusTabs}
+          tabs={PLAN_VIEWS.map((v) => ({ label: terms.planView[v], href: href({ view: v === "action" ? undefined : v }), count: counts[v], current: v === view }))}
         >
           <Filters bcbas={bcbas} />
         </StatusTabs>
@@ -74,34 +77,32 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                 <CardBody>
                   <EmptyState
                     icon={<FileText aria-hidden />}
-                    title={`No plans under ${words.planView[view].toLowerCase()}`}
-                    description={words.planViewEmpty[view]}
-                    actions={type ? <Link href={href({ type: undefined })} className="btn">Show every type</Link> : undefined}
+                    title={w.noneIn[view]}
+                    description={terms.planViewEmpty[view]}
+                    actions={type ? <Link href={href({ type: undefined })} className="btn">{w.showEveryType}</Link> : undefined}
                   />
                 </CardBody>
               </Card>
             )}
-            <p className="text-secondary">
-              A plan becomes final when everyone listed has signed. Final plans are locked: changes start a new version, and every earlier version stays on the client&apos;s record.
-            </p>
+            <p className="text-secondary">{w.footnote}</p>
           </div>
 
-          <aside aria-label="Plan types" className="flex flex-col gap-5">
+          <aside aria-label={w.types} className="flex flex-col gap-5">
             <nav aria-labelledby="by-type" className="flex flex-col gap-1">
-              <Heading id="by-type" size={6} className="text-secondary">By type</Heading>
+              <Heading id="by-type" size={6} className="text-secondary">{w.byType}</Heading>
               <List hover>
                 <ListRow className="relative justify-between py-2">
                   <Link href={href({ type: undefined })} aria-current={!type ? "page" : undefined} className={`after:absolute after:inset-0 ${!type ? "font-semibold" : ""}`}>
-                    Every type
+                    {w.everyType}
                   </Link>
                   <span className="text-secondary tabular-nums">{total}</span>
                 </ListRow>
-                {usedTypes.map((t) => (
-                  <ListRow key={t} className="relative justify-between py-2">
-                    <Link href={href({ type: t })} aria-current={type === t ? "page" : undefined} className={`after:absolute after:inset-0 ${type === t ? "font-semibold" : ""}`}>
-                      {words.planTypePlural[t]}
+                {usedTypes.map((pt) => (
+                  <ListRow key={pt} className="relative justify-between py-2">
+                    <Link href={href({ type: pt })} aria-current={type === pt ? "page" : undefined} className={`after:absolute after:inset-0 ${type === pt ? "font-semibold" : ""}`}>
+                      {terms.planTypePlural[pt]}
                     </Link>
-                    <span className="text-secondary tabular-nums">{byType[t]}</span>
+                    <span className="text-secondary tabular-nums">{byType[pt]}</span>
                   </ListRow>
                 ))}
               </List>
@@ -109,11 +110,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             {due.counts.due > 0 && (
               <Card>
                 <CardBody className="gap-2">
-                  <Heading size={5}>Coming due</Heading>
+                  <Heading size={5}>{w.comingDue}</Heading>
                   <p className="text-secondary">
-                    {plural(due.counts.due, "plan reaches its", "plans reach their")} review date in the next 30 days.{canWrite && " Starting a review copies the final plan into a new draft."}
+                    {w.dueNext(due.counts.due)}{canWrite && w.reviewCopies}
                   </p>
-                  <Link href={href({ view: "due", type: undefined })} className="link link-primary font-semibold">See them</Link>
+                  <Link href={href({ view: "due", type: undefined })} className="link link-primary font-semibold">{w.seeThem}</Link>
                 </CardBody>
               </Card>
             )}

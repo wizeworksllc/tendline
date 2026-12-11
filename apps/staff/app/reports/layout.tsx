@@ -7,12 +7,12 @@ import { ReportsNav } from "./reports-nav";
 
 /** DASH-01 to DASH-05: the report beside the list of reports (Reports mockup). Below 1024 px the list becomes tabs on top. */
 export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
-  const { lang } = await getWords();
+  const { lang, t } = await getWords();
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Reports"
-        description="Every number opens the visits, referrals or people behind it."
+        title={t.office.reports.title}
+        description={t.office.reports.lede}
         actions={<MonthlyReportMenu months={monthOptions(today(), 6, lang)} />}
       />
       <div className="flex flex-col gap-5 lg:flex-row-reverse lg:items-start lg:gap-6">

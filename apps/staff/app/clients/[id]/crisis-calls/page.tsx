@@ -11,15 +11,16 @@ import { Pager } from "@/components/pager";
 import { listCalls } from "@/app/crisis/data";
 import { DoneButton } from "@/app/crisis/done-button";
 import { followUpState, received } from "@/lib/crisis";
-import { formatShortDay } from "@/lib/format";
 import { shiftDay } from "@/lib/visits";
-import { words } from "@/lib/words";
 import { getClient } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
 
-export const metadata: Metadata = { title: "Client crisis calls" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.crisisCalls.pageTitle };
+}
 
 const PAGE_SIZE = 50;
 /** The numbers above the list count this many days back. */
@@ -27,7 +28,8 @@ const SUMMARY_DAYS = 90;
 
 /** One call in full: who called, what happened, what was done, and what comes next. */
 async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: string; canMark: boolean }) {
-  const { lang } = await getWords();
+  const { lang, t, terms, f } = await getWords();
+  const w = t.clients.crisisCalls;
   const follow = followUpState(call.followUp, lang);
   return (
     <Card id="call" className="scroll-mt-20">
@@ -35,29 +37,29 @@ async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: strin
         <div className="flex flex-col gap-0.5">
           <Heading level={2} size={6}>{received(call.receivedAt, now, lang)}</Heading>
           <p className="text-secondary">
-            Taken by {call.takenBy.name}
-            {call.minutes !== null && ` · ${call.minutes} min`}
+            {w.takenBy(call.takenBy.name)}
+            {call.minutes !== null && ` · ${f.duration(call.minutes)}`}
           </p>
         </div>
         <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
-          <MetadataItem label="Caller">{call.caller}</MetadataItem>
-          {call.concerns.length > 0 && <MetadataItem label="What’s happening">{call.concerns.map((c) => words.crisisConcern[c]).join(", ")}</MetadataItem>}
-          <MetadataItem label="What happened"><span className="whitespace-pre-line">{call.situation}</span></MetadataItem>
-          <MetadataItem label="What was done"><span className="whitespace-pre-line">{call.actions}</span></MetadataItem>
-          <MetadataItem label="Outcome">{words.crisisOutcome[call.outcome]}</MetadataItem>
-          <MetadataItem label="Follow-up">
+          <MetadataItem label={w.caller}>{call.caller}</MetadataItem>
+          {call.concerns.length > 0 && <MetadataItem label={w.happening}>{call.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</MetadataItem>}
+          <MetadataItem label={w.happened}><span className="whitespace-pre-line">{call.situation}</span></MetadataItem>
+          <MetadataItem label={w.done}><span className="whitespace-pre-line">{call.actions}</span></MetadataItem>
+          <MetadataItem label={w.outcome}>{terms.crisisOutcome[call.outcome]}</MetadataItem>
+          <MetadataItem label={w.followUp}>
             {follow ? (
               <span className="flex flex-col items-start gap-1.5">
                 <StateLabel {...follow} />
                 {call.followUp.note && <span className="whitespace-pre-line">{call.followUp.note}</span>}
                 {call.followUp.doneOn ? (
-                  <span className="text-secondary">Done {formatShortDay(call.followUp.doneOn)}</span>
+                  <span className="text-secondary">{w.doneOn(f.dateShort(call.followUp.doneOn))}</span>
                 ) : (
                   canMark && <DoneButton id={call.id} />
                 )}
               </span>
             ) : (
-              <span className="text-secondary">None needed</span>
+              <span className="text-secondary">{w.noneNeeded}</span>
             )}
           </MetadataItem>
         </MetadataList>
@@ -79,7 +81,8 @@ export default async function ClientCallsPage({
   const [client, list, can] = await Promise.all([getClient(id), listCalls({ view: "all", client: id, page: q.page }), rights()]);
   if (!client) notFound();
   const now = await readerToday();
-  const { lang } = await getWords();
+  const { lang, t, terms } = await getWords();
+  const w = t.clients.crisisCalls;
   const chosen = list.items.find((k) => k.id === q.call) ?? list.items[0];
   const since = shiftDay(now, -SUMMARY_DAYS);
   const recent = list.items.filter((k) => k.receivedAt.day >= since);
@@ -94,22 +97,22 @@ export default async function ClientCallsPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">Every call about this client to the crisis line. Open one to see what was done and its follow-up.</p>
+        <p className="max-w-prose text-secondary">{w.lede}</p>
       </div>
 
       {list.items.length > 0 && (
         <Stats className="grid w-full auto-cols-fr grid-flow-col bg-base-100 [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
           <Stat>
-            <StatTitle>Calls</StatTitle>
+            <StatTitle>{w.calls}</StatTitle>
             <StatValue className="tabular-nums">{recent.length}</StatValue>
-            <StatDesc>Last {SUMMARY_DAYS} days</StatDesc>
+            <StatDesc>{w.lastDays(SUMMARY_DAYS)}</StatDesc>
           </Stat>
           <Stat>
-            <StatTitle>Visits sent</StatTitle>
+            <StatTitle>{w.visitsSent}</StatTitle>
             <StatValue className="tabular-nums">{recent.filter((k) => k.followUp.kind === "visit").length}</StatValue>
           </Stat>
           <Stat>
-            <StatTitle>{words.crisisOutcome.emergency}</StatTitle>
+            <StatTitle>{terms.crisisOutcome.emergency}</StatTitle>
             <StatValue className="tabular-nums">{recent.filter((k) => k.outcome === "emergency").length}</StatValue>
           </Stat>
         </Stats>
@@ -119,7 +122,7 @@ export default async function ClientCallsPage({
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex min-w-0 flex-col gap-3">
             <Card>
-              <List aria-label="Calls">
+              <List aria-label={w.calls}>
                 {list.items.map((k) => {
                   const follow = followUpState(k.followUp, lang);
                   const current = k.id === chosen.id;
@@ -128,7 +131,7 @@ export default async function ClientCallsPage({
                       <Link href={href(k.id)} aria-current={current ? "true" : undefined} className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <span className="font-semibold">{received(k.receivedAt, now, lang)}</span>
-                          <span className="text-sm text-secondary">{words.crisisOutcome[k.outcome]}</span>
+                          <span className="text-sm text-secondary">{terms.crisisOutcome[k.outcome]}</span>
                         </span>
                         <span className="line-clamp-2 text-sm text-secondary">{k.situation}</span>
                         {follow && !k.followUp.doneOn && <span className="mt-1"><StateLabel {...follow} /></span>}
@@ -147,9 +150,9 @@ export default async function ClientCallsPage({
           <CardBody>
             <EmptyState
               icon={<PhoneCall aria-hidden />}
-              title="No crisis calls"
-              description="Calls about this client show here once they are logged."
-              actions={client.status !== "discharged" && can.crisisLog ? <Link href={`/crisis/new?client=${id}`} className="btn">Log crisis call</Link> : undefined}
+              title={w.none}
+              description={w.noneText}
+              actions={client.status !== "discharged" && can.crisisLog ? <Link href={`/crisis/new?client=${id}`} className="btn">{t.clients.record.logCrisisCall}</Link> : undefined}
             />
           </CardBody>
         </Card>

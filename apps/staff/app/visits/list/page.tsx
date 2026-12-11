@@ -6,9 +6,7 @@ import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { formatShortDay } from "@/lib/format";
-import { duration } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { rangeVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { LayoutSwitch } from "../layout-switch";
@@ -17,22 +15,25 @@ import { ExportLink } from "../export-link";
 import { VisitsBar } from "../visits-bar";
 import { RangeToolbar } from "./range-toolbar";
 
-export const metadata: Metadata = { title: "Visits list" };
-
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.visits.list.title };
+}
 
 /** VISIT-01, PAY: every visit in a period, for checking a pay period or a month, with an export. */
 export default async function VisitsListPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitRangeQuery = Object.fromEntries(VISIT_RANGE_QUERY.map((k) => [k, raw[k] || undefined]));
-  const [result, options] = await Promise.all([rangeVisits(f), visitOptions()]);
+  const [result, options, { t: words, terms, f: format }] = await Promise.all([rangeVisits(f), visitOptions(), getWords()]);
+  const t = words.visits.list;
+  const day = words.visits.visits;
 
   if ("error" in result) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="Visits" description="Every visit in a period." />
+        <PageHeader title={day.title} description={t.lede} />
         <Alert color="error" variant="soft" role="alert">
-          {result.error}. <Link href="/visits/list" className="link">Show this month</Link>
+          {result.error}. <Link href="/visits/list" className="link">{t.showThisMonth}</Link>
         </Alert>
       </div>
     );
@@ -40,7 +41,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
 
   const { from, to, today, items, counts, totals, total, page } = result;
   const view = VISIT_VIEWS.find((v) => v === f.view) ?? "all";
-  const person = options.staff.find((s) => s.id === f.staff);
+  const person = options.staff.find((s) => s.id === f.staff)?.name ?? null;
   const query = (changes: Partial<VisitRangeQuery>) => {
     const next = { ...f, ...changes };
     return new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]).toString();
@@ -49,46 +50,46 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
     const q = query({ ...changes, page: undefined });
     return `/visits/list${q ? `?${q}` : ""}`;
   };
-  const period = `${formatShortDay(from)} to ${formatShortDay(to)}`;
+  const [first, last] = [format.dateShort(from), format.dateShort(to)];
   const summary = counts.all
     ? [
-        `${period}: ${plural(counts.all, "visit", "visits")}${person ? ` for ${person.name}` : ""}.`,
-        counts.done ? `${counts.done.toLocaleString("en-US")} done.` : "",
-        view === "all" && totals.minutes ? `${duration(totals.minutes)} delivered.` : "",
+        t.count(first, last, counts.all, person),
+        counts.done ? day.done(counts.done) : "",
+        view === "all" && totals.minutes ? t.delivered(format.duration(totals.minutes)) : "",
       ]
         .filter(Boolean)
         .join(" ")
-    : `${period}: no visits${person ? ` for ${person.name}` : ""}.`;
+    : t.none(first, last, person);
   const exportHref = `/visits/export?${query({ from, to, page: undefined })}`;
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Visits" description={summary} actions={<ScheduleVisitDialog options={options} day={today} staffId={f.staff} />} />
+      <PageHeader title={day.title} description={summary} actions={<ScheduleVisitDialog options={options} day={today} staffId={f.staff} />} />
 
       <VisitsBar
         filters={<RangeToolbar from={from} to={to} today={today} staff={options.staff} />}
-        exportLink={total > 0 && <ExportLink href={exportHref} label="Export" />}
+        exportLink={total > 0 && <ExportLink href={exportHref} label={words.common.export} />}
         layout={<LayoutSwitch current="list" dayHref="/visits" weekHref="/visits/week" listHref={href({})} />}
         oneRow="wide"
       />
 
       <StatusTabs
-        label="Visits shown"
-        tabs={VISIT_VIEWS.map((v) => ({
-          label: words.visitView[v],
-          href: href({ view: v === "all" ? undefined : v }),
-          count: counts[v],
-          current: v === view,
+        label={day.shown}
+        tabs={VISIT_VIEWS.map((s) => ({
+          label: terms.visitView[s],
+          href: href({ view: s === "all" ? undefined : s }),
+          count: counts[s],
+          current: s === view,
         }))}
       />
 
       {items.length ? (
         <div className="@container flex flex-col gap-3">
           <VisitsTable visits={items} withDate />
-          <p className="flex flex-wrap justify-end gap-x-4 text-sm" aria-label="Totals for the period">
-            <span><span className="text-secondary">Visits</span> <span className="font-semibold tabular-nums">{total}</span></span>
-            {totals.units > 0 && <span><span className="text-secondary">Units</span> <span className="font-semibold tabular-nums">{totals.units}</span></span>}
-            {totals.minutes > 0 && <span><span className="text-secondary">Time delivered</span> <span className="font-semibold tabular-nums">{duration(totals.minutes)}</span></span>}
+          <p className="flex flex-wrap justify-end gap-x-4 text-sm" aria-label={t.totals}>
+            <span><span className="text-secondary">{t.visits}</span> <span className="font-semibold tabular-nums">{format.number(total)}</span></span>
+            {totals.units > 0 && <span><span className="text-secondary">{t.units}</span> <span className="font-semibold tabular-nums">{format.number(totals.units, 2)}</span></span>}
+            {totals.minutes > 0 && <span><span className="text-secondary">{t.timeDelivered}</span> <span className="font-semibold tabular-nums">{format.duration(totals.minutes)}</span></span>}
           </p>
           <Pager page={page} pageSize={VISIT_RANGE_PAGE} total={total} />
         </div>
@@ -97,13 +98,13 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
           <CardBody>
             <EmptyState
               icon={<MapPin aria-hidden />}
-              title={view === "all" ? `No visits from ${period}` : `No visits under ${words.visitView[view].toLowerCase()}`}
-              description={view === "all" ? "Choose a longer period, or another person." : words.visitViewEmpty[view]}
+              title={view === "all" ? t.empty(first, last) : day.emptyView(terms.visitView[view])}
+              description={view === "all" ? t.emptyText : terms.visitViewEmpty[view]}
               actions={
                 view !== "all" ? (
-                  <Link href={href({ view: undefined })} className="btn">Show all visits</Link>
+                  <Link href={href({ view: undefined })} className="btn">{day.showAll}</Link>
                 ) : f.staff ? (
-                  <Link href={href({ staff: undefined })} className="btn">Show everyone</Link>
+                  <Link href={href({ staff: undefined })} className="btn">{day.showEveryone}</Link>
                 ) : undefined
               }
             />
@@ -112,7 +113,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
       )}
 
       <p className="max-w-prose text-sm text-secondary">
-        The export holds client names for payroll and billing checks. Each export is recorded in the audit log.
+        {t.exportNote}
       </p>
     </div>
   );

@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
+import { LOCALES, type Lang } from "@tendline/i18n";
 import { Definitions, Muted } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getVerification } from "../visit-verification/data";
 import { setBcbaPublish } from "./actions";
 import { getGeneral } from "./data";
 import { EditProfileDialog } from "./dialogs";
 
-export const metadata: Metadata = { title: "General" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages.general.label };
+}
 
-/** "Pacific Time (Los Angeles)" for America/Los_Angeles. */
-function zoneText(zone: string): string {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longGeneric" })
+/** "Pacific Time (Los Angeles)" for America/Los_Angeles, in the reader's language. */
+function zoneText(zone: string, lang: Lang): string {
+  const name = new Intl.DateTimeFormat(LOCALES[lang], { timeZone: zone, timeZoneName: "longGeneric" })
     .formatToParts(new Date())
     .find((p) => p.type === "timeZoneName")?.value;
   const city = zone.split("/").pop()?.replaceAll("_", " ");
@@ -29,61 +33,54 @@ const Used = ({ value, where }: { value: React.ReactNode; where: string }) => (
   </span>
 );
 
-const notSet = <Muted>Not set</Muted>;
-
 /** PLAT-07: who the agency is, as invoices, emails and the referral form show it. */
 export default async function GeneralPage() {
-  const [general, branding, { rules }] = await Promise.all([getGeneral(), getBranding(), getVerification()]);
+  const [general, branding, { rules }, { lang, t, terms }] = await Promise.all([getGeneral(), getBranding(), getVerification(), getWords()]);
   const { profile } = general;
+  const w = t.settings.general;
+  const notSet = <Muted>{t.settings.notSet}</Muted>;
 
   return (
-    <SettingsPage title="General" description="Agency details used on invoices, emails and the referral form.">
+    <SettingsPage title={t.shared.settingsNav.pages.general.label} description={w.lede}>
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-labelledby="agency-details" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
-            <h2 id="agency-details">Agency details</h2>
+            <h2 id="agency-details">{w.details}</h2>
             <EditProfileDialog profile={profile} />
           </div>
           <Definitions
             rows={[
-              ["Legal name", <Used key="l" value={profile.legalName ?? notSet} where="On invoices" />],
-              ["Main phone", profile.mainPhone ?? notSet],
-              ["Mailing address", <Used key="m" value={profile.mailingAddress ?? notSet} where="At the foot of every email" />],
-              ["Referral email", <Used key="r" value={profile.referralEmail ?? notSet} where="Where referral notices go" />],
+              [w.legalName, <Used key="l" value={profile.legalName ?? notSet} where={w.onInvoices} />],
+              [w.mainPhone, profile.mainPhone ?? notSet],
+              [w.mailingAddress, <Used key="m" value={profile.mailingAddress ?? notSet} where={w.emailFoot} />],
+              [w.referralEmail, <Used key="r" value={profile.referralEmail ?? notSet} where={w.referralNotices} />],
             ]}
           />
         </section>
 
         <section aria-labelledby="agency-setup" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
-            <h2 id="agency-setup">Set by Tendline</h2>
+            <h2 id="agency-setup">{w.setByTendline}</h2>
           </div>
           <Definitions
             rows={[
-              ["Name people see", branding?.displayName ?? notSet],
-              ["Crisis line", <Used key="c" value={branding?.crisisLineNumber ?? notSet} where="Printed on every H.E.L.P. card" />],
-              ["Time zone", zoneText(general.timeZone)],
-              ["Default language", branding ? words.language[branding.defaultLanguage] : notSet],
+              [w.nameSeen, branding?.displayName ?? notSet],
+              [w.crisisLine, <Used key="c" value={branding?.crisisLineNumber ?? notSet} where={w.onCards} />],
+              [w.timeZone, zoneText(general.timeZone, lang)],
+              [w.defaultLanguage, branding ? terms.language[branding.defaultLanguage] : notSet],
             ]}
           />
-          <p className="text-secondary">
-            These were set when Tendline set up the agency. Ask Tendline support to change them.
-          </p>
+          <p className="text-secondary">{w.askSupport}</p>
         </section>
       </div>
 
       <section aria-labelledby="news-library" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center">
-          <h2 id="news-library">News and library</h2>
+          <h2 id="news-library">{w.news}</h2>
         </div>
         <Card>
           <CardBody>
-            <RuleSwitch
-              label="BCBAs can publish"
-              description="On, a BCBA can write, publish and take down announcements and library articles, like Owner and Operations. Off, BCBAs only read them."
-              on={rules.contentBcbaPublish}
-              action={setBcbaPublish}
-            />
+            <RuleSwitch label={w.bcbaPublish} description={w.bcbaPublishText} on={rules.contentBcbaPublish} action={setBcbaPublish} />
           </CardBody>
         </Card>
       </section>

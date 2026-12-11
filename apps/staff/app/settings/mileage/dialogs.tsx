@@ -3,28 +3,26 @@
 import { Button } from "@wizeworks/silicaui-react";
 import type { AgencyRules, MileageRate } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
-import { formatDay, perMileDollars } from "@/lib/format";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
+import { perMileDollars } from "@/lib/format";
 import { addMileageRate, removeMileageRate, updateMileageRules } from "./actions";
 
 /** EXP-04: a new rate per mile. The agency's first rate can start any day; later ones start after today. */
 export function AddRateDialog({ first }: { first: boolean }) {
+  const { t } = useWords();
+  const w = t.settings.mileage;
   return (
     <FormDialog
-      trigger={<Button>{first ? "Set rate" : "Add rate"}</Button>}
-      title={first ? "Set the rate per mile" : "Add a rate per mile"}
-      description={
-        first
-          ? "Mileage is paid at this rate from the day it starts."
-          : "The new rate starts after today. Visits before it keep the rate on their date."
-      }
+      trigger={<Button>{first ? w.setRate : w.addRate}</Button>}
+      title={first ? w.setTitle : w.addTitle}
+      description={first ? w.setText : w.addText}
       action={addMileageRate}
-      submitLabel={first ? "Set rate" : "Add rate"}
+      submitLabel={first ? w.setRate : w.addRate}
     >
       {(v) => (
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Rate per mile ($)" name="rate" defaultValue={v?.rate} required mono inputMode="decimal" hint="For example 0.725" />
-          <TextField label="Starts on" name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
+          <TextField label={w.rateLabel} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" hint={w.rateHint} />
+          <TextField label={t.settings.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
         </div>
       )}
     </FormDialog>
@@ -32,13 +30,16 @@ export function AddRateDialog({ first }: { first: boolean }) {
 }
 
 export function RemoveRateDialog({ rate }: { rate: MileageRate }) {
+  const { t, f } = useWords();
+  const w = t.settings.mileage;
+  const day = f.date(rate.effectiveFrom);
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost" aria-label={`Remove the rate starting ${formatDay(rate.effectiveFrom)}`}>Remove</Button>}
-      title="Remove this rate?"
-      description={`${perMileDollars(rate.rateMills)} a mile from ${formatDay(rate.effectiveFrom)} will not start. The rate before it stays in effect.`}
+      trigger={<Button size="sm" variant="ghost" aria-label={w.removeLabel(day)}>{t.common.remove}</Button>}
+      title={w.removeTitle}
+      description={w.removeText(perMileDollars(rate.rateMills), day)}
       action={removeMileageRate.bind(null, rate.id)}
-      submitLabel="Remove rate"
+      submitLabel={w.removeRate}
       submitColor="error"
       size="sm"
     >
@@ -49,19 +50,21 @@ export function RemoveRateDialog({ rate }: { rate: MileageRate }) {
 
 /** EXP-01, EXP-02: where the first trip starts, and the edit that flags a visit. */
 export function EditRulesDialog({ rules }: { rules: AgencyRules }) {
+  const { t, terms } = useWords();
+  const w = t.settings.mileage;
   return (
-    <FormDialog trigger={<Button>Edit</Button>} title="Edit mileage rules" action={updateMileageRules} submitLabel="Save rules">
+    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.editRules} action={updateMileageRules} submitLabel={w.saveRules}>
       {(v) => (
         <>
-          <ChoiceField label="The first trip starts at" name="mileageStart" options={words.mileageStart} defaultValue={v?.mileageStart ?? rules.mileageStart} />
+          <ChoiceField label={w.firstTrip} name="mileageStart" options={terms.mileageStart} defaultValue={v?.mileageStart ?? rules.mileageStart} />
           <TextField
-            label="Flag a visit when miles are edited by more than (%)"
+            label={w.flagLabel}
             name="mileageFlagPercent"
             defaultValue={v?.mileageFlagPercent ?? String(rules.mileageFlagPercent)}
             required
             mono
             inputMode="numeric"
-            hint="A supervisor checks a flagged visit before it is approved"
+            hint={w.flagHint}
           />
         </>
       )}

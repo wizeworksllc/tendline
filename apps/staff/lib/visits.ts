@@ -1,22 +1,8 @@
 // Words and numbers for visit screens (VISIT-01, VISIT-04), in the reader's
 // language (NAV-12).
-import type { LocalTime, ServiceUnit, VisitFlag, VisitSummary } from "@tendline/contracts";
+import type { LocalTime, VisitFlag, VisitSummary } from "@tendline/contracts";
 import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
-import { otherYear } from "./format";
-
-/** "09:04" as "9:04 AM". English only: screens use f.clock (NAV-12). */
-export function clock(time: string): string {
-  const [h, m] = time.split(":").map(Number) as [number, number];
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "9:00–10:30 AM", or "11:30 AM–1:00 PM" across noon. English only: screens use f.clockRange (NAV-12). */
-export function clockRange(start: string, end: string): string {
-  const a = clock(start);
-  const b = clock(end);
-  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)}–${b}` : `${a}–${b}`;
-}
 
 /** "1 h 27 min", "55 min", "2 h". The same in both languages; f.duration matches it. */
 export function duration(minutes: number): string {
@@ -31,15 +17,6 @@ export function lasted(seconds: number): string {
   const m = Math.floor(seconds / 60);
   if (m < 60) return `${m} min ${String(seconds % 60).padStart(2, "0")} s`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
-
-/** "1.5 h", "6 units", "1 day". English only: screens use f.units (NAV-12). */
-export function unitsText(units: number, unit: ServiceUnit): string {
-  const n = units.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (unit === "hour") return `${n} h`;
-  if (unit === "15min") return `${n} ${units === 1 ? "unit" : "units"}`;
-  if (unit === "day") return `${n} ${units === 1 ? "day" : "days"}`;
-  return `${n} ${units === 1 ? "visit" : "visits"}`;
 }
 
 /** The numbers behind a flag, in a sentence. Null when the short phrase says it all. */
@@ -85,12 +62,6 @@ export function visitState(v: Pick<VisitSummary, "status" | "verification" | "fl
   if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlag[v.flags[0].code], tone: "warning" };
   if (v.status === "in_progress") return { text: k.visitStatus.in_progress, tone: "ok" };
   return { text: k.visitPinState.verified, tone: "ok" };
-}
-
-/** "Thursday, December 10", with the year when it is not this year. English only: screens use f.longDay (NAV-12). */
-export function longDay(isoDay: string): string {
-  const year = otherYear(isoDay) ? ({ year: "numeric" } as const) : {};
-  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", ...year, timeZone: "UTC" });
 }
 
 /** The calendar day `n` days after `isoDay`. */
@@ -141,11 +112,6 @@ export const weekdayShort = (isoDay: string, lang: Lang) =>
 /** "Dec 7", "7 dic": a day of the month, short, without the year. */
 export const monthDay = (isoDay: string, lang: Lang) =>
   staffWords(lang).shared.crisis.monthDay(staffFormat(lang).monthShort(isoDay.slice(0, 7)), String(Number(isoDay.slice(8, 10))));
-
-/** "Mon, Dec 7" for a table cell. English only: screens use f.shortDay (NAV-12). */
-export function shortWeekday(isoDay: string): string {
-  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-}
 
 /** What a reviewer needs beyond the one-line reason: the limit the visit went past. */
 export function flagNote(flag: VisitFlag, lang: Lang): string | null {

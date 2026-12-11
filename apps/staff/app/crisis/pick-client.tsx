@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Combobox, Label } from "@wizeworks/silicaui-react";
+import { useWords } from "@/components/lang";
 import type { CrisisPick } from "./data";
 
 /**
@@ -11,14 +12,15 @@ import type { CrisisPick } from "./data";
  */
 export function PickClient({ clients, current }: { clients: CrisisPick[]; current?: string }) {
   const router = useRouter();
+  const w = useWords().t.office.crisis.call;
   const labelId = useId();
   const items = useMemo(
     () =>
       clients.map((c) => ({
         value: c.id,
-        label: `${c.lastName}, ${c.firstName}${c.uci ? ` · UCI ${c.uci}` : ""}${c.plan ? " · Plan" : ""}`,
+        label: `${c.lastName}, ${c.firstName}${c.uci ? ` · UCI ${c.uci}` : ""}${c.plan ? ` · ${w.planMark}` : ""}`,
       })),
-    [clients],
+    [clients, w.planMark],
   );
   const [client, setClient] = useState(current ?? "");
   const [pending, setPending] = useState(false);
@@ -36,20 +38,20 @@ export function PickClient({ clients, current }: { clients: CrisisPick[]; curren
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label id={labelId}>Client</Label>
+        <Label id={labelId}>{w.client}</Label>
         <Combobox
           items={items}
           value={items.find((i) => i.value === client) ?? null}
           onValueChange={(next) => setClient((next as { value: string } | null)?.value ?? "")}
-          placeholder="Last name or UCI"
-          emptyMessage="No client matches"
+          placeholder={w.search}
+          emptyMessage={w.noMatch}
           aria-labelledby={labelId}
         />
       </div>
-      <p className="text-secondary">The call screen opens with the client&apos;s crisis plan and H.E.L.P. card beside the form.</p>
+      <p className="text-secondary">{w.opensWith}</p>
       <div>
         <Button type="submit" color="primary" disabled={!client} loading={pending}>
-          Start call log
+          {w.start}
         </Button>
       </div>
     </form>

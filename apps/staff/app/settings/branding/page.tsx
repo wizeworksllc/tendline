@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar, Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
-import { NAV_KEYS, navStrings, type NavKey } from "@tendline/i18n";
+import { NAV_KEYS, navStrings, type NavKey, type StaffWords } from "@tendline/i18n";
 import { contrastRatio, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
 import { Definitions, Muted } from "@/components/definitions";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { getBranding } from "@/lib/api";
 import { initials } from "@tendline/ui";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getBrandingSettings } from "./data";
 
-export const metadata: Metadata = { title: "Branding" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.shared.settingsNav.pages.branding.label };
+}
 
-const notSet = <Muted>Not set</Muted>;
+type Words = StaffWords["settings"]["branding"];
 
 /** A colour from the agency's theme, or the Tendline default it falls back to. */
 function color(branding: Branding, token: keyof typeof TENDLINE_COLORS): { value: string; own: boolean } {
@@ -22,7 +25,7 @@ function color(branding: Branding, token: keyof typeof TENDLINE_COLORS): { value
   return own ? { value: own, own: true } : { value: TENDLINE_COLORS[token], own: false };
 }
 
-function Swatch({ name, value, own }: { name: string; value: string; own: boolean }) {
+function Swatch({ name, value, own, w }: { name: string; value: string; own: boolean; w: Words }) {
   return (
     <div className="flex items-center gap-3">
       {/* The colour itself is the data here, so it is set inline. */}
@@ -31,106 +34,99 @@ function Swatch({ name, value, own }: { name: string; value: string; own: boolea
         <span className="font-semibold">{name}</span>
         <span className="text-secondary">
           <span className="font-mono">{value}</span>
-          {own ? "" : ", Tendline default"}
+          {own ? "" : w.tendlineDefault}
         </span>
       </span>
     </div>
   );
 }
 
-function ContrastCheck({ primary, text }: { primary: string; text: string }) {
+function ContrastCheck({ primary, text, w }: { primary: string; text: string; w: Words }) {
   const ratio = contrastRatio(primary, text);
-  if (ratio === null) return <Muted>This color format can't be checked here. Tendline checks it by hand.</Muted>;
+  if (ratio === null) return <Muted>{w.unchecked}</Muted>;
   const ok = ratio >= TEXT_CONTRAST_MIN;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <StateLabel tone={ok ? "ok" : "error"} text={ok ? "Readable" : "Too faint"} />
-      <span className="text-secondary">
-        Button text on the primary color is {ratio}:1. It needs {TEXT_CONTRAST_MIN}:1 or more.
-      </span>
+      <StateLabel tone={ok ? "ok" : "error"} text={ok ? w.readable : w.tooFaint} />
+      <span className="text-secondary">{w.contrast(ratio, TEXT_CONTRAST_MIN)}</span>
     </span>
   );
 }
 
 /** TEN-03, TEN-04: how the apps, portal, emails and cards look for this agency. Set up by Tendline. */
 export default async function BrandingPage() {
-  const [branding, settings] = await Promise.all([getBranding(), getBrandingSettings()]);
+  const [branding, settings, { lang, t, terms }] = await Promise.all([getBranding(), getBrandingSettings(), getWords()]);
   if (!branding) notFound();
+  const w = t.settings.branding;
+  const notSet = <Muted>{t.settings.notSet}</Muted>;
   const primary = color(branding, "primary");
   const text = color(branding, "primary-content");
   const accent = color(branding, "accent");
   const changed = NAV_KEYS.filter((k): k is NavKey => Boolean(branding.terminology[k]));
 
   return (
-    <SettingsPage
-      title="Branding"
-      description="How the apps, portal, emails and printed cards look for this agency. Tendline sets these up from the agency's files. Ask Tendline support to change them."
-    >
+    <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-labelledby="brand-name" className="flex flex-col gap-3">
-          <h2 id="brand-name">Name and contact</h2>
+          <h2 id="brand-name">{w.nameContact}</h2>
           <Definitions
             rows={[
-              ["Name people see", branding.displayName],
-              ["Short name", branding.shortName ?? notSet],
-              ["Support email", branding.supportEmail ?? notSet],
-              ["Support phone", branding.supportPhone ?? notSet],
-              ["Privacy page", branding.privacyUrl ? <a key="p" href={branding.privacyUrl} className="link link-primary">{branding.privacyUrl}</a> : notSet],
-              ["Terms page", branding.termsUrl ? <a key="t" href={branding.termsUrl} className="link link-primary">{branding.termsUrl}</a> : notSet],
+              [t.settings.general.nameSeen, branding.displayName],
+              [w.shortName, branding.shortName ?? notSet],
+              [w.supportEmail, branding.supportEmail ?? notSet],
+              [w.supportPhone, branding.supportPhone ?? notSet],
+              [w.privacyPage, branding.privacyUrl ? <a key="p" href={branding.privacyUrl} className="link link-primary">{branding.privacyUrl}</a> : notSet],
+              [w.termsPage, branding.termsUrl ? <a key="t" href={branding.termsUrl} className="link link-primary">{branding.termsUrl}</a> : notSet],
             ]}
           />
         </section>
 
         <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
-          <h2 id="brand-logo">Logo</h2>
+          <h2 id="brand-logo">{w.logo}</h2>
           <Card>
             <CardBody className="flex-row items-center gap-4">
               {branding.logoLight ? (
-                <img src={branding.logoLight} alt={`${branding.displayName} logo`} className="h-14 w-auto max-w-48 object-contain" />
+                <img src={branding.logoLight} alt={w.logoAlt(branding.displayName)} className="h-14 w-auto max-w-48 object-contain" />
               ) : (
                 <Avatar size="lg" color="primary" aria-hidden>{initials(branding.shortName, branding.displayName)}</Avatar>
               )}
-              <p className="text-secondary">
-                {branding.logoLight
-                  ? "On the apps, emails and printed cards."
-                  : "No logo yet. The apps show the agency's initials until Tendline adds one."}
-              </p>
+              <p className="text-secondary">{branding.logoLight ? w.logoUsed : w.noLogo}</p>
             </CardBody>
           </Card>
         </section>
 
         <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
-          <h2 id="brand-colors">Colors</h2>
+          <h2 id="brand-colors">{w.colors}</h2>
           <Card>
             <CardBody className="gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Swatch name="Primary" {...primary} />
-                <Swatch name="Accent" {...accent} />
+                <Swatch name={w.primary} {...primary} w={w} />
+                <Swatch name={w.accent} {...accent} w={w} />
               </div>
-              <ContrastCheck primary={primary.value} text={text.value} />
-              <p className="text-secondary">Everything else uses Tendline's neutral grays, so screens stay readable.</p>
+              <ContrastCheck primary={primary.value} text={text.value} w={w} />
+              <p className="text-secondary">{w.neutrals}</p>
             </CardBody>
           </Card>
         </section>
 
         <section aria-labelledby="brand-words" className="flex flex-col gap-3">
-          <h2 id="brand-words">Words</h2>
+          <h2 id="brand-words">{w.words}</h2>
           {changed.length ? (
             <Card>
               <Table>
                 <thead>
                   <tr>
-                    <th scope="col">Standard</th>
-                    <th scope="col">This agency says</th>
-                    <th scope="col">Spanish</th>
+                    <th scope="col">{w.standard}</th>
+                    <th scope="col">{w.agencySays}</th>
+                    <th scope="col">{w.spanish}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {changed.map((k) => (
                     <tr key={k}>
-                      <th scope="row">{navStrings.en[k]}</th>
+                      <th scope="row">{navStrings[lang][k]}</th>
                       <td>{branding.terminology[k]!.en}</td>
-                      <td>{branding.terminology[k]!.es}</td>
+                      <td lang="es">{branding.terminology[k]!.es}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -139,10 +135,7 @@ export default async function BrandingPage() {
           ) : (
             <Card>
               <CardBody>
-                <p className="text-secondary">
-                  This agency uses the standard words. Tendline can change a word in the menus, for example "Clients" to
-                  "Participants", in English and Spanish.
-                </p>
+                <p className="text-secondary">{w.standardWords}</p>
               </CardBody>
             </Card>
           )}
@@ -150,14 +143,14 @@ export default async function BrandingPage() {
       </div>
 
       <section aria-labelledby="brand-domains" className="flex flex-col gap-3">
-        <h2 id="brand-domains">Domains</h2>
+        <h2 id="brand-domains">{w.domains}</h2>
         <Card>
           <Table wrapperClassName="@container">
             <thead>
               <tr>
-                <th scope="col">Address</th>
-                <th scope="col" className="hidden @xl:table-cell">Serves</th>
-                <th scope="col" className="text-right">Status</th>
+                <th scope="col">{w.address}</th>
+                <th scope="col" className="hidden @xl:table-cell">{w.serves}</th>
+                <th scope="col" className="text-right">{t.settings.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -166,17 +159,17 @@ export default async function BrandingPage() {
                   <tr key={d.host}>
                     <th scope="row" className="font-normal">
                       <span className="font-mono break-all">{d.host}</span>
-                      <span className="block text-secondary @xl:hidden">{words.domainKind[d.kind]}</span>
+                      <span className="block text-secondary @xl:hidden">{terms.domainKind[d.kind]}</span>
                     </th>
-                    <td className="hidden @xl:table-cell">{words.domainKind[d.kind]}</td>
+                    <td className="hidden @xl:table-cell">{terms.domainKind[d.kind]}</td>
                     <td className="text-right">
-                      <StateLabel tone={d.verified ? "ok" : "warning"} text={d.verified ? "Verified" : "DNS change waiting"} />
+                      <StateLabel tone={d.verified ? "ok" : "warning"} text={d.verified ? w.verified : w.dnsWaiting} />
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={3} className="text-secondary">No addresses yet. Tendline adds them with the agency's DNS.</td>
+                  <td colSpan={3} className="text-secondary">{w.noDomains}</td>
                 </tr>
               )}
             </tbody>

@@ -6,13 +6,16 @@ import { DOCUMENT_KINDS, type DocumentKind } from "@tendline/contracts";
 import { Download, FileText } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { StateLabel } from "@/components/state-label";
-import { fileSize, formatShortDay } from "@/lib/format";
-import { words } from "@/lib/words";
+import { fileSize } from "@/lib/format";
+import { getWords } from "@/lib/lang";
 import { getClient, getClientPlans, getDocuments } from "../../data";
 import { EditDocumentDialog, RemoveDocumentButton, ShareSwitch, UploadDialog } from "./document-dialogs";
 import { rights } from "@/lib/rights";
 
-export const metadata: Metadata = { title: "Client documents" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.clients.documents.pageTitle };
+}
 
 type Shown = DocumentKind | "plan" | "all";
 
@@ -26,6 +29,8 @@ export default async function ClientDocumentsPage({
 }) {
   const { id } = await params;
   const { kind } = await searchParams;
+  const { t, terms, f } = await getWords();
+  const w = t.clients.documents;
   const [client, list, plans, can] = await Promise.all([getClient(id), getDocuments(id), getClientPlans(id), rights()]);
   if (!client || !list || !plans) notFound();
   const live = client.status !== "discharged";
@@ -38,7 +43,7 @@ export default async function ClientDocumentsPage({
   if (signed.length) counts.set("plan", signed.length);
   const shown: Shown = kind && counts.has(kind as Shown) ? (kind as Shown) : "all";
   const kinds: Shown[] = ["all", ...(signed.length ? (["plan"] as const) : []), ...DOCUMENT_KINDS.filter((k) => counts.has(k))];
-  const label = (k: Shown) => (k === "all" ? "All" : k === "plan" ? "Signed plans" : words.documentKind[k]);
+  const label = (k: Shown) => (k === "all" ? w.all : k === "plan" ? w.signedPlans : terms.documentKind[k]);
   const href = (k: Shown) => (k === "all" ? `/clients/${client.id}/documents` : `/clients/${client.id}/documents?kind=${k}`);
 
   const uploads = shown === "all" ? list.items : shown === "plan" ? [] : list.items.filter((d) => d.kind === shown);
@@ -48,12 +53,12 @@ export default async function ClientDocumentsPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">Consents, letters from the Regional Center, assessments and reports. The family sees only what you share.</p>
+        <p className="max-w-prose text-secondary">{w.lede}</p>
         {open && <UploadDialog clientId={client.id} />}
       </div>
 
       {kinds.length > 2 && (
-        <FilterPills label="Kind of document" pills={kinds.map((k) => ({ label: label(k), href: href(k), count: counts.get(k) ?? 0, current: k === shown }))} />
+        <FilterPills label={w.kindFilter} pills={kinds.map((k) => ({ label: label(k), href: href(k), count: counts.get(k) ?? 0, current: k === shown }))} />
       )}
 
       {empty ? (
@@ -61,8 +66,8 @@ export default async function ClientDocumentsPage({
           <CardBody>
             <EmptyState
               icon={<FileText aria-hidden />}
-              title="No documents yet"
-              description={open ? "Upload the signed consent first. PDFs and photos up to 20 MB." : live ? "Documents show here once the office uploads them." : "Nothing was uploaded while the client was served."}
+              title={w.none}
+              description={open ? w.noneUpload : live ? w.noneLive : w.noneGone}
             />
           </CardBody>
         </Card>
@@ -72,11 +77,11 @@ export default async function ClientDocumentsPage({
             <Table stack="2xl">
               <thead>
                 <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Kind</th>
-                  <th scope="col">Added</th>
-                  <th scope="col">Family</th>
-                  <th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{w.document}</th>
+                  <th scope="col">{w.kind}</th>
+                  <th scope="col">{w.added}</th>
+                  <th scope="col">{w.family}</th>
+                  <th scope="col"><span className="sr-only">{t.clients.field.actions}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -88,18 +93,18 @@ export default async function ClientDocumentsPage({
                         <span className="truncate">{d.fileName}</span>
                         <span aria-hidden>·</span>
                         <span className="whitespace-nowrap">{fileSize(d.sizeBytes)}</span>
-                        <a href={`/documents/${d.id}/file?download=1`} className="btn btn-ghost btn-xs btn-square" aria-label={`Download ${d.title}`}>
+                        <a href={`/documents/${d.id}/file?download=1`} className="btn btn-ghost btn-xs btn-square" aria-label={w.download(d.title)}>
                           <Download aria-hidden className="size-4" />
                         </a>
                       </div>
                     </th>
-                    <td data-label="Kind">{words.documentKind[d.kind]}</td>
-                    <td data-label="Added">
-                      <span className="whitespace-nowrap">{formatShortDay(d.uploadedOn)}</span>
+                    <td data-label={w.kind}>{terms.documentKind[d.kind]}</td>
+                    <td data-label={w.added}>
+                      <span className="whitespace-nowrap">{f.dateShort(d.uploadedOn)}</span>
                       {d.uploadedBy && <div className="text-secondary">{d.uploadedBy.name}</div>}
                     </td>
-                    <td data-label="Family">
-                      {open ? <ShareSwitch clientId={client.id} document={d} /> : <StateLabel text={d.familyCanSee ? "Shared" : "Staff only"} tone="muted" />}
+                    <td data-label={w.family}>
+                      {open ? <ShareSwitch clientId={client.id} document={d} /> : <StateLabel text={d.familyCanSee ? w.shared : w.staffOnly} tone="muted" />}
                     </td>
                     <td className="whitespace-nowrap text-right">
                       {open && (
@@ -116,16 +121,16 @@ export default async function ClientDocumentsPage({
                     <th scope="row">
                       <Link href={`/plans/${p.id}`} className="link link-hover">{p.title}</Link>
                       <div className="font-normal text-secondary">
-                        Version {p.version}{p.status === "superseded" ? ", replaced by a newer version" : ""}
+                        {p.status === "superseded" ? w.replaced(p.version) : t.clients.field.version(p.version)}
                       </div>
                     </th>
-                    <td data-label="Kind">Signed plan</td>
-                    <td data-label="Added">
-                      <span className="whitespace-nowrap">{p.finalOn ? formatShortDay(p.finalOn) : "—"}</span>
+                    <td data-label={w.kind}>{w.signedPlan}</td>
+                    <td data-label={w.added}>
+                      <span className="whitespace-nowrap">{p.finalOn ? f.dateShort(p.finalOn) : "—"}</span>
                       {p.bcba && <div className="text-secondary">{p.bcba.name}</div>}
                     </td>
-                    <td data-label="Family">
-                      <StateLabel text={p.status === "final" ? "Shared once signed" : "No longer shown"} tone="muted" />
+                    <td data-label={w.family}>
+                      <StateLabel text={p.status === "final" ? w.sharedOnceSigned : w.noLongerShown} tone="muted" />
                     </td>
                     <td />
                   </tr>
@@ -137,7 +142,7 @@ export default async function ClientDocumentsPage({
       )}
 
       <p className="max-w-prose text-sm text-secondary">
-        Every open and every share is in the <Link href={`/settings/audit-log?client=${client.id}&days=90`} className="link">audit log</Link>. A removed document leaves this list, but the file is kept for the retention period.
+        {w.auditBefore} <Link href={`/settings/audit-log?client=${client.id}&days=90`} className="link">{w.auditLink}</Link>{w.auditAfter}
       </p>
     </div>
   );

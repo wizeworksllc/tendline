@@ -3,34 +3,37 @@
 import { Button } from "@wizeworks/silicaui-react";
 import type { AgencyProfile } from "@tendline/contracts";
 import { FormDialog, TextField } from "@/components/form-dialog";
+import { useWords } from "@/components/lang";
 import { updateProfile } from "./actions";
 
 export function EditProfileDialog({ profile }: { profile: AgencyProfile }) {
+  const { t } = useWords();
+  const w = t.settings.general;
   return (
     <FormDialog
-      trigger={<Button>Edit</Button>}
-      title="Edit agency details"
+      trigger={<Button>{t.common.edit}</Button>}
+      title={w.editDetails}
       action={updateProfile}
-      submitLabel="Save details"
+      submitLabel={w.saveDetails}
     >
       {(v) => (
         <>
-          <TextField label="Legal name" name="legalName" defaultValue={v?.legalName ?? profile.legalName ?? ""} maxLength={200} hint="As it appears on invoices" />
-          <TextField label="Main phone" name="mainPhone" type="tel" defaultValue={v?.mainPhone ?? profile.mainPhone ?? ""} maxLength={40} />
+          <TextField label={w.legalName} name="legalName" defaultValue={v?.legalName ?? profile.legalName ?? ""} maxLength={200} hint={w.legalNameHint} />
+          <TextField label={w.mainPhone} name="mainPhone" type="tel" defaultValue={v?.mainPhone ?? profile.mainPhone ?? ""} maxLength={40} />
           <TextField
-            label="Mailing address"
+            label={w.mailingAddress}
             name="mailingAddress"
             defaultValue={v?.mailingAddress ?? profile.mailingAddress ?? ""}
             maxLength={200}
-            hint="On one line, for example 100 Example Way, Fresno, CA 93721"
+            hint={w.mailingAddressHint}
           />
           <TextField
-            label="Referral email"
+            label={w.referralEmail}
             name="referralEmail"
             type="email"
             defaultValue={v?.referralEmail ?? profile.referralEmail ?? ""}
             maxLength={200}
-            hint="Where notices of a new referral from the website go"
+            hint={w.referralEmailHint}
           />
         </>
       )}

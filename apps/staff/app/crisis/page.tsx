@@ -14,14 +14,15 @@ import { crisisClients, listCalls, onCallWeek } from "./data";
 import { RosterDialog } from "./dialogs";
 import { PickClient } from "./pick-client";
 
-export const metadata: Metadata = { title: "Crisis line" };
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).t.office.crisis.title };
+}
 
 /** CRISIS-01 to CRISIS-04: who is on call, the calls of the last days, and where to log a new one. */
 export default async function CrisisPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const { lang } = await getWords();
+  const { lang, t } = await getWords();
+  const w = t.office.crisis;
   const asked = raw.week && /^\d{4}-\d{2}-\d{2}$/.test(raw.week) ? raw.week : undefined;
   const roles = (await currentUser())?.roles ?? [];
   // The roster is a staff record: Owner and Operations set it.
@@ -43,19 +44,15 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Crisis line"
-        description={
-          now
-            ? `The 24/7 line for clients with crisis plans. ${now.staff.name} is on call until ${at(now.end, lang)}.`
-            : "The 24/7 line for clients with crisis plans."
-        }
+        title={w.title}
+        description={now ? w.onCallUntil(now.staff.name, at(now.end, lang)) : w.lede}
         actions={
           <>
             {canRoster && <RosterDialog key={week.week} week={week} staff={onCall} />}
             {canLog && (
               <Link href="/crisis/new" className="btn btn-primary">
                 <PhoneCall aria-hidden />
-                Log a call
+                {w.logCall}
               </Link>
             )}
           </>
@@ -66,8 +63,8 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
         <Alert color="success" variant="soft" role="status">
           <CircleCheck aria-hidden />
           <AlertContent>
-            <AlertTitle>Call logged</AlertTitle>
-            <AlertDescription>It is on the client&apos;s record, and their BCBA sees it with the recent calls.</AlertDescription>
+            <AlertTitle>{w.logged}</AlertTitle>
+            <AlertDescription>{w.loggedText}</AlertDescription>
           </AlertContent>
         </Alert>
       )}
@@ -75,9 +72,9 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
         <Alert color="error" variant="soft">
           <AlertTriangle aria-hidden />
           <AlertContent>
-            <AlertTitle>Nobody is on call now</AlertTitle>
+            <AlertTitle>{w.nobody}</AlertTitle>
             <AlertDescription>
-              Calls to the crisis line have nobody to answer them. {canRoster ? "Add a shift to the roster." : "Tell an Owner or Operations manager."}
+              {w.nobodyText} {canRoster ? w.addShift : w.tellOwner}
             </AlertDescription>
           </AlertContent>
         </Alert>
@@ -88,14 +85,14 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
       <div className={canLog ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col"}>
         <section aria-labelledby="recent" className="flex min-w-0 flex-col gap-3 @container">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Heading id="recent" size={5}>Calls in the last 7 days</Heading>
+            <Heading id="recent" size={5}>{w.recent}</Heading>
             <span className="flex flex-wrap gap-x-4">
               {open > 0 && (
                 <Link href="/crisis/calls" className="link link-primary font-semibold">
-                  {plural(open, "follow-up", "follow-ups")} open
+                  {w.followUpsOpen(open)}
                 </Link>
               )}
-              <Link href="/crisis/calls?view=all" className="link link-primary font-semibold">All calls</Link>
+              <Link href="/crisis/calls?view=all" className="link link-primary font-semibold">{w.allCalls}</Link>
             </span>
           </div>
           {recent.items.length ? (
@@ -103,7 +100,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
           ) : (
             <Card>
               <CardBody>
-                <EmptyState icon={<PhoneCall aria-hidden />} title="No calls in the last 7 days" description={canLog ? "Calls logged from this page show here, newest first." : "Calls the on-call staff log show here, newest first."} />
+                <EmptyState icon={<PhoneCall aria-hidden />} title={w.noRecent} description={canLog ? w.noRecentLog : w.noRecentRead} />
               </CardBody>
             </Card>
           )}
@@ -113,7 +110,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
         <aside aria-labelledby="log">
           <Card>
             <CardBody className="gap-3">
-              <Heading id="log" size={5}>Log a call</Heading>
+              <Heading id="log" size={5}>{w.logCall}</Heading>
               <PickClient clients={clients} />
             </CardBody>
           </Card>
@@ -126,7 +123,8 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
 /** CRISIS-01: the week's shifts and the gaps between them, in time order. */
 async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
-  const { lang } = await getWords();
+  const { lang, t } = await getWords();
+  const w = t.office.crisis;
   type Slot = { kind: "shift"; s: OnCallShift } | { kind: "gap"; s: OnCallWeek["gaps"][number] };
   const key = (x: Slot) => `${x.s.start.day}T${x.s.start.time}`;
   const slots: Slot[] = [...week.shifts.map((s): Slot => ({ kind: "shift", s })), ...week.gaps.map((s): Slot => ({ kind: "gap", s }))].sort((a, b) =>
@@ -141,21 +139,21 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <Heading id="roster" size={5}>
-                On-call roster, {week.week === thisWeek ? "this week" : weekLabel(week.week, lang)}
+                {w.roster(week.week === thisWeek ? w.thisWeekLower : weekLabel(week.week, lang))}
               </Heading>
               <span className="text-secondary">
                 {week.week === thisWeek ? weekLabel(week.week, lang) : ""}
                 {handoff ? `${week.week === thisWeek ? " · " : ""}${handoff}` : ""}
               </span>
             </div>
-            <nav aria-label="Roster weeks" className="flex items-center gap-1">
-              <Link href={link(shiftDay(week.week, -7))} className="btn btn-ghost btn-square btn-sm" aria-label="Previous week">
+            <nav aria-label={w.rosterWeeks} className="flex items-center gap-1">
+              <Link href={link(shiftDay(week.week, -7))} className="btn btn-ghost btn-square btn-sm" aria-label={w.previousWeek}>
                 <ChevronLeft aria-hidden />
               </Link>
               {week.week !== thisWeek && (
-                <Link href="/crisis" className="btn btn-sm">This week</Link>
+                <Link href="/crisis" className="btn btn-sm">{w.thisWeek}</Link>
               )}
-              <Link href={link(shiftDay(week.week, 7))} className="btn btn-ghost btn-square btn-sm" aria-label="Next week">
+              <Link href={link(shiftDay(week.week, 7))} className="btn btn-ghost btn-square btn-sm" aria-label={w.nextWeek}>
                 <ChevronRight aria-hidden />
               </Link>
             </nav>
@@ -172,15 +170,15 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
                         {x.kind === "shift" ? (
                           <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
                         ) : (
-                          <span className="font-semibold">Nobody on call</span>
+                          <span className="font-semibold">{w.nobodyOnCall}</span>
                         )}
                         {current && (
-                          <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">On call now</Badge>
+                          <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>
                         )}
                         {x.kind === "gap" && (
                           <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start">
                             <AlertTriangle aria-hidden />
-                            Needs someone
+                            {w.needsSomeone}
                           </Badge>
                         )}
                       </CardBody>
@@ -190,7 +188,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
               })}
             </ol>
           ) : (
-            <p className="text-secondary">No shifts this week.</p>
+            <p className="text-secondary">{w.noShifts}</p>
           )}
         </CardBody>
       </Card>

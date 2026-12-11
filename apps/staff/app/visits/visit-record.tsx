@@ -7,11 +7,8 @@ import { MaskedUci } from "@/components/masked-uci";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
-import { dollars, formatShortDay } from "@/lib/format";
-import { milesText } from "@/lib/payroll";
-import { clock, clockRange, duration, lasted, longDay, unitsText, visitState } from "@/lib/visits";
+import { lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
-import { words } from "@/lib/words";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { CancelVisitDialog, MoveVisitDialog } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
@@ -34,13 +31,14 @@ export async function VisitRecord({
   /** APPR-02: the reader may approve the visit or send it back. */
   canApprove: boolean;
 }) {
-  const { lang } = await getWords();
-  const place = v.facility ? v.facility.name : words.visitLocation[v.location].toLowerCase();
+  const { lang, t: words, terms, f } = await getWords();
+  const t = words.visits.record;
+  const place = v.facility ? v.facility.name : terms.visitLocation[v.location].toLowerCase();
   const state = visitState(v, lang);
   const name = fullName(v.client);
   const day = v.scheduledStart.day;
   const scheduled = v.status === "scheduled";
-  const method = v.checkInMethod ? words.checkInMethod[v.checkInMethod] : null;
+  const method = v.checkInMethod ? terms.checkInMethod[v.checkInMethod] : null;
   const waiting = v.status === "submitted";
   // The latest send-back or reopen comment: the reviewer reads it first.
   const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
@@ -48,21 +46,21 @@ export async function VisitRecord({
   return (
     <article aria-labelledby="visit-title" className="flex flex-col gap-6">
       <Breadcrumb>
-        <li><Link href={`/visits?day=${day}`}>Visits</Link></li>
-        <li><span aria-current="page">{formatShortDay(day)}, {clock(v.scheduledStart.time)}</span></li>
+        <li><Link href={`/visits?day=${day}`}>{words.visits.visits.title}</Link></li>
+        <li><span aria-current="page">{f.dateShort(day)}, {f.clock(v.scheduledStart.time)}</span></li>
       </Breadcrumb>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 id="visit-title">Visit with {name}</h1>
+            <h1 id="visit-title">{t.heading(name)}</h1>
             <StateLabel text={state.text} tone={state.tone} />
             {!["scheduled", "in_progress", "cancelled"].includes(v.status) && (
-              <Badge variant="outline">{words.visitStatus[v.status]}</Badge>
+              <Badge variant="outline">{terms.visitStatus[v.status]}</Badge>
             )}
           </div>
           <p className="text-secondary">
-            {longDay(day)}, {clockRange(v.scheduledStart.time, v.scheduledEnd.time)}. {v.service.name} at {place}, with {v.staff.name}.
+            {t.lede(f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -72,17 +70,17 @@ export async function VisitRecord({
               <CancelVisitDialog visit={v} />
             </>
           )}
-          {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">Open in approvals</Link>}
-          <Link href={`/clients/${v.client.id}`} className="btn">Open client</Link>
+          {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
+          <Link href={`/clients/${v.client.id}`} className="btn">{t.openClient}</Link>
         </div>
       </header>
 
       {v.late && (
         <Alert color="warning" variant="soft">
           <AlertContent>
-            <AlertTitle>{v.staff.name} has not checked in</AlertTitle>
+            <AlertTitle>{t.lateTitle(v.staff.name)}</AlertTitle>
             <AlertDescription>
-              The visit was due to start at {clock(v.scheduledStart.time)}. Call {v.staff.name} to find out if it is still going ahead, or move it.
+              {t.lateText(f.clock(v.scheduledStart.time), v.staff.name)}
             </AlertDescription>
           </AlertContent>
         </Alert>
@@ -90,7 +88,7 @@ export async function VisitRecord({
       {v.status === "cancelled" && (
         <Alert variant="soft">
           <AlertContent>
-            <AlertTitle>This visit was cancelled</AlertTitle>
+            <AlertTitle>{t.cancelled}</AlertTitle>
             <AlertDescription>{v.cancelReason}</AlertDescription>
           </AlertContent>
         </Alert>
@@ -99,10 +97,10 @@ export async function VisitRecord({
       {waiting && (
         <Alert color="warning" variant="soft">
           <AlertContent>
-            <AlertTitle>Needs review</AlertTitle>
+            <AlertTitle>{t.needsReview}</AlertTitle>
             <AlertDescription>
-              A check flagged this visit, so its billing line waits until someone approves it.
-              {!canApprove && " A BCBA or the owner reviews it."}
+              {t.needsReviewText}
+              {!canApprove && t.whoReviews}
             </AlertDescription>
           </AlertContent>
         </Alert>
@@ -110,21 +108,20 @@ export async function VisitRecord({
 
       {waiting && canApprove && (
         <section aria-labelledby="review" className="flex flex-col gap-3">
-          <h2 id="review" className="flex min-h-9 items-center">Review</h2>
+          <h2 id="review" className="flex min-h-9 items-center">{t.review}</h2>
           <Card>
             <CardBody className="gap-4">
               {lastAsk && (
                 <div className="flex flex-col gap-1">
                   <span className="text-sm text-secondary">
-                    {words.approvalDecision[lastAsk.decision]} {formatShortDay(lastAsk.at.day)}
-                    {lastAsk.by ? ` by ${lastAsk.by.name}` : ""}
+                    {t.decided(terms.approvalDecision[lastAsk.decision], f.dateShort(lastAsk.at.day), lastAsk.by?.name ?? null)}
                   </span>
                   <p>{lastAsk.comment}</p>
                 </div>
               )}
               <div className="flex flex-col gap-1">
-                <span className="text-sm text-secondary">{v.staff.name}'s explanation</span>
-                {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{v.staff.name} did not add one.</p>}
+                <span className="text-sm text-secondary">{t.explanation(v.staff.name)}</span>
+                {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{t.noExplanation(v.staff.name)}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <ApproveButton id={v.id} next={`/visits/${v.id}`} />
@@ -137,50 +134,50 @@ export async function VisitRecord({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks" className="flex flex-col gap-3">
-          <h2 id="checks" className="flex min-h-9 items-center">Checks</h2>
+          <h2 id="checks" className="flex min-h-9 items-center">{t.checks}</h2>
           <Card>
             <VisitChecks visit={v} />
           </Card>
         </section>
 
         <section aria-labelledby="record" className="flex flex-col gap-3">
-          <h2 id="record" className="flex min-h-9 items-center">Check-in and check-out</h2>
+          <h2 id="record" className="flex min-h-9 items-center">{t.checkInOut}</h2>
           <Definitions
             rows={[
               [
-                "Checked in",
+                t.checkedIn,
                 v.checkIn ? (
                   <span key="i">
-                    {clock(v.checkIn.time)}
-                    {v.checkIn.day !== day && `, ${formatShortDay(v.checkIn.day)}`}
+                    {f.clock(v.checkIn.time)}
+                    {v.checkIn.day !== day && `, ${f.dateShort(v.checkIn.day)}`}
                     {method && <span className="text-secondary"> · {method}</span>}
                     {v.checkInCard && <span className="text-secondary"> · <span className="font-mono">{v.checkInCard}</span></span>}
                   </span>
                 ) : (
-                  <Muted key="i">{v.status === "cancelled" ? "Never" : "Not yet"}</Muted>
+                  <Muted key="i">{v.status === "cancelled" ? t.never : t.notYet}</Muted>
                 ),
               ],
               [
-                "Checked out",
-                v.checkOut ? clock(v.checkOut.time) : <Muted key="o">{v.status === "cancelled" ? "Never" : "Not yet"}</Muted>,
+                t.checkedOut,
+                v.checkOut ? f.clock(v.checkOut.time) : <Muted key="o">{v.status === "cancelled" ? t.never : t.notYet}</Muted>,
               ],
               [
-                "Length",
+                t.length,
                 v.checkIn && v.checkOut ? (
-                  duration(v.minutes ?? 0)
+                  f.duration(v.minutes ?? 0)
                 ) : (
-                  <Muted key="l">Scheduled for {duration(v.scheduledMinutes)}</Muted>
+                  <Muted key="l">{t.scheduledFor(f.duration(v.scheduledMinutes))}</Muted>
                 ),
               ],
               [
-                "Location accuracy",
+                t.accuracy,
                 v.checkInAccuracyMeters != null ? (
-                  `Within ${v.checkInAccuracyMeters} m at check-in${v.checkOutAccuracyMeters != null ? `, ${v.checkOutAccuracyMeters} m at check-out` : ""}`
+                  t.accuracyText(v.checkInAccuracyMeters, v.checkOutAccuracyMeters ?? null)
                 ) : (
-                  <Muted key="a">Not recorded</Muted>
+                  <Muted key="a">{t.notRecorded}</Muted>
                 ),
               ],
-              ...(v.offline ? ([["Recorded", "Offline. Every check ran again when the phone synced."]] as [string, string][]) : []),
+              ...(v.offline ? ([[t.recorded, t.offline]] as [string, string][]) : []),
             ]}
           />
         </section>
@@ -189,39 +186,39 @@ export async function VisitRecord({
 
         {v.behaviors.length > 0 && (
           <section aria-labelledby="behaviors" className="flex flex-col gap-3">
-            <h2 id="behaviors" className="flex min-h-9 items-center">Behaviors</h2>
+            <h2 id="behaviors" className="flex min-h-9 items-center">{t.behaviors}</h2>
             <Definitions
               rows={v.behaviors.map((b): [string, ReactNode] => [
                 b.behavior,
                 b.count === 0 && b.seconds === 0 ? (
-                  <Muted key={b.behavior}>None counted</Muted>
+                  <Muted key={b.behavior}>{t.noneCounted}</Muted>
                 ) : (
                   <span key={b.behavior}>
-                    <span className="tabular-nums">{b.count === 1 ? "Once" : `${b.count} times`}</span>
-                    {b.seconds > 0 && <span className="text-secondary"> · lasted {lasted(b.seconds)} in all</span>}
+                    <span className="tabular-nums">{t.times(b.count)}</span>
+                    {b.seconds > 0 && <span className="text-secondary">{t.lastedInAll(lasted(b.seconds))}</span>}
                   </span>
                 ),
               ])}
             />
-            <p className="text-sm text-secondary">Counted by {v.staff.name} during the visit, from the targets in the behavior plan.</p>
+            <p className="text-sm text-secondary">{t.countedBy(v.staff.name)}</p>
           </section>
         )}
 
         {(v.trip || v.expenses.length > 0) && (
           <section aria-labelledby="costs" className="flex flex-col gap-3">
-            <h2 id="costs" className="flex min-h-9 items-center">Mileage and expenses</h2>
+            <h2 id="costs" className="flex min-h-9 items-center">{t.costs}</h2>
             <Definitions
               rows={[
                 ...(v.trip && v.trip.from !== "none"
                   ? ([
                       [
-                        "Miles claimed",
+                        t.milesClaimed,
                         <span key="m">
-                          <span className="tabular-nums">{milesText(v.trip.claimedMiles)} mi</span>
-                          {v.trip.amountCents !== null && <span className="text-secondary tabular-nums"> · {dollars(v.trip.amountCents)}</span>}
+                          <span className="tabular-nums">{f.miles(v.trip.claimedMiles)}</span>
+                          {v.trip.amountCents !== null && <span className="text-secondary tabular-nums"> · {f.money(v.trip.amountCents)}</span>}
                           {v.trip.editReason && (
                             <span className="block text-secondary">
-                              Changed from {v.trip.calculatedMiles === null ? "no worked-out distance" : `${milesText(v.trip.calculatedMiles)} mi`}: “{v.trip.editReason}”
+                              {t.changedFrom(v.trip.calculatedMiles === null ? t.noDistance : f.miles(v.trip.calculatedMiles), v.trip.editReason)}
                             </span>
                           )}
                         </span>,
@@ -229,58 +226,58 @@ export async function VisitRecord({
                     ] as [string, ReactNode][])
                   : []),
                 ...v.expenses.map((e): [string, ReactNode] => [
-                  words.expenseCategory[e.category],
+                  terms.expenseCategory[e.category],
                   <span key={e.id}>
-                    <span className="tabular-nums">{dollars(e.amountCents)}</span>
+                    <span className="tabular-nums">{f.money(e.amountCents)}</span>
                     {e.receipt ? (
                       <>
                         {" · "}
                         <a href={`/expenses/${e.id}/receipt`} target="_blank" rel="noopener" className="link link-primary">
-                          Receipt
+                          {t.receipt}
                         </a>
                       </>
                     ) : (
-                      <span className="text-secondary"> · No receipt</span>
+                      <span className="text-secondary"> · {t.noReceipt}</span>
                     )}
                     {e.note && <span className="block text-secondary">{e.note}</span>}
                   </span>,
                 ]),
               ]}
             />
-            {v.trip?.from === "none" && v.expenses.length === 0 && <p className="text-sm text-secondary">The first visit of {v.staff.name}’s day. No miles are paid for it.</p>}
-            <p className="text-sm text-secondary">Paid with the visit in the payroll export.</p>
+            {v.trip?.from === "none" && v.expenses.length === 0 && <p className="text-sm text-secondary">{t.firstVisit(v.staff.name)}</p>}
+            <p className="text-sm text-secondary">{t.paidWith}</p>
           </section>
         )}
 
         <section aria-labelledby="client" className="flex flex-col gap-3">
-          <h2 id="client" className="flex min-h-9 items-center">Client and consultant</h2>
+          <h2 id="client" className="flex min-h-9 items-center">{t.clientAndConsultant}</h2>
           <Definitions
             rows={[
-              ["Client", <Link key="c" href={`/clients/${v.client.id}`} className="link link-primary">{name}</Link>],
-              ["UCI", v.client.uci ? <MaskedUci key="u" uci={v.client.uci} /> : <Muted key="u">Not set</Muted>],
-              ["Consultant", <Link key="s" href={`/staff/${v.staff.id}`} className="link link-primary">{v.staff.name}</Link>],
-              ["Location", v.facility ? <span key="l">{v.facility.name}</span> : words.visitLocation[v.location]],
+              [t.client, <Link key="c" href={`/clients/${v.client.id}`} className="link link-primary">{name}</Link>],
+              ["UCI", v.client.uci ? <MaskedUci key="u" uci={v.client.uci} /> : <Muted key="u">{t.notSet}</Muted>],
+              [t.consultant, <Link key="s" href={`/staff/${v.staff.id}`} className="link link-primary">{v.staff.name}</Link>],
+              [t.location, v.facility ? <span key="l">{v.facility.name}</span> : terms.visitLocation[v.location]],
             ]}
           />
         </section>
 
         <section aria-labelledby="auth" className="flex flex-col gap-3">
-          <h2 id="auth" className="flex min-h-9 items-center">Authorization</h2>
+          <h2 id="auth" className="flex min-h-9 items-center">{t.authorization}</h2>
           <Definitions
             rows={[
-              ["Number", <span key="n" className="font-mono">{v.authorization.number}</span>],
-              ["Service", v.service.name],
-              ["Dates", `${formatShortDay(v.authorization.startDate)} to ${formatShortDay(v.authorization.endDate)}`],
+              [t.number, <span key="n" className="font-mono">{v.authorization.number}</span>],
+              [t.service, v.service.name],
+              [t.dates, t.range(f.dateShort(v.authorization.startDate), f.dateShort(v.authorization.endDate))],
               [
-                "Used",
+                t.used,
                 <UnitsBar key="b" used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} end />,
               ],
               [
-                "This visit",
+                t.thisVisit,
                 v.units != null ? (
-                  unitsText(v.units, v.service.unit)
+                  f.units(v.units, v.service.unit)
                 ) : (
-                  <Muted key="t">{v.status === "cancelled" ? "Nothing billed" : "Worked out at check-out"}</Muted>
+                  <Muted key="t">{v.status === "cancelled" ? t.nothingBilled : t.atCheckOut}</Muted>
                 ),
               ],
             ]}
@@ -289,12 +286,12 @@ export async function VisitRecord({
 
         {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
           <section aria-labelledby="history" className="flex flex-col gap-3 lg:col-span-2">
-            <h2 id="history" className="flex min-h-9 items-center">Review history</h2>
+            <h2 id="history" className="flex min-h-9 items-center">{t.history}</h2>
             <Card>
               <CardBody className="gap-3">
                 {v.explanation && !(waiting && canApprove) && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-sm text-secondary">{v.staff.name}'s explanation</span>
+                    <span className="text-sm text-secondary">{t.explanation(v.staff.name)}</span>
                     <p>{v.explanation}</p>
                   </div>
                 )}
@@ -303,15 +300,15 @@ export async function VisitRecord({
                     {v.history.map((h, i) => (
                       <li key={i} className="flex flex-col">
                         <span>
-                          <span className="font-medium">{words.approvalDecision[h.decision]}</span>
-                          <span className="text-secondary"> · {formatShortDay(h.at.day)}, {clock(h.at.time)}{h.by ? ` · ${h.by.name}` : ""}</span>
+                          <span className="font-medium">{terms.approvalDecision[h.decision]}</span>
+                          <span className="text-secondary"> · {f.dateShort(h.at.day)}, {f.clock(h.at.time)}{h.by ? ` · ${h.by.name}` : ""}</span>
                         </span>
                         {h.comment && <span>{h.comment}</span>}
                       </li>
                     ))}
                   </ol>
                 ) : (
-                  <Muted>No decision yet.</Muted>
+                  <Muted>{t.noDecision}</Muted>
                 )}
               </CardBody>
             </Card>

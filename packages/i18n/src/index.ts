@@ -70,7 +70,7 @@ const nav = {
     library: "Noticias y biblioteca",
     libraryCount: "le esperan",
     caseload: "Casos",
-    referrals: "Referencias",
+    referrals: "Referidos",
     referralsCount: "vencen en un día",
     clients: "Clientes",
     visits: "Visitas",

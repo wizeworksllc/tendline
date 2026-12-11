@@ -6,10 +6,6 @@ import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i1
 import { clientInitials } from "./clients";
 import type { Tone } from "@/components/state-label";
 
-const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-
-/** "2026-11" → "November 2026". English only: screens use f.month (NAV-12). */
-export const monthLabel = (month: string) => monthName.format(new Date(`${month}-01T00:00:00Z`));
 /** "2026-11" → "November" · "noviembre". */
 export const monthShort = (month: string, lang: Lang) =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString(LOCALES[lang], { month: "long", timeZone: "UTC" });

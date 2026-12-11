@@ -6,9 +6,7 @@ import { ContentBody } from "@tendline/ui/content-body";
 import { Languages, Pencil, Pin, Users } from "@tendline/ui/icons";
 import { Definitions } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
-import { formatDay, formatShortDay } from "@/lib/format";
-import { clock } from "@/lib/visits";
-import { words } from "@/lib/words";
+import { getWords } from "@/lib/lang";
 import { getContent } from "../data";
 import { ConfirmReadButton, TakeDownButton } from "../buttons";
 import { audienceLine, kindLine } from "../lines";
@@ -17,10 +15,8 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: s
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const item = await getContent((await params).id, undefined);
-  return { title: item ? item.title : "News and library" };
+  return { title: item ? item.title : (await getWords()).t.office.library.title };
 }
-
-const BY: Record<string, string> = { owner: "the owner", operations: "operations", bcba: "a BCBA" }; // slop-ok: author role in a sentence
 
 /** CONTENT-04, CONTENT-06: one item to read, in English or Spanish, with "I've read it" when it asks for a confirmation. */
 export default async function ContentPage({ params, searchParams }: Props) {
@@ -28,12 +24,14 @@ export default async function ContentPage({ params, searchParams }: Props) {
   const { lang } = await searchParams;
   const item = await getContent(id, lang);
   if (!item) notFound();
+  const { t, terms, f } = await getWords();
+  const w = t.office.library.item;
 
-  const on = item.publishAt ? formatDay(item.publishAt.day) : null;
+  const on = item.publishAt ? f.date(item.publishAt.day) : null;
   const meta = [
-    `${words.contentKind[item.kind]}${item.authorRole ? ` from ${BY[item.authorRole]}` : ""}`,
+    w.from(terms.contentKind[item.kind], item.authorRole),
     on,
-    item.kind === "announcement" && item.endsOn ? `until ${formatShortDay(item.endsOn)}` : null,
+    item.kind === "announcement" && item.endsOn ? w.until(f.dateShort(item.endsOn)) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -44,14 +42,14 @@ export default async function ContentPage({ params, searchParams }: Props) {
   return (
     <article aria-labelledby="item-title" className="flex flex-col gap-5">
       <Breadcrumb>
-        <li><Link href="/library">News and library</Link></li>
+        <li><Link href="/library">{t.office.library.title}</Link></li>
         <li><span aria-current="page">{item.title}</span></li>
       </Breadcrumb>
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 id="item-title" className="flex items-center gap-2">
-            {item.pinned && <Pin aria-label="Pinned" className="size-5 shrink-0 text-primary" />}
+            {item.pinned && <Pin aria-label={t.office.library.pinned} className="size-5 shrink-0 text-primary" />}
             {item.title}
           </h1>
           <p className="text-secondary">{meta}</p>
@@ -66,7 +64,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           {item.canEdit && item.status !== "archived" && (
             <Link href={`/library/${id}/edit`} className="btn">
               <Pencil aria-hidden />
-              Edit
+              {w.edit}
             </Link>
           )}
         </div>
@@ -74,16 +72,16 @@ export default async function ContentPage({ params, searchParams }: Props) {
 
       {item.fallback && (
         <Alert color="info" variant="soft">
-          <AlertDescription>This item has no Spanish version yet, so it shows in English.</AlertDescription>
+          <AlertDescription>{w.noSpanish}</AlertDescription>
         </Alert>
       )}
       {item.canEdit && !live && (
         <Alert color={item.status === "draft" ? "warning" : "info"} variant="soft">
           <AlertDescription>
-            {item.status === "draft" && "This is a draft. Nobody else sees it until you publish it."}
-            {item.status === "scheduled" && item.publishAt && `This goes out ${formatDay(item.publishAt.day)} at ${clock(item.publishAt.time)}. Until then nobody else sees it.`}
-            {item.status === "ended" && "This announcement is past its last day. It no longer shows to anyone."}
-            {item.status === "archived" && "This item was taken down. Nobody else sees it."}
+            {item.status === "draft" && w.isDraft}
+            {item.status === "scheduled" && item.publishAt && w.scheduled(f.date(item.publishAt.day), f.clock(item.publishAt.time))}
+            {item.status === "ended" && w.isEnded}
+            {item.status === "archived" && w.isArchived}
           </AlertDescription>
         </Alert>
       )}
@@ -101,18 +99,18 @@ export default async function ContentPage({ params, searchParams }: Props) {
           {item.requireConfirm && live && item.addressedToMe && (
             <Card>
               <CardBody className="gap-3">
-                <Heading level={2} className="text-lg">Confirm you&apos;ve read this</Heading>
+                <Heading level={2} className="text-lg">{w.confirmTitle}</Heading>
                 {item.confirmedAt && !confirmedOld ? (
-                  <StateLabel text={`Confirmed ${formatShortDay(item.confirmedAt.day)}, ${clock(item.confirmedAt.time)}`} tone="ok" />
+                  <StateLabel text={w.confirmedAt(f.dateShort(item.confirmedAt.day), f.clock(item.confirmedAt.time))} tone="ok" />
                 ) : (
                   <>
                     <p className="text-secondary">
                       {confirmedOld
-                        ? `You confirmed an earlier version on ${formatShortDay(item.confirmedAt!.day)}. It has changed since.`
-                        : `I've read "${item.title}" and how it applies to my work.`}
+                        ? w.earlier(f.dateShort(item.confirmedAt!.day))
+                        : w.statement(item.title)}
                     </p>
                     <ConfirmReadButton id={id} again={confirmedOld} />
-                    <p className="text-sm text-secondary">Your confirmation records this version{item.versionOn ? ` (${formatShortDay(item.versionOn)})` : ""} and the time.</p>
+                    <p className="text-sm text-secondary">{w.records(item.versionOn ? f.dateShort(item.versionOn) : null)}</p>
                   </>
                 )}
               </CardBody>
@@ -123,17 +121,17 @@ export default async function ContentPage({ params, searchParams }: Props) {
             <>
               <Definitions
                 rows={[
-                  ["Kind", kindLine(item)],
-                  ["Who sees it", audienceLine(item.audience, item.regions)],
-                  ["Languages", item.hasSpanish ? "English and Spanish" : "English only"],
-                  ["Read and confirm", item.requireConfirm ? "Required" : "Not asked"],
+                  [w.kind, kindLine(item, t, terms, f)],
+                  [t.office.library.whoSees, audienceLine(item.audience, item.regions, terms)],
+                  [w.languages, item.hasSpanish ? w.both : w.englishOnly],
+                  [w.readConfirm, item.requireConfirm ? w.required : w.notAsked],
                 ]}
               />
               <div className="flex flex-wrap gap-2">
                 {item.liveVersion !== null && (
                   <Link href={`/library/${id}/confirmations`} className="btn">
                     <Users aria-hidden />
-                    {item.requireConfirm ? "Who has confirmed" : "Who has read it"}
+                    {item.requireConfirm ? w.whoConfirmed : w.whoRead}
                   </Link>
                 )}
                 {item.status !== "archived" && <TakeDownButton id={id} />}

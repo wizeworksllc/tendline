@@ -1,7 +1,9 @@
 "use server";
 
 import type { FacilityInput, FacilitySessionInput } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
 import type { FormState } from "@/lib/form-state";
+import { staffLang } from "@/lib/lang";
 import { acknowledged, refused, submit } from "@/lib/submit";
 
 const BASE = "/settings/facilities";
@@ -24,19 +26,19 @@ function facility(form: FormData): FacilityInput | null {
   };
 }
 
-const NOT_A_NUMBER = "Enter the check-in distance as a whole number of meters, or leave it empty";
+const notANumber = async () => staffWords(await staffLang()).settings.facilities.distanceError;
 
 /** VISIT-10: a group home, day program or supported living site. */
 export async function addFacility(prev: FormState, form: FormData): Promise<FormState> {
   const body = facility(form);
-  if (!body) return refused(prev, form, NOT_A_NUMBER);
+  if (!body) return refused(prev, form, await notANumber());
   return (await submit(prev, form, { path: BASE, method: "POST", body, refresh: BASE })).state;
 }
 
 /** VISIT-10: change a facility. A new address is found on the map again. */
 export async function updateFacility(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body = facility(form);
-  if (!body) return refused(prev, form, NOT_A_NUMBER);
+  if (!body) return refused(prev, form, await notANumber());
   return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}`, method: "PATCH", body, refresh: BASE })).state;
 }
 

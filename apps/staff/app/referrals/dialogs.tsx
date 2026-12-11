@@ -19,7 +19,7 @@ import {
 import { Check, Copy, ExternalLink } from "@tendline/ui/icons";
 import { GUARDIAN_ROLES, LIVING_SITUATIONS, REFERRAL_RISKS, STAFF_REFERRAL_SOURCES, type LocalTime, type ReferralDetail, type ReferralMove, type StaffMember } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
-import { words } from "@/lib/words";
+import { useWords } from "@/components/lang";
 import { acceptReferral, addReferral, moveReferral } from "./actions";
 
 export interface CenterOption {
@@ -34,6 +34,8 @@ const pick = <K extends string>(keys: readonly K[], names: Record<K, string>) =>
  * Service Coordinator. Opening the form needs no account.
  */
 export function ReferralFormLinkDialog({ url }: { url: string | null }) {
+  const { t } = useWords();
+  const w = t.clients.referrals;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (!url) return;
@@ -43,43 +45,41 @@ export function ReferralFormLinkDialog({ url }: { url: string | null }) {
   return (
     <Dialog onOpenChange={() => setCopied(false)}>
       <DialogTrigger>
-        <Button>Referral form link</Button>
+        <Button>{w.formLink}</Button>
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Referral form link</DialogTitle>
+          <DialogTitle>{w.formLink}</DialogTitle>
         </DialogHeader>
-        <DialogDescription>
-          Send this link to Service Coordinators. They fill in the form without an account, and the referral shows here with its 24-hour clock running.
-        </DialogDescription>
+        <DialogDescription>{w.formText}</DialogDescription>
         {url ? (
           <div className="mt-2 flex flex-col gap-3">
             <Field>
-              <FieldLabel>Link</FieldLabel>
+              <FieldLabel>{w.link}</FieldLabel>
               <FieldControl value={url} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-sm" />
             </Field>
             <p aria-live="polite" className="min-h-5 text-sm text-success">
-              {copied && "Copied. Paste it into your email."}
+              {copied && w.copiedNote}
             </p>
           </div>
         ) : (
           <Alert color="warning" variant="soft" className="mt-2">
-            This agency has no website address yet, so there is no form to link to. Ask Tendline support to add the website address.
+            {w.noWebsite}
           </Alert>
         )}
         <DialogFooter>
           <DialogClose>
-            <Button type="button" variant="ghost" color="neutral">Close</Button>
+            <Button type="button" variant="ghost" color="neutral">{t.common.close}</Button>
           </DialogClose>
           {url && (
             <>
               <Button render={<a href={url} target="_blank" rel="noopener noreferrer" />}>
                 <ExternalLink aria-hidden className="size-4" />
-                Open the form
+                {w.openForm}
               </Button>
               <Button color="primary" onClick={copy}>
                 {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
-                {copied ? "Copied" : "Copy link"}
+                {copied ? w.copied : w.copy}
               </Button>
             </>
           )}
@@ -91,58 +91,61 @@ export function ReferralFormLinkDialog({ url }: { url: string | null }) {
 
 /** REF-03: log a referral that came by email or phone, in under a minute. */
 export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; now: LocalTime }) {
+  const { t, terms } = useWords();
+  const w = t.clients.referrals;
+  const k = t.clients.field;
   return (
     <FormDialog
-      trigger={<Button color="primary">Add referral</Button>}
-      title="Add a referral"
-      description="For a referral that came by email or phone. The 24-hour clock starts from when it arrived."
+      trigger={<Button color="primary">{w.add}</Button>}
+      title={w.addTitle}
+      description={w.addText}
       action={addReferral}
-      submitLabel="Add referral"
+      submitLabel={w.add}
       size="lg"
     >
       {(v) => (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <ChoiceField label="Came by" name="source" options={pick(STAFF_REFERRAL_SOURCES, words.referralSource)} defaultValue={v?.source ?? "email"} />
-            <TextField label="Date received" name="day" type="date" defaultValue={v?.day ?? now.day} required />
-            <TextField label="Time received" name="time" type="time" defaultValue={v?.time ?? now.time} hint="Your time" required />
+            <ChoiceField label={w.cameBy} name="source" options={pick(STAFF_REFERRAL_SOURCES, terms.referralSource)} defaultValue={v?.source ?? "email"} />
+            <TextField label={w.dateReceived} name="day" type="date" defaultValue={v?.day ?? now.day} required />
+            <TextField label={w.timeReceived} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="First name" name="firstName" defaultValue={v?.firstName} required maxLength={80} />
-            <TextField label="Last name" name="lastName" defaultValue={v?.lastName} required maxLength={80} />
+            <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
+            <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField label="Date of birth" name="dob" type="date" defaultValue={v?.dob} required />
-            <TextField label="UCI" name="uci" defaultValue={v?.uci} mono maxLength={7} hint="7 digits, if known" />
-            <ChoiceField label="Language at home" name="language" options={words.language} defaultValue={v?.language ?? "en"} />
+            <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob} required />
+            <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
+            <ChoiceField label={w.languageHome} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <ChoiceField label="Service" name="service" options={words.serviceLong} defaultValue={v?.service ?? "crisis"} />
+            <ChoiceField label={k.service} name="service" options={terms.serviceLong} defaultValue={v?.service ?? "crisis"} />
             <ChoiceField
-              label="Regional Center"
+              label={k.regionalCenter}
               name="regionalCenterId"
               options={Object.fromEntries(centers.map((c) => [c.id, c.label]))}
               defaultValue={v?.regionalCenterId ?? centers[0]?.id ?? ""}
             />
           </div>
-          <TextAreaField label="Reason for referral" name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
-          <TextAreaField label="Behaviors of concern" name="behaviors" defaultValue={v?.behaviors} maxLength={2000} rows={3} hint="What they do, how often, and where" />
-          <CheckboxesField legend="In the last 90 days" name="risks" options={pick(REFERRAL_RISKS, words.referralRisk)} checked={picked(v?.risks)} />
+          <TextAreaField label={w.reasonForReferral} name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
+          <TextAreaField label={w.behaviorsOfConcern} name="behaviors" defaultValue={v?.behaviors} maxLength={2000} rows={3} hint={w.behaviorsHint} />
+          <CheckboxesField legend={w.risks} name="risks" options={pick(REFERRAL_RISKS, terms.referralRisk)} checked={picked(v?.risks)} />
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField label="Diagnosis" name="diagnosis" defaultValue={v?.diagnosis} maxLength={300} />
-            <ChoiceField label="Where they live" name="living" options={{ "": "Not given", ...pick(LIVING_SITUATIONS, words.livingSituation) }} defaultValue={v?.living ?? ""} />
-            <TextField label="School or day program" name="school" defaultValue={v?.school} maxLength={200} />
+            <TextField label={w.diagnosis} name="diagnosis" defaultValue={v?.diagnosis} maxLength={300} />
+            <ChoiceField label={w.livesWhere} name="living" options={{ "": k.notGiven, ...pick(LIVING_SITUATIONS, terms.livingSituation) }} defaultValue={v?.living ?? ""} />
+            <TextField label={w.schoolOrProgram} name="school" defaultValue={v?.school} maxLength={200} />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField label="Parent or guardian" name="guardianName" defaultValue={v?.guardianName} maxLength={120} />
-            <ChoiceField label="Their role" name="guardianRole" options={{ "": "Not given", ...pick(GUARDIAN_ROLES, words.guardianRole) }} defaultValue={v?.guardianRole ?? ""} />
-            <TextField label="Their phone" name="guardianPhone" type="tel" defaultValue={v?.guardianPhone} maxLength={40} />
+            <TextField label={w.guardian} name="guardianName" defaultValue={v?.guardianName} maxLength={120} />
+            <ChoiceField label={w.guardianRole} name="guardianRole" options={{ "": k.notGiven, ...pick(GUARDIAN_ROLES, terms.guardianRole) }} defaultValue={v?.guardianRole ?? ""} />
+            <TextField label={w.guardianPhone} name="guardianPhone" type="tel" defaultValue={v?.guardianPhone} maxLength={40} />
           </div>
-          <CheckboxesField legend="Interpreter" name="interpreter" options={{ yes: "The family needs an interpreter" }} checked={picked(v?.interpreter)} />
+          <CheckboxesField legend={w.interpreter} name="interpreter" options={{ yes: w.needsInterpreter }} checked={picked(v?.interpreter)} />
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField label="Service Coordinator" name="coordinatorName" defaultValue={v?.coordinatorName} required maxLength={120} />
-            <TextField label="Coordinator phone" name="coordinatorPhone" type="tel" defaultValue={v?.coordinatorPhone} maxLength={40} />
-            <TextField label="Coordinator email" name="coordinatorEmail" type="email" defaultValue={v?.coordinatorEmail} maxLength={200} />
+            <TextField label={w.serviceCoordinator} name="coordinatorName" defaultValue={v?.coordinatorName} required maxLength={120} />
+            <TextField label={w.coordinatorPhone} name="coordinatorPhone" type="tel" defaultValue={v?.coordinatorPhone} maxLength={40} />
+            <TextField label={w.coordinatorEmail} name="coordinatorEmail" type="email" defaultValue={v?.coordinatorEmail} maxLength={200} />
           </div>
         </>
       )}
@@ -152,67 +155,43 @@ export function AddReferralDialog({ centers, now }: { centers: CenterOption[]; n
 
 /** REF-06: accept the referral. The client record is made from it, so nothing is typed again. */
 export function AcceptDialog({ referral: r, bcbas }: { referral: ReferralDetail; bcbas: StaffMember[] }) {
+  const { t, terms } = useWords();
+  const w = t.clients.referrals;
+  const k = t.clients.field;
   const name = `${r.firstName} ${r.lastName}`;
   const existing = r.existingClient;
   return (
     <FormDialog
-      trigger={<Button color="primary">{existing ? "Accept and add to client" : "Accept and create client"}</Button>}
-      title={existing ? "Accept and add to the client" : "Accept and create the client"}
-      description={
-        existing
-          ? `${existing.firstName} ${existing.lastName} is already a client with this UCI. Accepting adds the services below to their record.`
-          : `This makes a client record for ${name} from the referral: name, date of birth, UCI, language, Regional Center and coordinator.`
-      }
+      trigger={<Button color="primary">{existing ? w.acceptAdd : w.acceptNew}</Button>}
+      title={existing ? w.acceptAddTitle : w.acceptNewTitle}
+      description={existing ? w.acceptAddText(`${existing.firstName} ${existing.lastName}`) : w.acceptNewText(name)}
       action={acceptReferral.bind(null, r.id, Boolean(existing))}
-      submitLabel="Accept referral"
+      submitLabel={w.acceptSubmit}
       size="lg"
     >
       {(v) => (
         <>
-          <CheckboxesField legend="Services" name="services" options={words.serviceLong} checked={v ? picked(v.services) : [...new Set([...(existing?.services ?? []), r.service])]} />
+          <CheckboxesField legend={k.services} name="services" options={terms.serviceLong} checked={v ? picked(v.services) : [...new Set([...(existing?.services ?? []), r.service])]} />
           <ChoiceField
-            label="BCBA"
+            label={k.bcba}
             name="bcbaId"
-            options={{ "": existing ? "Keep as it is" : "Not assigned yet", ...Object.fromEntries(bcbas.map((b) => [b.id, b.name])) }}
+            options={{ "": existing ? w.keepAsIs : k.notAssignedYet, ...Object.fromEntries(bcbas.map((b) => [b.id, b.name])) }}
             defaultValue={v?.bcbaId ?? ""}
           />
-          <TextAreaField label="Note" name="note" defaultValue={v?.note} maxLength={1000} rows={2} hint="Kept with the referral's history." />
+          <TextAreaField label={w.note} name="note" defaultValue={v?.note} maxLength={1000} rows={2} hint={w.noteHint} />
         </>
       )}
     </FormDialog>
   );
 }
 
-const MOVE: Record<ReferralMove, { label: string; title: string; field: string; hint: string; required: boolean; submit: string }> = {
-  contacted: {
-    label: "Log contact",
-    title: "Log a contact",
-    field: "What happened",
-    hint: "For example: left a voicemail, or spoke with the coordinator. The first contact stops the clock.",
-    required: false,
-    submit: "Log contact",
-  },
-  waitlisted: {
-    label: "Waitlist",
-    title: "Waitlist the referral",
-    field: "Reason",
-    hint: "What it waits for, such as a consultant who speaks the family's language.",
-    required: true,
-    submit: "Waitlist",
-  },
-  declined: {
-    label: "Decline",
-    title: "Decline the referral",
-    field: "Reason",
-    hint: "Say why, in words you would give the coordinator. A declined referral is final.",
-    required: true,
-    submit: "Decline referral",
-  },
-};
+/** A waitlist or a decline says why; a contact may go without a note. */
+const NOTE_REQUIRED: Record<ReferralMove, boolean> = { contacted: false, waitlisted: true, declined: true };
 
 /** REF-05: one status change, with its note. */
 export function MoveDialog({ id, status, name }: { id: string; status: ReferralMove; name: string }) {
-  const m = MOVE[status];
+  const { t } = useWords();
+  const m = t.clients.referrals.move[status];
   return (
     <FormDialog
       trigger={<Button>{m.label}</Button>}
@@ -222,7 +201,7 @@ export function MoveDialog({ id, status, name }: { id: string; status: ReferralM
       submitLabel={m.submit}
       submitColor={status === "declined" ? "error" : "primary"}
     >
-      {(v) => <TextAreaField label={m.field} name="note" defaultValue={v?.note} maxLength={1000} rows={3} required={m.required} hint={m.hint} />}
+      {(v) => <TextAreaField label={m.field} name="note" defaultValue={v?.note} maxLength={1000} rows={3} required={NOTE_REQUIRED[status]} hint={m.hint} />}
     </FormDialog>
   );
 }
