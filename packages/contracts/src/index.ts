@@ -1538,6 +1538,36 @@ export const REFERRAL_FINAL: readonly ReferralStatus[] = ["accepted", "declined"
 /** REF-01: how soon the public form says help is needed. */
 export const REFERRAL_URGENCIES = ["week", "month", "planning"] as const;
 export type ReferralUrgency = (typeof REFERRAL_URGENCIES)[number];
+/** REF-02 (D-48): what happened lately. The words live in i18n. */
+export const REFERRAL_RISKS = ["self_harm", "harm_others", "property", "elopement", "police", "hospital"] as const;
+export type ReferralRisk = (typeof REFERRAL_RISKS)[number];
+/** Where the person lives now. */
+export const LIVING_SITUATIONS = ["family_home", "group_home", "supported_living", "foster_care", "own_home", "other"] as const;
+export type LivingSituation = (typeof LIVING_SITUATIONS)[number];
+/** Who makes decisions with or for the person. */
+export const GUARDIAN_ROLES = ["parent", "conservator", "legal_guardian", "other"] as const;
+export type GuardianRole = (typeof GUARDIAN_ROLES)[number];
+
+/**
+ * REF-02 (D-48): the rest of a crisis referral form, all optional. A working
+ * list until T&K's own form is compared in discovery.
+ */
+export interface ReferralFacts {
+  /** As the coordinator wrote it: "Autism, ADHD". */
+  diagnosis: string | null;
+  /** The behaviors of concern, how often, and where. */
+  behaviors: string | null;
+  /** What happened in the last 90 days. */
+  risks: ReferralRisk[];
+  living: LivingSituation | null;
+  /** School or day program. */
+  school: string | null;
+  guardianName: string | null;
+  guardianRole: GuardianRole | null;
+  guardianPhone: string | null;
+  /** The family needs an interpreter. */
+  interpreter: boolean;
+}
 
 /** Referrals on one page of the list. */
 export const REFERRAL_PAGE_SIZE = 50;
@@ -1583,7 +1613,7 @@ export interface ReferralFile {
   uploadedAt: LocalTime;
 }
 
-export interface ReferralDetail extends ReferralSummary {
+export interface ReferralDetail extends ReferralSummary, ReferralFacts {
   /** What the coordinator quotes: "R-4F7Q-2A1B". From the ID; never a name. */
   reference: string;
   uci: string | null;
@@ -1615,7 +1645,7 @@ export interface ReferralList {
 }
 
 /** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
-export interface ReferralInput {
+export interface ReferralInput extends ReferralFacts {
   source: ReferralSource;
   receivedAt: LocalTime;
   regionalCenterId: string;
@@ -1654,7 +1684,7 @@ export interface PublicSite {
  * optional file. "website" is a field people never see: a form that fills it
  * is a robot, and is answered as if it worked.
  */
-export interface PublicReferralInput {
+export interface PublicReferralInput extends ReferralFacts {
   coordinatorName: string;
   coordinatorEmail: string;
   coordinatorPhone: string | null;

@@ -51,6 +51,23 @@ export interface SiteWords {
   uciHint: string;
   homeLanguage: string;
   city: string;
+  /** REF-02: the person's needs. */
+  needs: string;
+  diagnosis: string;
+  diagnosisHint: string;
+  living: string;
+  chooseLiving: string;
+  school: string;
+  interpreter: string;
+  guardian: string;
+  guardianName: string;
+  guardianRole: string;
+  chooseRole: string;
+  guardianPhone: string;
+  risks: string;
+  risksHint: string;
+  behaviors: string;
+  behaviorsHint: string;
   request: string;
   service: string;
   howSoon: string;
@@ -207,11 +224,27 @@ const en: SiteWords = {
   uciHint: "7 digits, from the Regional Center record.",
   homeLanguage: "Language at home",
   city: "City",
+  needs: "Their needs and family",
+  diagnosis: "Diagnosis",
+  diagnosisHint: "As written on the Regional Center record.",
+  living: "Where they live",
+  chooseLiving: "Choose one",
+  school: "School or day program",
+  interpreter: "The family needs an interpreter",
+  guardian: "Parent, guardian or conservator",
+  guardianName: "Name",
+  guardianRole: "Role",
+  chooseRole: "Choose one",
+  guardianPhone: "Phone",
+  risks: "In the last 90 days, did they:",
+  risksHint: "Tick everything that happened.",
+  behaviors: "Behaviors of concern",
+  behaviorsHint: "What they do, how often, and where.",
   request: "What you are asking for",
   service: "Service",
   howSoon: "How soon?",
   reason: "What is happening",
-  reasonHint: "The behaviors, where they happen, and who is affected.",
+  reasonHint: "Why you are referring now, and what the family wants help with.",
   attach: "Attach the authorization (POS)",
   attachHint: "A PDF or a photo, up to 20 MB. You can send it later; we need it before the first visit.",
   attachChosen: (name) => `Attached: ${name}`,
@@ -527,11 +560,27 @@ const es: SiteWords = {
   uciHint: "7 dígitos, del expediente del Centro Regional.",
   homeLanguage: "Idioma en casa",
   city: "Ciudad",
+  needs: "Sus necesidades y su familia",
+  diagnosis: "Diagnóstico",
+  diagnosisHint: "Como aparece en el expediente del Centro Regional.",
+  living: "Dónde vive",
+  chooseLiving: "Elija una opción",
+  school: "Escuela o programa de día",
+  interpreter: "La familia necesita intérprete",
+  guardian: "Padre, madre, tutor o curador",
+  guardianName: "Nombre",
+  guardianRole: "Relación",
+  chooseRole: "Elija una opción",
+  guardianPhone: "Teléfono",
+  risks: "En los últimos 90 días, la persona:",
+  risksHint: "Marque todo lo que pasó.",
+  behaviors: "Conductas que preocupan",
+  behaviorsHint: "Qué hace, con qué frecuencia y dónde.",
   request: "Lo que pide",
   service: "Servicio",
   howSoon: "¿Para cuándo?",
   reason: "Qué está pasando",
-  reasonHint: "Las conductas, dónde ocurren y a quién afectan.",
+  reasonHint: "Por qué refiere ahora y en qué quiere ayuda la familia.",
   attach: "Adjunte la autorización (POS)",
   attachHint: "Un PDF o una foto, de hasta 20 MB. Puede enviarla después; la necesitamos antes de la primera visita.",
   attachChosen: (name) => `Adjunto: ${name}`,

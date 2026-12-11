@@ -106,9 +106,12 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       if (!allowed(`${c.var.tenantId}:${opts.clientAddress(c)}`)) {
         return fail(c, 429, "TOO_MANY", "Too many referrals from here in the last hour. Email or call us instead.");
       }
-      const form = await c.req.parseBody().catch(() => null);
+      // all: ticked boxes come as one field sent more than once (REF-02's risks).
+      const form = await c.req.parseBody({ all: true }).catch(() => null);
       if (!form) throw new Invalid("Send the form again");
-      const fields = Object.fromEntries(Object.entries(form).filter(([, v]) => typeof v === "string"));
+      const fields = Object.fromEntries(
+        Object.entries(form).filter(([k, v]) => typeof v === "string" || (k === "risks" && Array.isArray(v) && v.every((x) => typeof x === "string"))),
+      );
       // A robot fills the field people never see: answer as if it worked, and keep nothing.
       if (typeof form.website === "string" && form.website.trim() !== "") {
         const t = await inTenant(c, (tx) => nowLocal(tx));

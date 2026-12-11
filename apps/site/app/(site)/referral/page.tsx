@@ -27,6 +27,9 @@ export default async function ReferralPage() {
             services={site.services.map((s) => ({ kind: s.kind, label: terms.serviceLong[s.kind] }))}
             languages={terms.language}
             urgencies={terms.referralUrgency}
+            risks={terms.referralRisk}
+            livings={terms.livingSituation}
+            guardianRoles={terms.guardianRole}
           />
           <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4 lg:sticky lg:top-6">
             <Card>

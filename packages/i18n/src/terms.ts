@@ -29,6 +29,9 @@ import type {
   ReferralSource,
   ReferralStatus,
   ReferralUrgency,
+  ReferralRisk,
+  LivingSituation,
+  GuardianRole,
   ReferralView,
   ApprovalDecision,
   CrisisCallView,
@@ -140,6 +143,10 @@ export interface Terms {
   referralSource: Record<ReferralSource, string>;
   referralStatus: Record<ReferralStatus, string>;
   referralUrgency: Record<ReferralUrgency, string>;
+  /** REF-02: what happened lately, as a coordinator ticks it. */
+  referralRisk: Record<ReferralRisk, string>;
+  livingSituation: Record<LivingSituation, string>;
+  guardianRole: Record<GuardianRole, string>;
   referralView: Record<ReferralView, string>;
   billingHold: Record<BillingHoldReason, string>;
   billingState: Record<BillingState, string>;
@@ -363,6 +370,23 @@ const en: Terms = {
   referralSource: { form: "Website form", email: "Email", phone: "Phone" },
   referralStatus: { new: "New", contacted: "Contacted", accepted: "Accepted", declined: "Declined", waitlisted: "Waitlisted" },
   referralUrgency: { week: "Within a week", month: "This month", planning: "Planning ahead" },
+  referralRisk: {
+    self_harm: "Hurt themself",
+    harm_others: "Hurt someone else",
+    property: "Broke or damaged things",
+    elopement: "Ran away or went missing",
+    police: "Police were called",
+    hospital: "Hospital or psychiatric hold",
+  },
+  livingSituation: {
+    family_home: "With family",
+    group_home: "Group home",
+    supported_living: "Supported living",
+    foster_care: "Foster care",
+    own_home: "Own home",
+    other: "Somewhere else",
+  },
+  guardianRole: { parent: "Parent", conservator: "Conservator", legal_guardian: "Legal guardian", other: "Other" },
   referralView: { open: "Open", waitlisted: "Waitlisted", accepted: "Accepted", declined: "Declined" },
   billingHold: {
     not_approved: "Visit not approved",
@@ -728,6 +752,23 @@ const es: Terms = {
   referralSource: { form: "Formulario web", email: "Correo", phone: "Teléfono" },
   referralStatus: { new: "Nuevo", contacted: "Contactado", accepted: "Aceptado", declined: "Rechazado", waitlisted: "En lista de espera" },
   referralUrgency: { week: "En una semana", month: "Este mes", planning: "Con tiempo" },
+  referralRisk: {
+    self_harm: "Se lastimó",
+    harm_others: "Lastimó a otra persona",
+    property: "Rompió o dañó cosas",
+    elopement: "Se escapó o desapareció",
+    police: "Se llamó a la policía",
+    hospital: "Hospital o retención psiquiátrica",
+  },
+  livingSituation: {
+    family_home: "Con su familia",
+    group_home: "Hogar grupal",
+    supported_living: "Vida con apoyo",
+    foster_care: "Hogar de crianza",
+    own_home: "Su propia casa",
+    other: "Otro lugar",
+  },
+  guardianRole: { parent: "Padre o madre", conservator: "Curador", legal_guardian: "Tutor legal", other: "Otro" },
   referralView: { open: "Abiertos", waitlisted: "En lista de espera", accepted: "Aceptados", declined: "Rechazados" },
   billingHold: {
     not_approved: "Visita sin aprobar",

@@ -119,6 +119,44 @@ describe("public referral form (REF-01)", () => {
     expect(email.sent.find((m) => m.to === "dana.whitfield@example.org")!.replyTo).toBe("intake@demo.example.test");
   });
 
+  it("REF-02 keeps the crisis referral details: what happened lately, the guardian and an interpreter", async () => {
+    const app = appWith();
+    const f = form({
+      coordinatorEmail: "ref02@example.org",
+      diagnosis: "Synthetic: autism",
+      behaviors: "Synthetic: runs from the house when routines change.",
+      living: "family_home",
+      school: "Synthetic Elementary",
+      guardianName: "Ana Marsh",
+      guardianRole: "parent",
+      guardianPhone: "(555) 010-0199",
+      interpreter: "on",
+    });
+    f.append("risks", "elopement");
+    f.append("risks", "police");
+    const sent = await json<PublicReferralSent>(await sendForm(app, f));
+    const list = await json<ReferralList>(await call(app, "/referrals", staff));
+    const details = await Promise.all(list.items.map(async (r) => json<ReferralDetail>(await call(app, `/referrals/${r.id}`, staff))));
+    const mine = details.find((d) => d.reference === sent.reference)!;
+    expect(mine).toMatchObject({
+      diagnosis: "Synthetic: autism",
+      risks: ["elopement", "police"],
+      living: "family_home",
+      school: "Synthetic Elementary",
+      guardianName: "Ana Marsh",
+      guardianRole: "parent",
+      guardianPhone: "(555) 010-0199",
+      interpreter: true,
+    });
+    // The short form still sends: every detail is optional.
+    const short = details.find((d) => d.reference !== sent.reference && d.source === "form")!;
+    expect(short).toMatchObject({ risks: [], living: null, interpreter: false });
+    // A box the form does not have is refused.
+    const odd = form({ coordinatorEmail: "ref02@example.org" });
+    odd.append("risks", "arson");
+    expect((await sendForm(app, odd)).status).toBe(400);
+  });
+
   it("REF-01 refuses a missing email, a service the Regional Center does not buy, and a file that is not a PDF or photo", async () => {
     const app = appWith();
     const noEmail = await sendForm(app, form({ coordinatorEmail: "" }));

@@ -13,7 +13,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | REF-01 | M | Public online referral form on tkinnovators.com | A Service Coordinator can submit without an account; required fields enforced; file upload for IPP and supporting documents; confirmation page and email |
-| REF-02 | M | Referral fields match T&K's current crisis referral form | Field list confirmed against the PDF form in discovery |
+| REF-02 | M | Referral fields match T&K's current crisis referral form | Field list confirmed against the PDF form in discovery. Built as a working list (D-48) |
 | REF-03 | M | Emailed referrals captured | Referrals sent to intake@ can be logged as a referral record with the attachment, in under a minute |
 | REF-04 | M | 24-business-hour response clock | Clock starts at receipt, skips weekends and T&K holidays, shows time left, turns amber under 4 hours, red when overdue |
 | REF-05 | M | Referral status | New → Contacted → Accepted / Declined / Waitlisted, with reason and timestamp per change |
