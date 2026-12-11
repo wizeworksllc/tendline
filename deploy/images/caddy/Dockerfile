@@ -16,5 +16,9 @@ RUN xcaddy build \
 
 FROM caddy:${CADDY_VERSION}-alpine
 COPY --from=build /usr/bin/caddy /usr/bin/caddy
+# The stock image lets caddy open ports below 1024 (a file capability). Ours
+# listens on 8080 and 8443, and the cluster drops every capability with
+# no-new-privileges, which refuses to start a binary that carries one.
+RUN setcap -r /usr/bin/caddy
 RUN caddy list-modules | grep -q '^http.handlers.waf$' \
  && caddy list-modules | grep -q '^caddy.storage.postgresql$'
