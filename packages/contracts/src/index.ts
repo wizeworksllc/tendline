@@ -510,7 +510,7 @@ export interface ClientDetail extends ClientSummary {
   dischargedAt: string | null;
   authorizations: Authorization[];
   /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */
-  counts: { visits: number; plans: number; crisisCalls: number };
+  counts: { visits: number; plans: number; crisisCalls: number; documents: number };
   /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
   crisisPlanId: string | null;
   createdAt: string;
@@ -1571,6 +1571,8 @@ export interface CrisisCall {
   client: { id: string; firstName: string; lastName: string; uci: string | null };
   takenBy: { id: string; name: string };
   caller: string;
+  /** The language the caller spoke; null on older calls and when nobody wrote it down. */
+  callerLanguage: Language | null;
   /** What is happening, in CRISIS_CONCERNS order. Empty on calls logged before migration 0061. */
   concerns: CrisisConcern[];
   situation: string;
@@ -1592,6 +1594,8 @@ export interface CrisisCallInput {
   receivedAt: LocalTime;
   minutes: number | null;
   caller: string;
+  /** Left out or null when nobody wrote it down. */
+  callerLanguage?: Language | null;
   /** At least one. */
   concerns: CrisisConcern[];
   situation: string;

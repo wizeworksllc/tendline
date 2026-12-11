@@ -233,7 +233,8 @@ async function countsOf(tx: Tx, id: string): Promise<ClientDetail["counts"]> {
     select
       (select count(*)::int from app.visits where client_id = ${id} and status <> 'cancelled' and scheduled_start <= now()) as "visits",
       (select count(*)::int from app.plans where client_id = ${id}) as "plans",
-      (select count(*)::int from app.crisis_calls where client_id = ${id}) as "crisisCalls"`);
+      (select count(*)::int from app.crisis_calls where client_id = ${id}) as "crisisCalls",
+      (select count(*)::int from app.documents where client_id = ${id} and archived_at is null) as "documents"`);
   return row!;
 }
 
