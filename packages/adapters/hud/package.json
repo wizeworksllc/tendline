@@ -15,12 +15,14 @@
     "./hud": "./src/hud.tsx"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
     "@wizeworks/lens-react": "1.0.0-rc.2"
   },
   "peerDependencies": {
     "react": ">=19"
   },
   "devDependencies": {
+    "@opentelemetry/context-async-hooks": "^3.1.2",
     "@types/react": "^19.3.3",
     "react": "^19.3.1"
   }
