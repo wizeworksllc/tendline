@@ -10,6 +10,8 @@ const en = {
     close: "Close",
     back: "Back",
     edit: "Edit",
+    /** For a screen reader, when a page has several Edit buttons. */
+    editNamed: (what: string) => `Edit ${what}`,
     remove: "Remove",
     search: "Search",
     clearSearch: "Clear search",
@@ -51,6 +53,7 @@ const es: Words = {
     close: "Cerrar",
     back: "Volver",
     edit: "Editar",
+    editNamed: (what: string) => `Editar ${what}`,
     remove: "Quitar",
     search: "Buscar",
     clearSearch: "Borrar la búsqueda",

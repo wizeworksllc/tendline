@@ -382,7 +382,7 @@ const en: Terms = {
     drafts: "No plan is being written.",
     all: "No plans yet. Start one from a template with New plan.",
   },
-  signerRole: { bcba: "BCBA", guardian: "Guardian", facility: "Facility", consultant: "Consultant", other: "Other" },
+  signerRole: { bcba: "BCBA", supervisor: "Clinical supervisor", guardian: "Guardian", facility: "Facility", consultant: "Consultant", other: "Other" },
   signMethod: { in_app: "Signed in the app", paper: "Signed on paper", portal: "Signed in the portal" },
   crisisOutcome: {
     calmed: "Calmed by phone",
@@ -832,7 +832,7 @@ const es: Terms = {
     drafts: "Ningún plan se está redactando.",
     all: "Todavía no hay planes. Empiece uno desde una plantilla con Nuevo plan.",
   },
-  signerRole: { bcba: "BCBA", guardian: "Tutor", facility: "Centro", consultant: "Consultor", other: "Otro" },
+  signerRole: { bcba: "BCBA", supervisor: "Supervisor clínico", guardian: "Tutor", facility: "Centro", consultant: "Consultor", other: "Otro" },
   signMethod: { in_app: "Firmado en la aplicación", paper: "Firmado en papel", portal: "Firmado en el portal" },
   crisisOutcome: {
     calmed: "Se calmó por teléfono",

@@ -606,6 +606,28 @@ const en = {
     },
     seeVisits: "See visits",
     seeClients: "See clients",
+    noPlan: {
+      one: (client: string): string => `${client} has no plan yet`,
+      many: (n: number): string => `${n} of your clients have no plan yet`,
+      text: "The plan guides every visit and puts its steps on the client's card.",
+      start: "Start a plan",
+    },
+    changeAsked: {
+      title: (client: string, who: string): string => `${client}: ${who} asked for a change to the plan`,
+      text: "Read what they asked, call them back or send a new version, then mark it answered.",
+      action: "Read the request",
+    },
+    visitApp: {
+      title: "Check in to your visits on your phone",
+      text: "Open the visit app on your phone and add it to your home screen. Your visits, notes and mileage are there:",
+    },
+    myDraft: {
+      title: (client: string, plan: string): string => `${client}: ${plan} is still a draft`,
+      text: "Finish it, then send it for signature.",
+      sentBack: (client: string, plan: string, reviewer: string): string => `${client}: ${reviewer} sent ${plan} back`,
+      sentBackText: "Read the note on the plan, change the draft, then ask again or send it for signature.",
+      action: "Open draft",
+    },
     toReview: {
       title: (client: string, plan: string): string => `${client}: ${plan} is waiting for your review`,
       text: "Read the draft, then mark it reviewed or send it back.",
@@ -624,6 +646,7 @@ const en = {
       details: "the agency's legal name, main phone and mailing address, for invoices and emails",
       billing: "a Regional Center with a service, or a private-pay customer, so visits have something to bill",
       notes: "a session note template for each kind of service you offer, so consultants can write their notes",
+      targets: "a plan table that holds the client's target behaviors, so consultants can count them on a visit",
       people: "invite your staff",
       action: "Continue",
     },
@@ -1305,6 +1328,28 @@ const es: Words = {
     },
     seeVisits: "Ver visitas",
     seeClients: "Ver clientes",
+    noPlan: {
+      one: (client) => `${client} aún no tiene plan`,
+      many: (n) => `${n} de sus clientes aún no tienen plan`,
+      text: "El plan guía cada visita y pone sus pasos en la tarjeta del cliente.",
+      start: "Empezar un plan",
+    },
+    changeAsked: {
+      title: (client, who) => `${client}: ${who} pidió un cambio en el plan`,
+      text: "Lea lo que pidió, llámele o envíe una nueva versión y márquelo respondido.",
+      action: "Leer el pedido",
+    },
+    visitApp: {
+      title: "Registre sus visitas en el teléfono",
+      text: "Abra la aplicación de visitas en su teléfono y agréguela a la pantalla de inicio. Allí están sus visitas, notas y millas:",
+    },
+    myDraft: {
+      title: (client, plan) => `${client}: ${plan} sigue en borrador`,
+      text: "Termínelo y envíelo para firma.",
+      sentBack: (client, plan, reviewer) => `${client}: ${reviewer} devolvió ${plan}`,
+      sentBackText: "Lea la nota en el plan, cambie el borrador y vuelva a pedir la revisión o envíelo para firma.",
+      action: "Abrir borrador",
+    },
     toReview: {
       title: (client, plan) => `${client}: ${plan} espera su revisión`,
       text: "Lea el borrador y márquelo revisado o devuélvalo.",
@@ -1323,6 +1368,7 @@ const es: Words = {
       details: "el nombre legal, el teléfono principal y la dirección postal de la agencia, para facturas y correos",
       billing: "un centro regional con un servicio, o un cliente de pago privado, para que las visitas tengan qué facturar",
       notes: "una plantilla de nota de sesión para cada tipo de servicio que ofrece, para que los consultores puedan escribir sus notas",
+      targets: "una tabla del plan con las conductas objetivo del cliente, para que los consultores las cuenten en la visita",
       people: "invite a su personal",
       action: "Continuar",
     },

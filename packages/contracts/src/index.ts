@@ -1454,16 +1454,17 @@ export type PlanStatus = (typeof PLAN_STATUSES)[number];
 export const PLAN_VIEWS = ["action", "due", "drafts", "all"] as const;
 export type PlanView = (typeof PLAN_VIEWS)[number];
 /** The query keys GET /api/v1/plans reads, also the plans page's URL. Never a client name. */
+/** bcba is a staff id, or "me" for the signed-in person's own caseload. */
 export const PLAN_LIST_QUERY = ["view", "type", "bcba"] as const;
 export type PlanListQuery = Partial<Record<(typeof PLAN_LIST_QUERY)[number], string>>;
 /** How a template section is filled: a paragraph, a list of lines, numbered steps (title, do, say), or labelled rows. */
 export const PLAN_SECTION_KINDS = ["text", "list", "steps", "rows"] as const;
 export type PlanSectionKind = (typeof PLAN_SECTION_KINDS)[number];
 /** Who signs a plan. */
-export const SIGNER_ROLES = ["bcba", "guardian", "facility", "consultant", "other"] as const;
+export const SIGNER_ROLES = ["bcba", "supervisor", "guardian", "facility", "consultant", "other"] as const;
 export type SignerRole = (typeof SIGNER_ROLES)[number];
 /** Roles held by staff. They sign in the app; the others sign in the portal (PORTAL-03) or on paper. */
-export const STAFF_SIGNER_ROLES: readonly SignerRole[] = ["bcba", "consultant"];
+export const STAFF_SIGNER_ROLES: readonly SignerRole[] = ["bcba", "supervisor", "consultant"];
 /** in_app: signed here by the staff member named. paper: signed on paper; staff record the date. portal: signed in the portal by the contact named (PORTAL-03); staff never record it. */
 export const SIGN_METHODS = ["in_app", "paper", "portal"] as const;
 export type SignMethod = (typeof SIGN_METHODS)[number];
@@ -1585,6 +1586,8 @@ export interface PlanSummary {
    * from: who asked; askedOn: the agency's day they asked.
    */
   reviewWaiting: { forMe: boolean; reviewer: string; from: string | null; askedOn: string } | null;
+  /** CLIENT-02: a draft the supervisor sent back, not yet asked again: who sent it back. Else null. */
+  sentBack: { reviewer: string } | null;
   /** CLIENT-02: the newest open change request from a portal signer, else null. */
   changeRequest: { from: string; role: SignerRole; askedOn: string } | null;
 }
@@ -3344,6 +3347,8 @@ export interface Me {
   email: string;
   title: string;
   roles: StaffRole[];
+  /** VISIT-11: the address of this agency's consultant app, where visits are checked in on a phone. Null when it has none. */
+  visitApp?: string | null;
   /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */
   support?: SupportAccess;
 }

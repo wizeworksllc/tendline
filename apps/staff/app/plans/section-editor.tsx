@@ -13,7 +13,7 @@ export function SectionDialog({ planId, section, value }: { planId: string; sect
   const { t } = useWords();
   return (
     <FormDialog
-      trigger={<Button size="sm">{t.common.edit}</Button>}
+      trigger={<Button size="sm" aria-label={t.common.editNamed(section.title)}>{t.common.edit}</Button>}
       title={section.title}
       {...(section.hint ? { description: section.hint } : {})}
       action={saveSection.bind(null, planId, section.key, section.kind)}

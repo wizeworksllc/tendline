@@ -3,7 +3,7 @@
 // visits list.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
-import { auditEvents, clients, staff, userPinnedClients, userPreferences, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, domainsOf, staff, userPinnedClients, userPreferences, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { MAX_PINS, TITLE_FORMS, type Me, type MyDay, type MyPreferences, type MyPreferencesInput, type PinnedClientRow, type TitleForm } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
@@ -13,7 +13,7 @@ import { sessionsOnDay } from "./facility-sessions.ts";
 import { drivesFor, newAddressFor, weekMinutes } from "./my-day.ts";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
-export function meRoutes(db: Db, routing: RoutingAdapter) {
+export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https://{host}") {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
@@ -34,7 +34,9 @@ export function meRoutes(db: Db, routing: RoutingAdapter) {
         .where(and(eq(staff.id, me), eq(staff.active, true))),
     );
     if (!person) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
-    return c.json(person satisfies Me);
+    // VISIT-11: a consultant is invited to the staff app; Today points them on to the app they check in with.
+    const field = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "field" && d.is_primary);
+    return c.json({ ...person, visitApp: field ? fieldOrigin.replace("{host}", field.host) : null } satisfies Me);
   });
 
   r.get("/me/day", async (c) => {

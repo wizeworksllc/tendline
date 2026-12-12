@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSectionTemplate } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -37,6 +37,15 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
         </Card>
       ) : (
         <>
+          {/* VISIT-08: the consultant app counts behaviors only from a table marked as the target behaviors. */}
+          {!templates.some((t) => t.sections.some((s) => s.kind === "rows" && s.targets)) && (
+            <Alert color="warning" variant="soft">
+              <AlertContent>
+                <AlertTitle>{w.noTargets}</AlertTitle>
+                <AlertDescription>{w.noTargetsText}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
           <section aria-labelledby="templates" className="flex flex-col gap-3">
             <h2 id="templates" className="sr-only">{w.templates}</h2>
             <Card>

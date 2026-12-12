@@ -179,7 +179,7 @@ export function SignersDialog({ plan, staff, bcbaIds, contacts }: { plan: PlanDe
     });
   return (
     <FormDialog
-      trigger={<Button size="sm">{t.common.edit}</Button>}
+      trigger={<Button size="sm" aria-label={t.common.editNamed(w.whoSigns)}>{t.common.edit}</Button>}
       title={w.whoSigns}
       description={w.signersText}
       action={saveSigners.bind(null, plan.id)}
@@ -294,7 +294,8 @@ export function SignersDialog({ plan, staff, bcbaIds, contacts }: { plan: PlanDe
 }
 
 /** Record one signature: in the app for staff, or on paper with its date. */
-export function SignDialog({ plan, signer, today }: { plan: PlanDetail; signer: PlanDetail["signers"][number]; today: string }) {
+/** ownOnly: the reader signs their own line without the right to record others', so only in the app. */
+export function SignDialog({ plan, signer, today, ownOnly = false }: { plan: PlanDetail; signer: PlanDetail["signers"][number]; today: string; ownOnly?: boolean }) {
   const { t, terms, f } = useWords();
   const w = t.clients.plans;
   const sentOn = plan.sentOn ?? today;
@@ -317,7 +318,9 @@ export function SignDialog({ plan, signer, today }: { plan: PlanDetail; signer: 
     >
       {(v) => (
         <>
-          {signer.staffId ? (
+          {ownOnly ? (
+            <input type="hidden" name="method" value="in_app" />
+          ) : signer.staffId ? (
             <Fieldset>
               <FieldsetLegend>{w.howSigned}</FieldsetLegend>
               <div className="flex flex-wrap gap-x-5 gap-y-2">

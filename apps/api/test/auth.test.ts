@@ -131,6 +131,8 @@ describe("staff sign-in (PLAT-01)", () => {
     // GET /me: who is signed in, for the sidebar and its role-based places.
     const me = await json<Me>(await pat.call(app(), "/me", TK));
     expect(me).toMatchObject({ id: person.id, name: "Pat Lee", email: "pat.lee@example.test", roles: ["operations"] });
+    // VISIT-11: where a consultant checks in, for the link on Today.
+    expect(me.visitApp).toMatch(/^https:\/\/field\.tk\./);
     expect((await json<StaffDetail>(await browser().call(admin(), `/staff/${person.id}`, TK))).twoStep).toBe(true);
 
     // PLAT-03: each sign-in is one row in the agency's audit log, made by the step that really signs in.

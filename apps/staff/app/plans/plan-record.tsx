@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
 import type { Branding, ClientContact, PlanContent, PlanDetail, PlanReviewers, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, FileText, QrCode } from "@tendline/ui/icons";
+import { initials } from "@tendline/ui";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
 import { getWords } from "@/lib/lang";
@@ -124,7 +125,7 @@ export async function PlanRecord({
             While signatures are collected, recording them is the job, so "Who signs" comes first, full width. */}
         <aside aria-label={w.aside} className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
           <div className={plan.status === "signing" ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
-            <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} />
+            <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} me={me} />
           </div>
           {plan.changeRequests.length > 0 && (
             <div className={plan.changeRequests.some((r) => !r.answeredOn) ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
@@ -383,6 +384,7 @@ async function Signers({
   bcbaIds,
   contacts,
   canSign,
+  me,
 }: {
   plan: PlanDetail;
   today: string;
@@ -390,6 +392,8 @@ async function Signers({
   bcbaIds: string[];
   contacts: ClientContact[];
   canSign: boolean;
+  /** The reader's staff id: anyone named as a staff signer signs their own line (CLIENT-02). */
+  me: string | null;
 }) {
   const { t, terms, f } = await getWords();
   const w = t.clients.plans;
@@ -428,9 +432,9 @@ async function Signers({
                               ? w.signsPortal
                               : w.signsPaper}
                     </span>
-                    {signing && canSign && !s.signedOn && (
+                    {signing && !s.signedOn && (canSign || (me !== null && s.staffId === me)) && (
                       <span className="mt-2">
-                        <SignDialog plan={plan} signer={s} today={today} />
+                        <SignDialog plan={plan} signer={s} today={today} ownOnly={!canSign} />
                       </span>
                     )}
                   </ListColGrow>
@@ -454,7 +458,8 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
   const { t } = await getWords();
   const w = t.clients.plans;
   const steps = ((plan.content[section.key] as PlanStep[] | undefined) ?? []).slice(0, section.onCard ?? 3);
-  const mark = (branding?.shortName ?? branding?.displayName ?? "").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase();
+  // The same letters as the agency tile everywhere else: "Sierra Foothill" is SF, not SI.
+  const mark = branding ? initials(branding.shortName, branding.displayName) : "";
   return (
     <section aria-labelledby="card-h">
       <Card>
