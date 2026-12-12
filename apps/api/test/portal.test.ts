@@ -303,6 +303,25 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect(rows.map((r) => r.action).sort()).toEqual(["sign", "update", "view"]);
   });
 
+  it("PORTAL-02 downloads a plan they can see as a PDF, audited as an export, and nothing else", async () => {
+    const res = await rosa.call(`/portal/plans/${planId}/pdf?lang=es&download=1`, PORTAL);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/pdf");
+    expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="plan-v1-\d{4}-\d{2}-\d{2}\.pdf"$/);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(new TextDecoder().decode((await res.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
+
+    const otherDraft = await json<PlanDetail>(await staffCall("/plans", "POST", { clientId: otherClientId, type: "deescalation" }));
+    expect((await rosa.call(`/portal/plans/${otherDraft.id}/pdf`, PORTAL)).status).toBe(404);
+    expect((await rosa.call("/portal/plans/not-a-plan/pdf", PORTAL)).status).toBe(404);
+    expect((await rosa.call(`/portal/plans/${planId}/pdf`, TK_PORTAL)).status).toBe(401);
+
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: { format: string } }>(sql`select detail from app.audit_events where entity = 'plan' and entity_id = ${planId} and actor_type = 'portal' and action = 'export'`),
+    );
+    expect(rows.map((r) => r.detail.format)).toEqual(["pdf"]);
+  });
+
   it("PORTAL-02 a new version says which items were added and taken out, and the plan in use stays on home", async () => {
     const v2 = await json<PlanDetail>(await staffCall(`/plans/${planId}/revise`, "POST"));
     await staffCall(`/plans/${v2.id}`, "PATCH", { key: "triggers", value: ["Sirens, close by"] });

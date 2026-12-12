@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan } from "@tendline/contracts";
 import type { PortalWords } from "@tendline/i18n";
-import { CircleCheck, Clock } from "@tendline/ui/icons";
+import { CircleCheck, Clock, Download } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { ChangeItem } from "@/components/plan-changes";
 import { PAGE, READING, TopBar } from "@/components/top-bar";
@@ -76,6 +76,10 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
               .join(" · ")}
           </span>
         </div>
+        <a href={`/plans/${plan.id}/pdf?lang=${lang}`} download className="btn self-start" aria-label={t.pdfLabel(plan.title, plan.version)}>
+          <Download aria-hidden />
+          {t.pdf}
+        </a>
 
         {/* A phone reads one column: what changed, what is in it, who signs, then the whole plan.
             From 1024 px the plan is on the left and a side panel holds the rest. */}

@@ -218,23 +218,54 @@ function pdfBody(kind: PlanSectionKind, v: PlanSectionValue | undefined): PlanPd
  * section headings in the reader's language (D-40, when the template has them);
  * the plan's own words as written.
  */
-function planPdfOf(d: PlanDetail, more: { agency: string; titleEs: string | null; today: string }, lang: Lang) {
+export function planPdfOf(d: PlanDetail, more: { agency: string; titleEs: string | null; today: string }, lang: Lang) {
+  return planPdfFrom(
+    {
+      ...d,
+      titleEs: more.titleEs,
+      client: `${d.client.firstName} ${d.client.lastName}`,
+      createdOn: d.versions.find((v) => v.id === d.id)!.createdOn,
+    },
+    more,
+    lang,
+  );
+}
+
+/** What a plan PDF is made from: a staff plan, or a version the family portal can see (PORTAL-02). */
+export interface PlanPdfSource {
+  type: PlanType;
+  title: string;
+  titleEs: string | null;
+  version: number;
+  status: PlanDetail["status"];
+  client: string;
+  regionalCenter: string | null;
+  createdOn: string;
+  sentOn: string | null;
+  finalOn: string | null;
+  reviewDue: string | null;
+  sections: PlanSectionTemplate[];
+  content: PlanContent;
+  signers: Array<Pick<PlanSigner, "name" | "role" | "signedOn" | "method">>;
+}
+
+export function planPdfFrom(d: PlanPdfSource, more: { agency: string; today: string }, lang: Lang) {
   const w = planPdfWords(lang);
   const words = terms(lang);
   const f = staffFormat(lang);
-  const dates: Array<[string, string]> = [[w.started, f.date(d.versions.find((v) => v.id === d.id)!.createdOn)]];
+  const dates: Array<[string, string]> = [[w.started, f.date(d.createdOn)]];
   // A plan taken back to draft keeps its old sent day; it is not out for signature.
   if (d.sentOn && d.status !== "draft") dates.push([w.sent, f.date(d.sentOn)]);
   if (d.finalOn) dates.push([w.final, f.date(d.finalOn)]);
   if (d.reviewDue) dates.push([w.reviewDue, f.date(d.reviewDue)]);
   return planPdf({
     agency: more.agency,
-    title: lang === "es" && more.titleEs ? more.titleEs : d.title,
+    title: lang === "es" && d.titleEs ? d.titleEs : d.title,
     kind: words.planType[d.type],
     version: d.version,
     status: words.planStatus[d.status],
     draft: d.status === "draft",
-    client: `${d.client.firstName} ${d.client.lastName}`,
+    client: d.client,
     regionalCenter: d.regionalCenter,
     dates,
     sections: d.sections.map((s) => ({ title: (lang === "es" && s.es?.title) || s.title, body: pdfBody(s.kind, d.content[s.key]) })),

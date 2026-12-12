@@ -133,6 +133,9 @@ export interface PortalWords {
   notSigned: string;
   reviewAndSign: string;
   signedThanks: string;
+  /** PORTAL-02: download the plan as a PDF. */
+  pdf: string;
+  pdfLabel: (title: string, version: number) => string;
   signedThanksBody: string;
 
   /** Signing */
@@ -341,6 +344,8 @@ const en: PortalWords = {
   notSigned: "Not signed yet",
   reviewAndSign: "Review and sign",
   signedThanks: "Thank you. You signed the plan.",
+  pdf: "Download PDF",
+  pdfLabel: (title, version) => `Download PDF of ${title}, version ${version}`,
   signedThanksBody: "We keep the signed copy here in Documents.",
 
   signTitle: (title) => `Sign the ${title.toLowerCase()}`,
@@ -541,6 +546,8 @@ const es: PortalWords = {
   notSigned: "Sin firmar",
   reviewAndSign: "Revisar y firmar",
   signedThanks: "Gracias. Firmó el plan.",
+  pdf: "Descargar PDF",
+  pdfLabel: (title, version) => `Descargar PDF de ${title}, versión ${version}`,
   signedThanksBody: "Guardamos la copia firmada aquí en Documentos.",
 
   signTitle: (title) => `Firmar: ${title}`,
