@@ -29,6 +29,7 @@ import { getWorksheet } from "../data";
 import { EnterDialog, PaymentDialog } from "../dialogs";
 import { HeldList } from "../held-list";
 import { getWords } from "@/lib/lang";
+import { rights } from "@/lib/rights";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.sheet.title };
@@ -143,7 +144,7 @@ function Days({ line, t, f }: { line: WorksheetLineOut; t: StaffWords; f: StaffF
 
 /** BILL-01, BILL-02, BILL-05, BILL-06: one center's month, line by line, as it is typed into eBilling. */
 export default async function WorksheetPage({ params, searchParams }: { params: Promise<{ centerId: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ centerId }, raw] = await Promise.all([params, searchParams]);
+  const [{ centerId }, raw, can] = await Promise.all([params, searchParams, rights()]);
   const { lang, t, f } = await getWords();
   const s = t.office.sheet;
   const w = await getWorksheet(centerId, raw.month);
@@ -151,7 +152,8 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
   const back = w.month === w.today.slice(0, 7) ? "/billing" : `/billing?month=${w.month}`;
   const state = centerState({ center: w.center, state: w.state, lines: w.totals.lines, held: w.held.length, units: w.totals.units, amountCents: w.totals.amountCents, invoice: w.invoice }, lang);
   const summary = s.summary(w.totals.lines, f.number(w.totals.units, 2), dollars(w.totals.amountCents));
-  const canEnter = !w.invoice && w.monthOver && w.lines.length > 0;
+  // PLAT-01: only Billing and Operations enter a month and record its payment. The Owner reads the worksheet.
+  const canEnter = can.billing && !w.invoice && w.monthOver && w.lines.length > 0;
   const month = f.month(w.month);
   const view: WorksheetView = WORKSHEET_VIEWS.find((v) => v === raw.view) ?? "lines";
   const q = (raw.q ?? "").trim().slice(0, 80);
@@ -219,7 +221,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
           {canEnter && (
             <EnterDialog centerId={w.center.id} month={w.month} label={`${w.center.shortName ?? w.center.name} ${month}`} summary={summary} today={w.today} held={w.held.length} />
           )}
-          {w.invoice && <PaymentDialog centerId={w.center.id} month={w.month} invoice={w.invoice} today={w.today} />}
+          {can.billing && w.invoice && <PaymentDialog centerId={w.center.id} month={w.month} invoice={w.invoice} today={w.today} />}
         </div>
       </header>
 
