@@ -1322,6 +1322,12 @@ export interface SyncItemResult {
   id: string;
   status: "sent" | "refused" | "later";
   error: string | null;
+  /**
+   * VISIT-11: why, as a code the phone shows in its own language: FUTURE_TIME,
+   * TOO_OLD and NOT_FOUND from the sync itself, else the refusing route's error
+   * code (VALIDATION, DUPLICATE, ...). Null when it was not refused.
+   */
+  code: string | null;
 }
 
 export interface CheckOutRequest {

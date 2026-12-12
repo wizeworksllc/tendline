@@ -12,8 +12,22 @@ const KEYS = "keys";
 const KEY_ID = "outbox";
 /** Saved when the server refused an item without saying why; screens show whyRefused() instead. Older entries hold the same text. */
 export const NO_REASON = "The server refused it";
-/** Why the office refused an item, with the reader's own words when the server gave none. */
-export const whyRefused = (refused: string | null, noReason: string) => (refused === NO_REASON ? noReason : refused);
+/**
+ * Why the office refused an item, in the reader's language (VISIT-11): the words
+ * for the sync's own codes, the server's words for an English reader, and a
+ * plain line in the reader's language otherwise. The server writes in English.
+ */
+export function whyRefused(
+  e: Pick<OutboxEntry, "refused" | "refusedCode">,
+  lang: string,
+  w: { noReason: string; refusedFor: Record<string, string>; refusedOther: string },
+): string | null {
+  if (e.refused === null) return null;
+  const known = e.refusedCode ? w.refusedFor[e.refusedCode] : undefined;
+  if (known) return known;
+  if (e.refused === NO_REASON) return w.noReason;
+  return lang === "en" ? e.refused : w.refusedOther;
+}
 /** Fired on window whenever the outbox changes, so every screen showing it can read it again. */
 export const OUTBOX_EVENT = "tendline:outbox";
 
@@ -32,8 +46,10 @@ export interface OutboxEntry {
   seq: number;
   item: SyncItem;
   label: OutboxLabel;
-  /** Set when the server refused it. */
+  /** Set when the server refused it, in the server's (English) words. */
   refused: string | null;
+  /** The sync's code for why (SyncItemResult.code); missing on entries refused before VISIT-11. */
+  refusedCode?: string | null;
 }
 interface Sealed {
   id: string;
@@ -81,11 +97,11 @@ async function unsealJson<T>(db: IDBDatabase, s: Sealed): Promise<T> {
   return JSON.parse(new TextDecoder().decode(plain)) as T;
 }
 
-const seal = (db: IDBDatabase, e: OutboxEntry) => sealJson(db, e.id, e.seq, { item: e.item, label: e.label, refused: e.refused });
+const seal = (db: IDBDatabase, e: OutboxEntry) => sealJson(db, e.id, e.seq, { item: e.item, label: e.label, refused: e.refused, refusedCode: e.refusedCode ?? null });
 
 async function unseal(db: IDBDatabase, s: Sealed): Promise<OutboxEntry> {
-  const { item, label, refused } = await unsealJson<Omit<OutboxEntry, "id" | "seq">>(db, s);
-  return { id: s.id, seq: s.seq, item, label, refused };
+  const { item, label, refused, refusedCode } = await unsealJson<Omit<OutboxEntry, "id" | "seq">>(db, s);
+  return { id: s.id, seq: s.seq, item, label, refused, refusedCode: refusedCode ?? null };
 }
 
 const changed = () => window.dispatchEvent(new Event(OUTBOX_EVENT));
@@ -192,7 +208,7 @@ export async function sendOutbox(): Promise<SendResult> {
       await run(db, ITEMS, "readwrite", (s) => s.delete(e.id));
     } else if (r.status === "refused") {
       refused += 1;
-      const sealed = await seal(db, { ...e, refused: r.error ?? NO_REASON });
+      const sealed = await seal(db, { ...e, refused: r.error ?? NO_REASON, refusedCode: r.code ?? null });
       await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
     }
   }

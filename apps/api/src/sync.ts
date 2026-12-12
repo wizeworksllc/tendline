@@ -88,16 +88,16 @@ export function syncRoutes(app: () => Hono<Env>, secret: string) {
     let stopped = false;
     for (const item of batch.items) {
       if (stopped) {
-        results.push({ id: item.id, status: "later", error: null });
+        results.push({ id: item.id, status: "later", error: null, code: null });
         continue;
       }
       const at = new Date(new Date(item.at).getTime() + skew);
       if (at.getTime() > now + 60_000) {
-        results.push({ id: item.id, status: "refused", error: "Its time is after the phone's time now" });
+        results.push({ id: item.id, status: "refused", error: "Its time is after the phone's time now", code: "FUTURE_TIME" });
         continue;
       }
       if (now - at.getTime() > MAX_AGE_DAYS * 86_400_000) {
-        results.push({ id: item.id, status: "refused", error: `It is more than ${MAX_AGE_DAYS} days old. Tell the office what happened` });
+        results.push({ id: item.id, status: "refused", error: `It is more than ${MAX_AGE_DAYS} days old. Tell the office what happened`, code: "TOO_OLD" });
         continue;
       }
       const route = ROUTES[item.kind];
@@ -106,13 +106,18 @@ export function syncRoutes(app: () => Hono<Env>, secret: string) {
         headers: { ...carried, "content-type": "application/json", [REPLAY_HEADER]: `${secret} ${at.toISOString()}` },
         body: JSON.stringify(item.body),
       });
-      if (res.ok) results.push({ id: item.id, status: "sent", error: null });
+      if (res.ok) results.push({ id: item.id, status: "sent", error: null, code: null });
       else if (res.status === 400 || res.status === 404) {
-        const message = res.status === 404 ? "This visit is no longer yours, or was removed" : ((await res.json()) as ApiError).error.message;
-        results.push({ id: item.id, status: "refused", error: message });
+        const body = res.status === 404 ? null : ((await res.json()) as ApiError).error;
+        results.push({
+          id: item.id,
+          status: "refused",
+          error: body ? body.message : "This visit is no longer yours, or was removed",
+          code: body ? body.code : "NOT_FOUND",
+        });
       } else {
         stopped = true;
-        results.push({ id: item.id, status: "later", error: null });
+        results.push({ id: item.id, status: "later", error: null, code: null });
       }
     }
     return c.json({ results });
