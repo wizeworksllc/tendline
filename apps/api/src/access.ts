@@ -25,6 +25,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // DASH-05: report emails are for those who read reports.
   ["*", p("/me/report-schedules(/.*)?"), need("dashboards", "read")],
   ["*", p("/me(/.*)?"), "signed_in"],
+  [READ, p("/ai/status"), "signed_in"],
   [["POST"], p("/sync/batch"), "signed_in"],
 
   // Search reads client names.
@@ -57,6 +58,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/expenses/:id/receipt"), need("schedule", "read")],
   [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
   [READ, p("/visits/:id/note(/impact)?"), need("session_notes", "read")],
+  [["POST"], p("/visits/:id/note/check"), need("session_notes", "read")],
   [WRITE, p("/visits/:id/note(/sign)?"), need("session_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   [READ, p("/approvals"), need("approve_visits", "approve")],

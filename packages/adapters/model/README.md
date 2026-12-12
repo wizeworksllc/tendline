@@ -1,6 +1,6 @@
 # Adapter: AI models (AI pack)
 
-`@tendline/adapter-model` · Status: **Empty**. Folder and contract only; no code yet.
+`@tendline/adapter-model` · Status: **Contract and a test model.** No real provider yet: one is added once it signs a BAA. Without `MODEL_DRIVER`, the AI pack stays off.
 
 ## What it does
 

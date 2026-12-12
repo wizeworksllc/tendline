@@ -4085,6 +4085,26 @@ export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "
 export type TenantFlag = (typeof TENANT_FLAGS)[number];
 /** Each switch when no operator has set it for the agency. */
 export const TENANT_FLAG_DEFAULTS: Record<TenantFlag, boolean> = { ai_pack: false, phone_integration: false, payroll_direct: false, nfc_cards: false, facility_portal: true };
+/** GET /api/v1/ai/status: whether this agency has the AI pack and a model to run it. */
+export interface AiStatus {
+  available: boolean;
+}
+
+/** CLIENT-08: limits on an AI note check's answer. Longer answers are cut. */
+export const NOTE_CHECK_LIMITS = { findings: 8, issue: 240 } as const;
+
+/** CLIENT-08: one documentation gap the AI note check found. A suggestion for the reviewer, never a decision. */
+export interface NoteCheckFinding {
+  /** The template field it is about, or null for the note as a whole. */
+  field: string | null;
+  issue: string;
+}
+
+/** POST /api/v1/visits/:id/note/check (CLIENT-08, AI pack). */
+export interface NoteCheck {
+  findings: NoteCheckFinding[];
+}
+
 /** Whether a switch is on for an agency, from its stored flags. */
 export const tenantFlagOn = (flags: Readonly<Record<string, unknown>>, flag: TenantFlag): boolean => {
   const set = flags[flag];

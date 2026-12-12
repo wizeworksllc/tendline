@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
-import { TIME_ZONE_HEADER, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
+import { TIME_ZONE_HEADER, type AiStatus, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
 
@@ -72,6 +72,12 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
   }
   return res;
 }
+
+/** CLIENT-08, REF-08: whether this agency has the AI pack and a model. Asked once per request. */
+export const getAiAvailable = cache(async (): Promise<boolean> => {
+  const res = await apiRaw("/ai/status");
+  return res.ok ? ((await res.json()) as AiStatus).available : false;
+});
 
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {

@@ -8,6 +8,8 @@ import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNo
 import { NOTE_OPEN_STATUSES, PLAN_TYPES, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import { terms } from "@tendline/i18n";
+import type { ModelAdapter } from "@tendline/adapter-model";
+import { AiFailed, aiFailed, checkNote, langOf, modelFor } from "./ai.ts";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -141,7 +143,7 @@ function writable(c: Context<Env>, l: Loaded): asserts l is Loaded & { template:
   if (c.var.userId && c.var.userId !== l.visit.staff.id) throw new Invalid(`Only ${l.visit.staff.name}, who did this visit, can write its note`);
 }
 
-export function sessionNoteRoutes(db: Db) {
+export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const visitId = (c: Context<Env>) => {
@@ -159,6 +161,27 @@ export function sessionNoteRoutes(db: Db) {
       return page(tx, l);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // CLIENT-08 (AI pack): the note's documentation gaps, as suggestions for the
+  // reviewer. Nothing is saved; the read is audited like any read of the note.
+  r.post("/visits/:id/note/check", async (c) => {
+    const ai = await modelFor(db, c.var.tenantId, model);
+    const id = visitId(c);
+    if (!ai || !id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const l = await inTenant(c, async (tx) => {
+      const l = await load(tx, id);
+      if (!l?.note || !l.template) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.visit.client.id, { note: l.note.version, aiCheck: true }));
+      return l;
+    });
+    if (!l?.note || !l.template) return fail(c, 404, "NOT_FOUND", "Not found");
+    try {
+      return c.json(await checkNote(ai, l.template.fields, l.note.answers, langOf(c)));
+    } catch (e) {
+      if (e instanceof AiFailed) return aiFailed(c);
+      throw e;
+    }
   });
 
   // VISIT-07: the draft as it stands. The app sends it a moment after each change.

@@ -5,6 +5,7 @@ import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
+import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getVisit, getVisitNote, visitOptions } from "@/app/visits/data";
@@ -39,6 +40,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const chosen = items.find((v) => v.id === raw.visit);
   const selected = chosen ?? items[0] ?? null;
   const [detail, sessionNote] = selected ? await Promise.all([getVisit(selected.id), getVisitNote(selected.id)]) : [null, null];
+  const ai = view === "review" && sessionNote?.note ? await getAiAvailable() : false;
   const after = selected ? items[items.indexOf(selected) + 1] ?? items[items.indexOf(selected) - 1] : undefined;
   const next = after ? [query({}), `visit=${after.id}`].filter(Boolean).join("&") : query({});
 
@@ -86,7 +88,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               )}
             </div>
             <section aria-labelledby="review-title" className={`min-w-0 xl:sticky xl:top-6 ${chosen ? "" : "max-xl:hidden"}`}>
-              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} />
+              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} />
             </section>
           </div>
         ) : (
