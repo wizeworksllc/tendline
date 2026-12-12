@@ -1547,6 +1547,11 @@ export interface PlanSummary {
   finalOn: string | null;
   /** When a final plan is next reviewed. */
   reviewDue: string | null;
+  /**
+   * CLIENT-02: a draft waiting for a supervisor review, else null. forMe: the signed-in person is the reviewer.
+   * from: who asked; askedOn: the agency's day they asked.
+   */
+  reviewWaiting: { forMe: boolean; reviewer: string; from: string | null; askedOn: string } | null;
 }
 
 /** GET /api/v1/plans. Every read is audited (PLAT-03). */

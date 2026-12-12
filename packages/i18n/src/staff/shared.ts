@@ -48,6 +48,10 @@ const en = {
   /** CLIENT-02: plans. */
   plan: {
     draftReview: "Draft: review in progress",
+    readyForYou: "Ready for your review",
+    withReviewer: (name: string) => `With ${name} for review`,
+    reviewFrom: (name: string | null, day: string) => (name ? `From ${name}, ${day}` : `Asked ${day}`),
+    review: "Review",
     waiting: (n: number) => `Waiting for ${n} ${n === 1 ? "signature" : "signatures"}`,
     reviewOverdue: (day: string) => `Review overdue since ${day}`,
     reviewDue: (day: string) => `Review due ${day}`,
@@ -266,6 +270,10 @@ const es: Words = {
   },
   plan: {
     draftReview: "Borrador: revisión en curso",
+    readyForYou: "Listo para su revisión",
+    withReviewer: (name) => `Con ${name} para revisión`,
+    reviewFrom: (name, day) => (name ? `De ${name}, ${day}` : `Pedido el ${day}`),
+    review: "Revisar",
     waiting: (n) => `Esperando ${n} ${n === 1 ? "firma" : "firmas"}`,
     reviewOverdue: (day) => `Revisión vencida desde el ${day}`,
     reviewDue: (day) => `Revisión el ${day}`,

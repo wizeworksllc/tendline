@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, PlanDetail, PlanReviewers, PlansToReview, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import type { ClientDetail, PlanDetail, PlanList, PlanReviewers, PlansToReview, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -70,12 +70,17 @@ describe("supervisor review of a plan draft (CLIENT-02)", () => {
     expect(asked.review).toMatchObject({ state: "waiting", reviewer: { id: reviewer, name: "Review Supervisor" }, askedBy: { id: writer }, reviewedOn: null });
     expect((await get<PlansToReview>("/plans/to-review", as(reviewer))).items.map((p) => p.id)).toEqual([planId]);
     expect((await get<PlansToReview>("/plans/to-review", as(writer))).items).toEqual([]);
+    // The Plans list: "Ready for your review, from …" for the reviewer; "With … for review" for everyone else.
+    const row = async (who: string) => (await get<PlanList>("/plans?view=action", as(who))).items.find((p) => p.id === planId)!;
+    expect((await row(reviewer)).reviewWaiting).toEqual({ forMe: true, reviewer: "Review Supervisor", from: "Review Writer", askedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect((await row(writer)).reviewWaiting).toMatchObject({ forMe: false, reviewer: "Review Supervisor" });
 
     expect(await message(await send(`/plans/${planId}/review/answer`, "POST", { reviewed: true }, as(writer)))).toBe("Only the person asked can review this draft");
     expect(await message(await send(`/plans/${planId}/review/answer`, "POST", { reviewed: false, note: " " }, as(reviewer)))).toBe("Enter what to change");
     const back = (await (await send(`/plans/${planId}/review/answer`, "POST", { reviewed: false, note: "Add the school as a trigger." }, as(reviewer))).json()) as PlanDetail;
     expect(back.review).toMatchObject({ state: "returned", note: "Add the school as a trigger." });
     expect((await get<PlansToReview>("/plans/to-review", as(reviewer))).items).toEqual([]);
+    expect((await get<PlanList>("/plans?view=action", as(reviewer))).items.find((p) => p.id === planId)!.reviewWaiting).toBeNull();
 
     await send(`/plans/${planId}/review`, "POST", { reviewerId: reviewer }, as(writer));
     const passed = (await (await send(`/plans/${planId}/review/answer`, "POST", { reviewed: true }, as(reviewer))).json()) as PlanDetail;

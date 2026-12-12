@@ -14,6 +14,7 @@ export function planState(p: PlanSummary, today: string, lang: Lang): { text: st
   const f = staffFormat(lang);
   switch (p.status) {
     case "draft":
+      if (p.reviewWaiting) return p.reviewWaiting.forMe ? { text: w.readyForYou, tone: "warning" } : { text: w.withReviewer(p.reviewWaiting.reviewer), tone: "muted" };
       return { text: p.version > 1 ? w.draftReview : status.draft, tone: "muted" };
     case "signing":
       return { text: w.waiting(p.signatures.total - p.signatures.signed), tone: "warning" };
@@ -38,6 +39,7 @@ export interface PlanRights {
 /** The one thing to do with a plan in the list; "Open" when the reader may only read it. */
 export function planAction(p: PlanSummary, today: string, can: PlanRights, lang: Lang): string {
   const w = staffWords(lang).shared.plan;
+  if (p.reviewWaiting?.forMe) return w.review;
   if (p.status === "draft" && can.write) return w.continue;
   if (p.status === "signing" && can.sign) return w.recordSignatures;
   if (p.status === "final" && can.write && p.reviewDue && daysBetween(today, p.reviewDue) <= 30) return w.startReview;
@@ -49,6 +51,7 @@ export function planWhen(p: PlanSummary, today: string, lang: Lang): string {
   const w = staffWords(lang).shared.plan;
   const f = staffFormat(lang);
   if (p.status === "signing" && p.sentOn) return w.sent(f.dateShort(p.sentOn));
+  if (p.reviewWaiting?.forMe) return w.reviewFrom(p.reviewWaiting.from, f.dateShort(p.reviewWaiting.askedOn));
   if ((p.status === "final" || p.status === "superseded") && p.finalOn) return w.finalSince(f.date(p.finalOn));
   const { day, time } = p.updatedAt;
   return day === today ? w.editedToday(f.clock(time)) : w.edited(f.dateShort(day));
