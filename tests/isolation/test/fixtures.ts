@@ -10,6 +10,7 @@ import {
   notifications,
   contentItems,
   contentMedia,
+  contentContactReads,
   contentReads,
   contentVersions,
   sessionNotes,
@@ -541,6 +542,16 @@ export const fixtures: Record<string, Fixture> = {
     const item = await fixtures.content_items!(tx, tenantId);
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(contentReads).values({ itemId: item, staffId: person, readVersion: 1, ...withTenantId(tenantId) }).returning({ id: contentReads.id });
+    return r!.id;
+  },
+  content_contact_reads: async (tx, tenantId) => {
+    const item = await fixtures.content_items!(tx, tenantId);
+    const contact = await fixtures.client_contacts!(tx, tenantId);
+    const [k] = await tx.select({ clientId: clientContacts.clientId }).from(clientContacts).where(eq(clientContacts.id, contact));
+    const [r] = await tx
+      .insert(contentContactReads)
+      .values({ itemId: item, contactId: contact, clientId: k!.clientId, confirmedVersion: 1, ...withTenantId(tenantId) })
+      .returning({ id: contentContactReads.id });
     return r!.id;
   },
   content_media: async (tx, tenantId) => {

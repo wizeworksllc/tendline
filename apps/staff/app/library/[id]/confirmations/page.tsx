@@ -81,6 +81,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
         </Stat>
       </Stats>
 
+      {data.families !== null && <p className="text-sm text-secondary">{w.families(data.families)}</p>}
       {data.remindedAt && <p className="text-sm text-secondary">{w.reminded(when(data.remindedAt))}</p>}
 
       <StatusTabs label={w.whoToShow} tabs={CONTENT_CONFIRM_VIEWS.map((v) => ({ label: terms.contentConfirmView[v], href: href(v), count: data.counts[v], current: v === view }))}>

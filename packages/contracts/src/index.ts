@@ -4479,6 +4479,11 @@ export interface ContentConfirmations {
   regions: string[];
   remindedAt: LocalTime | null;
   people: ContentConfirmation[];
+  /**
+   * CONTENT-04: family members and facility contacts, of clients the reader may see, who confirmed the live
+   * version in the portal. Null when the item does not ask families or facilities for a confirmation.
+   */
+  families: number | null;
 }
 
 /** A card on Today (CONTENT-03, CONTENT-04): what is new, changed or waiting for a confirmation. */
@@ -4509,6 +4514,8 @@ export interface ContentSummary {
   summary: string;
   publishedOn: string;
   fallback: boolean;
+  /** CONTENT-04, portal only: the item asks this person to confirm its live version, and they have not. */
+  toConfirm?: boolean;
 }
 
 /** GET /api/v1/portal/content and GET /api/v1/public/resources */
@@ -4526,4 +4533,14 @@ export interface ContentPage {
   body: ContentBlock[];
   publishedOn: string;
   endsOn: string | null;
+  /**
+   * CONTENT-04, portal only: present when the item asks for a confirmation. confirmedOn: the day this
+   * person confirmed the live version, or null. again: they confirmed an earlier version, so it changed since.
+   */
+  confirm?: { confirmedOn: string | null; again: boolean };
+}
+
+/** POST /api/v1/portal/content/{id}/confirm (CONTENT-04): the family member or facility contact confirms the live version. */
+export interface PortalContentConfirmed {
+  confirmedOn: string;
 }
