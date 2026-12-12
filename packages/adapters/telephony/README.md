@@ -1,6 +1,6 @@
 # Adapter: Telephony (phone add-on)
 
-`@tendline/adapter-telephony` · Status: **Empty**. Folder and contract only; no code yet.
+`@tendline/adapter-telephony` · Status: **Contract and test provider** (CRISIS-06). No provider yet: `TELEPHONY_DRIVER=test` with `TELEPHONY_TEST_KEY` on a laptop only.
 
 ## What it does
 

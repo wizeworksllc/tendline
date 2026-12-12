@@ -9,7 +9,7 @@ import { clientName } from "@/lib/format";
 import type { PickableClient } from "./data";
 
 /** Find the client by first name, last name or UCI. Opening one starts the call log with their plan. */
-export function PickClient({ clients }: { clients: PickableClient[] }) {
+export function PickClient({ clients, call }: { clients: PickableClient[]; /** CRISIS-06: the phone call being logged. */ call?: string }) {
   const { t } = useWords();
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
@@ -48,7 +48,7 @@ export function PickClient({ clients }: { clients: PickableClient[] }) {
             {shown.map((c) => (
               <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/crisis/new?client=${c.id}`} className="font-semibold after:absolute after:inset-0">
+                  <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="font-semibold after:absolute after:inset-0">
                     {clientName(c)}
                   </Link>
                   {c.uci && <span className="text-sm text-base-content/70">{t.crisis.uci(c.uci)}</span>}

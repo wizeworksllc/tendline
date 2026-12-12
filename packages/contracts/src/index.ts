@@ -1773,7 +1773,30 @@ export interface CrisisCallList {
   pages: number;
 }
 
+/** CRISIS-06 (phone add-on): a call to the crisis number, rung through to whoever was on call. */
+export interface PhoneCall {
+  id: string;
+  receivedAt: LocalTime;
+  /** The caller's number. Client data: never in a URL. */
+  from: string;
+  state: "ringing" | "answered" | "ended" | "missed";
+  /** How long it lasted, once it ended. */
+  seconds: number | null;
+  /** Who it rang first; null when nobody was on call. */
+  routedTo: { id: string; name: string } | null;
+  /** A call log points to it. */
+  logged: boolean;
+}
+
+/** GET /api/v1/phone-calls: the calls not logged yet, newest first. `on` is false without the phone add-on. */
+export interface PhoneCallList {
+  on: boolean;
+  items: PhoneCall[];
+}
+
 export interface CrisisCallInput {
+  /** CRISIS-06: the phone call this log is for. Each call is logged once. */
+  phoneCallId?: string | null;
   clientId: string;
   takenBy: string;
   receivedAt: LocalTime;
@@ -3090,6 +3113,7 @@ export const AUDIT_ENTITIES = [
   "website_team",
   "website_block",
   "job_opening",
+  "phone_call",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

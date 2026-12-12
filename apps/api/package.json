@@ -17,6 +17,7 @@
     "@tendline/adapter-geocoding": "workspace:*",
     "@tendline/adapter-model": "workspace:*",
     "@tendline/adapter-payroll": "workspace:*",
+    "@tendline/adapter-telephony": "workspace:*",
     "@tendline/adapter-routing": "workspace:*",
     "@tendline/adapter-sms": "workspace:*",
     "@tendline/adapter-storage": "workspace:*",

@@ -512,6 +512,19 @@ export const crisisCalls = app.table("crisis_calls", {
   createdBy: uuid("created_by"),
 });
 
+/** CRISIS-06: a call to the crisis number through the phone add-on, until it is logged (migration 0094). */
+export const phoneCalls = app.table("phone_calls", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  providerCallId: text("provider_call_id").notNull(),
+  fromNumber: text("from_number").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  routedTo: uuid("routed_to"),
+  state: text("state", { enum: ["ringing", "answered", "ended", "missed"] }).notNull().default("ringing"),
+  seconds: integer("seconds"),
+  crisisCallId: uuid("crisis_call_id"),
+});
+
 /** CLIENT-05: who works on a client besides their BCBA supervisor, and when (migration 0025). */
 export const clientTeam = app.table("client_team", {
   id: uuid("id").primaryKey().defaultRandom(),

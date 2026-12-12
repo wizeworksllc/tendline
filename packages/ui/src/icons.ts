@@ -59,6 +59,7 @@ export {
   Pencil,
   PanelLeftOpen,
   PhoneCall,
+  PhoneIncoming,
   PhoneOff,
   Pilcrow,
   PenLine,

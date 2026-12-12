@@ -42,6 +42,8 @@ import { sessionNoteRoutes } from "./session-notes.ts";
 import { aiRoutes } from "./ai.ts";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import type { PayrollPusher } from "@tendline/adapter-payroll";
+import type { TelephonyAdapter } from "@tendline/adapter-telephony";
+import { phoneCallRoutes, telephonyWebhooks } from "./telephony.ts";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
 import { payrollRoutes } from "./payroll.ts";
@@ -96,6 +98,8 @@ export interface AppOptions {
   model?: ModelAdapter | null;
   /** PAY-03: the payroll provider for the payroll_direct add-on. Without one, the CSV download only. */
   payroll?: PayrollPusher | null;
+  /** CRISIS-06: the phone provider for the phone_integration add-on. Without one, calls are logged by hand. */
+  telephony?: TelephonyAdapter | null;
   /** PLAT-01: sign-in. Without it (and without devNoAuth) every tenant route answers 401. */
   auth?: Auth;
   /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
@@ -161,6 +165,9 @@ export function createApp(opts: AppOptions) {
 
   // Public: the agency's website, with no sign-in (REF-01, WEB-06). No client data comes back.
   app.route("/public", publicRoutes(db, { storage, email: opts.email ?? memoryEmail(), clientAddress, hostOf, staffOrigin: opts.staffOrigin }));
+
+  // CRISIS-06: the phone provider's webhooks on the agency's address. No sign-in: the adapter checks each request.
+  app.route("/telephony", telephonyWebhooks(db, { telephony: opts.telephony ?? null, hostOf }));
 
   // MKT-07: a walkthrough asked for on Tendline's own website. No sign-in, no agency.
   app.route("/walkthrough-requests", walkthroughRoutes(db, { email: opts.email ?? memoryEmail(), notify: opts.walkthroughEmail ?? null, clientAddress }));
@@ -325,6 +332,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db, opts.payroll ?? null));
+  app.route("/", phoneCallRoutes(db, opts.telephony ?? null));
   app.route("/", contentRoutes(db, storage));
   app.route(
     "/",

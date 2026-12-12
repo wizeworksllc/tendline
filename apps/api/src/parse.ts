@@ -738,6 +738,7 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
     minutes = b.minutes;
   }
   return {
+    phoneCallId: blank(b.phoneCallId) ? null : id(b.phoneCallId, "phone call"),
     clientId: id(b.clientId, "client"),
     takenBy: id(b.takenBy, "person who took the call"),
     receivedAt: localTime(b.receivedAt, "Call"),

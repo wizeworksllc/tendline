@@ -1,4 +1,4 @@
-import type { CrisisClient, OnCallWeek, StaffList } from "@tendline/contracts";
+import type { CrisisClient, OnCallWeek, PhoneCall, PhoneCallList, StaffList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 async function get<T>(path: string): Promise<T> {
@@ -25,3 +25,16 @@ export const onCallNow = () => get<OnCallWeek>("/on-call");
 
 /** Active staff, for "who visits" on a follow-up. */
 export const activeStaff = async () => (await get<StaffList>("/staff")).items.map((s) => ({ id: s.id, name: s.name }));
+
+/** CRISIS-06: calls to the crisis number not logged yet; `on` is false without the phone add-on. */
+export const phoneCalls = () => get<PhoneCallList>("/phone-calls");
+
+/** One call from the crisis number, or null when there is none or it is logged already. */
+export async function phoneCall(id: string | undefined): Promise<PhoneCall | null> {
+  if (!id) return null;
+  const res = await api(`/phone-calls/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /phone-calls/:id failed with ${res.status}`);
+  const call = (await res.json()) as PhoneCall;
+  return call.logged ? null : call;
+}

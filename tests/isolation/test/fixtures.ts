@@ -15,6 +15,7 @@ import {
   facilityShifts,
   textsSent,
   payrollPushes,
+  phoneCalls,
   planChangeRequests,
   clientPlaces,
   contentReads,
@@ -220,6 +221,10 @@ export const fixtures: Record<string, Fixture> = {
       .insert(facilityShifts)
       .values({ facilityId: facility, contactId: contact, startsAt: new Date(Date.UTC(2100, 0, 1, 8)), endsAt: new Date(Date.UTC(2100, 0, 1, 16)), createdByContact: contact, ...withTenantId(tenantId) })
       .returning({ id: facilityShifts.id });
+    return r!.id;
+  },
+  phone_calls: async (tx, tenantId) => {
+    const [r] = await tx.insert(phoneCalls).values({ providerCallId: `iso-${crypto.randomUUID()}`, fromNumber: "+15550100123", ...withTenantId(tenantId) }).returning({ id: phoneCalls.id });
     return r!.id;
   },
   payroll_pushes: async (tx, tenantId) => {

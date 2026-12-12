@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, cards, clients, crisisCalls, onCallShifts, plans, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CRISIS_CALL_VIEWS,
   PLAN_TYPES,
@@ -221,6 +221,12 @@ export function crisisRoutes(db: Db) {
       const people = [...new Set([input.takenBy, input.followUpStaffId].filter((x): x is string => x !== null))];
       const found = await tx.select({ id: staff.id }).from(staff).where(and(inArray(staff.id, people), eq(staff.active, true)));
       if (found.length !== people.length) throw new Invalid("Choose active staff members");
+      // CRISIS-06: a call from the phone line is logged once.
+      if (input.phoneCallId) {
+        const [phone] = await tx.select({ logged: phoneCalls.crisisCallId }).from(phoneCalls).where(eq(phoneCalls.id, input.phoneCallId)).for("update");
+        if (!phone) throw new Invalid("That phone call was not found");
+        if (phone.logged) throw new Invalid("That phone call is already logged");
+      }
       const [row] = await tx
         .insert(crisisCalls)
         .values({
@@ -241,7 +247,8 @@ export function crisisRoutes(db: Db) {
           createdBy: c.var.userId,
         })
         .returning({ id: crisisCalls.id });
-      await tx.insert(auditEvents).values(audit(c, "create", "crisis_call", row!.id, input.clientId, { outcome: input.outcome, followUp: input.followUp }));
+      if (input.phoneCallId) await tx.update(phoneCalls).set({ crisisCallId: row!.id }).where(eq(phoneCalls.id, input.phoneCallId));
+      await tx.insert(auditEvents).values(audit(c, "create", "crisis_call", row!.id, input.clientId, { outcome: input.outcome, followUp: input.followUp, ...(input.phoneCallId ? { phoneLine: true } : {}) }));
       const [out] = await callsQuery(tx).where(eq(crisisCalls.id, row!.id));
       return callOut(out!);
     });

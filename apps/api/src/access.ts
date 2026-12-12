@@ -83,6 +83,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["PUT"], p("/on-call"), need("staff_records", "write")],
   [READ, p("/on-call|/crisis-calls|/crisis-clients(/.*)?"), need("crisis_log", "read")],
   [WRITE, p("/crisis-calls(/.*)?"), need("crisis_log", "write")],
+  // CRISIS-06: the calls from the phone line waiting to be logged.
+  [READ, p("/phone-calls(/.*)?"), need("crisis_log", "write")],
 
   // Billing.
   [READ, p("/billing(/.*)?"), need("billing_worksheets", "read")],

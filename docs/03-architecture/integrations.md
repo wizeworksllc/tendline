@@ -41,6 +41,7 @@ Integrations are configured **per tenant** where the tenant has its own account 
 - Requires a telephony provider that signs a BAA. Moving T&K's existing number may take weeks.
 - Depends on how the crisis line is answered today (open question).
 - Feature flag: `phone_integration`, per tenant.
+- Built (CRISIS-06): `TelephonyAdapter` in `@tendline/adapter-telephony`, with a test provider (`TELEPHONY_DRIVER=test` and `TELEPHONY_TEST_KEY`, laptops only). The provider calls `/api/v1/telephony/inbound` and `/update` on the agency's own address. The field app lists calls to log; a log made from one starts with its time, number and length. A real provider (it must sign a BAA) plugs in later.
 
 ### Direct payroll integration ($6,000 to $10,000 once)
 

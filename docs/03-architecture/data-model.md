@@ -172,6 +172,9 @@ FacilityShift (`app.facility_shifts`, migration 0091, PORTAL-04): `facility_id`,
 ### CrisisCall
 Built in migration 0011. `client_id`, `taken_by` (the staff member who answered), `received_at`, `minutes` (1 to 600, optional), `caller`, `situation`, `actions`, `outcome` (Calmed by phone, Staff or family coached, Client returned or found, 911 called, Other), `follow_up` (None, Visit, Task), `follow_up_staff_id` (required unless None), `follow_up_note`, `follow_up_done_at`. A database trigger lets only `follow_up_done_at` change, and only once, so a logged call stays as it was logged. Migration 0061 adds `concerns` (CRISIS-02): what is happening, one or more of elopement, harm to others, self-harm, property and other (`CRISIS_CONCERNS`); empty on calls logged before it, and kept by the same trigger. Still to come: linking the follow-up to the visit or task it becomes.
 
+### PhoneCall
+Built in migration 0094 (CRISIS-06, phone add-on). `provider_call_id` (unique per agency), `from_number` (the caller's number: client data, kept here only), `received_at`, `routed_to` (the staff member it rang first; null when nobody was on call), `state` (ringing, answered, ended, missed), `seconds`, `crisis_call_id` (the log made from it; unique, so each call is logged once).
+
 ### OnCallShift
 Built in migration 0011. `staff_id`, `starts_at`, `ends_at` (after the start, at most 7 days later). One person is on call at a time: a database trigger refuses an overlapping shift, and refuses any change to a shift that has ended.
 

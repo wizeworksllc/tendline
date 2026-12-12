@@ -23,7 +23,7 @@ import {
   NativeSelect,
   Textarea,
 } from "@wizeworks/silicaui-react";
-import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type CrisisConcern, type CrisisOutcome, type FollowUpKind, type LocalTime, type PlanStep } from "@tendline/contracts";
+import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type CrisisConcern, type CrisisOutcome, type FollowUpKind, type LocalTime, type PhoneCall, type PlanStep } from "@tendline/contracts";
 import { crisisFrameWords, type CrisisKeep } from "@tendline/i18n";
 import { clockTime, CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui/crisis-frame";
 import { CircleAlert } from "@tendline/ui/icons";
@@ -69,7 +69,10 @@ export function CallForm({
   intro,
   aside,
   more,
+  phoneCall,
 }: {
+  /** CRISIS-06: the call from the crisis number this log is for. Its time, number and length start the form. */
+  phoneCall?: PhoneCall;
   clientId: string;
   /** The client's initials, for the band. */
   initials: string;
@@ -88,13 +91,13 @@ export function CallForm({
   const { lang, t: all, terms, f } = useWords();
   const t = all.crisis;
   const cw = crisisFrameWords(lang);
-  const [when, setWhen] = useState<LocalTime>(now);
+  const [when, setWhen] = useState<LocalTime>(phoneCall?.receivedAt ?? now);
   const [changingTime, setChangingTime] = useState(false);
-  const [caller, setCaller] = useState("");
+  const [caller, setCaller] = useState(phoneCall?.from ?? "");
   const [concerns, setConcerns] = useState<CrisisConcern[]>([]);
   const [situation, setSituation] = useState("");
   const [actions, setActions] = useState("");
-  const [minutes, setMinutes] = useState("");
+  const [minutes, setMinutes] = useState(phoneCall?.seconds ? String(Math.max(1, Math.ceil(phoneCall.seconds / 60))) : "");
   const [outcome, setOutcome] = useState<CrisisOutcome | undefined>();
   const [followUp, setFollowUp] = useState<FollowUpKind>("none");
   const [doer, setDoer] = useState(me);
@@ -211,6 +214,7 @@ export function CallForm({
     const ending = await endCall(
       () =>
         logCall({
+          ...(phoneCall ? { phoneCallId: phoneCall.id } : {}),
           clientId,
           takenBy: me,
           receivedAt: when,
