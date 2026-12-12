@@ -5,7 +5,7 @@
 export const PAGE = "px-5 pt-4 pb-28 md:px-8 md:pt-6 lg:pb-12 lg:px-10";
 
 /**
- * A reading page's width (Home, a plan, signing, a news item, Help): from
+ * A reading page's width (Home, a plan, signing, a lesson, Help): from
  * 1536 px the heading and the page stop at 80rem and sit in the middle of the
  * panel, so a one-line card never runs 1,600 px wide. Pass it to TopBar and to
  * the page's main. Lists and tables (Documents, Training) use the width.

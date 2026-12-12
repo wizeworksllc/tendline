@@ -10,9 +10,12 @@ export { ARTICLE, PAGE, READING } from "@/lib/page";
 
 /**
  * What this screen is. Under 1024 px, a sticky top bar with the agency's mark
- * (or a way back) and the other language. From 1024 px the sidebar holds the
- * mark, so this is the page's own heading, with the crisis line and the other
+ * (or a way back) and the other language; a long title wraps to two lines and
+ * the whole of it is in its tooltip. From 1024 px the sidebar holds the mark,
+ * so this is the page's own heading, with the crisis line and the other
  * language at its end: the crisis line is on every page there, one tap away.
+ * A page with a way back puts it, the crisis line and the language on one row
+ * and the heading under them, so a long plan or guide title gets the width.
  */
 export async function TopBar({
   mark,
@@ -30,23 +33,45 @@ export async function TopBar({
   const branding = await getBranding();
   const { t } = await words(await currentPerson());
   const crisis = branding?.crisisLineNumber;
+  // The page panel is a flex column from 1024 px: shrink-0 keeps a two-line heading from being squeezed under the page.
   return (
     <Navbar
       data-app-bar
-      className={`sticky top-0 z-20 min-h-15 gap-2.5 border-b border-base-300 bg-base-100 px-5 md:px-8 lg:static lg:min-h-0 lg:gap-6 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 ${className}`}
+      className={`sticky top-0 z-20 min-h-15 shrink-0 gap-2.5 border-b border-base-300 bg-base-100 px-5 md:px-8 lg:static lg:min-h-0 lg:gap-x-6 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 ${back ? "lg:flex-wrap lg:gap-y-1" : ""} ${className}`}
     >
       {back ? <BackLink href={back.href} label={back.label} /> : mark && <span className="lg:hidden">{mark}</span>}
-      <Heading level={1} size={5} className="min-w-0 flex-1 truncate lg:text-3xl lg:whitespace-normal">
+      <Heading
+        level={1}
+        size={5}
+        title={typeof title === "string" ? title : undefined}
+        className={`line-clamp-2 min-w-0 flex-1 break-words lg:line-clamp-none lg:text-3xl ${back ? "lg:order-last lg:basis-full" : ""}`}
+      >
         {title}
       </Heading>
-      {crisis && (
-        <a href={telHref(crisis)} className="link link-hover hidden min-h-11 shrink-0 items-center gap-2 font-semibold text-primary lg:inline-flex">
-          <PhoneCall aria-hidden className="size-4.5" />
-          {t.crisisLine(crisis)}
-        </a>
+      {(crisis || language) && (
+        <span className="ms-auto flex shrink-0 items-center gap-x-6">
+          {crisis && (
+            <a href={telHref(crisis)} className="link link-hover hidden min-h-11 items-center gap-2 font-semibold text-primary lg:inline-flex">
+              <PhoneCall aria-hidden className="size-4.5" />
+              <CrisisLineText words={t.crisisLine} phone={crisis} />
+            </a>
+          )}
+          {language}
+        </span>
       )}
-      {language}
     </Navbar>
+  );
+}
+
+/** "Crisis line (559) 555-0100", the number kept on one line when the words wrap. */
+export function CrisisLineText({ words, phone }: { words: (phone: string) => string; phone: string }) {
+  const [before = "", after = ""] = words(phone).split(phone);
+  return (
+    <span>
+      {before}
+      <span className="whitespace-nowrap">{phone}</span>
+      {after}
+    </span>
   );
 }
 

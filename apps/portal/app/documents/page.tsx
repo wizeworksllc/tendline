@@ -48,9 +48,9 @@ export default async function DocumentsPage() {
           </Card>
         ) : (
           <>
-          {/* A phone: one list. */}
-          <Card className="md:hidden">
-            <CardBody className="px-4 py-1">
+          {/* A phone or tablet: one list, each row the width of the screen. */}
+          <Card className="lg:hidden">
+            <CardBody className="px-4 py-1 md:px-5">
               <ul className="flex flex-col">
                 {list.items.map((d) => (
                   <li key={`${d.kind}-${d.id}`} className="border-t border-base-300 first:border-t-0">
@@ -60,8 +60,8 @@ export default async function DocumentsPage() {
               </ul>
             </CardBody>
           </Card>
-          {/* A tablet or computer: a table with room for each detail. */}
-          <Card className="hidden md:flex">
+          {/* A computer: a table with room for each detail. */}
+          <Card className="hidden lg:flex">
             <Table>
               <caption className="sr-only">{t.documents}</caption>
               <thead>
@@ -95,19 +95,19 @@ async function getShelf(): Promise<ContentShelf | null> {
 
 type Words = Awaited<ReturnType<typeof words>>;
 
-/** CONTENT-02, CONTENT-06: each item opens its page. A phone reads one column; from 768 px two. */
+/** CONTENT-02, CONTENT-06: each item opens its page. One column on a phone; two once the card is 48rem wide, three from 80rem. */
 function Shelf({ items, agency, lang, today, t, terms }: { items: ContentSummary[]; agency: string; lang: Words["lang"]; today: string; t: Words["t"]; terms: Words["terms"] }) {
   return (
     <section aria-labelledby="from-agency" className="flex flex-col gap-2 pt-2 md:gap-3">
       <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
       <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
       <Card>
-        <CardBody className="px-4 py-1 md:px-6">
-          <ul className="grid md:grid-cols-2 md:gap-x-10">
+        <CardBody className="@container px-4 py-1 md:px-6">
+          <ul className="grid grid-cols-1 @3xl:grid-cols-2 @3xl:gap-x-10 @7xl:grid-cols-3">
             {items.map((x) => {
               const Icon = x.kind === "announcement" ? Megaphone : BookOpen;
               return (
-                <li key={x.id} className="border-t border-base-300 first:border-t-0 md:[&:nth-child(2)]:border-t-0">
+                <li key={x.id} className="border-t border-base-300 first:border-t-0 @3xl:[&:nth-child(2)]:border-t-0 @7xl:[&:nth-child(3)]:border-t-0">
                   <Link href={`/library/${x.id}`} className="flex min-h-16 items-start gap-3 py-3 text-base-content no-underline">
                     <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
                       <Icon className="size-4.5" />

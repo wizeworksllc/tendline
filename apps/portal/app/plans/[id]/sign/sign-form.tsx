@@ -89,7 +89,7 @@ export function SignForm({
 
   return (
     <>
-      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 pb-32 md:pb-6`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 pb-32 md:pb-12`}>
         <p className="hidden text-secondary lg:block">{sub}</p>
         {/* From 1024 px: the form on the left, what they agree to and what changed on the right. */}
         <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -188,15 +188,16 @@ export function SignForm({
         </div>
 
         <p className="text-[13px] text-secondary">{t.keptNote}</p>
+        {/* On a phone the button is fixed to the bottom; from 768 px it ends the form, under the signature. */}
+        <ActionFooter inline>
+          <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+            {t.sign}
+          </Button>
+        </ActionFooter>
         </div>
         <aside className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-5">{aside}</aside>
         </div>
       </main>
-      <ActionFooter inline>
-        <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
-          {t.sign}
-        </Button>
-      </ActionFooter>
     </>
   );
 }
