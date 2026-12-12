@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentDetail } from "@tendline/contracts";
-import type { Lang } from "@tendline/i18n";
+import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
 import { AlertTriangle, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
@@ -105,7 +105,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
           )}
 
           <article lang={item.lang}>
-            <ContentBody blocks={item.body} />
+            <ContentBody blocks={item.body} media={{ href: (m) => `/library/${item.id}/media/${m}`, locale: LOCALES[item.lang] }} />
           </article>
 
           {item.requireConfirm && !owed && item.confirmedAt && (
@@ -118,6 +118,20 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             </Alert>
           )}
           {owed && !again && <p className="text-sm text-base-content/70">{t.library.confirmText}</p>}
+
+          {/* CONTENT-01: up to 3 other live items of the same kind this person can open. */}
+          {item.related.length > 0 && (
+            <section className="flex flex-col gap-1 border-t border-base-300 pt-4">
+              <Heading level={2} size={6}>{t.library.related}</Heading>
+              <List>
+                {item.related.map((r) => (
+                  <ListRow key={r.id} className="px-0 py-0">
+                    <Link href={`/library/${r.id}`} className="link link-hover flex min-h-11 items-center font-semibold">{r.title}</Link>
+                  </ListRow>
+                ))}
+              </List>
+            </section>
+          )}
         </div>
       </main>
       {owed && <ConfirmFooter id={item.id} again={again} />}

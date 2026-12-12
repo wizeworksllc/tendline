@@ -32,6 +32,8 @@ const en = {
   /** Each language's link written in that language. */
   readIn: { en: "Read in English", es: "Leer en español" },
   changedSinceRead: "This item changed since you last read it.",
+  /** CONTENT-01: other items of the same kind to read next. */
+  related: "Related",
   confirmTitle: "Confirm you've read this",
   confirmText: "The office asked everyone it went to for a confirmation. They can see who confirmed.",
   confirmButton: "Confirm I read it",
@@ -75,6 +77,7 @@ const es: typeof en = {
   fallback: "Este artículo aún no tiene versión en español, así que se muestra en inglés.",
   readIn: { en: "Read in English", es: "Leer en español" },
   changedSinceRead: "Este artículo cambió desde la última vez que lo leyó.",
+  related: "Relacionados",
   confirmTitle: "Confirme que leyó esto",
   confirmText: "La oficina pidió una confirmación a todos los que lo recibieron. Puede ver quién confirmó.",
   confirmButton: "Confirmar que lo leí",

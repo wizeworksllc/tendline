@@ -62,6 +62,7 @@ import {
   type VisitFlag,
   CONTENT_AUDIENCES,
   CONTENT_KINDS,
+  CONTENT_MEDIA_KINDS,
   type ContentBlock,
   type LocalText,
   STORED_IMAGE_SLOTS,
@@ -1163,6 +1164,23 @@ export const contentVersions = app.table("content_versions", {
   titleEs: text("title_es"),
   bodyEn: jsonb("body_en").$type<ContentBlock[]>().notNull(),
   bodyEs: jsonb("body_es").$type<ContentBlock[]>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** CONTENT-05: a picture (WebP) or a PDF uploaded to one item, named by an image or file block (0072). Rows never change. */
+export const contentMedia = app.table("content_media", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull(),
+  kind: text("kind", { enum: CONTENT_MEDIA_KINDS }).notNull(),
+  name: text("name").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  blobKey: text("blob_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
 });

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { Alert, AlertDescription } from "@wizeworks/silicaui-react";
 import type { ContentPage } from "@tendline/contracts";
 import { ContentBody } from "@tendline/ui/content-body";
+import { LOCALES } from "@tendline/i18n";
 import { Languages } from "@tendline/ui/icons";
 import { ARTICLE, LanguageLink, PAGE, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
@@ -56,7 +57,7 @@ export default async function LibraryPage({ params }: Params) {
           </Alert>
         )}
         <article lang={page.lang}>
-          <ContentBody blocks={page.body} />
+          <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
         </article>
       </main>
     </>
