@@ -20,9 +20,9 @@ import {
   Field,
   FieldControl,
   FieldLabel,
-  FileUpload,
   Progress,
 } from "@wizeworks/silicaui-react";
+import { FileDrop } from "@tendline/ui/file-drop";
 import {
   BRAND_IMAGE_MAX_BYTES,
   BRAND_IMAGE_SLOTS,
@@ -115,7 +115,7 @@ export function UploadImageDialog({
   shape: string;
   replacing: boolean;
 }) {
-  const { t } = useWords();
+  const { lang, t } = useWords();
   const w = t.settings.website.image;
   const router = useRouter();
   const brand = kind === "brand";
@@ -202,7 +202,7 @@ export function UploadImageDialog({
           {uploading ? (
             <Progress color="primary" value={progress} showValue label={w.uploading(file?.name ?? "")} />
           ) : (
-            <FileUpload
+            <FileDrop lang={lang}
               accept={brand ? BRAND_ACCEPT : PHOTO_ACCEPT}
               multiple={false}
               maxSize={brand ? BRAND_IMAGE_MAX_BYTES : SITE_PHOTO_MAX_BYTES}

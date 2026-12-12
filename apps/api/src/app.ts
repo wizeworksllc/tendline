@@ -190,6 +190,7 @@ export function createApp(opts: AppOptions) {
     email: opts.email ?? memoryEmail(),
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
+    providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll) },
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
@@ -242,6 +243,7 @@ export function createApp(opts: AppOptions) {
     // PORTAL-01: the portal address serves only /portal. Staff data never answers there, even in local development.
     if (tenant.domainKind === "portal") return fail(c, 404, "NOT_FOUND", "Not found");
     c.set("tenantId", tenant.tenantId);
+    c.set("host", hostOf(c));
     c.set("support", null);
     // TEN-10: a Tendline operator under a running support grant, on the staff app's address only.
     const supportCookie = tenant.domainKind === "app" ? supportToken(c) : null;

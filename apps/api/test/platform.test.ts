@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
+import { testModel } from "@tendline/adapter-model";
 import type { BreakGlassPage, Me, PlatformHealth, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage, WalkthroughList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
@@ -133,9 +134,22 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(renamed.wentLiveAt).toBe(live.wentLiveAt);
   });
 
+  it("TEN-07 the first Owner's job title is in the agency's language", async () => {
+    const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "puentes-prueba", name: "Puentes Prueba", defaultLanguage: "es", timeZone: "America/Los_Angeles" } }));
+    const res = await call(`/platform/tenants/${made.id}/owner`, ops.admin, { method: "POST", body: { name: "Eva Prueba", email: "eva@puentes-prueba.example.test" } });
+    expect(res.status).toBe(201);
+    const [row] = await withTenant(t.app.db, { tenantId: made.id }, (tx) => tx.execute<{ title: string }>(sql`select title from app.staff where email = 'eva@puentes-prueba.example.test'`));
+    expect(row!.title).toBe("Dueño");
+  });
+
   it("TEN-08 the facility portal switch is on until an operator turns it off, and the change is logged", async () => {
     const demo = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.support));
     expect(demo.flags).toMatchObject({ facility_portal: true, nfc_cards: false });
+    // No model, phone system or payroll service here: the console warns that those add-ons do nothing yet.
+    expect(demo.noProvider).toEqual(["ai_pack", "phone_integration", "payroll_direct"]);
+    const withModel = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email, model: testModel() });
+    const seen = await withModel.request(`http://x/api/v1/platform/tenants/${demoId}`, { headers: { host: CONSOLE, "x-tendline-dev-operator": ops.support } });
+    expect((await json<TenantDetail>(seen)).noProvider).toEqual(["phone_integration", "payroll_direct"]);
     const off = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: false } } }));
     expect(off.flags.facility_portal).toBe(false);
     const on = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: true } } }));

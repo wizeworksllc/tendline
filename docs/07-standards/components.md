@@ -132,7 +132,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
   - `DateInput` (typed MM/DD/YYYY) for known dates such as birthdays.
   - `DatePicker` for dates coming up soon.
   - Display dates as "Mar 2, 2027".
-- `FileUpload` states the size and type limits before anyone picks a file. It shows progress, can be cancelled, and explains a rejected file in the field error.
+- `FileUpload` states the size and type limits before anyone picks a file. It shows progress, can be cancelled, and explains a rejected file in the field error. In the apps, use `FileDrop` from `@tendline/ui/file-drop`: it is `FileUpload` with the refusal said in the reader's language (Silica's own note is English only).
 
 ## Buttons
 

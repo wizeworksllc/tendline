@@ -61,7 +61,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
             <Alert color="info" variant="soft">
               <PhoneIncoming aria-hidden />
               <AlertContent>
-                <AlertTitle>{t.crisis.loggingCall(logging.from, f.when(logging.receivedAt, today))}</AlertTitle>
+                <AlertTitle>{t.crisis.loggingCall(f.phone(logging.from), f.when(logging.receivedAt, today))}</AlertTitle>
                 <AlertDescription>
                   {t.crisis.loggingCallText}{" "}
                   <Link href="/crisis" className="link font-semibold">{t.crisis.otherCall}</Link>
@@ -84,7 +84,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                         <PhoneIncoming aria-hidden className="size-5 shrink-0 text-primary" />
                         <div className="flex min-w-0 grow flex-col">
                           <Link href={`/crisis?call=${call.id}`} className="font-semibold after:absolute after:inset-0">
-                            {t.crisis.lineCall(call.from, f.when(call.receivedAt, today))}
+                            {t.crisis.lineCall(f.phone(call.from), f.when(call.receivedAt, today))}
                           </Link>
                           <span className="text-sm text-base-content/70">
                             {[

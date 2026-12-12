@@ -441,10 +441,11 @@ export function staffRoutes(db: Db, auth?: Auth) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const input = parseStaff(await c.req.json().catch(() => null), false);
     if (input.supervisorId === id) throw new Invalid("Someone can't be their own supervisor");
-    // PLAT-01: nobody grants themselves a role.
-    if (input.roles && c.var.userId === id) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
     const updated = await inTenant(c, async (tx) => {
       const [before] = await tx.select({ row: staff, owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
+      // PLAT-01: nobody grants themselves a role. The same dialog saves their job title, so roles sent back unchanged are fine.
+      const sameRoles = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+      if (input.roles && c.var.userId === id && !sameRoles(input.roles, before?.row.roles ?? [])) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
       // PLAT-01: Operations manages every role but Owner. Only an Owner adds, removes or deactivates an Owner.
       const wasOwner = before?.owner ?? false;
       const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;

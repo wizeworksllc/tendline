@@ -6,6 +6,11 @@
 const en = {
   title: "Check out",
   backToVisit: "Back to the visit",
+  /** After check-out, until the note is signed: the same screen, for the miles and expenses. */
+  afterTitle: "Miles and expenses",
+  checkedOutRange: (range: string) => `Checked in and out ${range}`,
+  afterText: "You can change the miles and expenses until you sign the note.",
+  backToNote: "Back to the note",
   sinceToNow: (time: string) => `${time} to now`,
   bookedRange: (range: string) => `Booked ${range}`,
   /** The next visit today, so the consultant knows when to leave. */
@@ -52,6 +57,10 @@ const en = {
     whyExample: "For example, a road was closed.",
     milesRange: "Enter the miles, from 0 to 500",
     sayWhy: "Say why the miles are different",
+    /** No road distance was worked out, so there is nothing to differ from: say how they were counted. */
+    howCounted: "How you counted them",
+    howExample: "For example, from the car’s trip meter.",
+    sayHow: "Say how you counted the miles",
     saving: "Saving…",
     save: "Save miles",
   },
@@ -86,6 +95,10 @@ const en = {
 const es: typeof en = {
   title: "Registrar salida",
   backToVisit: "Volver a la visita",
+  afterTitle: "Millas y gastos",
+  checkedOutRange: (range) => `Llegada y salida ${range}`,
+  afterText: "Puede cambiar las millas y los gastos hasta firmar la nota.",
+  backToNote: "Volver a la nota",
   sinceToNow: (time) => `Desde las ${time} hasta ahora`,
   bookedRange: (range) => `Programada ${range}`,
   upNext: "Siguiente",
@@ -131,6 +144,9 @@ const es: typeof en = {
     whyExample: "Por ejemplo, una carretera estaba cerrada.",
     milesRange: "Escriba las millas, de 0 a 500",
     sayWhy: "Diga por qué las millas son diferentes",
+    howCounted: "Cómo las contó",
+    howExample: "Por ejemplo, con el contador de viaje del carro.",
+    sayHow: "Diga cómo contó las millas",
     saving: "Guardando…",
     save: "Guardar millas",
   },

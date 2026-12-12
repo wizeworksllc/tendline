@@ -15,6 +15,8 @@ const en = {
     remove: "Remove",
     search: "Search",
     clearSearch: "Clear search",
+    /** Under a type-to-pick list when nothing matches what was typed. */
+    noOptionMatch: "Nothing matches. Check the spelling.",
     export: "Export",
     show: "Show",
     hide: "Hide",
@@ -57,6 +59,7 @@ const es: Words = {
     remove: "Quitar",
     search: "Buscar",
     clearSearch: "Borrar la búsqueda",
+    noOptionMatch: "Nada coincide. Revise cómo lo escribió.",
     export: "Exportar",
     show: "Mostrar",
     hide: "Ocultar",

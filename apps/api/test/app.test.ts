@@ -876,6 +876,10 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     expect((await as(owner.id, "/me/preferences", "PATCH", { titleForm: "female" })).status).toBe(400);
     expect((await get<StaffDetail>(`/staff/${owner.id}`)).titleForm).toBe("feminine");
     expect((await json<{ titleForm: string }>(await as(other.id, "/me/preferences"))).titleForm).toBe("neutral");
+    // PLAT-01 STAFF-01: the Role and team dialog sends the roles with the job title. The only Owner can change their title; never their own roles.
+    expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña y directora clínica", roles: ["owner"] })).status).toBe(200);
+    expect((await get<StaffDetail>(`/staff/${owner.id}`)).title).toBe("Dueña y directora clínica");
+    expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña", roles: ["owner", "billing"] })).status).toBe(400);
 
     const center = (await get<{ items: { id: string }[] }>("/settings/regional-centers")).items[0]!;
     const ids: string[] = [];
@@ -1014,6 +1018,9 @@ describe("visits (VISIT-01)", () => {
   it("VISIT-01 CLIENT-01 books a visit, lists it on its day and week, and shows it as the client's next visit", async () => {
     const options = await get<VisitOptions>("/visits/options");
     expect(options.clients.find((c) => c.id === clientId)?.authorizations.map((a) => a.id)).toEqual([authorizationId]);
+    // VISIT-04: the booking dialog warns when the service has no note template.
+    const crisisForm = (await withTenant(t.app.db, { tenantId: (await resolveTenant(t.app.db, host))!.tenantId }, (tx) => tx.execute<{ e: boolean }>(sql`select exists (select 1 from app.note_templates where service = 'crisis') as e`)))[0]!.e;
+    expect(options.clients.find((c) => c.id === clientId)?.authorizations[0]).toMatchObject({ serviceName: "Crisis behavior consultation", noteForm: crisisForm });
     expect(options.staff.map((s) => s.id)).toContain(consultant);
     expect(options.staff.map((s) => s.id)).not.toContain(biller);
 
@@ -1315,7 +1322,7 @@ describe("visits (VISIT-01)", () => {
       form.set("audio", new File([new Uint8Array([1, 2, 3])], "note.webm", { type: opts.type ?? "audio/webm" }));
       form.set("language", "en");
       const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, model: opts.m === undefined ? model : opts.m });
-      return a.request(`http://x/api/v1/visits/${id}/note/voice`, { method: "POST", body: form, headers: { host, ...asStaff(opts.who ?? consultant) } });
+      return a.request(`http://x/api/v1/visits/${id}/note/voice`, { method: "POST", body: form, headers: { host, cookie: "tl_lang=en", ...asStaff(opts.who ?? consultant) } });
     };
     const was = (await t.owner.db.execute<{ on: boolean | null }>(sql`select (feature_flags->>'ai_pack')::boolean as on from platform.tenants where id = ${tenantId}`))[0]!.on;
     await t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || '{"ai_pack": true}'::jsonb where id = ${tenantId}`);
@@ -1346,7 +1353,8 @@ describe("visits (VISIT-01)", () => {
     }
   });
 
-  const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) });
+  // The demo agency reads Spanish by default; this device chose English.
+  const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: { cookie: "tl_lang=en", ...asStaff(consultant) } });
 
   it("VISIT-09 signs only a finished note on a checked-out visit, then locks it", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
@@ -1365,6 +1373,9 @@ describe("visits (VISIT-01)", () => {
     // Before signing, the server says what signing changes: first the lock, last what stays.
     const { lines } = await json<Impact>(await impactOf(id));
     expect(lines[0]).toMatchObject({ tone: "main", result: "The note locks" });
+    // VISIT-09: with no choice on the device, the agency's Spanish.
+    const spanish = await json<{ lines: { result: string }[] }>(await call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) }));
+    expect(spanish.lines[0]!.result).toBe("La nota se bloquea");
     expect(lines.map((l) => l.result)).toContain("The visit goes to the office for review");
     expect(lines.find((l) => l.tone === "resolve")?.result).toMatch(/flagged/);
     expect(lines.at(-1)).toMatchObject({ tone: "none", result: "Nothing else changes" });
@@ -2372,6 +2383,15 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     expect((await json<ReferralDraft>(await read(pdf(`First name: Ana\nDOB: ${new Date().getFullYear() + 1}-01-01`)))).dob).toBeNull();
     // Only a PDF; only with a model and the agency's switch (T&K has it off); a reply of the wrong shape is an error.
     expect((await read(new TextEncoder().encode("hello"))).status).toBe(400);
+    // The refusal is in the language the person reads the app in: here this device chose Spanish (the tl_lang cookie the apps forward).
+    const spanish = new FormData();
+    spanish.set("file", new File([new TextEncoder().encode("hello")], "foto.jpg", { type: "image/jpeg" }));
+    const refused = await ai().request("http://x/api/v1/ai/referral-extract", { method: "POST", body: spanish, headers: { host, cookie: "tl_lang=es" } });
+    expect((await json<{ error: { message: string } }>(refused)).error.message).toBe("Elija un PDF");
+    const english = new FormData();
+    english.set("file", new File([new TextEncoder().encode("hello")], "photo.jpg", { type: "image/jpeg" }));
+    const refusedEn = await ai().request("http://x/api/v1/ai/referral-extract", { method: "POST", body: english, headers: { host, cookie: "tl_lang=en" } });
+    expect((await json<{ error: { message: string } }>(refusedEn)).error.message).toBe("Choose a PDF");
     expect((await read(pdf("x"), host, ai(null))).status).toBe(404);
     expect((await read(pdf("x"), tk)).status).toBe(404);
     expect((await read(pdf("x"), host, ai(testModel({ json: async () => "[]" })))).status).toBe(503);
@@ -2802,7 +2822,7 @@ describe("payroll (PAY-01, PAY-02)", () => {
     const period = await json<PayPeriodDetail>(made);
     expect(period.status).toBe("open");
     expect(linesFor(period, staffId)).toEqual([
-      { staff: { id: staffId, name: "Pay Consultant" }, day: "2026-01-05", payCode: expect.any(String), visits: 2, hours: 3.5, miles: 12.5, mileageCents: 875, expensesCents: 0, late: false },
+      { staff: { id: staffId, name: "Pay Consultant" }, day: "2026-01-05", payCode: expect.any(String), visits: 2, hours: 3.5, miles: 12.5, mileageCents: 875, unratedMiles: 0, expensesCents: 0, late: false },
     ]);
     expect(period.waiting).toBeGreaterThanOrEqual(1);
     expect((await send("/payroll", "POST", { startsOn: "2026-01-10", endsOn: "2026-01-20" })).status).toBe(400);

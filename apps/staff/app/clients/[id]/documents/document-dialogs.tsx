@@ -17,12 +17,12 @@ import {
   Field,
   FieldControl,
   FieldLabel,
-  FileUpload,
   Label,
   NativeSelect,
   Progress,
   Switch,
 } from "@wizeworks/silicaui-react";
+import { FileDrop } from "@tendline/ui/file-drop";
 import { DOCUMENT_KINDS, DOCUMENT_MAX_BYTES, type ApiError, type ClientDocument, type DocumentKind } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { RemoveButton } from "@/components/remove-button";
@@ -41,7 +41,7 @@ const titleFrom = (fileName: string) => fileName.replace(/\.[a-z0-9]{2,4}$/i, ""
  * can be cancelled (components.md: FileUpload); the server checks the type again.
  */
 export function UploadDialog({ clientId }: { clientId: string }) {
-  const { t, terms } = useWords();
+  const { lang, t, terms } = useWords();
   const w = t.clients.documents;
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -135,7 +135,7 @@ export function UploadDialog({ clientId }: { clientId: string }) {
           {uploading ? (
             <Progress color="primary" value={progress} showValue label={w.uploading(file?.name ?? "")} />
           ) : (
-            <FileUpload
+            <FileDrop lang={lang}
               accept={ACCEPT}
               multiple={false}
               maxSize={DOCUMENT_MAX_BYTES}

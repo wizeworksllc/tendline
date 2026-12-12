@@ -35,6 +35,7 @@ export interface StaffTotal {
   hours: number;
   miles: number;
   mileageCents: number;
+  unratedMiles: number;
   expensesCents: number;
   late: number;
 }
@@ -43,13 +44,14 @@ export interface StaffTotal {
 export function byStaff(lines: readonly PayLine[]): StaffTotal[] {
   const out = new Map<string, StaffTotal & { dayset: Set<string> }>();
   for (const l of lines) {
-    const t = out.get(l.staff.id) ?? { staff: l.staff, days: 0, visits: 0, sessions: 0, hours: 0, miles: 0, mileageCents: 0, expensesCents: 0, late: 0, dayset: new Set<string>() };
+    const t = out.get(l.staff.id) ?? { staff: l.staff, days: 0, visits: 0, sessions: 0, hours: 0, miles: 0, mileageCents: 0, unratedMiles: 0, expensesCents: 0, late: 0, dayset: new Set<string>() };
     t.dayset.add(l.day);
     if (isSessionLine(l)) t.sessions += l.visits;
     else t.visits += l.visits;
     t.hours += l.hours;
     t.miles += l.miles;
     t.mileageCents += l.mileageCents;
+    t.unratedMiles += l.unratedMiles;
     t.expensesCents += l.expensesCents;
     if (l.late) t.late += 1;
     out.set(l.staff.id, t);

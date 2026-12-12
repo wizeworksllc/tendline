@@ -1433,7 +1433,8 @@ export interface VisitOptions {
     facilityId: string | null;
     /** Whether a home address is on file: without one, a visit at home has nothing to check the phone's location against. */
     homeOnFile: boolean;
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number }>;
+    /** noteForm: whether the service has a note template, so the consultant can write the visit's note (VISIT-04). */
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; noteForm: boolean }>;
   }>;
   staff: Array<{ id: string; name: string; title: string }>;
   /** VISIT-10: the agency's active facilities. */
@@ -3502,6 +3503,8 @@ export interface PayPeriodSummary {
   hours: number;
   miles: number;
   mileageCents: number;
+  /** EXP-01: miles with no mileage rate on their day. The period can't be exported until there is one. */
+  unratedMiles: number;
   expensesCents: number;
 }
 
@@ -3523,6 +3526,8 @@ export interface PayLine {
   hours: number;
   miles: number;
   mileageCents: number;
+  /** EXP-01: miles with no mileage rate on their day, so nothing pays them yet. Never in an exported line. */
+  unratedMiles: number;
   expensesCents: number;
   /** Dated before the period: approved after its own period was exported (PAY-02). */
   late: boolean;
@@ -4352,6 +4357,8 @@ export interface TenantDetail extends TenantRow {
   timeZone: string;
   createdAt: string;
   flags: Record<TenantFlag, boolean>;
+  /** TEN-08: add-ons this server has no provider for. Switched on, they change nothing until one is set up. */
+  noProvider: TenantFlag[];
   domains: TenantDomainRow[];
   branding: { displayName: string; shortName: string | null; primary: string | null; mark: string | null };
   /** Active staff with the Owner role. Going live needs one. */

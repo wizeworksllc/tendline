@@ -326,7 +326,7 @@ const es: Words = {
       sentBack: "Devuelta al consultor. Se factura cuando se apruebe.",
       waiting: "En espera de revisión. Se factura cuando se apruebe.",
       reviewerFixes: "Lo revisa el supervisor del consultor.",
-      officeSetsRates: "Las tarifas las fija un Propietario o un gerente de Operaciones.",
+      officeSetsRates: "Las tarifas las fija un Dueño o un gerente de Operaciones.",
       authEnded: (auth, day) => `La autorización ${auth} terminó el ${day}`,
       authStarts: (auth, day) => `La autorización ${auth} empieza el ${day}`,
       overUnits: (auth) => `Supera las unidades de la autorización ${auth}. Pida más unidades al Centro Regional.`,

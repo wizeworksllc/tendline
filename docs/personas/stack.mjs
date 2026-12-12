@@ -35,6 +35,11 @@ const env = {
   // The agency website's sign-in links (apps/site/lib/links.ts).
   STAFF_DEV_PORT: String(PORTS.staff),
   PORTAL_DEV_PORT: String(PORTS.portal),
+  // The paid add-ons (P09) need a provider each: the test ones, never a real vendor on a laptop.
+  MODEL_DRIVER: "test",
+  PAYROLL_DRIVER: "test",
+  TELEPHONY_DRIVER: "test",
+  TELEPHONY_TEST_KEY: "local-test-key",
 };
 
 const apps = [
@@ -48,6 +53,9 @@ const apps = [
 ];
 
 const cmd = process.argv[2];
+// start and stop take app names to act on only those: `stop api worker` then `start api worker`.
+const only = process.argv.slice(3);
+const picked = (name) => only.length === 0 || only.includes(name);
 if (cmd === "reset") {
   // Only this database, in the local Postgres container: a new run starts from nothing.
   const psql = (q) => execSync(`docker exec tendline-postgres-1 psql -U postgres -c "${q}"`, { stdio: "inherit" });
@@ -65,8 +73,8 @@ if (cmd === "migrate") {
   run("pnpm --filter @tendline/auth dev-logins");
 } else if (cmd === "start") {
   mkdirSync(logs, { recursive: true });
-  const pids = {};
-  for (const [name, cwd, argv] of apps) {
+  const pids = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, "utf8")) : {};
+  for (const [name, cwd, argv] of apps.filter(([n]) => picked(n))) {
     const log = resolve(logs, `${name}.log`);
     // The shell writes the log: a file handle passed to a detached child stays empty on Windows.
     const child = spawn(`(${argv.join(" ")}) > "${log}" 2>&1`, { cwd: resolve(root, cwd), env, shell: true, detached: true, stdio: "ignore", windowsHide: true });
@@ -78,7 +86,8 @@ if (cmd === "migrate") {
 } else if (cmd === "stop") {
   if (!existsSync(pidFile)) process.exit(0);
   const pids = JSON.parse(readFileSync(pidFile, "utf8"));
-  for (const [name, pid] of Object.entries(pids)) {
+  for (const [name, pid] of Object.entries(pids).filter(([n]) => picked(n))) {
+    delete pids[name];
     try {
       execSync(process.platform === "win32" ? `taskkill /pid ${pid} /t /f` : `kill -- -${pid}`, { stdio: "ignore" });
       process.stdout.write(`${name} stopped\n`);
@@ -86,7 +95,8 @@ if (cmd === "migrate") {
       process.stdout.write(`${name} was not running\n`);
     }
   }
-  rmSync(pidFile);
+  if (Object.keys(pids).length) writeFileSync(pidFile, JSON.stringify(pids, null, 2));
+  else rmSync(pidFile);
 } else {
-  process.stdout.write("node docs/personas/stack.mjs setup | migrate | start | stop | reset\n");
+  process.stdout.write("node docs/personas/stack.mjs setup | migrate | start [app ...] | stop [app ...] | reset\n");
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MyVisit, SessionNotePage, VisitDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, Clock, FileText, MapPin, PhoneCall, QrCode } from "@tendline/ui/icons";
+import { AlertTriangle, CircleCheck, Clock, MapPin, PhoneCall, QrCode } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PlanSteps } from "@/components/plan-steps";
 import { AppBar, PAGE } from "@/components/app-bar";
@@ -15,6 +15,7 @@ import { readerToday } from "@/lib/zone";
 import { NoteForm } from "./note/note-form";
 import { BehaviorCard } from "./behavior-card";
 import { Elapsed } from "./elapsed";
+import { NoteSlot, RunningActions } from "./running-actions";
 
 type Words = Awaited<ReturnType<typeof getWords>>;
 
@@ -83,24 +84,16 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
         )}
 
         {inline && (
-          <div className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block">
+          <NoteSlot className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <NoteForm key={`${inline.note?.version ?? 0}`} initial={inline} today={today} inVisit />
-          </div>
+          </NoteSlot>
         )}
         </div>
       </main>
 
       <ActionFooter>
         {running ? (
-          <div className={`grid grid-cols-2 gap-2 ${inline ? "lg:flex" : ""}`}>
-            <Button render={<Link href={`/visits/${id}/note`} />} size="lg" className={inline ? "lg:hidden" : ""}>
-              <FileText aria-hidden />
-              {t.visit.writeNote}
-            </Button>
-            <Button render={<Link href={`/visits/${id}/check-out`} />} color="primary" size="lg">
-              {t.visit.endVisit}
-            </Button>
-          </div>
+          <RunningActions visitId={id} client={clientName(v.client)} noteHere={Boolean(inline)} className={inline ? "lg:flex" : ""} />
         ) : (
           <Button render={<Link href={`/visits/${id}/check-in`} />} color="primary" size="lg" className="w-full md:w-auto md:px-8">
             {v.facility ? <MapPin aria-hidden /> : <QrCode aria-hidden />}
