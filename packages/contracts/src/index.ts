@@ -91,6 +91,8 @@ export interface VendorRate {
   id: string;
   rateCents: number;
   effectiveFrom: string;
+  /** A month entered on or after its start billed this service at it: kept for corrections and audits. Until then it can be removed, typing mistakes included. */
+  invoiced: boolean;
 }
 
 export interface VendorService {
