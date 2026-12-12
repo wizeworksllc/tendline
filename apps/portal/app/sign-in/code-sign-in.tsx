@@ -4,16 +4,22 @@ import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabe
 import { portalWords, type Lang } from "@tendline/i18n";
 import { authCall, EMAIL } from "@tendline/ui/auth";
 
+/** A US mobile number: 10 digits, with an optional leading 1. The API checks it again. */
+const PHONE = /^1?[2-9]\d{2}[2-9]\d{6}$/;
+
 /**
- * PORTAL-01: the email, then the 6-digit code emailed to it. There is no
- * password. Both forms say method="post": a press before the page script starts
- * must never put an email in the address.
+ * PORTAL-01: the email, then the 6-digit code emailed to it. Where the agency
+ * has a text sender, the person may ask for the code by text instead. There is
+ * no password. Both forms say method="post": a press before the page script
+ * starts must never put an email or number in the address.
  */
-export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | null }) {
+export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | null; textOn?: boolean }) {
   const t = portalWords(lang);
   const [stage, setStage] = useState<"email" | "code">("email");
+  const [via, setVia] = useState<"email" | "text">("email");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | undefined>();
+  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | undefined>();
   const [failure, setFailure] = useState<string | null>(null);
@@ -21,13 +27,18 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
   const [busy, setBusy] = useState(false);
 
   const checkEmail = (value: string) => (!value.trim() ? t.emailMissing : EMAIL.test(value.trim()) ? undefined : t.emailBad);
+  const checkPhone = (value: string) => (!value.trim() ? t.phoneMissing : PHONE.test(value.replace(/\D/g, "")) ? undefined : t.phoneBad);
+  const check = via === "email" ? checkEmail : checkPhone;
   const failureFor = (status: number) => (status === 429 ? t.tooMany : t.failed);
 
   /** Asks for a code. Better Auth answers the same whether or not the email is known, so nobody learns who has access. */
   const sendCode = async () => {
     setBusy(true);
     setFailure(null);
-    const res = await authCall("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" }, lang);
+    const res =
+      via === "email"
+        ? await authCall("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" }, lang)
+        : await authCall("/text/send", { phone: phone.trim() }, lang);
     setBusy(false);
     if (!res.ok) {
       setFailure(failureFor(res.status));
@@ -38,7 +49,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
 
   const start = async (e: FormEvent) => {
     e.preventDefault();
-    const problem = checkEmail(email);
+    const problem = check(via === "email" ? email : phone);
     setEmailError(problem);
     if (problem) return;
     if (await sendCode()) {
@@ -53,7 +64,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
     if (value.length < 6) return setCodeError(t.codeLabel);
     setBusy(true);
     setFailure(null);
-    const res = await authCall("/sign-in/email-otp", { email: email.trim(), otp: value });
+    const res = via === "email" ? await authCall("/sign-in/email-otp", { email: email.trim(), otp: value }) : await authCall("/text/sign-in", { phone: phone.trim(), code: value });
     setBusy(false);
     if (res.ok) return window.location.assign(next);
     if (res.status === 403) return setFailure(t.notHere(agency));
@@ -83,7 +94,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
       >
         <div className="flex flex-col gap-1.5">
           <Heading level={1} size={4}>{t.codeTitle}</Heading>
-          <p className="text-sm text-secondary">{t.codeLede(email.trim(), minutes)}</p>
+          <p className="text-sm text-secondary">{via === "email" ? t.codeLede(email.trim(), minutes) : t.codeLedeText(phone.trim(), minutes)}</p>
         </div>
         {problem}
         {resent && !failure && (
@@ -137,7 +148,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
               setCode("");
             }}
           >
-            {t.otherEmail}
+            {via === "email" ? t.otherEmail : t.otherPhone}
           </Button>
         </div>
       </form>
@@ -148,7 +159,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
     <form method="post" className="flex flex-col gap-5" noValidate onSubmit={start}>
       <div className="flex flex-col gap-1.5">
         <Heading level={1} size={4}>{t.signInTitle}</Heading>
-        <p className="text-sm text-secondary">{t.signInLede(agency)}</p>
+        <p className="text-sm text-secondary">{via === "email" ? t.signInLede(agency) : t.textLede(agency)}</p>
       </div>
       {note && !failure && (
         <Alert color={note === "ended" ? "warning" : "success"} variant="soft" role="status">
@@ -158,7 +169,26 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
         </Alert>
       )}
       {problem}
-      <Field {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
+      {via === "text" ? (
+        <Field key="phone" {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
+          <FieldLabel>{t.phone}</FieldLabel>
+          <FieldControl
+            render={<input className="input" />}
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={20}
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (emailError) setEmailError(checkPhone(e.target.value));
+            }}
+            aria-invalid={Boolean(emailError)}
+          />
+        </Field>
+      ) : (
+      <Field key="email" {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
         <FieldLabel>{t.email}</FieldLabel>
         <FieldControl
           render={<input className="input" />}
@@ -177,7 +207,22 @@ export function CodeSignIn({ agency, lang, minutes, next, note }: { agency: stri
           aria-invalid={Boolean(emailError)}
         />
       </Field>
+      )}
       <Button type="submit" color="primary" block loading={busy}>{t.sendCode}</Button>
+      {textOn && (
+        <Button
+          type="button"
+          variant="link"
+          className="self-center"
+          onClick={() => {
+            setVia(via === "email" ? "text" : "email");
+            setEmailError(undefined);
+            setFailure(null);
+          }}
+        >
+          {via === "email" ? t.textInstead : t.emailInstead}
+        </Button>
+      )}
       {/* From 1024 px the side panel says this. */}
       <p className="text-center text-sm text-secondary lg:hidden">{t.noPassword}</p>
     </form>

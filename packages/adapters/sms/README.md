@@ -1,6 +1,6 @@
 # Adapter: Text messages
 
-`@tendline/adapter-sms` · Status: **Empty**. Folder and contract only; no code yet.
+`@tendline/adapter-sms` · Status: **Contract, a test sender and a Mailpit sender for laptops.** No real sender yet: one is added once a company signs a BAA. Without `SMS_DRIVER`, nothing offers texts.
 
 ## What it does
 

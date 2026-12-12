@@ -55,6 +55,8 @@ import { dataExportRoutes } from "./data-export.ts";
 import { notificationRoutes } from "./notifications.ts";
 import { memoryStorage, type StorageAdapter } from "@tendline/adapter-storage";
 import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
+import type { SmsAdapter } from "@tendline/adapter-sms";
+import { textSignInRoutes } from "./text-sign-in.ts";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { platformRoutes } from "./platform.ts";
 import { publicRoutes } from "./public.ts";
@@ -85,6 +87,8 @@ export interface AppOptions {
   storage?: StorageAdapter;
   /** Confirmations and notices (PLAT-10). Tests and runs without one keep mail in memory. */
   email?: EmailAdapter;
+  /** PORTAL-01: texts sign-in codes. Without one the portal offers email codes only. */
+  sms?: SmsAdapter | null;
   /** PLAT-01: sign-in. Without it (and without devNoAuth) every tenant route answers 401. */
   auth?: Auth;
   /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
@@ -156,6 +160,8 @@ export function createApp(opts: AppOptions) {
 
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;
+  // PORTAL-01: a code by text, ahead of Better Auth's own routes.
+  if (auth) app.route("/auth/text", textSignInRoutes(db, { auth, sms: opts.sms ?? null, hostOf }));
   if (auth) app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
 
   // D-32: the operator console. Its own address and sign-in check, before the staff one below.
