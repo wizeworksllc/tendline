@@ -263,7 +263,7 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(usage.months).toHaveLength(12);
     expect(usage.month).toBe(usage.months[0]);
     const demo = usage.items.find((x) => x.tenant.slug === "demo")!;
-    expect(demo).toMatchObject({ visits: expect.any(Number), notesSigned: expect.any(Number), fileBytes: expect.any(Number), routeLookups: expect.any(Number) });
+    expect(demo).toMatchObject({ visits: expect.any(Number), notesSigned: expect.any(Number), fileBytes: expect.any(Number), routeLookups: expect.any(Number), textsSent: expect.any(Number) });
     expect(usage.totals.visits).toBe(usage.items.reduce((n, x) => n + x.visits, 0));
     // A suspended agency is still counted; a month not offered falls back to this one.
     expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");

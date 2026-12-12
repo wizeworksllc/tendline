@@ -45,6 +45,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
                 <th scope="col" className="text-end">Notes signed</th>
                 <th scope="col" className="text-end">Files stored</th>
                 <th scope="col" className="text-end">Route lookups</th>
+                <th scope="col" className="text-end">Texts sent</th>
               </tr>
             </thead>
             <tbody>
@@ -57,7 +58,8 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
                   <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.visits)}</span></td>
                   <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.notesSigned)}</span></td>
                   <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{bytes(x.fileBytes)}</span></td>
-                  <td data-label="Route lookups" className={`text-end tabular-nums ms-0! ${STACK_PAIR}`}><span className="font-mono">{num(x.routeLookups)}</span></td>
+                  <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.routeLookups)}</span></td>
+                  <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.textsSent)}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -68,7 +70,8 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
                 <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.visits)}</span></td>
                 <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.notesSigned)}</span></td>
                 <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{bytes(page.totals.fileBytes)}</span></td>
-                <td data-label="Route lookups" className={`text-end tabular-nums ms-0! ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.routeLookups)}</span></td>
+                <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.routeLookups)}</span></td>
+                <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.textsSent)}</span></td>
               </tr>
             </tfoot>
           </Table>
@@ -76,7 +79,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
       ) : (
         <Card>
           <CardBody>
-            <EmptyState icon={<ChartColumn aria-hidden />} title="No tenants yet" description="Each agency's month shows here once it exists: people signed in, visits, signed notes, files and route lookups." />
+            <EmptyState icon={<ChartColumn aria-hidden />} title="No tenants yet" description="Each agency's month shows here once it exists: people signed in, visits, signed notes, files, route lookups and texts." />
           </CardBody>
         </Card>
       )}
@@ -97,6 +100,8 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
             <dd className="max-w-prose text-secondary">Everything the agency keeps today: photos, documents and signed PDFs. Storage cost grows with it.</dd>
             <dt className="font-semibold">Route lookups</dt>
             <dd className="max-w-prose text-secondary">Road-distance lookups for mileage, one per trip. Routing runs on our own server (D-16), so there is no fee for each lookup; many lookups only add load to that server.</dd>
+            <dt className="font-semibold">Texts sent</dt>
+            <dd className="max-w-prose text-secondary">Text messages sent for the agency, such as portal sign-in codes. Each text costs money, so this cost grows with use.</dd>
           </dl>
         </CardBody>
       </Card>

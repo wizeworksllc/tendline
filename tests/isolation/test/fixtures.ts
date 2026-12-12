@@ -13,6 +13,7 @@ import {
   contentContactReads,
   contentPortalNotices,
   facilityShifts,
+  textsSent,
   planChangeRequests,
   clientPlaces,
   contentReads,
@@ -218,6 +219,10 @@ export const fixtures: Record<string, Fixture> = {
       .insert(facilityShifts)
       .values({ facilityId: facility, contactId: contact, startsAt: new Date(Date.UTC(2100, 0, 1, 8)), endsAt: new Date(Date.UTC(2100, 0, 1, 16)), createdByContact: contact, ...withTenantId(tenantId) })
       .returning({ id: facilityShifts.id });
+    return r!.id;
+  },
+  texts_sent: async (tx, tenantId) => {
+    const [r] = await tx.insert(textsSent).values({ kind: "sign_in_code", ...withTenantId(tenantId) }).returning({ id: textsSent.id });
     return r!.id;
   },
   on_call_shifts: async (tx, tenantId) => {

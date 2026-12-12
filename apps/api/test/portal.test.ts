@@ -802,6 +802,9 @@ describe("portal sign-in by text (PORTAL-01, PLAT-10)", () => {
     expect(text.to).toBe("+15595550188");
     expect(text.body).not.toMatch(/Adrian|crisis|plan/i);
     const code = text.body.match(/(\d{6})/)![1]!;
+    // TEN-11: counted for the console, with no number kept.
+    const [count] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ n: number }>(sql`select count(*)::int as n from app.texts_sent`));
+    expect(count!.n).toBe(1);
     // Asked again within a minute: no second text.
     await tia.call("/auth/text/send", PORTAL, { body: { phone: "(559) 555-0188" } });
     expect(texts.sent.length).toBe(before + 1);

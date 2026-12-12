@@ -165,6 +165,8 @@ Built in migration 0025. ClientTeam (CLIENT-05): `client_id`, `staff_id`, `role`
 
 ClientContact (CLIENT-01): `client_id`, `name`, `relationship` (Guardian, Parent, Conservator, Family, Facility, School, Other), `detail`, `phone`, `email`, `language`, `contact_by[]` (Text, Call, Email), `release_expires_on` (only for those who do not speak for the client), `archived_at`, `user_id` and `portal_invited_at` (PORTAL-01: their portal sign-in; archiving the contact ends it), `house_manager` (migration 0083, PORTAL-04: a facility contact only, set by staff; the portal home then shows the facility staff's training on that resident, and they keep the facility's shift roster).
 
+TextSent (`app.texts_sent`, migration 0092, TEN-11, PLAT-10): `kind` (`sign_in_code`), `sent_at`. One row per text the agency sends, for the console's monthly count. No phone number and no words. Closed to a portal session.
+
 FacilityShift (`app.facility_shifts`, migration 0091, PORTAL-04): `facility_id`, `contact_id` (the worker's facility contact row), `starts_at`, `ends_at` (at most 24 hours), `created_by_contact` (the house manager). Closed to a portal session: the API checks the house manager, then reads and writes in the agency's scope, for the facilities of the residents they manage only. Audit rows name the shift, never the worker. Texts never name the client or their care.
 
 ### CrisisCall
