@@ -92,7 +92,7 @@ export async function getNavCounts(): Promise<NavCounts> {
   }
 }
 
-const NO_PREFERENCES: MyPreferences = { sidebarCollapsed: null, showPinned: true, language: null };
+const NO_PREFERENCES: MyPreferences = { sidebarCollapsed: null, showPinned: true, language: null, titleForm: "neutral" };
 
 /** NAV-05: the person's saved sidebar choices. The defaults when the API can't answer. */
 export const getPreferences = cache(async (): Promise<MyPreferences> => {

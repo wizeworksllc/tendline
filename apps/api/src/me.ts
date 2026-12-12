@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { auditEvents, clients, staff, userPinnedClients, userPreferences, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { MAX_PINS, type Me, type MyDay, type MyPreferences, type MyPreferencesInput, type PinnedClientRow } from "@tendline/contracts";
+import { MAX_PINS, TITLE_FORMS, type Me, type MyDay, type MyPreferences, type MyPreferencesInput, type PinnedClientRow, type TitleForm } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayStart, viewerToday } from "./time.ts";
@@ -82,24 +82,32 @@ export function meRoutes(db: Db, routing: RoutingAdapter) {
   r.get("/me/preferences", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
-    const [row] = await inTenant(c, (tx) => tx.select().from(userPreferences).where(eq(userPreferences.staffId, me)));
-    return c.json({ sidebarCollapsed: row?.sidebarCollapsed ?? null, showPinned: row?.showPinned ?? true, language: row?.language ?? null } satisfies MyPreferences);
+    const [row, form] = await inTenant(c, (tx) => Promise.all([tx.select().from(userPreferences).where(eq(userPreferences.staffId, me)).then((r) => r[0]), titleFormOf(tx, me)]));
+    return c.json({ sidebarCollapsed: row?.sidebarCollapsed ?? null, showPinned: row?.showPinned ?? true, language: row?.language ?? null, titleForm: form } satisfies MyPreferences);
   });
 
   r.patch("/me/preferences", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     const input = parsePreferences(await c.req.json().catch(() => null));
-    if (!input) return fail(c, 400, "VALIDATION", "Send sidebarCollapsed (true, false or null), showPinned (true or false) or language (en, es or null)");
-    const row = await inTenant(c, async (tx) => {
-      const [saved] = await tx
-        .insert(userPreferences)
-        .values({ staffId: me, ...input })
-        .onConflictDoUpdate({ target: [userPreferences.tenantId, userPreferences.staffId], set: { ...input, updatedAt: sql`now()` } })
-        .returning();
-      return saved!;
+    if (!input) return fail(c, 400, "VALIDATION", "Send sidebarCollapsed (true, false or null), showPinned (true or false), language (en, es or null) or titleForm (masculine, feminine or neutral)");
+    const { titleForm, ...prefs } = input;
+    const [row, form] = await inTenant(c, async (tx) => {
+      // The title form is on the person's own staff record: the portal reads it there.
+      if (titleForm) {
+        await tx.update(staff).set({ titleForm, updatedAt: new Date(), updatedBy: me }).where(eq(staff.id, me));
+        await tx.insert(auditEvents).values(audit(c, "update", "staff", me, null, { fields: ["titleForm"] }));
+      }
+      const [saved] = Object.keys(prefs).length
+        ? await tx
+            .insert(userPreferences)
+            .values({ staffId: me, ...prefs })
+            .onConflictDoUpdate({ target: [userPreferences.tenantId, userPreferences.staffId], set: { ...prefs, updatedAt: sql`now()` } })
+            .returning()
+        : await tx.select().from(userPreferences).where(eq(userPreferences.staffId, me));
+      return [saved, await titleFormOf(tx, me)] as const;
     });
-    return c.json({ sidebarCollapsed: row.sidebarCollapsed, showPinned: row.showPinned, language: row.language } satisfies MyPreferences);
+    return c.json({ sidebarCollapsed: row?.sidebarCollapsed ?? null, showPinned: row?.showPinned ?? true, language: row?.language ?? null, titleForm: form } satisfies MyPreferences);
   });
 
   // NAV-08: pinned clients. Initials and services only; the client page view is what is audited.
@@ -145,6 +153,12 @@ export function meRoutes(db: Db, routing: RoutingAdapter) {
   return r;
 }
 
+/** The person's Spanish title form, from their staff record. */
+async function titleFormOf(tx: Tx, me: string): Promise<TitleForm> {
+  const [row] = await tx.select({ form: staff.titleForm }).from(staff).where(eq(staff.id, me));
+  return row?.form ?? "neutral";
+}
+
 /** Only the keys sent, each of the right type; null when nothing usable was sent. */
 function parsePreferences(body: unknown): MyPreferencesInput | null {
   if (typeof body !== "object" || body === null) return null;
@@ -161,6 +175,11 @@ function parsePreferences(body: unknown): MyPreferencesInput | null {
   if ("language" in b) {
     if (b.language !== null && b.language !== "en" && b.language !== "es") return null;
     out.language = b.language;
+  }
+  if ("titleForm" in b) {
+    const form = TITLE_FORMS.find((f) => f === b.titleForm);
+    if (!form) return null;
+    out.titleForm = form;
   }
   return Object.keys(out).length ? out : null;
 }

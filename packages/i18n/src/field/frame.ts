@@ -59,6 +59,11 @@ const en = {
     languageText: "The app's words, dates and times. Client names and notes stay as they were written.",
     languageSaved: "Language saved",
     languageFailed: "The language was not saved. Check the connection and try again.",
+    /** STAFF-01: how the person's title reads in Spanish on the family portal. */
+    titleForm: "Your title in Spanish",
+    titleFormText: "Families who read the portal in Spanish see your role this way. Pick the one you use.",
+    titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
+    titleFormFailed: "Your choice was not saved. Check the connection and try again.",
   },
 };
 
@@ -115,6 +120,10 @@ const es: typeof en = {
     languageText: "Las palabras, fechas y horas de la app. Los nombres de clientes y las notas quedan como se escribieron.",
     languageSaved: "Idioma guardado",
     languageFailed: "El idioma no se guardó. Revise la conexión e intente de nuevo.",
+    titleForm: "Su cargo en español",
+    titleFormText: "Las familias que leen el portal en español ven su función así. Elija la forma que usa.",
+    titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
+    titleFormFailed: "No se guardó su elección. Revise la conexión e intente de nuevo.",
   },
 };
 

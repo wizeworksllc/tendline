@@ -327,6 +327,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       clients: caseload,
       reports,
       hourTargets: targets.map((t) => ({ startsOn: t.startsOn.slice(0, 7), hours: t.hours })),
+      titleForm: p.titleForm,
     };
   }
 

@@ -49,6 +49,7 @@ import {
   CLIENT_STATUSES,
   INVOICE_METHODS,
   LANGUAGES,
+  TITLE_FORMS,
   PLAN_TYPES,
   REFERRAL_MOVES,
   REFERRAL_SOURCES,
@@ -71,6 +72,7 @@ import {
   type OnCallShiftInput,
   type InvoiceMethod,
   type Language,
+  type TitleForm,
   type PlanSectionTemplate,
   type PlanSectionValue,
   type PlanType,
@@ -355,6 +357,7 @@ export interface StaffChanges {
   startDate?: string | null;
   active?: boolean;
   payrollId?: string | null;
+  titleForm?: TitleForm;
 }
 
 /** STAFF-01: a staff body. On create, name, email, roles and title are required. */
@@ -382,6 +385,7 @@ export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
   }
   if (b.startDate !== undefined) out.startDate = b.startDate === null || b.startDate === "" ? null : isoDate(b.startDate, "Start date");
   if (b.payrollId !== undefined) out.payrollId = optionalText(b.payrollId, "Payroll ID", 40);
+  if (b.titleForm !== undefined) out.titleForm = oneOf(b.titleForm, TITLE_FORMS, "Spanish title form");
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
     out.active = b.active;

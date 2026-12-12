@@ -33,6 +33,11 @@ const en = {
     summary: "The language you read Tendline in.",
     lede: "Choose the language for your screens. It follows you to every device you sign in on. Families and consultants choose their own.",
     failed: "Your language was not saved. Try again.",
+    /** STAFF-01: how the person's title reads in Spanish on the family portal. */
+    titleForm: "Your title in Spanish",
+    titleFormLede: "Families who read the portal in Spanish see your role this way. Spanish job titles change with the person. Pick the one you use.",
+    titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
+    titleFormFailed: "Your choice was not saved. Try again.",
   },
 };
 
@@ -69,6 +74,10 @@ const es: Words = {
     summary: "El idioma en que lee Tendline.",
     lede: "Elija el idioma de sus pantallas. Le sigue a cada dispositivo donde inicie sesión. Las familias y los consultores eligen el suyo.",
     failed: "No se guardó su idioma. Vuelva a intentarlo.",
+    titleForm: "Su cargo en español",
+    titleFormLede: "Las familias que leen el portal en español ven su función así. Elija la forma que usa.",
+    titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
+    titleFormFailed: "No se guardó su elección. Vuelva a intentarlo.",
   },
 };
 

@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { Card, CardBody, Filter, FilterItem, Heading, useToast } from "@wizeworks/silicaui-react";
+import { TITLE_FORMS, type TitleForm } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
-import { Languages } from "@tendline/ui/icons";
+import { IdCard, Languages } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
-import { setLanguage } from "./actions";
+import { setLanguage, setTitleForm } from "./actions";
 
 /** Each language named in itself, so a person who can't read the current one still finds theirs. */
 const NAMES: Record<Lang, string> = { en: "English", es: "Español" }; // slop-ok: language names in their own language, not words to translate
@@ -51,6 +52,56 @@ export function LanguageSetting() {
           {(Object.keys(NAMES) as Lang[]).map((l) => (
             <FilterItem key={l} value={l} lang={l} className="min-h-11 flex-1 px-4">
               {NAMES[l]}
+            </FilterItem>
+          ))}
+        </Filter>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** STAFF-01: how the person's title reads in Spanish on the family portal. The choice saves at once. */
+export function TitleFormSetting({ saved }: { saved: TitleForm }) {
+  const { t } = useWords();
+  const [value, setValue] = useState<TitleForm>(saved);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+
+  function choose(next: TitleForm) {
+    if (next === value) return;
+    const before = value;
+    setValue(next);
+    start(async () => {
+      const result = await setTitleForm(next).catch(() => ({ ok: false }));
+      if (!result.ok) {
+        setValue(before);
+        toast.add({ title: t.me.titleFormFailed, type: "error" });
+      }
+    });
+  }
+
+  return (
+    <Card>
+      <CardBody className="gap-3">
+        <div className="flex items-start gap-3">
+          <IdCard aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="flex flex-col gap-0.5">
+            <Heading level={2} size={6}>{t.me.titleForm}</Heading>
+            <span className="text-sm text-base-content/70">{t.me.titleFormText}</span>
+          </div>
+        </div>
+        <Filter
+          color="primary"
+          value={value}
+          showReset={false}
+          onValueChange={(v) => v && choose(v as TitleForm)}
+          aria-label={t.me.titleForm}
+          aria-busy={pending}
+          className="flex-col"
+        >
+          {TITLE_FORMS.map((f) => (
+            <FilterItem key={f} value={f} lang="es" className="min-h-11 justify-start px-4">
+              {t.me.titleForms[f]}
             </FilterItem>
           ))}
         </Filter>

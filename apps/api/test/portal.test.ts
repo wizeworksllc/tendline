@@ -452,15 +452,19 @@ describe("portal home: recent visits and the team (PORTAL-02)", () => {
       }
     });
     const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
-    expect(home.nextVisits).toEqual([{ clientId, start: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), time: "10:00" }, staff: { name: "Daniela Ortiz", role: "consultant" }, place: "community" }]);
+    expect(home.nextVisits).toEqual([{ clientId, start: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), time: "10:00" }, staff: { name: "Daniela Ortiz", role: "consultant", form: "neutral" }, place: "community" }]);
   });
 
   it("PORTAL-02 home lists the client's team: the people on it now, then the BCBA supervisor, with no staff notes", async () => {
     const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
     expect(home.team).toEqual([
-      { clientId, name: "Daniela Ortiz", role: "consultant" },
-      { clientId, name: "Portal Test BCBA", role: "supervisor" },
+      { clientId, name: "Daniela Ortiz", role: "consultant", form: "neutral" },
+      { clientId, name: "Portal Test BCBA", role: "supervisor", form: "neutral" },
     ]);
+    // STAFF-01: the form a staff member chose comes with them, for "consultora de conducta" in Spanish.
+    expect((await staffCall(`/staff/${consultant.id}`, "PATCH", { titleForm: "feminine" })).status).toBe(200);
+    expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).team[0]).toMatchObject({ name: "Daniela Ortiz", form: "feminine" });
+    expect((await staffCall(`/staff/${consultant.id}`, "PATCH", { titleForm: "neutral" })).status).toBe(200);
     expect(JSON.stringify(home.team)).not.toContain("Weekday visits");
     // Someone who left the team is no longer listed.
     const leave = (ended: boolean) =>
@@ -469,7 +473,7 @@ describe("portal home: recent visits and the team (PORTAL-02)", () => {
       );
     await leave(true);
     const after = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
-    expect(after.team).toEqual([{ clientId, name: "Portal Test BCBA", role: "supervisor" }]);
+    expect(after.team).toEqual([{ clientId, name: "Portal Test BCBA", role: "supervisor", form: "neutral" }]);
     await leave(false);
   });
 
@@ -477,7 +481,7 @@ describe("portal home: recent visits and the team (PORTAL-02)", () => {
     const home = await json<PortalHome>(await other.call("/portal/home", PORTAL));
     expect(home.recentVisits).toEqual([{ clientId: otherClientId, day: expect.any(String), staff: "Portal Test BCBA", minutes: 45 }]);
     // The BCBA is both supervisor and on the team: one line, in their team role.
-    expect(home.team).toEqual([{ clientId: otherClientId, name: "Portal Test BCBA", role: "bcba" }]);
+    expect(home.team).toEqual([{ clientId: otherClientId, name: "Portal Test BCBA", role: "bcba", form: "neutral" }]);
     expect(JSON.stringify(home)).not.toMatch(/Daniela|Adrian/);
   });
 });
