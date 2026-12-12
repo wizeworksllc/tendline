@@ -7,7 +7,7 @@ import { agencySettings, auditEvents, domainsOf, forgetHome, withTenant, type Db
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseAgencySetup, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
+import { parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -65,6 +65,35 @@ export function generalRoutes(db: Db) {
     const rows = await domainsOf(db, c.var.tenantId);
     const body: BrandingSettings = { domains: rows.map((d) => ({ host: d.host, kind: d.kind as AgencyDomain["kind"], primary: d.is_primary, verified: d.verified })) };
     return c.json(body);
+  });
+
+  // TEN-03, TEN-04: the agency's own branding, through the platform functions of 0080. The
+  // audit row names the part changed, not the values. The public /branding answer is cached
+  // for a minute, so a change shows everywhere within one.
+  const brandingAudit = (c: Context<Env>, part: string, fields: string[]) =>
+    inTenant(c, (tx) => tx.insert(auditEvents).values(audit(c, "update", "agency_settings", null, null, { part, fields })));
+
+  r.patch("/branding/contact", async (c) => {
+    const v = parseBrandingContact(await c.req.json().catch(() => null));
+    await db.execute(
+      sql`select platform.set_agency_contact(${c.var.tenantId}::uuid, ${v.shortName}, ${v.supportEmail}, ${v.supportPhone}, ${v.privacyUrl}, ${v.termsUrl})`,
+    );
+    await brandingAudit(c, "branding", Object.keys(v));
+    return c.body(null, 204);
+  });
+
+  r.patch("/branding/colors", async (c) => {
+    const v = parseBrandingColors(await c.req.json().catch(() => null));
+    await db.execute(sql`select platform.set_agency_colors(${c.var.tenantId}::uuid, ${v.primary}, ${v.primaryContent}, ${v.accent})`);
+    await brandingAudit(c, "branding", ["primary", "accent"]);
+    return c.body(null, 204);
+  });
+
+  r.put("/branding/words", async (c) => {
+    const v = parseBrandingWords(await c.req.json().catch(() => null));
+    await db.execute(sql`select platform.set_agency_terminology(${c.var.tenantId}::uuid, ${JSON.stringify(v.words)}::jsonb)`);
+    await brandingAudit(c, "branding", Object.keys(v.words));
+    return c.body(null, 204);
   });
 
   r.patch("/general", async (c) => {

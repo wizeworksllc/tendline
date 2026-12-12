@@ -2679,6 +2679,31 @@ export interface AgencySetupInput {
   defaultLanguage: "en" | "es";
 }
 
+export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
+
+/** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
+export interface BrandingContactInput {
+  shortName: string | null;
+  supportEmail: string | null;
+  supportPhone: string | null;
+  privacyUrl: string | null;
+  termsUrl: string | null;
+}
+
+/** PATCH /api/v1/settings/branding/colors (TEN-03): #rrggbb. No accent means the Tendline default. */
+export interface BrandingColorsInput {
+  primary: string;
+  accent: string | null;
+}
+
+/** The two text colours the API picks from for text on the primary colour: the one that reads better. */
+export const ON_PRIMARY_TEXT = ["#ffffff", "#111111"] as const;
+
+/** PUT /api/v1/settings/branding/words (TEN-04): the agency's own name for a sidebar page, in both languages. */
+export interface BrandingWordsInput {
+  words: Record<string, { en: string; es: string }>;
+}
+
 export interface GeneralSettings {
   profile: AgencyProfile;
   /** IANA name, for example America/Los_Angeles. Set when Tendline sets the agency up. */

@@ -8,5 +8,5 @@ export const TENDLINE_COLORS = {
   "primary-content": "#ffffff",
   accent: "#2f45d6",
 } as const;
-export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
+export { contrastRatio, TEXT_CONTRAST_MIN } from "@tendline/contracts";
 export { initials } from "./initials.ts";

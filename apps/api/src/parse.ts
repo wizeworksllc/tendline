@@ -35,6 +35,12 @@ import {
   PLAN_TEMPLATE_LIMITS,
   type PlanTemplateInput,
   AGENCY_TIME_ZONES,
+  ON_PRIMARY_TEXT,
+  TEXT_CONTRAST_MIN,
+  contrastRatio,
+  type BrandingColorsInput,
+  type BrandingContactInput,
+  type BrandingWordsInput,
   type AgencySetupInput,
   CRISIS_CONCERNS,
   CRISIS_OUTCOMES,
@@ -116,6 +122,7 @@ import {
   MISSED_REASONS,
   type MissedInput,
 } from "@tendline/contracts";
+import { navStrings, TERM_KEYS, TERM_MAX } from "@tendline/i18n";
 import { cleanNoteFields, cleanPlanSections, cleanSignerRoles } from "@tendline/domain";
 
 export class Invalid extends Error {}
@@ -943,6 +950,66 @@ export function parseAgencySetup(raw: unknown): AgencySetupInput {
     timeZone,
     defaultLanguage: b.defaultLanguage,
   };
+}
+
+function pageUrl(v: unknown, label: string): string | null {
+  const url = optionalText(v, label, 300);
+  if (url === null) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Invalid(`${label} is not a web address`);
+  }
+  if (parsed.protocol !== "https:") throw new Invalid(`${label} must start with https://`);
+  return parsed.toString();
+}
+
+/** TEN-03: the short name, support contact and the privacy and terms pages. A blank value clears it. */
+export function parseBrandingContact(raw: unknown): BrandingContactInput {
+  const b = asBody(raw);
+  const supportEmail = optionalText(b.supportEmail, "Support email", 200)?.toLowerCase() ?? null;
+  if (supportEmail && !EMAIL.test(supportEmail)) throw new Invalid("Support email is not an email address");
+  return {
+    shortName: optionalText(b.shortName, "Short name", 30),
+    supportEmail,
+    supportPhone: optionalText(b.supportPhone, "Support phone", 40),
+    privacyUrl: pageUrl(b.privacyUrl, "Privacy page"),
+    termsUrl: pageUrl(b.termsUrl, "Terms page"),
+  };
+}
+
+/** "#rrggbb" in lower case from "#rgb" or "#rrggbb", or null when blank. */
+function hexColor(v: unknown, label: string): string | null {
+  const text = optionalText(v, label, 7);
+  if (text === null) return null;
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+  if (!m) throw new Invalid(`${label} must be a colour like #223f99`);
+  const h = m[1]!.toLowerCase();
+  return `#${h.length === 3 ? [...h].map((c) => c + c).join("") : h}`;
+}
+
+/** TEN-03: the primary and accent colours, and the text colour that reads on the primary. */
+export function parseBrandingColors(raw: unknown): BrandingColorsInput & { primaryContent: string } {
+  const b = asBody(raw);
+  const primary = hexColor(b.primary, "Primary colour");
+  if (!primary) throw new Invalid("Enter the primary colour");
+  const [primaryContent, ratio] = ON_PRIMARY_TEXT.map((text) => [text, contrastRatio(primary, text) ?? 0] as const).sort((x, y) => y[1] - x[1])[0]!;
+  if (ratio < TEXT_CONTRAST_MIN) throw new Invalid(`Text on this primary colour does not read well (${ratio}:1). Pick a darker or lighter colour`);
+  return { primary, primaryContent, accent: hexColor(b.accent, "Accent colour") };
+}
+
+/** TEN-04: the agency's own names for sidebar pages. Both blank goes back to the standard word; one alone is refused. */
+export function parseBrandingWords(raw: unknown): BrandingWordsInput {
+  const b = asBody(raw);
+  if (typeof b.words !== "object" || b.words === null || Array.isArray(b.words)) throw new Invalid("Send the words as { key: { en, es } }");
+  const words: BrandingWordsInput["words"] = {};
+  for (const [key, value] of Object.entries(b.words as Body)) {
+    if (!(TERM_KEYS as readonly string[]).includes(key)) throw new Invalid(`"${key}" is not a page an agency can rename`);
+    const text = localText(value, `Name for ${navStrings.en[key as (typeof TERM_KEYS)[number]]}`, TERM_MAX);
+    if (text) words[key] = text;
+  }
+  return { words };
 }
 
 /** WEB-07: words the public reads, in English and Spanish. Both blank clears them; one alone is refused. */

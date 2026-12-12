@@ -45,7 +45,7 @@ erDiagram
 `tenant_id`, `host` (unique), `kind` (App, Field, Portal, Website, Card), `verified_at`, `certificate_status`, `is_primary`. The app role reads only its own agency's rows, through `platform.current_tenant_domains()` (migration 0019).
 
 ### TenantBranding
-`tenant_id`, `display_name`, `logo_light`, `logo_dark`, `mark`, `colors` (design tokens), `fonts`, `pwa_name`, `pwa_icons`, `email_from_name`, `email_from_domain`, `sms_sender`, `card_template`, `placard_template`, `crisis_line_number`, `support_email`, `support_phone`, `privacy_url`, `terms_url`, `terminology` (key → English/Spanish label).
+`tenant_id`, `display_name`, `logo_light`, `logo_dark`, `mark`, `colors` (design tokens), `fonts`, `pwa_name`, `pwa_icons`, `email_from_name`, `email_from_domain`, `sms_sender`, `card_template`, `placard_template`, `crisis_line_number`, `support_email`, `support_phone`, `privacy_url`, `terms_url`, `terminology` (key → English/Spanish label). The agency changes its short name, support contact, pages, colours (`theme.tokens` `--color-primary`, `--color-primary-content`, `--color-accent`) and terminology through `platform.set_agency_contact`, `set_agency_colors` and `set_agency_terminology` (migration 0080, SECURITY DEFINER, one agency each). Each sets `edited_at` (0079), and the import from `tenants/` then leaves the row.
 
 ### Platform health
 Built in migration 0052 (TEN-11): `platform.job_runs` (`job`: worker; `finished_at`), written only through `platform.record_job_run(job)` (SECURITY DEFINER), and `platform.restore_tests` (`tested_on`, `passed`, `note` of 10 to 1,000 characters, `recorded_by` an operator, `recorded_at`). Operators read both; a test is inserted only in the acting operator's name and never changed. Neither holds agency data.

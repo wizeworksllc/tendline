@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "../src/contrast.ts";
+import { contrastRatio } from "../src/index.ts";
 
 describe("contrast (TEN-03)", () => {
   it("TEN-03 gives the WCAG ratio between two hex colours", () => {
