@@ -34,6 +34,11 @@ export async function exportPeriod(id: string): Promise<string | null> {
   redirect(`${BASE}/${id}?exported=1`);
 }
 
+/** PAY-03: send an exported period straight to the payroll provider. */
+export async function pushPeriod(id: string): Promise<string | null> {
+  return send(`/payroll/${encodeURIComponent(id)}/push`, "POST");
+}
+
 /** Remove an open period made by mistake. An exported one stays. */
 export async function deletePeriod(id: string): Promise<string | null> {
   const refused = await send(`/payroll/${encodeURIComponent(id)}`, "DELETE");

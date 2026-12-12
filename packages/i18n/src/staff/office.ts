@@ -163,6 +163,17 @@ const en = {
       pending: "Exporting…",
       notYet: "Not yet",
     },
+    /** PAY-03 (payroll_direct add-on): send an exported period to the provider. */
+    push: {
+      button: (provider: string) => `Send to ${provider}`,
+      title: (label: string, provider: string) => `Send ${label} to ${provider}?`,
+      sends: "The lines go to your payroll provider",
+      sendsText: (people: string, hours: string) => `${people}, ${hours}, with mileage and expenses. Each person is matched by their payroll ID.`,
+      once: "It is sent once",
+      onceText: "You can't send this period again. The CSV download stays.",
+      pending: "Sending…",
+      notYet: "Not yet",
+    },
     /** Remove an open period made by mistake. */
     delete: {
       button: "Delete",
@@ -205,6 +216,8 @@ const en = {
     askEnd: "Ask the person to end it on their phone. If you export now, it goes in the next period as a late line once it ends.",
     allApproved: "Every visit that happened in this period is approved. Check the totals, then export and lock it.",
     download: "Download CSV",
+    pushed: (provider: string, day: string, by: string | null) => `Sent to ${provider} on ${day}${by ? ` by ${by}` : ""}`,
+    pushedRef: (reference: string) => `Their reference: ${reference}`,
     byPerson: "By person",
     byPersonCaption: (label: string) => `Totals per person for ${label}`,
     member: "Staff member",
@@ -1310,6 +1323,16 @@ const es: Words = {
       pending: "Exportando…",
       notYet: "Todavía no",
     },
+    push: {
+      button: (provider) => `Enviar a ${provider}`,
+      title: (label, provider) => `¿Enviar ${label} a ${provider}?`,
+      sends: "Las líneas van a su proveedor de nómina",
+      sendsText: (people, hours) => `${people}, ${hours}, con millaje y gastos. Cada persona se identifica por su ID de nómina.`,
+      once: "Se envía una sola vez",
+      onceText: "No puede enviar este período otra vez. La descarga CSV se queda.",
+      pending: "Enviando…",
+      notYet: "Todavía no",
+    },
     delete: {
       button: "Eliminar",
       title: (label) => `¿Eliminar el período de pago ${label}?`,
@@ -1350,6 +1373,8 @@ const es: Words = {
     askEnd: "Pida a la persona que la termine en su teléfono. Si exporta ahora, pasa al siguiente período como línea tardía cuando termine.",
     allApproved: "Cada visita de este período está aprobada. Revise los totales y luego expórtelo y bloquéelo.",
     download: "Descargar CSV",
+    pushed: (provider, day, by) => `Enviado a ${provider} el ${day}${by ? ` por ${by}` : ""}`,
+    pushedRef: (reference) => `Su referencia: ${reference}`,
     byPerson: "Por persona",
     byPersonCaption: (label) => `Totales por persona de ${label}`,
     member: "Miembro del personal",

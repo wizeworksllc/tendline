@@ -3495,6 +3495,10 @@ export interface PayLine {
 /** GET /api/v1/payroll/:id: the period and its lines, oldest day first. */
 export interface PayPeriodDetail extends PayPeriodSummary {
   lines: PayLine[];
+  /** PAY-03 (payroll_direct add-on): the provider an exported period can be sent to, or null for the CSV only. */
+  direct: { provider: string } | null;
+  /** PAY-03: when the period was sent to the provider, and the provider's reference for it. */
+  pushed: { on: string; by: { id: string; name: string } | null; provider: string; reference: string } | null;
   /** Visits in the period that have happened but are not approved yet: they wait for a later period. */
   waiting: number;
   /** Facility sessions in the period checked into and never ended: they are not paid until they end. */

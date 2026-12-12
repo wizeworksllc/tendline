@@ -10,6 +10,7 @@ import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel, type ModelAdapter } from "@tendline/adapter-model";
+import { testPayroll, type PayrollPusher } from "@tendline/adapter-payroll";
 import type { AiStatus, NoteCheck, ReferralDraft, VoiceNoteResult } from "@tendline/contracts";
 import { memoryStorage } from "@tendline/adapter-storage";
 
@@ -2624,6 +2625,7 @@ describe("payroll (PAY-01, PAY-02)", () => {
   const send = (path: string, method: string, body?: object) => call(app(), path, host, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
   const get = async <T>(path: string) => json<T>(await call(app(), path, host));
   const linesFor = (d: PayPeriodDetail, staffId: string) => d.lines.filter((l) => l.staff.id === staffId);
+  const error = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
 
   let tenantId: string;
   let staffId: string;
@@ -2717,6 +2719,53 @@ describe("payroll (PAY-01, PAY-02)", () => {
     expect(linesFor(second, staffId)).toEqual([expect.objectContaining({ day: "2026-01-06", hours: 1, late: true })]);
     // An open period made by mistake can be removed.
     expect((await send(`/payroll/${second.id}`, "DELETE")).status).toBe(204);
+  });
+
+  it("PAY-03 sends an exported period to the payroll provider once, with the payroll_direct switch on", async () => {
+    const payroll = testPayroll();
+    const direct = (p: PayrollPusher | null = payroll) => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, payroll: p });
+    const push = (id: string, p?: PayrollPusher | null) => call(direct(p), `/payroll/${id}/push`, host, { method: "POST" });
+    const view = async (id: string) => json<PayPeriodDetail>(await call(direct(), `/payroll/${id}`, host));
+    const flag = (on: boolean) => t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || jsonb_build_object('payroll_direct', ${on}::boolean) where id = ${tenantId}`);
+    const was = (await t.owner.db.execute<{ on: boolean | null }>(sql`select (feature_flags->>'payroll_direct')::boolean as on from platform.tenants where id = ${tenantId}`))[0]!.on;
+    const first = (await get<PayrollOverview>("/payroll")).periods.find((p) => p.startsOn === "2026-01-01")!;
+    await flag(false);
+    try {
+      expect((await push(first.id)).status).toBe(404);
+      expect((await view(first.id)).direct).toBeNull();
+      await flag(true);
+      expect((await push(first.id, null)).status).toBe(404);
+      const d = await view(first.id);
+      expect(d).toMatchObject({ direct: { provider: "Test payroll" }, pushed: null });
+
+      // An open period is not sent.
+      const open = await json<PayPeriodDetail>(await send("/payroll", "POST", { startsOn: "2026-03-01", endsOn: "2026-03-14" }));
+      expect(await error(await push(open.id))).toMatch(/Export and lock/);
+      await send(`/payroll/${open.id}`, "DELETE");
+
+      // Everyone on it needs a payroll ID.
+      const people = [...new Set(d.lines.map((l) => l.staff.id))];
+      expect((await send(`/staff/${staffId}`, "PATCH", { payrollId: null })).status).toBe(200);
+      expect(await error(await push(first.id))).toMatch(/no payroll ID/);
+      for (const [i, id] of people.entries()) expect((await send(`/staff/${id}`, "PATCH", { payrollId: id === staffId ? "E-1042" : `P3-${i}` })).status).toBe(200);
+
+      // The provider refuses: nothing is kept.
+      expect((await push(first.id, testPayroll({ fail: true }))).status).toBe(503);
+      expect((await view(first.id)).pushed).toBeNull();
+
+      const sent = await json<PayPeriodDetail>(await push(first.id));
+      expect(sent.pushed).toMatchObject({ provider: "Test payroll", reference: "TEST-1", by: null });
+      expect(payroll.pushes).toHaveLength(1);
+      const batch = payroll.pushes[0]!;
+      expect(batch).toMatchObject({ periodId: first.id, startsOn: "2026-01-01", endsOn: "2026-01-14", mileageCode: "MILEAGE" });
+      expect(batch.lines).toContainEqual(expect.objectContaining({ payrollId: "E-1042", email: "pay1@demo.example.test", day: "2026-01-05", hours: 3.5, mileageCents: 875 }));
+      // Staff data only: no client and no names.
+      expect(JSON.stringify(batch)).not.toMatch(/Nomina|Fixture|Pay Consultant/);
+      expect(await error(await push(first.id))).toMatch(/already sent to Test payroll/);
+      expect(payroll.pushes).toHaveLength(1);
+    } finally {
+      await flag(was ?? false);
+    }
   });
 
   it("PAY-01 keeps payroll to Owner and Operations", async () => {

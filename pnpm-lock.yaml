@@ -44,6 +44,9 @@ importers:
       '@tendline/adapter-model':
         specifier: workspace:*
         version: link:../../packages/adapters/model
+      '@tendline/adapter-payroll':
+        specifier: workspace:*
+        version: link:../../packages/adapters/payroll
       '@tendline/adapter-routing':
         specifier: workspace:*
         version: link:../../packages/adapters/routing

@@ -8,8 +8,10 @@
 // a late line (PAY-02). Exported periods are locked in the database (0033).
 import { Hono, type Context } from "hono";
 import { desc, eq, inArray, sql } from "drizzle-orm";
-import { auditEvents, facilitySessions, payExportLines, payPeriods, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { isSessionLine, sessionPayCode, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type AgencyRules } from "@tendline/contracts";
+import { auditEvents, facilitySessions, payExportLines, payPeriods, payrollPushes, staff, tenantFlags, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import type { PayrollPusher } from "@tendline/adapter-payroll";
+import { withSpan } from "@tendline/telemetry";
+import { isSessionLine, sessionPayCode, tenantFlagOn, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type AgencyRules } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
@@ -254,9 +256,11 @@ function parsePeriod(body: unknown): PayPeriodInput | string {
   return { startsOn, endsOn };
 }
 
-export function payrollRoutes(db: Db) {
+export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  /** PAY-03: the provider, only for an agency with the payroll_direct switch on. */
+  const directFor = async (c: Context<Env>) => (pusher && tenantFlagOn(await tenantFlags(db, c.var.tenantId), "payroll_direct") ? pusher : null);
 
   r.get("/payroll", async (c) => {
     const body = await inTenant(c, async (tx): Promise<PayrollOverview> => {
@@ -295,7 +299,7 @@ export function payrollRoutes(db: Db) {
     }
   });
 
-  async function detail(tx: Tx, id: string): Promise<PayPeriodDetail | null> {
+  async function detail(tx: Tx, id: string, direct: PayrollPusher | null = null): Promise<PayPeriodDetail | null> {
     const [row] = await periodQuery(tx).where(eq(payPeriods.id, id));
     if (!row) return null;
     const p = { ...row.p, exportedByName: row.exportedByName, exportedOn: row.exportedOn };
@@ -310,14 +314,28 @@ export function payrollRoutes(db: Db) {
       select count(*)::int as n from app.facility_sessions fs
       where fs.status = 'in_progress'
         and fs.scheduled_start::date between ${p.startsOn}::date and ${p.endsOn}::date`);
-    return { ...summaryOf(p, lines), lines, waiting: waiting!.n, openSessions: open!.n, today: await agencyToday(tx) };
+    const [push] = await tx
+      .select({ on: dayOf(payrollPushes.pushedAt), byId: payrollPushes.pushedBy, byName: staff.name, provider: payrollPushes.provider, reference: payrollPushes.reference })
+      .from(payrollPushes)
+      .leftJoin(staff, eq(staff.id, payrollPushes.pushedBy))
+      .where(eq(payrollPushes.payPeriodId, id));
+    return {
+      ...summaryOf(p, lines),
+      lines,
+      waiting: waiting!.n,
+      openSessions: open!.n,
+      today: await agencyToday(tx),
+      direct: direct ? { provider: direct.name } : null,
+      pushed: push ? { on: push.on!, by: push.byId && push.byName ? { id: push.byId, name: push.byName } : null, provider: push.provider, reference: push.reference } : null,
+    };
   }
 
   r.get("/payroll/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const direct = await directFor(c);
     const body = await inTenant(c, async (tx) => {
-      const d = await detail(tx, id);
+      const d = await detail(tx, id, direct);
       if (d) await tx.insert(auditEvents).values(audit(c, "view", "pay_period", id, null, { lines: d.lines.length }));
       return d;
     });
@@ -328,6 +346,7 @@ export function payrollRoutes(db: Db) {
   r.post("/payroll/:id/export", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const direct = await directFor(c);
     const out = await inTenant(c, async (tx): Promise<PayPeriodDetail | string | null> => {
       const [p] = await tx.select().from(payPeriods).where(eq(payPeriods.id, id)).for("update");
       if (!p) return null;
@@ -358,7 +377,7 @@ export function payrollRoutes(db: Db) {
       }
       await tx.update(payPeriods).set({ status: "exported", exportedAt: sql`now()`, exportedBy: c.var.userId }).where(eq(payPeriods.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "pay_period", id, null, { status: "exported", lines: lines.length, visits: items.filter((v) => v.kind === "visit").length, sessions: items.filter((v) => v.kind === "session").length }));
-      return detail(tx, id);
+      return detail(tx, id, direct);
     });
     if (out === null) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (typeof out === "string") return fail(c, 400, "PAY_PERIOD", out);
@@ -386,6 +405,58 @@ export function payrollRoutes(db: Db) {
         "Content-Disposition": `attachment; filename="payroll-${out.d.startsOn}-to-${out.d.endsOn}.csv"`,
       },
     });
+  });
+
+  // PAY-03 (payroll_direct add-on): send an exported period straight to the
+  // provider, once. Everyone on it needs a payroll ID first. The provider is
+  // called outside the transaction; the send is kept only when it was taken.
+  r.post("/payroll/:id/push", async (c) => {
+    const id = c.req.param("id");
+    const direct = await directFor(c);
+    if (!direct || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const ready = await inTenant(c, async (tx) => {
+      const d = await detail(tx, id, direct);
+      if (!d) return null;
+      if (d.status !== "exported") return "Export and lock the pay period first. The provider gets the locked lines";
+      if (d.pushed) return `This pay period was already sent to ${d.pushed.provider}`;
+      if (!d.lines.length) return "This pay period has no lines to send";
+      const ids = [...new Set(d.lines.map((l) => l.staff.id))];
+      const people = new Map((await tx.select({ id: staff.id, email: staff.email, payrollId: staff.payrollId }).from(staff).where(inArray(staff.id, ids))).map((x) => [x.id, x]));
+      const missing = ids.filter((s) => !people.get(s)?.payrollId).length;
+      if (missing) return `${missing === 1 ? "1 person on this period has" : `${missing} people on this period have`} no payroll ID. Add it on their staff page, then send again`;
+      const rules = await agencyRules(tx);
+      return {
+        periodId: d.id,
+        startsOn: d.startsOn,
+        endsOn: d.endsOn,
+        mileageCode: rules.payrollMileageCode,
+        expenseCode: rules.payrollExpenseCode,
+        lines: d.lines.map((l) => {
+          const who = people.get(l.staff.id)!;
+          return { payrollId: who.payrollId!, email: who.email, day: l.day, payCode: l.payCode, hours: l.hours, miles: l.miles, mileageCents: l.mileageCents, expensesCents: l.expensesCents, late: l.late };
+        }),
+      };
+    });
+    if (ready === null) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (typeof ready === "string") return fail(c, 400, "PAY_PERIOD", ready);
+    let reference: string;
+    try {
+      ({ reference } = await withSpan("payroll push", () => direct.push(ready)));
+    } catch {
+      return fail(c, 503, "PAYROLL_FAILED", `${direct.name} did not take the pay period. Nothing was sent. Try again later, or download the CSV`);
+    }
+    try {
+      const body = await inTenant(c, async (tx) => {
+        await tx.insert(payrollPushes).values({ payPeriodId: id, provider: direct.name, reference: reference.slice(0, 200), lines: ready.lines.length, pushedBy: c.var.userId });
+        await tx.insert(auditEvents).values(audit(c, "export", "pay_period", id, null, { format: "direct", provider: direct.name, lines: ready.lines.length }));
+        return detail(tx, id, direct);
+      });
+      return c.json(body);
+    } catch (e) {
+      // Two sends at once: the provider took the period once (its key is the period); the first one is kept.
+      if (pgCode(e) === "23505") return fail(c, 400, "PAY_PERIOD", `This pay period was already sent to ${direct.name}`);
+      throw e;
+    }
   });
 
   // An open period made by mistake. An exported one is locked (the database refuses).

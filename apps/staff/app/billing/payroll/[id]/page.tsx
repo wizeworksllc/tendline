@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, Clock, Download, Lock, Wallet } from "@tendline/ui/icons";
+import { AlertTriangle, CircleCheck, Clock, Download, Lock, Send, Wallet } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { byStaff, hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
 import { getPayPeriod } from "../data";
-import { DeleteButton, ExportButton } from "../dialogs";
+import { DeleteButton, ExportButton, PushButton } from "../dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.period.title };
@@ -106,8 +106,11 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
           {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && (
             <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />
           )}
+          {!open && can.payroll && p.direct && !p.pushed && p.lines.length > 0 && (
+            <PushButton id={p.id} label={label} provider={p.direct.provider} people={w.people(p.staff)} hours={w.hours(hoursText(p.hours))} />
+          )}
           {!open && (
-            <a href={`/billing/payroll/${p.id}/file`} className="btn btn-primary" download>
+            <a href={`/billing/payroll/${p.id}/file`} className={p.direct && !p.pushed ? "btn" : "btn btn-primary"} download>
               <Download aria-hidden />
               {w.download}
             </a>
@@ -116,6 +119,16 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
       </header>
 
       <StatusAlert p={p} justExported={raw.exported === "1" && !open} t={t} f={f} />
+
+      {p.pushed && (
+        <Alert color="success" variant="soft">
+          <Send aria-hidden />
+          <AlertContent>
+            <AlertTitle>{w.pushed(p.pushed.provider, f.date(p.pushed.on), p.pushed.by?.name ?? null)}</AlertTitle>
+            <AlertDescription>{w.pushedRef(p.pushed.reference)}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
 
       {p.lines.length ? (
         <>
