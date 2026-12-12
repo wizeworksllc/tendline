@@ -27,6 +27,14 @@ const en = {
   notAccepted: "Not accepted",
   notAcceptedText: "The office did not take these. Tell your supervisor what happened, then remove them.",
   noReason: "The server refused it",
+  /** VISIT-11: why the office refused an item, by the code the sync gives. */
+  refusedFor: {
+    FUTURE_TIME: "Its time is later than this phone's time now. Check the phone's clock.",
+    TOO_OLD: "It is more than 7 days old. Tell the office what happened.",
+    NOT_FOUND: "This visit is no longer yours, or was removed.",
+  } as Record<string, string>,
+  /** Shown in place of the office's own words when they are not in the reader's language. */
+  refusedOther: "The office could not take it as it is.",
   remove: "Remove",
   waiting: "Waiting",
   allSent: "Everything is sent",
@@ -87,6 +95,12 @@ const es: typeof en = {
   notAccepted: "No aceptado",
   notAcceptedText: "La oficina no los aceptó. Dígale a su supervisor qué pasó y luego quítelos.",
   noReason: "El servidor lo rechazó",
+  refusedFor: {
+    FUTURE_TIME: "Su hora es posterior a la hora actual de este teléfono. Revise el reloj del teléfono.",
+    TOO_OLD: "Tiene más de 7 días. Dígale a la oficina qué pasó.",
+    NOT_FOUND: "Esta visita ya no es suya, o se quitó.",
+  },
+  refusedOther: "La oficina no pudo aceptarlo así.",
   remove: "Quitar",
   waiting: "Por enviar",
   allSent: "Todo está enviado",

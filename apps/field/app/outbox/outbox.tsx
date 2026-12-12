@@ -51,7 +51,7 @@ function underWay(entries: OutboxEntry[]) {
  * details, so this is the one screen the phone keeps for when there is no signal.
  */
 export function Outbox() {
-  const { t, f } = useWords();
+  const { lang, t, f } = useWords();
   const sync = useSync();
   const entries = sync.entries;
   const [online, setOnline] = useState(true);
@@ -150,7 +150,7 @@ export function Outbox() {
                         <span className="flex flex-col">
                           <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
                           <span className="text-sm text-base-content/70">{f.label(at(e.item.at, f))}</span>
-                          <span className="text-sm text-error">{whyRefused(e.refused, t.outbox.noReason)}</span>
+                          <span className="text-sm text-error">{whyRefused(e, lang, t.outbox)}</span>
                         </span>
                         <Button size="sm" className="min-h-11 self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
                       </ListRow>

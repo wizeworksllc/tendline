@@ -1576,6 +1576,9 @@ describe("visits (VISIT-01)", () => {
     );
     expect(refused.results.map((r) => r.status)).toEqual(["refused", "refused"]);
     expect(refused.results[0]!.error).toMatch(/more than 7 days/);
+    // VISIT-11: a code the phone shows in its own language.
+    expect(refused.results.map((r) => r.code)).toEqual(["TOO_OLD", "FUTURE_TIME"]);
+    expect(first.results.every((r) => r.code === null)).toBe(true);
     const spoofed = await call(app(), `/visits/${late.id}/check-in`, host, {
       method: "POST",
       body: JSON.stringify({ method: "manual", reason: "other", point: near(20), deviceTime: new Date().toISOString() }),
