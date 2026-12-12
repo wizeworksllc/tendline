@@ -189,6 +189,12 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
           insert into app.notifications (staff_id, kind, entity_id, dedupe_key)
           select s.id, 'card_inactive_scan', ${id}, ${`card_inactive_scan:${id}`} from app.staff s where s.active and 'operations' = any(s.roles)`);
       }
+      // VISIT-05: checked in by hand because the card was missing or would not read: Operations reprints it (user-flows.md, flow 2).
+      if (input.method === "manual" && (input.reason === "card_missing" || input.reason === "code_unreadable")) {
+        await tx.execute(sql`
+          insert into app.notifications (staff_id, kind, entity_id, dedupe_key)
+          select s.id, 'card_reprint_needed', ${id}, ${`card_reprint_needed:${id}`} from app.staff s where s.active and 'operations' = any(s.roles)`);
+      }
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { checkIn: input.method, flags: flags.map((f) => f.code) }));
       return visitDetail(tx, id);
     });

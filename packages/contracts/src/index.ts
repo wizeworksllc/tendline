@@ -3159,6 +3159,7 @@ export const NOTIFICATION_KINDS = [
   "records_due",
   "content_reminder",
   "content_published",
+  "card_reprint_needed",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

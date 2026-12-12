@@ -1681,11 +1681,18 @@ describe("visits (VISIT-01)", () => {
     expect((await json<VisitDetail>(spoofed)).offline).toBe(false);
   });
 
-  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, and refuses another person, another day and no reason", async () => {
+  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, tells Operations to reprint a missing card, and refuses another person, another day and no reason", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, null)).status).toBe(401);
     expect(await error(await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, peer))).toMatch(/Only Visit Consultant/);
     expect((await checkIn(id, { method: "manual", point: near(20) })).status).toBe(400);
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const ops = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ id: string }>(sql`select id from app.staff where active and 'operations' = any(roles)`));
+    expect(ops.length).toBeGreaterThan(0);
+    const reprints = async (staffId: string) =>
+      (await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": staffId } }))).items.filter((n) => n.kind === "card_reprint_needed");
+    const opsBefore = new Map<string, number>();
+    for (const o of ops) opsBefore.set(o.id, (await reprints(o.id)).length);
     const manual = await json<VisitDetail>(await checkIn(id, { method: "manual", reason: "card_missing", note: "Card left at school", point: near(380) }));
     expect(manual.verification).toBe("flagged");
     expect(manual.flags.map((f) => f.code)).toEqual(["MANUAL_CHECKIN", "OUTSIDE_RADIUS"]);
@@ -1695,6 +1702,15 @@ describe("visits (VISIT-01)", () => {
     // VISIT-02: the record shows the same distance the check measured, and none yet for check-out.
     expect(Math.abs(manual.checkInMeters! - 380)).toBeLessThanOrEqual(1);
     expect(manual.checkOutMeters).toBeNull();
+
+    // VISIT-05: each check-in by hand for a missing card tells every active Operations person to reprint it, on the client's card page.
+    for (const [o, before] of opsBefore) {
+      const notices = await reprints(o);
+      expect(notices).toHaveLength(before + 1);
+      expect(notices[0]!.href).toBe(`/clients/${manual.client.id}/card`);
+      expect(notices[0]!.subject).toMatch(/^[A-Z].[A-Z].$/);
+    }
+    expect(await reprints(consultant)).toEqual([]);
 
     const tomorrow = await json<VisitDetail>(await book({ day: inDays(1), start: "18:00", end: "18:45" }));
     expect(await error(await checkIn(tomorrow.id, { method: "manual", reason: "other", point: near(20) }))).toMatch(/booked for/);
