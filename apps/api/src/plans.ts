@@ -59,6 +59,14 @@ function summaryQuery(tx: Tx) {
       finalOn: day(plans.finalAt),
       signed: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id} and s.signed_on is not null)`,
       total: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id})`,
+      // CLIENT-02: a draft out for a supervisor review.
+      review: {
+        waiting: sql<boolean>`(${plans.status} = 'draft' and ${plans.reviewAskedAt} is not null and ${plans.reviewedAt} is null)`,
+        forMe: sql<boolean>`coalesce(${plans.reviewerId} = app.current_staff_id(), false)`,
+        reviewer: sql<string | null>`(select r.name from app.staff r where r.id = ${plans.reviewerId})`,
+        from: sql<string | null>`(select a.name from app.staff a where a.id = ${plans.reviewAskedBy})`,
+        askedOn: day(plans.reviewAskedAt),
+      },
     })
     .from(plans)
     .innerJoin(clients, eq(clients.id, plans.clientId))
@@ -81,6 +89,10 @@ function summaryOut(r: SummaryRow): PlanSummary {
     sentOn: r.sentOn,
     finalOn: r.finalOn,
     reviewDue: r.p.reviewDue,
+    reviewWaiting:
+      r.review.waiting && r.review.reviewer && r.review.askedOn
+        ? { forMe: r.review.forMe, reviewer: r.review.reviewer, from: r.review.from, askedOn: r.review.askedOn }
+        : null,
   };
 }
 
