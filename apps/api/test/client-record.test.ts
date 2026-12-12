@@ -69,7 +69,7 @@ describe("client overview and visits (CLIENT-01)", () => {
     expect(visits.range).toBe("all");
     expect(visits.since).toBeNull();
     expect(visits.total).toBe(0);
-    expect(visits.summary).toEqual({ visits: 0, units: 0, verifiedFirstPass: null, cancelled: 0 });
+    expect(visits.summary).toEqual({ visits: 0, units: 0, verifiedFirstPass: null, cancelled: 0, missed: 0 });
   });
 
   it("CLIENT-01 keeps another agency's client out of reach", async () => {
@@ -267,6 +267,7 @@ describe("visits list and export (VISIT-01, PAY)", () => {
       scheduledEnd: { day: "2026-01-05", time: "10:00" },
       staff: { id: "s", name: "Lee, Pat", region: null, phone: null },
       approvedBy: null,
+      missed: null,
       client: { id: "c", firstName: "=HYPERLINK(\"x\")", lastName: "O\"Neil", uci: null },
       service: { name: "Behavior", unit: "hour", kind: null },
       status: "approved",

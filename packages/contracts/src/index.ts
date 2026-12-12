@@ -710,12 +710,14 @@ export interface ClientVisits {
   /** The authorization the default range follows: the open one that ends first. */
   authorization: { id: string; number: string; unitsAuthorized: number; unitsUsed: number; unit: ServiceUnit } | null;
   summary: {
-    /** Visits that started, not counting cancelled ones. */
+    /** Visits that started, not counting cancelled or missed ones. */
     visits: number;
     units: number;
     /** Percent of checked-out visits that passed every check, or null with none. */
     verifiedFirstPass: number | null;
     cancelled: number;
+    /** VISIT-01 (D-55): visits that were due and did not happen. Not in `visits`. */
+    missed: number;
   };
   items: VisitSummary[];
   total: number;
@@ -899,8 +901,16 @@ export interface SessionToBill {
 // Visits (VISIT-01, VISIT-04, docs/03-architecture/visit-verification.md).
 
 /** Where a visit's lifecycle stands. Cancelled visits stay on record with their reason. */
-export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled"] as const;
+export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled", "missed"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
+/** VISIT-01 (D-55): why a visit that was due did not happen. The words live in i18n. */
+export const MISSED_REASONS = ["not_home", "late_cancel", "client_ill", "staff_unable", "other"] as const;
+export type MissedReason = (typeof MISSED_REASONS)[number];
+/** POST /api/v1/visits/:id/missed. A note is needed with "other". */
+export interface MissedInput {
+  reason: MissedReason;
+  note: string | null;
+}
 export const VISIT_VERIFICATIONS = ["verified", "flagged"] as const;
 export type VisitVerification = (typeof VISIT_VERIFICATIONS)[number];
 export const VISIT_LOCATIONS = ["home", "community", "facility"] as const;
@@ -1031,6 +1041,8 @@ export interface VisitSummary {
   units: number | null;
   /** Still not checked into 15 minutes after its start. */
   late: boolean;
+  /** VISIT-01: why it was missed, when it was (D-55). */
+  missed: { reason: MissedReason; note: string | null } | null;
 }
 
 export interface VisitCounts {

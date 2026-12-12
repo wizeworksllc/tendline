@@ -15,6 +15,7 @@ const TONE: Record<VisitStatus, Tone> = {
   billed: "ok",
   locked: "muted",
   cancelled: "muted",
+  missed: "warning",
 };
 
 /** An approved visit, or one billed or locked after it was approved. */

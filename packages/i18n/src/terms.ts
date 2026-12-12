@@ -2,6 +2,7 @@
 // A screen shows a value through these, never through its own copy of the list.
 
 import type {
+  MissedReason,
   VisitPinState,
   ContentKind,
   ContentAudience,
@@ -128,6 +129,8 @@ export interface Terms {
   checkInMethod: Record<CheckInMethod, string>;
   /** Why a consultant checked in by hand, as a choice: "The card isn't here". */
   manualReason: Record<ManualReason, string>;
+  /** VISIT-01 (D-55): why a visit was missed, as a choice: "Client not home". */
+  missedReason: Record<MissedReason, string>;
   expenseCategory: Record<ExpenseCategory, string>;
   /** What each check looks at, in one sentence. */
   visitCheckAsks: Record<VisitCheck, string>;
@@ -287,6 +290,7 @@ const en: Terms = {
     billed: "Billed",
     locked: "Locked",
     cancelled: "Cancelled",
+    missed: "Missed",
   },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
   visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified yet" },
@@ -333,6 +337,13 @@ const en: Terms = {
     card_missing: "The card isn't here",
     code_unreadable: "The code won't scan",
     camera_broken: "My camera isn't working",
+    other: "Something else",
+  },
+  missedReason: {
+    not_home: "Client not home",
+    late_cancel: "Cancelled too late",
+    client_ill: "Client sick",
+    staff_unable: "Staff could not come",
     other: "Something else",
   },
   visitCheckAsks: {
@@ -724,6 +735,7 @@ const es: Terms = {
     billed: "Facturada",
     locked: "Cerrada",
     cancelled: "Cancelada",
+    missed: "Perdida",
   },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
   visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Requiere revisión", other: "Sin verificar" },
@@ -770,6 +782,13 @@ const es: Terms = {
     card_missing: "La tarjeta no está aquí",
     code_unreadable: "El código no se puede escanear",
     camera_broken: "Mi cámara no funciona",
+    other: "Otra razón",
+  },
+  missedReason: {
+    not_home: "El cliente no estaba en casa",
+    late_cancel: "Cancelada muy tarde",
+    client_ill: "El cliente estaba enfermo",
+    staff_unable: "El personal no pudo ir",
     other: "Otra razón",
   },
   visitCheckAsks: {

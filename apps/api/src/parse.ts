@@ -106,6 +106,8 @@ import {
   type NumberRule,
   RENEWAL_REASON_MAX,
   type RenewalRequestInput,
+  MISSED_REASONS,
+  type MissedInput,
 } from "@tendline/contracts";
 import { cleanNoteFields } from "@tendline/domain";
 
@@ -798,6 +800,15 @@ export function parseHoliday(raw: unknown, partial: boolean): Partial<HolidayInp
   if (!partial || b.name !== undefined) out.name = requiredText(b.name, "Name", 1, 80);
   if (b.policy !== undefined) out.policy = oneOf(b.policy, HOLIDAY_POLICIES, "What may be booked that day");
   return out;
+}
+
+/** VISIT-01 (D-55): why a visit was missed. A note is needed with "other". */
+export function parseMissed(raw: unknown): MissedInput {
+  const b = asBody(raw);
+  const reason = oneOf(b.reason, MISSED_REASONS, "Reason");
+  const note = optionalText(b.note, "Note", 500);
+  if (reason === "other" && !note) throw new Invalid("Say what happened");
+  return { reason, note };
 }
 
 /** PLAT-07: the year to copy the year before's holidays into. */

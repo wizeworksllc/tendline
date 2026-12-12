@@ -384,7 +384,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         and(eq(visits.clientId, id), due, since ? sql`${visits.scheduledStart} >= ${since}::date` : undefined),
       );
       const all = rows.reverse().map(visitOut);
-      const held = all.filter((v) => v.status !== "cancelled");
+      const held = all.filter((v) => v.status !== "cancelled" && v.status !== "missed");
       const checked = held.filter((v) => v.checkOut !== null);
       const pages = Math.max(1, Math.ceil(all.length / VISIT_PAGE));
       const p = Math.min(page, pages);
@@ -399,7 +399,8 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
           visits: held.length,
           units: Math.round(held.reduce((n, v) => n + (v.units ?? 0), 0) * 100) / 100,
           verifiedFirstPass: checked.length ? Math.round((checked.filter((v) => v.verification === "verified").length / checked.length) * 100) : null,
-          cancelled: all.length - held.length,
+          cancelled: all.filter((v) => v.status === "cancelled").length,
+          missed: all.filter((v) => v.status === "missed").length,
         },
         items: all.slice((p - 1) * VISIT_PAGE, p * VISIT_PAGE),
         total: all.length,

@@ -26,7 +26,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, NeedsOk, parseVisit, type VisitChanges } from "./parse.ts";
+import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./parse.ts";
 import { at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
 import { unitsFor } from "@tendline/domain";
 import { tripOf } from "./trips.ts";
@@ -95,6 +95,7 @@ export function summaryOut(r: Row): VisitSummary {
     flags: r.v.flags,
     units: r.v.units,
     late: r.late,
+    missed: r.v.missedReason ? { reason: r.v.missedReason, note: r.v.missedNote } : null,
   };
 }
 
@@ -552,6 +553,29 @@ export function visitRoutes(db: Db) {
       return visitDetail(tx, made!.id);
     });
     return c.json(body, 201);
+  });
+
+  // VISIT-01 (D-55): a visit that was due and did not happen, with the reason. Only one not started, once its start has passed.
+  r.post("/visits/:id/missed", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const input = parseMissed(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      const [current] = await tx
+        .select({ status: visits.status, clientId: visits.clientId, started: sql<boolean>`${visits.scheduledStart} <= now()` })
+        .from(visits)
+        .where(eq(visits.id, id));
+      if (!current) return null;
+      if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be marked missed");
+      if (!current.started) throw new Invalid("A visit can be marked missed once its start time has passed. Cancel it instead");
+      await tx
+        .update(visits)
+        .set({ status: "missed", missedReason: input.reason, missedNote: input.note, updatedAt: new Date(), updatedBy: c.var.userId })
+        .where(eq(visits.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, current.clientId, { status: "missed", reason: input.reason }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
   r.patch("/visits/:id", async (c) => {
