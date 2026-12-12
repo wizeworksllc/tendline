@@ -115,7 +115,8 @@ export function CallForm({
           {state.error}
         </Alert>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      {/* On a phone the save button takes the full width, above Cancel, where the thumb is. */}
+      <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col-reverse max-sm:*:w-full">
         <Link href="/crisis" className="btn btn-ghost">{t.common.cancel}</Link>
         <Button type="submit" color="primary" loading={pending}>{w.save}</Button>
       </div>

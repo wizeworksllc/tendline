@@ -73,7 +73,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                 <td className="hidden whitespace-nowrap @4xl:table-cell">
                   {c.nextVisit ? (
                     <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover">
-                      {upcoming(c.nextVisit.start, today, lang)}
+                      {f.label(upcoming(c.nextVisit.start, today, lang))}
                     </Link>
                   ) : (
                     <span className="text-secondary">{w.noneBooked}</span>

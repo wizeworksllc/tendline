@@ -79,7 +79,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* On a phone the actions share the width, as in every page header. */}
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {client.crisisPlanId && can.see.plans && (
             <Link href={`/plans/${client.crisisPlanId}`} className="btn">
               <Siren aria-hidden />

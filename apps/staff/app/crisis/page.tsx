@@ -123,7 +123,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
 /** CRISIS-01: the week's shifts and the gaps between them, in time order. */
 async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }) {
-  const { lang, t } = await getWords();
+  const { lang, t, f } = await getWords();
   const w = t.office.crisis;
   type Slot = { kind: "shift"; s: OnCallShift } | { kind: "gap"; s: OnCallWeek["gaps"][number] };
   const key = (x: Slot) => `${x.s.start.day}T${x.s.start.time}`;
@@ -166,7 +166,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
                   <li key={`${x.kind}-${key(x)}`}>
                     <Card className={current ? "h-full border-primary" : "h-full"}>
                       <CardBody className="gap-0.5 p-3">
-                        <span className="text-secondary">{span(x.s, lang, week.week)}</span>
+                        <span className="text-secondary">{f.label(span(x.s, lang, week.week))}</span>
                         {x.kind === "shift" ? (
                           <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
                         ) : (

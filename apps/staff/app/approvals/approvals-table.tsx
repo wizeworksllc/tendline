@@ -101,12 +101,13 @@ export function ApprovalsTable({ items, view, selected, query }: { items: Approv
                   <Link href={href(v.id)} scroll={false} className="link link-hover font-semibold" aria-label={t.row(clientInitials(v.client), f.shortDay(v.scheduledStart.day), v.staff.name)}>
                     {clientInitials(v.client)}
                   </Link>
-                  <div className="font-normal text-secondary @2xl:hidden">{v.staff.name}</div>
+                  {/* Stacked on a phone, the consultant shares the line with the initials and the day with the time, so a row is three short lines. */}
+                  <span className="font-normal text-secondary @2xl:hidden @max-lg:ms-2 @lg:block">{v.staff.name}</span>
                 </th>
                 <td className="hidden @2xl:table-cell">{v.staff.name}</td>
                 <td className="whitespace-nowrap tabular-nums">
-                  <div className="flex flex-col gap-0.5">
-                    <span>{f.shortDay(v.scheduledStart.day)}</span>
+                  <div className="flex flex-col gap-0.5 @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                    <span>{f.label(f.shortDay(v.scheduledStart.day))}</span>
                     <span className="text-sm text-secondary">{f.clockRange(from.time, to.time)}</span>
                   </div>
                 </td>

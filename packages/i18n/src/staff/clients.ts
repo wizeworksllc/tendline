@@ -885,7 +885,7 @@ const es: Words = {
     careTeam: "Equipo de atención",
     change: "Cambiar",
     noBcba: "Aún sin BCBA",
-    bcbaSupervisor: "BCBA supervisor",
+    bcbaSupervisor: "Supervisor BCBA",
     contacts: "Contactos",
     allContacts: "Todos los contactos",
     add: "Agregar",

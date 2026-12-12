@@ -19,6 +19,8 @@ import { IssueCardButton } from "./card-dialogs";
 
 /** Days before an authorization ends when the office is told to ask for a renewal. */
 const RENEW_WITHIN_DAYS = 30;
+/** A section heading's link: a full 44 px tap target on a phone, a quiet line beside the heading from 640 px. */
+const SECTION_LINK = "link link-hover inline-flex min-h-11 items-center text-sm sm:min-h-0";
 
 /**
  * AUTH-06: say when the authorization that ends first needs a renewal: it
@@ -113,7 +115,7 @@ export async function ClientRecord({
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="auths">{w.authorizations}</h2>
               <div className="flex items-baseline gap-4">
-                {ended > 0 && <Link href={`${base}/authorizations`} className="link link-hover text-sm">{w.ended(ended)}</Link>}
+                {ended > 0 && <Link href={`${base}/authorizations`} className={SECTION_LINK}>{w.ended(ended)}</Link>}
                 {client.status !== "discharged" && can.authorizations && (
                   <AddAuthorizationDialog
                     client={client}
@@ -144,7 +146,7 @@ export async function ClientRecord({
           <section aria-labelledby="recent" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="recent">{w.recentVisits}</h2>
-              {client.counts.visits > 0 && <Link href={`${base}/visits`} className="link link-hover text-sm">{w.allVisits(client.counts.visits)}</Link>}
+              {client.counts.visits > 0 && <Link href={`${base}/visits`} className={SECTION_LINK}>{w.allVisits(client.counts.visits)}</Link>}
             </div>
             {client.nextVisit && (
               <p className="text-secondary">
@@ -168,7 +170,7 @@ export async function ClientRecord({
           <section aria-labelledby="plans" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="plans">{w.plans}</h2>
-              {client.counts.plans > 0 && <Link href={`${base}/plans`} className="link link-hover text-sm">{w.everyVersion}</Link>}
+              {client.counts.plans > 0 && <Link href={`${base}/plans`} className={SECTION_LINK}>{w.everyVersion}</Link>}
             </div>
             <Card>
               {overview.plans.length ? (
@@ -192,11 +194,12 @@ export async function ClientRecord({
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-6" aria-label={w.aside}>
+        {/* Beside the record from 1024 px; under it, two across, on a tablet. */}
+        <aside className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1" aria-label={w.aside}>
           <section aria-labelledby="card" className="flex flex-col gap-3">
             <div className="flex min-h-9 items-end justify-between gap-3">
               <h2 id="card">{w.card}</h2>
-              {overview.card && <Link href={`${base}/card`} className="link link-hover text-sm">{w.printOrReplace}</Link>}
+              {overview.card && <Link href={`${base}/card`} className={SECTION_LINK}>{w.printOrReplace}</Link>}
             </div>
             <Definitions
               rows={
@@ -216,7 +219,7 @@ export async function ClientRecord({
           <section aria-labelledby="team" className="flex flex-col gap-3">
             <div className="flex min-h-9 items-end justify-between gap-3">
               <h2 id="team">{w.careTeam}</h2>
-              {can.clientEdit && !crisisOnly && <Link href={`${base}/team`} className="link link-hover text-sm">{w.change}</Link>}
+              {can.clientEdit && !crisisOnly && <Link href={`${base}/team`} className={SECTION_LINK}>{w.change}</Link>}
             </div>
             <Card>
               <List>
@@ -241,7 +244,7 @@ export async function ClientRecord({
             <div className="flex min-h-9 items-end justify-between gap-3">
               <h2 id="contacts">{w.contacts}</h2>
               {(contacts.items.length > 0 || can.clientEdit) && (
-                <Link href={`${base}/contacts`} className="link link-hover text-sm">{contacts.items.length ? w.allContacts : w.add}</Link>
+                <Link href={`${base}/contacts`} className={SECTION_LINK}>{contacts.items.length ? w.allContacts : w.add}</Link>
               )}
             </div>
             <Card>
@@ -329,7 +332,7 @@ export async function ClientRecord({
               ]}
             />
             {/* PLAT-03: who opened or changed this record. */}
-            <Link href={`/settings/audit-log?client=${client.id}&days=90`} className="link link-hover text-sm">{w.whoOpened}</Link>
+            <Link href={`/settings/audit-log?client=${client.id}&days=90`} className={SECTION_LINK}>{w.whoOpened}</Link>
           </section>
         </aside>
       </div>

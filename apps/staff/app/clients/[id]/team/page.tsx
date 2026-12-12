@@ -5,6 +5,7 @@ import { getWords } from "@/lib/lang";
 import { getClient, getTeam, listStaff } from "../../data";
 import { TeamDialog } from "../../dialogs";
 import { AddMemberDialog, EndMemberButton } from "../people-dialogs";
+import { TabLede } from "@/components/tab-lede";
 import { rights } from "@/lib/rights";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,10 +34,9 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede}</p>
+      <TabLede text={w.lede}>
         {open && <AddMemberDialog clientId={client.id} staff={canJoin} />}
-      </div>
+      </TabLede>
 
       <div className="@container">
         <Card>

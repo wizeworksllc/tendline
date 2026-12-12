@@ -9,6 +9,7 @@ import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 import { getClient, getContacts } from "../../data";
 import { ContactDialog, PortalInviteButton, PortalOffButton, RemoveContactButton } from "../people-dialogs";
+import { TabLede } from "@/components/tab-lede";
 import { rights } from "@/lib/rights";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,10 +41,9 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede}</p>
+      <TabLede text={w.lede}>
         {open && <ContactDialog clientId={client.id} />}
-      </div>
+      </TabLede>
 
       {list.items.length ? (
         <div className="@container">
@@ -53,32 +53,35 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                 <tr>
                   <th scope="col">{w.contact}</th>
                   <th scope="col">{w.phoneEmail}</th>
-                  <th scope="col">{k0.language}</th>
-                  <th scope="col">{w.reachedBy}</th>
+                  <th scope="col" className="hidden @5xl:table-cell">{k0.language}</th>
+                  <th scope="col" className="hidden @4xl:table-cell">{w.reachedBy}</th>
                   <th scope="col">{w.sharing}</th>
                   <th scope="col">{w.portal}</th>
                   <th scope="col"><span className="sr-only">{k0.actions}</span></th>
                 </tr>
               </thead>
               <tbody>
-                {list.items.map((k) => (
+                {list.items.map((k) => {
+                  const reached = k.contactBy.length ? k.contactBy.map((m) => terms.contactMethod[m]).join(", ") : <span className="text-secondary">{w.notToContact}</span>;
+                  return (
                   <tr key={k.id}>
                     <th scope="row">
                       {k.name}
                       <div className="font-normal text-secondary">
                         {[terms.contactRelationship[k.relationship], k.detail].filter(Boolean).join(" · ")}
+                        {/* Under 1024 px of table the language joins this line, so the actions keep their room. */}
+                        <span className="@5xl:hidden"> · {terms.language[k.language]}</span>
                       </div>
                     </th>
                     <td data-label={w.phoneEmail}>
                       <div className="flex flex-col gap-0.5">
                         {k.phone && <a href={`tel:${k.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{k.phone}</a>}
                         {k.email && <a href={`mailto:${k.email}`} className="link link-hover break-all">{k.email}</a>}
+                        <span className="text-secondary @4xl:hidden">{w.reachedByShort}: {reached}</span>
                       </div>
                     </td>
-                    <td data-label={k0.language}>{terms.language[k.language]}</td>
-                    <td data-label={w.reachedByShort}>
-                      {k.contactBy.length ? k.contactBy.map((m) => terms.contactMethod[m]).join(", ") : <span className="text-secondary">{w.notToContact}</span>}
-                    </td>
+                    <td className="hidden @5xl:table-cell">{terms.language[k.language]}</td>
+                    <td className="hidden @4xl:table-cell">{reached}</td>
                     <td data-label={w.sharing}>
                       <StateLabel {...releaseState(k, list.today, w, f)} />
                     </td>
@@ -108,7 +111,8 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </Table>
           </Card>

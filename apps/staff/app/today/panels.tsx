@@ -12,7 +12,7 @@ import { getWords } from "@/lib/lang";
 
 /** How many rows a side list shows before "See all". */
 export const SHORT_LIST = 5;
-const SEE_ALL = "link link-primary shrink-0 text-sm font-semibold";
+const SEE_ALL = "link link-primary inline-flex min-h-11 shrink-0 items-center text-sm font-semibold sm:min-h-0";
 
 function PanelHead({ title, all }: { title: string; all?: { href: string; label: string } | null }) {
   return (

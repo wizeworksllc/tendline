@@ -87,7 +87,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             <p className="text-secondary">{w.footnote}</p>
           </div>
 
-          <aside aria-label={w.types} className="flex flex-col gap-5">
+          {/* Beside the list from 1024 px; under it, side by side, on a tablet. */}
+          <aside aria-label={w.types} className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-1">
             <nav aria-labelledby="by-type" className="flex flex-col gap-1">
               <Heading id="by-type" size={6} className="text-secondary">{w.byType}</Heading>
               <List hover>

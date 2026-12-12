@@ -10,6 +10,7 @@ import { AddAuthorizationDialog } from "../../dialogs";
 import { AuthorizationsTable } from "../authorizations-table";
 import { RenewalPanel } from "../renewal-panel";
 import { rights } from "@/lib/rights";
+import { TabLede } from "@/components/tab-lede";
 import { readerToday } from "@/lib/zone";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,8 +56,7 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
   return (
     <div className="flex flex-col gap-4">
       {open && overview && <RenewalAlert client={client} pace={overview.pace} today={today} />}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede(rc)}</p>
+      <TabLede text={w.lede(rc)}>
         {open && (
           <AddAuthorizationDialog
             client={client}
@@ -67,7 +67,7 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
             }))}
           />
         )}
-      </div>
+      </TabLede>
 
       {client.authorizations.length ? (
         <div className="@container">
