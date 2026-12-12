@@ -10,6 +10,7 @@ import { memoryEmail } from "@tendline/adapter-email";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createAuth, type Auth } from "@tendline/auth";
 import type {
+  PlanList,
   ClientContacts,
   ClientDetail,
   ClientDocuments,
@@ -361,6 +362,41 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect(en.sections.every((x) => x.es === undefined)).toBe(true);
     const docs = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL, { headers: { "x-tendline-lang": "en" } }));
     expect(docs.items.filter((d) => d.kind === "plan").map((d) => d.title)).toContain("Safety plan");
+  });
+
+  it("PORTAL-03 CLIENT-02 a signer asks for a change instead of signing; staff see it and mark it answered", async () => {
+    const nextId = (await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).toSign[0]!.planId;
+    expect((await json<PortalPlan>(await rosa.call(`/portal/plans/${nextId}`, PORTAL))).myChange).toBeNull();
+    expect((await rosa.call(`/portal/plans/${nextId}/change`, PORTAL, { body: { note: "  " } })).status).toBe(400);
+    const asked = await rosa.call(`/portal/plans/${nextId}/change`, PORTAL, { body: { note: "Please add his school as a place he gets upset." } });
+    expect(asked.status).toBe(200);
+    const mine = await json<PortalPlan>(asked);
+    expect(mine.myChange).toEqual({ note: "Please add his school as a place he gets upset.", askedOn: agencyToday() });
+    // They can still sign this version, and one open request is enough.
+    expect(mine.mySigner).not.toBeNull();
+    expect((await rosa.call(`/portal/plans/${nextId}/change`, PORTAL, { body: { note: "Again" } })).status).toBe(400);
+
+    // Staff: the list says changes were asked for, by whom and when; the plan has the note.
+    const row = (await json<PlanList>(await staffCall("/plans?view=action"))).items.find((x) => x.id === nextId)!;
+    expect(row.changeRequest).toEqual({ from: "Rosa Sample", role: "guardian", askedOn: agencyToday() });
+    const detail = await json<PlanDetail>(await staffCall(`/plans/${nextId}`));
+    expect(detail.changeRequests).toEqual([
+      { id: expect.any(String), from: "Rosa Sample", role: "guardian", note: "Please add his school as a place he gets upset.", askedOn: agencyToday(), answeredOn: null, answeredBy: null },
+    ]);
+    const requestId = detail.changeRequests[0]!.id;
+    const asBcba = (path: string) => app().request(`http://${APP}/api/v1${path}`, { method: "POST", headers: { host: APP, "content-type": "application/json", "x-tendline-dev-staff": bcba.id } });
+    const answered = await json<PlanDetail>(await asBcba(`/plans/${nextId}/change-requests/${requestId}/answer`));
+    expect(answered.changeRequests[0]).toMatchObject({ answeredOn: agencyToday(), answeredBy: "Portal Test BCBA" });
+    expect(answered.changeRequest).toBeNull();
+    expect((await staffCall(`/plans/${nextId}/change-requests/${requestId}/answer`, "POST")).status).toBe(400);
+    expect((await json<PortalPlan>(await rosa.call(`/portal/plans/${nextId}`, PORTAL))).myChange).toBeNull();
+
+    // The audit rows say a change was asked for and answered, never what the family wrote.
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: unknown }>(sql`select detail from app.audit_events where entity = 'plan' and entity_id = ${nextId} and detail ? 'changeRequest'`),
+    );
+    expect(rows.map((r) => r.detail)).toEqual(expect.arrayContaining([{ changeRequest: "asked" }, { changeRequest: "answered" }]));
+    expect(JSON.stringify(rows)).not.toContain("school");
   });
 
   it("PORTAL-03 signs with the typed name alone when they choose Type my name instead", async () => {

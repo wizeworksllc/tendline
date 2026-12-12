@@ -1238,6 +1238,20 @@ export const contentContactReads = app.table("content_contact_reads", {
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** CLIENT-02, PORTAL-03: a signer asks for a change to a plan in the portal (migration 0089). */
+export const planChangeRequests = app.table("plan_change_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  planId: uuid("plan_id").notNull(),
+  signerId: uuid("signer_id").notNull(),
+  contactId: uuid("contact_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  note: text("note").notNull(),
+  askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+  answeredBy: uuid("answered_by"),
+});
+
 /** CONTENT-07: the email sent to a portal sign-in when an item for them went live (migration 0086). */
 export const contentPortalNotices = app.table("content_portal_notices", {
   id: uuid("id").primaryKey().defaultRandom(),

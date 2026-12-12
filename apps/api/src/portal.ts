@@ -15,6 +15,7 @@ import {
   clientTeam,
   documents,
   getPublicBranding,
+  planChangeRequests,
   planSigners,
   plans,
   resolveTenant,
@@ -67,7 +68,7 @@ import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 import { portalLastActive } from "./portal-users.ts";
 
-import { Invalid, parsePortalSign } from "./parse.ts";
+import { Invalid, parsePortalChange, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
@@ -514,6 +515,12 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
           })
       : null;
     const owed = p.p.status === "signing" ? signers.find((s) => s.contactId && mine.has(s.contactId) && !s.signedOn) : undefined;
+    const [asked] = owed
+      ? await tx
+          .select({ note: planChangeRequests.note, askedOn: dayOf(planChangeRequests.askedAt) })
+          .from(planChangeRequests)
+          .where(and(eq(planChangeRequests.signerId, owed.id), isNull(planChangeRequests.answeredAt)))
+      : [];
     return {
       id: p.p.id,
       title: (lang === "es" && p.p.titleEs) || p.p.title,
@@ -530,6 +537,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       changes: previous && changed ? { version: previous.version, sections: changed } : null,
       signers: signers.map((s) => ({ name: s.name, role: s.role, signedOn: s.signedOn, you: Boolean(s.contactId && mine.has(s.contactId)) })),
       mySigner: owed ? { id: owed.id, name: owed.name } : null,
+      myChange: asked ? { note: asked.note, askedOn: asked.askedOn! } : null,
     };
   }
 
@@ -592,6 +600,25 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     });
+  });
+
+  // PORTAL-03: a signer asks for a change instead of signing. One open request each; staff answer it.
+  r.post("/plans/:id/change", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const input = parsePortalChange(await c.req.json().catch(() => null));
+    const body = await asPortal(c, async (tx) => {
+      const plan = await planOf(c, tx, id);
+      if (!plan) return null;
+      if (!plan.mySigner) throw new Invalid("This plan is not waiting for your signature");
+      if (plan.myChange) throw new Invalid("You already asked for a change. The team will call you or send a new version");
+      const [s] = await tx.select({ contactId: planSigners.contactId }).from(planSigners).where(eq(planSigners.id, plan.mySigner.id));
+      await tx.insert(planChangeRequests).values({ planId: id, signerId: plan.mySigner.id, contactId: s!.contactId!, clientId: plan.client.id, note: input.note });
+      // The note can hold anything the family typed: the audit row says only that they asked.
+      await tx.insert(auditEvents).values(auditRow(c, "update", "plan", id, plan.client.id, { changeRequest: "asked" }));
+      return planOf(c, tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PLAN);
   });
 
   // PORTAL-03: the person signs with their typed name and a drawn signature, or with the typed name alone.

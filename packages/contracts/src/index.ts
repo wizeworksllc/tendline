@@ -1564,7 +1564,24 @@ export interface PlanSummary {
    * from: who asked; askedOn: the agency's day they asked.
    */
   reviewWaiting: { forMe: boolean; reviewer: string; from: string | null; askedOn: string } | null;
+  /** CLIENT-02: the newest open change request from a portal signer, else null. */
+  changeRequest: { from: string; role: SignerRole; askedOn: string } | null;
 }
+
+/** CLIENT-02, PORTAL-03: a signer's request for a change, asked in the portal. */
+export interface PlanChangeRequest {
+  id: string;
+  /** The signer's name and role on this plan. */
+  from: string;
+  role: SignerRole;
+  note: string;
+  askedOn: string;
+  answeredOn: string | null;
+  answeredBy: string | null;
+}
+
+/** The longest note a family can send with a change request. */
+export const PLAN_CHANGE_NOTE_MAX = 1000;
 
 /** GET /api/v1/plans. Every read is audited (PLAT-03). */
 export interface PlanList {
@@ -1603,6 +1620,8 @@ export interface PlanDetail extends PlanSummary {
   suggestedSigners: SignerRole[];
   /** CLIENT-02: the optional supervisor review of a draft; null when nobody was asked. */
   review: PlanReview | null;
+  /** CLIENT-02, PORTAL-03: change requests from portal signers on this version, open ones first, then newest first. */
+  changeRequests: PlanChangeRequest[];
   /** PORTAL-03: the day the signers were asked to sign by, chosen when it was sent. */
   signBy: string | null;
 }
@@ -3822,6 +3841,13 @@ export interface PortalPlan {
   signers: Array<{ name: string; role: SignerRole; signedOn: string | null; you: boolean }>;
   /** The signature this person owes on it, while the plan waits for it. */
   mySigner: { id: string; name: string } | null;
+  /** PORTAL-03: the change this person asked for and staff have not answered yet. */
+  myChange: { note: string; askedOn: string } | null;
+}
+
+/** POST /api/v1/portal/plans/:id/change (PORTAL-03): ask for a change instead of signing. */
+export interface PortalChangeInput {
+  note: string;
 }
 
 /** POST /api/v1/portal/plans/:id/sign. */

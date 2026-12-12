@@ -17,6 +17,7 @@ export function planState(p: PlanSummary, today: string, lang: Lang): { text: st
       if (p.reviewWaiting) return p.reviewWaiting.forMe ? { text: w.readyForYou, tone: "warning" } : { text: w.withReviewer(p.reviewWaiting.reviewer), tone: "muted" };
       return { text: p.version > 1 ? w.draftReview : status.draft, tone: "muted" };
     case "signing":
+      if (p.changeRequest) return { text: w.changesBy(terms(lang).signerRole[p.changeRequest.role]), tone: "warning" };
       return { text: w.waiting(p.signatures.total - p.signatures.signed), tone: "warning" };
     case "final": {
       if (!p.reviewDue) return { text: status.final, tone: "ok" };
@@ -40,6 +41,7 @@ export interface PlanRights {
 export function planAction(p: PlanSummary, today: string, can: PlanRights, lang: Lang): string {
   const w = staffWords(lang).shared.plan;
   if (p.reviewWaiting?.forMe) return w.review;
+  if (p.changeRequest) return w.seeComment;
   if (p.status === "draft" && can.write) return w.continue;
   if (p.status === "signing" && can.sign) return w.recordSignatures;
   if (p.status === "final" && can.write && p.reviewDue && daysBetween(today, p.reviewDue) <= 30) return w.startReview;
@@ -50,6 +52,7 @@ export function planAction(p: PlanSummary, today: string, can: PlanRights, lang:
 export function planWhen(p: PlanSummary, today: string, lang: Lang): string {
   const w = staffWords(lang).shared.plan;
   const f = staffFormat(lang);
+  if (p.changeRequest) return w.reviewFrom(p.changeRequest.from, f.dateShort(p.changeRequest.askedOn));
   if (p.status === "signing" && p.sentOn) return w.sent(f.dateShort(p.sentOn));
   if (p.reviewWaiting?.forMe) return w.reviewFrom(p.reviewWaiting.from, f.dateShort(p.reviewWaiting.askedOn));
   if ((p.status === "final" || p.status === "superseded") && p.finalOn) return w.finalSince(f.date(p.finalOn));

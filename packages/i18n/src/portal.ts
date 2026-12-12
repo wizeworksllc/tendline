@@ -161,6 +161,20 @@ export interface PortalWords {
   pdf: string;
   pdfLabel: (title: string, version: number) => string;
   signedThanksBody: string;
+  /** PORTAL-03: ask for a change instead of signing. */
+  askChange: string;
+  askChangeTitle: string;
+  askChangeText: string;
+  changeTitle: (title: string) => string;
+  changeLabel: string;
+  changeHint: string;
+  changeMissing: string;
+  sendChange: string;
+  changeFailed: string;
+  changeSent: string;
+  changeSentBody: string;
+  youAsked: (day: string) => string;
+  youAskedBody: string;
 
   /** Signing */
   signTitle: (title: string) => string;
@@ -417,6 +431,19 @@ const en: PortalWords = {
   pdf: "Download PDF",
   pdfLabel: (title, version) => `Download PDF of ${title}, version ${version}`,
   signedThanksBody: "We keep the signed copy here in Documents.",
+  askChange: "Ask for a change",
+  askChangeTitle: "Something to change?",
+  askChangeText: "Tell the team what you want changed before you sign. They will call you or send a new version.",
+  changeTitle: (title) => `Ask for a change to the ${inSentence(title)}`,
+  changeLabel: "What do you want changed?",
+  changeHint: "Your words go to the team and stay with the plan.",
+  changeMissing: "Enter what you want changed.",
+  sendChange: "Send to the team",
+  changeFailed: "Your request was not sent. Try again.",
+  changeSent: "Your request is sent.",
+  changeSentBody: "The team will call you or send a new version.",
+  youAsked: (day) => `You asked for a change on ${day}`,
+  youAskedBody: "The team will call you or send a new version. You can still sign this version.",
 
   signTitle: (title) => `Sign the ${inSentence(title)}`,
   // The name ends in a dot ("Keanu B."), so it never ends the sentence.
@@ -666,6 +693,19 @@ const es: PortalWords = {
   pdf: "Descargar PDF",
   pdfLabel: (title, version) => `Descargar PDF de ${title}, versión ${version}`,
   signedThanksBody: "Guardamos la copia firmada aquí en Documentos.",
+  askChange: "Pedir un cambio",
+  askChangeTitle: "¿Algo que cambiar?",
+  askChangeText: "Diga al equipo qué quiere cambiar antes de firmar. Le llamarán o le enviarán una nueva versión.",
+  changeTitle: (title) => `Pedir un cambio: ${title}`,
+  changeLabel: "¿Qué quiere cambiar?",
+  changeHint: "Sus palabras llegan al equipo y quedan con el plan.",
+  changeMissing: "Escriba qué quiere cambiar.",
+  sendChange: "Enviar al equipo",
+  changeFailed: "Su pedido no se envió. Vuelva a intentarlo.",
+  changeSent: "Su pedido se envió.",
+  changeSentBody: "El equipo le llamará o le enviará una nueva versión.",
+  youAsked: (day) => `Usted pidió un cambio el ${day}`,
+  youAskedBody: "El equipo le llamará o le enviará una nueva versión. Aún puede firmar esta versión.",
 
   signTitle: (title) => `Firmar: ${title}`,
   signAgree: (client) => `Al firmar, acepta que el equipo de ${client} use este plan. Puede pedir cambios en cualquier momento.`,
