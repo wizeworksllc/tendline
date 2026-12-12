@@ -1529,6 +1529,8 @@ export interface PlanSigner {
   portal: boolean;
   signedOn: string | null;
   method: SignMethod | null;
+  /** PORTAL-03: signed in the portal with their typed name and no drawing. */
+  typed: boolean;
 }
 
 /** One row of the plans page. */
@@ -3794,8 +3796,11 @@ export interface PortalSignInput {
   signerId: string;
   /** Their full name, typed. */
   name: string;
-  /** The signature as drawn: SVG path data in a 300 × 120 box. */
-  signature: string;
+  /**
+   * The signature as drawn: SVG path data in a 300 × 120 box. Null when they
+   * chose "Type my name instead": the typed name is then the signature (PORTAL-03).
+   */
+  signature: string | null;
   /** They ticked "I have read the plan". */
   agreed: boolean;
 }

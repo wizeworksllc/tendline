@@ -361,11 +361,12 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       const list = await myClients(c, tx);
       const ids = [...list.keys()];
       const owed = new Set((await toSignOf(c, tx, list)).map((x) => x.planId));
-      // Row-level security already limits plans to those sent to sign or final, and files to those shared.
+      // Plans sent to sign or final (row-level security also lets a portal session see a superseded one, so it can
+      // make one superseded when it signs last); row-level security limits files to those shared.
       const planRows = await tx
         .select({ id: plans.id, title: titleIn(c), version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
         .from(plans)
-        .where(inArray(plans.clientId, ids));
+        .where(and(inArray(plans.clientId, ids), inArray(plans.status, ["signing", "final"])));
       const fileRows = await tx
         .select({ id: documents.id, title: documents.title, kind: documents.kind, clientId: documents.clientId, sizeBytes: documents.sizeBytes, on: day(documents.uploadedAt) })
         .from(documents)
@@ -487,9 +488,12 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     if (!p || !list.has(p.p.clientId) || (p.p.status !== "signing" && p.p.status !== "final")) return null;
     const signers = await tx.select().from(planSigners).where(eq(planSigners.planId, id)).orderBy(asc(planSigners.position));
     const mine = new Set(c.var.contacts.map((k) => k.id));
-    // The version this replaces, while the family can still see it (final, until this one is).
+    // The version this replaces, while it is still final (until this one is).
     const [previous] = p.p.supersedesId
-      ? await tx.select({ version: plans.version, content: plans.content }).from(plans).where(eq(plans.id, p.p.supersedesId))
+      ? await tx
+          .select({ version: plans.version, content: plans.content })
+          .from(plans)
+          .where(and(eq(plans.id, p.p.supersedesId), eq(plans.status, "final")))
       : [];
     const lang = langOf(c);
     const sections = (p.p.sections as PlanSectionTemplate[]).map(sectionIn(lang));
@@ -583,7 +587,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     });
   });
 
-  // PORTAL-03: the person signs with their typed name and a drawn signature. The last signature makes the plan final.
+  // PORTAL-03: the person signs with their typed name and a drawn signature, or with the typed name alone.
+  // The last signature makes the plan final.
   r.post("/plans/:id/sign", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
@@ -599,7 +604,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .update(planSigners)
         .set({ signedOn: sql`current_date`, method: "portal", signedName: input.name, signature: input.signature, signedAt: sql`now()`, recordedAt: sql`now()` })
         .where(eq(planSigners.id, s.id));
-      await tx.insert(auditEvents).values(auditRow(c, "sign", "plan", id, p.clientId, { signer: s.role, method: "portal" }));
+      await tx.insert(auditEvents).values(auditRow(c, "sign", "plan", id, p.clientId, { signer: s.role, method: "portal", typed: input.signature === null }));
       await finalizeIfSigned(tx, p, (detail) => auditRow(c, "update", "plan", id, p.clientId, detail));
       return planOf(c, tx, id);
     });

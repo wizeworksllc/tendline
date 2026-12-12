@@ -12,8 +12,10 @@ const H = 120;
 
 /**
  * PORTAL-03: the summary, "I've read it", the person's typed name and a
- * signature drawn with a finger, a pen or a mouse. From 1024 px the summary
- * moves to the side panel the page sends (what they agree to, what changed).
+ * signature drawn with a finger, a pen or a mouse. Someone who cannot draw
+ * picks "Type my name instead": the typed name is then the signature. From
+ * 1024 px the summary moves to the side panel the page sends (what they agree
+ * to, what changed).
  */
 export function SignForm({
   lang,
@@ -36,6 +38,7 @@ export function SignForm({
   const [agreed, setAgreed] = useState(false);
   const [name, setName] = useState("");
   const [strokes, setStrokes] = useState<string[]>([]);
+  const [typed, setTyped] = useState(false);
   const [errors, setErrors] = useState<{ agreed?: string; name?: string; signature?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -76,13 +79,13 @@ export function SignForm({
     const found = {
       agreed: agreed ? undefined : t.readItMissing,
       name: name.trim().length >= 2 ? undefined : t.fullNameMissing,
-      signature: lines >= 4 ? undefined : t.signMissing,
+      signature: typed || lines >= 4 ? undefined : t.signMissing,
     };
     setErrors(found);
     if (found.agreed || found.name || found.signature) return;
     setFailure(null);
     start(async () => {
-      const problem = await signPlan(planId, { signerId, name: name.trim(), signature: path, agreed });
+      const problem = await signPlan(planId, { signerId, name: name.trim(), signature: typed ? null : path, agreed });
       if (problem) setFailure(problem);
     });
   };
@@ -150,41 +153,82 @@ export function SignForm({
         </Field>
 
         <div className="flex flex-col gap-1.5">
-          {/* A computer is likelier to have a mouse than a finger on the screen. */}
-          <span id="pad-label" className="field-label">
-            <span className="lg:hidden">{t.signHere}</span>
-            <span className="hidden lg:inline">{t.signHereWide}</span>
-          </span>
-          {/* Silica's input box, so the border, focus ring and error colour match the name field. */}
-          <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0" data-status={errors.signature ? "error" : undefined}>
-            <svg
-              ref={pad}
-              viewBox={`0 0 ${W} ${H}`}
-              preserveAspectRatio="none"
-              role="img"
-              aria-labelledby="pad-label"
-              aria-describedby={errors.signature ? "pad-error" : "pad-hint"}
-              className="absolute inset-0 size-full cursor-crosshair touch-none"
-              onPointerDown={down}
-              onPointerMove={move}
-              onPointerUp={up}
-              onPointerCancel={up}
-            >
-              {/* The line people sign on. */}
-              <line x1={12} x2={W - 12} y1={H - 22} y2={H - 22} className="stroke-base-300" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-              <path d={path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </div>
-          {errors.signature ? (
-            <FieldStatus id="pad-error" status="error" attached={false}>
-              {errors.signature}
-            </FieldStatus>
+          {typed ? (
+            <>
+              <span id="typed-label" className="field-label">{t.typedSignature}</span>
+              {/* Where the pad was: the name as it will stand on the plan, on the same signing line. */}
+              <div
+                role="img"
+                aria-labelledby="typed-label"
+                className="input relative flex aspect-[5/2] h-auto w-full max-w-2xl items-end px-[4%] pb-[9%]"
+              >
+                {/* The same signing line as the pad. */}
+                <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
+                  <line x1={12} x2={W - 12} y1={H - 22} y2={H - 22} className="stroke-base-300" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+                </svg>
+                {name.trim() ? (
+                  <span className="relative min-w-0 truncate font-serif text-3xl italic md:text-4xl">{name.trim()}</span>
+                ) : (
+                  <span className="relative text-sm text-secondary">{t.typedSignatureEmpty}</span>
+                )}
+              </div>
+            </>
           ) : (
-            <p id="pad-hint" className="sr-only">{t.signHereHint}</p>
+            <>
+              {/* A computer is likelier to have a mouse than a finger on the screen. */}
+              <span id="pad-label" className="field-label">
+                <span className="lg:hidden">{t.signHere}</span>
+                <span className="hidden lg:inline">{t.signHereWide}</span>
+              </span>
+              {/* Silica's input box, so the border, focus ring and error colour match the name field. */}
+              <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0" data-status={errors.signature ? "error" : undefined}>
+                <svg
+                  ref={pad}
+                  viewBox={`0 0 ${W} ${H}`}
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-labelledby="pad-label"
+                  aria-describedby={errors.signature ? "pad-error" : "pad-hint"}
+                  className="absolute inset-0 size-full cursor-crosshair touch-none"
+                  onPointerDown={down}
+                  onPointerMove={move}
+                  onPointerUp={up}
+                  onPointerCancel={up}
+                >
+                  {/* The line people sign on. */}
+                  <line x1={12} x2={W - 12} y1={H - 22} y2={H - 22} className="stroke-base-300" strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+                  <path d={path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </div>
+              {errors.signature ? (
+                <FieldStatus id="pad-error" status="error" attached={false}>
+                  {errors.signature}
+                </FieldStatus>
+              ) : (
+                <p id="pad-hint" className="sr-only">{t.signHereHint}</p>
+              )}
+            </>
           )}
-          <Button type="button" variant="link" className="self-start px-0" disabled={!strokes.length} onClick={() => setStrokes([])}>
-            {t.clear}
-          </Button>
+          {/* Clear for a drawing, and the switch between drawing and typing. Each at least 44px tall. */}
+          <div className="flex flex-wrap items-center gap-x-6">
+            {!typed && (
+              <Button type="button" variant="link" className="min-h-11 px-0" disabled={!strokes.length} onClick={() => setStrokes([])}>
+                {t.clear}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="link"
+              className="min-h-11 px-0"
+              aria-pressed={typed}
+              onClick={() => {
+                setTyped((v) => !v);
+                if (errors.signature) setErrors((x) => ({ ...x, signature: undefined }));
+              }}
+            >
+              {typed ? t.drawInstead : t.typeInstead}
+            </Button>
+          </div>
         </div>
 
         <p className="text-[13px] text-secondary">{t.keptNote}</p>

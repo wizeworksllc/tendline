@@ -629,14 +629,16 @@ export function parsePlanSign(raw: unknown): { method: Exclude<SignMethod, "port
 /** What a signature pad draws: "M12 40 L14 41 ...", whole numbers in a 300 × 120 box. */
 const SIGNATURE_PATH = /^(?:[ML]\d{1,3} \d{1,3} ?)+$/;
 
-/** POST /portal/plans/:id/sign: the signer's typed name and drawn signature. */
-export function parsePortalSign(raw: unknown): { signerId: string; name: string; signature: string } {
+/** POST /portal/plans/:id/sign: the signer's typed name and drawn signature, or the typed name alone (signature null). */
+export function parsePortalSign(raw: unknown): { signerId: string; name: string; signature: string | null } {
   const b = asBody(raw);
   if (b.agreed !== true) throw new Invalid("Tick the box to say you have read the plan");
+  const name = requiredText(b.name, "Your full name", 2, 120);
+  if (b.signature === null) return { signerId: id(b.signerId, "signer"), name, signature: null };
   const signature = typeof b.signature === "string" ? b.signature.trim() : "";
   if ((signature.match(/L/g) ?? []).length < 4) throw new Invalid("Sign in the box with your finger or mouse");
   if (signature.length > 60000 || !SIGNATURE_PATH.test(signature)) throw new Invalid("That signature could not be read. Clear it and sign again");
-  return { signerId: id(b.signerId, "signer"), name: requiredText(b.name, "Your full name", 2, 120), signature };
+  return { signerId: id(b.signerId, "signer"), name, signature };
 }
 
 /** A local day and clock: { day: "YYYY-MM-DD", time: "HH:MM" }. */
