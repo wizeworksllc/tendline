@@ -1,18 +1,28 @@
 "use client";
 
 import { Button, Card, Table } from "@wizeworks/silicaui-react";
-import type { Holiday, HolidaysPage } from "@tendline/contracts";
-import { FormDialog, TextField } from "@/components/form-dialog";
+import { HOLIDAY_POLICIES, type Holiday, type HolidayPolicy, type HolidaysPage } from "@tendline/contracts";
+import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { addHoliday, copyHolidays, removeHoliday, updateHoliday } from "./actions";
 
-function HolidayFields({ v, day, name, year }: { v: Record<string, string> | null; day?: string; name?: string; year: number }) {
-  const { t } = useWords();
+function HolidayFields({ v, day, name, policy, year }: { v: Record<string, string> | null; day?: string; name?: string; policy?: HolidayPolicy; year: number }) {
+  const { t, terms } = useWords();
   const s = t.settings;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
       <TextField label={s.holidays.date} name="day" type="date" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : s.holidays.inYearOrLater(year)} />
       <TextField label={s.name} name="name" defaultValue={v?.name ?? name} required maxLength={80} />
+      {/* PLAT-07: what may be booked that day. */}
+      <div className="sm:col-span-2">
+        <ChoiceField
+          label={s.holidays.policy}
+          name="policy"
+          options={Object.fromEntries(HOLIDAY_POLICIES.map((p) => [p, terms.holidayPolicy[p]]))}
+          defaultValue={v?.policy ?? policy ?? "crisis_only"}
+          hint={s.holidays.policyText}
+        />
+      </div>
     </div>
   );
 }
@@ -44,7 +54,7 @@ export function EditHolidayDialog({ holiday, year }: { holiday: Holiday; year: n
       action={updateHoliday.bind(null, holiday.id)}
       submitLabel={t.common.save}
     >
-      {(v) => <HolidayFields v={v} day={holiday.day} name={holiday.name} year={year} />}
+      {(v) => <HolidayFields v={v} day={holiday.day} name={holiday.name} policy={holiday.policy} year={year} />}
     </FormDialog>
   );
 }

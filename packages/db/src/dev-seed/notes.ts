@@ -17,6 +17,7 @@ const SENTENCES = [
   "Practiced waiting for a preferred item with a visual timer. Waited two minutes on the last try.",
 ];
 const SHORT = ["Mother and client", "Father, client and sibling", "Grandmother and client", "Group home staff and client"];
+const STEPS = ["Lower your voice and give space", "Offer a choice of two calm activities", "Move to the quiet corner together"];
 const BEHAVIORS = ["Elopement", "Verbal aggression", "Property destruction", "Noncompliance", "Self-injury"];
 
 function answer(r: Random, f: NoteField, targets: string[]): NoteAnswers[string] {
@@ -33,6 +34,8 @@ function answer(r: Random, f: NoteField, targets: string[]): NoteAnswers[string]
       const from = targets.length ? targets : BEHAVIORS;
       return [...new Set([r.pick(from), r.pick(from)])];
     }
+    case "plan_steps":
+      return [r.pick(STEPS)];
     case "number":
       return r.int(5, 60);
     case "yes_no":

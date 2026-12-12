@@ -40,6 +40,8 @@ const en = {
   clear: (label: string) => `Clear ${label}`,
   noBehaviors: "The client's plan has no target behaviors yet, so you can sign without this. Ask the BCBA to add them.",
   fromPlan: "From the target behaviors in the client's plan",
+  noSteps: "The client has no signed plan with steps for this service yet, so you can sign without this. Ask the BCBA.",
+  fromSteps: "From the steps in the client's signed plan",
 };
 
 const es: typeof en = {
@@ -79,6 +81,8 @@ const es: typeof en = {
   clear: (label) => `Borrar ${label}`,
   noBehaviors: "El plan del cliente aún no tiene conductas objetivo, así que puede firmar sin esto. Pida al BCBA que las agregue.",
   fromPlan: "De las conductas objetivo del plan del cliente",
+  noSteps: "El cliente aún no tiene un plan firmado con pasos para este servicio, así que puede firmar sin esto. Pregunte al BCBA.",
+  fromSteps: "De los pasos del plan firmado del cliente",
 };
 
 export const note = { en, es };

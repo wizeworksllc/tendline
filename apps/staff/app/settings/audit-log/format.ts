@@ -35,7 +35,7 @@ function settingsPage(fields: string[]): string {
   if (fields.some((f) => f.startsWith("mileage"))) return "/settings/mileage";
   // WEB-07: the website footer's own details.
   if (fields.some((f) => f === "publicEmail" || f === "phoneHours" || f === "tagline" || f === "bcbaCertificate" || f === "serviceZips")) return "/settings/website";
-  if (fields.length && !fields.includes("holidaysLowerTargets")) return "/settings/general";
+  if (fields.length && !fields.includes("holidaysLowerTargets") && !fields.includes("holidayCrisisVisits")) return "/settings/general";
   return "/settings/holidays";
 }
 

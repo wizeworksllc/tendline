@@ -24,6 +24,7 @@ import {
   type ContentConfirmations,
   type ContentConfirmView,
   type ContentDetail,
+  type ContentRelated,
   type ContentDraft,
   type ContentInput,
   type ContentKind,
@@ -242,6 +243,23 @@ export function contentRoutes(db: Db) {
     );
     return ok?.ok ? { item, canEdit } : null;
   }
+  /**
+   * CONTENT-01: other live items of the same kind this person can open, the
+   * ones sent to the most of the same audiences first, then the newest.
+   */
+  async function relatedTo(c: Context<Env>, tx: Tx, item: ItemRow, lang: ContentLanguage): Promise<ContentRelated[]> {
+    const scope = (await publisher(c, tx)) ? liveSql("i") : sql`${liveSql("i")} and ${addressedSql("i", c.var.roles, await myRegion(c, tx))}`;
+    const rows = await tx.execute<{ id: string; title_en: string; title_es: string | null; publish_at: string | null }>(sql`
+      select i.id, v.title_en, v.title_es, ${local(sql`i.publish_at`)} as publish_at
+      from app.content_items i
+      join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+      cross join app.content_items me
+      where me.id = ${item.id} and i.id <> me.id and i.kind = me.kind and ${scope}
+      order by cardinality(array(select unnest(i.audience) intersect select unnest(me.audience))) desc, i.publish_at desc, i.id
+      limit 3`);
+    return rows.map((x) => ({ id: x.id, title: lang === "es" && x.title_es ? x.title_es : x.title_en, publishAt: split(x.publish_at) }));
+  }
+
   async function versionOf(tx: Tx, id: string, version: number) {
     const [v] = await tx.execute<{ title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; on: string }>(
       sql`select title_en, title_es, body_en, body_es, ${dayOf(sql`created_at`)} as on from app.content_versions where item_id = ${id} and version = ${version}`,
@@ -368,6 +386,7 @@ export function contentRoutes(db: Db) {
         confirmedAt: split(mine?.confirmed_at ?? null),
         confirmedVersion: mine?.confirmed_version ?? null,
         updated: !!mine && item.live_version !== null && mine.read_version < item.live_version,
+        related: await relatedTo(c, tx, item, lang),
       };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);

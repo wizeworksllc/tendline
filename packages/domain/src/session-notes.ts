@@ -1,7 +1,7 @@
 // VISIT-07, VISIT-09: a session note's answers, checked against the template
 // version the note is written on. A draft may be half done; a signed note has
 // every required field answered.
-import { NOTE_ANSWER_LIMITS as L, type NoteAnswer, type NoteAnswers, type NoteField } from "@tendline/contracts";
+import { NOTE_ANSWER_LIMITS as L, type NoteAnswer, type NoteAnswers, type NoteField, type NotePlanChoices } from "@tendline/contracts";
 
 const text = (v: unknown, label: string, max: number): string => {
   if (typeof v !== "string") throw new Error(`${label}: write the answer as text`);
@@ -39,6 +39,12 @@ function answerFor(f: NoteField, v: unknown): NoteAnswer | undefined {
       if (named.some((x) => x.length > L.behavior)) throw new Error(`${f.label}: keep each behavior to ${L.behavior} characters or fewer`);
       return named.length ? named : undefined;
     }
+    case "plan_steps": {
+      const steps = list(v, f.label);
+      if (steps.length > L.steps) throw new Error(`${f.label}: pick up to ${L.steps} steps`);
+      if (steps.some((x) => x.length > L.step)) throw new Error(`${f.label}: keep each step to ${L.step} characters or fewer`);
+      return steps.length ? steps : undefined;
+    }
     case "number":
       if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${f.label}: enter a number`);
       return v;
@@ -64,14 +70,17 @@ export function cleanNoteAnswers(fields: NoteField[], raw: unknown): NoteAnswers
 }
 
 /**
- * Whether the field must be answered before signing. A behaviors field picks from the
- * plan's target behaviors, so with none in the plan it cannot be answered and is not required.
+ * Whether the field must be answered before signing. A behaviors or plan_steps field
+ * picks from the client's plan, so with nothing there to pick it is not required.
  */
-export function needsAnswer(f: NoteField, planBehaviors: readonly string[]): boolean {
-  return f.required && !(f.kind === "behaviors" && planBehaviors.length === 0);
+export function needsAnswer(f: NoteField, plan: NotePlanChoices): boolean {
+  if (!f.required) return false;
+  if (f.kind === "behaviors") return plan.behaviors.length > 0;
+  if (f.kind === "plan_steps") return plan.steps.length > 0;
+  return true;
 }
 
 /** The required fields with no answer yet. A note is signed only when this is empty. */
-export function unansweredFields(fields: NoteField[], answers: NoteAnswers, planBehaviors: readonly string[]): NoteField[] {
-  return fields.filter((f) => needsAnswer(f, planBehaviors) && answers[f.key] === undefined);
+export function unansweredFields(fields: NoteField[], answers: NoteAnswers, plan: NotePlanChoices): NoteField[] {
+  return fields.filter((f) => needsAnswer(f, plan) && answers[f.key] === undefined);
 }

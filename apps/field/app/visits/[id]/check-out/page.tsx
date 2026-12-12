@@ -140,7 +140,7 @@ function checkLine(v: VisitDetail, check: VisitCheck, { t, terms }: Words): Line
 
 function noteLine(page: SessionNotePage | null, { t }: Words): Line {
   if (!page?.template) return { ok: null, text: t.checkout.noNote };
-  const { done, of } = progress(page.template.fields, page.note?.answers ?? {}, page.behaviors);
+  const { done, of } = progress(page.template.fields, page.note?.answers ?? {}, page);
   return done === of
     ? { ok: true, text: t.checkout.noteReady }
     : { ok: null, text: t.checkout.noteProgress(done, of) };

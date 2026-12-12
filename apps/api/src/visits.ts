@@ -33,6 +33,7 @@ import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
 import { expensesOf } from "./expenses.ts";
+import { holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
@@ -293,6 +294,8 @@ export function visitRoutes(db: Db) {
     if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
     // STAFF-04: a lapsed credential on the visit's day is a warning too.
     warnings.push(await credentialWarning(tx, v.staffId, when!.service));
+    // PLAT-07: a holiday allows crisis visits only, or nothing.
+    warnings.push(await holidayRule(tx, when!.service, v.authorizationId));
     const said = warnings.filter(Boolean);
     if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
   }

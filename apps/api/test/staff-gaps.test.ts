@@ -58,6 +58,10 @@ beforeAll(async () => {
     tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
     withLocalDomains: true,
   });
+  // PLAT-07: these tests book visits days ahead, and a coming holiday from tenants/ would ask first on some days of the year.
+  for (const { id } of await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants`)) {
+    await withTenant(t.app.db, { tenantId: id }, (tx) => tx.execute(sql`delete from app.holidays where day > current_date`));
+  }
   tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
   const center = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items[0]!;
   const service = (await get<RegionalCenterDetail>(`/settings/regional-centers/${center.id}`)).services[0]!;

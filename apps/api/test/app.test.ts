@@ -339,6 +339,10 @@ beforeAll(async () => {
     tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
     withLocalDomains: true,
   });
+  // PLAT-07: these tests book visits days ahead, and a coming holiday from tenants/ would ask first on some days of the year.
+  for (const { id } of await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants`)) {
+    await withTenant(t.app.db, { tenantId: id }, (tx) => tx.execute(sql`delete from app.holidays where day > current_date`));
+  }
 });
 afterAll(async () => { await t?.drop(); });
 
@@ -1188,7 +1192,7 @@ describe("visits (VISIT-01)", () => {
       page.template!.fields.map((f) => [
         f.key,
         { short_text: "Mom and client", long_text: "Calm by 9:10. Used the break card twice.", choice: f.options?.[0], multi_choice: f.options?.slice(0, 1),
-          number: 2, yes_no: true, behaviors: ["Elopement"] }[f.kind],
+          number: 2, yes_no: true, behaviors: ["Elopement"], plan_steps: ["Give space"] }[f.kind],
       ]),
     );
   const asStaff = (id: string) => ({ "x-tendline-dev-staff": id });

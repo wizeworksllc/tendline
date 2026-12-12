@@ -3,6 +3,7 @@
 // route handlers trust the result.
 import {
   EARNING_CODE,
+  HOLIDAY_POLICIES,
   PAYROLL_LAYOUTS,
   RETENTION_RANGES,
   type RetentionRules,
@@ -795,6 +796,7 @@ export function parseHoliday(raw: unknown, partial: boolean): Partial<HolidayInp
   const out: Partial<HolidayInput> = {};
   if (!partial || b.day !== undefined) out.day = isoDate(b.day, "Date");
   if (!partial || b.name !== undefined) out.name = requiredText(b.name, "Name", 1, 80);
+  if (b.policy !== undefined) out.policy = oneOf(b.policy, HOLIDAY_POLICIES, "What may be booked that day");
   return out;
 }
 
@@ -807,9 +809,10 @@ export function parseHolidayYear(raw: unknown): number {
 
 /** PLAT-07: the agency's rules. Only the fields sent change. */
 /** The words for each rule in an error message. */
-const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCommute" | "autoApprove" | "mileageFacilitySessions" | "contentBcbaPublish", string> = {
+const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "holidayCrisisVisits" | "mileageDeductCommute" | "autoApprove" | "mileageFacilitySessions" | "contentBcbaPublish", string> = {
   contentBcbaPublish: "BCBAs publish news and library items",
   holidaysLowerTargets: "Lower hour targets for holidays",
+  holidayCrisisVisits: "Allow crisis visits on holidays",
   mileageFacilitySessions: "Pay the drive to facility sessions",
   mileageDeductCommute: "Take off the usual commute",
   autoApprove: "Approve automatically",
@@ -826,7 +829,7 @@ const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "mileageDeductCom
 export function parseRules(raw: unknown): Partial<AgencyRules> {
   const b = asBody(raw);
   const out: Record<string, unknown> = {};
-  for (const key of ["holidaysLowerTargets", "mileageDeductCommute", "autoApprove", "mileageFacilitySessions", "contentBcbaPublish"] as const) {
+  for (const key of ["holidaysLowerTargets", "holidayCrisisVisits", "mileageDeductCommute", "autoApprove", "mileageFacilitySessions", "contentBcbaPublish"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") throw new Invalid(`${RULE_NAMES[key]} must be on or off`);
     out[key] = b[key];

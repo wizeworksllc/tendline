@@ -4,9 +4,9 @@
 // clock; the server runs every check and keeps the flags with the numbers
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
-import { and, desc, eq, sql } from "drizzle-orm";
-import { auditEvents, authorizations, cards, clients, facilities, plans, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { PLAN_TYPES, type MyVisit, type PlanStep, type VisitDetail } from "@tendline/contracts";
+import { eq, sql } from "drizzle-orm";
+import { auditEvents, authorizations, cards, clients, facilities, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import type { MyVisit, VisitDetail } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
@@ -17,6 +17,7 @@ import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse
 import { recordTrip } from "./trips.ts";
 import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
+import { finalPlanSteps } from "./session-notes.ts";
 
 const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -61,24 +62,8 @@ async function dayAt(tx: Tx, at: Date): Promise<string> {
   return row!.day;
 }
 
-/**
- * The steps to follow during the visit: the first steps section of the
- * client's newest final plan of the same kind as the service (a crisis visit,
- * the crisis plan).
- */
-async function planSteps(tx: Tx, v: VisitDetail): Promise<MyVisit["plan"]> {
-  const type = PLAN_TYPES.find((t) => t === v.service.kind);
-  if (!type) return null;
-  const [p] = await tx
-    .select({ id: plans.id, version: plans.version, sections: plans.sections, content: plans.content })
-    .from(plans)
-    .where(and(eq(plans.clientId, v.client.id), eq(plans.type, type), eq(plans.status, "final")))
-    .orderBy(desc(plans.finalAt))
-    .limit(1);
-  const section = p?.sections.find((s) => s.kind === "steps");
-  const steps = section ? ((p!.content[section.key] ?? []) as PlanStep[]).filter((x) => x.title.trim()) : [];
-  return section && steps.length ? { id: p!.id, version: p!.version, title: section.title, steps } : null;
-}
+/** The steps to follow during the visit (finalPlanSteps). */
+const planSteps = (tx: Tx, v: VisitDetail): Promise<MyVisit["plan"]> => finalPlanSteps(tx, v.client.id, v.service.kind);
 
 async function myVisit(tx: Tx, l: Loaded, now: Date): Promise<MyVisit> {
   const minutesSoFar = l.v.checkInAt ? minutesBetween(l.v.checkInAt, l.v.checkOutAt ?? now) : null;

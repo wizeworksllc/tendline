@@ -9,6 +9,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
+import { AuditSearch } from "./audit-search";
 import { auditQuery, getAuditLog } from "./data";
 import { actionText, what, when, who } from "./format";
 
@@ -54,6 +55,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           tabs={AUDIT_VIEWS.map((v) => ({ label: terms.auditView[v], href: href({ view: v }), count: log.counts[v], current: v === log.view }))}
         />
         <div className="flex flex-wrap items-center gap-2.5">
+          <AuditSearch people={log.people} />
           <RangeSelect
             label={w.person}
             param="staff"

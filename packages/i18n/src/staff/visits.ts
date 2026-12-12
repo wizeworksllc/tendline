@@ -324,6 +324,9 @@ const en = {
     hoursOf: (hours: number, target: number) => `${hours} of ${target} h`,
     share: (percent: number) => `${percent}% of the month target`,
     notBcba: "Not a BCBA",
+    /** STAFF-01: the list as a spreadsheet, with the filters shown. */
+    exportStaff: "Export staff",
+    exportFailed: "The staff list could not be exported. Go back and try again.",
     add: "Add staff",
     addTitle: "Add a staff member",
     addText: "Credentials are added on their page after this.",
@@ -965,6 +968,8 @@ const es: Words = {
     hoursOf: (hours, target) => `${hours} de ${target} h`,
     share: (percent) => `${percent}% de la meta del mes`,
     notBcba: "No es BCBA",
+    exportStaff: "Exportar personal",
+    exportFailed: "No se pudo exportar la lista del personal. Regrese e inténtelo de nuevo.",
     add: "Agregar personal",
     addTitle: "Agregar un miembro del personal",
     addText: "Las credenciales se agregan después en su página.",

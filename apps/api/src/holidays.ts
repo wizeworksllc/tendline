@@ -3,8 +3,8 @@
 // used it, so only later holidays can be added, moved or removed.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, gt, gte, lt, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, holidays, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { NOTE_OVERDUE_HOURS, type AgencyRules, type Holiday, type HolidaysPage } from "@tendline/contracts";
+import { agencySettings, auditEvents, authorizations, holidays, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { NOTE_OVERDUE_HOURS, type AgencyRules, type Holiday, type HolidayInput, type HolidaysPage } from "@tendline/contracts";
 import { copyHolidays } from "@tendline/domain";
 import { audit } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
@@ -26,6 +26,7 @@ export async function agencyRules(tx: Tx): Promise<AgencyRules> {
   const [row] = await tx.select().from(agencySettings);
   return {
     holidaysLowerTargets: row?.holidaysLowerTargets ?? true,
+    holidayCrisisVisits: row?.holidayCrisisVisits ?? true,
     mileageStart: row?.mileageStart ?? "home",
     mileageDeductCommute: row?.mileageDeductCommute ?? true,
     mileageFlagPercent: row?.mileageFlagPercent ?? 10,
@@ -44,27 +45,58 @@ export async function agencyRules(tx: Tx): Promise<AgencyRules> {
   };
 }
 
+/**
+ * PLAT-07: why a visit may not be booked on a day, or null when it may. A
+ * closed holiday allows nothing; a crisis-only one allows crisis visits while
+ * the agency allows them on holidays. The words are the NEEDS_OK warning.
+ * With no authorization (a facility session), it is never a crisis visit.
+ */
+export async function holidayRule(tx: Tx, day: string, authorizationId: string | null): Promise<string | null> {
+  const [h] = await tx.select({ name: holidays.name, policy: holidays.policy }).from(holidays).where(eq(holidays.day, day));
+  if (!h) return null;
+  const rules = await agencyRules(tx);
+  const crisisOnly = rules.holidayCrisisVisits && h.policy === "crisis_only";
+  if (crisisOnly && authorizationId) {
+    const [s] = await tx
+      .select({ kind: vendorServices.kind })
+      .from(authorizations)
+      .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+      .where(eq(authorizations.id, authorizationId));
+    if (s?.kind === "crisis") return null;
+  }
+  if (crisisOnly) return `${h.name} is a holiday. The agency books only crisis visits that day.`;
+  return `${h.name} is a holiday. The agency is closed that day.`;
+}
+
 const inYear = (year: number) => and(gte(holidays.day, `${year}-01-01`), lt(holidays.day, `${year + 1}-01-01`));
 
 async function loadYear(tx: Tx, year: number): Promise<HolidaysPage> {
   const today = await localToday(tx);
   const thisYear = Number(today.slice(0, 4));
-  const [rows, last, years, rules] = await Promise.all([
+  const rules = await agencyRules(tx);
+  // PLAT-07: what the day's rule allows. Off for crisis visits: every holiday is closed.
+  const allowsCrisis = rules.holidayCrisisVisits ? sql`${holidays.policy} = 'crisis_only'` : sql`false`;
+  const [rows, last, years] = await Promise.all([
     tx
       .select({
         id: holidays.id,
         day: holidays.day,
         name: holidays.name,
+        policy: holidays.policy,
         // The session runs in the agency's time zone, so ::date is its local day.
         visits: sql<number>`(select count(*)::int from ${visits} v
           where v.scheduled_start::date = ${holidays.day} and v.status <> 'cancelled')`,
+        notAllowed: sql<number>`(select count(*)::int from ${visits} v
+          join ${authorizations} a on a.id = v.authorization_id
+          join ${vendorServices} s on s.id = a.vendor_service_id
+          where v.scheduled_start::date = ${holidays.day} and v.status <> 'cancelled'
+            and not (${allowsCrisis} and s.kind is not distinct from 'crisis'))`,
       })
       .from(holidays)
       .where(inYear(year))
       .orderBy(asc(holidays.day)),
     tx.select({ day: holidays.day, name: holidays.name }).from(holidays).where(inYear(year - 1)).orderBy(asc(holidays.day)),
     tx.execute<{ y: number }>(sql`select distinct extract(year from day)::int as y from ${holidays}`),
-    agencyRules(tx),
   ]);
   const all = new Set([...years.map((r) => r.y), thisYear, thisYear + 1]);
   return {
@@ -108,7 +140,7 @@ export function holidayRoutes(db: Db) {
   });
 
   r.post("/holidays", async (c) => {
-    const input = parseHoliday(await c.req.json().catch(() => null), false) as { day: string; name: string };
+    const input = parseHoliday(await c.req.json().catch(() => null), false) as HolidayInput;
     const page = await inTenant(c, async (tx) => {
       if (input.day <= (await localToday(tx))) throw new Invalid("Choose a date after today");
       const [row] = await tx.insert(holidays).values(input).returning().catch(taken);
