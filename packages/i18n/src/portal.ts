@@ -53,6 +53,10 @@ export interface PortalWords {
   signedInFor: string;
   callCrisis: string;
   crisisAnyTime: string;
+  /** PORTAL-02: a facility's crisis card on a computer. */
+  happeningNow: string;
+  callNumber: (phone: string) => string;
+  happeningNowHelp: string;
   signThe: (title: string) => string;
   /** "Requested by Renata Alvarez on March 1", or "Sent March 1" when no BCBA is named. */
   requestedBy: (name: string | null, date: string) => string;
@@ -323,6 +327,9 @@ const en: PortalWords = {
   signedInFor: "You're signed in for",
   callCrisis: "Call the crisis line",
   crisisAnyTime: "any time, day or night",
+  happeningNow: "Something happening now?",
+  callNumber: (phone) => `Call ${phone}`,
+  happeningNowHelp: "Tell us the resident's initials. The plan opens for whoever answers.",
   signThe: (title) => `Sign the ${inSentence(title)}`,
   requestedBy: (name, date) => (name ? `Requested by ${name} on ${date}` : `Sent ${date}`),
   signByAsk: (name, date) => (name ? `${name} asked you to sign by ${date}` : `Please sign by ${date}`),
@@ -562,6 +569,9 @@ const es: PortalWords = {
   signedInFor: "Está viendo la información de",
   callCrisis: "Llamar a la línea de crisis",
   crisisAnyTime: "a cualquier hora, de día o de noche",
+  happeningNow: "¿Pasa algo ahora?",
+  callNumber: (phone) => `Llamar al ${phone}`,
+  happeningNowHelp: "Díganos las iniciales del residente. Quien conteste abre el plan.",
   signThe: (title) => `Firmar: ${title}`,
   requestedBy: (name, date) => (name ? `Lo pidió ${name} el ${date}` : `Enviado el ${date}`),
   signByAsk: (name, date) => (name ? `${name} le pidió firmar a más tardar el ${date}` : `Firme a más tardar el ${date}`),
