@@ -3,8 +3,8 @@
 // the hours worked this week. Points stay inside the platform: the router is
 // our own (integrations.md), and none of this leaves in a log.
 import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
-import { clients, facilities, facilitySessions, staff, visits, type Tx } from "@tendline/db";
-import type { MyDrive } from "@tendline/contracts";
+import { authorizations, clients, facilities, facilitySessions, staff, vendorServices, visits, type Tx } from "@tendline/db";
+import type { MyDrive, MyUnitsLeft } from "@tendline/contracts";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import type { Row } from "./visits.ts";
 
@@ -78,6 +78,27 @@ export async function newAddressFor(tx: Tx, me: string, todays: Row[]): Promise<
     if (last?.at && c.at! > last.at) out.push(...todays.filter((r) => r.v.clientId === c.id && r.v.status === "scheduled").map((r) => r.v.id));
   }
   return out;
+}
+
+/**
+ * The units left on the authorization of each of today's visits still to do
+ * (not started, or under way and not checked out), as the field client page
+ * counts them: authorized less used, never below 0.
+ */
+export async function unitsLeftFor(tx: Tx, todays: Row[]): Promise<MyUnitsLeft[]> {
+  const toDo = todays.filter((r) => r.v.status === "scheduled" || (r.v.status === "in_progress" && !r.v.checkOutAt));
+  const ids = [...new Set(toDo.map((r) => r.v.authorizationId))];
+  if (!ids.length) return [];
+  const auths = await tx
+    .select({ id: authorizations.id, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed, endDate: authorizations.endDate, unit: vendorServices.unit })
+    .from(authorizations)
+    .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+    .where(inArray(authorizations.id, ids));
+  const byId = new Map(auths.map((a) => [a.id, a]));
+  return toDo.flatMap((r) => {
+    const a = byId.get(r.v.authorizationId);
+    return a ? [{ visitId: r.v.id, left: Math.max(0, a.authorized - a.used), unit: a.unit, endDate: a.endDate }] : [];
+  });
 }
 
 /** Minutes of checked-in work this week, Monday to Sunday in the agency's time zone: visits and facility sessions. */

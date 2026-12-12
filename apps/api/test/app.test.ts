@@ -1449,6 +1449,18 @@ describe("visits (VISIT-01)", () => {
     expect(drive!.miles).toBeCloseTo(7.2, 0);
     expect(day.newAddress).toContain(visit.id);
     expect(day.week.minutes).toBeGreaterThanOrEqual(0);
+    // The units left on the visit's authorization, as the field client page counts them; never the authorization number.
+    const a = visit.authorization;
+    expect(day.unitsLeft.find((u) => u.visitId === visit.id)).toEqual({
+      visitId: visit.id,
+      left: Math.max(0, a.unitsAuthorized - a.unitsUsed),
+      unit: visit.service.unit,
+      endDate: a.endDate,
+    });
+    // Only visits still to do: a checked-out visit's units are spent.
+    const toDo = day.visits.filter((v) => v.status === "scheduled" || (v.status === "in_progress" && !v.checkOut)).map((v) => v.id);
+    expect(day.unitsLeft.map((u) => u.visitId).sort()).toEqual(toDo.sort());
+    expect(JSON.stringify(day.unitsLeft)).not.toContain(a.number);
     expect(leaveBy("08:00", 5)).toBe("07:50");
     expect(leaveBy("00:05", 30)).toBe("00:00");
     await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });

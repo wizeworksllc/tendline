@@ -10,7 +10,7 @@ import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayStart, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 import { sessionsOnDay } from "./facility-sessions.ts";
-import { drivesFor, newAddressFor, weekMinutes } from "./my-day.ts";
+import { drivesFor, newAddressFor, unitsLeftFor, weekMinutes } from "./my-day.ts";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
 export function meRoutes(db: Db, routing: RoutingAdapter) {
@@ -73,6 +73,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter) {
         week: { minutes: await weekMinutes(tx, me) },
         notesToFinish: earlier.map(summaryOut),
         sessions: await sessionsOnDay(tx, me, day),
+        unitsLeft: await unitsLeftFor(tx, todays),
       };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No active staff member with that ID");
