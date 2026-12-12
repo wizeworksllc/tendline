@@ -43,6 +43,7 @@ async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: strin
         </div>
         <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
           <MetadataItem label={w.caller}>{call.caller}</MetadataItem>
+          {call.callerLanguage && <MetadataItem label={w.callerLanguage}>{terms.language[call.callerLanguage]}</MetadataItem>}
           {call.concerns.length > 0 && <MetadataItem label={w.happening}>{call.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</MetadataItem>}
           <MetadataItem label={w.happened}><span className="whitespace-pre-line">{call.situation}</span></MetadataItem>
           <MetadataItem label={w.done}><span className="whitespace-pre-line">{call.actions}</span></MetadataItem>

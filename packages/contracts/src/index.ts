@@ -2911,7 +2911,7 @@ export const AUDIT_SOURCES = ["staff", "field", "console", "system"] as const;
 export type AuditSource = (typeof AUDIT_SOURCES)[number];
 
 /** The query the audit log and its export take. */
-export const AUDIT_QUERY = ["view", "days", "staff", "client", "page"] as const;
+export const AUDIT_QUERY = ["view", "days", "from", "to", "staff", "client", "page"] as const;
 
 /** One audit entry. Client data appears as initials only. */
 /** PLAT-04: what a notice is about. The words come from the screens; the row holds none. */

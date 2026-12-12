@@ -5,7 +5,7 @@ import { Users } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { LastActive } from "./last-active";
+import { LastActive } from "@/components/last-active";
 
 /**
  * PORTAL-01: everyone who can sign in to the family portal, once each, with

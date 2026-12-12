@@ -16,7 +16,7 @@ function checkState(
 ): { text: string; tone: Tone; failed: VisitFlag[] } {
   const failed = v.flags.filter((f) => VISIT_CHECK_FLAGS[check].includes(f.code));
   if (failed[0]) return { text: terms.visitFlag[failed[0].code], tone: "warning", failed };
-  if (v.status === "cancelled") return { text: t.notRun, tone: "muted", failed };
+  if (v.status === "cancelled" || v.status === "missed") return { text: t.notRun, tone: "muted", failed };
   if (!v.checkIn) return { text: t.atCheckIn, tone: "muted", failed };
   if (check === "time" && !v.checkOut) return { text: t.onTimeSoFar, tone: "ok", failed };
   // VISIT-10: at a facility the location check against its address stands in for the card.

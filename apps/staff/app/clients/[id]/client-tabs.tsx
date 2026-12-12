@@ -7,7 +7,7 @@ import { Badge, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { ClientDetail, ClientTab } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
 
-const COUNTED: Partial<Record<ClientTab, keyof ClientDetail["counts"]>> = { visits: "visits", plans: "plans", "crisis-calls": "crisisCalls" };
+const COUNTED: Partial<Record<ClientTab, keyof ClientDetail["counts"]>> = { visits: "visits", plans: "plans", documents: "documents", "crisis-calls": "crisisCalls" };
 
 /** The record's tabs the reader may open. Each is a link, so a tab can be bookmarked and the back button works. */
 export function ClientTabs({ id, counts, tabs }: { id: string; counts: ClientDetail["counts"]; tabs: readonly ClientTab[] }) {

@@ -105,6 +105,7 @@ export function VisitsMap({ tiles, pins, waiting }: { tiles: MapTiles | null; pi
                     </span>
                     <span className="text-sm tabular-nums text-secondary">
                       {f.clock(p.checkIn)} · {terms.visitLocation[p.location]}
+                      {p.city && ` · ${p.city}`}
                     </span>
                     <StateLabel text={terms.visitPinState[p.state]} tone={TONE[p.state]} />
                   </button>

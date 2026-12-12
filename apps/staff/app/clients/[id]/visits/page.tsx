@@ -79,8 +79,9 @@ export default async function ClientVisitsPage({
           <StatDesc>{w.ofCheckedOut}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>{w.cancelled}</StatTitle>
-          <StatValue className="tabular-nums">{list.summary.cancelled}</StatValue>
+          <StatTitle>{w.missed}</StatTitle>
+          <StatValue className="tabular-nums">{list.summary.missed}</StatValue>
+          <StatDesc>{w.andCancelled(list.summary.cancelled)}</StatDesc>
         </Stat>
       </Stats>
 

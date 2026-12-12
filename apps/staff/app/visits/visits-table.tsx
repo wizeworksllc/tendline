@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
+import { PhoneCall } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { visitState } from "@/lib/visits";
@@ -46,7 +47,12 @@ export async function VisitsTable({ visits, header, withDate = false }: { visits
                 <th scope="row">
                   <Link href={`/clients/${v.client.id}`} className="link link-hover">{clientInitials(v.client)}</Link>
                 </th>
-                <td className="hidden @3xl:table-cell">{v.staff.name}</td>
+                <td className="hidden @3xl:table-cell">
+                  <div className="flex flex-col gap-0.5">
+                    <span>{v.staff.name}</span>
+                    {v.staff.region && <span className="text-secondary">{v.staff.region}</span>}
+                  </div>
+                </td>
                 <td className="hidden @4xl:table-cell">
                   <div className="flex flex-col gap-0.5">
                     <span>{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
@@ -67,7 +73,16 @@ export async function VisitsTable({ visits, header, withDate = false }: { visits
                   )}
                 </td>
                 <td>
-                  <StateLabel {...state} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StateLabel {...state} />
+                    {/* VISIT-01: a late visit gets a way to reach the consultant at once. */}
+                    {v.late && v.staff.phone && (
+                      <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm" aria-label={t.callName(v.staff.name)}>
+                        <PhoneCall aria-hidden />
+                        {t.call}
+                      </a>
+                    )}
+                  </div>
                 </td>
                 <td className="hidden whitespace-nowrap text-right tabular-nums @4xl:table-cell">
                   {v.units !== null ? f.units(v.units, v.service.unit) : <span className="text-secondary">{t.noneYet}</span>}

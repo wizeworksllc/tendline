@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { LEGAL_REPRESENTATIVES, type ClientContact } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
+import { LastActive } from "@/components/last-active";
 import { StateLabel, type Tone } from "@/components/state-label";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
@@ -85,6 +86,9 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                       {k.portalInvitedOn ? (
                         <span className="inline-flex flex-wrap items-center gap-2">
                           <StateLabel tone="ok" text={w.since(f.dateShort(k.portalInvitedOn))} />
+                          <span className="text-secondary">
+                            {w.lastUsed}: <LastActive at={k.portalLastActive} />
+                          </span>
                           {open && <PortalOffButton clientId={client.id} contact={k} />}
                         </span>
                       ) : !k.email ? (

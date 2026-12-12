@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { VisitDetail, VisitInput } from "@tendline/contracts";
+import type { MissedInput, VisitDetail, VisitInput } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
 import { acknowledged, submit } from "@/lib/submit";
 
@@ -45,4 +45,10 @@ export async function moveVisit(id: string, prev: FormState, form: FormData): Pr
 export async function cancelVisit(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body: VisitInput = { status: "cancelled", cancelReason: text(form, "cancelReason") };
   return (await submit(prev, form, { path: `${BASE}/${id}`, method: "PATCH", body, refresh: BASE })).state;
+}
+
+/** VISIT-01 (D-55): a visit that was due and did not happen, with the reason. Nothing bills or pays. */
+export async function markMissed(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: MissedInput = { reason: text(form, "reason") as MissedInput["reason"], note: text(form, "note") || null };
+  return (await submit(prev, form, { path: `${BASE}/${id}/missed`, method: "POST", body, refresh: BASE })).state;
 }

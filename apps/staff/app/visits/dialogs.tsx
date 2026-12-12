@@ -2,10 +2,10 @@
 
 import { useId, useMemo, useState } from "react";
 import { Button, Combobox, Label, NativeSelect } from "@wizeworks/silicaui-react";
-import type { VisitDetail, VisitOptions } from "@tendline/contracts";
+import { MISSED_REASONS, type VisitDetail, type VisitOptions } from "@tendline/contracts";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { cancelVisit, createVisit, moveVisit } from "./actions";
+import { cancelVisit, createVisit, markMissed, moveVisit } from "./actions";
 
 /** VISIT-01: book a visit against one of the client's open authorizations. */
 export function ScheduleVisitDialog({
@@ -227,6 +227,38 @@ export function CancelVisitDialog({ visit }: { visit: VisitDetail }) {
       size="sm"
     >
       {(v) => <TextAreaField label={t.reason} name="cancelReason" defaultValue={v?.cancelReason} maxLength={500} />}
+    </FormDialog>
+  );
+}
+
+/** VISIT-01 (D-55): a visit that was due and did not happen. It stays on the record as missed, with the reason. */
+export function MarkMissedDialog({ visit }: { visit: VisitDetail }) {
+  const { t: words, terms } = useWords();
+  const t = words.visits.dialogs;
+  const reasonId = useId();
+  return (
+    <FormDialog
+      trigger={<Button>{t.missed}</Button>}
+      title={t.missedTitle}
+      description={t.missedText}
+      action={markMissed.bind(null, visit.id)}
+      submitLabel={t.missed}
+      closeLabel={t.keep}
+      size="sm"
+    >
+      {(v) => (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={reasonId}>{t.missedReason}</Label>
+            <NativeSelect id={reasonId} name="reason" defaultValue={v?.reason ?? MISSED_REASONS[0]} required>
+              {MISSED_REASONS.map((r) => (
+                <option key={r} value={r}>{terms.missedReason[r]}</option>
+              ))}
+            </NativeSelect>
+          </div>
+          <TextAreaField label={t.missedNote} name="note" defaultValue={v?.note} maxLength={500} hint={t.missedNoteHint} rows={3} />
+        </>
+      )}
     </FormDialog>
   );
 }
