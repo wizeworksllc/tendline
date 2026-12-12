@@ -578,6 +578,8 @@ const en = {
     /** Starting, sending, taking back and reviewing. */
     startAPlan: "Start a plan",
     newPlan: "New plan",
+    /** CLIENT-03: the link to Settings: Plan templates, for people who may open settings. */
+    templates: "Templates",
     startText: "The plan starts as a draft from this agency's template. Nobody sees it outside the team until it is sent for signature.",
     startSubmit: "Start plan",
     clientPlaceholder: "Last name or UCI",
@@ -1331,6 +1333,7 @@ const es: Words = {
     actionCol: "Acción",
     startAPlan: "Empezar un plan",
     newPlan: "Nuevo plan",
+    templates: "Plantillas",
     startText: "El plan empieza como borrador desde la plantilla de esta agencia. Nadie fuera del equipo lo ve hasta que se envía para firmar.",
     startSubmit: "Empezar plan",
     clientPlaceholder: "Apellido o UCI",

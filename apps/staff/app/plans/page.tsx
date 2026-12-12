@@ -27,6 +27,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const type = PLAN_TYPES.find((pt) => pt === f.type);
   const roles = (await currentUser())?.roles ?? [];
   const canWrite = roleCan(roles, "plans", "write");
+  const canTemplates = roleCan(roles, "settings", "read");
   // Someone who sees only their own clients has no BCBA to pick: the list is already theirs.
   const everyone = clientScopeOf(roles) === "all";
   const bcba = everyone ? f.bcba : undefined;
@@ -59,7 +60,15 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   return (
     <PlanSearch>
       <div className="flex flex-col gap-5">
-        <PageHeader title={w.title} description={summary} actions={canWrite ? <NewPlanDialog templates={templates} clients={index.clients} /> : undefined} />
+        <PageHeader title={w.title} description={summary} actions={
+            canWrite || canTemplates ? (
+              <>
+                {canTemplates && <Link href="/settings/plan-templates" className="btn">{w.templates}</Link>}
+                {canWrite && <NewPlanDialog templates={templates} clients={index.clients} />}
+              </>
+            ) : undefined
+          }
+        />
 
         <StatusTabs
           label={w.statusTabs}
