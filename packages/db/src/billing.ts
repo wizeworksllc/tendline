@@ -47,9 +47,10 @@ export async function worksheetFor(tx: Tx, centerId: string, month: string): Pro
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
-      // Approved units before this month count against the limit first.
+      // Approved units before this month count against the limit first. The outer id is written in full:
+      // in a one-table select Drizzle writes a bare "id", which inside this sub-query is the visit's own id.
       unitsBefore: sql<number>`(select coalesce(sum(v.units), 0)::float8 from app.visits v
-        where v.authorization_id = ${authorizations.id} and v.status = 'approved'
+        where v.authorization_id = ${authorizations}.${sql.identifier("id")} and v.status = 'approved'
           and coalesce(v.check_in_at, v.scheduled_start) < ${midnight(from)})`,
     })
     .from(authorizations)

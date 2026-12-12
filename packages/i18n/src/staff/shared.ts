@@ -86,6 +86,8 @@ const en = {
     held: {
       sentBack: "Sent back to the consultant. It bills once it is approved.",
       waiting: "Waiting for review. It bills once it is approved.",
+      reviewerFixes: "The consultant's supervisor reviews it.",
+      officeSetsRates: "An Owner or Operations manager sets rates.",
       authEnded: (auth: string, day: string) => `Authorization ${auth} ended ${day}`,
       authStarts: (auth: string, day: string) => `Authorization ${auth} starts ${day}`,
       overUnits: (auth: string) => `Over the units on authorization ${auth}. Ask the Regional Center for more units.`,
@@ -160,6 +162,8 @@ const en = {
   /** AUTH-03: "26.5 of 40 h", "48 of 120 units". */
   unitsOf: (used: string, authorized: string, unit: ServiceUnit) =>
     `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]}`,
+  /** AUTH-03: units used past the authorization, which are not billable under it. */
+  unitsOver: (over: string, unit: ServiceUnit) => `${over} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} over`,
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
   /** PLAT-07: the settings sub-menu. */
@@ -318,6 +322,8 @@ const es: Words = {
     held: {
       sentBack: "Devuelta al consultor. Se factura cuando se apruebe.",
       waiting: "En espera de revisión. Se factura cuando se apruebe.",
+      reviewerFixes: "Lo revisa el supervisor del consultor.",
+      officeSetsRates: "Las tarifas las fija un Propietario o un gerente de Operaciones.",
       authEnded: (auth, day) => `La autorización ${auth} terminó el ${day}`,
       authStarts: (auth, day) => `La autorización ${auth} empieza el ${day}`,
       overUnits: (auth) => `Supera las unidades de la autorización ${auth}. Pida más unidades al Centro Regional.`,
@@ -382,6 +388,7 @@ const es: Words = {
   },
   unitsOf: (used, authorized, unit) =>
     `${used} de ${authorized} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]}`,
+  unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
   agencyTime: "hora de la agencia",
   settingsNav: {
     title: "Configuración",

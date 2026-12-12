@@ -2448,6 +2448,33 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect((await call(app(), "/billing?month=2999-01", host)).status).toBe(400);
   });
 
+  it("BILL-03 counts units approved in earlier months against the authorization", async () => {
+    const [y, m] = lastMonth().split("-").map(Number) as [number, number];
+    const twoAgo = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    const bay = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items.find((c) => c.name === "Bayside Regional Center (fictional)")!;
+    const svc = (await get<RegionalCenterDetail>(`/settings/regional-centers/${bay.id}`)).services[0]!;
+    const client = await json<ClientDetail>(
+      await send("/clients", "POST", { firstName: "Unidades", lastName: "Previas", dob: "2011-05-09", regionalCenterId: bay.id, services: ["fbs"] }),
+    );
+    const auth = (
+      await json<ClientDetail>(
+        await send(`/clients/${client.id}/authorizations`, "POST", { vendorServiceId: svc.id, number: "55500123", startDate: `${twoAgo}-01`, endDate: day(28), unitsAuthorized: 10 }),
+      )
+    ).authorizations[0]!;
+    const staffId = (await json<StaffDetail>(await send("/staff", "POST", { title: "Staff", name: "Billing Consultant Two", email: "billing2@demo.example.test", roles: ["consultant"] }))).id;
+    // 8 of the 10 units were approved the month before, so only 2 of this month's 4 bill.
+    for (const [d, units] of [[`${twoAgo}-10`, 8], [day(10), 4]] as const) {
+      await withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, check_in_method, verification, units, status)
+          values (${client.id}, ${staffId}, ${auth.id}, (${d}::date + time '10:00')::timestamp::timestamptz, (${d}::date + time '11:00')::timestamp::timestamptz,
+            (${d}::date + time '10:00')::timestamp::timestamptz, (${d}::date + time '11:00')::timestamp::timestamptz, 'qr', 'verified', ${units}, 'approved')`),
+      );
+    }
+    const w = await get<Worksheet>(`/billing/${bay.id}?month=${lastMonth()}`);
+    expect(w.lines.find((l) => l.client.id === client.id)?.units).toBe(2);
+    expect(w.held.filter((h) => h.client.id === client.id).map((h) => [h.day, h.reason, h.units])).toEqual([[day(10), "over_units", 2]]);
+  });
+
   it("BILL-08 downloads the worksheet as Excel and as PDF, privately, and audits it as an export", async () => {
     const exports = async () => {
       const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>

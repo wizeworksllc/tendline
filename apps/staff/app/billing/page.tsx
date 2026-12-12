@@ -85,7 +85,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <tbody>
               {b.centers.map((c) => {
                 const s = centerState(c, lang);
-                const setUp = !c.center.layoutChecked && !c.invoice;
+                // Only someone who may change settings is sent to set the center up; Billing opens the worksheet, which says what is missing.
+                const setUp = !c.center.layoutChecked && !c.invoice && can.settings;
                 return (
                   <tr key={c.center.id}>
                     <th scope="row" className="font-normal">
@@ -106,7 +107,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                         href={setUp ? `/settings/regional-centers/${c.center.id}` : sheet(c.center.id, b.month)}
                         className="link link-primary inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
                       >
-                        {setUp ? w.setUp : can.billing && c.state === "ready" && c.lines ? w.openEnter : w.openWorksheet}
+                        {setUp ? w.setUp : can.billing && c.state === "ready" && c.lines && c.center.layoutChecked ? w.openEnter : w.openWorksheet}
                       </Link>
                     </td>
                   </tr>
