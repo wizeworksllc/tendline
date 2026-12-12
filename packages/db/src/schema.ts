@@ -479,6 +479,8 @@ export const crisisCalls = app.table("crisis_calls", {
   /** 0069: the language the caller spoke; null when not written down. */
   callerLanguage: text("caller_language", { enum: LANGUAGES }),
   concerns: text("concerns", { enum: CRISIS_CONCERNS }).array().notNull().default(sql`'{}'`),
+  /** 0075: the plan steps tried on the call, by title. */
+  stepsUsed: text("steps_used").array().notNull().default(sql`'{}'`),
   situation: text("situation").notNull(),
   actions: text("actions").notNull().default(""),
   outcome: text("outcome", { enum: CRISIS_OUTCOMES }).notNull(),

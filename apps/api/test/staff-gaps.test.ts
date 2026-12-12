@@ -323,6 +323,14 @@ describe("batch 4: crisis calls and record tabs (CRISIS-02, CLIENT-01)", () => {
     expect(list.items.map((k) => k.callerLanguage).sort()).toEqual(["es", null]);
   });
 
+  it("CRISIS-02 keeps the plan steps tried on a call, each once", async () => {
+    expect((await call911({ stepsUsed: ["Lower your voice", "Offer the calm corner", "Lower your voice"] })).status).toBe(201);
+    const tooMany = await call911({ stepsUsed: Array.from({ length: 31 }, (_, i) => `Step ${i}`) });
+    expect(tooMany.status).toBe(400);
+    const list = await get<CrisisCallList>(`/crisis-calls?client=${clientId}&view=all`);
+    expect(list.items.find((k) => k.stepsUsed.length)?.stepsUsed).toEqual(["Lower your voice", "Offer the calm corner"]);
+  });
+
   it("CLIENT-01 counts the record's documents for its tab", async () => {
     const before = (await get<ClientDetail>(`/clients/${clientId}`)).counts;
     expect(before.documents).toBe(0);

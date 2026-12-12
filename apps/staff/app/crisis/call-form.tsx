@@ -19,11 +19,14 @@ export function CallForm({
   staff,
   onCall,
   now,
+  steps,
 }: {
   clientId: string;
   staff: Array<{ id: string; name: string }>;
   onCall: string | null;
   now: LocalTime;
+  /** CRISIS-02: the titles of the client's plan steps, to tick the ones tried. Empty when the plan has none. */
+  steps: string[];
 }) {
   const [state, action, pending] = useActionState(logCall, initialFormState);
   const { t, terms } = useWords();
@@ -63,6 +66,9 @@ export function CallForm({
         </div>
       </div>
       <CheckboxesField legend={w.happening} name="concerns" options={Object.fromEntries(CRISIS_CONCERNS.map((k) => [k, terms.crisisConcern[k]]))} checked={picked(v?.concerns)} />
+      {steps.length > 0 && (
+        <CheckboxesField legend={w.stepsUsed} name="stepsUsed" options={Object.fromEntries(steps.map((x) => [x, x]))} checked={picked(v?.stepsUsed)} />
+      )}
       <TextAreaField label={w.happened} name="situation" defaultValue={v?.situation} maxLength={2000} rows={3} required />
       <TextAreaField label={w.did} name="actions" defaultValue={v?.actions} maxLength={2000} rows={3} hint={w.didHint} />
 
