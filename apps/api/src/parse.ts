@@ -34,6 +34,8 @@ import {
   NOTE_TEMPLATE_LIMITS,
   PLAN_TEMPLATE_LIMITS,
   type PlanTemplateInput,
+  AGENCY_TIME_ZONES,
+  type AgencySetupInput,
   CRISIS_CONCERNS,
   CRISIS_OUTCOMES,
   FOLLOW_UP_KINDS,
@@ -927,6 +929,20 @@ export function parseProfile(raw: unknown): Partial<AgencyProfile> {
   }
   if (!Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
+}
+
+/** PLAT-07: the name people see, the crisis line, the time zone and the default language. */
+export function parseAgencySetup(raw: unknown): AgencySetupInput {
+  const b = asBody(raw);
+  const timeZone = AGENCY_TIME_ZONES.find((z) => z === b.timeZone);
+  if (!timeZone) throw new Invalid("Choose a time zone");
+  if (b.defaultLanguage !== "en" && b.defaultLanguage !== "es") throw new Invalid("Choose English or Spanish");
+  return {
+    displayName: requiredText(b.displayName, "Name people see", 1, 120),
+    crisisLine: optionalText(b.crisisLine, "Crisis line", 40),
+    timeZone,
+    defaultLanguage: b.defaultLanguage,
+  };
 }
 
 /** WEB-07: words the public reads, in English and Spanish. Both blank clears them; one alone is refused. */

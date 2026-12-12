@@ -14,6 +14,17 @@ export async function updateProfile(prev: FormState, form: FormData): Promise<Fo
   return (await submit(prev, form, { path: "/settings/general", method: "PATCH", body, refresh: "/settings/general" })).state;
 }
 
+/** PLAT-07: the name people see, the crisis line, the time zone and the default language. */
+export async function updateSetup(prev: FormState, form: FormData): Promise<FormState> {
+  const body = {
+    displayName: String(form.get("displayName") ?? ""),
+    crisisLine: String(form.get("crisisLine") ?? ""),
+    timeZone: String(form.get("timeZone") ?? ""),
+    defaultLanguage: String(form.get("defaultLanguage") ?? ""),
+  };
+  return (await submit(prev, form, { path: "/settings/general/setup", method: "PATCH", body, refresh: "/settings/general" })).state;
+}
+
 /** CONTENT-08: whether a BCBA may write and publish news and library items. Owner and Operations always may. */
 export async function setBcbaPublish(prev: FormState, form: FormData): Promise<FormState> {
   const body = { contentBcbaPublish: form.get("on") === "true" };

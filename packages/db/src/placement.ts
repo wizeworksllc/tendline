@@ -95,6 +95,11 @@ export class Placement {
     return p.db;
   }
 
+  /** PLAT-07: the agency's time zone changed; the next transaction reads it again. */
+  forget(tenantId: string): void {
+    this.seen.delete(tenantId);
+  }
+
   async close(): Promise<void> {
     await Promise.all([...this.pools.values()].map((p) => p.close()));
     this.pools.clear();
@@ -111,6 +116,11 @@ const placements = new WeakMap<Db, Placement>();
 /** From now on, withTenant on this shared connection opens each agency's transaction in its own database. */
 export function usePlacement(shared: Db, placement: Placement): void {
   placements.set(shared, placement);
+}
+
+/** PLAT-07: read one agency's home again on its next transaction, after its time zone changes. */
+export function forgetHome(db: Db, tenantId: string): void {
+  placements.get(db)?.forget(tenantId);
 }
 
 /** Where one agency's data is. Without usePlacement, every agency is in `db`. */

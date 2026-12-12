@@ -2,9 +2,9 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import type { AgencyProfile } from "@tendline/contracts";
-import { FormDialog, TextField } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { updateProfile } from "./actions";
+import { updateProfile, updateSetup } from "./actions";
 
 export function EditProfileDialog({ profile }: { profile: AgencyProfile }) {
   const { t } = useWords();
@@ -35,6 +35,31 @@ export function EditProfileDialog({ profile }: { profile: AgencyProfile }) {
             maxLength={200}
             hint={w.referralEmailHint}
           />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+export interface Setup {
+  displayName: string;
+  crisisLine: string | null;
+  timeZone: string;
+  defaultLanguage: "en" | "es";
+}
+
+/** PLAT-07: the name people see, the crisis line, the time zone and the default language. The page names the choices. */
+export function EditSetupDialog({ setup, zones, languages }: { setup: Setup; zones: Record<string, string>; languages: Record<string, string> }) {
+  const { t } = useWords();
+  const w = t.settings.general;
+  return (
+    <FormDialog trigger={<Button>{w.editSetup}</Button>} title={w.editSetupTitle} action={updateSetup} submitLabel={w.saveSetup}>
+      {(v) => (
+        <>
+          <TextField label={w.nameSeen} name="displayName" defaultValue={v?.displayName ?? setup.displayName} maxLength={120} required hint={w.nameSeenHint} />
+          <TextField label={w.crisisLine} name="crisisLine" type="tel" defaultValue={v?.crisisLine ?? setup.crisisLine ?? ""} maxLength={40} hint={w.crisisLineHint} />
+          <ChoiceField label={w.timeZone} name="timeZone" options={zones} defaultValue={v?.timeZone ?? setup.timeZone} hint={w.timeZoneHint} />
+          <ChoiceField label={w.defaultLanguage} name="defaultLanguage" options={languages} defaultValue={v?.defaultLanguage ?? setup.defaultLanguage} hint={w.defaultLanguageHint} />
         </>
       )}
     </FormDialog>

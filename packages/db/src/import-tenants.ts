@@ -261,8 +261,9 @@ export async function importTenants(opts: {
           target: tenants.slug,
           set: {
             name: t.name,
-            defaultLanguage: t.defaultLanguage ?? "en",
-            timeZone: t.timeZone ?? "America/Los_Angeles",
+            // 0079: once the agency changes these on Settings: General, the file no longer does.
+            defaultLanguage: sql`case when ${tenants.settingsEditedAt} is null then excluded.default_language else ${tenants.defaultLanguage} end`,
+            timeZone: sql`case when ${tenants.settingsEditedAt} is null then excluded.time_zone else ${tenants.timeZone} end`,
             featureFlags: t.flags ?? {},
           },
         })
@@ -302,7 +303,7 @@ export async function importTenants(opts: {
         await db
           .insert(tenantBranding)
           .values({ tenantId, ...values })
-          .onConflictDoUpdate({ target: tenantBranding.tenantId, set: values });
+          .onConflictDoUpdate({ target: tenantBranding.tenantId, set: values, setWhere: isNull(tenantBranding.editedAt) });
       }
 
       const centers = await readJson<RegionalCenterFile[]>(join(dir, "settings", "regional-centers.json"));

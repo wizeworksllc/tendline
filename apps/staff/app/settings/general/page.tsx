@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
+import { AGENCY_TIME_ZONES } from "@tendline/contracts";
 import { LOCALES, type Lang, staffFormat } from "@tendline/i18n";
 import { Definitions, Muted } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
@@ -9,7 +10,7 @@ import { getWords } from "@/lib/lang";
 import { getVerification } from "../visit-verification/data";
 import { setBcbaPublish } from "./actions";
 import { getGeneral } from "./data";
-import { EditProfileDialog } from "./dialogs";
+import { EditProfileDialog, EditSetupDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -62,7 +63,14 @@ export default async function GeneralPage() {
 
           <section aria-labelledby="agency-setup" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="agency-setup">{w.setByTendline}</h2>
+              <h2 id="agency-setup">{w.setup}</h2>
+              {branding && (
+                <EditSetupDialog
+                  setup={{ displayName: branding.displayName, crisisLine: branding.crisisLineNumber, timeZone: general.timeZone, defaultLanguage: branding.defaultLanguage }}
+                  zones={Object.fromEntries(AGENCY_TIME_ZONES.map((z) => [z, zoneText(z, lang)]))}
+                  languages={{ en: terms.language.en, es: terms.language.es }}
+                />
+              )}
             </div>
             <Definitions
               rows={[
@@ -72,7 +80,7 @@ export default async function GeneralPage() {
                 [w.defaultLanguage, branding ? terms.language[branding.defaultLanguage] : notSet],
               ]}
             />
-            <p className="text-secondary">{w.askSupport}</p>
+            <p className="text-secondary">{w.setupNote}</p>
           </section>
         </div>
       </div>
