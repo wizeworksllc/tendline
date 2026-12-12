@@ -443,6 +443,12 @@ export const plans = app.table("plans", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   finalAt: timestamp("final_at", { withTimezone: true }),
   reviewDue: date("review_due"),
+  /** 0081 (CLIENT-02): the optional supervisor review of a draft. */
+  reviewerId: uuid("reviewer_id"),
+  reviewAskedBy: uuid("review_asked_by"),
+  reviewAskedAt: timestamp("review_asked_at", { withTimezone: true }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewNote: text("review_note"),
   ...audit,
 });
 

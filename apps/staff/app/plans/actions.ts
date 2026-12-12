@@ -7,6 +7,8 @@ import type {
   PlanRow,
   PlanSectionInput,
   PlanSectionKind,
+  PlanReviewAnswerInput,
+  PlanReviewAskInput,
   PlanSignersInput,
   PlanSignInput,
   PlanStep,
@@ -68,6 +70,24 @@ export async function takeBackPlan(id: string, prev: FormState, form: FormData):
 export async function recordSignature(id: string, signerId: string, prev: FormState, form: FormData): Promise<FormState> {
   const body: PlanSignInput = { method: text(form, "method") as PlanSignInput["method"], signedOn: text(form, "signedOn") };
   return (await submit(prev, form, { path: `${BASE}/${id}/signers/${signerId}/sign`, method: "POST", body, refresh: BASE })).state;
+}
+
+/** CLIENT-02: ask a co-worker to review the draft. */
+export async function askReview(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: PlanReviewAskInput = { reviewerId: text(form, "reviewerId") };
+  return (await submit(prev, form, { path: `${BASE}/${id}/review`, method: "POST", body, refresh: BASE })).state;
+}
+
+/** CLIENT-02: the reviewer passes the draft, or sends it back with a note. */
+export async function answerReview(id: string, reviewed: boolean, prev: FormState, form: FormData): Promise<FormState> {
+  const note = text(form, "note");
+  const body: PlanReviewAnswerInput = { reviewed, ...(note ? { note } : {}) };
+  return (await submit(prev, form, { path: `${BASE}/${id}/review/answer`, method: "POST", body, refresh: BASE })).state;
+}
+
+/** CLIENT-02: take the review request off the draft. */
+export async function removeReview(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  return (await submit(prev, form, { path: `${BASE}/${id}/review`, method: "DELETE", refresh: BASE })).state;
 }
 
 /** Start a review of a final plan: a new draft version, then open it. */

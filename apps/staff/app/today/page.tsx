@@ -19,7 +19,7 @@ import { listReferrals } from "@/app/referrals/data";
 import { getReport, overdueNotes } from "@/app/reports/data";
 import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
-import { plansToSign } from "@/app/plans/data";
+import { plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
@@ -80,8 +80,10 @@ export default async function TodayPage() {
     myCalls: supervises && roleCan(roles, "crisis_log", "read") && !!user?.id,
     // CLIENT-02: a plan waits for a signature only someone who records signatures gives.
     toSign: roleCan(roles, "signatures", "write") && roleCan(roles, "plans", "read") && !!user?.id,
+    // CLIENT-02: a draft waits for a review only from someone who writes plans.
+    toReview: roleCan(roles, "plans", "write") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -95,6 +97,7 @@ export default async function TodayPage() {
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
     getTodayContent(),
     may.toSign ? plansToSign() : null,
+    may.toReview ? plansToReview() : null,
   ]);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
@@ -240,6 +243,18 @@ export default async function TodayPage() {
       detail: t.crisis.text(listName(last.client), last.receivedAt.day === today0, f.clock(last.receivedAt.time), last.takenBy.name),
       href: `/crisis/calls?view=all&bcba=${user!.id}`,
       action: t.readLog,
+    });
+  }
+
+  // CLIENT-02: drafts waiting for this person's review, oldest asked first.
+  for (const p of toReview?.items.slice(0, SIGN_SHOWN) ?? []) {
+    tasks.push({
+      key: `review-${p.id}`,
+      tone: "sign",
+      title: t.toReview.title(listName(p.client), p.title),
+      detail: t.toReview.text,
+      href: `/plans/${p.id}`,
+      action: t.toReview.action,
     });
   }
 

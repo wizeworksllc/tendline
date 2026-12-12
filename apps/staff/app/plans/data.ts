@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { PlanDetail, PlanList, PlanListQuery, PlansToSign, PlanTemplate, SearchIndex } from "@tendline/contracts";
+import type { PlanDetail, PlanList, PlanListQuery, PlanReviewers, PlansToReview, PlansToSign, PlanTemplate, SearchIndex } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type PlanFilters = PlanListQuery;
@@ -17,6 +17,20 @@ export async function plansToSign(): Promise<PlansToSign> {
   const res = await api("/plans/to-sign");
   if (!res.ok) throw new Error(`GET /plans/to-sign failed with ${res.status}`);
   return (await res.json()) as PlansToSign;
+}
+
+/** CLIENT-02: drafts waiting for the signed-in person's review, oldest asked first. */
+export async function plansToReview(): Promise<PlansToReview> {
+  const res = await api("/plans/to-review");
+  if (!res.ok) throw new Error(`GET /plans/to-review failed with ${res.status}`);
+  return (await res.json()) as PlansToReview;
+}
+
+/** CLIENT-02: who may review this draft; the reader's supervisor first. */
+export async function planReviewers(id: string): Promise<PlanReviewers> {
+  const res = await api(`/plans/${encodeURIComponent(id)}/reviewers`);
+  if (!res.ok) throw new Error(`GET /plans/:id/reviewers failed with ${res.status}`);
+  return (await res.json()) as PlanReviewers;
 }
 
 /** One plan version, or null when this agency has none with that ID. */

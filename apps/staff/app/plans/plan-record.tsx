@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
-import type { Branding, ClientContact, PlanContent, PlanDetail, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
+import type { Branding, ClientContact, PlanContent, PlanDetail, PlanReviewers, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, FileText, QrCode } from "@tendline/ui/icons";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
 import { getWords } from "@/lib/lang";
 import { ReviseDialog, SendDialog, SignDialog, SignersDialog, TakeBackDialog } from "./dialogs";
 import { SectionDialog } from "./section-editor";
+import { AskReviewDialog, MarkReviewedDialog, RemoveReviewDialog, SendBackDialog } from "./review-dialogs";
 
 /** CLIENT-02: one version of a plan. A draft is edited section by section in dialogs; a final one is read only. */
 export async function PlanRecord({
@@ -17,9 +18,15 @@ export async function PlanRecord({
   contacts,
   branding,
   can,
+  me,
+  reviewers,
 }: {
   plan: PlanDetail;
   today: string;
+  /** The signed-in person, to tell the reviewer from the writer. */
+  me: string | null;
+  /** CLIENT-02: who may review this draft; null when the reader can't ask. */
+  reviewers: PlanReviewers["items"] | null;
   staff: SearchIndex["staff"];
   bcbaIds: string[];
   /** The client's contacts, to pick a guardian or facility signer from. */
@@ -119,6 +126,7 @@ export async function PlanRecord({
           <div className={plan.status === "signing" ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
             <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} />
           </div>
+          {(draft || plan.review) && <Review plan={plan} me={me} reviewers={reviewers} canWrite={can.write} />}
           {cardSection && <HelpCard plan={plan} section={cardSection} branding={branding} />}
           <Versions plan={plan} />
         </aside>
@@ -131,14 +139,26 @@ export async function PlanRecord({
 async function Progress({ plan }: { plan: PlanDetail }) {
   const { t, f } = await getWords();
   const w = t.clients.plans;
+  const r = t.clients.plans.review;
   const stage = plan.status === "draft" ? 0 : plan.status === "signing" ? 1 : 2;
   const step = (i: number) => ({ ...(i <= stage ? { color: "primary" as const } : {}), ...(i < stage || stage === 2 ? { "data-content": "✓" } : {}) });
+  // CLIENT-02: the optional review sits between writing and signing; it is marked done only when it passed.
+  const review = plan.review;
+  const reviewText = review
+    ? { waiting: r.waitingShort, reviewed: r.reviewedShort, returned: r.returnedShort }[review.state]
+    : stage === 0 ? r.optional : r.notAsked;
   return (
     <Steps aria-label={w.progress} className="w-full">
       <Step {...step(0)}>
         <span className="flex flex-col">
           <span className="font-semibold">{w.draft}</span>
           <span className="text-secondary">{stage === 0 ? w.beingWritten : w.done}</span>
+        </span>
+      </Step>
+      <Step {...(review?.state === "reviewed" ? { color: "primary" as const, "data-content": "✓" } : {})}>
+        <span className="flex flex-col">
+          <span className="font-semibold">{r.step}</span>
+          <span className="text-secondary">{reviewText}</span>
         </span>
       </Step>
       <Step {...step(1)}>
@@ -269,6 +289,56 @@ export async function SectionBody({
         </dl>
       );
   }
+}
+
+/** CLIENT-02: the optional supervisor review. The writer asks; only the reviewer answers. */
+async function Review({ plan, me, reviewers, canWrite }: { plan: PlanDetail; me: string | null; reviewers: PlanReviewers["items"] | null; canWrite: boolean }) {
+  const { t, f } = await getWords();
+  const w = t.clients.plans.review;
+  const review = plan.review;
+  const draft = plan.status === "draft";
+  const mine = !!review && review.reviewer.id === me;
+  const canAsk = draft && canWrite && !mine && (!review || review.state === "returned");
+  return (
+    <section aria-labelledby="review-h">
+      <Card>
+        <CardBody className="gap-3">
+          <Heading id="review-h" size={5}>{w.heading}</Heading>
+          {!review ? (
+            <p className="text-secondary">{w.none}</p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <p>
+                {review.state === "waiting"
+                  ? w.waiting(review.reviewer.name, review.askedOn ? f.shortDay(review.askedOn) : "")
+                  : review.state === "reviewed"
+                    ? w.reviewed(review.reviewer.name, f.shortDay(review.reviewedOn!))
+                    : w.returned(review.reviewer.name)}
+              </p>
+              {review.note && (
+                <blockquote className="border-l-2 border-base-300 pl-3 text-secondary">
+                  <span className="sr-only">{w.note}: </span>
+                  {review.note}
+                </blockquote>
+              )}
+            </div>
+          )}
+          {draft && (canAsk || mine || (canWrite && review && review.state !== "returned")) && (
+            <div className="flex flex-wrap gap-2">
+              {mine && review!.state === "waiting" && (
+                <>
+                  <MarkReviewedDialog plan={plan} />
+                  <SendBackDialog plan={plan} />
+                </>
+              )}
+              {canAsk && (reviewers?.length ? <AskReviewDialog plan={plan} reviewers={reviewers} again={!!review} /> : <p className="text-sm text-secondary">{w.noReviewers}</p>)}
+              {canWrite && !mine && review && review.state !== "returned" && <RemoveReviewDialog plan={plan} />}
+            </div>
+          )}
+        </CardBody>
+      </Card>
+    </section>
+  );
 }
 
 async function Signers({

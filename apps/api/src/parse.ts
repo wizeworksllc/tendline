@@ -33,6 +33,7 @@ import {
   CLIENT_SERVICES,
   NOTE_TEMPLATE_LIMITS,
   PLAN_TEMPLATE_LIMITS,
+  PLAN_REVIEW_NOTE_MAX,
   type PlanTemplateInput,
   AGENCY_TIME_ZONES,
   ON_PRIMARY_TEXT,
@@ -599,6 +600,22 @@ export function parsePlanSigners(raw: unknown): Array<{ role: SignerRole; name: 
     if (staffId !== null && contactId !== null) throw new Invalid(`Signer ${i + 1}: choose a staff member or a contact, not both`);
     return { role: oneOf(s.role, SIGNER_ROLES, `Signer ${i + 1} role`), name: requiredText(s.name, `Signer ${i + 1} name`, 1, 120), staffId, contactId };
   });
+}
+
+/** CLIENT-02: who reviews a plan draft. */
+export function parsePlanReviewAsk(raw: unknown): { reviewerId: string } {
+  const b = asBody(raw);
+  if (typeof b.reviewerId !== "string" || !UUID_RE.test(b.reviewerId)) throw new Invalid("Choose who reviews the plan");
+  return { reviewerId: b.reviewerId };
+}
+
+/** CLIENT-02: the reviewer's answer. Sending a draft back needs a note that says what to change. */
+export function parsePlanReviewAnswer(raw: unknown): { reviewed: boolean; note: string | null } {
+  const b = asBody(raw);
+  if (typeof b.reviewed !== "boolean") throw new Invalid("Say whether the plan is reviewed or goes back");
+  const note = optionalText(b.note, "The note", PLAN_REVIEW_NOTE_MAX);
+  if (!b.reviewed && !note) throw new Invalid("Enter what to change");
+  return { reviewed: b.reviewed, note };
 }
 
 /** Recording a signature: how, and on what day. Never a day after today (checked by the route). Staff never record a portal signature: only the signer makes one. */

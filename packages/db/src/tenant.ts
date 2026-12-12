@@ -51,6 +51,16 @@ async function visibleClients(tx: Tx, me: string, roles: readonly StaffRole[]): 
   return { own: own?.ids ?? "", crisis: onCall?.ids ?? "" };
 }
 
+/**
+ * PLAT-01: whether another person may see one client, by the same rule as their own sign-in.
+ * Run inside a transaction that already sees the client; nothing is widened.
+ */
+export async function clientVisibleTo(tx: Tx, staffId: string, roles: readonly StaffRole[], clientId: string): Promise<boolean> {
+  if (clientScopeOf([...roles]) === "all") return true;
+  const { own, crisis } = await visibleClients(tx, staffId, roles);
+  return own.split(",").includes(clientId) || crisis.split(",").includes(clientId);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
