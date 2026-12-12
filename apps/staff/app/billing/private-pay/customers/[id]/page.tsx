@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
+import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { Receipt } from "@tendline/ui/icons";
+import { Definitions } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -55,26 +56,25 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       </header>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card>
-          <CardBody>
-            <MetadataList>
-              <MetadataItem label={w.contact}>{cu.contactName ?? <span className="text-secondary">{w.notGiven}</span>}</MetadataItem>
-              <MetadataItem label={w.invoiceEmail}>{cu.email ? <a href={`mailto:${cu.email}`} className="link link-hover break-all">{cu.email}</a> : <span className="text-warning">{w.noEmail}</span>}</MetadataItem>
-              <MetadataItem label={w.phone}>{cu.phone ? <a href={`tel:${cu.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{cu.phone}</a> : <span className="text-secondary">{w.notGiven}</span>}</MetadataItem>
-              <MetadataItem label={w.address}>
-                {cu.addressLine || cityLine ? (
-                  <span className="flex flex-col">
-                    {cu.addressLine && <span>{cu.addressLine}</span>}
-                    {cityLine && <span>{cityLine}</span>}
-                  </span>
-                ) : (
-                  <span className="text-secondary">{w.notGiven}</span>
-                )}
-              </MetadataItem>
-              <MetadataItem label={w.daysToPay}>{cu.termsDays === 0 ? w.dueOnReceipt : w.daysFrom(cu.termsDays)}</MetadataItem>
-            </MetadataList>
-          </CardBody>
-        </Card>
+        <Definitions
+          rows={[
+            [w.contact, cu.contactName ?? <span className="text-secondary">{w.notGiven}</span>],
+            [w.invoiceEmail, cu.email ? <a href={`mailto:${cu.email}`} className="link link-hover break-all">{cu.email}</a> : <span className="text-warning">{w.noEmail}</span>],
+            [w.phone, cu.phone ? <a href={`tel:${cu.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{cu.phone}</a> : <span className="text-secondary">{w.notGiven}</span>],
+            [
+              w.address,
+              cu.addressLine || cityLine ? (
+                <span className="flex flex-col">
+                  {cu.addressLine && <span>{cu.addressLine}</span>}
+                  {cityLine && <span>{cityLine}</span>}
+                </span>
+              ) : (
+                <span className="text-secondary">{w.notGiven}</span>
+              ),
+            ],
+            [w.daysToPay, cu.termsDays === 0 ? w.dueOnReceipt : w.daysFrom(cu.termsDays)],
+          ]}
+        />
 
         <Card className="@container">
           <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">

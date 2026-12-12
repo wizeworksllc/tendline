@@ -80,8 +80,8 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
         )
       )}
 
-      {/* From 1024 px the lesson is on the left and the list of lessons beside it. */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* From a tablet the lesson is on the left and the list of lessons beside it; on a wide screen the video stops growing. */}
+      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,64rem)_24rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <MyLesson
             key={lesson.id}
@@ -100,7 +100,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
             </div>
           </MyLesson>
         </div>
-        <div className="lg:sticky lg:top-6">
+        <div className="md:sticky md:top-6">
           <LessonList course={course} shown={lesson} lang={lang} t={t} day={f.date} courseBase="/my-training" linkAs={Link} />
         </div>
       </div>

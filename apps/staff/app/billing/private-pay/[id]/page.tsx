@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { PrivateInvoiceDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
+import { Definitions } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -118,7 +119,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
     ],
     [
       w.for,
-      <span key="memo" className="flex flex-wrap items-center gap-x-2">
+      <span key="memo" className="inline-flex flex-wrap items-center gap-x-2">
         <span className={i.memo ? undefined : "text-secondary"}>{i.memo ?? w.notGiven}</span>
         {draft && edit && <MemoDialog invoice={i} />}
       </span>,
@@ -253,15 +254,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
           )}
         </Card>
 
-        <Card>
-          <CardBody>
-            <MetadataList>
-              {details.map(([term, value]) => (
-                <MetadataItem key={term} label={term}>{value}</MetadataItem>
-              ))}
-            </MetadataList>
-          </CardBody>
-        </Card>
+        <Definitions rows={details} />
       </div>
     </article>
   );

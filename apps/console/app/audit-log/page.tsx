@@ -83,7 +83,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             <thead>
               <tr>
                 <th scope="col">When</th>
-                <th scope="col">Operator</th>
+                <th scope="col" className="hidden @4xl:table-cell">Operator</th>
                 <th scope="col">What</th>
                 <th scope="col">Tenant</th>
                 <th scope="col">Detail</th>
@@ -98,8 +98,12 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                       <span className="text-sm text-secondary">{c.time(e.at)}</span>
                     </span>
                   </th>
-                  <td data-label="Operator">{e.operator.name}</td>
-                  <td data-label="What" className="font-semibold">{t.operatorEvent[e.action]}</td>
+                  {/* Below 56rem the operator goes under what they did, so a long address in the detail keeps room. */}
+                  <td data-label="Operator" className="hidden @4xl:table-cell">{e.operator.name}</td>
+                  <td data-label="What">
+                    <span className="font-semibold">{t.operatorEvent[e.action]}</span>
+                    <span className="block text-sm text-secondary @4xl:hidden">{e.operator.name}</span>
+                  </td>
                   <td data-label="Tenant">
                     {e.tenant ? (
                       <Link href={`/tenants/${e.tenant.slug}`} className="link link-hover">{e.tenant.name}</Link>

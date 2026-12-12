@@ -103,104 +103,113 @@ export function Outbox() {
   const waiting = entries.filter((e) => !e.refused);
   const refused = entries.filter((e) => e.refused);
   const visits = underWay(entries);
+  // From a laptop, what needs the consultant (no signal, a visit to end, refused items) sits beside the list waiting to send.
+  const side = !online || visits.length > 0 || refused.length > 0;
+  const since = sync.offlineSince !== null ? t.outbox.sync.offlineSince(at(new Date(sync.offlineSince).toISOString(), f)) : null;
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-3xl flex-col gap-4 pb-40 lg:pb-12`}>
-        {!online && (
-          <Alert color="warning" variant="soft">
-            <CloudOff aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.outbox.noSignal}</AlertTitle>
-              <AlertDescription>
-                {sync.offlineSince !== null && <>{t.outbox.sync.offlineSince(at(new Date(sync.offlineSince).toISOString(), f))}. </>}
-                {t.outbox.noSignalText}
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
+      <main className={`${PAGE} flex flex-col gap-4 pb-40 lg:pb-12 ${side ? "max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl"}`}>
+        {side && (
+          <div className="flex min-w-0 flex-col gap-4">
+            {!online && (
+              <Alert color="warning" variant="soft">
+                <CloudOff aria-hidden />
+                <AlertContent>
+                  <AlertTitle>{t.outbox.noSignal}</AlertTitle>
+                  <AlertDescription>
+                    {since !== null && <>{/\.$/.test(since) ? since : `${since}.`} </>}
+                    {t.outbox.noSignalText}
+                  </AlertDescription>
+                </AlertContent>
+              </Alert>
+            )}
+
+            {visits.map((e) => (
+              <Card key={e.id} className="border-primary">
+                <CardBody className="gap-3">
+                  <div className="flex flex-col">
+                    <span className="text-lg font-semibold">{e.label.client}</span>
+                    <span className="text-sm text-base-content/70">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
+                  </div>
+                  <Button color="primary" size="lg" onClick={() => endVisit(e)} disabled={ending === e.item.visitId}>
+                    {ending === e.item.visitId ? t.outbox.locating : t.outbox.endVisit}
+                  </Button>
+                </CardBody>
+              </Card>
+            ))}
+
+            {refused.length > 0 && (
+              <Card>
+                <CardBody className="gap-1 pb-2">
+                  <Heading level={2} size={6}>{t.outbox.notAccepted}</Heading>
+                  <p className="text-sm text-base-content/70">{t.outbox.notAcceptedText}</p>
+                  <List className="-mx-1">
+                    {refused.map((e) => (
+                      <ListRow key={e.id} className="flex-col items-stretch gap-2 px-1 py-3">
+                        <span className="flex flex-col">
+                          <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
+                          <span className="text-sm text-base-content/70">{f.label(at(e.item.at, f))}</span>
+                          <span className="text-sm text-error">{whyRefused(e.refused, t.outbox.noReason)}</span>
+                        </span>
+                        <Button size="sm" className="min-h-11 self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
+                      </ListRow>
+                    ))}
+                  </List>
+                </CardBody>
+              </Card>
+            )}
+          </div>
         )}
 
-        {visits.map((e) => (
-          <Card key={e.id} className="border-primary">
-            <CardBody className="gap-3">
-              <div className="flex flex-col">
-                <span className="text-lg font-semibold">{e.label.client}</span>
-                <span className="text-sm text-base-content/70">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
-              </div>
-              <Button color="primary" size="lg" onClick={() => endVisit(e)} disabled={ending === e.item.visitId}>
-                {ending === e.item.visitId ? t.outbox.locating : t.outbox.endVisit}
-              </Button>
-            </CardBody>
-          </Card>
-        ))}
-
-        {refused.length > 0 && (
-          <Card>
-            <CardBody className="gap-1 pb-2">
-              <Heading level={2} size={6}>{t.outbox.notAccepted}</Heading>
-              <p className="text-sm text-base-content/70">{t.outbox.notAcceptedText}</p>
-              <List className="-mx-1">
-                {refused.map((e) => (
-                  <ListRow key={e.id} className="flex-col items-stretch gap-2 px-1 py-3">
-                    <span className="flex flex-col">
-                      <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
-                      <span className="text-sm text-base-content/70">{f.label(at(e.item.at, f))}</span>
-                      <span className="text-sm text-error">{whyRefused(e.refused, t.outbox.noReason)}</span>
-                    </span>
-                    <Button size="sm" className="min-h-11 self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
-                  </ListRow>
-                ))}
-              </List>
-            </CardBody>
-          </Card>
-        )}
-
-        {waiting.length > 0 ? (
-          <Card>
-            <CardBody className="gap-1 pb-2">
-              <Heading level={2} size={6}>{t.outbox.title}</Heading>
-              {sync.lastSent !== null && <p className="text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
-              <List className="-mx-1">
-                {waiting.map((e) => (
-                  <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="font-semibold">{whatOf(e, t)}</span>
-                      <span className="text-sm text-base-content/70">{e.label.client} · {at(e.item.at, f)}</span>
-                    </span>
-                    <Badge variant="soft" color="warning" className="shrink-0">{t.outbox.waiting}</Badge>
-                  </ListRow>
-                ))}
-              </List>
-            </CardBody>
-          </Card>
-        ) : (
-          refused.length === 0 && (
+        <div className="flex min-w-0 flex-col gap-4">
+          {waiting.length > 0 ? (
             <Card>
-              <CardBody>
-                <EmptyState
-                  icon={<CircleCheck aria-hidden />}
-                  title={t.outbox.allSent}
-                  description={t.outbox.allSentText}
-                  actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
-                />
-                {sync.lastSent !== null && <p className="text-center text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+              <CardBody className="gap-1 pb-2">
+                <Heading level={2} size={6}>{t.outbox.title}</Heading>
+                {sync.lastSent !== null && <p className="text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                <List className="-mx-1">
+                  {waiting.map((e) => (
+                    <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-semibold">{whatOf(e, t)}</span>
+                        <span className="text-sm text-base-content/70">{e.label.client} · {at(e.item.at, f)}</span>
+                      </span>
+                      <Badge variant="soft" color="warning" className="shrink-0">{t.outbox.waiting}</Badge>
+                    </ListRow>
+                  ))}
+                </List>
               </CardBody>
             </Card>
-          )
-        )}
+          ) : (
+            refused.length === 0 && (
+              <Card>
+                <CardBody>
+                  <EmptyState
+                    icon={<CircleCheck aria-hidden />}
+                    title={t.outbox.allSent}
+                    description={t.outbox.allSentText}
+                    actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
+                  />
+                  {sync.lastSent !== null && <p className="text-center text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                </CardBody>
+              </Card>
+            )
+          )}
 
-        {entries.length > 0 && (
-          <p className="flex items-start gap-2 text-sm text-base-content/70">
-            <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {t.outbox.sync.encrypted}
-          </p>
-        )}
+          {entries.length > 0 && (
+            <p className="flex items-start gap-2 text-sm text-base-content/70">
+              <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t.outbox.sync.encrypted}
+            </p>
+          )}
+        </div>
       </main>
 
       {waiting.length > 0 && (
         <ActionFooter>
           {error && <p role="alert" className="text-sm text-error">{error}</p>}
-          <Button size="lg" className="w-full" onClick={sendNow} disabled={sending || !online}>
+          <Button size="lg" className="w-full md:w-auto md:px-8" onClick={sendNow} disabled={sending || !online}>
             <Inbox aria-hidden />
             {sending ? t.outbox.sending : online ? t.outbox.sendNow : t.outbox.sendsWithSignal}
           </Button>

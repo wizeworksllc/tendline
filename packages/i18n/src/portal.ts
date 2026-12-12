@@ -4,6 +4,9 @@
 import type { VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
+/** A plan title inside a sentence: lower case, but a short form such as FBS stays in capitals. */
+const inSentence = (title: string) => title.split(" ").map((w) => (/^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase())).join(" ");
+
 export interface PortalWords {
   /** The link to the other language, in that language. */
   otherLanguage: string;
@@ -274,7 +277,7 @@ const en: PortalWords = {
   signedInFor: "You're signed in for",
   callCrisis: "Call the crisis line",
   crisisAnyTime: "any time, day or night",
-  signThe: (title) => `Sign the ${title.toLowerCase()}`,
+  signThe: (title) => `Sign the ${inSentence(title)}`,
   requestedBy: (name, date) => (name ? `Requested by ${name} on ${date}` : `Sent ${date}`),
   nextVisit: "Next visit",
   today: "Today",
@@ -348,7 +351,7 @@ const en: PortalWords = {
   pdfLabel: (title, version) => `Download PDF of ${title}, version ${version}`,
   signedThanksBody: "We keep the signed copy here in Documents.",
 
-  signTitle: (title) => `Sign the ${title.toLowerCase()}`,
+  signTitle: (title) => `Sign the ${inSentence(title)}`,
   // The name ends in a dot ("Keanu B."), so it never ends the sentence.
   signAgree: (client) => `By signing, you agree that ${client}'s team can use this plan. You can ask for changes any time.`,
   readIt: "I've read the plan and the changes",
