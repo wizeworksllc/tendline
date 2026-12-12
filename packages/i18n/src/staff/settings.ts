@@ -1721,7 +1721,7 @@ const es: Words = {
     noEntriesText: (days) => `Nada coincide en los últimos ${days} días. Pruebe un período más largo u otra acción.`,
     breakGlass: (count, days) =>
       `El soporte de Tendline usó el acceso de emergencia ${count === 1 ? "una vez" : `${count} veces`} en los últimos ${days} días`,
-    lastUse: (day, time) => `, la última el ${day} a las ${time}`,
+    lastUse: (day, time) => `, la última a las ${time} del ${day}`,
     eachUse: ". Cada uso está en este registro con su razón.",
     showUses: (count) => (count === 1 ? "Mostrarlo" : "Mostrarlos"),
     checkedIn: "Registró la llegada",
