@@ -13,6 +13,7 @@ import {
   contentContactReads,
   contentPortalNotices,
   planChangeRequests,
+  clientPlaces,
   contentReads,
   contentVersions,
   sessionNotes,
@@ -565,6 +566,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(planChangeRequests)
       .values({ planId: sg!.planId, signerId: signer, contactId: contact, clientId: k!.clientId, note: "Fixture change", ...withTenantId(tenantId) })
       .returning({ id: planChangeRequests.id });
+    return r!.id;
+  },
+  client_places: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx
+      .insert(clientPlaces)
+      .values({ clientId: client, name: "Fixture park", lat: 36.33, lng: -119.29, ...withTenantId(tenantId) })
+      .returning({ id: clientPlaces.id });
     return r!.id;
   },
   content_portal_notices: async (tx, tenantId) => {

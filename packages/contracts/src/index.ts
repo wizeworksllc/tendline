@@ -534,6 +534,19 @@ export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"]
 export type ClientSearch = ClientListQuery & { q?: string };
 
 /** GET /api/v1/clients/:id (CLIENT-01). Every read is audited (PLAT-03). */
+/** VISIT-03, APPR-02: a community place the client goes, saved from a visit checked in there. */
+export interface ClientPlace {
+  id: string;
+  name: string;
+  savedOn: string;
+  savedBy: string | null;
+}
+export const CLIENT_PLACE_NAME_MAX = 80;
+/** POST /visits/:id/save-place: the check-in point of that visit becomes a place with this name. */
+export interface ClientPlaceInput {
+  name: string;
+}
+
 export interface ClientDetail extends ClientSummary {
   dob: string;
   language: Language;
@@ -546,6 +559,8 @@ export interface ClientDetail extends ClientSummary {
   facility: { id: string; name: string } | null;
   /** False until the geocoder finds the home address; until then a check-in there can't check the location. */
   mapped: boolean;
+  /** VISIT-03: places a check-in also passes the location check at. */
+  places: ClientPlace[];
   dischargedAt: string | null;
   authorizations: Authorization[];
   /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */

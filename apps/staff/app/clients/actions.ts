@@ -89,3 +89,8 @@ export async function issueClientCard(id: string, prev: FormState, form: FormDat
   const path = `${BASE}/${encodeURIComponent(id)}/card`;
   return (await submit(prev, form, { path, method: "POST", body: reason ? { reason: String(reason) } : {}, refresh: BASE })).state;
 }
+
+/** VISIT-03: take a saved community place off the client; check-ins there are flagged again. */
+export async function removePlace(id: string, placeId: string, prev: FormState, form: FormData): Promise<FormState> {
+  return (await submit(prev, form, { path: `${BASE}/${id}/places/${placeId}`, method: "DELETE", refresh: BASE })).state;
+}

@@ -14,7 +14,7 @@ import { getWords } from "@/lib/lang";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { AuthorizationsTable } from "./[id]/authorizations-table";
 import { ClientVisitsTable } from "./[id]/visits-table";
-import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, type CenterOption } from "./dialogs";
+import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, RemovePlaceDialog, type CenterOption } from "./dialogs";
 import { IssueCardButton } from "./card-dialogs";
 
 /** Days before an authorization ends when the office is told to ask for a renewal. */
@@ -328,6 +328,22 @@ export async function ClientRecord({
                   ),
                 ],
                 [k.facility, client.facility ? <span key="f">{client.facility.name}</span> : <Muted key="f">{t.common.none}</Muted>],
+                [
+                  w.places,
+                  client.places.length ? (
+                    <ul key="p" className="flex flex-col items-end gap-2">
+                      {client.places.map((p) => (
+                        <li key={p.id} className="flex flex-col items-end gap-1">
+                          <span>{p.name}</span>
+                          <span className="text-xs text-secondary">{w.placeSaved(f.shortDay(p.savedOn), p.savedBy)}</span>
+                          {can.clientEdit && <RemovePlaceDialog clientId={client.id} place={p} />}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Muted key="p">{w.noPlaces}</Muted>
+                  ),
+                ],
                 [k.regionalCenter, client.regionalCenter.name],
               ]}
             />

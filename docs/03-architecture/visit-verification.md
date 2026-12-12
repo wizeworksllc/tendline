@@ -36,7 +36,7 @@ Every visit is checked against three things: **the card** (the consultant is wit
 | Check | Passes when | Flag code |
 | --- | --- | --- |
 | Card | Token is active and belongs to this visit's client (or the visit's site) | `CARD_MISMATCH`, `CARD_INACTIVE` |
-| Location | GPS point within the address's radius (default 150 m, adjustable per address), accounting for reported accuracy: the phone may be anywhere inside its accuracy, so it is outside only when the nearest edge of that circle is | `OUTSIDE_RADIUS` |
+| Location | GPS point within the address's radius (default 150 m, adjustable per address), accounting for reported accuracy: the phone may be anywhere inside its accuracy, so it is outside only when the nearest edge of that circle is. A home visit also passes near one of the client's saved community places (0090), at the agency's radius; a facility visit is checked at the facility only | `OUTSIDE_RADIUS` |
 | Location can't be checked | The phone gave no location, or the address has no map point yet. Never passed | `NO_LOCATION`, `NO_ADDRESS_POINT` |
 | GPS quality | Reported accuracy under 100 m. A rough fix is flagged on its own: its distance is not trusted | `LOW_GPS_ACCURACY` |
 | Authorization time | Visit date within the authorization's dates; units remain | `OUTSIDE_AUTH_DATES`, `UNITS_EXCEEDED` |

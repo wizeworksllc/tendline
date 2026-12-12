@@ -3,6 +3,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, ilike, inArray, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import {
+  clientPlaces,
   auditEvents,
   authorizations,
   cards,
@@ -190,6 +191,14 @@ async function loadDetail(tx: Tx, id: string): Promise<ClientDetail | null> {
     coordinatorPhone: c.coordinatorPhone,
     facility: c.facilityId ? ((await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(eq(facilities.id, c.facilityId)))[0] ?? null) : null,
     mapped: c.addressLat !== null,
+    places: (
+      await tx
+        .select({ id: clientPlaces.id, name: clientPlaces.name, savedAt: clientPlaces.createdAt, savedBy: staff.name })
+        .from(clientPlaces)
+        .leftJoin(staff, eq(staff.id, clientPlaces.createdBy))
+        .where(eq(clientPlaces.clientId, id))
+        .orderBy(asc(clientPlaces.name))
+    ).map((p) => ({ id: p.id, name: p.name, savedOn: p.savedAt.toISOString().slice(0, 10), savedBy: p.savedBy })),
     dischargedAt: c.dischargedAt,
     authorizations: sorted.map(authOut),
     counts: await countsOf(tx, id),
@@ -403,6 +412,22 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       const d = await loadDetail(tx, id);
       if (d) await tx.insert(auditEvents).values(audit(c, "view", "client", id, id));
       return d;
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // VISIT-03: a saved community place is taken off; check-ins there are flagged again.
+  r.delete("/clients/:id/places/:placeId", async (c) => {
+    const { id, placeId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(placeId)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const detail = await inTenant(c, async (tx) => {
+      const [gone] = await tx
+        .delete(clientPlaces)
+        .where(and(eq(clientPlaces.id, placeId), eq(clientPlaces.clientId, id)))
+        .returning({ id: clientPlaces.id });
+      if (!gone) return null;
+      await tx.insert(auditEvents).values(audit(c, "update", "client", id, id, { place: "removed" }));
+      return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });

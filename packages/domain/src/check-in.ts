@@ -32,11 +32,14 @@ export function metersBetween(a: { lat: number; lng: number }, b: { lat: number;
  * The location check. A rough fix flags LOW_GPS_ACCURACY on its own: its
  * distance can't be trusted. Otherwise the phone may be anywhere inside its
  * reported accuracy, so it is outside only when even the nearest edge is.
+ * Near one of the client's saved community places (0090) it passes too.
  */
-export function locationFlags(point: GeoPoint | null, address: AddressPoint | null, limits: CheckLimits): VisitFlag[] {
+export function locationFlags(point: GeoPoint | null, address: AddressPoint | null, limits: CheckLimits, places: readonly AddressPoint[] = []): VisitFlag[] {
   if (!point) return [{ code: "NO_LOCATION" }];
-  if (!address) return [{ code: "NO_ADDRESS_POINT" }];
+  if (!address && !places.length) return [{ code: "NO_ADDRESS_POINT" }];
   if (point.accuracyMeters > limits.gpsAccuracyMeters) return [{ code: "LOW_GPS_ACCURACY", accuracyMeters: Math.round(point.accuracyMeters) }];
+  if (places.some((p) => metersBetween(point, p) - point.accuracyMeters <= (p.radiusMeters ?? limits.radiusMeters))) return [];
+  if (!address) return [{ code: "NO_ADDRESS_POINT" }];
   const radius = address.radiusMeters ?? limits.radiusMeters;
   const meters = metersBetween(point, address);
   return meters - point.accuracyMeters > radius ? [{ code: "OUTSIDE_RADIUS", meters, radiusMeters: radius }] : [];
@@ -56,6 +59,8 @@ export interface CheckInFacts {
   card: "match" | "other_client" | "inactive" | "site" | null;
   point: GeoPoint | null;
   address: AddressPoint | null;
+  /** The client's saved community places; none for a visit at a facility. */
+  places?: readonly AddressPoint[];
   /** Minutes from the scheduled start to the check-in: negative is early. */
   minutesFromStart: number;
   /** The visit's day falls inside its authorization's dates. */
@@ -70,7 +75,7 @@ export function checkInFlags(f: CheckInFacts, limits: CheckLimits): VisitFlag[] 
   if (f.card === null) flags.push({ code: "MANUAL_CHECKIN" });
   else if (f.card === "other_client") flags.push({ code: "CARD_MISMATCH" });
   else if (f.card === "inactive") flags.push({ code: "CARD_INACTIVE" });
-  flags.push(...locationFlags(f.point, f.address, limits));
+  flags.push(...locationFlags(f.point, f.address, limits, f.places));
   if (!f.inAuthorization) flags.push({ code: "OUTSIDE_AUTH_DATES" });
   if (Math.abs(f.minutesFromStart) > limits.scheduleWindowMinutes) flags.push({ code: "OFF_SCHEDULE", minutes: f.minutesFromStart });
   flags.push(...clockFlags(f.deviceTime, f.serverTime, limits));
@@ -85,6 +90,7 @@ export function usualMinutes(scheduledMinutes: number): [number, number] {
 export interface CheckOutFacts {
   point: GeoPoint | null;
   address: AddressPoint | null;
+  places?: readonly AddressPoint[];
   minutes: number;
   scheduledMinutes: number;
   units: number;
@@ -100,7 +106,7 @@ export interface CheckOutFacts {
  */
 export function checkOutFlags(f: CheckOutFacts, limits: CheckLimits, already: readonly VisitFlag[]): VisitFlag[] {
   const usual = usualMinutes(f.scheduledMinutes);
-  const found: VisitFlag[] = [...locationFlags(f.point, f.address, limits)];
+  const found: VisitFlag[] = [...locationFlags(f.point, f.address, limits, f.places)];
   if (f.minutes < usual[0] || f.minutes > usual[1]) found.push({ code: "DURATION_UNUSUAL", minutes: f.minutes, usualMinutes: usual });
   if (f.units > f.unitsLeft) found.push({ code: "UNITS_EXCEEDED", units: Math.round((f.units - Math.max(0, f.unitsLeft)) * 100) / 100 });
   found.push(...clockFlags(f.deviceTime, f.serverTime, limits));

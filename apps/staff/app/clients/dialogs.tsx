@@ -9,7 +9,7 @@ import { fullName } from "@/lib/clients";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
-import { addAuthorization, changeAuthorization, createClient, markRenewal, saveRenewalRequest, updateClient } from "./actions";
+import { addAuthorization, changeAuthorization, createClient, markRenewal, removePlace, saveRenewalRequest, updateClient } from "./actions";
 
 export interface CenterOption {
   id: string;
@@ -363,5 +363,15 @@ export function StatusMenu({ client }: { client: ClientDetail }) {
         {() => <input type="hidden" name="status" value="discharged" />}
       </FormDialog>
     </>
+  );
+}
+
+/** VISIT-03: take a community place off the client. */
+export function RemovePlaceDialog({ clientId, place }: { clientId: string; place: { id: string; name: string } }) {
+  const w = useWords().t.clients.record;
+  return (
+    <FormDialog trigger={<Button size="sm">{w.removePlace}</Button>} title={w.removePlaceTitle(place.name)} description={w.removePlaceText} action={removePlace.bind(null, clientId, place.id)} submitLabel={w.removePlace}>
+      {() => null}
+    </FormDialog>
   );
 }

@@ -178,6 +178,13 @@ const en = {
     coordinator: "Service Coordinator",
     profile: "Profile",
     notOnMap: "Not found on the map",
+    /** VISIT-03: community places saved from visits. */
+    places: "Community places",
+    noPlaces: "None saved. An approver saves one from a visit checked in away from home.",
+    placeSaved: (day: string, by: string | null) => (by ? `Saved ${day} by ${by}` : `Saved ${day}`),
+    removePlace: "Remove",
+    removePlaceTitle: (name: string) => `Remove ${name}?`,
+    removePlaceText: "Check-ins there are flagged again.",
     whoOpened: "Who opened this record",
   },
   /** AUTH-01, AUTH-03, AUTH-06, AUTH-07: the Authorizations tab. */
@@ -957,6 +964,12 @@ const es: Words = {
     coordinator: "Coordinador de servicios",
     profile: "Perfil",
     notOnMap: "No aparece en el mapa",
+    places: "Lugares en la comunidad",
+    noPlaces: "Ninguno guardado. Quien aprueba guarda uno desde una visita registrada fuera de casa.",
+    placeSaved: (day, by) => (by ? `Guardado el ${day} por ${by}` : `Guardado el ${day}`),
+    removePlace: "Quitar",
+    removePlaceTitle: (name) => `¿Quitar ${name}?`,
+    removePlaceText: "Los registros de llegada allí se marcan de nuevo.",
     whoOpened: "Quién abrió este expediente",
   },
   authorizations: {
