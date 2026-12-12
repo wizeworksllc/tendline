@@ -33,6 +33,8 @@ export interface FieldFormat {
   when: (t: LocalTime, today: string) => string;
   /** "Saved 8:47 AM", or the day when it was not today. */
   saved: (t: LocalTime, today: string) => string;
+  /** The first letter as a capital, for a day that starts a line or heading: "viernes, 11 de diciembre" → "Viernes, 11 de diciembre". */
+  label: (text: string) => string;
 }
 
 const made = new Map<Lang, FieldFormat>();
@@ -94,6 +96,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
       return `${shortDay(t.day)}, ${clock(t.time)}`;
     },
     saved: (t, today) => (es ? `Guardado ${t.day === today ? clock(t.time) : shortDay(t.day)}` : `Saved ${t.day === today ? clock(t.time) : shortDay(t.day)}`),
+    label: (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1),
   };
   made.set(lang, f);
   return f;

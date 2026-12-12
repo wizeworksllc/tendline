@@ -47,7 +47,7 @@ export default async function TodayPage() {
 
   return (
     <>
-      <AppBar mark={<TenantTile branding={branding!} />} title={f.longDay(day.today)} />
+      <AppBar mark={<TenantTile branding={branding!} />} title={f.label(f.longDay(day.today))} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         {day.visits.length > 0 && <p className="-mt-2 hidden text-base-content/70 lg:block">{t.home.summary(day.visits.length)}</p>}
         <OutboxNotice />
@@ -64,9 +64,9 @@ export default async function TodayPage() {
           </Card>
         )}
         {/* A phone reads one column: next visit, notes to finish, later today.
-            From 1024 px the day is on the left and notes to finish on the right. */}
-        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
+            From 768 px the day is on the left and notes to finish on the right. */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="contents md:flex md:flex-col md:gap-5">
         {next && <div className="order-1"><NextVisit v={next} w={w} {...extra(next)} /></div>}
         {day.visits.length === 0 && day.sessions.length === 0 ? (
           <Card className="order-3">
@@ -106,7 +106,7 @@ export default async function TodayPage() {
         )}
         </div>
 
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
+        <div className="contents md:flex md:flex-col md:gap-5">
         {/* What this week's work adds up to, from check-in to check-out. */}
         <Card className="order-2">
           <CardBody className="gap-1">
@@ -134,12 +134,14 @@ export default async function TodayPage() {
                       <FileText aria-hidden className="size-5 shrink-0 text-base-content/60" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-semibold">{clientName(v.client)}</span>
-                        <span className="truncate text-sm text-base-content/70">
-                          {v.status === "sent_back" ? `${t.home.sentBack} · ` : ""}
-                          {v.scheduledStart.day === day.today ? t.home.title : f.shortDay(v.scheduledStart.day)} · {v.service.name}
+                        <span className="text-sm text-base-content/70">
+                          {f.label(
+                            [v.status === "sent_back" && t.home.sentBack, v.scheduledStart.day === day.today ? t.home.title : f.shortDay(v.scheduledStart.day), v.service.name]
+                              .filter(Boolean)
+                              .join(" · "),
+                          )}
                         </span>
                       </span>
-                      
                       <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
                     </Link>
                   </ListRow>
@@ -149,7 +151,7 @@ export default async function TodayPage() {
           </Card>
         )}
         {owed.length === 0 && day.visits.length > 0 && (
-          <Card className="order-2 hidden lg:flex">
+          <Card className="order-2 hidden md:flex">
             <CardBody className="flex-row items-center gap-3">
               <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
               <span className="flex flex-col">
@@ -165,7 +167,7 @@ export default async function TodayPage() {
               <Link href={`/training/${course.enrollmentId}`} className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
                 <GraduationCap aria-hidden className="size-5 shrink-0 text-primary" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-semibold">{localize(course.title, w.lang)}</span>
+                  <span className="font-semibold">{localize(course.title, w.lang)}</span>
                   <span className="text-sm text-base-content/70">
                     {t.home.training(course.done, course.lessons.length)}
                   </span>
@@ -218,8 +220,10 @@ function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra
   const { t, f } = w;
   const now = v.status === "in_progress";
   return (
-    <Card className="border-primary">
-      <CardBody className="gap-3">
+    // The card reacts to its own width: on a wide screen the action sits at the right of the details.
+    <Card className="@container border-primary">
+      <CardBody className="gap-3 @2xl:flex-row @2xl:items-end @2xl:justify-between @2xl:gap-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
             {v.late && !now ? (
@@ -249,12 +253,13 @@ function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra
             </p>
           )}
         </div>
+        </div>
         {now ? (
-          <Button render={<Link href={`/visits/${v.id}`} />} color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8">
+          <Button render={<Link href={`/visits/${v.id}`} />} color="primary" size="lg" className="w-full @sm:w-auto @sm:self-start @sm:px-8 @2xl:self-end">
             {t.home.openVisit}
           </Button>
         ) : (
-          <Button render={<Link href={`/visits/${v.id}/check-in`} />} color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8">
+          <Button render={<Link href={`/visits/${v.id}/check-in`} />} color="primary" size="lg" className="w-full @sm:w-auto @sm:self-start @sm:px-8 @2xl:self-end">
             {v.location === "facility" ? <MapPin aria-hidden /> : <QrCode aria-hidden />}
             {t.home.checkIn}
           </Button>
@@ -271,7 +276,7 @@ function VisitRow({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra)
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(v.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{clientName(v.client)}</span>
-        <span className="truncate text-sm text-base-content/70">{what(v, w, drive)}</span>
+        <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
       </span>
       <Shown v={v} w={w} moved={moved} />
     </>
@@ -296,8 +301,8 @@ function SessionRow({ s, w }: { s: FacilitySession; w: Words }) {
     >
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(s.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-semibold">{s.facility.name}</span>
-        <span className="truncate text-sm text-base-content/70">
+        <span className="font-semibold">{s.facility.name}</span>
+        <span className="text-sm text-base-content/70">
           {terms.service[s.service]}
           {s.topic ? ` · ${s.topic}` : ""}
         </span>

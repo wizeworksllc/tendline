@@ -29,18 +29,22 @@ export default async function MePage() {
       <AppBar title={t.me.title} sync />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         <OutboxNotice />
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
-        <Card>
+        {/* A phone reads one column. On a tablet the person and the places are on the left and the settings on the right;
+            on a wide screen the person, the places and the settings are three columns. */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
+        <div className="flex flex-col gap-4 md:gap-5 xl:contents">
+        <Card className="xl:col-start-1 xl:row-start-1">
           <CardBody className="flex-row items-center gap-3">
             <Avatar color="primary" size="lg" aria-hidden>{initials(null, me.name)}</Avatar>
             <div className="flex min-w-0 flex-col">
-              <Heading level={1} size={5} className="truncate">{me.name}</Heading>
+              <Heading level={1} size={5} className="truncate" title={me.name}>{me.name}</Heading>
               <span className="truncate text-sm text-base-content/70">{me.title || me.roles.map((r) => terms.staffRole[r]).join(", ")}</span>
-              <span className="truncate text-sm text-base-content/70">{me.email}</span>
+              <span className="truncate text-sm text-base-content/70" title={me.email}>{me.email}</span>
             </div>
           </CardBody>
         </Card>
 
+        <div className="flex flex-col gap-4 md:gap-5 xl:col-start-2 xl:row-start-1">
         {/* PLAT-04: visits sent back and credentials to renew. */}
         <Card>
           <CardBody className="p-0">
@@ -97,6 +101,10 @@ export default async function MePage() {
           </Card>
         )}
 
+        </div>
+        </div>
+
+        <div className="flex flex-col gap-4 md:gap-5 xl:col-start-3 xl:row-start-1">
         <LanguageSetting />
 
         <Card>
@@ -111,7 +119,7 @@ export default async function MePage() {
             <SignOutButton label={auth.signOut} />
           </CardBody>
         </Card>
-
+        </div>
         </div>
       </main>
     </>

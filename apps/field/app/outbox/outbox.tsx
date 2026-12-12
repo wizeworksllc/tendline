@@ -144,10 +144,10 @@ export function Outbox() {
                   <ListRow key={e.id} className="flex-col items-stretch gap-2 px-1 py-3">
                     <span className="flex flex-col">
                       <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
-                      <span className="text-sm text-base-content/70">{at(e.item.at, f)}</span>
+                      <span className="text-sm text-base-content/70">{f.label(at(e.item.at, f))}</span>
                       <span className="text-sm text-error">{whyRefused(e.refused, t.outbox.noReason)}</span>
                     </span>
-                    <Button size="sm" className="self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
+                    <Button size="sm" className="min-h-11 self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
                   </ListRow>
                 ))}
               </List>

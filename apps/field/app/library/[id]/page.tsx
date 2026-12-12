@@ -3,7 +3,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Empt
 import type { ContentDetail } from "@tendline/contracts";
 import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
-import { AlertTriangle, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
+import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { api } from "@/lib/api";
@@ -125,8 +125,11 @@ export default async function ArticlePage({ params, searchParams }: Props) {
               <Heading level={2} size={6}>{t.library.related}</Heading>
               <List>
                 {item.related.map((r) => (
-                  <ListRow key={r.id} className="px-0 py-0">
-                    <Link href={`/library/${r.id}`} className="link link-hover flex min-h-11 items-center font-semibold">{r.title}</Link>
+                  <ListRow key={r.id} className="p-0">
+                    <Link href={`/library/${r.id}`} className="flex min-h-12 w-full items-center gap-3 rounded-field px-4 py-2 font-semibold text-base-content no-underline hover:bg-base-200">
+                      <span className="flex-1">{r.title}</span>
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                    </Link>
                   </ListRow>
                 ))}
               </List>

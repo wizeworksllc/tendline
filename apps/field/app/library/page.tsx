@@ -41,7 +41,7 @@ export default async function LibraryPage() {
         ) : (
           <>
             <p className="max-w-prose text-sm text-base-content/70 md:text-base">{t.library.lede}</p>
-            <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-2 lg:items-start">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5">
               <Shelf title={t.library.announcements} empty={t.library.noAnnouncements} items={of("announcement")} w={w} />
               <Shelf title={t.library.library} empty={t.library.noArticles} items={of("article")} w={w} />
             </div>

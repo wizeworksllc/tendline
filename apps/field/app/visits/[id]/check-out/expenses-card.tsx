@@ -127,7 +127,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
             {w.title}
           </Heading>
           {!adding && (
-            <Button size="sm" variant="ghost" onClick={open}>
+            <Button size="sm" variant="ghost" onClick={open} className="-my-2 min-h-11">
               {w.add}
             </Button>
           )}
@@ -188,7 +188,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
                 className="flex-wrap"
               >
                 {EXPENSE_CATEGORIES.map((c) => (
-                  <FilterItem key={c} value={c} className="min-h-10 px-4">
+                  <FilterItem key={c} value={c} className="min-h-11 px-4">
                     {terms.expenseCategory[c]}
                   </FilterItem>
                 ))}

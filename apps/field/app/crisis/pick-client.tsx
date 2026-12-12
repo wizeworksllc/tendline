@@ -22,9 +22,10 @@ export function PickClient({ clients }: { clients: PickableClient[] }) {
   }, [clients, q]);
 
   return (
-    <Card>
+    // The list reacts to its own width: one column on a phone, two from a tablet on.
+    <Card className="@container">
       <CardBody className="gap-3">
-        <Field>
+        <Field className="@3xl:max-w-xl">
           <FieldLabel className="font-semibold">{t.crisis.whoAbout}</FieldLabel>
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-base-content/60" />
@@ -43,9 +44,9 @@ export function PickClient({ clients }: { clients: PickableClient[] }) {
         {shown.length === 0 ? (
           <EmptyState size="sm" title={t.crisis.noMatch} description={t.crisis.noMatchText} />
         ) : (
-          <List className="-mx-1" aria-label={t.crisis.clients}>
+          <List className="-mx-1 grid grid-cols-1 @xl:grid-cols-2 @xl:gap-x-6 @6xl:grid-cols-3 @xl:[&>*:nth-child(2)]:border-t-0 @6xl:[&>*:nth-child(3)]:border-t-0" aria-label={t.crisis.clients}>
             {shown.map((c) => (
-              <ListRow key={c.id} className="relative items-center gap-3 px-1 py-3">
+              <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <Link href={`/crisis/new?client=${c.id}`} className="font-semibold after:absolute after:inset-0">
                     {clientName(c)}

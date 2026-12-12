@@ -89,7 +89,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
             {w.title}
           </Heading>
           {!editing && (
-            <Button size="sm" variant="ghost" onClick={open}>
+            <Button size="sm" variant="ghost" onClick={open} className="-my-2 min-h-11">
               {w.change}
             </Button>
           )}

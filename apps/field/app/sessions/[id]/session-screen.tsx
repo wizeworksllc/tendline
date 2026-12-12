@@ -77,7 +77,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-xl font-semibold">{s.facility.name}</span>
+                <span className="text-xl font-semibold">{s.facility.name}</span>
                 <span className="text-sm text-base-content/70">{what}</span>
               </div>
               {s.status === "in_progress" && mine.minutesSoFar !== null && <Elapsed minutes={mine.minutesSoFar} />}
