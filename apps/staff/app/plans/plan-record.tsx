@@ -367,6 +367,9 @@ async function Signers({
             <Heading id="signers-h" size={5}>{w.whoSigns}</Heading>
             {plan.status === "draft" && canSign && <SignersDialog plan={plan} staff={staff} bcbaIds={bcbaIds} contacts={contacts} />}
           </div>
+          {signing && plan.signBy && (
+            <p className={`text-sm ${plan.signBy < today ? "text-warning" : "text-secondary"}`}>{w.signByLine(f.dateShort(plan.signBy))}</p>
+          )}
           {plan.signers.length ? (
             <List>
               {plan.signers.map((s) => (

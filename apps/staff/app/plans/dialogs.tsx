@@ -85,13 +85,17 @@ export function SendDialog({ plan }: { plan: PlanDetail }) {
     >
       {() =>
         plan.signers.length ? (
-          <ol className="flex list-inside list-decimal flex-col gap-1">
-            {plan.signers.map((s) => (
-              <li key={s.id}>
-                {s.name} <span className="text-secondary">· {terms.signerRole[s.role]}</span>
-              </li>
-            ))}
-          </ol>
+          <>
+            <ol className="flex list-inside list-decimal flex-col gap-1">
+              {plan.signers.map((s) => (
+                <li key={s.id}>
+                  {s.name} <span className="text-secondary">· {terms.signerRole[s.role]}</span>
+                </li>
+              ))}
+            </ol>
+            {/* PORTAL-03: optional; the people who sign in the portal see it. */}
+            <TextField label={w.signByLabel} name="signBy" type="date" hint={w.signByHint} />
+          </>
         ) : (
           <p className="text-secondary">{w.noSigners}</p>
         )

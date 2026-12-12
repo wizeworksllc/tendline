@@ -329,7 +329,13 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
   it("PORTAL-02 a new version says which items were added and taken out, and the plan in use stays on home", async () => {
     const v2 = await json<PlanDetail>(await staffCall(`/plans/${planId}/revise`, "POST"));
     await staffCall(`/plans/${v2.id}`, "PATCH", { key: "triggers", value: ["Sirens, close by"] });
-    expect((await staffCall(`/plans/${v2.id}/send`, "POST")).status).toBe(200);
+    // PORTAL-03: staff may ask for a day to sign by, today or later.
+    expect((await staffCall(`/plans/${v2.id}/send`, "POST", { signBy: "2020-01-01" })).status).toBe(400);
+    const signBy = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const sentV2 = await json<PlanDetail>(await staffCall(`/plans/${v2.id}/send`, "POST", { signBy }));
+    expect(sentV2.signBy).toBe(signBy);
+    expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).toSign).toEqual([expect.objectContaining({ planId: v2.id, signBy })]);
+    expect((await json<PortalPlan>(await rosa.call(`/portal/plans/${v2.id}`, PORTAL))).signBy).toBe(signBy);
 
     const plan = await json<PortalPlan>(await rosa.call(`/portal/plans/${v2.id}`, PORTAL));
     expect(plan.changes).toEqual({ version: 1, sections: [{ key: "triggers", title: expect.any(String), added: ["Sirens, close by"], removed: ["Loud rooms"] }] });
@@ -370,7 +376,10 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect((await rosa.call(`/portal/plans/${nextId}/sign`, PORTAL, { body: { signerId, name: "R", signature: null, agreed: true } })).status).toBe(400);
     const signed = await rosa.call(`/portal/plans/${nextId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: null, agreed: true } });
     expect(signed.status).toBe(200);
-    expect((await json<PortalPlan>(signed)).status).toBe("final");
+    const finalPlan = await json<PortalPlan>(signed);
+    expect(finalPlan.status).toBe("final");
+    // Once final, the day asked for no longer shows.
+    expect(finalPlan.signBy).toBeNull();
     const staffView = await json<PlanDetail>(await staffCall(`/plans/${nextId}`));
     expect(staffView.signers.find((x) => x.contactId)).toMatchObject({ method: "portal", signedOn: agencyToday(), typed: true });
     // A drawn signature is not marked typed, and staff signatures never are.

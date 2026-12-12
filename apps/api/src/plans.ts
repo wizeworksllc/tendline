@@ -35,7 +35,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, parsePlanCreate, parsePlanReviewAnswer, parsePlanReviewAsk, parsePlanSection, parsePlanSign, parsePlanSigners } from "./parse.ts";
+import { Invalid, parsePlanCreate, parsePlanReviewAnswer, parsePlanReviewAsk, parsePlanSection, parsePlanSend, parsePlanSign, parsePlanSigners } from "./parse.ts";
 import { addDays, dayOf, local, split, viewerToday } from "./time.ts";
 
 const day = dayOf;
@@ -162,7 +162,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
   const [row] = await summaryQuery(tx).where(eq(plans.id, id));
   if (!row) return null;
   const [full] = await tx
-    .select({ sections: plans.sections, content: plans.content, supersedesId: plans.supersedesId, templateId: plans.templateId, center: regionalCenters.name, centerShort: regionalCenters.shortName })
+    .select({ sections: plans.sections, content: plans.content, supersedesId: plans.supersedesId, templateId: plans.templateId, signBy: plans.signBy, center: regionalCenters.name, centerShort: regionalCenters.shortName })
     .from(plans)
     .innerJoin(clients, eq(clients.id, plans.clientId))
     .innerJoin(regionalCenters, eq(regionalCenters.id, clients.regionalCenterId))
@@ -213,6 +213,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     card: card ?? null,
     suggestedSigners: template?.signerRoles ?? [],
     review,
+    signBy: full!.signBy,
   };
 }
 
@@ -702,6 +703,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
   // Draft to waiting for signatures. Every required section must have words.
   r.post("/plans/:id/send", async (c) => {
     const id = c.req.param("id");
+    const { signBy } = parsePlanSend(await c.req.json().catch(() => null));
     const detail = await inTenant(c, async (tx) => {
       const p = await planOr404(tx, id);
       if (!p) return null;
@@ -710,8 +712,13 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       if (missing.length) throw new Invalid(`Fill in ${missing.join(", ")} before sending`);
       const [signer] = await tx.select({ id: planSigners.id }).from(planSigners).where(eq(planSigners.planId, id)).limit(1);
       if (!signer) throw new Invalid("Add at least one person to sign before sending");
-      await tx.update(plans).set({ status: "signing", sentAt: sql`now()`, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
-      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "signing" }));
+      if (signBy) {
+        // The agency's today, so a day picked late in the evening is not refused.
+        const [t] = await tx.execute<{ d: string }>(sql`select greatest(current_date, app.viewer_today())::text as d`);
+        if (signBy < t!.d) throw new Invalid("Sign by must be today or later");
+      }
+      await tx.update(plans).set({ status: "signing", sentAt: sql`now()`, signBy, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "signing", ...(signBy ? { signBy } : {}) }));
       const tell = await tx
         .select({ email: clientContacts.email, language: clientContacts.language })
         .from(planSigners)
@@ -736,7 +743,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
         .update(planSigners)
         .set({ signedOn: null, method: null, recordedAt: null, recordedBy: null, signedName: null, signature: null, signedAt: null })
         .where(eq(planSigners.planId, id));
-      await tx.update(plans).set({ status: "draft", updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
+      await tx.update(plans).set({ status: "draft", signBy: null, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { status: "draft" }));
       return loadDetail(tx, id);
     });

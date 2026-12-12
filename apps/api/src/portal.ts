@@ -255,7 +255,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   /** Plan versions with a signature this person still owes. */
   async function toSignOf(c: Context<PortalEnv>, tx: Tx, list: Map<string, PortalClient>): Promise<PortalToSign[]> {
     const rows = await tx
-      .select({ planId: plans.id, title: titleIn(c), version: plans.version, clientId: plans.clientId, sentOn: day(plans.sentAt), bcba: staff.name })
+      .select({ planId: plans.id, title: titleIn(c), version: plans.version, clientId: plans.clientId, sentOn: day(plans.sentAt), signBy: plans.signBy, bcba: staff.name })
       .from(planSigners)
       .innerJoin(plans, eq(plans.id, planSigners.planId))
       .innerJoin(clients, eq(clients.id, plans.clientId))
@@ -270,7 +270,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       .orderBy(asc(plans.sentAt));
     return rows
       .filter((x) => list.has(x.clientId))
-      .map((x) => ({ planId: x.planId, title: x.title, version: x.version, client: list.get(x.clientId)!, sentOn: x.sentOn ?? "", requestedBy: x.bcba }));
+      .map((x) => ({ planId: x.planId, title: x.title, version: x.version, client: list.get(x.clientId)!, sentOn: x.sentOn ?? "", requestedBy: x.bcba, signBy: x.signBy }));
   }
 
   /** PORTAL-02: a family's last visits that happened, newest first: the day, who came and how long. */
@@ -518,6 +518,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       bcba: p.bcba,
       sentOn: p.sentOn,
       finalOn: p.finalOn,
+      // Only while it waits: once final, the day asked for no longer matters.
+      signBy: p.p.status === "signing" ? p.p.signBy : null,
       sections,
       content,
       changes: previous && changed ? { version: previous.version, sections: changed } : null,
