@@ -26,6 +26,7 @@ import {
   type NoteField,
   type ReferralDraft,
 } from "@tendline/contracts";
+import { cleanNoteAnswers } from "@tendline/domain";
 import { audit } from "./audit.ts";
 import { sniff } from "./documents.ts";
 import { type Env, fail } from "./http.ts";
@@ -78,6 +79,48 @@ export async function checkNote(model: ModelAdapter, fields: readonly NoteField[
     findings.push({ field: typeof x.field === "string" && keys.has(x.field) ? x.field : null, issue: cut(x.issue.trim(), NOTE_CHECK_LIMITS.issue) });
   }
   return { findings };
+}
+
+const VOICE_SYSTEM = (lang: "en" | "es") => `You turn one consultant's dictation after a behavior services visit into answers for their session note template.
+Use only what the dictation says. Never invent facts. Leave out any field the dictation does not cover.
+Write answers in ${lang === "es" ? "Spanish" : "English"}, in the consultant's own plain words, as complete sentences for long text fields.
+For a choice field use one of its options exactly; for multi_choice, a list of its options; for behaviors and plan_steps, a list taken only from the given choices; for number, a number; for yes_no, true or false.
+Answer with JSON only: {"answers":{"<field key>": <answer>}}.`;
+
+/** VISIT-13: answers for a note's fields from a dictation. Each one is checked against its field; one that fails is left out. */
+export async function draftNote(
+  model: ModelAdapter,
+  fields: readonly NoteField[],
+  transcript: string,
+  choices: { behaviors: readonly string[]; steps: readonly string[] },
+  lang: "en" | "es",
+): Promise<NoteAnswers> {
+  const input = {
+    fields: fields.map((f) => ({ key: f.key, label: f.label, kind: f.kind, ...(f.hint ? { hint: f.hint } : {}), ...(f.options ? { options: f.options } : {}) })),
+    choices,
+    transcript,
+  };
+  const out = (await ask(model, "voice_note", VOICE_SYSTEM(lang), input)) as { answers?: unknown };
+  if (!out || !out.answers || typeof out.answers !== "object" || Array.isArray(out.answers)) throw new AiFailed("voice_note");
+  const given = out.answers as Record<string, unknown>;
+  const answers: NoteAnswers = {};
+  for (const f of fields) {
+    if (!(f.key in given)) continue;
+    let v = given[f.key];
+    // Plan fields take only the plan's own behaviors and steps.
+    if (f.kind === "behaviors" || f.kind === "plan_steps") {
+      const allowed = f.kind === "behaviors" ? choices.behaviors : choices.steps;
+      v = Array.isArray(v) ? v.filter((x) => typeof x === "string" && allowed.includes(x)) : undefined;
+      if (!(v as string[] | undefined)?.length) continue;
+    }
+    try {
+      Object.assign(answers, cleanNoteAnswers([f], { [f.key]: v }));
+    } catch (e) {
+      // An answer the field can't take (cleanNoteAnswers says why) is left for the consultant; anything else is a fault.
+      if (!(e instanceof Error) || !e.message) throw e;
+    }
+  }
+  return answers;
 }
 
 /** How much of a referral's text goes to the model: a referral is a few pages. */

@@ -60,6 +60,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
   [READ, p("/visits/:id/note(/impact)?"), need("session_notes", "read")],
   [["POST"], p("/visits/:id/note/check"), need("session_notes", "read")],
+  [["POST"], p("/visits/:id/note/voice"), need("session_notes", "write")],
   [WRITE, p("/visits/:id/note(/sign)?"), need("session_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   [READ, p("/approvals"), need("approve_visits", "approve")],
