@@ -47,6 +47,7 @@ Integrations are configured **per tenant** where the tenant has its own account 
 - A `PayrollExporter` that pushes approved hours and mileage to the provider's API instead of a file.
 - Depends on the provider offering an API. Built once per provider, then reusable by any tenant on that provider.
 - Feature flag: `payroll_direct`, per tenant.
+- Built (PAY-03): `PayrollPusher` in `@tendline/adapter-payroll`, with a test sender (`PAYROLL_DRIVER=test`, laptops only). The staff app's pay period page sends an exported period once. A real provider plugs in when T&K's is known (Q-09).
 
 ## Phase 4: NFC cards
 

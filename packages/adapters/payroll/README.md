@@ -1,6 +1,6 @@
 # Adapter: Payroll
 
-`@tendline/adapter-payroll` · Status: **Empty**. Folder and contract only; no code yet.
+`@tendline/adapter-payroll` · Status: **Contract and test sender** (PAY-03). No provider yet (Q-09): `PAYROLL_DRIVER=test` on a laptop only.
 
 ## What it does
 

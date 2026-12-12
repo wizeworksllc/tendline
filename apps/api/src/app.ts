@@ -41,6 +41,7 @@ import { visitRoutes } from "./visits.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
 import { aiRoutes } from "./ai.ts";
 import type { ModelAdapter } from "@tendline/adapter-model";
+import type { PayrollPusher } from "@tendline/adapter-payroll";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
 import { payrollRoutes } from "./payroll.ts";
@@ -93,6 +94,8 @@ export interface AppOptions {
   sms?: SmsAdapter | null;
   /** The AI pack's model (REF-08, VISIT-13, CLIENT-08). Without one, the AI pack stays off. */
   model?: ModelAdapter | null;
+  /** PAY-03: the payroll provider for the payroll_direct add-on. Without one, the CSV download only. */
+  payroll?: PayrollPusher | null;
   /** PLAT-01: sign-in. Without it (and without devNoAuth) every tenant route answers 401. */
   auth?: Auth;
   /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
@@ -321,7 +324,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", referralRoutes(db, storage, websiteOf));
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", reportRoutes(db));
-  app.route("/", payrollRoutes(db));
+  app.route("/", payrollRoutes(db, opts.payroll ?? null));
   app.route("/", contentRoutes(db, storage));
   app.route(
     "/",

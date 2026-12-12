@@ -2,11 +2,11 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { Lock, Plus, Trash2 } from "@tendline/ui/icons";
+import { Lock, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { createPeriod, deletePeriod, exportPeriod } from "./actions";
+import { createPeriod, deletePeriod, exportPeriod, pushPeriod } from "./actions";
 
 /** PAY-01: the dates a new period covers, filled in from the last one. */
 export function NewPeriodDialog({ startsOn, endsOn, primary }: { startsOn: string; endsOn: string; primary: boolean }) {
@@ -59,6 +59,31 @@ export function ExportButton({ id, label, people, visits, hours, waiting }: { id
       pendingLabel={w.pending}
       cancelLabel={w.notYet}
       run={() => exportPeriod(id)}
+    />
+  );
+}
+
+/** PAY-03 (payroll_direct add-on): send an exported period to the provider, once. */
+export function PushButton({ id, label, provider, people, hours }: { id: string; label: string; provider: string; people: string; hours: string }) {
+  const w = useWords().t.office.payroll.push;
+  const lines: ConsequenceLine[] = [
+    { tone: "main", result: w.sends, detail: w.sendsText(people, hours) },
+    { tone: "main", result: w.once, detail: w.onceText },
+  ];
+  return (
+    <ConfirmButton
+      trigger={(open) => (
+        <Button color="primary" onClick={open}>
+          <Send aria-hidden />
+          {w.button(provider)}
+        </Button>
+      )}
+      title={w.title(label, provider)}
+      lines={lines}
+      confirmLabel={w.button(provider)}
+      pendingLabel={w.pending}
+      cancelLabel={w.notYet}
+      run={() => pushPeriod(id)}
     />
   );
 }

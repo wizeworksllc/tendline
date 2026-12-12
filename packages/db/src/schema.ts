@@ -973,6 +973,18 @@ export const payPeriods = app.table("pay_periods", {
   createdBy: uuid("created_by"),
 });
 
+/** PAY-03: an exported period sent straight to the payroll provider. One per period, insert only. */
+export const payrollPushes = app.table("payroll_pushes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  payPeriodId: uuid("pay_period_id").notNull(),
+  provider: text("provider").notNull(),
+  reference: text("reference").notNull(),
+  lines: integer("lines").notNull(),
+  pushedAt: timestamp("pushed_at", { withTimezone: true }).notNull().defaultNow(),
+  pushedBy: uuid("pushed_by"),
+});
+
 /** PAY-01: one exported line, per staff member, day and pay code. Insert only. */
 export const payExportLines = app.table("pay_export_lines", {
   id: uuid("id").primaryKey().defaultRandom(),

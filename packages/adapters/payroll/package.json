@@ -5,10 +5,10 @@
   "type": "module",
   "description": "Adapter: Payroll",
   "scripts": {
-    "build": "echo \"not built yet\"",
-    "lint": "echo \"not built yet\"",
-    "typecheck": "echo \"not built yet\"",
-    "test": "echo \"not built yet\""
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
   },
   "exports": {
     ".": "./src/index.ts"
