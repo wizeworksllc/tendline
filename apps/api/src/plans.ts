@@ -5,9 +5,11 @@
 // every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
+import { planPdf, type PlanPdfBody } from "@tendline/documents";
+import { planPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import {
   PLAN_DUE_DAYS,
   PLAN_TYPES,
@@ -15,8 +17,12 @@ import {
   type PlanContent,
   type PlanDetail,
   type PlanList,
+  type PlanRow,
+  type PlanSectionKind,
+  type PlanSectionValue,
   type PlanSectionTemplate,
   type PlanSigner,
+  type PlanStep,
   type PlanSummary,
   type PlansToSign,
   type PlanTemplate,
@@ -26,7 +32,7 @@ import {
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parsePlanCreate, parsePlanSection, parsePlanSign, parsePlanSigners } from "./parse.ts";
-import { addDays, dayOf, local, split } from "./time.ts";
+import { addDays, dayOf, local, split, viewerToday } from "./time.ts";
 
 const day = dayOf;
 const NOT_FOUND = "No plan with that ID";
@@ -192,6 +198,56 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
   };
 }
 
+/** A section's words as the PDF lays them out; null when nothing is written yet. */
+function pdfBody(kind: PlanSectionKind, v: PlanSectionValue | undefined): PlanPdfBody {
+  if (isEmpty(v)) return null;
+  switch (kind) {
+    case "text":
+      return { text: v as string };
+    case "list":
+      return { items: v as string[] };
+    case "steps":
+      return { steps: v as PlanStep[] };
+    case "rows":
+      return { rows: v as PlanRow[] };
+  }
+}
+
+/**
+ * CLIENT-02: one plan version as a PDF. The fixed words, the plan's name and the
+ * section headings in the reader's language (D-40, when the template has them);
+ * the plan's own words as written.
+ */
+function planPdfOf(d: PlanDetail, more: { agency: string; titleEs: string | null; today: string }, lang: Lang) {
+  const w = planPdfWords(lang);
+  const words = terms(lang);
+  const f = staffFormat(lang);
+  const dates: Array<[string, string]> = [[w.started, f.date(d.versions.find((v) => v.id === d.id)!.createdOn)]];
+  // A plan taken back to draft keeps its old sent day; it is not out for signature.
+  if (d.sentOn && d.status !== "draft") dates.push([w.sent, f.date(d.sentOn)]);
+  if (d.finalOn) dates.push([w.final, f.date(d.finalOn)]);
+  if (d.reviewDue) dates.push([w.reviewDue, f.date(d.reviewDue)]);
+  return planPdf({
+    agency: more.agency,
+    title: lang === "es" && more.titleEs ? more.titleEs : d.title,
+    kind: words.planType[d.type],
+    version: d.version,
+    status: words.planStatus[d.status],
+    draft: d.status === "draft",
+    client: `${d.client.firstName} ${d.client.lastName}`,
+    regionalCenter: d.regionalCenter,
+    dates,
+    sections: d.sections.map((s) => ({ title: (lang === "es" && s.es?.title) || s.title, body: pdfBody(s.kind, d.content[s.key]) })),
+    signers: d.signers.map((s) => ({
+      name: s.name,
+      role: words.signerRole[s.role],
+      signed: s.signedOn ? (s.method ? w.signed(words.signMethod[s.method], f.date(s.signedOn)) : f.date(s.signedOn)) : null,
+    })),
+    printedOn: f.date(more.today),
+    words: w,
+  });
+}
+
 export interface PlanOptions {
   email: EmailAdapter;
   /** The agency's portal address, or null when it has none; and the name its email comes from. */
@@ -303,6 +359,32 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       return d;
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: one version as a PDF, in the reader's language (?lang=es). Read like the plan itself
+  // (same roles, same client scope) and audited as an export (PLAT-03). The file name holds the
+  // version and the day, never the client. ?download=1 saves it instead of showing it.
+  r.get("/plans/:id/pdf", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const lang: Lang = c.req.query("lang") === "es" ? "es" : "en";
+    const made = await inTenant(c, async (tx) => {
+      const d = await loadDetail(tx, id);
+      if (!d) return null;
+      const [row] = await tx.select({ titleEs: plans.titleEs, today: viewerToday }).from(plans).where(eq(plans.id, id));
+      const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
+      await tx.insert(auditEvents).values(audit(c, "export", "plan", id, d.client.id, { format: "pdf", version: d.version }));
+      const agency = s?.legalName ?? (await opts.portal(c)).agency;
+      return { version: d.version, today: row!.today, bytes: await planPdfOf(d, { agency, titleEs: row!.titleEs, today: row!.today }, lang) };
+    });
+    if (!made) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const as = c.req.query("download") === "1" ? "attachment" : "inline";
+    return c.body(made.bytes as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "application/pdf",
+      "content-disposition": `${as}; filename="plan-v${made.version}-${made.today}.pdf"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    });
   });
 
   // CLIENT-02: start a client's first plan of a type, from the agency's template.
