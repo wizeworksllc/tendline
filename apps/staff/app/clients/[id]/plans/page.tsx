@@ -6,7 +6,7 @@ import { PLAN_TYPES, type PlanSummary } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { planTemplates } from "@/app/plans/data";
-import { NewPlanDialog } from "@/app/plans/dialogs";
+import { NewPlanDialog, ReviseDialog } from "@/app/plans/dialogs";
 
 import { planState, planWhen, signatureCount } from "@/lib/plans";
 import { getClient, getClientPlans } from "../../data";
@@ -48,6 +48,9 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
   // A plan type the client has no version of yet can be started here.
   const startable = templates.filter((t) => !list.items.some((p) => p.type === t.type));
   const note = inUseNote(list.items, w);
+  // CLIENT-04: a plan in use can start its next version here, unless one is already being written or signed.
+  const revisable = (p: PlanSummary) =>
+    can.plans && client.status !== "discharged" && p.status === "final" && !list.items.some((o) => o.type === p.type && (o.status === "draft" || o.status === "signing"));
   const name = { id: client.id, firstName: client.firstName, lastName: client.lastName, preferredName: client.preferredName, uci: client.uci, status: client.status };
 
   return (
@@ -75,6 +78,9 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                   <th scope="col">{t.clients.field.status}</th>
                   <th scope="col">{w.signatures}</th>
                   <th scope="col">{w.lastChange}</th>
+                  <th scope="col" className="w-px">
+                    <span className="sr-only">{w.actions}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -92,6 +98,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                     </td>
                     <td data-label={w.signatures} className="tabular-nums">{signatureCount(p, lang)}</td>
                     <td data-label={w.lastChange}>{planWhen(p, now, lang)}</td>
+                    <td className="whitespace-nowrap text-end">{revisable(p) && <ReviseDialog plan={p} due={state.tone !== "ok"} />}</td>
                   </tr>
                   );
                 })}

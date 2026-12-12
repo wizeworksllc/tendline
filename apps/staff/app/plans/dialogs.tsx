@@ -121,7 +121,7 @@ export function TakeBackDialog({ plan }: { plan: PlanDetail }) {
 
 /** A final plan's review: a new draft version copied from it. */
 /** due: the review date is near or past, so this is the next step and the button is primary. */
-export function ReviseDialog({ plan, due }: { plan: PlanDetail; due: boolean }) {
+export function ReviseDialog({ plan, due }: { plan: Pick<PlanDetail, "id" | "version">; due: boolean }) {
   const { t } = useWords();
   const w = t.clients.plans;
   return (
