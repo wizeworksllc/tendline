@@ -176,6 +176,9 @@ const en = {
     accuracy: "Location accuracy",
     accuracyText: (checkIn: number, checkOut: number | null) =>
       `Within ${checkIn} m at check-in${checkOut !== null ? `, ${checkOut} m at check-out` : ""}`,
+    distance: (facility: boolean): string => (facility ? "Distance from the facility" : "Distance from the address"),
+    distanceText: (checkIn: string | null, checkOut: string | null) =>
+      [checkIn !== null ? `${checkIn} m at check-in` : null, checkOut !== null ? `${checkOut} m at check-out` : null].filter(Boolean).join(", "),
     notRecorded: "Not recorded",
     recorded: "Recorded",
     offline: "Offline. Every check ran again when the phone synced.",
@@ -840,6 +843,9 @@ const es: Words = {
     scheduledFor: (length) => `Programada por ${length}`,
     accuracy: "Precisión de la ubicación",
     accuracyText: (checkIn, checkOut) => `Margen de ${checkIn} m en la llegada${checkOut !== null ? `, ${checkOut} m en la salida` : ""}`,
+    distance: (facility) => (facility ? "Distancia del centro" : "Distancia de la dirección"),
+    distanceText: (checkIn, checkOut) =>
+      [checkIn !== null ? `${checkIn} m en la llegada` : null, checkOut !== null ? `${checkOut} m en la salida` : null].filter(Boolean).join(", "),
     notRecorded: "No se registró",
     recorded: "Registro",
     offline: "Sin conexión. Cada verificación se hizo de nuevo cuando el teléfono se sincronizó.",

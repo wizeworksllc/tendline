@@ -28,7 +28,7 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./parse.ts";
 import { at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
-import { unitsFor } from "@tendline/domain";
+import { metersBetween, unitsFor } from "@tendline/domain";
 import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
@@ -196,8 +196,16 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     ? await tx.select({ shortCode: cards.shortCode }).from(cards).where(eq(cards.id, row.v.checkInCardId))
     : [];
   const [place] = row.v.facilityId
-    ? await tx.select({ id: facilities.id, name: facilities.name, lat: facilities.addressLat }).from(facilities).where(eq(facilities.id, row.v.facilityId))
+    ? await tx
+        .select({ id: facilities.id, name: facilities.name, lat: sql<number | null>`${facilities.addressLat}::float8`, lng: sql<number | null>`${facilities.addressLng}::float8` })
+        .from(facilities)
+        .where(eq(facilities.id, row.v.facilityId))
     : [];
+  // VISIT-02: the same place the location check measured from.
+  const [home] = place ? [] : await tx.select({ lat: sql<number | null>`${clients.addressLat}::float8`, lng: sql<number | null>`${clients.addressLng}::float8` }).from(clients).where(eq(clients.id, row.v.clientId));
+  const point = place ?? home;
+  const from = (lat: number | null, lng: number | null) =>
+    point && point.lat !== null && point.lng !== null && lat !== null && lng !== null ? metersBetween({ lat, lng }, { lat: point.lat, lng: point.lng }) : null;
   return {
     ...summaryOut(row),
     facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,
@@ -218,6 +226,8 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     checkInCard: card?.shortCode ?? null,
     checkInAccuracyMeters: row.v.checkInAccuracyM,
     checkOutAccuracyMeters: row.v.checkOutAccuracyM,
+    checkInMeters: from(row.v.checkInLat, row.v.checkInLng),
+    checkOutMeters: from(row.v.checkOutLat, row.v.checkOutLng),
     offline: row.v.offline,
     cancelReason: row.v.cancelReason,
     explanation: row.v.explanation,

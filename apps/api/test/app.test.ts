@@ -1566,7 +1566,7 @@ describe("visits (VISIT-01)", () => {
     expect((await json<VisitDetail>(spoofed)).offline).toBe(false);
   });
 
-  it("VISIT-04 VISIT-05 flags a manual check-in with its reason and the failed check named, and refuses another person, another day and no reason", async () => {
+  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, and refuses another person, another day and no reason", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, null)).status).toBe(401);
     expect(await error(await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, peer))).toMatch(/Only Visit Consultant/);
@@ -1577,6 +1577,9 @@ describe("visits (VISIT-01)", () => {
     expect(manual.flags[1]!.meters).toBeGreaterThanOrEqual(379);
     expect(manual.flags[1]!.meters).toBeLessThanOrEqual(381);
     expect(manual).toMatchObject({ checkInMethod: "manual", manualReasonCode: "card_missing", manualReason: "Card left at school", checkInCard: null });
+    // VISIT-02: the record shows the same distance the check measured, and none yet for check-out.
+    expect(Math.abs(manual.checkInMeters! - 380)).toBeLessThanOrEqual(1);
+    expect(manual.checkOutMeters).toBeNull();
 
     const tomorrow = await json<VisitDetail>(await book({ day: inDays(1), start: "18:00", end: "18:45" }));
     expect(await error(await checkIn(tomorrow.id, { method: "manual", reason: "other", point: near(20) }))).toMatch(/booked for/);
