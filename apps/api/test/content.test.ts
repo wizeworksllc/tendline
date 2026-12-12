@@ -25,6 +25,7 @@ import type {
   PublicSite,
 } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
+import { readMinutesOf } from "../src/content.ts";
 
 let t: TestDatabase;
 let tenantId: string;
@@ -222,6 +223,13 @@ describe("news and library", () => {
     expect(await message(await as("owner", "/content", "POST", announcement({ title: { en: "Half", es: "Medio" } })))).toMatch(/Spanish/);
   });
 
+  it("CONTENT-02 reading time counts the words at 200 a minute, at least 1", () => {
+    const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
+    expect(readMinutesOf([])).toBe(1);
+    expect(readMinutesOf([{ kind: "heading", text: words(400) }, { kind: "list", items: [words(300), words(300)] }])).toBe(5);
+    expect(readMinutesOf([{ kind: "text", text: words(700) }, { kind: "image", mediaId: "x", alt: words(500), width: 1, height: 1 }])).toBe(4);
+  });
+
   it("CONTENT-07 a save warns when the text holds what looks like a client ID", async () => {
     const saved = await json<ContentSaved>(await as("owner", "/content", "POST", announcement({ body: { en: [{ kind: "text", text: "Call about 7654321 today." }], es: null } })));
     expect(saved.warnings).toEqual([{ kind: "id", text: "7654321" }]);
@@ -242,6 +250,8 @@ describe("news and library", () => {
     expect(shelf.items.map((i) => i.id)).toEqual([id]);
     const page = await json<ContentPage>(await app().request(`http://x/api/v1/public/resources/${id}`, { headers: { host: SITE } }));
     expect(page.title).toBe("What to do when your child leaves the house");
+    expect(page.readMinutes).toBe(1);
+    expect(shelf.items[0]!.readMinutes).toBe(1);
     expect((await json<PublicSite>(await app().request("http://x/api/v1/public/site", { headers: { host: SITE } }))).hasResources).toBe(true);
     // A staff-only item is never public.
     const staffOnly = await publish("owner", announcement({ title: { en: "Staff only", es: null } }));

@@ -4535,6 +4535,8 @@ export interface ContentSummary {
   kind: ContentKind;
   title: string;
   summary: string;
+  /** CONTENT-02: minutes to read the words, at least 1. */
+  readMinutes: number;
   publishedOn: string;
   fallback: boolean;
   /** CONTENT-04, portal only: the item asks this person to confirm its live version, and they have not. */
@@ -4554,6 +4556,8 @@ export interface ContentPage {
   fallback: boolean;
   title: string;
   body: ContentBlock[];
+  /** CONTENT-02: minutes to read the words, at least 1. */
+  readMinutes: number;
   publishedOn: string;
   endsOn: string | null;
   /**

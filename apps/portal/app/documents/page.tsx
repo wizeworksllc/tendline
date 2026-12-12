@@ -162,7 +162,9 @@ function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* The group heading names the kind. */}
-          <span className="text-sm text-secondary">{longDay(x.publishedOn, lang, today)}</span>
+          <span className="text-sm text-secondary">
+            {x.kind === "article" ? `${longDay(x.publishedOn, lang, today)} · ${t.readMinutes(x.readMinutes)}` : longDay(x.publishedOn, lang, today)}
+          </span>
           <span className="font-semibold">{x.title}</span>
           {x.summary && <span className="line-clamp-2 text-sm text-secondary">{x.summary}</span>}
         </span>

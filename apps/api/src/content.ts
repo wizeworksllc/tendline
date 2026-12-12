@@ -80,6 +80,13 @@ export function summaryOf(body: ContentBlock[]): string {
   return plain.length > 180 ? `${plain.slice(0, 177).trimEnd()}…` : plain;
 }
 
+/** CONTENT-02: minutes to read the words, at 200 words a minute, at least 1. Pictures and files add nothing. */
+export function readMinutesOf(body: ContentBlock[]): number {
+  const text = body.map((b) => (b.kind === "list" ? b.items.join(" ") : b.kind === "image" ? "" : b.text)).join(" ");
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
 /** The language a reader asked for: ?lang=, else the app's header. */
 export const askedLang = (c: Context): ContentLanguage => {
   const q = c.req.query("lang") ?? c.req.header(LANG_HEADER);
@@ -766,7 +773,7 @@ export class Forbidden extends Error {}
 /** A live item for the portal or the website, as a card. */
 export function shelfItem(lang: ContentLanguage, x: { id: string; kind: ContentKind; on: string; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null }): ContentSummary {
   const w = wordsIn(lang, x);
-  return { id: x.id, kind: x.kind, title: w.title, summary: summaryOf(w.body), publishedOn: x.on, fallback: w.fallback };
+  return { id: x.id, kind: x.kind, title: w.title, summary: summaryOf(w.body), readMinutes: readMinutesOf(w.body), publishedOn: x.on, fallback: w.fallback };
 }
 
 /** The live items with one of these audiences, newest first, pinned on top. Row-level security narrows the portal's further. */
@@ -796,7 +803,7 @@ export async function pageOf(tx: Tx, id: string, audiences: readonly ContentAudi
     where i.id = ${id} and ${liveSql("i")} and i.audience && ${textArray(audiences)}::text[]`);
   if (!x) return null;
   const w = wordsIn(lang, x);
-  const page: ContentPage = { id: x.id, kind: x.kind, lang: w.lang, fallback: w.fallback, title: w.title, body: w.body, publishedOn: x.on, endsOn: x.ends_on };
+  const page: ContentPage = { id: x.id, kind: x.kind, lang: w.lang, fallback: w.fallback, title: w.title, body: w.body, readMinutes: readMinutesOf(w.body), publishedOn: x.on, endsOn: x.ends_on };
   if (contactIds && x.require_confirm) {
     const current = x.confirmed_version === x.live_version;
     page.confirm = { confirmedOn: current ? x.confirmed_on : null, again: !current && x.confirmed_version !== null };
