@@ -11,6 +11,7 @@ import {
   contentItems,
   contentMedia,
   contentContactReads,
+  contentPortalNotices,
   contentReads,
   contentVersions,
   sessionNotes,
@@ -552,6 +553,15 @@ export const fixtures: Record<string, Fixture> = {
       .insert(contentContactReads)
       .values({ itemId: item, contactId: contact, clientId: k!.clientId, confirmedVersion: 1, ...withTenantId(tenantId) })
       .returning({ id: contentContactReads.id });
+    return r!.id;
+  },
+  content_portal_notices: async (tx, tenantId) => {
+    const item = await fixtures.content_items!(tx, tenantId);
+    const [u] = await tx.execute<{ id: string }>(sql`insert into auth."user" (name, email) values ('Fixture portal', ${`${randomUUID()}@example.test`}) returning id`);
+    const [r] = await tx
+      .insert(contentPortalNotices)
+      .values({ itemId: item, userId: u!.id, ...withTenantId(tenantId) })
+      .returning({ id: contentPortalNotices.id });
     return r!.id;
   },
   content_media: async (tx, tenantId) => {
