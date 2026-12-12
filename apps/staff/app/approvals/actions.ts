@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { ApprovalInput } from "@tendline/contracts";
+import type { ApprovalInput, ClientPlaceInput } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
 import { submit } from "@/lib/submit";
 
@@ -35,4 +35,10 @@ export async function reopenVisit(id: string, prev: FormState, form: FormData): 
   const { state } = await submit(prev, form, { path: `/visits/${id}/reopen`, method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
   redirect(`${BASE}?visit=${id}`);
+}
+
+/** VISIT-03, APPR-02: where this visit was checked in becomes one of the client's community places. */
+export async function savePlace(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: ClientPlaceInput = { name: text(form, "name") };
+  return (await submit(prev, form, { path: `/visits/${id}/save-place`, method: "POST", body, refresh: BASE })).state;
 }

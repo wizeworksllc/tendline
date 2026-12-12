@@ -3,7 +3,9 @@
 // history stays. Units move onto the authorization only when a visit is approved.
 import { Hono, type Context } from "hono";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, notifications, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { approvals, auditEvents, authorizations, clientPlaces, notifications, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { metersBetween } from "@tendline/domain";
+import { agencyRules } from "./holidays.ts";
 import {
   APPROVAL_VIEWS,
   AUTO_APPROVED_DAYS,
@@ -15,7 +17,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, parseApproval } from "./parse.ts";
+import { Invalid, parseApproval, parseClientPlace } from "./parse.ts";
 import { entryOut, rowsQuery, summaryOut, visitDetail, type Row } from "./visits.ts";
 import { addDays, dayStart, local, viewerToday } from "./time.ts";
 
@@ -118,6 +120,32 @@ export function approvalRoutes(db: Db) {
       const body = await decide(c, id, decision, comment);
       return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
     });
+  // VISIT-03, APPR-02: the approver saves where a visit was checked in as one of the client's community places.
+  r.post("/visits/:id/save-place", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const { name } = parseClientPlace(await c.req.json().catch(() => ({})));
+    const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const [v] = await tx
+        .select({ clientId: visits.clientId, facilityId: visits.facilityId, lat: visits.checkInLat, lng: visits.checkInLng })
+        .from(visits)
+        .where(eq(visits.id, id));
+      if (!v) return null;
+      if (v.facilityId) throw new Invalid("This visit is at a facility. Its location is checked at the facility");
+      if (v.lat === null || v.lng === null) throw new Invalid("This visit has no check-in location to save");
+      const radius = (await agencyRules(tx)).checkInRadiusMeters;
+      const near = (await tx.select({ name: clientPlaces.name, lat: clientPlaces.lat, lng: clientPlaces.lng }).from(clientPlaces).where(eq(clientPlaces.clientId, v.clientId))).find(
+        (p) => metersBetween(p, { lat: v.lat!, lng: v.lng! }) <= radius,
+      );
+      if (near) throw new Invalid(`This place is already saved as ${near.name}`);
+      await tx.insert(clientPlaces).values({ clientId: v.clientId, name, lat: v.lat, lng: v.lng, visitId: id, createdBy: c.var.userId ?? null });
+      // The audit row says a place was saved, never its name or where it is.
+      await tx.insert(auditEvents).values(audit(c, "update", "client", v.clientId, v.clientId, { place: "saved", visit: id }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
   route("approve", "approved");
   route("send-back", "sent_back");
   route("reopen", "reopened");

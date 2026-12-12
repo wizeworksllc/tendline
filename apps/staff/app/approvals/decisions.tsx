@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { Alert, Button } from "@wizeworks/silicaui-react";
-import { FormDialog, TextAreaField } from "@/components/form-dialog";
+import { CLIENT_PLACE_NAME_MAX } from "@tendline/contracts";
+import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
-import { approveVisit, reopenVisit, sendBackVisit } from "./actions";
+import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./actions";
 
 /** APPR-02: one press approves the visit and opens the next one in the queue. */
 export function ApproveButton({ id, next }: { id: string; next: string }) {
@@ -53,6 +54,16 @@ export function ReopenDialog({ id }: { id: string }) {
       submitLabel={t.reopenVisit}
     >
       {(v) => <TextAreaField label={t.why} name="comment" defaultValue={v?.comment} maxLength={1000} />}
+    </FormDialog>
+  );
+}
+
+/** VISIT-03, APPR-02: a check-in away from home becomes a place later check-ins pass at. */
+export function SavePlaceDialog({ id }: { id: string }) {
+  const t = useWords().t.visits.approvals;
+  return (
+    <FormDialog trigger={<Button size="sm" className="self-start">{t.savePlace}</Button>} title={t.savePlaceTitle} description={t.savePlaceText} action={savePlace.bind(null, id)} submitLabel={t.savePlaceButton}>
+      {(v) => <TextField label={t.placeName} name="name" defaultValue={v?.name} hint={t.placeHint} maxLength={CLIENT_PLACE_NAME_MAX} required />}
     </FormDialog>
   );
 }

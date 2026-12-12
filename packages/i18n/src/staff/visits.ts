@@ -248,6 +248,13 @@ const en = {
   },
   /** APPR-02 to APPR-04: the review queue. */
   approvals: {
+    /** VISIT-03, APPR-02: a check-in away from home becomes one of the client's community places. */
+    savePlace: "Save this place as a community location",
+    savePlaceTitle: "Save this place?",
+    savePlaceText: "Later check-ins near here pass the location check for this client. Use it for a place they go often, such as a school or park.",
+    savePlaceButton: "Save place",
+    placeName: "Place name",
+    placeHint: "Staff see this name on the client's record.",
     title: "Approvals",
     rules: "Approval rules",
     needReview: (n: number) => `${n} ${n === 1 ? "visit needs" : "visits need"} your review.`,
@@ -924,6 +931,12 @@ const es: Words = {
     flagged: "Marcada",
   },
   approvals: {
+    savePlace: "Guardar este lugar como ubicación en la comunidad",
+    savePlaceTitle: "¿Guardar este lugar?",
+    savePlaceText: "Los próximos registros de llegada cerca de aquí pasan la verificación de ubicación para este cliente. Úselo para un lugar al que va a menudo, como una escuela o un parque.",
+    savePlaceButton: "Guardar lugar",
+    placeName: "Nombre del lugar",
+    placeHint: "El personal ve este nombre en el expediente del cliente.",
     title: "Aprobaciones",
     rules: "Reglas de aprobación",
     needReview: (n) => `${n} ${n === 1 ? "visita necesita" : "visitas necesitan"} su revisión.`,

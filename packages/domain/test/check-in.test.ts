@@ -27,6 +27,16 @@ describe("VISIT-02 check-in checks", () => {
     expect(locationFlags(north(380), { ...home, radiusMeters: 400 }, limits)).toEqual([]);
   });
 
+  it("VISIT-03 passes near one of the client's saved community places, with no home point too", () => {
+    const park = { lat: home.lat + 2000 / 111_195, lng: home.lng, radiusMeters: null };
+    expect(locationFlags(north(2050), home, limits, [park])).toEqual([]);
+    expect(locationFlags(north(2050), null, limits, [park])).toEqual([]);
+    expect(locationFlags(north(1000), null, limits, [park])).toEqual([{ code: "NO_ADDRESS_POINT" }]);
+    expect(locationFlags(north(1000), home, limits, [park])[0]!.code).toBe("OUTSIDE_RADIUS");
+    // A rough fix is still a flag: its distance can't be trusted.
+    expect(locationFlags(north(2050, 300), home, limits, [park])).toEqual([{ code: "LOW_GPS_ACCURACY", accuracyMeters: 300 }]);
+  });
+
   it("flags a rough fix, and never passes a check it can't make", () => {
     expect(locationFlags(north(20, 240), home, limits)).toEqual([{ code: "LOW_GPS_ACCURACY", accuracyMeters: 240 }]);
     expect(locationFlags(null, home, limits)).toEqual([{ code: "NO_LOCATION" }]);

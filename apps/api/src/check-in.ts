@@ -5,7 +5,7 @@
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
 import { eq, sql } from "drizzle-orm";
-import { auditEvents, authorizations, cards, clients, facilities, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { MyVisit, VisitDetail } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
@@ -52,7 +52,11 @@ async function load(tx: Tx, id: string) {
     clockSkewMinutes: rules.clockSkewMinutes,
   };
   const address: AddressPoint | null = row!.lat !== null && row!.lng !== null ? { lat: row!.lat, lng: row!.lng, radiusMeters: row!.radius } : null;
-  return { detail, v: row!.v, address, limits, rules, today: row!.today, unitsLeft: row!.unitsLeft };
+  // VISIT-03: a visit in the community passes near a place saved for the client. A facility visit is checked at the facility only.
+  const places: AddressPoint[] = row!.v.facilityId
+    ? []
+    : (await tx.select({ lat: clientPlaces.lat, lng: clientPlaces.lng }).from(clientPlaces).where(eq(clientPlaces.clientId, row!.v.clientId))).map((p) => ({ ...p, radiusMeters: null }));
+  return { detail, v: row!.v, address, places, limits, rules, today: row!.today, unitsLeft: row!.unitsLeft };
 }
 type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
 
@@ -149,6 +153,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
           card: card?.state ?? null,
           point: input.point,
           address: l.address,
+          places: l.places,
           minutesFromStart: minutesBetween(l.v.scheduledStart, now),
           inAuthorization: day >= l.detail.authorization.startDate && day <= l.detail.authorization.endDate,
           deviceTime: input.deviceTime,
@@ -212,6 +217,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         {
           point: input.point,
           address: l.address,
+          places: l.places,
           minutes,
           scheduledMinutes: minutesBetween(l.v.scheduledStart, l.v.scheduledEnd),
           units,

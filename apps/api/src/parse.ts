@@ -2,6 +2,8 @@
 // throws Invalid with the message for a 400. Bodies are checked here once; the
 // route handlers trust the result.
 import {
+  CLIENT_PLACE_NAME_MAX,
+  type ClientPlaceInput,
   REPORT_EMAIL_EVERY,
   type ReportScheduleInput,
   EARNING_CODE,
@@ -157,6 +159,12 @@ function optionalText(v: unknown, label: string, max: number): string | null {
   const s = v.trim();
   if (s.length > max) throw new Invalid(`${label} must be ${max} characters or fewer`);
   return s || null;
+}
+
+/** VISIT-03, APPR-02: the name a saved community place goes by. */
+export function parseClientPlace(body: unknown): ClientPlaceInput {
+  const b = asBody(body);
+  return { name: requiredText(b.name, "Place name", 2, CLIENT_PLACE_NAME_MAX) };
 }
 
 function requiredText(v: unknown, label: string, min: number, max: number): string {

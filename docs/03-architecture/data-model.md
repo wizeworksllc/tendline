@@ -157,6 +157,9 @@ PlanChangeRequest (`app.plan_change_requests`, migration 0089, CLIENT-02, PORTAL
 ### Document
 Built in migration 0026 (CLIENT-07): `client_id`, `kind` (Consent, Authorization, Assessment, Referral, Report, Other), `title`, `file_name` (as uploaded, for the download name only), `content_type` (PDF, JPEG, PNG or HEIC, read from the file's first bytes, not from the browser), `size_bytes` (at most 20 MB), `sha256`, `blob_key`, `family_can_see`, `uploaded_at`, `uploaded_by`, `archived_at`. The key is `tenants/<tenant_id>/clients/<client_id>/documents/<id>`, and a database check holds it to exactly that, so no name ever reaches storage. The file never changes after upload; removing a document archives the row and stops sharing, and the file stays for the retention period. Plans are their own tables above and show beside documents on the record. Still to come: the H.E.L.P. card and e-signature as documents (PORTAL-03).
 
+### ClientPlace
+Built in migration 0090 (VISIT-03, APPR-02): `client_id`, `name` (2 to 80 characters), `lat`, `lng`, `visit_id` (the visit it was saved from), `created_by`, `created_at`. An approver saves one from a visit checked in away from home; later check-ins within the agency's radius of it pass the location check. Staff remove it on the client's Profile. Client scope applies; the portal never sees it. Audit rows say a place was saved or removed, never its name.
+
 ### ClientTeam, ClientContact
 Built in migration 0025. ClientTeam (CLIENT-05): `client_id`, `staff_id`, `role` (Consultant, Crisis line backup, BCBA), `note` (what they do, 120 characters), `started_on`, `ended_on`. One current row per person and role; leaving the team sets `ended_on` and keeps the row. The supervisor stays `clients.bcba_id`.
 

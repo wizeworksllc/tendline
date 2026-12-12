@@ -1612,6 +1612,38 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await checkOut(tomorrow.id))).toMatch(/Check in before/);
   });
 
+  it("VISIT-03 APPR-02 saves where a visit was checked in as a community place; check-ins near it pass until it is removed", async () => {
+    const save = (id: string, name: string) => call(app(), `/visits/${id}/save-place`, host, { method: "POST", body: JSON.stringify({ name }) });
+    const away = (await bookNow()).id;
+    const first = await json<VisitDetail>(await checkIn(away, { method: "qr", token: TOKEN, point: near(2000) }));
+    expect(first.flags.map((f) => f.code)).toEqual(["OUTSIDE_RADIUS"]);
+    expect((await save(away, "x")).status).toBe(400);
+    expect((await save(away, "Lincoln Park")).status).toBe(200);
+    expect(await error(await save(away, "Park again"))).toMatch(/already saved as Lincoln Park/);
+    const record = await json<ClientDetail>(await call(app(), `/clients/${clientId}`, host));
+    expect(record.places).toEqual([{ id: expect.any(String), name: "Lincoln Park", savedOn: expect.any(String), savedBy: null }]);
+
+    // The next visit there passes the location check.
+    const next = (await bookNow()).id;
+    const passed = await json<VisitDetail>(await checkIn(next, { method: "qr", token: TOKEN, point: near(2060) }));
+    expect(passed.flags).toEqual([]);
+    expect(passed.verification).toBe("verified");
+
+    // Removed, the place is flagged again.
+    const removed = await json<ClientDetail>(await call(app(), `/clients/${clientId}/places/${record.places[0]!.id}`, host, { method: "DELETE" }));
+    expect(removed.places).toEqual([]);
+    const later = (await bookNow()).id;
+    expect((await json<VisitDetail>(await checkIn(later, { method: "qr", token: TOKEN, point: near(2060) }))).flags.map((f) => f.code)).toEqual(["OUTSIDE_RADIUS"]);
+
+    // The audit rows say a place was saved and removed, never its name.
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: unknown }>(sql`select detail from app.audit_events where entity = 'client' and entity_id = ${clientId} and detail ? 'place'`),
+    );
+    expect(rows.map((r) => (r.detail as { place: string }).place).sort()).toEqual(["removed", "saved"]);
+    expect(JSON.stringify(rows)).not.toContain("Lincoln");
+  });
+
   it("VISIT-02 flags a replaced card, a phone with no location and a wrong clock, and refuses a code that is not a card", async () => {
     const { id } = await bookNow();
     expect(await error(await checkIn(id, { method: "qr", token: "ZZZZZZZZZZZZZZZZZZZZZZZZZZ", point: near(20) }))).toMatch(/isn't one of this agency's cards/);

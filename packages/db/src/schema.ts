@@ -1252,6 +1252,19 @@ export const planChangeRequests = app.table("plan_change_requests", {
   answeredBy: uuid("answered_by"),
 });
 
+/** 0090 (VISIT-03, APPR-02): a place in the community a client goes, saved from a visit. */
+export const clientPlaces = app.table("client_places", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  name: text("name").notNull(),
+  lat: numeric("lat", { precision: 9, scale: 6, mode: "number" }).notNull(),
+  lng: numeric("lng", { precision: 9, scale: 6, mode: "number" }).notNull(),
+  visitId: uuid("visit_id"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** CONTENT-07: the email sent to a portal sign-in when an item for them went live (migration 0086). */
 export const contentPortalNotices = app.table("content_portal_notices", {
   id: uuid("id").primaryKey().defaultRandom(),

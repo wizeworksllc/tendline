@@ -9,7 +9,7 @@ import { flagNote, flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
-import { ApproveButton, ReopenDialog, SendBackDialog } from "./decisions";
+import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
 
 /**
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
@@ -55,6 +55,8 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
           ))}
 
         {view !== "auto" && v.flags.map((flag) => (flag.code === "OUTSIDE_RADIUS" && flag.meters ? <RadiusDrawing key="radius" flag={flag} t={t} /> : null))}
+        {/* VISIT-03: a visit away from home may be at a place the client goes often. A facility visit is checked at the facility. */}
+        {view !== "auto" && !v.facility && v.flags.some((flag) => flag.code === "OUTSIDE_RADIUS") && <SavePlaceDialog id={v.id} />}
 
         {view !== "auto" && note && (
           <Alert variant="soft">
