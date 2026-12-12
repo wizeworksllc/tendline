@@ -8,7 +8,7 @@ Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 56 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 63 of 141 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -74,12 +74,12 @@ is a `major` issue, not a rating.**
 | --- | --- | --- | --- | --- | --- |
 | / | `/` | — | — | | |
 | Approvals | `/approvals` | — | — | | |
-| Billing | `/billing` | — | — | | |
-| Billing worksheet | `/billing/[centerId]` | — | — | | |
-| Payroll | `/billing/payroll` | — | — | | |
-| Pay period | `/billing/payroll/[id]` | — | — | | |
-| Private pay | `/billing/private-pay` | — | — | | |
-| Private-pay invoice | `/billing/private-pay/[id]` | — | — | | |
+| Billing | `/billing` | 8 | 5 → 8 | held visits sent Billing to No access #040 (fixed); a waiting state ('Entered Dec 12, awaiting payment') has no pill, so it reads as loose bold text | P08 |
+| Billing worksheet | `/billing/[centerId]` | 6 → 8 | 3 → 8 | billed units past the authorization #039 (blocker, fixed); no word that Mark entered is final #044, note ended '..' #047, page wider than the phone #049 (all fixed); 360 px card per line is long for 17 lines | P08 |
+| Payroll | `/billing/payroll` | 8 | 4 | Billing has no way in #048 (decision); T&K sample data has no trips, so every period reads 0.0 miles | P08 |
+| Pay period | `/billing/payroll/[id]` | 8 | 8 | 79 file lines under the totals make a long page at 360; CSV matched the screen | P08 |
+| Private pay | `/billing/private-pay` | 8 | 4 → 8 | a part-paid invoice dropped out of what is owed #046 (blocker, fixed); New invoice does not say which customer has sessions to bill | P08 |
+| Private-pay invoice | `/billing/private-pay/[id]` | 8 | 6 → 8 | 'Services's rate' #045 and the part-paid dialog #046 (fixed); a session's 1 h 38 min bills as 1.63 h with no note of the rounding | P08 |
 | Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone still cannot bill #016 (decision) | P02 |
 | Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
 | Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
@@ -127,7 +127,7 @@ is a `major` issue, not a rating.**
 | Settings: Plan templates | `/settings/plan-templates` | 8 | 7 → 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps; no word that counters need a target table #032 (fixed); a used section's kind can't change, so a new section starts empty | P01, P04 |
 | Settings: Record retention | `/settings/record-retention` | — | — | | |
 | Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
-| /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | — | — | | |
+| /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | 8 | 6 | Add and Edit buttons shown to a role that only reads #041 (scope); 'Needs a sample invoice' does not say who may confirm it | P08 |
 | Settings: Sidebar | `/settings/sidebar` | — | — | | |
 | Settings: Users and roles | `/settings/users` | 8 | 5 → 8 | every new person made a Consultant and nobody invited #009 (fixed) | P01 |
 | Settings: Visit verification | `/settings/visit-verification` | 8 | 8 | nothing noted | P01 |

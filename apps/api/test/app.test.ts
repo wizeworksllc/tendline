@@ -2990,6 +2990,19 @@ describe("private-pay invoices (BILL-07)", () => {
     expect(paid.invoices.map((i) => i.id)).toContain(draft.id);
     expect(paid.counts.void).toBeGreaterThanOrEqual(1);
 
+    // Paid in part: the rest is still owed, so the invoice stays open and counts in the balance until paid in full.
+    const part = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: "March consulting" }));
+    await send(`/private-pay/invoices/${part.id}/lines`, "POST", { day: "2026-03-02", service: "consulting", description: "Program review", quantity: 2.5 });
+    await send(`/private-pay/invoices/${part.id}/issue`, "POST", { issuedOn: today, email: false });
+    const before = await get<PrivatePayOverview>("/private-pay?view=open");
+    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 30000, paidOn: today })).status).toBe(200);
+    const after = await get<PrivatePayOverview>("/private-pay?view=open");
+    expect(after.invoices.find((i) => i.id === part.id)).toMatchObject({ status: "paid", amountCents: 37500, owedCents: 7500 });
+    expect(before.openCents - after.openCents).toBe(30000);
+    expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.some((i) => i.id === part.id)).toBe(false);
+    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 37500, paidOn: today })).status).toBe(200);
+    expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.find((i) => i.id === part.id)?.owedCents).toBe(0);
+
     // A draft made by mistake is deleted, with its lines.
     const third = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: null }));
     await send(`/private-pay/invoices/${third.id}/lines`, "POST", { day: "2026-02-03", service: "consulting", description: "Wrong customer", quantity: 1 });

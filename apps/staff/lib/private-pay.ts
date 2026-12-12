@@ -29,7 +29,8 @@ export function invoiceState(i: PrivateInvoiceSummary, lang: Lang): { text: stri
       return i.overdue ? { text: w.overdueSince(f.dateShort(i.dueOn!)), tone: "error" } : { text: w.due(f.dateShort(i.dueOn!)), tone: "waiting" };
     case "paid": {
       const short = i.amountCents - (i.paidCents ?? 0);
-      return short > 0 ? { text: w.paidShort(f.dateShort(i.paidOn!), f.money(short)), tone: "warning" } : { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
+      if (short <= 0) return { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
+      return { text: w.paidPart(f.dateShort(i.paidOn!), f.money(short)), tone: i.overdue ? "error" : "warning" };
     }
     case "void":
       return { text: w.void, tone: "muted" };

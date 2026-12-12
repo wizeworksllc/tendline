@@ -65,7 +65,7 @@ function StatusAlert({ i, t, f }: { i: PrivateInvoiceDetail; t: StaffWords; f: S
       </Alert>
     );
   }
-  if (i.status === "issued" && i.overdue) {
+  if (i.overdue) {
     return (
       <Alert color="error" variant="soft">
         <AlertTriangle aria-hidden />
