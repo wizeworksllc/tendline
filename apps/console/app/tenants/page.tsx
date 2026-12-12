@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock, num } from "@/lib/format";
+import { STACK_PAIR } from "@/lib/stack";
 import { tenantState } from "@/lib/tenant-state";
 import { NewTenantDialog } from "./new-tenant";
 
@@ -22,14 +23,14 @@ export default async function TenantsPage() {
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6">
       <PageHeader
         title="Tenants"
         description="Every agency on Tendline. Counts only: client records stay inside each agency."
         actions={isAdmin && <NewTenantDialog />}
       />
 
-      <Stats className="grid w-full grid-cols-2 bg-base-100 lg:grid-cols-4">
+      <Stats className="grid w-full grid-cols-2 bg-base-100 @3xl:grid-cols-4">
         <Stat>
           <StatTitle>Live tenants</StatTitle>
           <StatValue className="font-mono tabular-nums">{num(list.live)}</StatValue>
@@ -56,7 +57,7 @@ export default async function TenantsPage() {
 
       {list.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table stack="lg">
+          <Table stack="lg" hover>
             <caption className="sr-only">Tenants, {list.items.length} in all</caption>
             <thead>
               <tr>
@@ -73,15 +74,16 @@ export default async function TenantsPage() {
               {list.items.map((x) => {
                 const s = tenantState(x.status);
                 return (
-                  <tr key={x.id}>
+                  // The name's link covers the whole row, so the row is one big target on a phone.
+                  <tr key={x.id} className="relative">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/tenants/${x.slug}`} className="link link-hover font-semibold">{x.name}</Link>
+                        <Link href={`/tenants/${x.slug}`} className="link link-hover font-semibold after:absolute after:inset-0">{x.name}</Link>
                         <span className="font-mono text-sm text-secondary @4xl:hidden">{x.host ?? x.slug}</span>
                         <span className="hidden font-mono text-sm text-secondary @4xl:inline">{x.slug}</span>
                       </span>
                     </th>
-                    <td data-label="Status"><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label="Status" className={STACK_PAIR}><StateLabel text={s.text} tone={s.tone} /></td>
                     <td data-label="Address" className="hidden @4xl:table-cell">
                       {x.host ? (
                         <span className="flex flex-col gap-0.5">
@@ -93,9 +95,9 @@ export default async function TenantsPage() {
                       )}
                     </td>
                     <td data-label="Data" className="hidden text-sm @5xl:table-cell">{x.placement === "shared" ? "Shared" : "Own database"}</td>
-                    <td data-label="Staff" className="text-end tabular-nums"><span className="font-mono">{num(x.activeStaff)}</span></td>
-                    <td data-label="Active clients" className="text-end tabular-nums"><span className="font-mono">{num(x.activeClients)}</span></td>
-                    <td data-label="Last activity" className="whitespace-nowrap text-sm">{x.lastActivity ? c.ago(x.lastActivity) : <span className="text-secondary">No sign-ins yet</span>}</td>
+                    <td data-label="Staff" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.activeStaff)}</span></td>
+                    <td data-label="Active clients" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.activeClients)}</span></td>
+                    <td data-label="Last activity" className={`whitespace-nowrap text-sm ${STACK_PAIR}`}>{x.lastActivity ? c.ago(x.lastActivity) : <span className="text-secondary">No sign-ins yet</span>}</td>
                   </tr>
                 );
               })}

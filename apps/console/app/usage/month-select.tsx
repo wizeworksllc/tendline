@@ -11,7 +11,7 @@ export function MonthSelect({ month, months }: { month: string; months: { value:
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={id} className="whitespace-nowrap">Month</Label>
-      <NativeSelect id={id} value={month} onChange={(e) => router.push(`/usage?month=${e.target.value}`)} className="w-44">
+      <NativeSelect id={id} value={month} onChange={(e) => router.push(`/usage?month=${e.target.value}`)} className="min-w-0 flex-1 sm:w-44 sm:flex-none">
         {months.map((m) => (
           <option key={m.value} value={m.value}>{m.label}</option>
         ))}

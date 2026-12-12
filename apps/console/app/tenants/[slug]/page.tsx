@@ -12,6 +12,7 @@ import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock, num } from "@/lib/format";
 import { approveLines, requestState } from "@/lib/requests";
+import { STACK_LINE } from "@/lib/stack";
 import { tenantState } from "@/lib/tenant-state";
 import { AddDomainDialog, AskDialog, DomainActions, EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog } from "./parts";
 
@@ -146,7 +147,8 @@ export default async function TenantPage({ params }: Props) {
                             {d.isPrimary && tenant.domains.filter((x) => x.kind === d.kind).length > 1 && <Badge size="sm" variant="soft">Main</Badge>}
                           </span>
                         </th>
-                        <td data-label="App">{domainKind[d.kind]}</td>
+                        {/* Stacked on a phone: the app on its own line, then DNS with the buttons beside it. */}
+                        <td data-label="App" className={STACK_LINE}>{domainKind[d.kind]}</td>
                         <td data-label="DNS">
                           {d.verifiedAt ? <StateLabel text="Verified" tone="ok" /> : <StateLabel text="Not pointed yet" tone="warning" />}
                         </td>
@@ -180,7 +182,8 @@ export default async function TenantPage({ params }: Props) {
                 </AlertContent>
               </Alert>
             )}
-            <MetadataList>
+            {/* Label above value: the values are sentences, which read badly right-aligned in a narrow column. */}
+            <MetadataList layout="stack">
               <MetadataItem label="Database">
                 {t.placement[tenant.placement]}
                 {tenant.databaseRef && <span className="text-secondary"> ({tenant.databaseRef})</span>}

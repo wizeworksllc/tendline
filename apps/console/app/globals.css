@@ -15,3 +15,11 @@
 /* The platform default theme. Each agency's own tokens are injected at runtime
    by app/layout.tsx under [data-theme="tenant"]. */
 @import "@tendline/ui/tendline.css";
+
+/* PLAT-08: below 1024 px the console shows the phone dock and is used by touch.
+   Small buttons keep a 44 px tap height there; from 1024 px they stay dense. */
+@media (width < 64rem) {
+  .btn-sm {
+    min-height: 2.75rem;
+  }
+}

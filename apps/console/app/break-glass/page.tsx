@@ -9,6 +9,7 @@ import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock } from "@/lib/format";
 import { approveLines, requestState } from "@/lib/requests";
+import { STACK_LINE } from "@/lib/stack";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Break-glass" };
@@ -26,6 +27,16 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
     r.kind === "break_glass" ? `${t.access[r.access ?? "read"]}, ${r.hours} h` : t.requestKind[r.kind];
   /** When access ended: early by hand, or when its time ran out. */
   const ended = (r: OperatorRequest) => (r.endedAt ? `Ended ${c.at(r.endedAt)}` : r.endsAt ? `Ran out ${c.at(r.endsAt)}` : null);
+  /** How a past request ended: declined (and by whom), or when its access stopped. */
+  const ending = (r: OperatorRequest) =>
+    r.state === "declined" ? (
+      <span className="flex flex-col items-start gap-0.5">
+        <StateLabel {...requestState(r)} />
+        {r.decidedBy && <span className="text-sm text-secondary">by {r.decidedBy.name}</span>}
+      </span>
+    ) : (
+      <span className="text-sm whitespace-nowrap text-secondary">{ended(r)}</span>
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,144 +46,144 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
       />
 
       {/*
-        Open now first: a request may be waiting on this operator. Then the ask form and what it records:
-        two across on a tablet, a side column from 1024 px, three across from 1536 px. The history is last, at full width.
+        Open now first: a request may be waiting on this operator. Then the ask form, what it records, and the history.
+        Phone: one column. Tablet: the form and what it records two across, the rest full width. From 1024 px the
+        form and what it records are a side column, and the history sits under Open now. Below 1024 px both columns
+        dissolve into one grid (max-lg:contents), so the order classes place each card.
       */}
-      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem_22rem]">
-        <Card className="min-w-0 md:col-span-2 lg:col-span-1 lg:row-span-2 2xl:row-span-1">
-          <CardBody className="gap-4">
-            <div className="flex flex-col gap-1">
-              <Heading level={2} size={5}>Open now</Heading>
-              <p className="text-sm text-secondary">Support access, and any suspension or resume waiting for a second operator.</p>
-            </div>
-            {page.open.length ? (
-              <ul className="flex flex-col divide-y divide-base-300">
-                {page.open.map((r) => {
-                  const mine = r.requestedBy.id === me.id;
-                  return (
-                    <li key={r.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover font-semibold">{r.tenant.name}</Link>
-                        <StateLabel {...requestState(r)} />
-                      </div>
-                      <p className="text-sm">
-                        {t.requestKind[r.kind]}{r.kind === "break_glass" ? ` · ${what(r)}` : ""} · asked by {mine ? "you" : r.requestedBy.name}, {c.ago(r.requestedAt).toLowerCase()}
-                        {r.ticket && <> · <span className="font-mono">{r.ticket}</span></>}
-                      </p>
-                      <p className="text-sm text-secondary">“{r.reason}”</p>
-                      {r.state === "running" && r.endsAt && (
-                        <p className="text-sm">
-                          Approved by {r.decidedBy?.name}. Ends at {c.time(r.endsAt)} ({c.left(r.endsAt)}).
-                        </p>
-                      )}
-                      {r.state === "waiting" && mine && <p className="text-sm text-secondary">A second operator approves or declines it.</p>}
-                      <RequestActions
-                        id={r.id}
-                        title={r.kind === "break_glass" ? `Give ${r.requestedBy.name} access to ${r.tenant.name}?` : `${t.requestKind[r.kind]} ${r.tenant.name}?`}
-                        lines={approveLines(r)}
-                        canDecide={r.state === "waiting" && isAdmin && !mine}
-                        canEnd={r.state === "running" && (mine || isAdmin)}
-                        canOpen={r.kind === "break_glass" && r.state === "running" && mine}
-                        endTitle={`End support access to ${r.tenant.name}?`}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="text-secondary">Nothing waiting and no access running. A request shows here until a second operator answers it, then until its time runs out.</p>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardBody className="gap-4">
-            <Heading level={2} size={5}>Ask for support access</Heading>
-            {page.tenants.length ? (
-              <RequestForm tenants={page.tenants} tenantId={tenant && UUID.test(tenant) ? tenant : null} />
-            ) : (
-              <p className="text-secondary">No agency is live or setting up.</p>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardBody className="gap-3">
-            <Heading level={2} size={5}>What gets recorded</Heading>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-              <li>Who asked, who approved, the reason and the ticket.</li>
-              <li>When access starts and when it ends, early or on time.</li>
-              <li>Every record you open or change in the agency, with the time, under your own name in the agency's audit log. Its Owners can read it.</li>
-              <li>An email to every active Owner of the agency when access starts.</li>
-            </ul>
-          </CardBody>
-        </Card>
-      </div>
-
-      <Card className="@container overflow-hidden">
-        <CardBody className="gap-0 p-0">
-          <div className="px-6 pt-5 pb-3">
-            <Heading level={2} size={5}>Last 30 days</Heading>
-          </div>
-          {page.recent.length ? (
-            <Table stack="lg">
-              <caption className="sr-only">Ended and declined support access, last 30 days</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Operator</th>
-                  <th scope="col">Tenant</th>
-                  <th scope="col">Reason</th>
-                  <th scope="col" className="hidden @5xl:table-cell">Approved by</th>
-                  <th scope="col">Ends</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.recent.map((r) => (
-                  <tr key={r.id}>
-                    <th scope="row" className="font-normal">
-                      {r.state === "declined" ? (
-                        <span className="flex flex-col gap-0.5">
-                          <span className="text-secondary">Never started</span>
-                          <span className="text-sm text-secondary">Asked {c.at(r.requestedAt)}</span>
-                        </span>
-                      ) : (
-                        <span className="whitespace-nowrap font-semibold">{r.decidedAt ? c.at(r.decidedAt) : c.at(r.requestedAt)}</span>
-                      )}
-                    </th>
-                    <td data-label="Operator">{r.requestedBy.name}</td>
-                    <td data-label="Tenant">
-                      <span className="flex flex-col gap-0.5">
-                        <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover">{r.tenant.name}</Link>
-                        <span className="text-sm text-secondary">{what(r)}</span>
-                      </span>
-                    </td>
-                    <td data-label="Reason" className="@5xl:max-w-md">
-                      <span className="flex flex-col gap-0.5">
-                        <span>{r.reason}</span>
-                        {r.ticket && <span className="font-mono text-sm text-secondary">{r.ticket}</span>}
-                      </span>
-                    </td>
-                    <td data-label="Approved by" className="hidden @5xl:table-cell">{r.state === "declined" ? <span className="text-secondary">Not approved</span> : r.decidedBy?.name}</td>
-                    <td data-label="Ends" className="whitespace-nowrap">
-                      {r.state === "declined" ? (
-                        <span className="flex flex-col items-start gap-0.5">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
+          <Card className="order-1 min-w-0 md:col-span-2 lg:order-none">
+            <CardBody className="gap-4">
+              <div className="flex flex-col gap-1">
+                <Heading level={2} size={5}>Open now</Heading>
+                <p className="text-sm text-secondary">Support access, and any suspension or resume waiting for a second operator.</p>
+              </div>
+              {page.open.length ? (
+                <ul className="flex flex-col divide-y divide-base-300">
+                  {page.open.map((r) => {
+                    const mine = r.requestedBy.id === me.id;
+                    return (
+                      <li key={r.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover font-semibold">{r.tenant.name}</Link>
                           <StateLabel {...requestState(r)} />
-                          {r.decidedBy && <span className="text-sm text-secondary">by {r.decidedBy.name}</span>}
-                        </span>
-                      ) : (
-                        <span className="text-sm text-secondary">{ended(r)}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          ) : (
-            <p className="px-6 pb-5 text-secondary">No support access ended or declined in the last 30 days.</p>
-          )}
-        </CardBody>
-      </Card>
+                        </div>
+                        <p className="text-sm">
+                          {t.requestKind[r.kind]}{r.kind === "break_glass" ? ` · ${what(r)}` : ""} · asked by {mine ? "you" : r.requestedBy.name}, {c.ago(r.requestedAt).toLowerCase()}
+                          {r.ticket && <> · <span className="font-mono">{r.ticket}</span></>}
+                        </p>
+                        <p className="text-sm text-secondary">“{r.reason}”</p>
+                        {r.state === "running" && r.endsAt && (
+                          <p className="text-sm">
+                            Approved by {r.decidedBy?.name}. Ends at {c.time(r.endsAt)} ({c.left(r.endsAt)}).
+                          </p>
+                        )}
+                        {r.state === "waiting" && mine && <p className="text-sm text-secondary">A second operator approves or declines it.</p>}
+                        <RequestActions
+                          id={r.id}
+                          title={r.kind === "break_glass" ? `Give ${r.requestedBy.name} access to ${r.tenant.name}?` : `${t.requestKind[r.kind]} ${r.tenant.name}?`}
+                          lines={approveLines(r)}
+                          canDecide={r.state === "waiting" && isAdmin && !mine}
+                          canEnd={r.state === "running" && (mine || isAdmin)}
+                          canOpen={r.kind === "break_glass" && r.state === "running" && mine}
+                          endTitle={`End support access to ${r.tenant.name}?`}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-secondary">Nothing waiting and no access running. A request shows here until a second operator answers it, then until its time runs out.</p>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card className="order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
+            <CardBody className="gap-0 p-0">
+              <div className="px-6 pt-5 pb-3">
+                <Heading level={2} size={5}>Last 30 days</Heading>
+              </div>
+              {page.recent.length ? (
+                <Table stack="lg">
+                  <caption className="sr-only">Ended and declined support access, last 30 days</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Started</th>
+                      <th scope="col">Operator</th>
+                      <th scope="col">Tenant</th>
+                      <th scope="col">Reason</th>
+                      <th scope="col" className="hidden whitespace-nowrap @5xl:table-cell">Approved by</th>
+                      <th scope="col" className="hidden @5xl:table-cell">Ends</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.recent.map((r) => (
+                      <tr key={r.id}>
+                        <th scope="row" className="font-normal">
+                          <span className="flex flex-col items-start gap-0.5">
+                            {r.state === "declined" ? (
+                              <>
+                                <span className="text-secondary">Never started</span>
+                                <span className="text-sm text-secondary">Asked {c.at(r.requestedAt)}</span>
+                              </>
+                            ) : (
+                              <span className="whitespace-nowrap font-semibold">{r.decidedAt ? c.at(r.decidedAt) : c.at(r.requestedAt)}</span>
+                            )}
+                            {/* Narrower than 1024 px there is no Ends column: how it ended sits under when it started. */}
+                            <span className="@5xl:hidden">{ending(r)}</span>
+                          </span>
+                        </th>
+                        <td data-label="Operator">{r.requestedBy.name}</td>
+                        <td data-label="Tenant" className={STACK_LINE}>
+                          <span className="inline-flex flex-col gap-0.5">
+                            <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover">{r.tenant.name}</Link>
+                            <span className="text-sm text-secondary">{what(r)}</span>
+                          </span>
+                        </td>
+                        <td data-label="Reason" className={`@5xl:max-w-md ${STACK_LINE}`}>
+                          <span className="inline-flex flex-col gap-0.5">
+                            <span>{r.reason}</span>
+                            {r.ticket && <span className="font-mono text-sm text-secondary">{r.ticket}</span>}
+                          </span>
+                        </td>
+                        <td data-label="Approved by" className="hidden @5xl:table-cell">{r.state === "declined" ? <span className="text-secondary">Not approved</span> : r.decidedBy?.name}</td>
+                        <td data-label="Ends" className="hidden whitespace-nowrap @5xl:table-cell">{ending(r)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              ) : (
+                <p className="px-6 pb-5 text-secondary">No support access ended or declined in the last 30 days.</p>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
+          <Card className="order-2 min-w-0 lg:order-none">
+            <CardBody className="gap-4">
+              <Heading level={2} size={5}>Ask for support access</Heading>
+              {page.tenants.length ? (
+                <RequestForm tenants={page.tenants} tenantId={tenant && UUID.test(tenant) ? tenant : null} />
+              ) : (
+                <p className="text-secondary">No agency is live or setting up.</p>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card className="order-3 min-w-0 lg:order-none">
+            <CardBody className="gap-3">
+              <Heading level={2} size={5}>What gets recorded</Heading>
+              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+                <li>Who asked, who approved, the reason and the ticket.</li>
+                <li>When access starts and when it ends, early or on time.</li>
+                <li>Every record you open or change in the agency, with the time, under your own name in the agency's audit log. Its Owners can read it.</li>
+                <li>An email to every active Owner of the agency when access starts.</li>
+              </ul>
+            </CardBody>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
