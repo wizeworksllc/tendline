@@ -1,0 +1,243 @@
+// Flow 2, a field visit (docs/01-product/user-flows.md). Nhia Vue, a
+// consultant of the demo agency, opens Today, scans the client's card to
+// check in, scans out, writes and signs the note, and the visit goes to her
+// supervisor because it failed a check. Then the "Card missing" branch: a
+// check-in by hand with a reason, always flagged.
+//
+// Each run makes its own client, "Flow Test <mark>", with an authorization and
+// a card, and books it 5 minutes today with Nhia. The camera is a canvas
+// that shows the card's QR code.
+//
+// Behavior data (VISIT-08) runs on T&K: only T&K's seed has FBS plans with
+// target behaviors. Harpreet Mann visits Tou Yang, a seeded client of Tomás
+// Herrera with a final FBS plan; each run books 5 more minutes on Tou
+// Yang's FBS authorization.
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ORIGINS } from "../../src/places.ts";
+import { atDesk, bookToday, cardCamera, newClient, onDevice, runMark, showCode, staffApi, staffId, standAt, type NewClient } from "../../src/flows.ts";
+
+const TK_CLIENT = { first: "Tou", last: "Yang" };
+
+/** 5 minutes today for Harpreet Mann with Tou Yang, booked by Tou Yang's BCBA; with the card's link and the FBS plan's targets. */
+async function bookTkVisit(): Promise<{ visitId: string; card: string; targets: string[] }> {
+  const bcba = await staffApi("tkBcba");
+  const options = await bcba.get<{
+    clients: { id: string; firstName: string; lastName: string; authorizations: { id: string; serviceName: string; unitsLeft: number }[] }[];
+    staff: { id: string; name: string }[];
+  }>("/visits/options");
+  const client = options.clients.find((c) => c.firstName === TK_CLIENT.first && c.lastName === TK_CLIENT.last);
+  const auth = client?.authorizations.find((a) => a.serviceName === "Focus Based Services" && a.unitsLeft >= 0.25);
+  const harpreet = options.staff.find((s) => s.name === "Harpreet Mann");
+  if (!client || !auth || !harpreet) throw new Error("T&K's seed has no Tou Yang with FBS hours left, or no Harpreet Mann");
+  const { items } = await bcba.get<{ items: { id: string; type: string; status: string }[] }>(`/clients/${client.id}/plans`);
+  const plan = items.find((p) => p.type === "fbs" && p.status === "final");
+  if (!plan) throw new Error("Tou Yang has no final FBS plan");
+  const full = await bcba.get<{ content: { target_behaviors?: { label: string }[] } }>(`/plans/${plan.id}`);
+  const targets = (full.content.target_behaviors ?? []).map((t) => t.label);
+  if (targets.length < 2) throw new Error("Tou Yang's FBS plan has fewer than two target behaviors");
+  const sheet = await bcba.get<{ card: { url: string | null } | null }>(`/clients/${client.id}/card`);
+  if (!sheet.card?.url) throw new Error("Tou Yang has no card");
+  const visitId = await bookToday(bcba, { clientId: client.id, authorizationId: auth.id, staffId: harpreet.id });
+  await bcba.dispose();
+  return { visitId, card: sheet.card.url, targets };
+}
+
+
+interface Booked {
+  client: NewClient;
+  visitId: string;
+}
+
+/** A new client supervised by Nhia's BCBA, with a visit booked today with Nhia. */
+async function bookAVisit(): Promise<Booked> {
+  const api = await staffApi("owner");
+  const [nhia, priya] = await Promise.all([staffId(api, "Nhia Vue"), staffId(api, "Priya Natarajan")]);
+  const client = await newClient(api, runMark(), { bcbaId: priya });
+  const visitId = await bookToday(api, { clientId: client.id, authorizationId: client.authorizationId, staffId: nhia });
+  await api.dispose();
+  return { client, visitId };
+}
+
+/** Nhia's consultant app, in English, with a camera and a location. */
+async function consultantPage(browser: Browser): Promise<Page> {
+  const context = await onDevice(browser, "consultant");
+  await cardCamera(context);
+  await standAt(context, ORIGINS.field);
+  return context.newPage();
+}
+
+/** Check out from the visit screen, then write the note and sign it. */
+async function checkOutAndSign(page: Page, visitId: string): Promise<void> {
+  await page.getByRole("link", { name: "End visit" }).click();
+  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
+  // EXP-01: the miles from the last place are filled in.
+  await expect(page.getByRole("heading", { name: "Mileage" })).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "Claimed" })).toBeVisible();
+  await page.getByRole("button", { name: "Check out" }).click();
+  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
+
+  // VISIT-07: the note saves itself as a draft while it is written.
+  await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break with the picture card. Waited two minutes for a snack without help.");
+  await expect(page.getByText("1 of 1 done")).toBeVisible();
+  // VISIT-09: signing locks the note and sends the visit on, after the consultant confirms.
+  await page.getByRole("button", { name: "Sign and submit" }).click();
+  const confirm = page.getByRole("alertdialog", { name: /^Sign the note for / });
+  // The consultant is told what signing does: a flagged visit goes to the office.
+  await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
+  await confirm.getByRole("button", { name: "Sign and submit" }).click();
+  await expect(confirm).toBeHidden();
+}
+
+/** The supervisor's review queue shows the visit with why it needs review. */
+async function inReview(browser: Browser, visitId: string, why: RegExp): Promise<void> {
+  const context = await atDesk(browser, "bcba");
+  const page = await context.newPage();
+  await page.goto(`${ORIGINS.staff}/approvals?visit=${visitId}`);
+  const row = page.getByRole("row").filter({ has: page.locator(`a[href="/approvals?visit=${visitId}"]`) });
+  await expect(row).toContainText(why);
+  await context.close();
+}
+
+test.describe("flow 2: a field visit", () => {
+  // Two apps, each page compiled on first use by the dev servers.
+  test.describe.configure({ timeout: 300_000 });
+  test("VISIT-01 VISIT-02 VISIT-03 VISIT-07 VISIT-09 EXP-01 APPR-02 the consultant scans the card in and out, signs the note, and a flagged visit goes to review", async ({ browser }) => {
+    const { client, visitId } = await bookAVisit();
+    const page = await consultantPage(browser);
+
+    // VISIT-01: today's visit is on Today.
+    await page.goto(`${ORIGINS.field}/`);
+    const onToday = page.locator(`a[href^="/visits/${visitId}"]`).first();
+    await expect(onToday).toBeVisible();
+    await onToday.click();
+    if (!page.url().endsWith("/check-in")) await page.getByRole("link", { name: "Check in" }).click();
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-in$`));
+
+    // VISIT-02: the card's code holds a link to the agency's card page with the token.
+    await expect(page.getByText(`Scan Flow Test’s card`)).toBeVisible();
+    await showCode(page, `${ORIGINS.site}/c/${client.token}`);
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
+    await expect(page.getByText(/checked in \d/)).toBeVisible();
+    // A new client has no point on the map in dev, so the visit is flagged and the consultant is told.
+    await expect(page.getByText("Address not on the map")).toBeVisible();
+    await expect(page.getByText("Your supervisor reviews this visit.")).toBeVisible();
+
+    // VISIT-03, VISIT-07, VISIT-09.
+    await checkOutAndSign(page, visitId);
+    await expect(page.getByText("Signed and sent for review")).toBeVisible();
+    await page.context().close();
+
+    // APPR-02: not every check passed, so the visit waits for the supervisor, with the reason.
+    await inReview(browser, visitId, /not on the map/i);
+  });
+
+  test("VISIT-05 card missing: a check-in by hand with a reason is always flagged for review", async ({ browser }) => {
+    const { visitId } = await bookAVisit();
+    const page = await consultantPage(browser);
+
+    await page.goto(`${ORIGINS.field}/visits/${visitId}/check-in`);
+    // A button that opens the form beside the camera on a wide screen, a link to its own page on a phone.
+    const byHand = "Can’t scan? Check in by hand";
+    await page.getByRole("button", { name: byHand }).or(page.getByRole("link", { name: byHand })).click();
+    await page.getByRole("radio", { name: "The card isn't here" }).check();
+    await page.getByRole("textbox", { name: "Anything your supervisor should know (optional)" }).fill("The family moved and the card is packed in a box.");
+    await expect(page.getByText("A check-in by hand always goes to your supervisor to approve.")).toBeVisible();
+    await page.getByRole("button", { name: "Check in", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
+    await expect(page.getByText(/Card not scanned/)).toBeVisible();
+
+    await checkOutAndSign(page, visitId);
+    await expect(page.getByText("Signed and sent for review")).toBeVisible();
+    await page.context().close();
+    await inReview(browser, visitId, /Card not scanned: manual check-in/);
+  });
+
+  test("VISIT-08 VISIT-09 the consultant counts the target behaviors from the client's plan during the visit, and the counts are on the signed visit", async ({ browser }) => {
+    const { visitId, card, targets } = await bookTkVisit();
+    const [first, second] = targets as [string, string];
+    const context = await onDevice(browser, "tkConsultant");
+    await cardCamera(context);
+    await standAt(context, ORIGINS.fieldTk);
+    const page = await context.newPage();
+
+    await page.goto(`${ORIGINS.fieldTk}/visits/${visitId}/check-in`);
+    await expect(page.getByText(`Scan ${TK_CLIENT.first}’s card`)).toBeVisible();
+    await showCode(page, card);
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
+    await expect(page.getByText(/checked in \d/)).toBeVisible();
+
+    // The counters list the plan's target behaviors. Taps save a moment after the last one.
+    await expect(page.getByRole("heading", { name: "Behaviors", level: 2 })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: `One more ${first}` }).click();
+    await page.getByRole("button", { name: `One more ${second}` }).click();
+    await page.getByRole("button", { name: `One more ${second}` }).click();
+    await page.getByRole("button", { name: `One fewer ${second}` }).click();
+    // The taps reach the office, then a fresh load shows them.
+    const bcba = await staffApi("tkBcba");
+    const saved = async () => {
+      const v = await bcba.get<{ behaviors: { behavior: string; count: number }[] }>(`/visits/${visitId}`);
+      return v.behaviors.map((b) => `${b.behavior}: ${b.count}`);
+    };
+    await expect.poll(saved, { timeout: 15_000 }).toEqual([`${first}: 3`, `${second}: 1`]);
+    await bcba.dispose();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel(`${first} count`)).toHaveText("3");
+    await expect(page.getByLabel(`${second} count`)).toHaveText("1");
+
+    await page.getByRole("link", { name: "End visit" }).click();
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
+    await page.getByRole("button", { name: "Check out" }).click();
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
+
+    // T&K's FBS note asks which target behaviors happened, from the same plan. Fields by their labels.
+    await page.getByRole("group", { name: "Location of session" }).getByText("Home", { exact: true }).click();
+    await page.getByRole("textbox", { name: "Who was present" }).fill("Mother");
+    const observed = page.getByRole("group", { name: "Target behaviors" });
+    for (const b of [first, second]) {
+      const box = observed.getByRole("checkbox", { name: b });
+      if (!(await box.isChecked())) await box.click();
+    }
+    await page.getByRole("textbox", { name: "Goals worked on" }).fill("Asking for a break with the picture card.");
+    await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break. Two short episodes ended with the calm-down routine.");
+    await page.getByRole("button", { name: "Sign and submit" }).click();
+    await page.getByRole("alertdialog", { name: /^Sign the note for / }).getByRole("button", { name: "Sign and submit" }).click();
+    await expect(page.getByText(/^Signed and (sent for review|approved)$/)).toBeVisible();
+    await context.close();
+
+    // The counts saved with the visit: the BCBA's visit record lists them.
+    const staff = await atDesk(browser, "tkBcba");
+    const record = await staff.newPage();
+    await record.goto(`${ORIGINS.staffTk}/visits/${visitId}`);
+    const behaviors = record.getByRole("region", { name: "Behaviors" });
+    await expect(behaviors).toContainText(new RegExp(`${first}\\s*3 times`));
+    await expect(behaviors).toContainText(new RegExp(`${second}\\s*Once`));
+    await expect(behaviors).toContainText("Counted by Harpreet Mann during the visit");
+    await staff.close();
+  });
+  test("VISIT-01 Today shows the units left on each visit's authorization, on a phone, a tablet and a laptop", async ({ browser }) => {
+    // A new client's authorization has 40 units and none used.
+    const { visitId } = await bookAVisit();
+    const page = await consultantPage(browser);
+    await page.goto(`${ORIGINS.field}/`);
+    // The visit is the next one (its card has Check in) or a row of later visits, which opens it.
+    const next = page.locator(".card").filter({ has: page.locator(`a[href="/visits/${visitId}/check-in"]`) });
+    const row = page.locator(`a[href="/visits/${visitId}"]`).filter({ hasNotText: "Open the visit" });
+    const visit = next.or(row);
+    const left = /\b40 (h|units) left\b/;
+    await expect(visit.getByText(left)).toBeVisible();
+    for (const width of [820, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(visit.getByText(left)).toBeVisible();
+    }
+    await page.context().close();
+    // Nobody goes to this visit: take it off Nhia's day.
+    const office = await staffApi("owner");
+    await office.patch(`/visits/${visitId}`, { status: "cancelled", cancelReason: "Flow test: units left only" });
+    await office.dispose();
+  });
+
+  // Not built: a check-in by hand is flagged and its reason shows to the supervisor, but no notice
+  // kind, approvals flag or line on the client's card page tells Operations to print a new card.
+  test.fixme("VISIT-05 a check-in by hand prompts Operations to reprint the client's card", async () => {});
+});

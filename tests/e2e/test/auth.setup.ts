@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, request, test as setup, type Browser, type BrowserContext } from "@playwright/test";
 import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
-import { AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
+import { AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, originOf, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
 import { totp } from "../src/totp.ts";
 
 const password = process.env.DEV_STAFF_PASSWORD ?? "";
@@ -114,12 +114,13 @@ async function stillSignedIn(browser: Browser, name: LoginName, origin: string):
   const context = await browser.newContext({ storageState: stateFile(name) });
   try {
     const page = await context.newPage();
-    // The dev API restarts when a shared file changes: wait for it rather than fail.
+    // The dev API restarts when a shared file changes, and many test runs share its rate limit
+    // (429): wait for it rather than sign in again, which the limit would refuse too.
     for (let i = 0; ; i++) {
       const res = await page.goto(`${origin}/api/v1/auth/get-session`).catch(() => null);
       const status = res?.status() ?? 500;
-      if (status < 500 || i === 10) return status === 200 && ((await res?.text()) ?? "").includes('"user"');
-      await new Promise((r) => setTimeout(r, 2_000));
+      if ((status < 500 && status !== 429) || i === 10) return status === 200 && ((await res?.text()) ?? "").includes('"user"');
+      await new Promise((r) => setTimeout(r, status === 429 ? 10_000 : 2_000));
     }
   } finally {
     await context.close();
@@ -137,8 +138,8 @@ setup("sign in every test login", async ({ browser }) => {
   for (const name of (Object.keys(LOGINS) as LoginName[]).filter((n) => !only || only.includes(n))) {
     const login = LOGINS[name];
     // A saved sign-in that still works is kept: signing in on every run trips the code and password rate limits.
-    if (await stillSignedIn(browser, name, ORIGINS[login.app])) continue;
-    const context = login.app === "portal" ? await codeSignIn(browser, ORIGINS.portal, login.email) : await passwordSignIn(browser, name, ORIGINS[login.app], keys);
+    if (await stillSignedIn(browser, name, originOf(login))) continue;
+    const context = login.app === "portal" ? await codeSignIn(browser, ORIGINS.portal, login.email) : await passwordSignIn(browser, name, originOf(login), keys);
     await context.storageState({ path: stateFile(name) });
     await context.close();
   }

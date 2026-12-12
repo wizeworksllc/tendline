@@ -1,6 +1,6 @@
 # End-to-end tests
 
-`@tendline/tests-e2e` · Status: **Started**. Accessibility of every main screen (PLAT-08, WEB-05) and speed on 4G (PLAT-09) are built. Five of the ten [user flows](../../docs/01-product/user-flows.md) are built (1, 4, 5, 7 and 10).
+`@tendline/tests-e2e` · Status: **Started**. Accessibility of every main screen (PLAT-08, WEB-05) and speed on 4G (PLAT-09) are built. All ten [user flows](../../docs/01-product/user-flows.md) are built; one step is `fixme` (flow 2: a reprint prompt for Operations).
 
 Playwright, in the installed Chrome (no browser download), against the local dev servers. Synthetic data only.
 
@@ -25,12 +25,17 @@ The script is `e2e`, not `test`, so the repository's checks do not need running 
 | `test/speed.spec.ts` | PLAT-09: each main screen of the staff app, consultant app and portal shows its content in under 2 s on 4G. Skipped unless a production build is named (below) |
 | `test/check-in-speed.spec.ts` | PLAT-09: a card scan checks a visit in within 3 s on 4G. Checks in one of today's visits, then books it again. Local database only |
 | `test/flows/01-referral-to-first-visit.spec.ts` | Flow 1: a coordinator sends the website referral form with a file; the office finds it with its response clock, logs the contact, accepts it; the client record has the referral's file; an authorization, a BCBA and a consultant are added; the H.E.L.P. card is issued; the first visit is booked. Adds a referral and client "Flow Test <mark>" each run |
+| `test/flows/02-field-visit.spec.ts` | Flow 2: Nhia Vue opens Today, scans the card in and out, sees the miles filled in, writes and signs the note; the visit is flagged, so it waits in her BCBA's Approvals with the reason. Card missing: a check-in by hand with a reason is always flagged. Behavior data, on T&K (only T&K's seed has FBS plans with target behaviors): Harpreet Mann scans Tou Yang's card, counts the plan's behaviors, signs the note, and the counts are on the BCBA's visit record. Today shows the units left on the visit's authorization at phone, tablet and laptop widths (the visit is then cancelled). One step is `fixme`: nothing prompts Operations to reprint a card after a check-in by hand |
+| `test/flows/03-supervisor-review.spec.ts` | Flow 3: the BCBA finds a visit checked in by hand in Approvals with its reason, sends it back with a comment, Nhia fixes and signs the note again, the BCBA approves it. Then the Auto-approved tab, opened read-only |
 | `test/flows/04-month-end-billing.spec.ts` | Flow 4: a billing clerk, invited and signed in for the first time, opens October 2026 for a Regional Center the test makes, sees the line ($80.00) and the held visit with its reason, marks it entered and records the payment. The Owner sees the worksheet with no Mark entered button. Each run makes its own center, client, two staff members and two visits (written to the local database), then discharges the client and turns the center and staff off |
 | `test/flows/05-payroll.spec.ts` | Flow 5: the pay period that has ended is reviewed, exported and locked, and its CSV downloads. Exporting can't be undone, so it runs only on a freshly seeded stack of your own (`E2E_PAYROLL_EXPORT=1`, below). Skipped otherwise |
+| `test/flows/06-crisis-call.spec.ts` | Flow 6: Nhia logs a crisis call about Harjot Mendoza from the call screen, with the plan's steps and the 911 line beside the form; the call, its concerns and the step tried show on the client's record in the staff app |
 | `test/flows/07-authorization-running-out.spec.ts` | Flow 7: an authorization ending in 20 days shows as needing renewal; the renewal request is written, downloaded as a PDF and marked sent; Change terms adds version 2 and version 1 stays as it was. Adds a client "Flow Test <mark>" each run |
+| `test/flows/08-lost-card.spec.ts` | Flow 8: the office replaces a lost card in one action; a scan of the old card checks in flagged `CARD_INACTIVE`, a scan of the new one passes the card check |
+| `test/flows/09-family-signs-plan.spec.ts` | Flow 9 (T&K): Tomás Herrera starts a new version of Ashwin Alvarado's crisis plan, chooses Jasmine Alvarado from the contacts as a signer, signs and sends it; she signs in the portal, drawn once and typed once on the next version; the final version, its PDF and the portal's Documents hold the signed copy |
 | `test/flows/10-staff-member-leaves.spec.ts` | Flow 10: the Owner adds a BCBA and invites them; they set a password, turn on two-step and sign in; the Owner deactivates them; their session ends, signing in again is refused, and their client shows "No BCBA yet" until another BCBA is assigned. Adds an inactive staff member and a client each run |
 
-The flows write to the shared dev database: only new rows, each named with a run mark (`Flow Test ABCD`), with emails at example.test. They never change seeded rows, so each passes when run twice in a row. Helpers are in `src/flows.ts`.
+The flows write to the shared dev database: only new rows, each named with a run mark (`Flow Test ABCD`), with emails at example.test. They never change seeded rows, so each passes when run twice in a row. Helpers are in `src/flows.ts`. Setup a flow does not test goes straight to the API (`staffApi`): the apps pass only `/api/v1/auth` on to it, so the call names the login's app host in `X-Forwarded-Host` and carries its saved cookie, as the apps' servers do. Flows 2, 3, 6, 8 and 9 on one device add 5 clients (one with a second card), 7 visits (one cancelled) in free 5-minute slots of Nhia Vue's and Harpreet Mann's day, a crisis call on Harjot Mendoza and two versions of Ashwin Alvarado's crisis plan. Run the consultant and portal flows on the phone too: `--project=phone`.
 
 ## A stack of your own
 
@@ -46,7 +51,7 @@ Run those, the API (`API_PORT`, `INTERNAL_PORT`, `STORAGE_DRIVER=` for files in 
 
 | Variable | Use |
 | --- | --- |
-| `E2E_STAFF_ORIGIN`, `E2E_SITE_ORIGIN`, ... | The apps to test, for example `http://app.demo.localhost:3081` |
+| `E2E_STAFF_ORIGIN`, `E2E_SITE_ORIGIN`, ... | The apps to test, for example `http://app.demo.localhost:3081`. T&K's are `E2E_STAFF_TK_ORIGIN` and `E2E_FIELD_TK_ORIGIN`. Cookies do not depend on the port, so the shared sign-ins also work on one app of your own run against the shared API |
 | `FLOW_API_URL` | The API the flows set data up through, for example `http://127.0.0.1:4081/api/v1` |
 | `E2E_AUTH_DIR` | Where the sign-ins are saved, for example `.auth/mine`, so the shared ones stay as they are |
 | `E2E_LOGINS` | Which test logins to sign in, for example `owner` when only the staff app runs |
@@ -96,6 +101,9 @@ The second agency (`demo`) is used for staff and the consultant app, so the scre
 | consultant | Consultant app | Nhia Vue, Harbor Behavioral Demo |
 | family | Portal | The Alvarado family, T&K (email code read from Mailpit) |
 | operator | Console | Casey Moss, kept for the tests so nobody's own two-step key is reset |
+| bcba | Staff app | Priya Natarajan, Harbor Behavioral Demo, Nhia Vue's BCBA (flows 2 and 3) |
+| tkBcba | Staff app, T&K (`app.tk.localhost`) | Tomás Herrera, T&K, the BCBA of the Alvarado family's client (flow 9) and of Tou Yang (flow 2) |
+| tkConsultant | Consultant app, T&K (`field.tk.localhost`) | Harpreet Mann, T&K, on Tou Yang's team; counts behaviors at a visit (flow 2) |
 
 Two-step sign-in uses a key the tests keep in `.auth/keys.json`. When a key is missing, setup turns that login's two-step off in the local database and sets it up again. It refuses any database that is not on localhost.
 
