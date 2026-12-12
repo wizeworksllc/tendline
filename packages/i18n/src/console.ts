@@ -15,9 +15,10 @@ export const consoleWords = {
   product: "Operator console",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
   noClientData: "No client data is shown here.",
+  missing: { title: "We couldn't find that page", text: "The link may be old, or the agency's short name changed.", home: "Go to Tenants" },
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
-    ai_pack: { label: "AI pack", about: "Note drafting help and visit summaries. A paid add-on." },
+    ai_pack: { label: "AI pack", about: "Consultants dictate session notes, reviewers check a note for gaps, and a referral PDF fills the referral form. A paid add-on." },
     phone_integration: { label: "Phone integration", about: "Crisis line calls logged from the phone system." },
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
     nfc_cards: { label: "NFC check-in", about: "Phase 4. Consultants tap a card instead of scanning a code." },

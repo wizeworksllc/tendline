@@ -22,6 +22,7 @@ import {
   withTenant,
   type Db,
   type Tx,
+  suffixDomains,
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -137,6 +138,12 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   })();
   const isPlatformHost = (host: string) =>
     !!apex && (host === apex || (host.endsWith(`.${apex}`) && host.slice(0, -apex.length - 1).split(".").every(isReservedSlug)));
+  /**
+   * TEN-02: the names every agency gets under Tendline's: the console's name
+   * without `console.` (console.dev.tendline.app gives dev.tendline.app, and
+   * console.localhost gives localhost). Null when the console has no such name.
+   */
+  const agencySuffix = consoleHost?.startsWith("console.") ? consoleHost.slice("console.".length) : null;
   /** TEN-02: an address under Tendline's own name (app.tk.tendline.app), which every agency gets. Any other is the agency's own domain. */
   const underTendline = (host: string) => !!apex && (host === apex || host.endsWith(`.${apex}`));
 
@@ -381,6 +388,16 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         await tx.insert(authSchema.organization).values({ id: t!.id, name, slug });
         await tx.update(tenants).set({ authOrgId: t!.id }).where(eq(tenants.id, t!.id));
         await logEvent(tx, c, "tenant_created", t!.id);
+        // TEN-02: the staff app, consultant app, portal and website answer on
+        // Tendline's own names from the start, as the import gives seeded
+        // agencies. Tendline's wildcard covers them, so no DNS check is needed.
+        // The agency's own domains are added later, one by one. They come
+        // with the agency, so "Added the agency" is their row in the log.
+        if (agencySuffix) {
+          for (const d of suffixDomains(slug, agencySuffix)) {
+            await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date() });
+          }
+        }
         return t!.id;
       });
       return c.json(await detailOf(c, id), 201);

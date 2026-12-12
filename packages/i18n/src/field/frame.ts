@@ -16,6 +16,9 @@ const en = {
   back: "Back",
   noAgency: "No agency uses this address",
   noAgencyText: "is not linked to an agency. Check the address, or ask your agency for the right one.",
+  missing: "We couldn't find that page",
+  missingText: "The link may be old, or it is not yours to see.",
+  goToday: "Go to Today",
   home: {
     title: "Today",
     noVisits: "No visits today",
@@ -80,6 +83,9 @@ const es: typeof en = {
   back: "Volver",
   noAgency: "Ninguna agencia usa esta dirección",
   noAgencyText: "no está vinculada a una agencia. Revise la dirección o pida a su agencia la correcta.",
+  missing: "No encontramos esa página",
+  missingText: "El enlace puede ser antiguo, o no es suyo para ver.",
+  goToday: "Ir a Hoy",
   home: {
     title: "Hoy",
     noVisits: "No hay visitas hoy",

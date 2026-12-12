@@ -30,6 +30,9 @@ const env = {
   FIELD_APP_ORIGIN: `http://{host}:${PORTS.field}`,
   SITE_ORIGIN: `http://{host}:${PORTS.site}`,
   PORTAL_ORIGIN: `http://{host}:${PORTS.portal}`,
+  // The agency website's sign-in links (apps/site/lib/links.ts).
+  STAFF_DEV_PORT: String(PORTS.staff),
+  PORTAL_DEV_PORT: String(PORTS.portal),
 };
 
 const apps = [

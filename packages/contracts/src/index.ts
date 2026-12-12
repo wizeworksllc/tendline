@@ -4203,6 +4203,25 @@ export const RESERVED_TENANT_SLUGS = [
   "app", "field", "portal", "api", "mail", "status",
 ] as const;
 export const isReservedSlug = (slug: string): boolean => (RESERVED_TENANT_SLUGS as readonly string[]).includes(slug.toLowerCase());
+/** TEN-07: the longest short name. */
+export const TENANT_SLUG_MAX = 31;
+/**
+ * TEN-07: a short name to offer for an agency's name, so the operator does not
+ * type it: "Sierra Foothill Behavior Partners" gives "sierra-foothill-behavior".
+ * Accents are dropped, anything else becomes a dash, and a name longer than 31
+ * is cut at the last whole word. Empty when nothing usable is left.
+ */
+export function suggestTenantSlug(name: string): string {
+  const words = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(Boolean);
+  let slug = "";
+  for (const w of words) {
+    const next = slug ? `${slug}-${w}` : w;
+    if (next.length > TENANT_SLUG_MAX) break;
+    slug = next;
+  }
+  if (!slug && words[0]) slug = words[0].slice(0, TENANT_SLUG_MAX);
+  return slug.length >= 2 && !isReservedSlug(slug) ? slug : "";
+}
 
 /**
  * MKT-07: an agency asks for a walkthrough on Tendline's own website. Contact

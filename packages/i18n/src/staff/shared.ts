@@ -228,6 +228,12 @@ const en = {
   },
   /** Local development with sign-in off, after the role in the sidebar. */
   signInOff: "sign-in off",
+  /** An address with nothing behind it, or a record of another agency: the same answer, so nothing leaks. */
+  missing: {
+    title: "We couldn't find that page",
+    text: "The link may be old, or the record is not in this agency.",
+    home: "Go to Today",
+  },
 };
 
 type Words = typeof en;
@@ -441,6 +447,11 @@ const es: Words = {
     localSlug: ", donde el slug está en su",
   },
   signInOff: "sin inicio de sesión",
+  missing: {
+    title: "No encontramos esa página",
+    text: "El enlace puede ser antiguo, o el expediente no está en esta agencia.",
+    home: "Ir a Hoy",
+  },
 };
 
 export const shared = { en, es };
