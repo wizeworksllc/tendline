@@ -74,7 +74,7 @@ export default async function NotificationsPage() {
                               {t.notices.isNew}
                             </Badge>
                           )}
-                          {f.when(n.at, today)}
+                          {f.label(f.when(n.at, today))}
                         </span>
                       </span>
                     </>

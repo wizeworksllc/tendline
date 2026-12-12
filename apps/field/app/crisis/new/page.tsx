@@ -32,9 +32,9 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
       <AppBar start={<BackLink href="/crisis" label={t.crisis.backToLine} />} title={t.crisis.logTitle} />
       <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
         {/* A phone reads one column: client, plan, call log, last calls.
-            From 1024 px the plan to follow is on the left and the call log on the right. */}
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        <div className="contents lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:flex lg:flex-col lg:gap-5">
+            From 768 px the plan to follow stays in view on the left and the call log is on the right. */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:gap-6">
+        <div className="contents md:sticky md:top-20 md:flex md:max-h-[calc(100dvh-11rem)] md:flex-col md:gap-5 md:overflow-y-auto lg:top-6 lg:max-h-[calc(100dvh-7.5rem)]">
         <Card className="order-1">
           <CardBody className="gap-0.5 py-3">
             <span className="text-lg font-semibold">{clientName(screen.client)}</span>
@@ -75,7 +75,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
                 {screen.calls.slice(0, 3).map((k) => (
                   <ListRow key={k.id} className="flex-col items-start gap-0.5 px-1 py-2.5">
                     <span className="font-semibold">
-                      {f.shortDay(k.receivedAt.day)}, {f.clock(k.receivedAt.time)} · {terms.crisisOutcome[k.outcome]}
+                      {f.label(f.shortDay(k.receivedAt.day))}, {f.clock(k.receivedAt.time)} · {terms.crisisOutcome[k.outcome]}
                     </span>
                     {k.concerns.length > 0 && <span className="text-sm">{k.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</span>}
                     <span className="text-sm text-base-content/70">{k.situation}</span>

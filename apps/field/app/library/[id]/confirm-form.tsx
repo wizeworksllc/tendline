@@ -20,9 +20,12 @@ export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
       ) : (
         <p className="text-sm font-semibold">{t.library.confirmTitle}</p>
       )}
-      <Checkbox color="primary" checked={read} onChange={(e) => setRead(e.target.checked)} className="min-h-11">
-        {t.library.confirmTick}
-      </Checkbox>
+      {/* The 44 px row is the label's: a height on the checkbox itself would stretch the box. */}
+      <div className="flex min-h-11 items-center">
+        <Checkbox color="primary" checked={read} onChange={(e) => setRead(e.target.checked)}>
+          {t.library.confirmTick}
+        </Checkbox>
+      </div>
       <form action={send} className="contents">
         <Button type="submit" color="primary" size="lg" disabled={pending || !read} className="w-full md:w-auto md:px-8">
           {pending ? t.library.confirming : again ? t.library.confirmAgain : t.library.confirmButton}

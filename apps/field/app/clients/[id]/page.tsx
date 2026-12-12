@@ -34,9 +34,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           <ListRow key={v.id} className="relative min-h-14 items-center gap-3 px-1 py-2.5">
             <span className="flex min-w-0 flex-1 flex-col">
               <Link href={`/visits/${v.id}`} className="font-semibold after:absolute after:inset-0">
-                {f.when(v.scheduledStart, k.today)}
+                {f.label(f.when(v.scheduledStart, k.today))}
               </Link>
-              <span className="truncate text-sm text-base-content/70">{v.service.name}</span>
+              <span className="text-sm text-base-content/70">{v.service.name}</span>
             </span>
             <Badge variant="soft" className="shrink-0">{terms.visitStatus[v.status]}</Badge>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
@@ -53,8 +53,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           {[c.uci && t.clients.uci(c.uci), t.clients.speaks(terms.language[c.language])].filter(Boolean).join(" · ")}
         </p>
 
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-2">
+        {/* A phone reads one column. On a tablet the address, contacts and units sit two across above the plan;
+            from 1024 px they are a side panel. */}
+        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 lg:order-2 lg:grid-cols-1">
             <Card>
               <CardBody className="flex-row items-start gap-3">
                 {c.facility ? <Building2 aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /> : <House aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />}
@@ -85,7 +87,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                       <ListRow key={p.id} className="min-h-14 items-center gap-3 px-1 py-2.5">
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="font-semibold">{p.name}</span>
-                          <span className="truncate text-sm text-base-content/70">
+                          <span className="text-sm text-base-content/70">
                             {[p.detail || terms.contactRelationship[p.relationship], terms.language[p.language]].join(" · ")}
                           </span>
                         </span>
@@ -101,7 +103,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </CardBody>
             </Card>
 
-            <Card>
+            <Card className="md:col-span-2 lg:col-span-1">
               <CardBody className="gap-1">
                 <Heading level={2} size={6}>{t.clients.units}</Heading>
                 {k.units.length === 0 ? (
@@ -133,19 +135,22 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </Card>
             )}
 
-            <Card>
-              <CardBody className="gap-1">
-                <Heading level={2} size={6}>{t.clients.upcoming}</Heading>
-                {visitList(k.upcoming, t.clients.noUpcoming, t.clients.upcoming)}
-              </CardBody>
-            </Card>
+            {/* Coming and past visits side by side on a wide screen, where each list still keeps a date on one line. */}
+            <div className="grid grid-cols-1 gap-4 md:gap-5 2xl:grid-cols-2 2xl:items-start">
+              <Card>
+                <CardBody className="gap-1">
+                  <Heading level={2} size={6}>{t.clients.upcoming}</Heading>
+                  {visitList(k.upcoming, t.clients.noUpcoming, t.clients.upcoming)}
+                </CardBody>
+              </Card>
 
-            <Card>
-              <CardBody className="gap-1">
-                <Heading level={2} size={6}>{t.clients.recent}</Heading>
-                {visitList(k.recent, t.clients.noRecent, t.clients.recent)}
-              </CardBody>
-            </Card>
+              <Card>
+                <CardBody className="gap-1">
+                  <Heading level={2} size={6}>{t.clients.recent}</Heading>
+                  {visitList(k.recent, t.clients.noRecent, t.clients.recent)}
+                </CardBody>
+              </Card>
+            </div>
           </div>
 
         </div>

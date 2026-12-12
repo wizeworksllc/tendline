@@ -21,9 +21,10 @@ export function ClientList({ clients }: { clients: Row[] }) {
   }, [clients, q]);
 
   return (
-    <Card>
+    // The list reacts to its own width: one column on a phone, two on a tablet or laptop, three on a wide screen.
+    <Card className="@container">
       <CardBody className="gap-3">
-        <Field>
+        <Field className="@xl:max-w-md">
           <FieldLabel className="sr-only">{t.clients.search}</FieldLabel>
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-base-content/60" />
@@ -40,14 +41,14 @@ export function ClientList({ clients }: { clients: Row[] }) {
         {shown.length === 0 ? (
           <EmptyState size="sm" title={t.clients.noMatch} />
         ) : (
-          <List className="-mx-1 lg:grid lg:grid-cols-2 lg:gap-x-6" aria-label={t.clients.title}>
+          <List className="-mx-1 grid grid-cols-1 @xl:grid-cols-2 @xl:gap-x-6 @6xl:grid-cols-3 @xl:[&>*:nth-child(2)]:border-t-0 @6xl:[&>*:nth-child(3)]:border-t-0" aria-label={t.clients.title}>
             {shown.map((c) => (
               <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <Link href={`/clients/${c.id}`} className="font-semibold after:absolute after:inset-0">
                     {clientName(c)}
                   </Link>
-                  {(c.facility ?? c.city) && <span className="truncate text-sm text-base-content/70">{c.facility ?? c.city}</span>}
+                  {(c.facility ?? c.city) && <span className="text-sm text-base-content/70">{c.facility ?? c.city}</span>}
                   <span className="text-sm text-base-content/70">{c.next}</span>
                 </span>
                 {c.plan && <Badge variant="soft" color="primary" className="shrink-0">{t.clients.plan}</Badge>}

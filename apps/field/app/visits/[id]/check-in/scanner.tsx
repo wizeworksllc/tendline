@@ -137,14 +137,9 @@ export function Scanner({ mine }: { mine: MyVisit }) {
 
   return (
     <main className={`${PAGE} flex flex-col gap-4 pb-8 lg:pb-12`}>
-      {/* A phone reads one column. From 1024 px the camera is on the left and the rest beside it. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <div className="order-1 flex flex-col gap-0.5 lg:order-none lg:col-start-2 lg:row-start-1">
-        <p className="text-lg font-semibold">{t.checkin.scanner.scanCard(v.client.firstName)}</p>
-        <p className="text-sm text-base-content/70">{t.checkin.scanner.cardText}</p>
-      </div>
-
-      <div className="relative order-2 aspect-square w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:max-w-lg lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:max-w-none">
+      {/* A phone reads one column. From 768 px the camera is on the left and the rest beside it. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+      <div className="relative order-2 aspect-square w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:col-start-1 md:row-start-1">
         <video ref={video} muted playsInline aria-label={t.checkin.scanner.cameraView} className={camera === "on" ? "size-full object-cover" : "hidden"} />
         {camera === "on" && (
           <div aria-hidden className="absolute inset-[18%]">
@@ -165,7 +160,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
                 <CameraOff aria-hidden className="size-8" />
                 <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff[camera]}</p>
                 {camera !== "none" && camera !== "unsupported" && (
-                  <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                  <Button onClick={() => setAttempt((n) => n + 1)} className="min-h-11">
                     {t.checkin.scanner.tryCamera}
                   </Button>
                 )}
@@ -178,7 +173,14 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         </p>
       </div>
 
-      <Card className="order-3 lg:col-start-2">
+      {/* Beside the camera from 768 px. On a phone these sit around it, in the order the numbers give. */}
+      <div className="contents md:col-start-2 md:row-start-1 md:flex md:flex-col md:gap-4 lg:gap-6">
+      <div className="order-1 flex flex-col gap-0.5">
+        <p className="text-lg font-semibold">{t.checkin.scanner.scanCard(v.client.firstName)}</p>
+        <p className="text-sm text-base-content/70">{t.checkin.scanner.cardText}</p>
+      </div>
+
+      <Card className="order-3">
         <CardBody className="gap-2.5 py-3 text-sm">
           <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} />
           <TimeLine mine={mine} />
@@ -192,7 +194,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       </Card>
 
       {error && (
-        <Alert color="error" variant="soft" role="alert" className="order-4 lg:col-start-2">
+        <Alert color="error" variant="soft" role="alert" className="order-4">
           <CircleAlert aria-hidden />
           <AlertContent>
             <AlertDescription>{error}</AlertDescription>
@@ -203,7 +205,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       {/* A laptop seldom has a camera to scan with: this opens the same check-in on the phone.
           The code holds this app's address and the visit's ID, nothing about the client. */}
       {camera !== "on" && camera !== "starting" && origin && (
-        <Card className="order-6 hidden lg:col-start-2 lg:flex">
+        <Card className="order-6 hidden lg:flex">
           <CardBody className="flex-row items-center gap-4 py-3">
             <QrImage value={`${origin}/visits/${v.id}/check-in`} label={t.checkin.scanner.onPhoneLabel} size={112} className="shrink-0 rounded-field" />
             <span className="flex flex-col gap-1">
@@ -219,15 +221,16 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         {t.checkin.scanner.byHand}
       </Button>
       {!byHand && (
-        <Button size="lg" onClick={() => setByHand(true)} className="order-5 hidden h-auto min-h-12 py-2 whitespace-normal lg:col-start-2 lg:inline-flex lg:justify-self-start">
+        <Button size="lg" onClick={() => setByHand(true)} className="order-5 hidden h-auto min-h-12 py-2 whitespace-normal lg:inline-flex lg:self-start">
           {t.checkin.scanner.byHand}
         </Button>
       )}
       {byHand && (
-        <div className="order-5 hidden lg:col-start-2 lg:block">
+        <div className="order-5 hidden lg:block">
           <ManualForm mine={mine} variant="panel" />
         </div>
       )}
+      </div>
       </div>
     </main>
   );
@@ -267,7 +270,7 @@ export function PlaceLine({ located, limit, onRetry, ...say }: { located: Locate
         {located.why === "blocked"
           ? w.blocked(act, who, what)
           : w.notFound(act, who, what)}
-        <Button size="sm" variant="link" className="h-auto min-h-0 self-start p-0" onClick={onRetry}>
+        <Button size="sm" variant="link" className="-my-2.5 h-auto min-h-11 self-start px-0" onClick={onRetry}>
           {w.tryAgain}
         </Button>
       </span>

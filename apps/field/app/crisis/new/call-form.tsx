@@ -106,14 +106,14 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
 
   return (
     <>
-      <div ref={form} className="flex flex-col gap-5">
+      <div ref={form} className="@container flex flex-col gap-5">
         <Card>
           <CardBody className="gap-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-base-content/70">{t.callStarted}</span>
                 <span className="font-mono text-lg tabular-nums">
-                  {when.day === now.day ? f.clock(when.time) : `${f.shortDay(when.day)}, ${f.clock(when.time)}`}
+                  {when.day === now.day ? f.clock(when.time) : `${f.label(f.shortDay(when.day))}, ${f.clock(when.time)}`}
                 </span>
                 <span className="text-sm text-base-content/70">
                   {t.onThisCall} <span className="font-mono tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
@@ -163,7 +163,7 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
             }}
             aria-invalid={missing.has("concerns") || undefined}
             color="primary"
-            className="gap-0 sm:grid sm:grid-cols-2"
+            className="gap-0 @md:grid @md:grid-cols-2"
           >
             {CRISIS_CONCERNS.map((k) => (
               <CheckboxOption key={k} value={k} className="min-h-11">
@@ -209,7 +209,7 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
             className="flex-wrap"
           >
             {CRISIS_OUTCOMES.map((o) => (
-              <FilterItem key={o} value={o} className="min-h-10 px-4">
+              <FilterItem key={o} value={o} className="min-h-11 px-4">
                 {terms.crisisOutcome[o]}
               </FilterItem>
             ))}
@@ -231,7 +231,7 @@ export function CallForm({ clientId, me, staff, now }: { clientId: string; me: s
           <FieldsetLegend>{t.followUp}</FieldsetLegend>
           <Filter color="primary" value={followUp} showReset={false} onValueChange={(v) => setFollowUp((v as FollowUpKind | undefined) ?? "none")} className="flex-wrap">
             {FOLLOW_UP_KINDS.map((k) => (
-              <FilterItem key={k} value={k} className="min-h-10 px-4">
+              <FilterItem key={k} value={k} className="min-h-11 px-4">
                 {terms.followUpKind[k]}
               </FilterItem>
             ))}

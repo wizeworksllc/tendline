@@ -126,7 +126,7 @@ export function BehaviorCard({ visitId, client, initial }: { visitId: string; cl
                     size="sm"
                     variant={running ? "soft" : "ghost"}
                     color={running ? "primary" : undefined}
-                    className="-ms-2 tabular-nums"
+                    className="-ms-2 min-h-11 tabular-nums"
                     aria-pressed={running}
                     onClick={() => toggleTimer(t.behavior)}
                   >
