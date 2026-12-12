@@ -16,6 +16,7 @@ import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
+import { dueText } from "@/lib/referrals";
 import { getReport, overdueNotes } from "@/app/reports/data";
 import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
@@ -24,6 +25,7 @@ import { listStaffPage } from "@/app/staff/data";
 import { getGeneral } from "@/app/settings/general/data";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
 import { getPrivatePay } from "@/app/billing/private-pay/data";
+import { getNoteTemplates } from "@/app/settings/note-templates/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { getBranding } from "@/lib/api";
@@ -106,11 +108,14 @@ export default async function TodayPage() {
     may.toSign ? plansToSign() : null,
     may.toReview ? plansToReview() : null,
   ]);
-  const [general, centers, privatePay] = await Promise.all([
+  const [general, centers, privatePay, noteTemplates] = await Promise.all([
     may.setup ? getGeneral() : null,
     may.setup ? listRegionalCenters() : null,
     may.setup && may.monthEnd ? getPrivatePay() : null,
+    may.setup ? getNoteTemplates() : null,
   ]);
+  const kinds = new Set(centers?.flatMap((c) => c.serviceKinds) ?? []);
+  const templated = new Set(noteTemplates?.templates.map((x) => x.service) ?? []);
 
   // PLAT-07: a new agency lands here with nothing set up. Until the basics are
   // in, the first task says what is left and opens the page for the next one.
@@ -118,6 +123,7 @@ export default async function TodayPage() {
     ? [
         { done: !!(general.profile.legalName && general.profile.mainPhone && general.profile.mailingAddress), text: t.setup.details, href: "/settings/general" },
         { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/settings/regional-centers" },
+        { done: kinds.size > 0 && [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" },
         { done: (staff?.total ?? 0) > 1, text: t.setup.people, href: "/settings/users" },
       ]
     : [];
@@ -233,6 +239,18 @@ export default async function TodayPage() {
       tone: "warning",
       title: t.referralsDue.title(dueSoon),
       detail: t.referralsDue.text,
+      href: "/referrals",
+      action: t.answer,
+    });
+  }
+  // DASH-02: a new referral shows from the moment it arrives, not only in its last day.
+  const later = onClock.filter((r) => r.minutesLeft! >= 24 * 60);
+  if (later.length && !dueSoon) {
+    tasks.push({
+      key: "referrals-new",
+      tone: "info",
+      title: t.referralsNew.title(later.length),
+      detail: t.referralsNew.text(dueText(later[0]!.respondBy, day?.today ?? onCall?.today.day ?? "", lang)),
       href: "/referrals",
       action: t.answer,
     });

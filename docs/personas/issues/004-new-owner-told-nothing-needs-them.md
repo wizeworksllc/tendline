@@ -6,7 +6,7 @@
 **Surface:** Staff app › Today
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
-**Confirmed by:** re-ran P01 act 3 — Delphine reopened Today at 1440 and 360 px and read "Finish setting up Sierra Foothill Behavior Partners: 0 of 3 done. Next: the agency's legal name, main phone and mailing address, for invoices and emails." with Continue to General.
+**Confirmed by:** re-ran P01 act 3 — Delphine reopened Today at 1440 and 360 px and read "Finish setting up Sierra Foothill Behavior Partners: 0 of 3 done. Next: the agency's legal name, main phone and mailing address, for invoices and emails." with Continue to General. After acts 4 to 6, on the rebuilt agency, it read "3 of 4 done. Next: invite your staff." and Continue opened Users and roles.
 **Blocked on:** —
 
 ## What happened
@@ -32,7 +32,7 @@ The statement is false. A new Owner reads it as "you are done" and has to guess 
 
 ## The fix
 
-Today now adds a "Finish setting up" task for anyone who may change settings. Three steps, each checked from data that already exists: the agency's details (legal name, main phone, mailing address), something to bill (a Regional Center with a service, or a private-pay customer), and staff beyond the Owner. It shows "N of 3 done" and links to the next step's page. It goes away when all three are done. Words in `packages/i18n/src/staff/visits.ts`, English and Spanish.
+Today now adds a "Finish setting up" task for anyone who may change settings. Four steps, each checked from data that already exists: the agency's details (legal name, main phone, mailing address), something to bill (a Regional Center with a service, or a private-pay customer), a session note template for every kind of service the centers offer (act 6 found consultants cannot write a note without one; the centers list now carries `serviceKinds`), and staff beyond the Owner. It shows "N of 4 done" and links to the next step's page. It goes away when all three are done. Words in `packages/i18n/src/staff/visits.ts`, English and Spanish.
 
 ## Rating effect
 

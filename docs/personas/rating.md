@@ -8,7 +8,7 @@ Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 0 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 27 of 141 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -104,42 +104,42 @@ is a `major` issue, not a rating.**
 | My training | `/my-training` | — | — | | |
 | My training | `/my-training/[id]` | — | — | | |
 | No access | `/no-access` | — | — | | |
-| Notices | `/notifications` | — | — | | |
+| Notices | `/notifications` | 8 | 8 | empty state only so far | P01 |
 | Plans | `/plans` | — | — | | |
 | Plan editor | `/plans/[id]` | — | — | | |
-| Referrals | `/referrals` | — | — | | |
+| Referrals | `/referrals` | 8 | 7 → 8 | midnight deadline read as the next day #010 (fixed); intro says 24 hours while the row says 71 h left | P01 |
 | /reports | `/reports` | — | — | | |
 | Reports | `/reports/[report]` | — | — | | |
-| Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/set-password` | 8 | 8 | password rules shown only after a wrong try | P01 |
 | /settings | `/settings` | — | — | | |
 | /settings/[page] | `/settings/[page]` | — | — | | |
 | Settings: Audit log | `/settings/audit-log` | — | — | | |
-| Settings: Branding | `/settings/branding` | — | — | | |
+| Settings: Branding | `/settings/branding` | 7 | 6 | colour picker shows oklch numbers; HEX box has no label; Privacy/Terms 'Not set' asks for a URL though the website has its own pages | P01 |
 | Settings: Data export | `/settings/data-export` | — | — | | |
 | Settings: Facilities | `/settings/facilities` | — | — | | |
 | Settings: Facilities | `/settings/facilities/[id]` | — | — | | |
-| Settings: General | `/settings/general` | — | — | | |
-| Settings: Holidays | `/settings/holidays` | — | — | | |
+| Settings: General | `/settings/general` | 8 | 8 | crisis line and main phone look alike; say which one families see | P01 |
+| Settings: Holidays | `/settings/holidays` | 8 | 8 | no 'add next year's usual holidays' shortcut | P01 |
 | /settings/language | `/settings/language` | — | — | | |
-| Settings: Mileage | `/settings/mileage` | — | — | | |
-| Settings: Note templates | `/settings/note-templates` | — | — | | |
+| Settings: Mileage | `/settings/mileage` | 8 | 7 | rule text ('less the usual commute') needs a second read | P01 |
+| Settings: Note templates | `/settings/note-templates` | 7 | 6 | first field keeps the 'Narrative' hint after renaming; Delphine cleared it by hand | P01 |
 | Settings: Payroll file | `/settings/payroll-file` | — | — | | |
-| Settings: Plan templates | `/settings/plan-templates` | — | — | | |
+| Settings: Plan templates | `/settings/plan-templates` | 8 | 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps | P01 |
 | Settings: Record retention | `/settings/record-retention` | — | — | | |
-| Settings: Regional Centers | `/settings/regional-centers` | — | — | | |
+| Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
 | /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | — | — | | |
 | Settings: Sidebar | `/settings/sidebar` | — | — | | |
-| Settings: Users and roles | `/settings/users` | — | — | | |
-| Settings: Visit verification | `/settings/visit-verification` | — | — | | |
+| Settings: Users and roles | `/settings/users` | 8 | 5 → 8 | every new person made a Consultant and nobody invited #009 (fixed) | P01 |
+| Settings: Visit verification | `/settings/visit-verification` | 8 | 8 | nothing noted | P01 |
 | /settings/website | `/settings/website` | — | — | | |
-| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | 8 | 8 | nothing beyond the shared sign-in card | P01 |
 | Staff | `/staff` | — | — | | |
 | /staff/[id] | `/staff/[id]` | — | — | | |
 | Support access | `/support` | — | — | | |
-| Today | `/today` | — | — | | |
+| Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011 (both fixed) | P01 |
 | Training | `/training` | — | — | | |
 | Course | `/training/[id]` | — | — | | |
-| Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/two-step` | 8 | 8 | key as text is long to copy by hand at 360 | P01 |
 | Visits: Day | `/visits` | — | — | | |
 | Visit detail | `/visits/[id]` | — | — | | |
 | /visits/list | `/visits/list` | — | — | | |
@@ -195,18 +195,18 @@ is a `major` issue, not a rating.**
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
-| Home | `/` | — | — | | |
+| Home | `/` | 8 | 8 | agency name truncates in the 360 header | P01 |
 | /accessibility | `/accessibility` | — | — | | |
 | /c/[token] | `/c/[token]` | — | — | | |
 | /careers | `/careers` | — | — | | |
 | /careers/[id] | `/careers/[id]` | — | — | | |
 | /nondiscrimination | `/nondiscrimination` | — | — | | |
-| Privacy | `/privacy` | — | — | | |
-| Make a referral | `/referral` | — | — | | |
-| Referral sent | `/referral/sent` | — | — | | |
+| Privacy | `/privacy` | 8 | 8 | nothing noted | P01 |
+| Make a referral | `/referral` | 8 | 8 | long at 360; language list of 22 has no search | P01 |
+| Referral sent | `/referral/sent` | 8 | 7 → 8 | midnight deadline read as Tuesday #010 (fixed) | P01 |
 | Resources | `/resources` | — | — | | |
 | Resources | `/resources/[id]` | — | — | | |
-| Terms | `/terms` | — | — | | |
+| Terms | `/terms` | 8 | 8 | nothing noted | P01 |
 
 ### Operator console (console.) — 11 screens
 
@@ -217,21 +217,21 @@ is a `major` issue, not a rating.**
 | Break-glass | `/break-glass` | — | — | | |
 | Sign-in, two-step setup, password reset | `/forgot-password` | — | — | | |
 | Sign-in, two-step setup, password reset | `/set-password` | — | — | | |
-| Sign-in, two-step setup, password reset | `/sign-in` | — | — | | |
-| Tenants | `/tenants` | — | — | | |
-| Tenant detail | `/tenants/[slug]` | — | — | | |
-| Sign-in, two-step setup, password reset | `/two-step` | — | — | | |
+| Sign-in, two-step setup, password reset | `/sign-in` | 8 | 8 | nothing beyond the shared sign-in card | P01 |
+| Tenants | `/tenants` | 8 | 5 → 8 | short name had to be made up #001 (fixed); AI pack text promised summaries #002 (fixed) | P01 |
+| Tenant detail | `/tenants/[slug]` | 8 | 4 → 8 | went live with no addresses #003 (fixed) | P01 |
+| Sign-in, two-step setup, password reset | `/two-step` | 8 | 8 | recovery codes step needs a scroll at 360 | P01 |
 | Usage | `/usage` | — | — | | |
-| Walkthroughs | `/walkthroughs` | — | — | | |
+| Walkthroughs | `/walkthroughs` | 8 | 8 | no way to say who answered, only that it was answered | P01 |
 
 ### Tendline's own site (tendline.) — 10 screens
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
-| Home | `/` | — | — | | |
+| Home | `/` | 8 | 8 | hero photo crops hard at 360; first paragraph is dense | P01 |
 | Privacy, Accessibility, Photo credits | `/accessibility` | — | — | | |
 | Apps | `/apps` | — | — | | |
-| Contact | `/contact` | — | — | | |
+| Contact | `/contact` | 8 | 8 | after booking, the next step is one sentence; a double-click made one request | P01 |
 | For your agency | `/for-agencies` | — | — | | |
 | How it works | `/how-it-works` | — | — | | |
 | Privacy, Accessibility, Photo credits | `/photo-credits` | — | — | | |

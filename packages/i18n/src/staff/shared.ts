@@ -13,6 +13,10 @@ const en = {
     yesterday: (time: string) => `Yesterday, ${time}`,
     timeToday: (time: string) => `${time} today`,
     timeTomorrow: (time: string) => `${time} tomorrow`,
+    /** A deadline at exactly midnight: the end of the day before. */
+    endOfToday: "the end of today",
+    endOfTomorrow: "the end of tomorrow",
+    endOf: (day: string) => `the end of ${day}`,
   },
   /** VISIT-01, VISIT-04: where a visit stands and why it was flagged. */
   visit: {
@@ -246,6 +250,9 @@ const es: Words = {
     yesterday: (time) => `Ayer, ${time}`,
     timeToday: (time) => `hoy, ${time}`,
     timeTomorrow: (time) => `mañana, ${time}`,
+    endOfToday: "el final de hoy",
+    endOfTomorrow: "el final de mañana",
+    endOf: (day) => `el final del ${day}`,
   },
   visit: {
     notCheckedIn: "Sin llegada",

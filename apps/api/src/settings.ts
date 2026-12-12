@@ -11,7 +11,7 @@ import {
   type Db,
   type Tx,
 } from "@tendline/db";
-import type { RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, VendorRate, VendorService } from "@tendline/contracts";
+import type { ClientService, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, VendorRate, VendorService } from "@tendline/contracts";
 import { centerBillingNow } from "./billing.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCenter, parseRate, parseService } from "./parse.ts";
@@ -120,6 +120,7 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
   return {
     ...centerOut(center),
     serviceCount: services.filter((s) => s.active).length,
+    serviceKinds: [...new Set(services.filter((s) => s.active && s.kind).map((s) => s.kind!))].sort(),
     activeClients: facts!.active_clients,
     authorizationsEnding: facts!.ending,
     clientsWithOpenAuthorizations: await clientsWithOpenAuthorizations(tx, id),
@@ -148,6 +149,8 @@ export function settingsRoutes(db: Db) {
             where s.regional_center_id = regional_centers.id and s.active)`,
           activeClients: sql<number>`(select count(*)::int from app.clients k
             where k.regional_center_id = regional_centers.id and k.status = 'active')`,
+          serviceKinds: sql<ClientService[]>`(select coalesce(array_agg(distinct s.kind order by s.kind) filter (where s.kind is not null), '{}')
+            from app.vendor_services s where s.regional_center_id = regional_centers.id and s.active)`,
         })
         .from(regionalCenters)
         .orderBy(desc(regionalCenters.active), regionalCenters.name),
@@ -155,6 +158,7 @@ export function settingsRoutes(db: Db) {
     const items: RegionalCenterSummary[] = rows.map((x) => ({
       ...centerOut(x.center),
       serviceCount: x.serviceCount,
+      serviceKinds: x.serviceKinds,
       activeClients: x.activeClients,
     }));
     return c.json({ items });

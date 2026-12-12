@@ -47,11 +47,13 @@ export function AddStaffDialog({ people }: { people: StaffMember[] }) {
                         <TextField label={t.jobTitle} name="title" defaultValue={v?.title} required maxLength={80} hint={t.jobHint} />
                         <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people)} defaultValue={v?.supervisorId ?? ""} />
                     </div>
-                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : ["consultant"]} />
+                    {/* PLAT-01: no role is assumed; each one gives access, so each is chosen. */}
+                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : []} />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
                         <TextField label={t.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} />
                     </div>
+                    <CheckboxesField legend={t.inviteLegend} name="invite" options={{ now: t.inviteNow }} checked={v ? picked(v.invite) : ["now"]} />
                 </>
             )}
         </FormDialog>

@@ -83,6 +83,8 @@ export interface RegionalCenter {
 /** GET /api/v1/settings/regional-centers */
 export interface RegionalCenterSummary extends RegionalCenter {
   serviceCount: number;
+  /** The kinds of its active services: each needs a session note template (VISIT-07). */
+  serviceKinds: ClientService[];
   /** Clients with status active whose Regional Center this is. */
   activeClients: number;
 }

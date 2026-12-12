@@ -25,7 +25,10 @@ function staffBody(form: FormData): StaffInput {
 export async function createStaff(prev: FormState, form: FormData): Promise<FormState> {
   const { state, res } = await submit(prev, form, { path: BASE, method: "POST", body: staffBody(form), refresh: "/" });
   if (state.error || state.warning) return state;
-  redirect(`${BASE}/${((await res.json()) as StaffDetail).id}`);
+  const id = ((await res.json()) as StaffDetail).id;
+  // PLAT-01: the invitation goes with the new person unless the box was cleared. If it fails, their page offers Invite.
+  if (form.get("invite") === "now") await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}/invite`, method: "POST", body: {}, refresh: "/" });
+  redirect(`${BASE}/${id}`);
 }
 
 export async function updateStaff(id: string, prev: FormState, form: FormData): Promise<FormState> {

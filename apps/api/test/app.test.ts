@@ -459,6 +459,8 @@ describe("vendored services and rates (PLAT-07)", () => {
     const bay = await centerNamed("Bayside Regional Center (fictional)");
     expect(bay.counties).toEqual(["Fresno", "Kings", "Madera", "Tulare"]);
     expect(bay.serviceCount).toBe(3);
+    // VISIT-07: the kinds its services need a note template for.
+    expect(bay.serviceKinds.length).toBeGreaterThan(0);
     expect(bay.layoutCheckedOn).toBe("2026-11-18");
     expect((await centerNamed("Eastside Regional Center (fictional)")).invoiceMethod).toBe("paper");
   });
