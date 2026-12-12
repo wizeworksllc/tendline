@@ -3,6 +3,7 @@
 // route handlers trust the result.
 import {
   EARNING_CODE,
+  NOTE_ANSWER_LIMITS,
   HOLIDAY_POLICIES,
   PAYROLL_LAYOUTS,
   RETENTION_RANGES,
@@ -648,6 +649,13 @@ function concernsOf(raw: unknown): CrisisConcern[] {
   return CRISIS_CONCERNS.filter((k) => picked.has(k));
 }
 
+/** CRISIS-02: the plan steps tried on a call, by title; each once. */
+function stepsUsedOf(raw: unknown): string[] {
+  const given = raw === undefined || raw === null || raw === "" ? [] : Array.isArray(raw) ? raw : [raw];
+  if (given.length > NOTE_ANSWER_LIMITS.steps) throw new Invalid(`Plan steps used: at most ${NOTE_ANSWER_LIMITS.steps}`);
+  return [...new Set(given.map((x) => requiredText(x, "Plan step", 1, NOTE_ANSWER_LIMITS.step)))];
+}
+
 export function parseCrisisCall(raw: unknown): CrisisCallInput {
   const b = asBody(raw);
   const followUp = oneOf(b.followUp ?? "none", FOLLOW_UP_KINDS, "Follow-up");
@@ -666,6 +674,7 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
     caller: requiredText(b.caller, "Caller", 1, 120),
     callerLanguage: blank(b.callerLanguage) ? null : oneOf(b.callerLanguage, LANGUAGES, "Caller's language"),
     concerns: concernsOf(b.concerns),
+    stepsUsed: stepsUsedOf(b.stepsUsed),
     situation: requiredText(b.situation, "What happened", 1, 2000),
     actions: optionalText(b.actions, "What you did", 2000) ?? "",
     outcome: oneOf(b.outcome, CRISIS_OUTCOMES, "Outcome"),

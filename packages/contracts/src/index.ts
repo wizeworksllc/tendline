@@ -1607,6 +1607,8 @@ export interface CrisisCall {
   callerLanguage: Language | null;
   /** What is happening, in CRISIS_CONCERNS order. Empty on calls logged before migration 0061. */
   concerns: CrisisConcern[];
+  /** The plan steps tried on the call, by title, in the plan's order. Empty on older calls. */
+  stepsUsed: string[];
   situation: string;
   actions: string;
   outcome: CrisisOutcome;
@@ -1628,6 +1630,8 @@ export interface CrisisCallInput {
   caller: string;
   /** Left out or null when nobody wrote it down. */
   callerLanguage?: Language | null;
+  /** The titles of the plan steps tried. Left out when none were. */
+  stepsUsed?: string[];
   /** At least one. */
   concerns: CrisisConcern[];
   situation: string;

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { CrisisClient, PlanSectionTemplate } from "@tendline/contracts";
+import type { CrisisClient, PlanSectionTemplate, PlanStep } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { listStaff } from "@/app/clients/data";
@@ -58,6 +58,11 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
 
   const [team, branding] = await Promise.all([listStaff(), getBranding()]);
   const staff = team.map((s) => ({ id: s.id, name: s.name }));
+  // CRISIS-02: the plan's first steps section, as on the H.E.L.P. card, to tick what was tried.
+  const stepsSection = screen.plan?.sections.find((s) => s.kind === "steps");
+  const steps = stepsSection
+    ? [...new Set(((screen.plan!.content[stepsSection.key] ?? []) as PlanStep[]).map((x) => x.title.trim()).filter(Boolean))]
+    : [];
   const c = screen.client;
   return (
     <article aria-labelledby="call-title" className="flex flex-col gap-5">
@@ -108,7 +113,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
           <Card>
             <CardBody className="gap-4">
               <Heading id="form-h" size={5}>{w.theCall}</Heading>
-              <CallForm clientId={c.id} staff={staff} onCall={staff.some((s) => s.id === user?.id) ? user!.id : (week.now?.staff.id ?? null)} now={week.today} />
+              <CallForm clientId={c.id} staff={staff} onCall={staff.some((s) => s.id === user?.id) ? user!.id : (week.now?.staff.id ?? null)} now={week.today} steps={steps} />
             </CardBody>
           </Card>
         </section>
