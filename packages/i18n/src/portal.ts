@@ -256,6 +256,8 @@ export interface PortalWords {
   itemFallback: string;
   /** CONTENT-04: the agency asks families to confirm they read a guide. */
   toConfirm: string;
+  /** CONTENT-04: the staff member who asks for the confirmation, with their job title when there is one. */
+  askedBy: (name: string, title: string) => string;
   /** The agency's news and guides: a search over titles and summaries, and two groups. */
   shelfSearch: string;
   news: string;
@@ -494,6 +496,7 @@ const en: PortalWords = {
   contentFallback: "There is no Spanish version of this page yet, so it shows in English.",
   itemFallback: "In English",
   toConfirm: "Please confirm",
+  askedBy: (name, title) => (title ? `Asked by ${name}, ${title}` : `Asked by ${name}`),
   shelfSearch: "Search news and guides",
   news: "News",
   guides: "Guides",
@@ -729,6 +732,7 @@ const es: PortalWords = {
   contentFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",
   itemFallback: "En inglés",
   toConfirm: "Confirme, por favor",
+  askedBy: (name, title) => (title ? `Lo pide ${name}, ${title}` : `Lo pide ${name}`),
   shelfSearch: "Buscar noticias y guías",
   news: "Noticias",
   guides: "Guías",

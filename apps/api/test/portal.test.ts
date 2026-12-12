@@ -511,17 +511,20 @@ describe("family read and confirm (CONTENT-04)", () => {
   it("CONTENT-04 a family member confirms a guide in the portal, staff see the count, and a new version asks again", async () => {
     const id = await publish(true, "When your child leaves the house");
     const plain = await publish(false, "Summer hours");
+    // Staff here act without a sign-in, so the test names the publisher itself.
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.content_items set created_by = ${bcba.id} where id in (${id}, ${plain})`));
+    const askedBy = { name: "Portal Test BCBA", title: "BCBA" };
     const shelf = await json<ContentShelf>(await rosa.call("/portal/content", PORTAL));
-    expect(shelf.items.find((i) => i.id === id)?.toConfirm).toBe(true);
-    expect(shelf.items.find((i) => i.id === plain)?.toConfirm).toBe(false);
-    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: false });
+    expect(shelf.items.find((i) => i.id === id)).toMatchObject({ toConfirm: true, askedBy });
+    expect(shelf.items.find((i) => i.id === plain)).toMatchObject({ toConfirm: false, askedBy: null });
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: false, askedBy });
     expect((await json<ContentPage>(await rosa.call(`/portal/content/${plain}`, PORTAL))).confirm).toBeUndefined();
 
     expect((await rosa.call(`/portal/content/${plain}/confirm`, PORTAL, { method: "POST", body: {} })).status).toBe(409);
     const done = await rosa.call(`/portal/content/${id}/confirm`, PORTAL, { method: "POST", body: {} });
     expect(done.status).toBe(200);
     expect(await json<PortalContentConfirmed>(done)).toEqual({ confirmedOn: agencyToday() });
-    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: agencyToday(), again: false });
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: agencyToday(), again: false, askedBy });
     expect((await json<ContentShelf>(await rosa.call("/portal/content", PORTAL))).items.find((i) => i.id === id)?.toConfirm).toBe(false);
     expect((await json<ContentConfirmations>(await staffCall(`/content/${id}/confirmations`))).families).toBe(1);
     const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
@@ -532,7 +535,7 @@ describe("family read and confirm (CONTENT-04)", () => {
     // A new version asks again.
     expect((await staffCall(`/content/${id}`, "PUT", guide(true, "When your child leaves the house: updated"))).status).toBe(200);
     expect((await staffCall(`/content/${id}/publish`, "POST", { at: null })).status).toBe(200);
-    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: true });
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: true, askedBy });
     expect((await json<ContentConfirmations>(await staffCall(`/content/${id}/confirmations`))).families).toBe(0);
     expect((await json<ContentConfirmations>(await staffCall(`/content/${plain}/confirmations`))).families).toBeNull();
   });

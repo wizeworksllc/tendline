@@ -4534,6 +4534,12 @@ export interface ContentToday {
   more: number;
 }
 
+/** CONTENT-04: who asks for a confirmation, as "Asked by Renata Alvarez, BCBA". title: the staff member's job title. */
+export interface ContentAsker {
+  name: string;
+  title: string;
+}
+
 /** One item in the portal or on the website (CONTENT-02, CONTENT-08). */
 export interface ContentSummary {
   id: string;
@@ -4546,6 +4552,8 @@ export interface ContentSummary {
   fallback: boolean;
   /** CONTENT-04, portal only: the item asks this person to confirm its live version, and they have not. */
   toConfirm?: boolean;
+  /** CONTENT-04, portal only: on an item that asks for a confirmation, the staff member who published it. */
+  askedBy?: ContentAsker | null;
 }
 
 /** GET /api/v1/portal/content and GET /api/v1/public/resources */
@@ -4569,7 +4577,7 @@ export interface ContentPage {
    * CONTENT-04, portal only: present when the item asks for a confirmation. confirmedOn: the day this
    * person confirmed the live version, or null. again: they confirmed an earlier version, so it changed since.
    */
-  confirm?: { confirmedOn: string | null; again: boolean };
+  confirm?: { confirmedOn: string | null; again: boolean; askedBy: ContentAsker | null };
 }
 
 /** POST /api/v1/portal/content/{id}/confirm (CONTENT-04): the family member or facility contact confirms the live version. */
