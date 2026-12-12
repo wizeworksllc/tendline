@@ -8,8 +8,9 @@ import { ORIGINS } from "../src/places.ts";
 const openIn = (page: Page, lang: "en" | "es", path: string) =>
   page.goto(`${ORIGINS.site}/language?to=${lang}&back=${encodeURIComponent(path)}`);
 
-/** The agency's name, as the footer shows it from settings. */
-const agencyName = async (page: Page) => (await page.locator("footer span").first().innerText()).trim();
+/** The agency's legal name, from the footer's "© 2026 <name>" line (WEB-07). */
+const agencyName = async (page: Page) =>
+  (await page.locator("footer .site-footer-base span").first().innerText()).replace(/^©\s*\d{4}\s*/, "").trim();
 
 for (const [label, path, heading] of [
   ["Privacy", "/privacy", "Privacy policy"],
