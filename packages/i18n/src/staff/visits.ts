@@ -239,6 +239,7 @@ const en = {
   /** APPR-02 to APPR-04: the review queue. */
   approvals: {
     title: "Approvals",
+    rules: "Approval rules",
     needReview: (n: number) => `${n} ${n === 1 ? "visit needs" : "visits need"} your review.`,
     noneWaiting: "No visit is waiting for review.",
     backWith: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} back with the consultant.`,
@@ -898,6 +899,7 @@ const es: Words = {
   },
   approvals: {
     title: "Aprobaciones",
+    rules: "Reglas de aprobación",
     needReview: (n) => `${n} ${n === 1 ? "visita necesita" : "visitas necesitan"} su revisión.`,
     noneWaiting: "Ninguna visita espera revisión.",
     backWith: (n) => `${n} ${n === 1 ? "visita está" : "visitas están"} de vuelta con el consultor.`,
