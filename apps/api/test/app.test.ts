@@ -2207,7 +2207,7 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
       return a.request("http://x/api/v1/ai/referral-extract", { method: "POST", body: form, headers: { host: as } });
     };
     const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.7\n${text}\n%%EOF\n`);
-    const [{ n: before }] = await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`);
+    const before = (await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`))[0]!.n;
 
     const res = await read(
       pdf("First name: Ana\nLast name: Sample\nDOB: 2019-04-02\nUCI: 12345678\nCoordinator: Fixture Coordinator\nCoordinator email: not-an-email\nReason: Synthetic test reason."),
@@ -2218,7 +2218,7 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     // An 8-digit UCI and a broken email are left for staff to type, never guessed at.
     expect(draft.uci).toBeNull();
     expect(draft.coordinatorEmail).toBeNull();
-    const [{ n: after }] = await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`);
+    const after = (await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`))[0]!.n;
     expect(after).toBe(before);
 
     // A birth date in the future is dropped.
