@@ -6,7 +6,7 @@ import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { NOTE_OPEN_STATUSES, PLAN_TYPES, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
-import { cleanNoteAnswers, unansweredFields } from "@tendline/domain";
+import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import { terms } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
@@ -256,6 +256,8 @@ export function sessionNoteRoutes(db: Db) {
       if (!l.visit.checkOut) throw new Invalid("Check out of the visit before you sign the note");
       const missing = unansweredFields(l.template.fields, l.note.answers, await planChoices(tx, l.visit));
       if (missing.length) throw new Invalid(`Answer ${missing.map((f) => f.label).join(", ")} before you sign`);
+      const short = shortFields(l.template.fields, l.note.answers);
+      if (short.length) throw new Invalid(short.map((f) => `Write at least ${f.minSentences} sentences in ${f.label} before you sign`).join(". "));
 
       await tx.update(sessionNotes).set({ signedAt: new Date(), signedBy: c.var.userId, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(sessionNotes.id, l.note.id));
       const auto = l.visit.status === "in_progress" && (await approvesItself(tx, l.visit));

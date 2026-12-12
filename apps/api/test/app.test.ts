@@ -1107,7 +1107,9 @@ describe("visits (VISIT-01)", () => {
   let slot = 0;
   const finished = async (set: Parameters<typeof finish>[1] = {}) => {
     slot += 1;
-    const visit = await json<VisitDetail>(await book({ day: inDays(6), start: `${String(7 + slot).padStart(2, "0")}:00`, end: `${String(7 + slot).padStart(2, "0")}:45` }));
+    // One visit an hour from 8 AM; past 11 PM the next ones go on a day no other test books.
+    const hour = String(7 + (slot > 16 ? slot - 16 : slot)).padStart(2, "0");
+    const visit = await json<VisitDetail>(await book({ day: inDays(slot > 16 ? 9 : 6), start: `${hour}:00`, end: `${hour}:45` }));
     const tenantId = await finish(visit.id, set);
     return { id: visit.id, tenantId };
   };
@@ -1282,6 +1284,22 @@ describe("visits (VISIT-01)", () => {
     } finally {
       await rules(before.rules);
     }
+  });
+
+  it("VISIT-07 holds signing until a long answer has the sentences its field asks for", async () => {
+    const { id } = await finished({ status: "in_progress", flagged: false });
+    const page = await noteOf(id);
+    // Two sentences, as the fill text has, so the other tests still sign.
+    const fields = page.template!.fields.map((f) => (f.kind === "long_text" ? { ...f, minSentences: 2 } : f));
+    const saved = await call(app(), `/settings/note-templates/${page.visit.service.kind}`, host, { method: "PUT", body: JSON.stringify({ name: page.template!.name, fields }) });
+    expect(saved.status).toBe(200);
+    const fresh = await noteOf(id);
+    const long = fresh.template!.fields.find((f) => f.kind === "long_text")!;
+    expect(long.minSentences).toBe(2);
+    await putNote(id, { ...fill(fresh), [long.key]: "Calm all visit" });
+    expect(await error(await signNote(id))).toBe(`Write at least 2 sentences in ${long.label} before you sign`);
+    await putNote(id, fill(fresh));
+    expect((await signNote(id)).status).toBe(200);
   });
 
   it("VISIT-09 a sent-back visit gets a new note version; the signed one stays, and the reason shows", async () => {

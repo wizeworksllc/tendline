@@ -42,6 +42,8 @@ const en = {
   fromPlan: "From the target behaviors in the client's plan",
   noSteps: "The client has no signed plan with steps for this service yet, so you can sign without this. Ask the BCBA.",
   fromSteps: "From the steps in the client's signed plan",
+  sentences: (min: number, have: number) => `Write at least ${min} ${min === 1 ? "sentence" : "sentences"}. You have ${have}.`,
+  moreSentences: (min: number) => `Write at least ${min} ${min === 1 ? "sentence" : "sentences"} here.`,
 };
 
 const es: typeof en = {
@@ -83,6 +85,8 @@ const es: typeof en = {
   fromPlan: "De las conductas objetivo del plan del cliente",
   noSteps: "El cliente aún no tiene un plan firmado con pasos para este servicio, así que puede firmar sin esto. Pregunte al BCBA.",
   fromSteps: "De los pasos del plan firmado del cliente",
+  sentences: (min, have) => `Escriba al menos ${min} ${min === 1 ? "oración" : "oraciones"}. Lleva ${have}.`,
+  moreSentences: (min) => `Escriba al menos ${min} ${min === 1 ? "oración" : "oraciones"} aquí.`,
 };
 
 export const note = { en, es };

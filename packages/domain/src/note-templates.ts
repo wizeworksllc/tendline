@@ -18,7 +18,7 @@ export function cleanNoteFields(raw: unknown): NoteField[] {
   return raw.map((f: unknown, i): NoteField => {
     const at = `Field ${i + 1}`;
     if (!f || typeof f !== "object") throw new Error(`${at} is not a field`);
-    const { key, label, kind, required, hint, options } = f as Record<string, unknown>;
+    const { key, label, kind, required, hint, options, minSentences } = f as Record<string, unknown>;
     if (typeof key !== "string" || !KEY.test(key)) throw new Error(`${at} has no usable key`);
     if (keys.has(key)) throw new Error(`${at} has the same key as another field`);
     keys.add(key);
@@ -43,6 +43,12 @@ export function cleanNoteFields(raw: unknown): NoteField[] {
       if (new Set(list.map((o) => o.toLowerCase())).size !== list.length) throw new Error(`${name}: an option is listed twice`);
       out.options = list;
     }
+    if (minSentences !== undefined && minSentences !== null) {
+      if (out.kind !== "long_text") throw new Error(`${name}: only a long text field can ask for a number of sentences`);
+      if (!Number.isInteger(minSentences) || (minSentences as number) < 1 || (minSentences as number) > L.minSentences)
+        throw new Error(`${name}: ask for 1 to ${L.minSentences} sentences`);
+      out.minSentences = minSentences as number;
+    }
     return out;
   });
 }
@@ -52,6 +58,6 @@ export function sameNoteFields(a: NoteField[], b: NoteField[]): boolean {
   // The database gives the keys of each field back in its own order, so each field is
   // written out in one fixed order before the lists are compared.
   const text = (list: NoteField[]) =>
-    JSON.stringify(list.map((f) => [f.key, f.label, f.kind, f.required, f.hint ?? "", f.options ?? []]));
+    JSON.stringify(list.map((f) => [f.key, f.label, f.kind, f.required, f.hint ?? "", f.options ?? [], f.minSentences ?? 0]));
   return text(a) === text(b);
 }

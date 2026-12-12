@@ -84,3 +84,19 @@ export function needsAnswer(f: NoteField, plan: NotePlanChoices): boolean {
 export function unansweredFields(fields: NoteField[], answers: NoteAnswers, plan: NotePlanChoices): NoteField[] {
   return fields.filter((f) => needsAnswer(f, plan) && answers[f.key] === undefined);
 }
+
+/** The sentences in a text: pieces that end in . ! or ? (or the text's end) and hold a letter. */
+export function sentenceCount(text: string): number {
+  return text.split(/[.!?…]+(?=\s|$)/u).filter((x) => /\p{L}/u.test(x)).length;
+}
+
+/** True when a long text answer has fewer sentences than its field asks for. An empty answer is not short. */
+export function tooShort(f: NoteField, a: NoteAnswer | undefined): boolean {
+  if (f.kind !== "long_text" || !f.minSentences || typeof a !== "string" || a.trim() === "") return false;
+  return sentenceCount(a) < f.minSentences;
+}
+
+/** The fields whose answers are too short to sign. */
+export function shortFields(fields: NoteField[], answers: NoteAnswers): NoteField[] {
+  return fields.filter((f) => tooShort(f, answers[f.key]));
+}

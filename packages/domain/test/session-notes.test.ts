@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NoteField } from "@tendline/contracts";
-import { cleanNoteAnswers, unansweredFields } from "../src/session-notes.ts";
+import { cleanNoteAnswers, sentenceCount, shortFields, unansweredFields } from "../src/session-notes.ts";
 
 const FIELDS: NoteField[] = [
   { key: "where", label: "Where was the session?", kind: "choice", required: true, options: ["Home", "School"] },
@@ -56,5 +56,18 @@ describe("session notes (VISIT-07, VISIT-09)", () => {
   it("VISIT-09 requires a plan steps answer only when the plan has steps", () => {
     expect(unansweredFields(STEPS, {}, { behaviors: [], steps: ["Give space"] }).map((f) => f.key)).toEqual(["tried"]);
     expect(unansweredFields(STEPS, {}, { behaviors: ["Elopement"], steps: [] })).toEqual([]);
+  });
+
+  it("VISIT-07 counts sentences and lists long answers with fewer than their field asks for", () => {
+    expect(sentenceCount("Calm start. Used the visual schedule! Any questions?")).toBe(3);
+    expect(sentenceCount("No full stop at the end")).toBe(1);
+    expect(sentenceCount("... !")).toBe(0);
+    const f: NoteField[] = [
+      { key: "narrative", label: "Narrative", kind: "long_text", required: true, minSentences: 2 },
+      { key: "extra", label: "Extra", kind: "long_text", required: false, minSentences: 2 },
+    ];
+    expect(shortFields(f, { narrative: "One sentence only." }).map((x) => x.key)).toEqual(["narrative"]);
+    // An empty optional answer is not short; it is just not given.
+    expect(shortFields(f, { narrative: "First. Second." })).toEqual([]);
   });
 });

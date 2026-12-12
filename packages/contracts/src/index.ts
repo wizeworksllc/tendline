@@ -2521,7 +2521,7 @@ export type NoteFieldKind = (typeof NOTE_FIELD_KINDS)[number];
 export const NOTE_CHOICE_KINDS = ["choice", "multi_choice"] as const satisfies readonly NoteFieldKind[];
 
 /** Limits on a template, checked by the API and shown in the editor. */
-export const NOTE_TEMPLATE_LIMITS = { fields: 40, label: 80, hint: 160, options: 20, option: 60, name: 80 } as const;
+export const NOTE_TEMPLATE_LIMITS = { fields: 40, label: 80, hint: 160, options: 20, option: 60, name: 80, minSentences: 10 } as const;
 
 /** One field of a session note. The key stays the same across versions, so answers line up. */
 export interface NoteField {
@@ -2533,6 +2533,8 @@ export interface NoteField {
   hint?: string;
   /** For choice and multi_choice: what can be picked. */
   options?: string[];
+  /** For long_text: the fewest sentences a signed note may have here (1 to 10). An empty optional field is still fine. */
+  minSentences?: number;
 }
 
 /** VISIT-07: the current version of one service's note template. Each save is a new version; notes keep theirs. */

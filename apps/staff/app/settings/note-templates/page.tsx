@@ -110,6 +110,7 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
                         <span className="font-semibold">{f.label}</span>
                         <span className="text-secondary">{fieldText(f, terms)}</span>
                         {f.hint && <span className="text-secondary">{f.hint}</span>}
+                        {f.minSentences && <span className="text-secondary">{w.atLeast(f.minSentences)}</span>}
                       </span>
                       {f.required ? <Badge variant="soft">{w.required}</Badge> : <span className="text-secondary">{w.optional}</span>}
                     </ListRow>

@@ -15,6 +15,8 @@ interface Draft {
   required: boolean;
   hint: string;
   options: string;
+  /** VISIT-07: the fewest sentences, as typed; blank for no rule. */
+  minSentences: string;
 }
 
 const isChoice = (k: NoteFieldKind) => (NOTE_CHOICE_KINDS as readonly string[]).includes(k);
@@ -27,6 +29,7 @@ const toDraft = (f: NoteField): Draft => ({
   required: f.required,
   hint: f.hint ?? "",
   options: (f.options ?? []).join("\n"),
+  minSentences: f.minSentences ? String(f.minSentences) : "",
 });
 
 /** The fields as the API takes them. Keys stay; a new field's key comes from its label. */
@@ -43,12 +46,13 @@ function toFields(drafts: Draft[]): NoteField[] {
     const field: NoteField = { key, label: d.label, kind: d.kind, required: d.required };
     if (d.hint.trim()) field.hint = d.hint;
     if (isChoice(d.kind)) field.options = d.options.split("\n");
+    if (d.kind === "long_text" && d.minSentences.trim()) field.minSentences = Number(d.minSentences);
     return field;
   });
 }
 
 let next = 0;
-const blank = (): Draft => ({ id: `new-${++next}`, key: null, label: "", kind: "short_text", required: false, hint: "", options: "" });
+const blank = (): Draft => ({ id: `new-${++next}`, key: null, label: "", kind: "short_text", required: false, hint: "", options: "", minSentences: "" });
 
 /** VISIT-07: the template's fields in order, each with its kind, whether it is required, a hint and its options. */
 export function FieldsEditor({ initial }: { initial: NoteField[] }) {
@@ -160,6 +164,13 @@ function FieldRow({
           <FieldLabel>{w.hint}</FieldLabel>
           <FieldControl value={d.hint} maxLength={L.hint} autoComplete="off" onChange={(e) => onChange({ hint: e.target.value })} />
         </Field>
+        {d.kind === "long_text" && (
+          <Field className="max-w-xs">
+            <FieldLabel>{w.minSentences}</FieldLabel>
+            <FieldControl type="number" inputMode="numeric" min={1} max={L.minSentences} step={1} value={d.minSentences} onChange={(e) => onChange({ minSentences: e.target.value })} />
+            <FieldDescription>{w.minSentencesHint}</FieldDescription>
+          </Field>
+        )}
         {isChoice(d.kind) && (
           <Field>
             <FieldLabel required>{w.options}</FieldLabel>
