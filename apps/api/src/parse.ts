@@ -4,6 +4,7 @@
 import {
   CLIENT_PLACE_NAME_MAX,
   type ClientPlaceInput,
+  type PortalShiftInput,
   REPORT_EMAIL_EVERY,
   type ReportScheduleInput,
   EARNING_CODE,
@@ -675,6 +676,17 @@ function localTime(v: unknown, label: string): LocalTime {
 }
 
 const stamp = (t: LocalTime) => `${t.day}T${t.time}`;
+
+/** PORTAL-04: one shift on a facility's roster, up to 24 hours. */
+export function parsePortalShift(raw: unknown): PortalShiftInput {
+  const b = asBody(raw);
+  const start = localTime(b.start, "Start");
+  const end = localTime(b.end, "End");
+  const minutes = (Date.parse(`${stamp(end)}:00Z`) - Date.parse(`${stamp(start)}:00Z`)) / 60_000;
+  if (minutes <= 0) throw new Invalid("A shift ends after it starts");
+  if (minutes > 24 * 60) throw new Invalid("A shift is at most 24 hours");
+  return { personId: id(b.personId, "person"), facilityId: id(b.facilityId, "facility"), start, end };
+}
 
 /** PUT /on-call: the week's shifts that have not ended, in any order. Overlaps are refused here and by the database. */
 export function parseOnCallWeek(raw: unknown): { week: string; shifts: OnCallShiftInput[] } {

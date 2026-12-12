@@ -3783,6 +3783,8 @@ export interface PortalHome {
   today: string;
   /** PORTAL-04: a house manager only; null for everyone else. */
   houseTraining: PortalHouseTraining | null;
+  /** PORTAL-04: for a house manager, who is on shift now and until when; null for everyone else. */
+  onShift: PortalOnShift[] | null;
 }
 
 /** done: finished. started: a lesson done. not_started: none yet. */
@@ -3793,6 +3795,42 @@ export type HouseTrainingState = (typeof HOUSE_TRAINING_STATES)[number];
  * PORTAL-04: the facility staff's training on the residents a house manager manages. A person is everyone
  * with a facility contact row for one of those residents, once, by their portal sign-in or else their email.
  */
+export interface PortalOnShift {
+  name: string;
+  until: LocalTime;
+}
+
+/** PORTAL-04: one shift on a facility's roster. A shift past midnight ends the next day. */
+export interface PortalShift {
+  id: string;
+  /** The worker, as the roster's people list names them. */
+  personId: string;
+  name: string;
+  facilityId: string;
+  start: LocalTime;
+  end: LocalTime;
+}
+
+/** PORTAL-04: GET /portal/shifts?from=YYYY-MM-DD: seven days of a house manager's roster. */
+export interface PortalRoster {
+  facilities: { id: string; name: string }[];
+  /** The facility staff on the residents this house manager manages, once each. */
+  people: { id: string; name: string }[];
+  from: string;
+  days: string[];
+  shifts: PortalShift[];
+  onNow: PortalOnShift[];
+  today: string;
+}
+
+/** POST /portal/shifts. At most 24 hours. */
+export interface PortalShiftInput {
+  personId: string;
+  facilityId: string;
+  start: LocalTime;
+  end: LocalTime;
+}
+
 export interface PortalHouseTraining {
   /** Each course assigned to at least one of them: how many finished, of how many it is assigned to. */
   courses: Array<{ id: string; title: Localized; done: number; total: number }>;

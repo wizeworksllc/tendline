@@ -1285,3 +1285,15 @@ export const contentReads = app.table("content_reads", {
   confirmedVersion: integer("confirmed_version"),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
 });
+
+/** 0091 (PORTAL-04): a facility's shift roster, kept by its house manager in the portal. */
+export const facilityShifts = app.table("facility_shifts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  facilityId: uuid("facility_id").notNull(),
+  contactId: uuid("contact_id").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  createdByContact: uuid("created_by_contact").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
