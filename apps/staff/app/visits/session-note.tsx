@@ -1,14 +1,14 @@
 import { Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
-import type { NoteAnswer, SessionNotePage } from "@tendline/contracts";
+import type { NoteAnswer, NoteField, SessionNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
 import { Muted } from "@/components/definitions";
 import type { StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 
-/** One answer as text: a list joined, yes or no in words, nothing as null. */
-export function answerText(a: NoteAnswer | undefined, common: StaffWords["common"]): string | null {
+/** One answer as text: a list joined, an empty list as none, yes or no in words, nothing as null. */
+export function answerText(a: NoteAnswer | undefined, common: StaffWords["common"], kind?: NoteField["kind"]): string | null {
   if (a === undefined) return null;
-  if (Array.isArray(a)) return a.length ? a.join(" · ") : null;
+  if (Array.isArray(a)) return a.length ? a.join(" · ") : kind === "plan_steps" ? common.noneUsed : kind === "behaviors" ? common.noneSeen : null;
   if (typeof a === "boolean") return a ? common.yes : common.no;
   const s = String(a).trim();
   return s === "" ? null : s;
@@ -53,7 +53,7 @@ export async function SessionNoteCard({ page, me }: { page: SessionNotePage; me:
                   {template.name} v{template.version}
                 </MetadataItem>
                 {template.fields.map((field) => {
-                  const text = answerText(note.answers[field.key], words.common);
+                  const text = answerText(note.answers[field.key], words.common, field.kind);
                   return (
                     <MetadataItem key={field.key} label={field.label} className="text-left">
                       {text ? <span className="whitespace-pre-line">{text}</span> : <Muted>{t.noAnswer}</Muted>}
@@ -80,7 +80,7 @@ export async function NoteAnswers({ page }: { page: SessionNotePage }) {
       {!note.signedAt && <p className="text-sm text-secondary">{t.draftNotSigned(visit.staff.name)}</p>}
       <MetadataList layout="stack">
         {template.fields.map((field) => {
-          const text = answerText(note.answers[field.key], words.common);
+          const text = answerText(note.answers[field.key], words.common, field.kind);
           return (
             <MetadataItem key={field.key} label={field.label}>
               {text ? <span className="whitespace-pre-line">{text}</span> : <Muted>{t.noAnswer}</Muted>}

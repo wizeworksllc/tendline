@@ -159,7 +159,7 @@ A real visit on a phone, in Spanish, with no signal partway: scan, count, note, 
 | Issues fixed and confirmed | all six. #035 was re-proved on P07's phone in English ("Sat, Dec 12"), not again in Spanish |
 | Issues blocked, and on what | none |
 | Screens scored | staff Today, consultant Today, Me, Sign in / Set password / Two-step (rows tagged P05 in rating.md). Visit in progress, Check out and mileage, Session note, Waiting to send, Notices, and staff Approvals (#078 found while scoring). Still `—`: Check in: scan card and Check in by hand, because a done visit no longer opens them and they were not pictured at 1440 px during the run |
-| **Not checked** | check-out with no signal; the plan steps on the visit screen; reload mid-note; the note's address signed out; the week's hours across Sunday (seen on Saturday only); thumb reach and tap sizes on a real touch screen (clicks at 360 px only); a field-app search for "Alvarado" and a T&K visit id; visit 1 reaching a worksheet line; visit 2's review; an email to Rosalía when the visit came back (Hoy's "1 aviso nuevo" was seen); the sentence typed offline on port 3191 reached the office, but the note later held the sentences typed on port 3181 instead, not followed up |
+| **Not checked** | check-out with no signal; the plan steps on the visit screen; reload mid-note; the note's address signed out; the week's hours across Sunday (seen on Saturday only); thumb reach and tap sizes on a real touch screen (clicks at 360 px only); a field-app search for "Alvarado" and a T&K visit id; visit 1 reaching a worksheet line; an email to Rosalía when the visit came back (Hoy's "1 aviso nuevo" was seen); the sentence typed offline on port 3191 reached the office, but the note later held the sentences typed on port 3181 instead, not followed up |
 
 ### The numbers
 
@@ -183,3 +183,4 @@ A real visit on a phone, in Spanish, with no signal partway: scan, count, note, 
 - 4:40–4:43 — Act 7: check-out first and a menu QR refused; by hand at 4:43; Teddy's reprint notice.
 - 4:46–4:48 — Act 8: #065; added why; re-signed 4:48; Kwame approved.
 - 5:24–5:27 — Visit 2: checked out 5:26, miles 0, note signed; "Esta semana 2.8 horas".
+- 6:09 — Kwame approved visit 2 in Approvals (P04 act 7); its review pane now reads "Rosalía Méndez added no other note. The reasons given are under Checks." (#078).

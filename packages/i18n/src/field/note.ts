@@ -46,6 +46,10 @@ const en = {
   signing: "Signing…",
   keepEditing: "Keep editing",
   noAnswer: "No answer",
+  /** A behaviors field's answer when nothing in the plan happened (VISIT-07). */
+  noneSeen: "None of these happened",
+  /** A plan_steps field's answer when no step was used. */
+  noneUsed: "No step was used",
   yes: "Yes",
   no: "No",
   saving: "Saving…",
@@ -102,6 +106,8 @@ const es: typeof en = {
   signing: "Firmando…",
   keepEditing: "Seguir editando",
   noAnswer: "Sin respuesta",
+  noneSeen: "No pasó ninguna",
+  noneUsed: "No se usó ningún paso",
   yes: "Sí",
   no: "No",
   saving: "Guardando…",

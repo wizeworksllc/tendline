@@ -4,6 +4,9 @@
 
 const en = {
   common: {
+    /** A session note's behaviors answer when none happened, and its plan-steps answer when none was used. */
+    noneSeen: "None of these happened",
+    noneUsed: "No step was used",
     save: "Save",
     saveChanges: "Save changes",
     cancel: "Cancel",
@@ -49,6 +52,8 @@ type Words = typeof en;
 
 const es: Words = {
   common: {
+    noneSeen: "No pasó ninguna",
+    noneUsed: "No se usó ningún paso",
     save: "Guardar",
     saveChanges: "Guardar cambios",
     cancel: "Cancelar",

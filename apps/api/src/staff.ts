@@ -494,7 +494,11 @@ export function staffRoutes(db: Db, auth?: Auth) {
     const counts: NavCounts = await inTenant(c, async (tx) => {
       const out: NavCounts = {};
       if (can(roles, "approve_visits", "approve")) {
-        const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(eq(visits.status, "submitted"));
+        // Their own visits wait for someone else (APPR-02).
+        const [waiting] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(visits)
+          .where(and(eq(visits.status, "submitted"), c.var.userId ? ne(visits.staffId, c.var.userId) : undefined));
         out.approvals = waiting!.n;
       }
       if (can(roles, "referrals", "write")) {

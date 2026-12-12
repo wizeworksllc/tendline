@@ -1403,6 +1403,8 @@ export interface ApprovalItem extends VisitSummary {
 export interface ApprovalList {
   items: ApprovalItem[];
   counts: Record<ApprovalView, number>;
+  /** The reader's own visits waiting for someone else's review: they are not in `items` or `counts` (APPR-02). */
+  ownWaiting: number;
 }
 
 /** POST /api/v1/visits/:id/approve, /send-back and /reopen. */

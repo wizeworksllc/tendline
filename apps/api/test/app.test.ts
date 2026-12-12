@@ -1230,6 +1230,24 @@ describe("visits (VISIT-01)", () => {
     expect((await get<ApprovalList>("/approvals")).items.find((v) => v.id === id)?.last?.decision).toBe("reopened");
   });
 
+  it("APPR-02 a BCBA's own visit waits in someone else's list, not theirs, and saying no names who approves", async () => {
+    const bcba = (await json<StaffDetail>(await send("/staff", "POST", { title: "BCBA", name: "Visit Bcba", email: "visits5@demo.example.test", roles: ["bcba"] }))).id;
+    await send(`/clients/${clientId}/team`, "POST", { staffId: bcba, role: "bcba" });
+    const visit = await json<VisitDetail>(await book({ staffId: bcba, day: inDays(8), start: "07:00", end: "07:30" }));
+    await finish(visit.id);
+    const as = { headers: { "x-tendline-dev-staff": bcba } };
+    const theirs = await json<ApprovalList>(await call(app(), "/approvals", host, as));
+    expect(theirs.items.map((v) => v.id)).not.toContain(visit.id);
+    expect(theirs.counts.review).toBe(theirs.items.length);
+    expect(theirs.ownWaiting).toBe(1);
+    expect((await json<{ approvals: number }>(await call(app(), "/me/nav-counts", host, as))).approvals).toBe(theirs.counts.review);
+    expect(await error(await call(app(), `/visits/${visit.id}/approve`, host, { method: "POST", body: "{}", ...as }))).toBe(
+      "You cannot approve your own visit. Another BCBA or an Owner approves it.",
+    );
+    // The Owner's list has it.
+    expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).toContain(visit.id);
+  });
+
   it("APPR-05 the database refuses an approval by the person who did the visit", async () => {
     const { id, tenantId } = await finished();
     const own = withTenant(t.app.db, { tenantId }, (tx) =>

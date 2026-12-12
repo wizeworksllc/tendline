@@ -23,7 +23,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "review";
-  const [{ items, counts }, options, { t: words, terms }, user] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser()]);
+  const [{ items, counts, ownWaiting }, options, { t: words, terms }, user] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser()]);
   // PLAT-07: the thresholds behind these flags, for those who may open them.
   const rules = roleCan(user?.roles ?? [], "settings", "read");
   const t = words.visits.approvals;
@@ -88,7 +88,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               )}
             </div>
             <section aria-labelledby="review-title" className={`min-w-0 xl:sticky xl:top-6 ${chosen ? "" : "max-xl:hidden"}`}>
-              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} />
+              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} />
             </section>
           </div>
         ) : (
@@ -97,7 +97,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               <EmptyState
                 icon={<ClipboardCheck aria-hidden />}
                 title={f.staff ? t.nothingForConsultant : view === "review" ? t.caughtUp : words.visits.visits.emptyView(terms.approvalView[view])}
-                description={terms.approvalViewEmpty[view]}
+                description={view === "review" && !f.staff && ownWaiting ? t.ownWaiting(ownWaiting) : terms.approvalViewEmpty[view]}
                 actions={
                   f.staff ? (
                     <Link href={href({ staff: undefined })} className="btn">{t.showAllConsultants}</Link>

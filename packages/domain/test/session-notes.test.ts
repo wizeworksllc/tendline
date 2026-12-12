@@ -41,6 +41,14 @@ describe("session notes (VISIT-07, VISIT-09)", () => {
     expect(unansweredFields(FIELDS, { where: "Home", behaviors: ["Elopement"], story: "Calm by 8:40." }, plan)).toEqual([]);
   });
 
+  it("VISIT-09 takes 'none of these happened' as an answer, so a quiet visit can be signed truthfully", () => {
+    const plan = { behaviors: ["Elopement"], steps: ["Give space"] };
+    const kept = cleanNoteAnswers([...FIELDS, ...STEPS], { where: "Home", used: [], behaviors: [], tried: [], story: "Calm." });
+    // An empty pick from a fixed list is still no answer; from the plan's list it is "none".
+    expect(kept).toEqual({ where: "Home", behaviors: [], tried: [], story: "Calm." });
+    expect(unansweredFields([...FIELDS, ...STEPS], kept, plan)).toEqual([]);
+  });
+
   it("VISIT-09 does not require a behaviors answer when the plan has no target behaviors", () => {
     expect(unansweredFields(FIELDS, { where: "Home" }, { behaviors: [], steps: [] }).map((f) => f.key)).toEqual(["story"]);
   });

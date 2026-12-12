@@ -272,7 +272,7 @@ const en = {
     title: "Approvals",
     rules: "Approval rules",
     needReview: (n: number) => `${n} ${n === 1 ? "visit needs" : "visits need"} your review.`,
-    noneWaiting: "No visit is waiting for review.",
+    noneWaiting: "No visit is waiting for your review.",
     backWith: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} back with the consultant.`,
     auto: (n: number, days: number) =>
       `${n} ${n === 1 ? "visit passed every check and was" : "visits passed every check and were"} approved automatically in the last ${days} days.`,
@@ -282,6 +282,8 @@ const en = {
     viewThem: "View them",
     nothingForConsultant: "Nothing here for this consultant",
     caughtUp: "All caught up",
+    /** The reader's own visits still wait for someone else. */
+    ownWaiting: (n: number) => `Nothing waits for you. Your own ${n === 1 ? "visit waits" : `${n} visits wait`} for another BCBA or an Owner.`,
     showAllConsultants: "Show all consultants",
     spotCheck: "Spot-check automatic approvals",
     search: "Search client or consultant",
@@ -303,6 +305,8 @@ const en = {
     authEnds: (number: string, day: string) => `Authorization ${number}, ends ${day}`,
     history: "History",
     waitingFor: (staff: string) => `Waiting for ${staff} to fix the visit and send it again.`,
+    /** APPR-02: the reviewer delivered this visit, so they can't decide on it. */
+    ownVisit: "This is your own visit, so someone else approves it: another BCBA or an Owner.",
     context: (card: string | null, accuracy: number | null) =>
       `${[card ? `The scanned card was the client's own (${card})` : null, accuracy !== null ? `GPS accuracy was ${accuracy} m` : null]
         .filter(Boolean)
@@ -1010,7 +1014,7 @@ const es: Words = {
     title: "Aprobaciones",
     rules: "Reglas de aprobación",
     needReview: (n) => `${n} ${n === 1 ? "visita necesita" : "visitas necesitan"} su revisión.`,
-    noneWaiting: "Ninguna visita espera revisión.",
+    noneWaiting: "Ninguna visita espera su revisión.",
     backWith: (n) => `${n} ${n === 1 ? "visita está" : "visitas están"} de vuelta con el consultor.`,
     auto: (n, days) =>
       `${n} ${n === 1 ? "visita pasó todas las verificaciones y se aprobó" : "visitas pasaron todas las verificaciones y se aprobaron"} automáticamente en los últimos ${days} días.`,
@@ -1020,6 +1024,7 @@ const es: Words = {
     viewThem: "Verlas",
     nothingForConsultant: "Nada aquí para este consultor",
     caughtUp: "Todo al día",
+    ownWaiting: (n) => `Nada espera por usted. ${n === 1 ? "Su propia visita espera" : `Sus propias ${n} visitas esperan`} a otro BCBA o a un Dueño.`,
     showAllConsultants: "Mostrar todos los consultores",
     spotCheck: "Revisar aprobaciones automáticas",
     search: "Buscar cliente o consultor",
@@ -1041,6 +1046,7 @@ const es: Words = {
     authEnds: (number, day) => `Autorización ${number}, termina el ${day}`,
     history: "Historial",
     waitingFor: (staff) => `Esperando a que ${staff} corrija la visita y la envíe de nuevo.`,
+    ownVisit: "Esta visita es suya, así que la aprueba otra persona: otro BCBA o un Dueño.",
     context: (card, accuracy) => {
       const said = [card ? `la tarjeta escaneada era la del cliente (${card})` : null, accuracy !== null ? `la precisión del GPS fue de ${accuracy} m` : null]
         .filter(Boolean)
