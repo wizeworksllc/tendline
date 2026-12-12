@@ -31,7 +31,7 @@ async function Chip({ v }: { v: VisitSummary }) {
         <span className="font-semibold tabular-nums">
           {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
         </span>
-        <StateLabel {...visitState(v, lang)} size="sm" />
+        <StateLabel {...visitState(v, lang)} />
       </CardBody>
     </Link>
   );
@@ -77,7 +77,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const dayHref = withRegion("/visits", { day: week === thisWeek ? undefined : week });
   const head = (d: string) => (
     <>
-      {f.label(weekdayShort(d, lang))} {Number(d.slice(8))}
+      {weekdayShort(d, lang)} {Number(d.slice(8))}
       {d === today && <span className="font-normal text-primary"> · {words.common.today}</span>}
     </>
   );
@@ -171,9 +171,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
             </Table>
           </Card>
 
-          {/* Under 1280 px one card a day: two across on a tablet, three when the page is wider. */}
-          <div className="@container xl:hidden">
-          <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
+          <div className="flex flex-col gap-4 xl:hidden">
             {all
               .filter((d) => items.some((v) => v.scheduledStart.day === d))
               .map((d) => (
@@ -201,7 +199,6 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                   </CardBody>
                 </Card>
               ))}
-          </div>
           </div>
 
           <p className="text-sm text-secondary">{t.initials}</p>
