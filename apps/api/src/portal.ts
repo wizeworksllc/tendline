@@ -7,13 +7,15 @@
 // (0035_portal.sql). Reads and signatures write audit rows as the portal user.
 // Training (PORTAL-04) is the courses staff assigned to this person.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
   clientContacts,
   clients,
   clientTeam,
   documents,
+  facilities,
+  facilityShifts,
   getPublicBranding,
   planChangeRequests,
   planSigners,
@@ -31,6 +33,8 @@ import type { StorageAdapter } from "@tendline/adapter-storage";
 import {
   LANG_HEADER,
   type AuditEntity,
+  type PortalOnShift,
+  type PortalRoster,
   type ContentAudience,
   type ContentPage,
   type ContentShelf,
@@ -68,9 +72,9 @@ import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 import { portalLastActive } from "./portal-users.ts";
 
-import { Invalid, parsePortalChange, parsePortalSign } from "./parse.ts";
+import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
-import { dayOf, local, split, viewerToday } from "./time.ts";
+import { addDays, atTime, dayOf, dayStart, local, split, viewerToday } from "./time.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
 
 /** One contact row that lets this person in. */
@@ -258,6 +262,76 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     });
   }
 
+  /** PORTAL-04: read in the agency's own scope, after the checks below say what this person may see. */
+  const agencyScope = <T>(c: Context<PortalEnv>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, zone: zoneOf(c) }, fn);
+
+  /** PORTAL-04: the residents this person's own rows say they manage, and those residents' facilities. */
+  async function managedOf(c: Context<PortalEnv>, tx: Tx) {
+    const managers = c.var.contacts.filter((k) => k.houseManager && k.relationship === "facility");
+    const clientIds = [...new Set(managers.map((k) => k.clientId))];
+    const places = clientIds.length
+      ? await tx
+          .selectDistinct({ id: facilities.id, name: facilities.name })
+          .from(clients)
+          .innerJoin(facilities, eq(facilities.id, clients.facilityId))
+          .where(inArray(clients.id, clientIds))
+          .orderBy(asc(facilities.name))
+      : [];
+    return { manager: managers[0]?.id ?? null, clientIds, places };
+  }
+
+  /** PORTAL-04: the facility staff on those residents, once each, by sign-in, else email, else row; and which person each row is. */
+  async function facilityPeople(tx: Tx, clientIds: string[]) {
+    const rows = clientIds.length
+      ? await tx
+          .select({ id: clientContacts.id, name: clientContacts.name, userId: clientContacts.userId, email: sql<string | null>`lower(${clientContacts.email})` })
+          .from(clientContacts)
+          .where(and(inArray(clientContacts.clientId, clientIds), eq(clientContacts.relationship, "facility"), isNull(clientContacts.archivedAt)))
+          .orderBy(asc(clientContacts.createdAt), asc(clientContacts.id))
+      : [];
+    const byKey = new Map<string, { id: string; name: string }>();
+    const personOf = new Map<string, string>();
+    for (const r of rows) {
+      const key = r.userId ?? r.email ?? r.id;
+      const person = byKey.get(key) ?? { id: r.id, name: r.name };
+      byKey.set(key, person);
+      personOf.set(r.id, person.id);
+    }
+    return { people: [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)), personOf };
+  }
+
+  /** PORTAL-04: seven days of the roster from a day, and who is on now. Null for anyone who is not a house manager. */
+  async function rosterOf(c: Context<PortalEnv>, tx: Tx, from: string | null): Promise<PortalRoster | null> {
+    const { clientIds, places } = await managedOf(c, tx);
+    if (!places.length) return null;
+    const { people, personOf } = await facilityPeople(tx, clientIds);
+    const [t] = await tx.execute<{ d: string }>(sql`select app.viewer_today()::text as d`);
+    const today = t!.d;
+    const start = from ?? today;
+    const shiftRows = (where: SQL) =>
+      tx
+        .select({ id: facilityShifts.id, contactId: facilityShifts.contactId, name: clientContacts.name, facilityId: facilityShifts.facilityId, start: local(facilityShifts.startsAt), end: local(facilityShifts.endsAt) })
+        .from(facilityShifts)
+        .innerJoin(clientContacts, eq(clientContacts.id, facilityShifts.contactId))
+        .where(and(inArray(facilityShifts.facilityId, places.map((p) => p.id)), where))
+        .orderBy(asc(facilityShifts.startsAt), asc(clientContacts.name));
+    const week = await shiftRows(sql`${facilityShifts.endsAt} > ${dayStart(start)} and ${facilityShifts.startsAt} < ${dayStart(start, 7)}`);
+    const now = await shiftRows(sql`${facilityShifts.startsAt} <= now() and ${facilityShifts.endsAt} > now()`);
+    // A person who left keeps their name on past shifts.
+    const nameOf = (r: { contactId: string; name: string }) => people.find((p) => p.id === personOf.get(r.contactId))?.name ?? r.name;
+    const onNow: PortalOnShift[] = [];
+    for (const r of now) if (!onNow.some((x) => x.name === nameOf(r))) onNow.push({ name: nameOf(r), until: split(r.end)! });
+    return {
+      facilities: places,
+      people,
+      from: start,
+      days: Array.from({ length: 7 }, (_, i) => addDays(start, i)),
+      shifts: week.map((r) => ({ id: r.id, personId: personOf.get(r.contactId) ?? r.contactId, name: nameOf(r), facilityId: r.facilityId, start: split(r.start)!, end: split(r.end)! })),
+      onNow,
+      today,
+    };
+  }
+
   /** Plan versions with a signature this person still owes. */
   async function toSignOf(c: Context<PortalEnv>, tx: Tx, list: Map<string, PortalClient>): Promise<PortalToSign[]> {
     const rows = await tx
@@ -356,10 +430,66 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         today: t!.d,
         training,
         houseTraining: null,
+        onShift: null,
       };
     });
     body.houseTraining = await houseTrainingOf(c);
+    body.onShift = (await agencyScope(c, (tx) => rosterOf(c, tx, null)))?.onNow ?? null;
     return c.json(body);
+  });
+
+  // PORTAL-04: the house manager's shift roster. Anyone else gets 403.
+  const NOT_MANAGER = "Only a house manager keeps the shift roster";
+  r.get("/shifts", async (c) => {
+    const from = c.req.query("from");
+    if (from !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail(c, 400, "VALIDATION", "from must be a date written YYYY-MM-DD");
+    const roster = await agencyScope(c, (tx) => rosterOf(c, tx, from ?? null));
+    return roster ? c.json(roster) : fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
+  });
+
+  r.post("/shifts", async (c) => {
+    const input = parsePortalShift(await c.req.json().catch(() => null));
+    const roster = await agencyScope(c, async (tx) => {
+      const { manager, clientIds, places } = await managedOf(c, tx);
+      if (!manager || !places.length) return null;
+      if (!places.some((p) => p.id === input.facilityId)) throw new Invalid("Pick one of your facilities");
+      const { personOf } = await facilityPeople(tx, clientIds);
+      const person = personOf.get(input.personId);
+      if (!person) throw new Invalid("Pick someone on your staff list");
+      // One person, one shift at a time, across all their contact rows.
+      const rows = [...personOf].filter(([, p]) => p === person).map(([k]) => k);
+      const [clash] = await tx
+        .select({ id: facilityShifts.id })
+        .from(facilityShifts)
+        .where(and(inArray(facilityShifts.contactId, rows), sql`${facilityShifts.endsAt} > ${atTime(input.start)} and ${facilityShifts.startsAt} < ${atTime(input.end)}`));
+      if (clash) throw new Invalid("This person already has a shift at that time");
+      const [row] = await tx
+        .insert(facilityShifts)
+        .values({ facilityId: input.facilityId, contactId: person, startsAt: atTime(input.start), endsAt: atTime(input.end), createdByContact: manager })
+        .returning({ id: facilityShifts.id });
+      // Who works when is the facility's business: the audit row names the shift only.
+      await tx.insert(auditEvents).values(auditRow(c, "update", "facility", input.facilityId, null, { shift: "added", id: row!.id }));
+      return rosterOf(c, tx, input.start.day);
+    });
+    return roster ? c.json(roster) : fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
+  });
+
+  r.delete("/shifts/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const out = await agencyScope(c, async (tx) => {
+      const { places } = await managedOf(c, tx);
+      if (!places.length) return "forbidden" as const;
+      const [gone] = await tx
+        .delete(facilityShifts)
+        .where(and(eq(facilityShifts.id, id), inArray(facilityShifts.facilityId, places.map((p) => p.id))))
+        .returning({ facilityId: facilityShifts.facilityId, day: dayOf(facilityShifts.startsAt) });
+      if (!gone) return null;
+      await tx.insert(auditEvents).values(auditRow(c, "update", "facility", gone.facilityId, null, { shift: "removed", id }));
+      return rosterOf(c, tx, gone.day);
+    });
+    if (out === "forbidden") return fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
+    return out ? c.json(out) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
   r.get("/documents", async (c) => {

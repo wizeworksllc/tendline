@@ -10,6 +10,7 @@ import { memoryEmail } from "@tendline/adapter-email";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createAuth, type Auth } from "@tendline/auth";
 import type {
+  PortalRoster,
   PlanList,
   ClientContacts,
   ClientDetail,
@@ -671,6 +672,55 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     expect(liaHome.me.houseManager).toBe(false);
     expect(liaHome.houseTraining).toBeNull();
     expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).houseTraining).toBeNull();
+  });
+
+  it("PORTAL-04 the house manager keeps a shift roster and the home says who is on now; nobody else sees or changes it", async () => {
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [f] = await tx.execute<{ id: string }>(sql`insert into app.facilities (name, type, address_line, city, zip) values ('Oak House', 'group_home', '1 Oak St', 'Visalia', '93277') returning id`);
+      await tx.execute(sql`update app.clients set facility_id = ${f!.id} where id = ${coraId}`);
+    });
+    const roster = await json<PortalRoster>(await keon.call("/portal/shifts", PORTAL));
+    expect(roster.facilities).toEqual([{ id: expect.any(String), name: "Oak House" }]);
+    expect(roster.people.map((p) => p.name)).toEqual(["Keon Walker", "Lia Moss", "Max Rowe"]);
+    expect(roster.days).toHaveLength(7);
+    expect(roster.days[0]).toBe(roster.today);
+    expect(roster.onNow).toEqual([]);
+    const facilityId = roster.facilities[0]!.id;
+    const liaId = roster.people.find((p) => p.name === "Lia Moss")!.id;
+    const today = roster.today;
+    const tomorrow = roster.days[1]!;
+    const add = (body: object) => keon.call("/portal/shifts", PORTAL, { body });
+
+    // A whole day, so it is on now whatever the clock says.
+    const added = await json<PortalRoster>(await add({ personId: liaId, facilityId, start: { day: today, time: "00:00" }, end: { day: tomorrow, time: "00:00" } }));
+    expect(added.shifts).toEqual([
+      { id: expect.any(String), personId: liaId, name: "Lia Moss", facilityId, start: { day: today, time: "00:00" }, end: { day: tomorrow, time: "00:00" } },
+    ]);
+    expect(added.onNow).toEqual([{ name: "Lia Moss", until: { day: tomorrow, time: "00:00" } }]);
+    expect(await message(await add({ personId: liaId, facilityId, start: { day: today, time: "08:00" }, end: { day: today, time: "09:00" } }))).toMatch(/already has a shift/);
+    expect(await message(await add({ personId: liaId, facilityId, start: { day: today, time: "09:00" }, end: { day: today, time: "08:00" } }))).toMatch(/ends after it starts/);
+    expect(await message(await add({ personId: liaId, facilityId, start: { day: today, time: "08:00" }, end: { day: tomorrow, time: "09:00" } }))).toMatch(/at most 24 hours/);
+    expect(await message(await add({ personId: rosaId, facilityId, start: { day: tomorrow, time: "08:00" }, end: { day: tomorrow, time: "09:00" } }))).toMatch(/Pick someone/);
+    expect((await json<PortalHome>(await keon.call("/portal/home", PORTAL))).onShift).toEqual([{ name: "Lia Moss", until: { day: tomorrow, time: "00:00" } }]);
+
+    // Lia works there but does not manage it; Rosa is a family member.
+    const shiftId = added.shifts[0]!.id;
+    expect((await lia.call("/portal/shifts", PORTAL)).status).toBe(403);
+    expect((await lia.call("/portal/shifts", PORTAL, { body: { personId: liaId, facilityId, start: { day: tomorrow, time: "08:00" }, end: { day: tomorrow, time: "09:00" } } })).status).toBe(403);
+    expect((await lia.call(`/portal/shifts/${shiftId}`, PORTAL, { method: "DELETE" })).status).toBe(403);
+    expect((await json<PortalHome>(await lia.call("/portal/home", PORTAL))).onShift).toBeNull();
+    expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).onShift).toBeNull();
+
+    const removed = await json<PortalRoster>(await keon.call(`/portal/shifts/${shiftId}`, PORTAL, { method: "DELETE" }));
+    expect(removed.shifts).toEqual([]);
+    expect((await keon.call(`/portal/shifts/${shiftId}`, PORTAL, { method: "DELETE" })).status).toBe(404);
+
+    // The audit rows name the shift, never the worker.
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ actor_type: string; detail: { shift: string } }>(sql`select actor_type, detail from app.audit_events where entity = 'facility' and entity_id = ${facilityId} order by at`),
+    );
+    expect(rows.map((r) => [r.actor_type, r.detail.shift])).toEqual([["portal", "added"], ["portal", "removed"]]);
+    expect(JSON.stringify(rows)).not.toContain("Lia");
   });
 });
 

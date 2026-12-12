@@ -100,6 +100,29 @@ export interface PortalWords {
   houseManagerNote: string;
   staffTraining: string;
   staffTrainingNote: string;
+  /** PORTAL-04: the house manager's shift roster. */
+  onShiftTitle: string;
+  noOneOnShift: string;
+  until: (time: string) => string;
+  seeRoster: string;
+  rosterTitle: string;
+  rosterNote: string;
+  onNow: string;
+  addShift: string;
+  noShifts: string;
+  removeShift: string;
+  earlierWeek: string;
+  laterWeek: string;
+  shiftPerson: string;
+  shiftFacility: string;
+  shiftDay: string;
+  shiftStart: string;
+  shiftEnd: string;
+  shiftEndHint: string;
+  saveShift: string;
+  shiftFailed: string;
+  noPeople: string;
+  nextDay: string;
   staffFinished: (done: number, total: number, course: string) => string;
   seeWho: string;
   colStaff: string;
@@ -378,6 +401,28 @@ const en: PortalWords = {
   houseManagerNote: "You are the house manager. Your shift staff see the same residents, but not the staff training.",
   staffTraining: "Staff training",
   staffTrainingNote: "Only you see this, as house manager.",
+  onShiftTitle: "Staff on shift",
+  noOneOnShift: "No one is on shift now.",
+  until: (time) => `until ${time}`,
+  seeRoster: "See the shift roster",
+  rosterTitle: "Shift roster",
+  rosterNote: "Who works when. Only you see and change it, as house manager.",
+  onNow: "On shift now",
+  addShift: "Add a shift",
+  noShifts: "No shifts",
+  removeShift: "Remove",
+  earlierWeek: "Earlier",
+  laterWeek: "Later",
+  shiftPerson: "Who",
+  shiftFacility: "Facility",
+  shiftDay: "Day",
+  shiftStart: "Starts",
+  shiftEnd: "Ends",
+  shiftEndHint: "An end time before the start time ends the next day.",
+  saveShift: "Add shift",
+  shiftFailed: "The shift was not added. Try again.",
+  noPeople: "Your facility staff are not on the list yet. Ask the agency to add them as contacts.",
+  nextDay: "next day",
   staffFinished: (done, total, course) => `${done} of ${total} staff finished “${course}”`,
   seeWho: "See who",
   colStaff: "Staff member",
@@ -640,6 +685,28 @@ const es: PortalWords = {
   houseManagerNote: "Usted es el encargado de la casa. El personal de su turno ve los mismos residentes, pero no la capacitación del personal.",
   staffTraining: "Capacitación del personal",
   staffTrainingNote: "Solo usted ve esto, como encargado de la casa.",
+  onShiftTitle: "Personal en turno",
+  noOneOnShift: "Nadie está en turno ahora.",
+  until: (time) => `hasta las ${time}`,
+  seeRoster: "Ver los turnos",
+  rosterTitle: "Turnos del personal",
+  rosterNote: "Quién trabaja y cuándo. Solo usted lo ve y lo cambia, como encargado de la casa.",
+  onNow: "En turno ahora",
+  addShift: "Agregar un turno",
+  noShifts: "Sin turnos",
+  removeShift: "Quitar",
+  earlierWeek: "Antes",
+  laterWeek: "Después",
+  shiftPerson: "Quién",
+  shiftFacility: "Centro",
+  shiftDay: "Día",
+  shiftStart: "Empieza",
+  shiftEnd: "Termina",
+  shiftEndHint: "Si la hora de fin es antes de la de inicio, termina al día siguiente.",
+  saveShift: "Agregar turno",
+  shiftFailed: "El turno no se agregó. Vuelva a intentarlo.",
+  noPeople: "Su personal aún no está en la lista. Pida a la agencia que los agregue como contactos.",
+  nextDay: "día siguiente",
   staffFinished: (done, total, course) => `${done} de ${total} del personal terminaron “${course}”`,
   seeWho: "Ver quiénes",
   colStaff: "Persona",

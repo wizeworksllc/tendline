@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { HouseTrainingState, PortalClient, PortalHome, PortalHouseTraining, PortalVisit } from "@tendline/contracts";
+import type { HouseTrainingState, PortalClient, PortalHome, PortalHouseTraining, PortalOnShift, PortalVisit } from "@tendline/contracts";
 import { localize, type Lang, type PortalWords } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/icons";
@@ -90,6 +90,11 @@ export default async function HomePage() {
                 <NextVisits home={home} officePhone={branding.supportPhone} lang={lang} t={t} />
               )}
             </div>
+            {home.onShift && (
+              <div className="order-5">
+                <OnShift people={home.onShift} lang={lang} today={home.today} t={t} />
+              </div>
+            )}
             {home.houseTraining && (
               <div className="order-5">
                 <HouseTraining training={home.houseTraining} lang={lang} today={home.today} t={t} />
@@ -431,6 +436,30 @@ const STATE_COLOR: Record<HouseTrainingState, "success" | "info" | "neutral"> = 
  * as a bar. Under 1024 px "See who" opens each person with their state and when they last signed in;
  * from 1024 px a table: a row per person, a column per course, and Last in.
  */
+/** PORTAL-04: for a house manager, who is working now, from the roster they keep. */
+function OnShift({ people, lang, today, t }: { people: PortalOnShift[]; lang: Lang; today: string; t: PortalWords }) {
+  return (
+    <Card>
+      <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+        <Heading level={2} size={6}>{t.onShiftTitle}</Heading>
+        {people.length === 0 ? (
+          <p className="text-sm text-secondary">{t.noOneOnShift}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {people.map((p) => (
+              <li key={p.name} className="flex flex-wrap justify-between gap-x-3">
+                <span className="font-semibold">{p.name}</span>
+                <span className="text-secondary">{t.until(p.until.day === today ? clock(p.until.time, lang) : `${clock(p.until.time, lang)} (${t.nextDay})`)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href="/shifts" className="link link-primary w-fit font-semibold">{t.seeRoster}</Link>
+      </CardBody>
+    </Card>
+  );
+}
+
 function HouseTraining({ training, lang, today, t }: { training: PortalHouseTraining; lang: Lang; today: string; t: PortalWords }) {
   const stateOf = (p: PortalHouseTraining["people"][number], courseId: string) => p.courses.find((x) => x.courseId === courseId)?.state ?? null;
   const last = (day: string | null) => (day ? longDay(day, lang, today) : t.neverIn);
