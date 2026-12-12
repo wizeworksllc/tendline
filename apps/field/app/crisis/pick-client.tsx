@@ -41,7 +41,9 @@ export function PickClient({ clients, call }: { clients: PickableClient[]; /** C
           <FieldDescription>{t.crisis.pickText}</FieldDescription>
         </Field>
 
-        {shown.length === 0 ? (
+        {clients.length === 0 ? (
+          <EmptyState size="sm" title={t.crisis.noClients} description={t.crisis.noClientsText} />
+        ) : shown.length === 0 ? (
           <EmptyState size="sm" title={t.crisis.noMatch} description={t.crisis.noMatchText} />
         ) : (
           <List className="-mx-1 grid grid-cols-1 @xl:grid-cols-2 @xl:gap-x-6 @6xl:grid-cols-3 @xl:[&>*:nth-child(2)]:border-t-0 @6xl:[&>*:nth-child(3)]:border-t-0" aria-label={t.crisis.clients}>

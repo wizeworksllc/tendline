@@ -84,7 +84,8 @@ export function CrisisBand(p: CrisisBandProps) {
       data-crisis-band=""
       className={`sticky top-14 z-10 flex flex-col gap-1 bg-neutral py-2.5 text-neutral-content lg:top-0 @4xl:flex-row @4xl:items-center @4xl:gap-4 ${p.bleed ?? "px-4"}`}
     >
-      <div className="flex min-w-0 items-center gap-2.5 @md:gap-4 @4xl:contents">
+      {/* A 360 px phone: tighter gaps, a square icon button and narrower padding, so the initials keep their room. */}
+      <div className="flex min-w-0 items-center gap-2 @sm:gap-2.5 @md:gap-4 @4xl:contents">
         {/* The live dot and label; a still dot, no ping (do-not-do §4). */}
         <span className="flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap">
           <Status color="error" aria-hidden />
@@ -110,7 +111,7 @@ export function CrisisBand(p: CrisisBandProps) {
           {/* The quieter action: an outline in the band's own light ink (Silica's --btn-* variables, theme tokens). */}
           <Button
             variant="outline"
-            className="min-h-11 [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
+            className="min-h-11 @max-2xl:w-11 @max-2xl:px-0 [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
             onClick={p.onSendConsultant}
             aria-label={w.sendConsultant}
             data-send-consultant=""
@@ -119,7 +120,7 @@ export function CrisisBand(p: CrisisBandProps) {
             <span className="@max-2xl:sr-only">{w.sendConsultant}</span>
           </Button>
           {/* Ending the call saves it: the normal way to finish, so the light default button, not red. */}
-          <Button className="min-h-11" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
+          <Button className="min-h-11 @max-md:px-3" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
             {/* The words fit a 390 px phone in Spanish only without the icon. */}
             <PhoneOff aria-hidden className="@max-md:hidden" />
             {p.ending ? w.ending : w.endCall}

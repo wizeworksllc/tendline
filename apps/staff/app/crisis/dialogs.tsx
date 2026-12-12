@@ -52,7 +52,9 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
   const add = () => {
     const last = rows.at(-1);
     // A new shift starts where the last one ends and runs a day, so a week is quick to fill.
-    const from = last ? { day: last.endDay, time: last.endTime } : (week.gaps[0]?.start ?? { day: week.week, time: "08:00" });
+    // A half-typed or impossible end (a five-digit year) starts the new shift at the first gap instead of breaking the button.
+    const usable = last && /^\d{4}-\d{2}-\d{2}$/.test(last.endDay) && /^\d{2}:\d{2}$/.test(last.endTime);
+    const from = usable ? { day: last.endDay, time: last.endTime } : (week.gaps[0]?.start ?? { day: week.week, time: "08:00" });
     const row: Row = { key: next, staffId: "", startDay: from.day, startTime: from.time, endDay: shiftDay(from.day, 1), endTime: from.time };
     setRows((all) => [...all, row]);
     setAdded(next);
