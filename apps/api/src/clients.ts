@@ -19,6 +19,8 @@ import {
   type Tx,
 } from "@tendline/db";
 import {
+  CLIENT_ATTENTION,
+  CLIENT_EXPORT_QUERY,
   CLIENT_LIST_QUERY,
   CLIENT_STATUSES,
   CLIENT_VISIT_RANGES,
@@ -29,6 +31,7 @@ import {
   type ClientCounts,
   type ClientDetail,
   type ClientList,
+  type ClientListItem,
   type ClientSearch,
   type ClientStatus,
   type ClientSummary,
@@ -42,7 +45,7 @@ import { guardAssignment } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
 import { endCard, issueCard, type CardPlaceOf } from "./cards.ts";
-import { rowsQuery, summaryOut as visitOut } from "./visits.ts";
+import { cell, rowsQuery, summaryOut as visitOut } from "./visits.ts";
 import { dayOf, local, split, viewerTodayStart } from "./time.ts";
 
 type ClientRow = typeof clients.$inferSelect;
@@ -99,6 +102,34 @@ function summaryOut(row: ClientRow, center: CenterRow, bcba: { id: string; name:
     nextVisit: null,
     crisisOnly,
   };
+}
+
+/** CLIENT-01: the clients list as CSV, in the reader's view: the same rows the page shows. */
+export function clientsCsv(items: ClientListItem[]): string {
+  const head = ["Last name", "First name", "Preferred name", "UCI", "Status", "City", "Regional Center", "Services", "BCBA", "Authorization", "Units used", "Units authorized", "Authorization ends", "Plan in use"];
+  const lines = items.map((i) => {
+    const a = i.nextAuthorization;
+    return [
+      i.lastName,
+      i.firstName,
+      i.preferredName,
+      i.uci,
+      i.status,
+      i.city,
+      i.regionalCenter.shortName ?? i.regionalCenter.name,
+      i.services.join(" "),
+      i.bcba?.name ?? null,
+      a?.serviceName ?? null,
+      a?.unitsUsed ?? null,
+      a?.unitsAuthorized ?? null,
+      a?.endDate ?? null,
+      i.crisisOnly ? null : i.planInUse ? "yes" : "no",
+    ]
+      .map(cell)
+      .join(",");
+  });
+  // Excel reads a UTF-8 CSV correctly only with the byte order mark.
+  return `\uFEFF${[head.join(","), ...lines].join("\r\n")}\r\n`;
 }
 
 /** Each client's first booked visit from today on that has not been checked into. */
@@ -242,14 +273,15 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
 
   // Filters on the next authorization are worked out here, not in SQL, so the
   // whole status list is read; an agency has hundreds of clients, not millions.
-  async function list(c: Context<Env>, f: ClientSearch): Promise<ClientList> {
+  /** Every client the filters match, before paging: the list and its export. */
+  async function matching(c: Context<Env>, tx: Tx, f: ClientSearch) {
     const status = (CLIENT_STATUSES as readonly string[]).includes(f.status ?? "") ? (f.status as ClientStatus) : "active";
     // The words typed, with LIKE's own wildcards taken literally.
     const q = typeof f.q === "string" ? f.q.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") : "";
     const rc = f.rc;
     // CLIENT-01: "me" is the reader's own caseload as BCBA.
     const bcba = f.bcba === "me" ? c.var.userId : f.bcba && UUID.test(f.bcba) ? f.bcba : null;
-    const attention = (["ending", "unauthorized"] as const).find((a) => a === f.attention) ?? null;
+    const attention = CLIENT_ATTENTION.find((a) => a === f.attention) ?? null;
     const sort = f.sort === "ending" ? "ending" : "name";
     const page = Math.max(1, Math.min(10_000, Number.parseInt(f.page ?? "1", 10) || 1));
     const shared = and(
@@ -264,7 +296,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       rc && UUID.test(rc) ? eq(clients.regionalCenterId, rc) : undefined,
       f.bcba ? (bcba ? eq(clients.bcbaId, bcba) : sql`false`) : undefined,
     );
-    return inTenant(c, async (tx): Promise<ClientList> => {
+    {
       const rows = await clientQuery(tx, and(shared, eq(clients.status, status)));
       const auths = await authsFor(tx, rows.map((x) => x.client.id));
       const grouped = await tx
@@ -276,23 +308,41 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       const [day] = await tx.execute<{ today: string; soon: string }>(sql`select current_date::text as today, (current_date + 30)::text as soon`);
       const { today, soon } = day!;
 
-      const all = rows.map((x) =>
-        summaryOut(
+      // CLIENT-01: a final plan is the one in use; a client without one is still in intake.
+      const ids = rows.map((x) => x.client.id);
+      const withPlan = new Set(
+        ids.length
+          ? (await tx.selectDistinct({ clientId: plans.clientId }).from(plans).where(and(inArray(plans.clientId, ids), eq(plans.status, "final")))).map((r) => r.clientId)
+          : [],
+      );
+      const all: ClientListItem[] = rows.map((x) => ({
+        ...summaryOut(
           x.client,
           x.center,
           x.client.bcbaId && x.bcbaName ? { id: x.client.bcbaId, name: x.bcbaName } : null,
           auths.filter((a) => a.clientId === x.client.id),
           x.crisisOnly,
         ),
-      );
+        planInUse: withPlan.has(x.client.id),
+      }));
       const isEnding = (i: ClientSummary) => i.nextAuthorization !== null && i.nextAuthorization.endDate <= soon;
       // Authorizations of crisis-only clients are hidden from the reader, so they are never counted as missing.
       const isUnauthorized = (i: ClientSummary) => i.nextAuthorization === null && !i.crisisOnly;
-      let items = attention === "ending" ? all.filter(isEnding) : attention === "unauthorized" ? all.filter(isUnauthorized) : all;
+      // Plans are hidden from a reader who sees the client only on the crisis line, as authorizations are.
+      const isIntake = (i: ClientListItem) => !i.planInUse && !i.crisisOnly;
+      const test = { ending: isEnding, unauthorized: isUnauthorized, intake: isIntake } satisfies Record<(typeof CLIENT_ATTENTION)[number], (i: ClientListItem) => boolean>;
+      let items = attention ? all.filter(test[attention]) : all;
       if (sort === "ending") {
         // Soonest end first; clients with no open authorization last.
         items = [...items].sort((a, b) => (a.nextAuthorization?.endDate ?? "9999").localeCompare(b.nextAuthorization?.endDate ?? "9999"));
       }
+      return { status, page, items, all, grouped, today, test };
+    }
+  }
+
+  async function list(c: Context<Env>, f: ClientSearch): Promise<ClientList> {
+    return inTenant(c, async (tx): Promise<ClientList> => {
+      const { status, page, items, all, grouped, today, test } = await matching(c, tx, f);
       const paged = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
       const upcoming = await nextVisits(tx, paged.map((i) => i.id));
       const pageItems = paged.map((i) => ({ ...i, nextVisit: upcoming.get(i.id) ?? null }));
@@ -303,7 +353,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       return {
         items: pageItems,
         counts,
-        attention: { ending: all.filter(isEnding).length, unauthorized: all.filter(isUnauthorized).length },
+        attention: { ending: all.filter(test.ending).length, unauthorized: all.filter(test.unauthorized).length, intake: all.filter(test.intake).length },
         total: items.length,
         page,
         pageSize: PAGE_SIZE,
@@ -314,6 +364,23 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
 
   // ?status=active|on_hold|discharged  ?rc=<Regional Center id>  ?attention=ending|unauthorized  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
+  // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
+  r.get("/clients/export", async (c) => {
+    const f = Object.fromEntries(CLIENT_EXPORT_QUERY.map((k) => [k, c.req.query(k)]));
+    const out = await inTenant(c, async (tx) => {
+      const { status, items } = await matching(c, tx, f);
+      await tx.insert(auditEvents).values(audit(c, "export", "client", null, null, { list: status, count: items.length, format: "csv" }));
+      return { csv: clientsCsv(items), status };
+    });
+    return new Response(out.csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="clients-${out.status}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  });
+
   r.get("/clients", async (c) => {
     if (c.req.query("q") !== undefined) return fail(c, 400, "VALIDATION", "Send search words to POST /clients/search, not in the URL");
     return c.json(await list(c, Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, c.req.query(k)]))));

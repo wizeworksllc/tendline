@@ -235,3 +235,40 @@ describe("a client's Visits tab (VISIT-01, APPR-01)", () => {
     expect((await res.text()).trim().split("\n")).toHaveLength(4);
   });
 });
+
+describe("Intake and Export on Clients (CLIENT-01)", () => {
+  it("CLIENT-01 a client with no final plan is in intake, and the Intake filter shows only them", async () => {
+    let list = await get<ClientList>("/clients");
+    const ours = () => list.items.filter((i) => i.id === clientId || i.id === otherClientId);
+    expect(ours().every((i) => !i.planInUse)).toBe(true);
+    const before = list.attention.intake;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at, final_at)
+        select ${clientId}, id, 'crisis', 'Behavior plan', 1, 'final', '[]'::jsonb, '{}'::jsonb, now(), now()
+        from app.plan_templates where type = 'crisis'`),
+    );
+    list = await get<ClientList>("/clients");
+    expect(list.items.find((i) => i.id === clientId)!.planInUse).toBe(true);
+    expect(list.attention.intake).toBe(before - 1);
+    const intake = await get<ClientList>("/clients?attention=intake");
+    expect(intake.items.map((i) => i.id)).toContain(otherClientId);
+    expect(intake.items.map((i) => i.id)).not.toContain(clientId);
+  });
+
+  it("CLIENT-01 exports the filtered list as CSV, every page, and audits the export", async () => {
+    const res = await call("/clients/export?attention=intake");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/csv");
+    expect(res.headers.get("content-disposition")).toBe('attachment; filename="clients-active.csv"');
+    const csv = await res.text();
+    const [head, ...rows] = csv.replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(head).toBe("Last name,First name,Preferred name,UCI,Status,City,Regional Center,Services,BCBA,Authorization,Units used,Units authorized,Authorization ends,Plan in use");
+    expect(rows.some((r) => r.startsWith("Fixture,Elsewhere,,7200002,active,"))).toBe(true);
+    expect(rows.some((r) => r.startsWith("Fixture,Renewal,"))).toBe(false);
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ action: string; detail: { format: string; count: number } }>(sql`select action, detail from app.audit_events where entity = 'client' and action = 'export' order by at desc limit 1`),
+    );
+    expect(row!.detail.format).toBe("csv");
+    expect(row!.detail.count).toBe(rows.length);
+  });
+});
