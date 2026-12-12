@@ -1,0 +1,130 @@
+// User flow 1, referral to first visit (docs/01-product/user-flows.md). A
+// Service Coordinator sends the agency website's referral form with a file;
+// Operations sees it at the top of the queue with its clock, logs the contact
+// and accepts it; the client is made from the referral with its file; then the
+// authorization, the BCBA and the consultant, the card and the first visit.
+// Adds per run: one referral with one file, one client, one authorization,
+// one card, one visit a week ahead. All named "Flow Test <mark>".
+import { expect, test } from "@playwright/test";
+import { choose, dayFrom, english, open, runMark, save } from "../../src/flows.ts";
+import { ORIGINS, stateFile } from "../../src/places.ts";
+
+/** Seeded staff of the demo agency who are not test logins, so the flow adds nothing to a login's own day. A credential of theirs may lapse as the seed ages; the flow then acknowledges the warning, as staff would (STAFF-04). */
+const BCBA = "Priya Natarajan";
+const CONSULTANT = "Kayla Whitfield";
+const CENTER = "Bayside Regional Center (fictional)";
+
+test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referral from the website becomes a client with a first visit booked", async ({ browser }, info) => {
+  test.skip(info.project.name === "phone", "An office flow: Operations works at a desk. The phone screens are checked by a11y.spec.ts");
+  test.setTimeout(300_000);
+  const mark = runMark();
+  const first = "Flow Test";
+  const last = mark;
+  const name = `${first} ${last}`;
+  const file = `referral-${mark.toLowerCase()}.pdf`;
+  const today = new Date().toLocaleDateString("en-CA");
+
+  // 1. The coordinator, with no account, sends the agency website's form (REF-01).
+  const site = await browser.newContext();
+  const form = await site.newPage();
+  await form.goto(`${ORIGINS.site}/language?to=en&back=/referral`);
+  await expect(form.getByRole("heading", { name: "Make a referral" })).toBeVisible();
+  await form.getByLabel("Your name", { exact: true }).fill(`Coordinator ${mark}`);
+  await form.getByLabel("Regional Center", { exact: true }).selectOption({ label: CENTER });
+  await form.getByLabel("Work email", { exact: true }).fill(`coordinator.${mark.toLowerCase()}@example.test`);
+  await form.getByLabel("First name", { exact: true }).fill(first);
+  await form.getByLabel("Last name", { exact: true }).fill(last);
+  await form.getByLabel("Date of birth", { exact: true }).fill(dayFrom(today, -12 * 365));
+  await form.getByRole("radio", { name: "Crisis behavior management" }).check();
+  await form.getByLabel("What is happening", { exact: true }).fill("Synthetic referral for a flow test. Several crises at home this month.");
+  await form.getByLabel("Attach the authorization (POS)").setInputFiles({ name: file, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%synthetic flow test\n") });
+  await form.getByRole("button", { name: "Send referral" }).click();
+  await expect(form.getByRole("heading", { name: "Referral sent" })).toBeVisible();
+  const reference = (await form.locator("dd").first().textContent())?.trim() ?? "";
+  expect(reference).not.toBe("");
+  await site.close();
+
+  // 2. Operations sees it on the clock (REF-04).
+  const office = await browser.newContext({ storageState: stateFile("owner") });
+  await english(office);
+  const page = await office.newPage();
+  await open(page, `${ORIGINS.staff}/referrals`);
+  await page.getByRole("searchbox", { name: "Search referrals" }).fill(name);
+  const row = page.getByRole("row").filter({ hasText: `${first} ${last.slice(0, 1)}.` });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(/left/);
+  await row.getByRole("link").click();
+  const panel = page.locator("section[aria-labelledby=referral-title]");
+  await expect(panel.getByRole("heading", { name, level: 2 })).toBeVisible();
+  await expect(panel).toContainText(reference);
+  await expect(panel.getByText(/^Respond by /)).toBeVisible();
+  await expect(panel.getByRole("link", { name: file })).toBeVisible();
+
+  // 3. The coordinator was called: the outcome is recorded and the clock stops (REF-05).
+  await panel.getByRole("button", { name: "Log contact" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("What happened").fill("Spoke with the coordinator. The family wants to start next week.");
+  await save(page, "Log contact");
+  await expect(panel.getByText(/^Respond by /)).toBeHidden();
+  await expect(panel.getByText("Contacted", { exact: true }).first()).toBeVisible();
+
+  // 4. Accepting makes the client, without typing anything again (REF-06).
+  await panel.getByRole("button", { name: "Accept and create client" }).click();
+  await save(page, "Accept referral");
+  await expect(page.getByText("Referral accepted")).toBeVisible();
+  await page.getByRole("link", { name: "Open the client record" }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  const clientUrl = page.url().replace(/\/$/, "");
+
+  // The referral's file is on the record.
+  await open(page, `${clientUrl}/documents`);
+  await expect(page.getByRole("link", { name: file, exact: true })).toBeVisible();
+
+  // 5. The authorization arrives and is entered (AUTH-01).
+  await open(page, `${clientUrl}/authorizations`);
+  await page.getByRole("button", { name: "Add authorization" }).click();
+  await choose(dialog.getByLabel("Service"), /^Crisis behavior consultation/);
+  await dialog.getByLabel("Authorization number").fill(`FT${mark}01`);
+  await dialog.getByLabel("Units authorized").fill("96");
+  await dialog.getByLabel("Start date").fill(today);
+  await dialog.getByLabel("End date").fill(dayFrom(today, 180));
+  await save(page, "Add authorization");
+  await expect(page.getByRole("row").filter({ hasText: `FT${mark}01` })).toBeVisible();
+
+  // 6. The BCBA and the consultant are assigned (CLIENT-05).
+  await open(page, `${clientUrl}/team`);
+  await page.getByRole("button", { name: "Edit care team" }).click();
+  await dialog.getByLabel("BCBA").selectOption({ label: BCBA });
+  await save(page, "Save team", { acknowledge: true });
+  await page.getByRole("button", { name: "Add to team" }).click();
+  await choose(dialog.getByLabel("Person"), new RegExp(`^${CONSULTANT},`));
+  await dialog.getByLabel("Role on this case").selectOption({ label: "Behavior consultant" });
+  await save(page, "Add to team", { acknowledge: true });
+  const team = page.getByRole("table");
+  await expect(team.getByRole("row").filter({ hasText: BCBA })).toContainText("BCBA supervisor");
+  await expect(team.getByRole("row").filter({ hasText: CONSULTANT })).toContainText("Behavior consultant");
+
+  // 7. The H.E.L.P. card and its QR token (CLIENT-04).
+  await open(page, `${clientUrl}/card`);
+  const issue = page.getByRole("button", { name: "Issue card" });
+  if (await issue.isVisible()) await issue.click();
+  await expect(page.getByText(/^Card [A-Z0-9-]+, issued /)).toBeVisible();
+  await expect(page.getByRole("img", { name: /^QR code for card / })).toBeVisible();
+
+  // 8. The first visit, with the consultant (VISIT-01). Within the next weeks, on a day and hour of its own, so a rerun does not meet an earlier run's visit.
+  const day = dayFrom(today, 7 + Math.floor(Math.random() * 120));
+  const hour = String(8 + Math.floor(Math.random() * 9)).padStart(2, "0");
+  await page.getByRole("button", { name: "Schedule visit" }).click();
+  await choose(dialog.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
+  await dialog.getByLabel("Date").fill(day);
+  await dialog.getByLabel("Start").fill(`${hour}:00`);
+  await dialog.getByLabel("End").fill(`${hour}:50`);
+  await save(page, "Schedule visit", { acknowledge: true });
+  // The record shows it as the next visit; the visit itself names the consultant.
+  await open(page, clientUrl);
+  await page.getByText("Next visit:").getByRole("link").click();
+  await expect(page.getByRole("main")).toContainText(CONSULTANT);
+  await expect(page.getByRole("main")).toContainText(name);
+  await office.close();
+});
+

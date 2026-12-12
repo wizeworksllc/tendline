@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, request, test as setup, type Browser, type BrowserContext } from "@playwright/test";
 import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
-import { KEYS_FILE, LOGINS, MAILPIT, ORIGINS, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
+import { AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
 import { totp } from "../src/totp.ts";
 
 const password = process.env.DEV_STAFF_PASSWORD ?? "";
@@ -129,10 +129,12 @@ async function stillSignedIn(browser: Browser, name: LoginName, origin: string):
 setup("sign in every test login", async ({ browser }) => {
   setup.setTimeout(240_000);
   expect(password.length, "DEV_STAFF_PASSWORD in .env").toBeGreaterThan(11);
-  mkdirSync(".auth", { recursive: true });
+  mkdirSync(AUTH_DIR, { recursive: true });
   const keys = readKeys();
   await resetTwoStep(keys);
-  for (const name of Object.keys(LOGINS) as LoginName[]) {
+  // A stack of your own may run only some apps: E2E_LOGINS=owner signs in just those.
+  const only = process.env.E2E_LOGINS?.split(",");
+  for (const name of (Object.keys(LOGINS) as LoginName[]).filter((n) => !only || only.includes(n))) {
     const login = LOGINS[name];
     // A saved sign-in that still works is kept: signing in on every run trips the code and password rate limits.
     if (await stillSignedIn(browser, name, ORIGINS[login.app])) continue;
