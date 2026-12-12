@@ -54,6 +54,7 @@ function contactBody(form: FormData): ContactInput {
     language: text(form, "language") as ContactInput["language"],
     contactBy: form.getAll("contactBy").map(String).filter((m): m is ContactInput["contactBy"][number] => (CONTACT_METHODS as readonly string[]).includes(m)),
     releaseExpiresOn: text(form, "releaseExpiresOn") || null,
+    houseManager: text(form, "relationship") === "facility" && form.get("houseManager") === "yes",
   };
 }
 

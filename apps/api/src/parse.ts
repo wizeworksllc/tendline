@@ -1157,7 +1157,16 @@ export function parseContact(raw: unknown): ContactInput {
     language: b.language === undefined ? "en" : oneOf(b.language, LANGUAGES, "Language"),
     contactBy,
     releaseExpiresOn: speaksForClient ? null : release,
+    houseManager: houseManagerOf(b.houseManager, relationship),
   };
+}
+
+/** PORTAL-04: only a facility contact can be a house manager. */
+function houseManagerOf(raw: unknown, relationship: ContactInput["relationship"]): boolean {
+  if (raw === undefined || raw === null || raw === false) return false;
+  if (raw !== true) throw new Invalid("House manager must be true or false");
+  if (relationship !== "facility") throw new Invalid("Only a facility contact can be a house manager");
+  return true;
 }
 
 const US_STATE = /^[A-Z]{2}$/;

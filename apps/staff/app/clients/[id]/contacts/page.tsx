@@ -68,7 +68,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                     <th scope="row">
                       {k.name}
                       <div className="font-normal text-secondary">
-                        {[terms.contactRelationship[k.relationship], k.detail].filter(Boolean).join(" · ")}
+                        {[terms.contactRelationship[k.relationship], k.houseManager ? w.houseManager : null, k.detail].filter(Boolean).join(" · ")}
                         {/* Under 1024 px of table the language joins this line, so the actions keep their room. */}
                         <span className="@5xl:hidden"> · {terms.language[k.language]}</span>
                       </div>

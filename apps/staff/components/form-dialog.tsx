@@ -165,19 +165,22 @@ export function ChoiceField({
   options,
   defaultValue,
   hint,
+  onChange,
 }: {
   label: string;
   name: string;
   options: Record<string, string>;
   defaultValue: string;
   hint?: string;
+  /** For a form that shows a field only for some choices. */
+  onChange?: (value: string) => void;
 }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {/* A failed save resets the form; the key makes the select take the value that was sent, not its first one. */}
-      <NativeSelect key={defaultValue} id={id} name={name} defaultValue={defaultValue} aria-describedby={hint ? `${id}-hint` : undefined}>
+      <NativeSelect key={defaultValue} id={id} name={name} defaultValue={defaultValue} aria-describedby={hint ? `${id}-hint` : undefined} onChange={onChange ? (e) => onChange(e.target.value) : undefined}>
         {Object.entries(options).map(([value, text]) => (
           <option key={value} value={value}>{text}</option>
         ))}
