@@ -42,9 +42,9 @@ interface Sealed {
   data: ArrayBuffer;
 }
 
-function open(): Promise<IDBDatabase> {
+function open(name = DB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       req.result.createObjectStore(ITEMS, { keyPath: "id" });
       req.result.createObjectStore(KEYS);
@@ -70,16 +70,21 @@ async function key(db: IDBDatabase): Promise<CryptoKey> {
   return made;
 }
 
-async function seal(db: IDBDatabase, e: OutboxEntry): Promise<Sealed> {
+async function sealJson(db: IDBDatabase, id: string, seq: number, value: unknown): Promise<Sealed> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const plain = new TextEncoder().encode(JSON.stringify({ item: e.item, label: e.label, refused: e.refused }));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(db), plain);
-  return { id: e.id, seq: e.seq, iv, data };
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(db), new TextEncoder().encode(JSON.stringify(value)));
+  return { id, seq, iv, data };
 }
 
-async function unseal(db: IDBDatabase, s: Sealed): Promise<OutboxEntry> {
+async function unsealJson<T>(db: IDBDatabase, s: Sealed): Promise<T> {
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: s.iv }, await key(db), s.data);
-  const { item, label, refused } = JSON.parse(new TextDecoder().decode(plain)) as Omit<OutboxEntry, "id" | "seq">;
+  return JSON.parse(new TextDecoder().decode(plain)) as T;
+}
+
+const seal = (db: IDBDatabase, e: OutboxEntry) => sealJson(db, e.id, e.seq, { item: e.item, label: e.label, refused: e.refused });
+
+async function unseal(db: IDBDatabase, s: Sealed): Promise<OutboxEntry> {
+  const { item, label, refused } = await unsealJson<Omit<OutboxEntry, "id" | "seq">>(db, s);
   return { id: s.id, seq: s.seq, item, label, refused };
 }
 
@@ -199,4 +204,36 @@ export async function sendOutbox(): Promise<SendResult> {
 /** No connection: the phone says it is offline, or the request never reached the server. */
 export function isOffline(e?: unknown): boolean {
   return (typeof navigator !== "undefined" && !navigator.onLine) || e instanceof TypeError;
+}
+
+// CRISIS-02: what is typed during a crisis call, kept on this device every few
+// seconds so a dropped signal or a closed tab loses nothing. Encrypted the same
+// way as the outbox, in a database of its own so the outbox's never changes version.
+const DRAFTS = "tendline-drafts";
+/** A draft older than this is dropped unread. */
+const DRAFT_HOURS = 12;
+
+/** Keep (or replace) the draft under `id`. */
+export async function keepDraft(id: string, value: object): Promise<void> {
+  const db = await open(DRAFTS);
+  const sealed = await sealJson(db, id, Date.now(), value);
+  await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
+}
+
+/** The draft under `id` and when it was kept, or null when there is none or it is too old. */
+export async function readDraft<T>(id: string): Promise<{ value: T; at: number } | null> {
+  const db = await open(DRAFTS);
+  const sealed = await run<Sealed | undefined>(db, ITEMS, "readonly", (s) => s.get(id));
+  if (!sealed) return null;
+  if (Date.now() - sealed.seq > DRAFT_HOURS * 3600_000) {
+    await run(db, ITEMS, "readwrite", (s) => s.delete(id));
+    return null;
+  }
+  return { value: await unsealJson<T>(db, sealed), at: sealed.seq };
+}
+
+/** Drop the draft: the call was saved. */
+export async function dropDraft(id: string): Promise<void> {
+  const db = await open(DRAFTS);
+  await run(db, ITEMS, "readwrite", (s) => s.delete(id));
 }
