@@ -28,7 +28,7 @@ const GROUPS: Group[] = [
     screens: [
       { path: "/today" },
       { path: "/approvals", open: 'main a[href*="visit="]' },
-      { path: "/clients", open: 'main a[href^="/clients/"]' },
+      { path: "/clients", open: 'main a[href^="/clients/"]:not([href^="/clients/export"])' },
       { path: "/referrals", open: 'main a[href*="referral="]' },
       { path: "/visits" },
       { path: "/visits/list" },
@@ -37,7 +37,7 @@ const GROUPS: Group[] = [
       { path: "/plans", open: 'main a[href^="/plans/"]' },
       { path: "/crisis" },
       { path: "/crisis/calls" },
-      { path: "/staff", open: 'main a[href^="/staff/"]' },
+      { path: "/staff", open: 'main a[href^="/staff/"]:not([href^="/staff/export"])' },
       { path: "/training" },
       { path: "/my-training" },
       { path: "/library", open: 'main table a[href^="/library/"]' },
@@ -94,8 +94,9 @@ const GROUPS: Group[] = [
   },
 ];
 
-/** The page has its main content and no loading placeholder left. */
+/** The page has its main content and no loading placeholder left. A page that sends the person on (My training with one course) has gone on. */
 async function settled(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
   await page.locator("main").first().waitFor();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }

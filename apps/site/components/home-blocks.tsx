@@ -338,7 +338,7 @@ function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
             <li key={a.id}>
               <Link href={`/resources/${a.id}`} className={`flex h-full min-h-48 flex-col justify-between gap-8 rounded-box p-6 no-underline hover:opacity-95 ${ARTICLE_LOOK[i]}`}>
                 <span className="text-xl leading-snug font-semibold">{a.title}</span>
-                <span className="text-sm opacity-85">
+                <span className="text-sm">
                   {terms.contentKind[a.kind]} · {longDay(a.publishedOn, lang)}
                 </span>
               </Link>
