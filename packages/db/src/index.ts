@@ -1,7 +1,7 @@
 export * from "./schema.ts";
 export * as authSchema from "./auth-schema.ts";
 export { connect, type Db, type Tx, type Connection } from "./client.ts";
-export { clientVisibleTo, withTenant, withOperator, operatorForUser, resolveTenant, tenantFlags, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
+export { clientVisibleTo, withTenant, withOperator, operatorForUser, staffSwitchedOff, resolveTenant, tenantFlags, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
 export {
   Placement,
   placementFromEnv,
@@ -19,7 +19,7 @@ export {
 } from "./placement.ts";
 export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "./move-tenant.ts";
 export { recordSignIn } from "./sign-in-audit.ts";
-export { getPublicBranding, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
+export { getPublicBranding, getPausedAgency, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";
 export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts";

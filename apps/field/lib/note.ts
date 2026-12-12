@@ -6,7 +6,8 @@ import { needsAnswer } from "@tendline/domain";
 export function answered(a: NoteAnswer | undefined): boolean {
   if (a === undefined) return false;
   if (typeof a === "string") return a.trim() !== "";
-  if (Array.isArray(a)) return a.length > 0;
+  // An empty list is only ever saved by "None of these happened" or "No step was used": an answer.
+  if (Array.isArray(a)) return true;
   return true;
 }
 

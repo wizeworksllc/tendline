@@ -306,6 +306,10 @@ export function staffRoutes(db: Db, auth?: Auth) {
       .from(staff)
       .where(and(eq(staff.supervisorId, id), eq(staff.active, true)))
       .orderBy(asc(staff.name));
+    // Flow 10: booked work that stays on their name if they are deactivated.
+    const [booked] = await tx.execute<{ visits: number; shifts: number }>(sql`
+      select (select count(*)::int from app.visits v where v.staff_id = ${id} and v.status = 'scheduled' and v.scheduled_start > now()) as visits,
+             (select count(*)::int from app.on_call_shifts s where s.staff_id = ${id} and s.ends_at > now()) as shifts`);
     const targets = await tx
       .select({ startsOn: hourTargets.startsOn, hours: hourTargets.hours })
       .from(hourTargets)
@@ -316,6 +320,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       ...summary!,
       phone: p.phone,
       payrollId: p.payrollId,
+      commuteMiles: p.commuteMiles,
       languages: p.languages,
       startDate: p.startDate,
       required: required(p, types, creds, day).map((x) => ({
@@ -328,6 +333,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       reports,
       hourTargets: targets.map((t) => ({ startsOn: t.startsOn.slice(0, 7), hours: t.hours })),
       titleForm: p.titleForm,
+      upcoming: { visits: booked?.visits ?? 0, onCallShifts: booked?.shifts ?? 0 },
     };
   }
 
@@ -488,7 +494,11 @@ export function staffRoutes(db: Db, auth?: Auth) {
     const counts: NavCounts = await inTenant(c, async (tx) => {
       const out: NavCounts = {};
       if (can(roles, "approve_visits", "approve")) {
-        const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(eq(visits.status, "submitted"));
+        // Their own visits wait for someone else (APPR-02).
+        const [waiting] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(visits)
+          .where(and(eq(visits.status, "submitted"), c.var.userId ? ne(visits.staffId, c.var.userId) : undefined));
         out.approvals = waiting!.n;
       }
       if (can(roles, "referrals", "write")) {

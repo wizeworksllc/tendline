@@ -107,6 +107,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
                         <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
                     </div>
                     <TextField label={t.payrollId} name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint={t.payrollHint} />
+                    <TextField label={t.commute} name="commuteMiles" inputMode="decimal" maxLength={5} defaultValue={v?.commuteMiles ?? String(person.commuteMiles)} hint={t.commuteHint} />
                     <ChoiceField label={words.language.titleForm} name="titleForm" options={words.language.titleForms} defaultValue={v?.titleForm ?? person.titleForm} hint={words.language.titleFormLede} />
                 </>
             )}
@@ -190,6 +191,11 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
         person.clients.length ? t.looseClients(person.clients.length) : "",
         person.reports.length ? t.looseReports(person.reports.length) : "",
     ].filter(Boolean);
+    // Booked work is not moved for them: say so, and what it means for the crisis line.
+    const booked = [
+        person.upcoming.visits ? t.bookedVisits(person.upcoming.visits) : "",
+        person.upcoming.onCallShifts ? t.bookedShifts(person.upcoming.onCallShifts) : "",
+    ].filter(Boolean);
     return (
         <>
             <DropdownMenu>
@@ -212,11 +218,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 open={confirming}
                 onOpenChange={setConfirming}
                 title={t.deactivateTitle(person.name)}
-                description={
-                    loose.length
-                        ? t.unassigned(loose)
-                        : t.noLoose
-                }
+                description={[loose.length ? t.unassigned(loose) : t.noLoose, booked.length ? t.stayBooked(booked, person.upcoming.onCallShifts > 0) : ""].filter(Boolean).join(" ")}
                 action={set}
                 submitLabel={t.deactivate}
                 size="sm"

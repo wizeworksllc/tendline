@@ -367,6 +367,7 @@ export interface StaffChanges {
   startDate?: string | null;
   active?: boolean;
   payrollId?: string | null;
+  commuteMiles?: number;
   titleForm?: TitleForm;
 }
 
@@ -395,6 +396,11 @@ export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
   }
   if (b.startDate !== undefined) out.startDate = b.startDate === null || b.startDate === "" ? null : isoDate(b.startDate, "Start date");
   if (b.payrollId !== undefined) out.payrollId = optionalText(b.payrollId, "Payroll ID", 40);
+  if (b.commuteMiles !== undefined) {
+    const m = b.commuteMiles === "" || b.commuteMiles === null ? 0 : Number(b.commuteMiles);
+    if (!Number.isFinite(m) || m < 0 || m > 200) throw new Invalid("Usual commute must be 0 to 200 miles");
+    out.commuteMiles = Math.round(m * 10) / 10;
+  }
   if (b.titleForm !== undefined) out.titleForm = oneOf(b.titleForm, TITLE_FORMS, "Spanish title form");
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");

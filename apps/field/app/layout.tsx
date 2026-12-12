@@ -7,7 +7,7 @@ import { SIDEBAR_COOKIE } from "@/lib/places";
 import { OutboxSync } from "@/components/outbox-sync";
 import { ServiceWorker } from "@/components/service-worker";
 import { TimeZone } from "@/components/time-zone";
-import { getBranding, requestHost } from "@/lib/api";
+import { getBranding, getPaused, requestHost } from "@/lib/api";
 import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -18,6 +18,7 @@ import { LangProvider } from "@/components/lang";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
+import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +40,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { lang, t } = await getWords();
 
   if (!branding) {
+    const paused = await getPaused();
+    if (paused) {
+      const pausedLang = paused.defaultLanguage === "es" ? "es" : "en";
+      return (
+        <html lang={pausedLang}>
+          <body className="font-sans text-base-content antialiased">
+            <PausedAgency agency={paused.displayName} lang={pausedLang} />
+          </body>
+        </html>
+      );
+    }
     const host = await requestHost();
     return (
       <html lang={lang}>

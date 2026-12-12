@@ -31,15 +31,15 @@ The count is not the point — the **allocation** is. Tendline's real axes are t
 | # | Persona | Agency | Role and branch | Status |
 | --- | --- | --- | --- | --- |
 | P01 | [Delphine Arriaga](01-sierra-foothill-owner.md) | Sierra Foothill | Owner of a new agency: the spine | done |
-| P02 | [Bea Calloway](02-golden-hour-training-owner.md) | Golden Hour | Owner, no Regional Center, facility sessions, private pay, house manager | in progress |
+| P02 | [Bea Calloway](02-golden-hour-training-owner.md) | Golden Hour | Owner, no Regional Center, facility sessions, private pay, house manager | done |
 | P03 | [Teddy Nguyen](03-sierra-foothill-operations.md) | Sierra Foothill | Operations: referral to first visit; the coordinator's side | done |
-| P04 | [Dr. Kwame Asante-Lindqvist](04-sierra-foothill-bcba.md) | Sierra Foothill | BCBA: plan life, review, approvals | not started |
-| P05 | [Rosalía Méndez](05-sierra-foothill-consultant.md) | Sierra Foothill | Consultant on a phone in Spanish, offline | not started |
-| P06 | [Graciela Ybarra](06-ybarra-family.md) | Sierra Foothill portal | Family member in Spanish: sign, ask for a change | not started |
-| P07 | [Jamal Whitaker-Bey](07-sierra-foothill-crisis-line.md) | Sierra Foothill | Crisis line on call at night | not started |
-| P08 | [Priya Raghunathan](08-tk-billing-month-end.md) | T&K | Billing: month-end at real volume, payroll | not started |
-| P09 | [Ernesto Villaseñor](09-puentes-spanish-addons.md) | Puentes | Spanish-first Owner, every add-on | not started |
-| P10 | [Inés Halvorsen-Duarte](10-operator-conditions.md) | Tendline | Platform admin: domain, suspension, break-glass, leaving, recovery | not started |
+| P04 | [Dr. Kwame Asante-Lindqvist](04-sierra-foothill-bcba.md) | Sierra Foothill | BCBA: plan life, review, approvals | done |
+| P05 | [Rosalía Méndez](05-sierra-foothill-consultant.md) | Sierra Foothill | Consultant on a phone in Spanish, offline | done |
+| P06 | [Graciela Ybarra](06-ybarra-family.md) | Sierra Foothill portal | Family member in Spanish: sign, ask for a change | done |
+| P07 | [Jamal Whitaker-Bey](07-sierra-foothill-crisis-line.md) | Sierra Foothill | Crisis line on call at night | done |
+| P08 | [Priya Raghunathan](08-tk-billing-month-end.md) | T&K | Billing: month-end at real volume, payroll | done |
+| P09 | [Ernesto Villaseñor](09-puentes-spanish-addons.md) | Puentes | Spanish-first Owner, every add-on | done |
+| P10 | [Inés Halvorsen-Duarte](10-operator-conditions.md) | Tendline | Platform admin: domain, suspension, break-glass, leaving, recovery | done |
 
 ## What each one is the only proof of
 

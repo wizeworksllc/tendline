@@ -46,6 +46,10 @@ const en = {
   signing: "Signing…",
   keepEditing: "Keep editing",
   noAnswer: "No answer",
+  /** A behaviors field's answer when nothing in the plan happened (VISIT-07). */
+  noneSeen: "None of these happened",
+  /** A plan_steps field's answer when no step was used. */
+  noneUsed: "No step was used",
   yes: "Yes",
   no: "No",
   saving: "Saving…",
@@ -86,7 +90,7 @@ const es: typeof en = {
   stop: "Parar y llenar la nota",
   recording: (time) => `Grabando · ${time}`,
   sendingVoice: "Llenando la nota con sus palabras…",
-  voiceFilled: (n) => `Se llenaron ${n} ${n === 1 ? "campo" : "campos"} con sus palabras. Lea cada uno antes de firmar.`,
+  voiceFilled: (n) => `${n === 1 ? "Se llenó 1 campo" : `Se llenaron ${n} campos`} con sus palabras. Lea cada uno antes de firmar.`,
   voiceNothing: "No hay nada nuevo que llenar: cada campo que se escuchó ya tiene respuesta.",
   voiceNoMic: "Permita el micrófono para dictar, o escriba la nota.",
   voiceOffline: "Para dictar se necesita conexión. Escriba la nota o inténtelo con señal.",
@@ -102,6 +106,8 @@ const es: typeof en = {
   signing: "Firmando…",
   keepEditing: "Seguir editando",
   noAnswer: "Sin respuesta",
+  noneSeen: "No pasó ninguna",
+  noneUsed: "No se usó ningún paso",
   yes: "Sí",
   no: "No",
   saving: "Guardando…",

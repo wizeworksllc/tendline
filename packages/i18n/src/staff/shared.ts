@@ -217,6 +217,7 @@ const en = {
   },
   signIn: {
     noPassword: "Has not set a password yet",
+    switchedOff: "Can't sign in: deactivated",
     twoStepOn: "Two-step sign-in on",
     twoStepNext: "Turns on two-step sign-in at next sign-in",
   },
@@ -446,6 +447,7 @@ const es: Words = {
   },
   signIn: {
     noPassword: "Aún no ha creado una contraseña",
+    switchedOff: "No puede entrar: desactivado",
     twoStepOn: "Acceso en dos pasos activado",
     twoStepNext: "Activará el acceso en dos pasos la próxima vez que entre",
   },

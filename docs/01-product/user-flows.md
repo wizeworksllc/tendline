@@ -110,6 +110,7 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 
 ## 10. Staff member leaves
 
-1. Operations deactivates the staff account.
-2. Sessions end and cached data on their phone is wiped at next contact.
-3. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.
+1. Operations deactivates the staff account. Before it is done, the dialog says how many booked visits and on-call shifts they still hold, and that those shifts will ring nobody.
+2. Sessions end and cached data on their phone is wiped at next contact. Signing in again says their account at the agency is switched off.
+3. The crisis roster keeps their shifts, marked as theirs and deactivated, and shows that time as a gap until someone else takes it.
+4. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.

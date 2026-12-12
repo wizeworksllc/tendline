@@ -71,7 +71,7 @@ export function SignInForm({
     }
     if (res.ok) return window.location.assign(next);
     if (res.status === 401) return setFailure(t.badPassword);
-    if (res.status === 403) return setFailure(t.notHere(agency));
+    if (res.status === 403) return setFailure((res.data as { code?: string } | null)?.code === "ACCOUNT_OFF" ? t.switchedOff(agency) : t.notHere(agency));
     setFailure(failureFor(res.status));
   };
 

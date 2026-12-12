@@ -193,16 +193,23 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   // ---------------------------------------------------------------------------
   // Counts, made in each agency's own scope.
 
-  /** Last sign-in activity per agency, and who was active in a window: staff memberships only. */
-  const sessionActivity = async (since: Date, until: Date = new Date(Date.now() + DAY_MS)) => {
-    const rows = await db.execute<{ tenant_id: string; last: string | null; people: number }>(sql`
-      select s.active_organization_id as tenant_id, max(s.updated_at) as last,
-             count(distinct s.user_id) filter (where s.updated_at >= ${since.toISOString()}::timestamptz and s.updated_at < ${until.toISOString()}::timestamptz)::int as people
-      from auth.session s
-      join auth.member m on m.user_id = s.user_id and m.organization_id = s.active_organization_id and m.role = 'staff'
-      where s.active_organization_id is not null
-      group by s.active_organization_id`);
-    return new Map(rows.map((x) => [x.tenant_id, { last: x.last, people: x.people }]));
+  /**
+   * Last staff sign-in per agency, and how many staff signed in during a window. Read from each
+   * agency's audit log, which keeps every sign-in: sessions end on sign-out, suspension,
+   * deactivation and password reset, so counting sessions loses people who really signed in.
+   */
+  const sessionActivity = async (tenantIds: string[], since: Date, until: Date = new Date(Date.now() + DAY_MS)) => {
+    const out = new Map<string, { last: string | null; people: number }>();
+    for (const tenantId of tenantIds) {
+      const [row] = await withTenant(db, { tenantId }, (tx) =>
+        tx.execute<{ last: string | null; people: number }>(sql`
+          select max(at) as last,
+                 count(distinct actor_id) filter (where at >= ${since.toISOString()}::timestamptz and at < ${until.toISOString()}::timestamptz)::int as people
+          from app.audit_events where action = 'sign_in' and actor_type = 'staff' and actor_id is not null`),
+      );
+      out.set(tenantId, { last: row?.last ?? null, people: row?.people ?? 0 });
+    }
+    return out;
   };
 
   const agencyCounts = (tenantId: string) =>
@@ -286,7 +293,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       list: await tx.select().from(tenants).orderBy(tenants.name),
       domains: await tx.select().from(tenantDomains).orderBy(desc(tenantDomains.isPrimary), tenantDomains.host),
     }));
-    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const activity = await sessionActivity(list.filter((t) => t.status !== "closed").map((t) => t.id), new Date(Date.now() - 7 * DAY_MS));
     const items: TenantRow[] = [];
     for (const t of list) {
       const mine = domains.filter((d) => d.tenantId === t.id);
@@ -319,7 +326,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     });
     if (!found) return null;
     const { t, domains, b, requests } = found;
-    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const activity = await sessionActivity([id], new Date(Date.now() - 7 * DAY_MS));
     const counts = await agencyCounts(id);
     const [owners] = await withTenant(db, { tenantId: id }, (tx) =>
       tx.execute<{ n: number }>(sql`select count(*)::int as n from app.staff where active and 'owner' = any(roles)`),
@@ -647,7 +654,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const month = asked && months.includes(asked) ? asked : months[0]!;
     const { from, to } = monthRange(month);
     const list = await asOperator(c, (tx) => tx.select().from(tenants).where(sql`${tenants.status} <> 'closed'`).orderBy(tenants.name));
-    const activity = await sessionActivity(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+    const activity = await sessionActivity(list.map((t) => t.id), new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
     const items: UsageRow[] = [];
     for (const t of list) items.push({ tenant: tenantRef(t), activeStaff: activity.get(t.id)?.people ?? 0, ...(await usageOf(t.id, month)) });
     const sum = (k: keyof Omit<UsageRow, "tenant">) => items.reduce((n, x) => n + x[k], 0);

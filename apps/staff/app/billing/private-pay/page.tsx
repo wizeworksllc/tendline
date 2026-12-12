@@ -128,7 +128,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
               <EmptyState
                 icon={<Receipt aria-hidden />}
                 title={w.emptyTitle}
-                description={w.emptyText}
+                description={can.billing ? w.emptyText : w.emptyTextRead}
                 actions={can.billing && <NewInvoiceDialog customers={p.customers} />}
               />
             ) : (

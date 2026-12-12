@@ -31,7 +31,7 @@ export function VisitsBar({
       <div className="flex flex-wrap items-center gap-3">
         <div className={`order-2 flex min-w-0 basis-full flex-wrap items-center gap-2.5 ${at.filters}`}>{filters}</div>
         <div className={`order-1 flex items-center gap-3 max-sm:w-full sm:ms-auto ${at.actions}`}>
-          <div className="max-sm:flex-1">{layout}</div>
+          <div className="min-w-0 max-sm:flex-1">{layout}</div>
           {exportLink && <div className="sm:order-first">{exportLink}</div>}
         </div>
       </div>

@@ -7,6 +7,7 @@
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
 **Confirmed by:** re-ran P09 act 4 at 360 px on the sent-back visit — the dialog read "La nota se bloquea · Reemplaza la nota que la oficina devolvió… · 4 verificaciones están marcadas · Tarjeta no escaneada: registro manual; … Su supervisor las revisa antes de aprobar · 12.6 mi se pagan · Nada más cambia". Yesenia's phone has no language cookie and no saved choice, so this is the agency's Spanish default reaching the API.
+**Second confirmation:** P05 act 8 re-sign — the dialog first read "14.0 mi se pagan · 9.80." with no dollar sign (a slip in this fix) and "…mapa; Millas…": both fixed with the reader's money format and flags as sentences; it now reads "$9.80." and "La dirección no está en el mapa. Millas cambiadas a mano."
 **Blocked on:** —
 
 ## What the person saw

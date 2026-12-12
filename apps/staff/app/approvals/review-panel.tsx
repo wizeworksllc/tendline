@@ -9,6 +9,7 @@ import { flagNote, flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
+import { VisitCosts } from "@/app/visits/visit-costs";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
 import { NoteGaps } from "./note-gaps";
 
@@ -16,7 +17,7 @@ import { NoteGaps } from "./note-gaps";
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, ai = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; ai?: boolean }) {
+export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, ai = false, mine = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; ai?: boolean; mine?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.approvals;
   const title = `${clientInitials(v.client)} · ${v.service.name}`;
@@ -73,7 +74,13 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
         {v.verification === "flagged" && (
           <section aria-labelledby="explanation" className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id="explanation">{t.explanation}</Heading>
-            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{words.visits.record.noExplanation(v.staff.name)}</p>}
+            {v.explanation ? (
+              <p>{v.explanation}</p>
+            ) : (
+              <p className="text-secondary">
+                {(v.manualReasonCode || v.trip?.editReason ? words.visits.record.reasonsUnderChecks : words.visits.record.noExplanation)(v.staff.name)}
+              </p>
+            )}
           </section>
         )}
 
@@ -83,6 +90,8 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
             <VisitChecks visit={v} brief />
           </div>
         </section>
+
+        <VisitCosts visit={v} headingLevel={3} />
 
         {sessionNote && (
           <section aria-labelledby="review-note" className="flex flex-col gap-1.5">
@@ -119,7 +128,8 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
       {/* Below xl the panel is the page: the decision sticks above the dock (lg and up has no dock). */}
       <CardBody className="sticky bottom-16 z-10 shrink-0 rounded-b-box border-t border-base-300 bg-base-100 py-3 lg:bottom-0 xl:static">
         <div className="flex flex-wrap items-center gap-2.5">
-          {view === "review" && (
+          {view === "review" && mine && <p className="basis-full text-sm">{t.ownVisit}</p>}
+          {view === "review" && !mine && (
             <>
               <ApproveButton id={v.id} next={next} />
               <SendBackDialog id={v.id} next={next} consultant={v.staff.name} />

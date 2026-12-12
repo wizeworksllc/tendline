@@ -6,7 +6,7 @@
 **Surface:** Console › Tenants › Tenant detail › Finish setting up
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
-**Confirmed by:** pending — P02 act 1 makes the next agency (Golden Hour) through the same dialog
+**Confirmed by:** re-ran in P02 act 1 — Avery made Golden Hour through the same dialog; it came with its four addresses, and Go live was refused until it had an Owner ("Setup is not finished · It needs a staff app address and an Owner first")
 **Blocked on:** —
 
 ## What happened

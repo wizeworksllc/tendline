@@ -420,7 +420,7 @@ function ReadOnlyNote({ fields, answers }: { fields: NoteField[]; answers: NoteA
                 {!answered(a)
                   ? t.note.noAnswer
                   : Array.isArray(a)
-                    ? a.join(", ")
+                    ? a.length ? a.join(", ") : f.kind === "plan_steps" ? t.note.noneUsed : t.note.noneSeen
                     : typeof a === "boolean"
                       ? a ? t.note.yes : t.note.no
                       : typeof a === "number"
@@ -532,13 +532,29 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
       {options.length === 0 ? (
         <p className="text-sm text-base-content/70">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
-        <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
-          {options.map((o) => (
-            <CheckboxOption key={o} value={o} className="min-h-11">
-              {o}
-            </CheckboxOption>
-          ))}
-        </CheckboxGroup>
+        <>
+          <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
+            {options.map((o) => (
+              <CheckboxOption key={o} value={o} className="min-h-11">
+                {o}
+              </CheckboxOption>
+            ))}
+          </CheckboxGroup>
+          {/* A plan list must be answerable when nothing on it happened: an empty list is that answer. */}
+          {fromPlan && (
+            <CheckboxGroup
+              value={Array.isArray(value) && value.length === 0 ? ["none"] : []}
+              onValueChange={(v) => onChange(v.length ? [] : undefined)}
+              disabled={disabled}
+              color="primary"
+              className="gap-0 border-t border-base-300 pt-1"
+            >
+              <CheckboxOption value="none" className="min-h-11">
+                {f.kind === "plan_steps" ? t.note.noneUsed : t.note.noneSeen}
+              </CheckboxOption>
+            </CheckboxGroup>
+          )}
+        </>
       )}
       {(f.hint || fromPlan) && (
         <p className="text-sm text-base-content/70">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>

@@ -127,10 +127,15 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
   const w = t.office.crisis;
   type Slot = { kind: "shift"; s: OnCallShift } | { kind: "gap"; s: OnCallWeek["gaps"][number] };
   const key = (x: Slot) => `${x.s.start.day}T${x.s.start.time}`;
-  const slots: Slot[] = [...week.shifts.map((s): Slot => ({ kind: "shift", s })), ...week.gaps.map((s): Slot => ({ kind: "gap", s }))].sort((a, b) =>
+  // A deactivated person's shift shows as the gap it is, naming who held it.
+  const live = week.shifts.filter((s) => s.active);
+  const slots: Slot[] = [...live.map((s): Slot => ({ kind: "shift", s })), ...week.gaps.map((s): Slot => ({ kind: "gap", s }))].sort((a, b) =>
     key(a).localeCompare(key(b)),
   );
-  const handoff = handoffs(week.shifts, lang);
+  const stamp = (x: { day: string; time: string }) => `${x.day}T${x.time}`;
+  const heldBy = (g: OnCallWeek["gaps"][number]) =>
+    week.shifts.find((s) => !s.active && stamp(s.start) < stamp(g.end) && stamp(s.end) > stamp(g.start))?.staff.name;
+  const handoff = handoffs(live, lang);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (
     <section aria-labelledby="roster">
@@ -170,7 +175,10 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
                         {x.kind === "shift" ? (
                           <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
                         ) : (
-                          <span className="font-semibold">{w.nobodyOnCall}</span>
+                          <>
+                            <span className="font-semibold">{w.nobodyOnCall}</span>
+                            {heldBy(x.s) && <span className="text-secondary">{w.wasOff(heldBy(x.s)!)}</span>}
+                          </>
                         )}
                         {current && (
                           <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>

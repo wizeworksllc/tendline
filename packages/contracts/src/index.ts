@@ -285,6 +285,8 @@ export interface StaffDetail extends StaffSummary {
   phone: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId: string | null;
+  /** EXP-01: miles of the usual drive to work, taken off the day's first trip from home when the agency's rule says so. */
+  commuteMiles: number;
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
   required: { type: CredentialType; state: CredentialState; credential: Credential | null }[];
@@ -297,6 +299,8 @@ export interface StaffDetail extends StaffSummary {
   hourTargets: HourTarget[];
   /** How their title reads in Spanish on the family portal. */
   titleForm: TitleForm;
+  /** PLAT-01 flow 10: work still booked to them, which deactivating leaves with nobody. */
+  upcoming: { visits: number; onCallShifts: number };
 }
 
 /** POST and PATCH /api/v1/staff. PATCH changes only the fields sent. */
@@ -313,6 +317,7 @@ export interface StaffInput {
   active?: boolean;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId?: string | null;
+  commuteMiles?: number;
   titleForm?: TitleForm;
 }
 
@@ -1398,6 +1403,8 @@ export interface ApprovalItem extends VisitSummary {
 export interface ApprovalList {
   items: ApprovalItem[];
   counts: Record<ApprovalView, number>;
+  /** The reader's own visits waiting for someone else's review: they are not in `items` or `counts` (APPR-02). */
+  ownWaiting: number;
 }
 
 /** POST /api/v1/visits/:id/approve, /send-back and /reopen. */
@@ -1730,6 +1737,8 @@ export interface OnCallShift {
   end: LocalTime;
   /** It has ended, so it stays as it was. */
   past: boolean;
+  /** CRISIS-01: the person can take calls. A deactivated person's shift covers nobody: the line does not ring them. */
+  active: boolean;
 }
 
 /** One week of the roster, Monday to Monday in the agency's time zone. */

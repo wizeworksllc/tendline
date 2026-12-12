@@ -80,6 +80,10 @@ export interface MailWords {
     preheader: (hours: number) => string;
     heading: string;
     lede: (agency: string) => string;
+    /** PLAT-01: the same link for someone who already has a password and asked for a new one. */
+    resetSubject: string;
+    resetHeading: string;
+    resetLede: (agency: string) => string;
     button: string;
     note: (hours: number) => string;
     why: string;
@@ -230,6 +234,9 @@ const en: MailWords = {
     preheader: (hours) => `The link works for ${hours} hours.`,
     heading: "Set your password to sign in",
     lede: (agency) => `${agency} gave you an account. Choose a password to sign in.`,
+    resetSubject: "Reset your password",
+    resetHeading: "Choose a new password",
+    resetLede: (agency) => `Someone asked to reset your password for ${agency}. Choose a new one to sign in. If you did not ask, ignore this email: your password stays the same.`,
     button: "Set your password",
     note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
     why: "Sent because your agency added you, or someone asked to reset your password.",
@@ -369,6 +376,9 @@ const es: MailWords = {
     preheader: (hours) => `El enlace sirve por ${hours} horas.`,
     heading: "Elija una contraseña para entrar",
     lede: (agency) => `${agency} le creó una cuenta. Elija una contraseña para entrar.`,
+    resetSubject: "Cambie su contraseña",
+    resetHeading: "Elija una contraseña nueva",
+    resetLede: (agency) => `Alguien pidió cambiar su contraseña de ${agency}. Elija una nueva para entrar. Si no lo pidió, ignore este correo: su contraseña no cambia.`,
     button: "Elegir contraseña",
     note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
     why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",

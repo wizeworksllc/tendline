@@ -93,7 +93,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
             <dt className="font-semibold">Active staff</dt>
             <dd className="max-w-prose text-secondary">People who signed in to the agency's apps at least once in the month.</dd>
             <dt className="font-semibold">Visits</dt>
-            <dd className="max-w-prose text-secondary">Visits dated in the month, in any state.</dd>
+            <dd className="max-w-prose text-secondary">Visits dated in the month, done or still booked. Cancelled visits are left out.</dd>
             <dt className="font-semibold">Notes signed</dt>
             <dd className="max-w-prose text-secondary">Visit notes signed in the month.</dd>
             <dt className="font-semibold">Files stored</dt>

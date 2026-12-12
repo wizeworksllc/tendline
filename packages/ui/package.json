@@ -20,6 +20,7 @@
     "./content-body": "./src/components/content/content-body.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
+    "./paused-agency": "./src/components/paused-agency/paused-agency.tsx",
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",
     "./lesson-view": "./src/components/training/lesson-view.tsx",

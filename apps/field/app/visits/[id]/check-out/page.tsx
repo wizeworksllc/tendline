@@ -61,7 +61,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
             ) : (
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-base-content/70">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
-                <span className="text-lg font-semibold tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
+                <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
               </div>
             )}
             {!out && mine.unitsSoFar !== null && (

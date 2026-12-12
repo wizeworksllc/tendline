@@ -175,6 +175,8 @@ const en = {
     decided: (decision: string, day: string, by: string | null) => `${decision} ${day}${by ? ` by ${by}` : ""}`,
     explanation: (staff: string) => `${possessive(staff)} explanation`,
     noExplanation: (staff: string) => `${staff} did not add one.`,
+    /** Flagged with no note, but a manual check-in or a miles change came with a reason. */
+    reasonsUnderChecks: (staff: string) => `${staff} added no other note. The reasons given are under Checks.`,
     checks: "Checks",
     checkInOut: "Check-in and check-out",
     checkedIn: "Checked in",
@@ -201,6 +203,7 @@ const en = {
     milesClaimed: "Miles claimed",
     changedFrom: (from: string, reason: string) => `Changed from ${from}: “${reason}”`,
     noDistance: "no worked-out distance",
+    lessCommute: (typed: string | null, commute: string) => (typed ? `Typed ${typed}, less the ${commute} usual commute` : `Less the ${commute} usual commute`),
     receipt: "Receipt",
     noReceipt: "No receipt",
     firstVisit: (staff: string) => `The first visit of ${staff}’s day. No miles are paid for it.`,
@@ -269,7 +272,7 @@ const en = {
     title: "Approvals",
     rules: "Approval rules",
     needReview: (n: number) => `${n} ${n === 1 ? "visit needs" : "visits need"} your review.`,
-    noneWaiting: "No visit is waiting for review.",
+    noneWaiting: "No visit is waiting for your review.",
     backWith: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} back with the consultant.`,
     auto: (n: number, days: number) =>
       `${n} ${n === 1 ? "visit passed every check and was" : "visits passed every check and were"} approved automatically in the last ${days} days.`,
@@ -279,6 +282,8 @@ const en = {
     viewThem: "View them",
     nothingForConsultant: "Nothing here for this consultant",
     caughtUp: "All caught up",
+    /** The reader's own visits still wait for someone else. */
+    ownWaiting: (n: number) => `Nothing waits for you. Your own ${n === 1 ? "visit waits" : `${n} visits wait`} for another BCBA or an Owner.`,
     showAllConsultants: "Show all consultants",
     spotCheck: "Spot-check automatic approvals",
     search: "Search client or consultant",
@@ -300,6 +305,8 @@ const en = {
     authEnds: (number: string, day: string) => `Authorization ${number}, ends ${day}`,
     history: "History",
     waitingFor: (staff: string) => `Waiting for ${staff} to fix the visit and send it again.`,
+    /** APPR-02: the reviewer delivered this visit, so they can't decide on it. */
+    ownVisit: "This is your own visit, so someone else approves it: another BCBA or an Owner.",
     context: (card: string | null, accuracy: number | null) =>
       `${[card ? `The scanned card was the client's own (${card})` : null, accuracy !== null ? `GPS accuracy was ${accuracy} m` : null]
         .filter(Boolean)
@@ -387,6 +394,8 @@ const en = {
     roleText: "Roles decide what this person can open, and which credentials they must keep current.",
     payrollId: "Payroll ID",
     payrollHint: "The ID your payroll system knows this person by. It goes on each row of the payroll file",
+    commute: "Usual commute, miles",
+    commuteHint: "From home to where they would usually work. When Settings › Mileage takes off the usual commute, this comes off the day's first trip from home.",
     addCredential: "Add credential",
     addCredentialTitle: "Add a credential",
     renew: "Renew",
@@ -410,6 +419,10 @@ const en = {
     looseReports: (n: number) => `${n} ${n === 1 ? "person who reports" : "people who report"} to them`,
     unassigned: (parts: string[]) => `Their ${parts.join(" and ")} become unassigned until you reassign them. Their records and notes are kept.`,
     noLoose: "They can no longer sign in. Their records and notes are kept, and they can be reactivated.",
+    bookedVisits: (n: number) => `${n} upcoming ${n === 1 ? "visit" : "visits"}`,
+    bookedShifts: (n: number) => `${n} on-call ${n === 1 ? "shift" : "shifts"}`,
+    stayBooked: (parts: string[], onCall: boolean) =>
+      `Their ${parts.join(" and ")} stay on their name, and nobody covers them until you give them to someone else.${onCall ? " During those shifts the crisis line rings nobody." : ""}`,
     deactivate: "Deactivate",
     setTarget: "Set",
     changeTarget: "Change",
@@ -449,6 +462,7 @@ const en = {
     nobody: "Nobody",
     region: "Region",
     payrollId: "Payroll ID",
+    commute: "Usual commute",
     signIn: "Sign-in",
     hourTarget: "Hour target",
     clients: "Clients",
@@ -738,7 +752,7 @@ const en = {
   noAccess: {
     title: "No access",
     heading: "Your role can't open this page",
-    text: "Each role sees only the work it does. If you need this page, ask an Owner or Operations manager to change your roles.",
+    text: "Each role sees only the work it does. If you need this page, ask another Owner or an Operations manager to change your roles. Nobody changes their own roles.",
     goToday: "Go to Today",
   },
   /** A page that could not reach the API. */
@@ -911,6 +925,7 @@ const es: Words = {
     decided: (decision, day, by) => `${decision} el ${day}${by ? ` por ${by}` : ""}`,
     explanation: (staff) => `Explicación de ${staff}`,
     noExplanation: (staff) => `${staff} no agregó ninguna.`,
+    reasonsUnderChecks: (staff) => `${staff} no agregó otra nota. Las razones que dio están en Verificaciones.`,
     checks: "Verificaciones",
     checkInOut: "Llegada y salida",
     checkedIn: "Llegada",
@@ -936,6 +951,7 @@ const es: Words = {
     milesClaimed: "Millas reclamadas",
     changedFrom: (from, reason) => `Cambiado de ${from}: “${reason}”`,
     noDistance: "sin distancia calculada",
+    lessCommute: (typed, commute) => (typed ? `Escribió ${typed}, menos ${commute} de trayecto habitual` : `Menos ${commute} de trayecto habitual`),
     receipt: "Recibo",
     noReceipt: "Sin recibo",
     firstVisit: (staff) => `La primera visita del día de ${staff}. No se pagan millas por ella.`,
@@ -998,7 +1014,7 @@ const es: Words = {
     title: "Aprobaciones",
     rules: "Reglas de aprobación",
     needReview: (n) => `${n} ${n === 1 ? "visita necesita" : "visitas necesitan"} su revisión.`,
-    noneWaiting: "Ninguna visita espera revisión.",
+    noneWaiting: "Ninguna visita espera su revisión.",
     backWith: (n) => `${n} ${n === 1 ? "visita está" : "visitas están"} de vuelta con el consultor.`,
     auto: (n, days) =>
       `${n} ${n === 1 ? "visita pasó todas las verificaciones y se aprobó" : "visitas pasaron todas las verificaciones y se aprobaron"} automáticamente en los últimos ${days} días.`,
@@ -1008,6 +1024,7 @@ const es: Words = {
     viewThem: "Verlas",
     nothingForConsultant: "Nada aquí para este consultor",
     caughtUp: "Todo al día",
+    ownWaiting: (n) => `Nada espera por usted. ${n === 1 ? "Su propia visita espera" : `Sus propias ${n} visitas esperan`} a otro BCBA o a un Dueño.`,
     showAllConsultants: "Mostrar todos los consultores",
     spotCheck: "Revisar aprobaciones automáticas",
     search: "Buscar cliente o consultor",
@@ -1029,6 +1046,7 @@ const es: Words = {
     authEnds: (number, day) => `Autorización ${number}, termina el ${day}`,
     history: "Historial",
     waitingFor: (staff) => `Esperando a que ${staff} corrija la visita y la envíe de nuevo.`,
+    ownVisit: "Esta visita es suya, así que la aprueba otra persona: otro BCBA o un Dueño.",
     context: (card, accuracy) => {
       const said = [card ? `la tarjeta escaneada era la del cliente (${card})` : null, accuracy !== null ? `la precisión del GPS fue de ${accuracy} m` : null]
         .filter(Boolean)
@@ -1116,6 +1134,8 @@ const es: Words = {
     roleText: "Los roles deciden qué puede abrir esta persona y qué credenciales debe mantener vigentes.",
     payrollId: "ID de nómina",
     payrollHint: "El ID con que su sistema de nómina conoce a esta persona. Va en cada fila del archivo de nómina",
+    commute: "Trayecto habitual, millas",
+    commuteHint: "De su casa a donde trabajaría normalmente. Si Ajustes › Millaje descuenta el trayecto habitual, se resta del primer viaje del día desde su casa.",
     addCredential: "Agregar credencial",
     addCredentialTitle: "Agregar una credencial",
     renew: "Renovar",
@@ -1138,6 +1158,10 @@ const es: Words = {
     looseReports: (n) => `${n} ${n === 1 ? "persona que le reporta" : "personas que le reportan"}`,
     unassigned: (parts) => `Sus ${parts.join(" y ")} quedan sin asignar hasta que los reasigne. Sus expedientes y notas se conservan.`,
     noLoose: "Ya no podrá iniciar sesión. Sus expedientes y notas se conservan, y se puede reactivar.",
+    bookedVisits: (n) => `${n} ${n === 1 ? "visita próxima" : "visitas próximas"}`,
+    bookedShifts: (n) => `${n} ${n === 1 ? "turno de guardia" : "turnos de guardia"}`,
+    stayBooked: (parts, onCall) =>
+      `Sus ${parts.join(" y ")} siguen a su nombre, y nadie las cubre hasta que se las asigne a otra persona.${onCall ? " Durante esos turnos la línea de crisis no le suena a nadie." : ""}`,
     deactivate: "Desactivar",
     setTarget: "Fijar",
     changeTarget: "Cambiar",
@@ -1176,6 +1200,7 @@ const es: Words = {
     nobody: "Nadie",
     region: "Región",
     payrollId: "ID de nómina",
+    commute: "Trayecto habitual",
     signIn: "Inicio de sesión",
     hourTarget: "Meta de horas",
     clients: "Clientes",
@@ -1458,7 +1483,7 @@ const es: Words = {
   noAccess: {
     title: "Sin acceso",
     heading: "Su rol no puede abrir esta página",
-    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a un Dueño o a un gerente de Operaciones que cambie sus roles.",
+    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a otro Dueño o a un gerente de Operaciones que cambie sus roles. Nadie cambia sus propios roles.",
     goToday: "Ir a Hoy",
   },
   error: {

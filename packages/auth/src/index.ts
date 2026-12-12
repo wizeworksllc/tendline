@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
@@ -116,7 +116,12 @@ export function createAuth(opts: AuthOptions) {
         const link = `${opts.secureCookies ? "https" : "http"}://${host}/set-password?token=${encodeURIComponent(token)}`;
         // An agency's staff app sends it as the agency; the operator console, where no agency answers, as Tendline (PLAT-10).
         const branding = await getMailBranding(db, host);
-        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS }, {
+        // An invited person has no password yet; someone who has one asked to reset it.
+        const [hasPassword] = await db
+          .select({ id: authSchema.account.id })
+          .from(authSchema.account)
+          .where(and(eq(authSchema.account.userId, user.id), eq(authSchema.account.providerId, "credential")));
+        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS, reset: Boolean(hasPassword) }, {
           to: user.email,
           brand: branding ? mailBrand(branding) : TENDLINE_BRAND,
           language: branding ? await staffLanguage(db, branding.tenantId, user.email) : "en",
@@ -137,6 +142,10 @@ export function createAuth(opts: AuthOptions) {
             }
             const place = await placeOf(headers);
             if (!place || !(await isMember(session.userId, place.tenantId, place.role))) {
+              // PLAT-01: their password matched, so a deactivated person is told why, not sent to another address.
+              if (place && place.role === "staff" && (await staffSwitchedOff(db, session.userId, place.tenantId))) {
+                throw new APIError("FORBIDDEN", { message: "This account is switched off", code: "ACCOUNT_OFF" });
+              }
               throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
             }
             return { data: { ...session, activeOrganizationId: place.tenantId } };

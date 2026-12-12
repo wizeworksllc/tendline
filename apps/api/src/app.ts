@@ -3,7 +3,7 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getMailBranding, getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
@@ -147,7 +147,12 @@ export function createApp(opts: AppOptions) {
   // Public: what a front end needs to paint itself. No client data.
   app.get("/branding", async (c) => {
     const branding = await getPublicBranding(db, hostOf(c));
-    if (!branding) return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    if (!branding) {
+      // TEN-06: a suspended agency's address says so, with its name only.
+      const paused = await getPausedAgency(db, hostOf(c));
+      if (paused) return c.json({ error: { code: "AGENCY_PAUSED", message: "This agency is paused" }, paused }, 423);
+      return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    }
     c.header("Cache-Control", "public, max-age=60");
     return c.json(branding);
   });

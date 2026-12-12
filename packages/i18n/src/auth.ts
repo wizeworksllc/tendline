@@ -2,6 +2,9 @@
 // The agency's name comes from its settings; nothing here names an agency.
 import type { Lang } from "./index.ts";
 
+/** A sentence that ends with the agency's name: "Golden Hour Group Home Training Co." already ends in a dot. */
+const ending = (agency: string) => (agency.endsWith(".") ? agency : `${agency}.`);
+
 export interface AuthWords {
   poweredBy: string;
   backToSignIn: string;
@@ -23,6 +26,7 @@ export interface AuthWords {
   signIn: string;
   badPassword: string;
   notHere: (agency: string) => string;
+  switchedOff: (agency: string) => string;
   signedOutNote: string;
 
   /** The second step at sign-in */
@@ -96,15 +100,16 @@ const en: AuthWords = {
   passwordMissing: "Type your password.",
 
   signInTitle: "Sign in",
-  signInLede: (agency) => `Staff sign-in for ${agency}.`,
+  signInLede: (agency) => `Staff sign-in for ${ending(agency)}`,
   forgotLink: "Forgot your password?",
   signIn: "Sign in",
   badPassword: "That email and password don't match. Check them, then try again.",
   notHere: (agency) => `This account can't sign in to ${agency}. Use the address your agency gave you.`,
+  switchedOff: (agency) => `Your account at ${agency} is switched off. If you still work there, ask your office to turn it back on.`,
   signedOutNote: "You signed out.",
 
   codeTitle: "Enter your code",
-  codeLede: (agency) => `Open your authenticator app and type the 6-digit code for ${agency}.`,
+  codeLede: (agency) => `Open your authenticator app and type the 6-digit code for ${ending(agency)}`,
   codeLabel: "6-digit code",
   backupLabel: "Backup code",
   backupLede: "Type one of the backup codes you saved when you turned on two-step sign-in. Each code works once.",
@@ -170,15 +175,16 @@ const es: AuthWords = {
   passwordMissing: "Escriba su contraseña.",
 
   signInTitle: "Entrar",
-  signInLede: (agency) => `Acceso del personal de ${agency}.`,
+  signInLede: (agency) => `Acceso del personal de ${ending(agency)}`,
   forgotLink: "¿Olvidó su contraseña?",
   signIn: "Entrar",
   badPassword: "El correo y la contraseña no coinciden. Revíselos e inténtelo de nuevo.",
   notHere: (agency) => `Esta cuenta no puede entrar a ${agency}. Use la dirección que le dio su agencia.`,
+  switchedOff: (agency) => `Su cuenta en ${agency} está desactivada. Si todavía trabaja ahí, pídale a su oficina que la vuelva a activar.`,
   signedOutNote: "Cerró la sesión.",
 
   codeTitle: "Escriba su código",
-  codeLede: (agency) => `Abra su aplicación de autenticación y escriba el código de 6 dígitos de ${agency}.`,
+  codeLede: (agency) => `Abra su aplicación de autenticación y escriba el código de 6 dígitos de ${ending(agency)}`,
   codeLabel: "Código de 6 dígitos",
   backupLabel: "Código de respaldo",
   backupLede: "Escriba uno de los códigos de respaldo que guardó al activar el acceso en dos pasos. Cada código funciona una vez.",

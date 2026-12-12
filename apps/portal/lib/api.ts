@@ -80,7 +80,14 @@ export async function apiJson<T>(path: string): Promise<T | null> {
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {
   const res = await apiRaw("/branding");
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 423) return null;
   if (!res.ok) throw new Error(`GET /branding failed with ${res.status}`);
   return (await res.json()) as Branding;
+});
+
+/** TEN-06: the agency at this address when it is suspended: its name and language only. */
+export const getPaused = cache(async (): Promise<{ displayName: string; defaultLanguage: string } | null> => {
+  const res = await apiRaw("/branding");
+  if (res.status !== 423) return null;
+  return ((await res.json()) as { paused: { displayName: string; defaultLanguage: string } }).paused;
 });

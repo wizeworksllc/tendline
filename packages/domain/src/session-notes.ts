@@ -37,13 +37,15 @@ function answerFor(f: NoteField, v: unknown): NoteAnswer | undefined {
       const named = list(v, f.label);
       if (named.length > L.behaviors) throw new Error(`${f.label}: list up to ${L.behaviors} behaviors`);
       if (named.some((x) => x.length > L.behavior)) throw new Error(`${f.label}: keep each behavior to ${L.behavior} characters or fewer`);
-      return named.length ? named : undefined;
+      // An empty list is an answer: none of the plan's behaviors happened.
+      return named;
     }
     case "plan_steps": {
       const steps = list(v, f.label);
       if (steps.length > L.steps) throw new Error(`${f.label}: pick up to ${L.steps} steps`);
       if (steps.some((x) => x.length > L.step)) throw new Error(`${f.label}: keep each step to ${L.step} characters or fewer`);
-      return steps.length ? steps : undefined;
+      // An empty list is an answer: no plan step was used.
+      return steps;
     }
     case "number":
       if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${f.label}: enter a number`);

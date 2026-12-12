@@ -63,13 +63,20 @@ export function approvalRoutes(db: Db) {
           .orderBy(approvals.visitId, desc(approvals.decidedAt));
         for (const d of decisions) latest.set(d.a.visitId, entryOut(d));
       }
-      const placed = rows.map((x) => ({ x, last: latest.get(x.v.id) ?? null })).map((p) => ({ ...p, view: viewOf(p.x, p.last, since) }));
+      // APPR-02: nobody approves their own visit, so it never waits for their review; someone else's list shows it.
+      const placed = rows
+        .map((x) => ({ x, last: latest.get(x.v.id) ?? null }))
+        .map((p) => {
+          const v = viewOf(p.x, p.last, since);
+          return { ...p, own: v === "review" && p.x.v.staffId === c.var.userId, view: v === "review" && p.x.v.staffId === c.var.userId ? null : v };
+        });
+      const ownWaiting = placed.filter((p) => p.own).length;
       const counts = { review: 0, sent_back: 0, auto: 0 } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
       const items: ApprovalItem[] = placed.filter((p) => p.view === view).map((p) => ({ ...summaryOut(p.x), last: p.last }));
       if (view === "auto") items.reverse();
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
-      return { items, counts };
+      return { items, counts, ownWaiting };
     });
     return c.json(body);
   });
@@ -89,7 +96,7 @@ export function approvalRoutes(db: Db) {
       } else if (v.status !== "submitted") {
         throw new Invalid("This visit is not waiting for review");
       }
-      if (decision === "approved" && by === v.staff.id) throw new Invalid("You cannot approve your own visit. Ask another BCBA");
+      if (decision === "approved" && by === v.staff.id) throw new Invalid("You cannot approve your own visit. Another BCBA or an Owner approves it.");
 
       const status = decision === "approved" ? "approved" : decision === "sent_back" ? "sent_back" : "submitted";
       await tx.update(visits).set({ status, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(visits.id, id));
