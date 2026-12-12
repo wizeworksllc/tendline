@@ -58,8 +58,10 @@ const STAFF_LANGUAGES: Language[][] = [["en"], ["en", "es"], ["en", "es"], ["en"
 const REGIONS = ["CV North", "CV South", "LA"];
 
 async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date): Promise<number> {
+  // An agency that already has clients or staff (one set up through the console) is left as it is.
   const existing = await tx.select({ id: clients.id }).from(clients).limit(1);
-  if (existing.length) return 0;
+  const people = await tx.select({ id: staff.id }).from(staff).limit(1);
+  if (existing.length || people.length) return 0;
   const r = random(slug);
   const domain = `${slug}.example.org`;
 
@@ -287,7 +289,7 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
   try {
     for (const t of await owner.db.select().from(tenants)) {
       const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug] ?? 24, today));
-      lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients, left as is`);
+      lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients or staff, left as is`);
       const placed = await withTenant(db, { tenantId: t.id }, (tx) => seedAddressPoints(tx, t.slug));
       if (placed) lines.push(`${t.slug}: map points for ${placed} addresses`);
       const starts = await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));
