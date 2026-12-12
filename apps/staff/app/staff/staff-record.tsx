@@ -168,6 +168,7 @@ export async function StaffRecord({
                 ),
               ],
               [t.region, person.region ?? <Muted key="g">{t.notSet}</Muted>],
+              [t.commute, person.commuteMiles > 0 ? f.miles(person.commuteMiles) : <Muted key="c">{t.notSet}</Muted>],
               [t.payrollId, person.payrollId ? <span key="y" className="font-mono">{person.payrollId}</span> : <Muted key="y">{t.notSet}</Muted>],
               [
                 t.signIn,

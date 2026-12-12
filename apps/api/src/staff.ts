@@ -316,6 +316,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       ...summary!,
       phone: p.phone,
       payrollId: p.payrollId,
+      commuteMiles: p.commuteMiles,
       languages: p.languages,
       startDate: p.startDate,
       required: required(p, types, creds, day).map((x) => ({

@@ -880,6 +880,10 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña y directora clínica", roles: ["owner"] })).status).toBe(200);
     expect((await get<StaffDetail>(`/staff/${owner.id}`)).title).toBe("Dueña y directora clínica");
     expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña", roles: ["owner", "billing"] })).status).toBe(400);
+    // EXP-01: the usual commute is set on the record, as the form sends it.
+    expect((await as(owner.id, `/staff/${other.id}`, "PATCH", { commuteMiles: "12" })).status).toBe(200);
+    expect((await get<StaffDetail>(`/staff/${other.id}`)).commuteMiles).toBe(12);
+    expect((await as(owner.id, `/staff/${other.id}`, "PATCH", { commuteMiles: "300" })).status).toBe(400);
 
     const center = (await get<{ items: { id: string }[] }>("/settings/regional-centers")).items[0]!;
     const ids: string[] = [];
@@ -1638,6 +1642,18 @@ describe("visits (VISIT-01)", () => {
     expect(out.status).toBe("in_progress");
     expect(out.verification).toBe("verified");
     expect(out.units).toBe(unitsFor(50, out.service.unit));
+
+    // EXP-01: with no road distance (no start point on the map), the miles typed for the first trip from home are the whole drive: the usual commute comes off them.
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.trips set road_miles = null, calculated_miles = null, commute_miles = 0, claimed_miles = 0 where visit_id = ${id}`));
+    const typed = (body: object) => call(app(), `/visits/${id}/mileage`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
+    const less = await json<VisitDetail>(await typed({ claimedMiles: 26, reason: "Trip meter, home to the visit" }));
+    expect(less.trip).toMatchObject({ roadMiles: null, commuteMiles: 1, claimedMiles: 25 });
+    expect(less.flags).toContainEqual({ code: "MILEAGE_EDITED", workedOutMiles: null, claimedMiles: 25 });
+    // Never below zero, and nothing comes off when the agency's rule is off.
+    expect((await json<VisitDetail>(await typed({ claimedMiles: 0.5, reason: "Next door" }))).trip).toMatchObject({ commuteMiles: 0.5, claimedMiles: 0 });
+    await send("/settings/rules", "PATCH", { mileageDeductCommute: false });
+    expect((await json<VisitDetail>(await typed({ claimedMiles: 26, reason: "Trip meter, home to the visit" }))).trip).toMatchObject({ commuteMiles: 0, claimedMiles: 26 });
+    await send("/settings/rules", "PATCH", { mileageDeductCommute: true });
   });
 
   it("VISIT-01 puts the day's check-in points on the map with initials only (D-47)", async () => {

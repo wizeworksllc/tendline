@@ -9,6 +9,7 @@ import { flagNote, flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
+import { VisitCosts } from "@/app/visits/visit-costs";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
 import { NoteGaps } from "./note-gaps";
 
@@ -83,6 +84,8 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
             <VisitChecks visit={v} brief />
           </div>
         </section>
+
+        <VisitCosts visit={v} headingLevel={3} />
 
         {sessionNote && (
           <section aria-labelledby="review-note" className="flex flex-col gap-1.5">

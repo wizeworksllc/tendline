@@ -13,6 +13,7 @@ import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { CancelVisitDialog, MarkMissedDialog, MoveVisitDialog } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
+import { VisitCosts } from "./visit-costs";
 
 /** VISIT-01, VISIT-04: one visit, what each check found, and what it uses of the authorization. */
 export async function VisitRecord({
@@ -228,50 +229,7 @@ export async function VisitRecord({
           </section>
         )}
 
-        {(v.trip || v.expenses.length > 0) && (
-          <section aria-labelledby="costs" className="flex flex-col gap-3">
-            <h2 id="costs" className="flex min-h-9 items-center">{t.costs}</h2>
-            <Definitions
-              rows={[
-                ...(v.trip && v.trip.from !== "none"
-                  ? ([
-                      [
-                        t.milesClaimed,
-                        <span key="m">
-                          <span className="tabular-nums">{f.miles(v.trip.claimedMiles)}</span>
-                          {v.trip.amountCents !== null && <span className="text-secondary tabular-nums"> · {f.money(v.trip.amountCents)}</span>}
-                          {v.trip.editReason && (
-                            <span className="block text-secondary">
-                              {t.changedFrom(v.trip.calculatedMiles === null ? t.noDistance : f.miles(v.trip.calculatedMiles), v.trip.editReason)}
-                            </span>
-                          )}
-                        </span>,
-                      ],
-                    ] as [string, ReactNode][])
-                  : []),
-                ...v.expenses.map((e): [string, ReactNode] => [
-                  terms.expenseCategory[e.category],
-                  <span key={e.id}>
-                    <span className="tabular-nums">{f.money(e.amountCents)}</span>
-                    {e.receipt ? (
-                      <>
-                        {" · "}
-                        <a href={`/expenses/${e.id}/receipt`} target="_blank" rel="noopener" className="link link-primary">
-                          {t.receipt}
-                        </a>
-                      </>
-                    ) : (
-                      <span className="text-secondary"> · {t.noReceipt}</span>
-                    )}
-                    {e.note && <span className="block text-secondary">{e.note}</span>}
-                  </span>,
-                ]),
-              ]}
-            />
-            {v.trip?.from === "none" && v.expenses.length === 0 && <p className="text-sm text-secondary">{t.firstVisit(v.staff.name)}</p>}
-            <p className="text-sm text-secondary">{t.paidWith}</p>
-          </section>
-        )}
+        <VisitCosts visit={v} />
 
         <section aria-labelledby="client" className="flex flex-col gap-3">
           <h2 id="client" className="flex min-h-9 items-center">{t.clientAndConsultant}</h2>

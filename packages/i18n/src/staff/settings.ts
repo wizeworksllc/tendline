@@ -597,7 +597,7 @@ const en = {
     noRateText: "Set the rate before the field app counts miles. Mileage is not paid without one.",
     firstTrip: "The first trip starts at",
     commute: "Take off the usual commute",
-    commuteText: "The first and last trips of the day subtract the person's usual commute.",
+    commuteText: "The day's first trip from home takes off the person's usual commute, set on their staff record.",
     facility: "Pay the drive to facility sessions",
     facilityText:
       "The drive to a training or consulting session at a facility is paid as mileage, and the next trip of the day starts at the facility. Off, sessions pay hours only.",
@@ -1597,7 +1597,7 @@ const es: Words = {
     noRateText: "Fije la tarifa antes de que la app de campo cuente millas. Sin tarifa no se paga millaje.",
     firstTrip: "El primer viaje empieza en",
     commute: "Descontar el trayecto habitual",
-    commuteText: "El primer y el último viaje del día restan el trayecto habitual de la persona.",
+    commuteText: "El primer viaje del día desde su casa resta el trayecto habitual de la persona, que se pone en su registro de personal.",
     facility: "Pagar el viaje a las sesiones en centros",
     facilityText:
       "El viaje a una sesión de capacitación o consultoría en un centro se paga como millaje, y el siguiente viaje del día empieza en el centro. Desactivado, las sesiones pagan solo horas.",

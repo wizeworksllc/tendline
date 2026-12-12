@@ -285,6 +285,8 @@ export interface StaffDetail extends StaffSummary {
   phone: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId: string | null;
+  /** EXP-01: miles of the usual drive to work, taken off the day's first trip from home when the agency's rule says so. */
+  commuteMiles: number;
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
   required: { type: CredentialType; state: CredentialState; credential: Credential | null }[];
@@ -313,6 +315,7 @@ export interface StaffInput {
   active?: boolean;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId?: string | null;
+  commuteMiles?: number;
   titleForm?: TitleForm;
 }
 

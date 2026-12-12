@@ -42,6 +42,10 @@ export default async function TodayPage() {
   const next =
     day.visits.find((v) => v.status === "in_progress" && !v.checkOut) ?? day.visits.find((v) => v.status === "scheduled");
   const rest = day.visits.filter((v) => v !== next);
+  // Visits booked before the one to look at now are earlier today, not later: a finished or sent-back visit from this morning is not still to come.
+  const at = (v: VisitSummary) => `${v.scheduledStart.day}T${v.scheduledStart.time}`;
+  const earlier = next ? rest.filter((v) => at(v) < at(next)) : [];
+  const later = next ? rest.filter((v) => at(v) >= at(next)) : rest;
   const extra = (v: VisitSummary): Extra => ({ drive: day.drives.find((d) => d.visitId === v.id), moved: day.newAddress.includes(v.id) });
   const owed = [...day.notesToFinish, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))];
 
@@ -81,19 +85,22 @@ export default async function TodayPage() {
             </CardBody>
           </Card>
         ) : (
-          rest.length > 0 && (
-            <Card className="order-3">
-              <CardBody className="gap-1 pb-2">
-                <Heading level={2} size={6}>{next ? t.home.laterToday : t.home.title}</Heading>
-                <List className="-mx-1">
-                  {rest.map((v) => (
-                    <ListRow key={v.id} className="p-0">
-                      <VisitRow v={v} w={w} {...extra(v)} />
-                    </ListRow>
-                  ))}
-                </List>
-              </CardBody>
-            </Card>
+          ([[later, next ? t.home.laterToday : t.home.title], [earlier, t.home.earlierToday]] as const).map(
+            ([list, title]) =>
+              list.length > 0 && (
+                <Card key={title} className="order-3 @container">
+                  <CardBody className="gap-1 pb-2">
+                    <Heading level={2} size={6}>{title}</Heading>
+                    <List className="-mx-1">
+                      {list.map((v) => (
+                        <ListRow key={v.id} className="p-0">
+                          <VisitRow v={v} w={w} {...extra(v)} />
+                        </ListRow>
+                      ))}
+                    </List>
+                  </CardBody>
+                </Card>
+              ),
           )
         )}
         {day.sessions.length > 0 && (
@@ -283,8 +290,9 @@ function VisitRow({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra)
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{clientName(v.client)}</span>
         <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
+        <span className="mt-1 empty:hidden @sm:hidden"><Shown v={v} w={w} moved={moved} /></span>
       </span>
-      <Shown v={v} w={w} moved={moved} />
+      <span className="hidden @sm:contents"><Shown v={v} w={w} moved={moved} /></span>
     </>
   );
   return (

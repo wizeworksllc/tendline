@@ -9,7 +9,7 @@ import { NOTE_OPEN_STATUSES, PLAN_TYPES, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, ty
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
-import { aiPackWords, signImpactWords, terms } from "@tendline/i18n";
+import { aiPackWords, fieldFormat, signImpactWords, terms } from "@tendline/i18n";
 import { bodyLimit } from "hono/body-limit";
 import { withSpan } from "@tendline/telemetry";
 import { audit } from "./audit.ts";
@@ -302,14 +302,14 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
         lines.push({
           tone: "resolve",
           result: w.flagged(v.flags.length),
-          detail: w.supervisorLooks(v.flags.map((f) => flagWords[f.code]).join("; "), v.flags.length),
+          detail: w.supervisorLooks(v.flags.map((f) => flagWords[f.code]).join(". "), v.flags.length),
         });
       }
       if (trip && trip.claimedMiles > 0) {
         lines.push({
           tone: "main",
           result: w.milesForPay(trip.claimedMiles.toFixed(1)),
-          detail: w.milesLocked(trip.amountCents !== null ? `${(trip.amountCents / 100).toFixed(2)}` : null),
+          detail: w.milesLocked(trip.amountCents !== null ? fieldFormat(lang).money(trip.amountCents) : null),
         });
       }
       lines.push({
