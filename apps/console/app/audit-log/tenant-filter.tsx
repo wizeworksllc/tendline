@@ -16,7 +16,7 @@ export function TenantFilter({ tenantId, tenants }: { tenantId: string | null; t
         id={id}
         value={tenantId ?? ""}
         onChange={(e) => router.push(e.target.value ? `/audit-log?tenant=${e.target.value}` : "/audit-log")}
-        className="w-56 max-w-full"
+        className="min-w-0 flex-1 sm:w-56 sm:flex-none"
       >
         <option value="">All tenants</option>
         {tenants.map((x) => (

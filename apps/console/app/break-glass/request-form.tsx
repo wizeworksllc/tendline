@@ -8,6 +8,9 @@ import { askFor } from "@/app/actions";
 import { ChoiceField, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 
+/** components.md: a choice row is at least 40 px tall, 44 px where the console is used by touch. */
+const ROW = "min-h-10 max-lg:min-h-11";
+
 const hours = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
 
 /** TEN-10: support access to one agency, asked for with a reason and a time limit. A second operator approves it. */
@@ -28,7 +31,7 @@ export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenan
         <FieldsetLegend>Access</FieldsetLegend>
         <RadioGroup name="access" defaultValue={v?.access ?? "read"} orientation="horizontal" color="primary">
           {BREAK_GLASS_ACCESS.map((a) => (
-            <RadioOption key={a} value={a}>{consoleWords.access[a]}</RadioOption>
+            <RadioOption key={a} value={a} className={ROW}>{consoleWords.access[a]}</RadioOption>
           ))}
         </RadioGroup>
       </Fieldset>
@@ -36,7 +39,7 @@ export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenan
         <FieldsetLegend>For how long</FieldsetLegend>
         <RadioGroup name="hours" defaultValue={v?.hours ?? "1"} orientation="horizontal" color="primary">
           {BREAK_GLASS_HOURS.map((h) => (
-            <RadioOption key={h} value={String(h)}>{hours(h)}</RadioOption>
+            <RadioOption key={h} value={String(h)} className={ROW}>{hours(h)}</RadioOption>
           ))}
         </RadioGroup>
       </Fieldset>
@@ -55,7 +58,7 @@ export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenan
         <Alert role="status" color="info" variant="soft">Sent. It waits under Open now until a second operator answers.</Alert>
       )}
       <div>
-        <Button type="submit" color="primary" loading={pending}>Ask for approval</Button>
+        <Button type="submit" color="primary" loading={pending} className="w-full sm:w-auto">Ask for approval</Button>
       </div>
     </form>
   );

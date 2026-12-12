@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { getJson } from "@/lib/api";
 import { clock } from "@/lib/format";
+import { STACK_LINE } from "@/lib/stack";
 import { AnswerButton } from "./answer-button";
 
 export const metadata: Metadata = { title: "Walkthroughs" };
@@ -48,14 +49,14 @@ export default async function WalkthroughsPage() {
                 <tr key={w.id}>
                   <td data-label="Received" className="whitespace-nowrap">{time.ago(w.receivedAt)}</td>
                   <th scope="row" data-label="Agency" className="font-semibold">{w.agency}</th>
-                  <td data-label="From">
-                    <div className="flex flex-col gap-0.5">
+                  <td data-label="From" className={STACK_LINE}>
+                    <div className="inline-flex flex-col gap-0.5">
                       <span>{w.name}</span>
                       <a href={`mailto:${w.email}`} className="link link-hover text-sm">{w.email}</a>
                       {w.phone && <a href={`tel:${w.phone}`} className="link link-hover text-sm font-mono">{w.phone}</a>}
                     </div>
                   </td>
-                  <td data-label="Message" className="max-w-md whitespace-pre-line text-sm">{w.message ?? <span className="text-secondary">No message</span>}</td>
+                  <td data-label="Message" className={`max-w-md whitespace-pre-line text-sm ${STACK_LINE}`}>{w.message ?? <span className="text-secondary">No message</span>}</td>
                   <td data-label="State">
                     {w.answered ? (
                       <StateLabel text={`Answered by ${w.answered.by}, ${time.day(w.answered.at)}`} tone="ok" />

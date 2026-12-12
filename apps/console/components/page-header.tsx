@@ -14,7 +14,8 @@ export function PageHeader({
         <h1>{title}</h1>
         {description && <p className="max-w-prose text-secondary">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+      {/* On a phone the actions take the full width, so the main one is a full-width button under the title. */}
+      {actions && <div className="flex w-full shrink-0 gap-2 *:flex-1 sm:w-auto sm:*:flex-none">{actions}</div>}
     </header>
   );
 }
