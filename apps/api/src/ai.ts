@@ -3,10 +3,11 @@
 // answers 404. Tendline's instructions and the record's words go to the model
 // apart; the answer is checked against a schema and cut to size, and a bad
 // answer is an error, never a guess. The model gets only the fields the task
-// needs: never the client's name. Logs say which task ran and how long it
-// took, never what went in or came out.
+// needs: never the client's name. A trace span names the task and times it;
+// nothing records what went in or came out.
 import { Hono, type Context } from "hono";
 import { tenantFlags, type Db } from "@tendline/db";
+import { withSpan } from "@tendline/telemetry";
 import type { ModelAdapter, ModelTask } from "@tendline/adapter-model";
 import { LANG_HEADER, NOTE_CHECK_LIMITS, tenantFlagOn, type AiStatus, type NoteAnswers, type NoteCheck, type NoteCheckFinding, type NoteField } from "@tendline/contracts";
 import { type Env, fail } from "./http.ts";
@@ -20,19 +21,15 @@ export async function modelFor(db: Db, tenantId: string, model: ModelAdapter | n
   return tenantFlagOn(await tenantFlags(db, tenantId), "ai_pack") ? model : null;
 }
 
-/** One JSON task: run it, parse it, log the time only. */
+/** One JSON task: run it and parse it, in a span named for the task. */
 async function ask(model: ModelAdapter, task: ModelTask, system: string, input: unknown): Promise<unknown> {
-  const started = Date.now();
-  let ok = false;
+  const text = await withSpan(`ai ${task}`, () => model.json({ task, system, input: typeof input === "string" ? input : JSON.stringify(input) })).catch(() => {
+    throw new AiFailed(task);
+  });
   try {
-    const text = await model.json({ task, system, input: typeof input === "string" ? input : JSON.stringify(input) });
-    const parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as unknown;
-    ok = true;
-    return parsed;
+    return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as unknown;
   } catch {
     throw new AiFailed(task);
-  } finally {
-    console.log(JSON.stringify({ event: "ai_task", task, model: model.name, ok, ms: Date.now() - started }));
   }
 }
 
