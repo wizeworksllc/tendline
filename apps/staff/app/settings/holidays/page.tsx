@@ -39,13 +39,13 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
         </StatusTabs>
         {page.holidays.length ? (
           <Card>
-            <Table wrapperClassName="@container">
+            <Table stack="2xl">
               <thead>
                 <tr>
                   <th scope="col">{w.date}</th>
-                  <th scope="col" className="hidden @2xl:table-cell">{w.holiday}</th>
-                  <th scope="col" className="hidden @2xl:table-cell">{w.booking}</th>
-                  <th scope="col" className="hidden @2xl:table-cell">{w.visitsThatDay}</th>
+                  <th scope="col">{w.holiday}</th>
+                  <th scope="col">{w.booking}</th>
+                  <th scope="col">{w.visitsThatDay}</th>
                   <th scope="col" className="w-px"><span className="sr-only">{t.settings.actions}</span></th>
                 </tr>
               </thead>
@@ -64,18 +64,12 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                   );
                   return (
                     <tr key={h.id} className={open ? undefined : "text-secondary"}>
-                      <th scope="row" className="font-normal @max-2xl:w-full">
+                      <th scope="row" className="font-normal">
                         <span className={`whitespace-nowrap ${open ? "font-semibold" : ""}`}>{f.shortDay(h.day)}</span>
-                        {/* Narrow: the name and visits under the date. */}
-                        <span className="flex flex-col @2xl:hidden">
-                          <span>{h.name}</span>
-                          <span className="text-secondary">{policyOf(h)}</span>
-                          {h.visits > 0 && <span>{visits}</span>}
-                        </span>
                       </th>
-                      <td className="hidden @2xl:table-cell">{h.name}</td>
-                      <td className="hidden whitespace-nowrap @2xl:table-cell">{policyOf(h)}</td>
-                      <td className="hidden @2xl:table-cell">{visits}</td>
+                      <td>{h.name}</td>
+                      <td data-label={w.booking} className="whitespace-nowrap">{policyOf(h)}</td>
+                      <td data-label={w.visitsThatDay}>{visits}</td>
                       <td className="w-px whitespace-nowrap text-end">
                         {open && (
                           <span className="inline-flex gap-1">

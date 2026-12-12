@@ -6,6 +6,7 @@ import {
   Alert,
   Button,
   Card,
+  Heading,
   CardBody,
   Checkbox,
   Dialog,
@@ -55,7 +56,7 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
       <CardBody className="gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h3>{name}</h3>
+            <Heading level={3} size={5}>{name}</Heading>
             <p className="text-sm text-secondary">{use.where}</p>
           </div>
           <div className="flex gap-2">
@@ -190,7 +191,7 @@ export function UploadImageDialog({
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger>
-        <Button size="sm">{replacing ? w.replace : w.upload}</Button>
+        <Button size="sm" className="max-sm:min-h-11 max-sm:px-4">{replacing ? w.replace : w.upload}</Button>
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>

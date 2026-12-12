@@ -586,6 +586,8 @@ const en = {
       holidaysCount: (n: number) => (n === 1 ? " The holiday counts as a working day." : ` The ${n} holidays count as working days.`),
       noRegion: "No region",
       allRegions: "All regions",
+      regionTotal: "Region total",
+      teamTotal: "Team total",
       emptyTitle: "No consultants or BCBAs yet",
       emptyText: "Add staff with the consultant or BCBA role, and their hours appear here.",
       emptyAction: "Go to Staff",
@@ -1693,6 +1695,8 @@ const es: Words = {
       holidaysCount: (n) => (n === 1 ? " El día festivo cuenta como día hábil." : ` Los ${n} días festivos cuentan como días hábiles.`),
       noRegion: "Sin región",
       allRegions: "Todas las regiones",
+      regionTotal: "Total de la región",
+      teamTotal: "Total del equipo",
       emptyTitle: "Aún no hay consultores ni BCBA",
       emptyText: "Agregue personal con el rol de consultor o BCBA, y sus horas aparecerán aquí.",
       emptyAction: "Ir a Personal",
@@ -2052,7 +2056,7 @@ const es: Words = {
     version: (kind, n) => `${kind} · versión ${n}`,
     item: {
       from: (kind, role) =>
-        role ? `${kind} de ${{ owner: "el propietario", operations: "operaciones", billing: "facturación", bcba: "un BCBA", consultant: "un consultor", crisis: "la línea de crisis" }[role]}` : kind,
+        role ? `${kind} ${{ owner: "del propietario", operations: "de operaciones", billing: "de facturación", bcba: "de un BCBA", consultant: "de un consultor", crisis: "de la línea de crisis" }[role]}` : kind,
       until: (day) => `hasta el ${day}`,
       edit: "Editar",
       noSpanish: "Este elemento aún no tiene versión en español, así que se muestra en inglés.",

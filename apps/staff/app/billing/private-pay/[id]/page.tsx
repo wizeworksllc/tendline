@@ -150,7 +150,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
             {dollars(i.amountCents)} · {w.lineCount(i.lines.length)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
           {draft && edit && <DeleteDraftButton invoice={i} />}
           {i.status === "issued" && edit && <VoidDialog invoice={i} />}
           {(i.status === "issued" || i.status === "paid") && edit && c.email && <EmailAgainButton invoice={i} />}

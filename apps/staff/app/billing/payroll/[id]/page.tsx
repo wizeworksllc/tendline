@@ -101,7 +101,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
           </div>
           <p className="text-secondary">{summary}</p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
           {open && can.payroll && <DeleteButton id={p.id} label={label} />}
           {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && (
             <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />

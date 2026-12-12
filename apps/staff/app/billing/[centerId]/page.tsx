@@ -119,7 +119,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
     <article aria-labelledby="sheet-title" className="flex flex-col gap-5">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><Link href={back}>{month}</Link></li>
+        <li><Link href={back}>{f.label(month)}</Link></li>
         <li><span aria-current="page">{w.center.shortName ?? w.center.name}</span></li>
       </Breadcrumb>
 
@@ -128,7 +128,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
           <h1 id="sheet-title">{w.center.name}</h1>
           <p className="text-secondary">{s.worksheet(month, summary)}</p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
           {w.lines.length > 0 && (
             <>
               {/* BILL-08: to keep, or to read from while typing it into eBilling. */}
@@ -218,8 +218,8 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
             <tfoot>
               <tr>
                 <th scope="row">{s.total}</th>
-                <td className="max-lg:hidden" />
-                <td className="max-lg:hidden" />
+                <td className="@max-lg:hidden" />
+                <td className="@max-lg:hidden" />
                 <td data-label={t.office.billing.units} className="text-end tabular-nums">{f.number(w.totals.units, 2)}</td>
                 <td className="hidden @4xl:table-cell" />
                 <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(w.totals.amountCents)}</td>

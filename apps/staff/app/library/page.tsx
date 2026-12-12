@@ -82,15 +82,15 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <form role="search" action="/library" className="relative w-full sm:w-72">
-        {view !== "all" && <input type="hidden" name="view" value={view} />}
-        {audience && <input type="hidden" name="audience" value={audience} />}
-        <label htmlFor="library-q" className="sr-only">{w.search}</label>
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id="library-q" name="q" type="search" defaultValue={q} placeholder={w.search} className="w-full pl-9" enterKeyHint="search" />
-      </form>
-
-      <StatusTabs label={w.kindOfItem} tabs={views.map((v) => ({ label: names.contentView[v], href: href(v, audience), count: list.counts[v], current: v === view }))} />
+      <StatusTabs label={w.kindOfItem} tabs={views.map((v) => ({ label: names.contentView[v], href: href(v, audience), count: list.counts[v], current: v === view }))}>
+        <form role="search" action="/library" className="relative w-full sm:w-72">
+          {view !== "all" && <input type="hidden" name="view" value={view} />}
+          {audience && <input type="hidden" name="audience" value={audience} />}
+          <label htmlFor="library-q" className="sr-only">{w.search}</label>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+          <Input id="library-q" name="q" type="search" defaultValue={q} placeholder={w.search} className="w-full pl-9" enterKeyHint="search" />
+        </form>
+      </StatusTabs>
 
       {office && (
         <FilterPills
@@ -109,7 +109,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             <thead>
               <tr>
                 <th scope="col">{w.itemTitle}</th>
-                {office && <th scope="col">{w.whoSees}</th>}
+                {office && <th scope="col" className="hidden @4xl:table-cell">{w.whoSees}</th>}
                 <th scope="col">{w.status}</th>
                 <th scope="col" className="text-end">{w.published}</th>
               </tr>
@@ -126,14 +126,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                         </Link>
                       </span>
                       <span className="text-sm text-secondary">{kindLine(r, t, names, f)}</span>
+                      {/* Narrower than a full table: who sees it goes under the title. */}
+                      {office && <span className="text-sm text-secondary @4xl:hidden">{w.whoSees}: {audienceLine(r.audience, r.regions, names)}</span>}
                     </span>
                   </th>
                   {office && (
-                    <td data-label={w.whoSees} className="text-sm">
+                    <td data-label={w.whoSees} className="hidden text-sm @4xl:table-cell">
                       {audienceLine(r.audience, r.regions, names)}
                     </td>
                   )}
-                  <td data-label={w.status}>{office ? officeState(r, t, f) : readerState(r, t)}</td>
+                  <td data-label={w.status} className="whitespace-nowrap">{office ? officeState(r, t, f) : readerState(r, t)}</td>
                   <td data-label={w.published} className="text-end tabular-nums whitespace-nowrap">
                     {r.publishAt && r.status !== "scheduled" ? f.dateShort(r.publishAt.day) : "–"}
                   </td>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card, CardBody, Filter, FilterItem, useToast } from "@wizeworks/silicaui-react";
+import { Alert, Card, CardBody, Filter, FilterItem } from "@wizeworks/silicaui-react";
 import type { Lang } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
 import { setLanguage } from "@/app/me-actions";
@@ -14,24 +14,26 @@ export function LanguageSetting() {
   const { lang, t } = useWords();
   const [value, setValue] = useState<Lang>(lang);
   const [pending, start] = useTransition();
-  const toast = useToast();
+  const [failed, setFailed] = useState(false);
 
   function choose(next: Lang) {
     if (next === value) return;
     const before = value;
     setValue(next);
+    setFailed(false);
     start(async () => {
       const result = await setLanguage(next).catch(() => ({ ok: false }));
       if (!result.ok) {
         setValue(before);
-        toast.add({ title: t.language.failed, type: "error" });
+        // An error that blocks the choice belongs beside it, not in a toast.
+        setFailed(true);
       }
     });
   }
 
   return (
     <Card>
-      <CardBody>
+      <CardBody className="gap-4">
         <Filter
           color="primary"
           value={value}
@@ -47,6 +49,7 @@ export function LanguageSetting() {
             </FilterItem>
           ))}
         </Filter>
+        {failed && <Alert role="alert" color="error" variant="soft">{t.language.failed}</Alert>}
       </CardBody>
     </Card>
   );

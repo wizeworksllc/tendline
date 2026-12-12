@@ -46,12 +46,12 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
           <Table stack="lg">
             <thead>
               <tr>
-                <th scope="col">{w.center}</th>
+                <th scope="col" className="min-w-44">{w.center}</th>
                 <th scope="col" className="text-end">{w.billed}</th>
                 <th scope="col" className="text-end">{w.paid}</th>
                 <th scope="col" className="text-end">{w.awaiting}</th>
                 <th scope="col" className="text-end">{w.short}</th>
-                <th scope="col" className="text-end">{w.averagePay}</th>
+                <th scope="col" className="hidden text-end @4xl:table-cell">{w.averagePay}</th>
                 <th scope="col">{w.notEnteredHead}</th>
               </tr>
             </thead>
@@ -62,12 +62,15 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">{w.all}</th>
+                <th scope="row">
+                  {w.all}
+                  <span className="block text-sm font-normal text-secondary @4xl:hidden">{w.averagePay}: {days(r.totals.averageDaysToPay)}</span>
+                </th>
                 <td data-label={w.billed} className="text-end tabular-nums">{dollars(r.totals.billedCents)}</td>
                 <td data-label={w.paid} className="text-end tabular-nums">{dollars(r.totals.paidCents)}</td>
                 <td data-label={w.awaiting} className="text-end tabular-nums">{dollars(r.totals.awaitingCents)}</td>
                 <td data-label={w.short} className="text-end tabular-nums">{dollars(r.totals.shortCents)}</td>
-                <td data-label={w.averagePay} className="text-end tabular-nums">{days(r.totals.averageDaysToPay)}</td>
+                <td data-label={w.averagePay} className="hidden text-end tabular-nums @4xl:table-cell">{days(r.totals.averageDaysToPay)}</td>
                 <td data-label={w.notEnteredHead} className="tabular-nums">{r.totals.notEntered.length}</td>
               </tr>
             </tfoot>
@@ -146,13 +149,15 @@ function Row({ row, href, current, w, f, days }: { row: BillingCenterRow; href: 
         <span className="flex flex-col gap-0.5">
           <Link href={href} className="link link-hover font-semibold">{row.center.name}</Link>
           <span className="text-sm text-secondary">{w.enteredCount(row.entered)}</span>
+          {/* The average-days column only fits a wide table; narrower, it sits under the name. */}
+          <span className="text-sm text-secondary @4xl:hidden">{w.averagePay}: {days(row.averageDaysToPay)}</span>
         </span>
       </th>
       <td data-label={w.billed} className="text-end tabular-nums">{dollars(row.billedCents)}</td>
       <td data-label={w.paid} className="text-end tabular-nums">{dollars(row.paidCents)}</td>
       <td data-label={w.awaiting} className="text-end tabular-nums">{dollars(row.awaitingCents)}</td>
       <td data-label={w.short} className={`text-end tabular-nums ${row.shortCents ? "font-semibold text-error" : ""}`}>{dollars(row.shortCents)}</td>
-      <td data-label={w.averagePay} className="text-end tabular-nums">{days(row.averageDaysToPay)}</td>
+      <td data-label={w.averagePay} className="hidden text-end tabular-nums @4xl:table-cell">{days(row.averageDaysToPay)}</td>
       <td data-label={w.notEnteredHead}>
         {row.notEntered.length ? (
           <span className="flex flex-wrap gap-x-2">

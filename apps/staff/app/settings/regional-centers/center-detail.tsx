@@ -140,8 +140,9 @@ async function Tiles({ center }: { center: RegionalCenterDetail }) {
   const { month, current, lastMonth, last } = center.billing;
   const sheet = `/billing/${center.id}`;
   return (
-    <Card>
-      <Stats className="grid w-full auto-cols-fr xl:grid-flow-col max-xl:stats-vertical">
+    <Card className="@container">
+      {/* One column on a phone, two by two on a tablet, one row when the page is wide. */}
+      <Stats className="grid w-full auto-cols-fr grid-flow-row @md:grid-cols-2 @4xl:grid-flow-col @4xl:grid-cols-none @max-md:stats-vertical">
         <Stat>
           <StatTitle>{w.activeClients}</StatTitle>
           <StatValue className="tabular-nums">{center.activeClients}</StatValue>
@@ -208,8 +209,8 @@ async function ServicesTable({ services }: { services: VendorService[] }) {
             <th scope="col">{s.service}</th>
             <th scope="col">{w.vendorNo}</th>
             <th scope="col">{w.serviceCode}</th>
-            <th scope="col">{w.subCode}</th>
-            <th scope="col">{w.unit}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{w.subCode}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{w.unit}</th>
             <th scope="col" className="text-right">{s.rate}</th>
             <th scope="col">{w.effective}</th>
           </tr>
@@ -222,16 +223,21 @@ async function ServicesTable({ services }: { services: VendorService[] }) {
                 <div className="font-normal text-secondary">{x.kind ? terms.serviceLong[x.kind] : w.noKind}</div>
               </th>
               <td data-label={w.vendorNo}><span className="font-mono">{x.vendorNumber}</span></td>
-              <td data-label={w.serviceCode}><span className="font-mono">{x.serviceCode}</span></td>
-              <td data-label={w.subCode}>{x.subCode ? <span className="font-mono">{x.subCode}</span> : <span aria-label={t.common.none}>—</span>}</td>
-              <td data-label={w.unit}>{terms.unit[x.unit]}</td>
+              <td data-label={w.serviceCode} className="whitespace-nowrap">
+                <span className="font-mono">{x.serviceCode}</span>
+                {/* Narrower than a full table: the sub-code joins the code, as on the eBilling screen. */}
+                {x.subCode && <span className="font-mono @4xl:hidden">-{x.subCode}</span>}
+              </td>
+              <td data-label={w.subCode} className="hidden @4xl:table-cell">{x.subCode ? <span className="font-mono">{x.subCode}</span> : <span aria-label={t.common.none}>—</span>}</td>
+              <td data-label={w.unit} className="hidden @4xl:table-cell">{terms.unit[x.unit]}</td>
               <td data-label={s.rate} className="text-right">
                 {x.currentRate ? <span className="font-mono">{dollars(x.currentRate.rateCents)}</span> : <Muted>{w.noneYet}</Muted>}
+                <div className="text-sm text-secondary @4xl:hidden">{terms.unit[x.unit]}</div>
                 {x.nextRate && (
                   <div className="text-secondary">{w.rateFrom(dollars(x.nextRate.rateCents), f.date(x.nextRate.effectiveFrom))}</div>
                 )}
               </td>
-              <td data-label={w.effective} className="text-secondary">
+              <td data-label={w.effective} className="whitespace-nowrap text-secondary">
                 {x.currentRate ? f.date(x.currentRate.effectiveFrom) : <Muted>{t.shared.authorization.notStarted}</Muted>}
               </td>
             </tr>

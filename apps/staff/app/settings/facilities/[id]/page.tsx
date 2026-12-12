@@ -104,7 +104,7 @@ async function SessionTable({ caption, sessions, staff, today }: { caption: stri
   const w = s.facilities;
   return (
     <Card>
-      <Table wrapperClassName="@container">
+      <Table stack="xl">
         <caption className="px-4 pt-3 text-left font-semibold">{caption}</caption>
         <thead>
           <tr>

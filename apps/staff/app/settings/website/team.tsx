@@ -38,7 +38,7 @@ export function AddTeamMemberDialog({ candidates }: { candidates: { id: string; 
   const options = Object.fromEntries(candidates.map((c) => [c.id, `${c.name} · ${c.title}`]));
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.add}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4">{w.add}</Button>}
       title={w.addTitle}
       description={w.addText}
       action={saveTeamMember.bind(null, null)}
@@ -82,7 +82,7 @@ export function TeamMemberCard({ member }: { member: WebsiteTeamMember }) {
               replacing={Boolean(member.portrait)}
             />
             <FormDialog
-              trigger={<Button size="sm" variant="ghost">{t.common.edit}</Button>}
+              trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>}
               title={w.editTitle(member.name)}
               action={saveTeamMember.bind(null, member.staffId)}
               submitLabel={t.common.save}

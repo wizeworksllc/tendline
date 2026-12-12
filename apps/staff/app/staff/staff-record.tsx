@@ -47,7 +47,7 @@ export async function StaffRecord({
             {person.startDate && t.started(f.date(person.startDate))}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {edit && <StaffStatusMenu person={person} />}
         </div>
       </header>
@@ -114,7 +114,7 @@ export async function StaffRecord({
         )}
       </section>
 
-      <div className={`grid gap-6 ${showClients ? "xl:grid-cols-3" : "lg:grid-cols-2"}`}>
+      <div className={`grid grid-cols-1 gap-6 md:grid-cols-2 ${showClients ? "xl:grid-cols-3" : ""}`}>
         <section aria-labelledby="contact" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
             <h2 id="contact">{t.contact}</h2>
@@ -243,7 +243,7 @@ function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat
           {rows.map((r) => (
             <tr key={r.key}>
               <th scope="row">{r.name}</th>
-              <td data-label={t.number} className="font-mono">{r.credential?.number}</td>
+              <td data-label={t.number}><span className="font-mono">{r.credential?.number}</span></td>
               <td data-label={t.issued} className="whitespace-nowrap">{r.credential?.issuedOn && f.date(r.credential.issuedOn)}</td>
               <td data-label={t.expires} className="whitespace-nowrap">
                 {r.credential && (r.credential.expiresOn ? f.date(r.credential.expiresOn) : <Muted>{t.noExpiry}</Muted>)}

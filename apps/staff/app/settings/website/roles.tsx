@@ -59,7 +59,7 @@ function RoleRow({ role }: { role: JobOpening }) {
         {error && <span role="alert" className="text-sm text-error">{error}</span>}
       </span>
       <span className="flex items-center gap-1">
-        <FormDialog trigger={<Button size="sm" variant="ghost">{t.common.edit}</Button>} title={s.editNamed(title)} action={saveRole.bind(null, role.id)} submitLabel={t.common.save} size="lg">
+        <FormDialog trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>} title={s.editNamed(title)} action={saveRole.bind(null, role.id)} submitLabel={t.common.save} size="lg">
           {(v) => <RoleFields role={role} values={v} />}
         </FormDialog>
         <RemoveButton
@@ -105,7 +105,7 @@ export function OpenRoles({ roles }: { roles: JobOpening[] }) {
           <p className="text-secondary">{w.text}</p>
         </div>
         {roles.length < MAX_JOB_OPENINGS && (
-          <FormDialog trigger={<Button size="sm">{w.add}</Button>} title={w.add} description={w.addText} action={saveRole.bind(null, null)} submitLabel={w.addRole} size="lg">
+          <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4">{w.add}</Button>} title={w.add} description={w.addText} action={saveRole.bind(null, null)} submitLabel={w.addRole} size="lg">
             {(v) => <RoleFields role={null} values={v} />}
           </FormDialog>
         )}

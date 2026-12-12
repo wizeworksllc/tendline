@@ -143,7 +143,7 @@ export function RateDialog({ customerId, today, hasRates }: { customerId: string
   return (
     <FormDialog
       trigger={
-        <Button size="sm">
+        <Button size="sm" className="max-sm:min-h-11">
           <Plus aria-hidden />
           {w.addRate}
         </Button>
@@ -174,7 +174,7 @@ export function RemoveRateButton({ customerId, rate }: { customerId: string; rat
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button size="sm" variant="ghost" onClick={open}>
+        <Button size="sm" className="max-sm:min-h-11" variant="ghost" onClick={open}>
           {w.remove}
         </Button>
       )}
@@ -197,7 +197,7 @@ export function MemoDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   return (
     <FormDialog
       trigger={
-        <Button size="sm" variant="ghost">
+        <Button size="sm" className="max-sm:min-h-11" variant="ghost">
           <Pencil aria-hidden />
           {invoice.memo ? w.edit : w.addFor}
         </Button>
@@ -251,7 +251,7 @@ export function SessionsDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   const n = invoice.sessions.length;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.addSessions(n)}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.addSessions(n)}</Button>}
       title={w.sessionsTitle}
       description={w.sessionsText(invoice.customer.name)}
       action={addSessions.bind(null, invoice.id)}
@@ -287,7 +287,7 @@ export function RemoveLineButton({ invoiceId, lineId, label }: { invoiceId: stri
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="flex flex-col items-end gap-1">
-      <Button size="sm" variant="ghost" aria-label={w.removeLabel(label)} disabled={pending} onClick={() => start(async () => setError(await removeLine(invoiceId, lineId)))}>
+      <Button size="sm" className="max-sm:min-h-11" variant="ghost" aria-label={w.removeLabel(label)} disabled={pending} onClick={() => start(async () => setError(await removeLine(invoiceId, lineId)))}>
         <Trash2 aria-hidden />
         <span className="max-sm:sr-only">{pending ? w.removing : w.remove}</span>
       </Button>

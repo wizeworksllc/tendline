@@ -18,7 +18,7 @@ export function ServiceZips({ zips }: { zips: string[] }) {
           <p className="text-secondary">{w.about}</p>
         </div>
         <FormDialog
-          trigger={<Button size="sm">{zips.length ? w.edit : w.add}</Button>}
+          trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4">{zips.length ? w.edit : w.add}</Button>}
           title={w.title}
           description={w.howTo(MAX_SERVICE_ZIPS)}
           action={updateServiceZips}

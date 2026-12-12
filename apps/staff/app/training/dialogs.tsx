@@ -78,7 +78,7 @@ export function EndButton({ courseId, enrollmentId, name, finished }: { courseId
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button variant="ghost" size="sm" onClick={open}>
+        <Button variant="ghost" size="sm" className="max-sm:min-h-11" onClick={open}>
           {t.takeBack}
         </Button>
       )}

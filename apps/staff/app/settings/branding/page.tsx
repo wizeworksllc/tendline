@@ -66,80 +66,83 @@ export default async function BrandingPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section aria-labelledby="brand-name" className="flex flex-col gap-3">
-          <h2 id="brand-name">{w.nameContact}</h2>
-          <Definitions
-            rows={[
-              [t.settings.general.nameSeen, branding.displayName],
-              [w.shortName, branding.shortName ?? notSet],
-              [w.supportEmail, branding.supportEmail ?? notSet],
-              [w.supportPhone, branding.supportPhone ?? notSet],
-              [w.privacyPage, branding.privacyUrl ? <a key="p" href={branding.privacyUrl} className="link link-primary">{branding.privacyUrl}</a> : notSet],
-              [w.termsPage, branding.termsUrl ? <a key="t" href={branding.termsUrl} className="link link-primary">{branding.termsUrl}</a> : notSet],
-            ]}
-          />
-        </section>
+      {/* Two columns once the page itself is wide enough, whatever the window: the settings menu takes room beside it on a laptop. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
+          <section aria-labelledby="brand-name" className="flex flex-col gap-3">
+            <h2 id="brand-name">{w.nameContact}</h2>
+            <Definitions
+              rows={[
+                [t.settings.general.nameSeen, branding.displayName],
+                [w.shortName, branding.shortName ?? notSet],
+                [w.supportEmail, branding.supportEmail ?? notSet],
+                [w.supportPhone, branding.supportPhone ?? notSet],
+                [w.privacyPage, branding.privacyUrl ? <a key="p" href={branding.privacyUrl} className="link link-primary">{branding.privacyUrl}</a> : notSet],
+                [w.termsPage, branding.termsUrl ? <a key="t" href={branding.termsUrl} className="link link-primary">{branding.termsUrl}</a> : notSet],
+              ]}
+            />
+          </section>
 
-        <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
-          <h2 id="brand-logo">{w.logo}</h2>
-          <Card>
-            <CardBody className="flex-row items-center gap-4">
-              {branding.logoLight ? (
-                <img src={branding.logoLight} alt={w.logoAlt(branding.displayName)} className="h-14 w-auto max-w-48 object-contain" />
-              ) : (
-                <Avatar size="lg" color="primary" aria-hidden>{initials(branding.shortName, branding.displayName)}</Avatar>
-              )}
-              <p className="text-secondary">{branding.logoLight ? w.logoUsed : w.noLogo}</p>
-            </CardBody>
-          </Card>
-        </section>
-
-        <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
-          <h2 id="brand-colors">{w.colors}</h2>
-          <Card>
-            <CardBody className="gap-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Swatch name={w.primary} {...primary} w={w} />
-                <Swatch name={w.accent} {...accent} w={w} />
-              </div>
-              <ContrastCheck primary={primary.value} text={text.value} w={w} />
-              <p className="text-secondary">{w.neutrals}</p>
-            </CardBody>
-          </Card>
-        </section>
-
-        <section aria-labelledby="brand-words" className="flex flex-col gap-3">
-          <h2 id="brand-words">{w.words}</h2>
-          {changed.length ? (
+          <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
+            <h2 id="brand-logo">{w.logo}</h2>
             <Card>
-              <Table>
-                <thead>
-                  <tr>
-                    <th scope="col">{w.standard}</th>
-                    <th scope="col">{w.agencySays}</th>
-                    <th scope="col">{w.spanish}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {changed.map((k) => (
-                    <tr key={k}>
-                      <th scope="row">{navStrings[lang][k]}</th>
-                      <td>{branding.terminology[k]!.en}</td>
-                      <td lang="es">{branding.terminology[k]!.es}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
-          ) : (
-            <Card>
-              <CardBody>
-                <p className="text-secondary">{w.standardWords}</p>
+              <CardBody className="flex-row items-center gap-4">
+                {branding.logoLight ? (
+                  <img src={branding.logoLight} alt={w.logoAlt(branding.displayName)} className="h-14 w-auto max-w-48 object-contain" />
+                ) : (
+                  <Avatar size="lg" color="primary" aria-hidden>{initials(branding.shortName, branding.displayName)}</Avatar>
+                )}
+                <p className="text-secondary">{branding.logoLight ? w.logoUsed : w.noLogo}</p>
               </CardBody>
             </Card>
-          )}
-        </section>
+          </section>
+
+          <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
+            <h2 id="brand-colors">{w.colors}</h2>
+            <Card>
+              <CardBody className="gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Swatch name={w.primary} {...primary} w={w} />
+                  <Swatch name={w.accent} {...accent} w={w} />
+                </div>
+                <ContrastCheck primary={primary.value} text={text.value} w={w} />
+                <p className="text-secondary">{w.neutrals}</p>
+              </CardBody>
+            </Card>
+          </section>
+
+          <section aria-labelledby="brand-words" className="flex flex-col gap-3">
+            <h2 id="brand-words">{w.words}</h2>
+            {changed.length ? (
+              <Card>
+                <Table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{w.standard}</th>
+                      <th scope="col">{w.agencySays}</th>
+                      <th scope="col">{w.spanish}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {changed.map((k) => (
+                      <tr key={k}>
+                        <th scope="row">{navStrings[lang][k]}</th>
+                        <td>{branding.terminology[k]!.en}</td>
+                        <td lang="es">{branding.terminology[k]!.es}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card>
+            ) : (
+              <Card>
+                <CardBody>
+                  <p className="text-secondary">{w.standardWords}</p>
+                </CardBody>
+              </Card>
+            )}
+          </section>
+        </div>
       </div>
 
       <section aria-labelledby="brand-domains" className="flex flex-col gap-3">

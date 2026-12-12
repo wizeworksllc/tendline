@@ -45,7 +45,7 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                 <th scope="col">{w.authorization}</th>
                 <th scope="col">{w.ends}</th>
                 <th scope="col">{w.units}</th>
-                <th scope="col">{w.renewal}</th>
+                <th scope="col" className="hidden @4xl:table-cell">{w.renewal}</th>
               </tr>
             </thead>
             <tbody>
@@ -57,6 +57,8 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                       <span className="flex flex-col gap-0.5">
                         <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold">{listName(a.client)}</Link>
                         <span className="text-sm text-secondary">{a.bcba ? w.bcba(a.bcba.name) : w.noBcba}</span>
+                        {/* Narrower than a full table: the renewal sits under the client instead of squeezing every column. */}
+                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>
                       </span>
                     </th>
                     <td data-label={w.authorization}>
@@ -67,12 +69,12 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                     </td>
                     <td data-label={w.ends}>
                       <span className="flex flex-col gap-0.5">
-                        <span className="tabular-nums">{f.dateShort(a.endDate)}</span>
-                        <span className={`text-sm ${a.daysLeft <= 14 ? "font-semibold text-error" : "text-secondary"}`}>{a.daysLeft === 0 ? w.endsToday : w.left(a.daysLeft)}</span>
+                        <span className="whitespace-nowrap tabular-nums">{f.dateShort(a.endDate)}</span>
+                        <span className={`text-sm whitespace-nowrap ${a.daysLeft <= 14 ? "font-semibold text-error" : "text-secondary"}`}>{a.daysLeft === 0 ? w.endsToday : w.left(a.daysLeft)}</span>
                       </span>
                     </td>
                     <td data-label={w.units}><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} /></td>
-                    <td data-label={w.renewal}><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.renewal} className="hidden @4xl:table-cell"><StateLabel text={s.text} tone={s.tone} /></td>
                   </tr>
                 );
               })}

@@ -26,7 +26,7 @@ function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["st
   if (m.target === null) return <span className="tabular-nums">{m.hours} h <span className="block text-sm text-secondary">{t.noTarget}</span></span>;
   const share = m.target > 0 ? Math.min(1, m.hours / m.target) : 0;
   return (
-    <span className="flex flex-col items-end gap-1">
+    <span className="flex items-center gap-2.5 @xl:flex-col @xl:items-end @xl:gap-1">
       <span className="whitespace-nowrap tabular-nums">{t.hoursOf(m.hours, m.target)}</span>
       <progress className="progress progress-primary h-1.5 w-20" value={share} max={1} aria-label={t.share(Math.round(share * 100))} />
     </span>
@@ -53,9 +53,10 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
         </thead>
         <tbody>
           {people.map((s) => (
-            <tr key={s.id}>
+            <tr key={s.id} className="@max-xl:relative">
               <th scope="row">
-                <Link href={`/staff/${s.id}`} className="link link-hover">{s.name}</Link>
+                {/* Stacked on a phone, the whole block opens the person. */}
+                <Link href={`/staff/${s.id}`} className="link link-hover @max-xl:after:absolute @max-xl:after:inset-0">{s.name}</Link>
                 <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
               </th>
               <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
@@ -64,7 +65,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
               <td className="hidden text-right tabular-nums @4xl:table-cell">
                 {s.roles.includes("bcba") ? s.caseload : <span className="text-secondary" aria-label={t.notBcba}>–</span>}
               </td>
-              <td data-label={t.hours(monthShort(month, lang))} className="text-right"><Hours m={s.month} t={t} /></td>
+              <td data-label={t.hours(monthShort(month, lang))} className="@xl:text-right"><Hours m={s.month} t={t} /></td>
               <td><Credentials s={s} /></td>
             </tr>
           ))}
