@@ -7,6 +7,7 @@ import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
 import { sendDigests } from "./digest.ts";
+import { sendReportEmails } from "./report-emails.ts";
 
 export interface RunOptions {
   email: EmailAdapter;
@@ -40,11 +41,10 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
       if (!app) return { slug: a.slug, ran: true, notices, emails: 0 };
       const branding = await getMailBranding(db, app);
       if (!branding) return { slug: a.slug, ran: true, notices, emails: 0 };
-      const emails = await sendDigests(tx, opts.email, {
-        brand: mailBrand(branding),
-        staffApp: opts.staffOrigin.replace("{host}", app),
-        fieldApp: field ? opts.fieldOrigin.replace("{host}", field) : null,
-      });
+      const brand = mailBrand(branding);
+      const staffApp = opts.staffOrigin.replace("{host}", app);
+      const digests = await sendDigests(tx, opts.email, { brand, staffApp, fieldApp: field ? opts.fieldOrigin.replace("{host}", field) : null });
+      const emails = digests + (await sendReportEmails(tx, opts.email, { brand, staffApp }));
       return { slug: a.slug, ran: true, notices, emails };
     });
     results.push(result);

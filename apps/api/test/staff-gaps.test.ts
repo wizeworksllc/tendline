@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type {
+  ReportSchedules,
   AuditLog,
   ClientContacts,
   ClientVisits,
@@ -375,5 +376,24 @@ describe("missed visits (VISIT-01)", () => {
     const tab = await get<ClientVisits>(`/clients/${clientId}/visits?range=all`);
     expect(tab.summary.missed).toBe(1);
     expect(tab.items.some((x) => x.id === due && x.status === "missed")).toBe(true);
+  });
+});
+
+describe("report emails (DASH-05)", () => {
+  it("DASH-05 keeps each person's own report schedules, changes and stops them, and refuses those who don't read reports", async () => {
+    const ops = ((await (await send("/staff", "POST", { name: "Reports Reader", email: "reports.reader@demo.example.test", roles: ["operations"], title: "Operations", region: "North" })).json()) as StaffDetail).id;
+    const put = (report: string, every: string | null, who = ops) => send(`/me/report-schedules/${report}`, "PUT", { every }, asStaff(who));
+    expect((await put("hours", "week")).status).toBe(200);
+    expect((await put("billing", "month")).status).toBe(200);
+    expect((await put("hours", "month")).status).toBe(200);
+    expect(await get<ReportSchedules>("/me/report-schedules", asStaff(ops))).toEqual({ items: [{ report: "billing", every: "month" }, { report: "hours", every: "month" }] });
+    expect((await put("billing", null)).status).toBe(200);
+    expect((await get<ReportSchedules>("/me/report-schedules", asStaff(ops))).items).toEqual([{ report: "hours", every: "month" }]);
+    // Someone else sees only their own.
+    const owner = ((await (await send("/staff", "POST", { name: "Other Reader", email: "other.reader@demo.example.test", roles: ["owner"], title: "Owner", region: "North" })).json()) as StaffDetail).id;
+    expect((await get<ReportSchedules>("/me/report-schedules", asStaff(owner))).items).toEqual([]);
+    expect((await put("nothing", "week")).status).toBe(404);
+    expect((await put("hours", "daily")).status).toBe(400);
+    expect((await put("hours", "week", north)).status).toBe(403);
   });
 });

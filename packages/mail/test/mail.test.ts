@@ -11,6 +11,7 @@ import {
   mailLanguage,
   newReferral,
   notices,
+  reportReady,
   portalInvite,
   referralReceived,
   render,
@@ -202,6 +203,17 @@ describe("BILL-07 a private-pay invoice", () => {
     const mail = memoryEmail();
     await sendMail(mail, invoice, data, { to: "payer@example.test", brand: tk, attachments: [{ filename: "invoice-1042.pdf", contentType: "application/pdf", content: new Uint8Array([37, 80]) }] });
     expect(mail.sent[0]!.attachments?.[0]?.filename).toBe("invoice-1042.pdf");
+  });
+});
+
+describe("DASH-05 the report email", () => {
+  it("names the report and links to it, with no numbers, in the reader's language", () => {
+    const m = render(reportReady, { report: "hours", every: "week", link: "https://app.tk.example.test/reports/hours" }, { brand: tk });
+    expect(m.subject).toBe("Hours against target: your report is ready");
+    expect(m.text).toContain("Open the report:\nhttps://app.tk.example.test/reports/hours");
+    expect(m.text).toContain("each Monday");
+    const es = render(reportReady, { report: "hours", every: "month", link: "https://x.example.test" }, { brand: tk, language: "es" });
+    expect(es.text).toContain("el día 1 de cada mes");
   });
 });
 

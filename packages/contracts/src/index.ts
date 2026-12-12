@@ -1988,6 +1988,18 @@ export interface PaymentInput {
 export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training"] as const;
 export type ReportName = (typeof REPORTS)[number];
 
+/** DASH-05: how often a person gets an email that a report is ready: each Monday, or on the 1st. */
+export const REPORT_EMAIL_EVERY = ["week", "month"] as const;
+export type ReportEmailEvery = (typeof REPORT_EMAIL_EVERY)[number];
+/** GET /api/v1/me/report-schedules: the reports this person gets an email about. */
+export interface ReportSchedules {
+  items: Array<{ report: ReportName; every: ReportEmailEvery }>;
+}
+/** PUT /api/v1/me/report-schedules/:report. Null stops the email. */
+export interface ReportScheduleInput {
+  every: ReportEmailEvery | null;
+}
+
 /** How many months back a monthly report's month picker reaches, this month included. */
 export const REPORT_MONTHS = 6;
 

@@ -17,6 +17,7 @@ import {
   websiteTeam,
   websiteBlocks,
   jobOpenings,
+  reportSchedules,
   renewalRequests,
   trips,
   approvals,
@@ -578,6 +579,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(jobOpenings)
       .values({ title: text, area: text, description: text, schedule: "full_time", ...withTenantId(tenantId) })
       .returning({ id: jobOpenings.id });
+    return r!.id;
+  },
+  report_schedules: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(reportSchedules)
+      .values({ staffId: person, report: "hours", every: "week", ...withTenantId(tenantId) })
+      .returning({ id: reportSchedules.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

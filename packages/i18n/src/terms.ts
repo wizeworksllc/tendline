@@ -2,6 +2,7 @@
 // A screen shows a value through these, never through its own copy of the list.
 
 import type {
+  ReportEmailEvery,
   MissedReason,
   VisitPinState,
   ContentKind,
@@ -191,6 +192,8 @@ export interface Terms {
   /** Why a view of the private-pay list is empty. */
   privateInvoiceViewEmpty: Record<PrivateInvoiceView, string>;
   report: Record<ReportName, string>;
+  /** DASH-05: how often a report is emailed. */
+  reportEmailEvery: Record<ReportEmailEvery, string>;
   /** The question each report answers, under its title. */
   reportAbout: Record<ReportName, string>;
   /** Why a view of the referrals page is empty. */
@@ -500,6 +503,7 @@ const en: Terms = {
     credentials: "Credentials",
     training: "Training completion",
   },
+  reportEmailEvery: { week: "Every Monday", month: "On the 1st of each month" },
   reportAbout: {
     hours: "Hours delivered by each region and person, against their monthly target.",
     verification: "How many visits passed every check, and which checks fail most.",
@@ -946,6 +950,7 @@ const es: Terms = {
     credentials: "Credenciales",
     training: "Capacitación terminada",
   },
+  reportEmailEvery: { week: "Cada lunes", month: "El día 1 de cada mes" },
   reportAbout: {
     hours: "Horas dadas por cada región y persona, frente a su meta mensual.",
     verification: "Cuántas visitas pasaron todas las revisiones, y cuáles fallan más.",

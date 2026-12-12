@@ -546,6 +546,9 @@ importers:
       '@tendline/adapter-email':
         specifier: workspace:*
         version: link:../adapters/email
+      '@tendline/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../i18n

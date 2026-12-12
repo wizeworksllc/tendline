@@ -1,7 +1,9 @@
 // Email words, English and Spanish (PLAT-10, D-38). One entry per template and
 // the frame every agency email shares. The agency's name comes from its
 // settings; nothing here names an agency or a client.
+import type { ReportEmailEvery, ReportName } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
+import { terms } from "./terms.ts";
 
 export interface MailWords {
   frame: {
@@ -100,6 +102,13 @@ export interface MailWords {
     balance: string;
     ask: (phone: string | null) => string;
     why: (agency: string) => string;
+  };
+  reportReady: {
+    subject: (report: ReportName) => string;
+    preheader: string;
+    heading: (report: ReportName) => string;
+    button: string;
+    why: (every: ReportEmailEvery) => string;
   };
   notices: {
     subject: (count: number) => string;
@@ -227,6 +236,14 @@ const en: MailWords = {
     ask: (phone) => (phone ? `To ask about it, reply to this email or call ${phone}.` : "To ask about it, reply to this email."),
     why: (agency) => `Sent because you pay ${agency} directly for services.`,
   },
+  reportReady: {
+    subject: (report) => `${terms("en").report[report]}: your report is ready`,
+    preheader: "Sign in to read it.",
+    heading: (report) => `${terms("en").report[report]} is ready to read`,
+    button: "Open the report",
+    why: (every) =>
+      `Sent ${every === "week" ? "each Monday" : "on the 1st of each month"} because you asked for it on the report's page, where you can stop it. This email leaves out the numbers and client details on purpose.`,
+  },
   notices: {
     subject: (count) => (count === 1 ? "You have a new notice in Tendline" : `You have ${count} new notices in Tendline`),
     preheader: "Sign in to read them.",
@@ -347,6 +364,14 @@ const es: MailWords = {
     balance: "Saldo pendiente",
     ask: (phone) => (phone ? `Si tiene preguntas, responda a este correo o llame al ${phone}.` : "Si tiene preguntas, responda a este correo."),
     why: (agency) => `Se envía porque usted paga a ${agency} directamente por los servicios.`,
+  },
+  reportReady: {
+    subject: (report) => `${terms("es").report[report]}: su informe está listo`,
+    preheader: "Entre para leerlo.",
+    heading: (report) => `${terms("es").report[report]} está listo para leer`,
+    button: "Abrir el informe",
+    why: (every) =>
+      `Se envía ${every === "week" ? "cada lunes" : "el día 1 de cada mes"} porque lo pidió en la página del informe, donde puede detenerlo. Este correo no incluye las cifras ni datos de clientes a propósito.`,
   },
   notices: {
     subject: (count) => (count === 1 ? "Tiene un aviso nuevo en Tendline" : `Tiene ${count} avisos nuevos en Tendline`),

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tendline/adapter-email": "workspace:*",
+    "@tendline/contracts": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@wizeworks/silicaui-builder": "^0.62.0"
   }

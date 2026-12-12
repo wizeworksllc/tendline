@@ -3,6 +3,8 @@
 import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
 import {
+  REPORT_EMAIL_EVERY,
+  REPORTS,
   BREAK_GLASS_ACCESS,
   HOLIDAY_POLICIES,
   OPERATOR_EVENT_ACTIONS,
@@ -641,6 +643,17 @@ export const websiteTeam = app.table("website_team", {
   titleEs: text("title_es").notNull(),
   position: smallint("position").notNull().default(1),
   ...audit,
+});
+
+/** DASH-05: a report a person gets an email about, and how often (migration 0077). */
+export const reportSchedules = app.table("report_schedules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  report: text("report", { enum: REPORTS }).notNull(),
+  every: text("every", { enum: REPORT_EMAIL_EVERY }).notNull(),
+  lastSentOn: date("last_sent_on").notNull().default(sql`current_date`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** WEB-11: a role on the agency's careers page (migration 0064). */
