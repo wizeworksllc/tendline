@@ -13,7 +13,6 @@ import {
   FieldStatus,
   Fieldset,
   FieldsetLegend,
-  FileUpload,
   Filter,
   FilterItem,
   Heading,
@@ -23,6 +22,7 @@ import {
   Progress,
   Textarea,
 } from "@wizeworks/silicaui-react";
+import { FileDrop } from "@tendline/ui/file-drop";
 import { EXPENSE_CATEGORIES, RECEIPT_MAX_BYTES, type ApiError, type ExpenseCategory, type VisitExpense } from "@tendline/contracts";
 import { FileText, Receipt } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
@@ -39,7 +39,7 @@ const MB = Math.round(RECEIPT_MAX_BYTES / 1024 / 1024);
  */
 export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses: VisitExpense[] }) {
   const router = useRouter();
-  const { t, terms, f } = useWords();
+  const { lang, t, terms, f } = useWords();
   const w = t.checkout.expenses;
   const [adding, setAdding] = useState(false);
   const [category, setCategory] = useState<ExpenseCategory | null>(null);
@@ -218,7 +218,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
             {saving ? (
               <Progress color="primary" value={progress} showValue label={files[0] ? w.sendingReceipt : w.saving} />
             ) : (
-              <FileUpload
+              <FileDrop lang={lang}
                 accept={ACCEPT}
                 multiple={false}
                 maxSize={RECEIPT_MAX_BYTES}

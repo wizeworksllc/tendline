@@ -103,7 +103,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
         </div>
         <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
           {open && can.payroll && <DeleteButton id={p.id} label={label} />}
-          {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && (
+          {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && p.unratedMiles === 0 && (
             <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />
           )}
           {!open && can.payroll && p.direct && !p.pushed && p.lines.length > 0 && (
@@ -119,6 +119,18 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
       </header>
 
       <StatusAlert p={p} justExported={raw.exported === "1" && !open} t={t} f={f} />
+
+      {open && p.unratedMiles > 0 && (
+        <Alert color="warning" variant="soft">
+          <AlertTriangle aria-hidden />
+          <AlertContent>
+            <AlertTitle>{w.unratedTitle(milesText(p.unratedMiles))}</AlertTitle>
+            <AlertDescription>
+              {w.unratedText} <Link href="/settings/mileage" className="link font-semibold">{w.setRate}</Link>
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
 
       {p.pushed && (
         <Alert color="success" variant="soft">
@@ -164,7 +176,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                     {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{s.sessions}</td>}
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(s.hours)}</td>
                     <td data-label={pw.miles} className="text-end tabular-nums">{milesText(s.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{dollars(s.mileageCents)}</td>
+                    <td data-label={pw.mileage} className="text-end tabular-nums">{s.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(s.mileageCents)}</td>
                     {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(s.expensesCents)}</td>}
                   </tr>
                 ))}
@@ -177,7 +189,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                   {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{p.sessions}</td>}
                   <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(p.hours)}</td>
                   <td data-label={pw.miles} className="text-end tabular-nums">{milesText(p.miles)}</td>
-                  <td data-label={pw.mileage} className="text-end tabular-nums">{dollars(p.mileageCents)}</td>
+                  <td data-label={pw.mileage} className="text-end tabular-nums">{p.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(p.mileageCents)}</td>
                   {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(p.expensesCents)}</td>}
                 </tr>
               </tfoot>
@@ -220,7 +232,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                     <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
                     <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{dollars(l.mileageCents)}</td>
+                    <td data-label={pw.mileage} className="text-end tabular-nums">{l.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(l.mileageCents)}</td>
                     {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(l.expensesCents)}</td>}
                   </tr>
                 ))}

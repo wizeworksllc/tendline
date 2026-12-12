@@ -4,6 +4,7 @@
 // counts. Platform tables are read with withOperator; each agency's counts are
 // made in that agency's own scope (withTenant), one agency at a time.
 import { resolveCname, resolve4 } from "node:dns/promises";
+import { terms } from "@tendline/i18n";
 import { Hono, type Context } from "hono";
 import { and, desc, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
@@ -84,6 +85,8 @@ export interface PlatformOptions {
   staffOrigin?: string | undefined;
   /** TEN-02: the address agency domains point their CNAME at. Without it only .localhost addresses verify. */
   edgeHost?: string | undefined;
+  /** TEN-08: which paid add-ons have a provider on this server (a model, a phone system, a payroll service). */
+  providers?: Partial<Record<TenantFlag, boolean>>;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}$/;
@@ -341,6 +344,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       timeZone: t.timeZone,
       createdAt: iso(t.createdAt)!,
       flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, tenantFlagOn(t.featureFlags, f)])) as Record<TenantFlag, boolean>,
+      noProvider: TENANT_FLAGS.filter((f) => opts.providers?.[f] === false),
       domains: domains.map((d) => ({ id: d.id, host: d.host, kind: d.kind, isPrimary: d.isPrimary, verifiedAt: iso(d.verifiedAt) })),
       branding: { displayName: b?.displayName ?? t.name, shortName: b?.shortName ?? null, primary: tokens["--color-primary"] ?? tokens.primary ?? null, mark: b?.mark ?? null },
       owners: owners!.n,
@@ -575,7 +579,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         if (!found.roles.includes("owner")) await tx.update(staff).set({ roles: [...found.roles, "owner"], active: true }).where(eq(staff.id, found.id));
         return found.id;
       }
-      const [made] = await tx.insert(staff).values({ name, email, roles: ["owner"], title: "Owner" }).returning({ id: staff.id });
+      const [made] = await tx.insert(staff).values({ name, email, roles: ["owner"], title: terms(detail.defaultLanguage).staffRole.owner }).returning({ id: staff.id });
       return made!.id;
     });
     if (auth) {

@@ -976,7 +976,7 @@ const es: SiteWords = {
   footerLede: "Llame, escriba o visítenos. Si no podemos ayudarle, le diremos quién puede.",
   crisisCard: "Clientes en crisis, de día y de noche",
   dangerFirst: "Si alguien está en peligro, llame primero al 911.",
-  intakeCard: "Admisión y referencias",
+  intakeCard: "Admisión y referidos",
   callCard: "Llámenos",
   emailCard: "Correo electrónico",
   emailNote: "El correo electrónico no es privado. Envíe los datos del cliente con el formulario de referencia.",

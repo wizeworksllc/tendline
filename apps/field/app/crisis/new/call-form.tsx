@@ -95,7 +95,7 @@ export function CallForm({
   const cw = crisisFrameWords(lang);
   const [when, setWhen] = useState<LocalTime>(phoneCall?.receivedAt ?? now);
   const [changingTime, setChangingTime] = useState(false);
-  const [caller, setCaller] = useState(phoneCall?.from ?? "");
+  const [caller, setCaller] = useState(phoneCall ? f.phone(phoneCall.from) : "");
   const [concerns, setConcerns] = useState<CrisisConcern[]>([]);
   const [situation, setSituation] = useState("");
   const [actions, setActions] = useState("");
@@ -250,6 +250,7 @@ export function CallForm({
     <CrisisFrame
       lang={lang}
       startedAt={opened}
+      endedSeconds={phoneCall?.seconds ?? null}
       initials={initials}
       caller={caller}
       keep={keep}
@@ -398,7 +399,7 @@ export function CallForm({
           </FieldLabel>
           <div className="flex flex-wrap items-center gap-2">
             <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
-            <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>
+            {!phoneCall?.seconds && <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>}
           </div>
         </Field>
 

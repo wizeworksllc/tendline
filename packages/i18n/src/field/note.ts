@@ -15,6 +15,10 @@ const en = {
   /** `when` is a time today, or a day. */
   signed: (when: string, by: string | null) => `Signed ${when}${by ? ` by ${by}` : ""}`,
   cantChange: "This note can't change now",
+  /** The heading over a note that can't be written yet; the reason is under it. */
+  notYet: "No note to write yet",
+  /** On the note after check-out, until it is signed: back to the miles and expenses. */
+  milesAndExpenses: "Miles and expenses",
   sentBackBy: (name: string) => `${name} sent this visit back`,
   sentBackOffice: "The office sent this visit back",
   sentBackText: "Fix the note, then sign it again. The signed version stays on file.",
@@ -71,6 +75,8 @@ const es: typeof en = {
   signedSentText: "La oficina revisa la visita ahora. Si se la devuelven, la verá aquí.",
   signed: (when, by) => `Firmada ${when}${by ? ` por ${by}` : ""}`,
   cantChange: "Esta nota ya no se puede cambiar",
+  notYet: "Aún no hay nota que escribir",
+  milesAndExpenses: "Millas y gastos",
   sentBackBy: (name) => `${name} devolvió esta visita`,
   sentBackOffice: "La oficina devolvió esta visita",
   sentBackText: "Corrija la nota y fírmela de nuevo. La versión firmada queda archivada.",

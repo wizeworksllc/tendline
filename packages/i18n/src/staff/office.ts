@@ -204,6 +204,11 @@ const en = {
     lockedText: "Its lines and visits can't change. A visit from these dates approved later goes in the next period as a late line.",
     openUntil: (day: string) => `Open until ${day}`,
     openUntilText: "The totals change as visits are approved. Export the period once it ends.",
+    /** EXP-01: miles on a day with no mileage rate. */
+    unratedTitle: (miles: string) => `${miles} miles have no mileage rate`,
+    unratedText: "Nothing would pay them, so the period can't be exported yet. Set the agency's rate and its first day; it applies to these miles.",
+    setRate: "Set the mileage rate",
+    noRate: "No rate",
     openSessions: (n: number) =>
       n === 1
         ? " 1 facility session was checked into and never ended: it is paid once ended."
@@ -1368,6 +1373,10 @@ const es: Words = {
     lockedText: "Sus líneas y visitas no pueden cambiar. Una visita de estas fechas aprobada después pasa al siguiente período como línea tardía.",
     openUntil: (day) => `Abierto hasta el ${day}`,
     openUntilText: "Los totales cambian al aprobarse las visitas. Exporte el período cuando termine.",
+    unratedTitle: (miles) => `${miles} millas no tienen tarifa por milla`,
+    unratedText: "Nada las pagaría, así que el período aún no se puede exportar. Fije la tarifa de la agencia y su primer día; se aplica a estas millas.",
+    setRate: "Fijar la tarifa por milla",
+    noRate: "Sin tarifa",
     openSessions: (n) =>
       n === 1
         ? " 1 sesión en centro se inició y nunca terminó: se paga cuando termine."

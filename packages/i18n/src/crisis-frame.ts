@@ -12,6 +12,10 @@ export interface CrisisFrameWords {
   live: string;
   /** Before the running clock. */
   callTime: string;
+  /** First in the band when the phone line says the call is already over: logging it after. */
+  ended: string;
+  /** Read out for a call that is already over. */
+  lasted: (minutes: number) => string;
   /** Read out at most once a minute, never every second. */
   running: (minutes: number) => string;
   /** Before the client's initials. The band shows initials only: it can be seen across a room. */
@@ -53,6 +57,8 @@ const words: Record<Lang, CrisisFrameWords> = {
     band: "Crisis call in progress",
     live: "Live crisis call",
     callTime: "Call time",
+    ended: "Call ended",
+    lasted: (n) => `The call lasted ${minutes.en(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Call started" : `Call running for ${minutes.en(n)}`),
     client: "Client",
     callerIs: (c) => `caller ${c}`,
@@ -86,6 +92,8 @@ const words: Record<Lang, CrisisFrameWords> = {
     band: "Llamada de crisis activa",
     live: "Llamada de crisis en curso",
     callTime: "Tiempo de llamada",
+    ended: "Llamada terminada",
+    lasted: (n) => `La llamada duró ${minutes.es(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Llamada iniciada" : `Llamada en curso desde hace ${minutes.es(n)}`),
     client: "Cliente",
     callerIs: (c) => `llama ${c}`,
@@ -104,7 +112,7 @@ const words: Record<Lang, CrisisFrameWords> = {
       keep === "screen"
         ? "Sin conexión, así que la llamada aún no está guardada. Deje esta pantalla abierta y termine la llamada otra vez cuando vuelva la conexión."
         : "Sin conexión, así que la llamada aún no se envió. Está guardada en este dispositivo. Termine la llamada otra vez cuando tenga señal.",
-    restored: (at) => `Se recuperó lo que escribió en este dispositivo a las ${at}.`,
+    restored: (at) => `Se recuperó lo que escribió en este dispositivo a las ${at}${at.endsWith(".") ? "" : "."}`,
     steps: "Pasos del plan",
     current: "Paso actual",
     triedAt: (time) => `Intentado a las ${time}`,

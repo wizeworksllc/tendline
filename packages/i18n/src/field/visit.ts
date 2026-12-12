@@ -16,6 +16,19 @@ const en = {
   supervisorReviews: "Your supervisor reviews this visit.",
   /** The running clock's spoken label. */
   sinceCheckIn: (minutes: number) => `${minutes} minutes since check-in`,
+  /** VISIT-06: ending the visit with no signal, from the visit screen. */
+  offline: {
+    endTitle: (client: string) => `End the visit with ${client} with no signal?`,
+    kept: "Kept on this phone",
+    keptText: "The check-out keeps the time you press it and where you are now.",
+    sends: "It sends by itself",
+    sendsText: "It goes to the office once the phone has a signal. Until then it waits in the outbox.",
+    later: "Miles, expenses and signing wait",
+    laterText: "They need a signal. Open the visit again once it has sent.",
+    endNow: "End visit now",
+    keepGoing: "Keep the visit going",
+    ending: "Ending…",
+  },
   behavior: {
     title: "Behaviors",
     text: "Tap + each time one happens. Time it while it lasts.",
@@ -53,6 +66,18 @@ const es: typeof en = {
   cardMatches: "Tarjeta escaneada · la ubicación coincide",
   supervisorReviews: "Su supervisor revisa esta visita.",
   sinceCheckIn: (minutes) => `${minutes} minutos desde la llegada`,
+  offline: {
+    endTitle: (client) => `¿Terminar la visita con ${client} sin señal?`,
+    kept: "Se guarda en este teléfono",
+    keptText: "La salida guarda la hora en que la toca y dónde está ahora.",
+    sends: "Se envía sola",
+    sendsText: "Llega a la oficina cuando el teléfono tenga señal. Mientras tanto espera en Por enviar.",
+    later: "Millas, gastos y firma esperan",
+    laterText: "Necesitan señal. Abra la visita otra vez cuando se haya enviado.",
+    endNow: "Terminar visita ahora",
+    keepGoing: "Seguir con la visita",
+    ending: "Terminando…",
+  },
   behavior: {
     title: "Conductas",
     text: "Toque + cada vez que ocurra. Mida el tiempo mientras dure.",

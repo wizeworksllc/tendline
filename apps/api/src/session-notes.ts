@@ -7,9 +7,9 @@ import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { NOTE_OPEN_STATUSES, PLAN_TYPES, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
-import { terms } from "@tendline/i18n";
 import type { ModelAdapter } from "@tendline/adapter-model";
-import { AiFailed, aiFailed, checkNote, draftNote, langOf, modelFor } from "./ai.ts";
+import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
+import { aiPackWords, signImpactWords, terms } from "@tendline/i18n";
 import { bodyLimit } from "hono/body-limit";
 import { withSpan } from "@tendline/telemetry";
 import { audit } from "./audit.ts";
@@ -137,8 +137,6 @@ async function page(tx: Tx, l: Loaded): Promise<SessionNotePage> {
 /** Why the note can't change, in the words the consultant app shows. */
 const LOCKED = terms("en").noteLock;
 /** The flag words the impact list names. */
-const FLAG_WORDS = terms("en").visitFlag;
-
 /** The editable note, or a refusal naming why not. Only the visit's own consultant writes its note. */
 function writable(c: Context<Env>, l: Loaded): asserts l is Loaded & { template: TemplateRow } {
   if (l.lock) throw new Invalid(LOCKED[l.lock]);
@@ -178,10 +176,11 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
       return l;
     });
     if (!l?.note || !l.template) return fail(c, 404, "NOT_FOUND", "Not found");
+    const lang = await readerLang(db, c);
     try {
-      return c.json(await checkNote(ai, l.template.fields, l.note.answers, langOf(c)));
+      return c.json(await checkNote(ai, l.template.fields, l.note.answers, lang));
     } catch (e) {
-      if (e instanceof AiFailed) return aiFailed(c);
+      if (e instanceof AiFailed) return aiFailed(c, lang);
       throw e;
     }
   });
@@ -237,11 +236,12 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
       const ai = await modelFor(db, c.var.tenantId, model);
       const id = visitId(c);
       if (!ai || !id) return fail(c, 404, "NOT_FOUND", "Not found");
+      const w = aiPackWords(await readerLang(db, c));
       const form = await c.req.parseBody().catch(() => null);
       const audio = form?.audio;
-      if (!(audio instanceof File) || !audio.size) throw new Invalid("Record the note first");
+      if (!(audio instanceof File) || !audio.size) throw new Invalid(w.recordFirst);
       const contentType = audio.type.split(";")[0]!.trim();
-      if (!(VOICE_NOTE_TYPES as readonly string[]).includes(contentType)) throw new Invalid("This phone recorded in a format the AI pack can't read");
+      if (!(VOICE_NOTE_TYPES as readonly string[]).includes(contentType)) throw new Invalid(w.voiceFormat);
       const language = form?.language === "es" ? "es" : "en";
       // Before the model runs: the visit exists and this person may write its note.
       const before = await inTenant(c, async (tx) => {
@@ -257,10 +257,10 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
         const transcript = await withSpan("ai transcribe", () => ai.transcribe({ audio: bytes, contentType, language })).catch(() => {
           throw new AiFailed("transcribe");
         });
-        if (!transcript.trim()) throw new Invalid("No words were heard. Try again, closer to the phone.");
+        if (!transcript.trim()) throw new Invalid(w.noWordsHeard);
         drafted = await draftNote(ai, before.fields, transcript, before.choices, language);
       } catch (e) {
-        if (e instanceof AiFailed) return aiFailed(c);
+        if (e instanceof AiFailed) return aiFailed(c, language);
         throw e;
       }
       const body = await inTenant(c, async (tx): Promise<VoiceNoteResult | null> => {
@@ -282,6 +282,9 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
   r.get("/visits/:id/note/impact", async (c) => {
     const id = visitId(c);
     if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const lang = await readerLang(db, c);
+    const w = signImpactWords(lang);
+    const flagWords = terms(lang).visitFlag;
     const body = await inTenant(c, async (tx): Promise<Impact | null> => {
       const l = await load(tx, id);
       if (!l) return null;
@@ -289,39 +292,30 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
       if (!l.visit.checkOut) throw new Invalid("Check out of the visit before you sign the note");
       const v = l.visit;
       const auto = v.status === "in_progress" && (await approvesItself(tx, v));
-      const units = v.units ? unitsWords(v.units, v.service.unit) : null;
+      const units = v.units ? w.units(v.units, v.service.unit) : null;
       const trip = await tripOf(tx, id);
       const lines: ImpactLine[] = [
-        {
-          tone: "main",
-          result: "The note locks",
-          detail:
-            v.status === "sent_back"
-              ? "It replaces the note the office sent back, which stays on file. You can't change it after you sign."
-              : "You can't change it after you sign. If the office sends the visit back, you can fix it and sign again.",
-        },
-        auto
-          ? { tone: "main", result: "The visit is approved", detail: `Every check passed, so it does not wait for review.${units ? ` ${units} come off the authorization.` : ""}` }
-          : { tone: "main", result: "The visit goes to the office for review", detail: "It is billed only after it is approved." },
+        { tone: "main", result: w.locks, detail: v.status === "sent_back" ? w.replacesSentBack : w.cantChange },
+        auto ? { tone: "main", result: w.approved, detail: w.passed(units) } : { tone: "main", result: w.toReview, detail: w.billedAfter },
       ];
       if (v.flags.length) {
         lines.push({
           tone: "resolve",
-          result: v.flags.length === 1 ? "1 check is flagged" : `${v.flags.length} checks are flagged`,
-          detail: `${v.flags.map((f) => FLAG_WORDS[f.code]).join("; ")}. Your supervisor looks at ${v.flags.length === 1 ? "it" : "them"} before approving.`,
+          result: w.flagged(v.flags.length),
+          detail: w.supervisorLooks(v.flags.map((f) => flagWords[f.code]).join("; "), v.flags.length),
         });
       }
       if (trip && trip.claimedMiles > 0) {
         lines.push({
           tone: "main",
-          result: `${trip.claimedMiles.toFixed(1)} mi go in for pay`,
-          detail: `${trip.amountCents !== null ? `$${(trip.amountCents / 100).toFixed(2)}. ` : ""}The miles can't change after you sign.`,
+          result: w.milesForPay(trip.claimedMiles.toFixed(1)),
+          detail: w.milesLocked(trip.amountCents !== null ? `${(trip.amountCents / 100).toFixed(2)}` : null),
         });
       }
       lines.push({
         tone: "none",
-        result: "Nothing else changes",
-        detail: `The check-in and check-out times${units ? ` and the ${units}` : ""} stay as recorded.`,
+        result: w.nothingElse,
+        detail: w.timesStay(units),
       });
       return { lines };
     });
@@ -361,11 +355,6 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
 }
 
 /** "4 units", "1.5 hours": billed units in the service's own unit. */
-function unitsWords(n: number, unit: VisitSummary["service"]["unit"]): string {
-  const name = unit === "hour" ? "hour" : unit === "day" ? "day" : unit === "visit" ? "visit" : "unit";
-  return `${n} ${n === 1 ? name : `${name}s`}`;
-}
-
 /**
  * APPR-01: a visit approves itself when the agency allows it, every check
  * passed, and the client is past the first visits a supervisor reviews. A

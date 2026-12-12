@@ -5,7 +5,6 @@ import {
   Alert,
   AlertContent,
   AlertTitle,
-  FileUpload,
   Progress,
   Button,
   Dialog,
@@ -20,6 +19,7 @@ import {
   FieldControl,
   FieldLabel,
 } from "@wizeworks/silicaui-react";
+import { FileDrop } from "@tendline/ui/file-drop";
 import { Check, Copy, ExternalLink } from "@tendline/ui/icons";
 import {
   DOCUMENT_MAX_BYTES,
@@ -110,7 +110,8 @@ export function ReferralFormLinkDialog({ url }: { url: string | null }) {
  * until staff check the form and add the referral.
  */
 function ReadReferralPdf({ onDraft }: { onDraft: (draft: ReferralDraft) => void }) {
-  const w = useWords().t.clients.referrals;
+  const { lang, t } = useWords();
+  const w = t.clients.referrals;
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [done, setDone] = useState<number | null>(null);
@@ -160,7 +161,7 @@ function ReadReferralPdf({ onDraft }: { onDraft: (draft: ReferralDraft) => void 
           <Progress color="primary" {...(progress < 100 ? { value: progress } : {})} aria-label={w.reading(file?.name ?? "")} />
         </div>
       ) : (
-        <FileUpload accept="application/pdf,.pdf" multiple={false} maxSize={DOCUMENT_MAX_BYTES} value={file ? [file] : []} onFilesChange={read} title={w.readPdf} hint={w.readPdfHint} />
+        <FileDrop lang={lang} accept="application/pdf,.pdf" multiple={false} maxSize={DOCUMENT_MAX_BYTES} value={file ? [file] : []} onFilesChange={read} title={w.readPdf} hint={w.readPdfHint} />
       )}
       <div aria-live="polite">
         {done !== null && (

@@ -24,13 +24,16 @@ const root = resolve(import.meta.dirname, "../..");
 const shots = resolve(root, ".persona-shots");
 mkdirSync(shots, { recursive: true });
 
-export async function open(name, { width = 1440, height = 900 } = {}) {
+/** locale: the phone or computer's own language (es-MX for a person who reads Spanish first). */
+export async function open(name, { width = 1440, height = 900, locale = "en-US" } = {}) {
   const context = await chromium.launchPersistentContext(resolve(root, ".persona-profiles", name), {
     channel: "chrome",
     headless: true,
     viewport: { width, height },
     timezoneId: "America/Los_Angeles",
-    locale: "en-US",
+    locale,
+    // A microphone and camera that need no click: dictation (VISIT-13) records a tone.
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
   });
   const page = context.pages()[0] ?? (await context.newPage());
   const errors = [];

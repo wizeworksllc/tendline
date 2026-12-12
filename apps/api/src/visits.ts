@@ -505,6 +505,7 @@ export function visitRoutes(db: Db) {
           auth: authorizations,
           serviceName: vendorServices.name,
           unit: vendorServices.unit,
+          noteForm: sql<boolean>`exists (select 1 from app.note_templates nt where nt.service = ${vendorServices.kind})`,
         })
         .from(authorizations)
         .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -522,6 +523,7 @@ export function visitRoutes(db: Db) {
           startDate: x.auth.startDate,
           endDate: x.auth.endDate,
           unitsLeft: Math.max(0, x.auth.unitsAuthorized - x.auth.unitsUsed),
+          noteForm: x.noteForm,
         });
         byClient.set(x.client.id, entry);
       }

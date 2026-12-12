@@ -5,6 +5,8 @@ import type { SupportGrant } from "./support.ts";
 export type Env = {
   Variables: {
     tenantId: string;
+    /** The address the request came to, which named the agency: for what the agency shows to the public, such as its language. */
+    host: string;
     userId: string | null;
     /** PLAT-01: the signed-in person's roles. Every role when local dev or a test acts as nobody. */
     roles: readonly StaffRole[];

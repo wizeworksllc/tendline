@@ -682,7 +682,7 @@ const en: Terms = {
 
 const es: Terms = {
   staffRole: {
-    owner: "Propietario",
+    owner: "Dueño",
     operations: "Operaciones",
     billing: "Facturación",
     bcba: "BCBA",
@@ -1028,7 +1028,7 @@ const es: Terms = {
     self: "Solo lo suyo",
     billing_fields: "Solo campos de facturación",
     own_units_left: "Sus clientes, solo unidades restantes",
-    non_owner_roles: "Excepto el rol de Propietario",
+    non_owner_roles: "Excepto el rol de Dueño",
     owner_dashboard: "Panel del propietario",
     operations_dashboard: "Panel de operaciones",
     supervisor_dashboard: "Panel del supervisor",
@@ -1123,10 +1123,10 @@ const es: Terms = {
     system: "Sistema",
   },
   referralViewEmpty: {
-    open: "Todas las referencias tienen respuesta.",
+    open: "Todos los referidos tienen respuesta.",
     waitlisted: "Nadie espera un lugar.",
-    accepted: "Aún no se ha aceptado ninguna referencia.",
-    declined: "No se ha rechazado ninguna referencia.",
+    accepted: "Aún no se ha aceptado ningún referido.",
+    declined: "No se ha rechazado ningún referido.",
   },
 };
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, type MyDay, type SessionNotePage, type VisitCheck, type VisitDetail } from "@tendline/contracts";
 import { AlertTriangle, Car, ChevronRight, CircleCheck, CircleDashed } from "@tendline/ui/icons";
+import { ActionFooter } from "@/components/action-footer";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { api } from "@/lib/api";
@@ -27,7 +28,8 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const mine = await myVisit(id);
   const v = mine.visit;
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
-  if (v.checkOut) redirect(`/visits/${id}/note`);
+  // After check-out the miles and expenses can still change until the note is signed (EXP-02).
+  const out = v.checkOut;
   const [noteRes, dayRes] = await Promise.all([api(`/visits/${id}/note`), api("/me/day")]);
   const note = noteRes.ok ? ((await noteRes.json()) as SessionNotePage) : null;
   const day = dayRes.ok ? ((await dayRes.json()) as MyDay) : null;
@@ -42,7 +44,10 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <AppBar start={<BackLink href={`/visits/${id}`} label={t.checkout.backToVisit} />} title={t.checkout.title} />
+      <AppBar
+        start={<BackLink href={out ? `/visits/${id}/note` : `/visits/${id}`} label={out ? t.checkout.backToNote : t.checkout.backToVisit} />}
+        title={out ? t.checkout.afterTitle : t.checkout.title}
+      />
       <main className={`${PAGE} flex max-w-6xl flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
         {/* From 768 px the time, trip and expenses are on the left and the checks on the right. */}
         <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5">
@@ -51,11 +56,15 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
           <CardBody className="gap-1">
             <span className="text-lg font-semibold">{clientName(v.client)}</span>
             <span className="text-sm text-base-content/70">{v.service.name}</span>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-base-content/70">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
-              <span className="text-lg font-semibold tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
-            </div>
-            {mine.unitsSoFar !== null && (
+            {out ? (
+              <span className="text-sm text-base-content/70">{t.checkout.checkedOutRange(f.clockRange(v.checkIn.time, out.time))}</span>
+            ) : (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm text-base-content/70">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
+                <span className="text-lg font-semibold tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
+              </div>
+            )}
+            {!out && mine.unitsSoFar !== null && (
               <span className="text-sm text-base-content/70">{t.checkout.billsIfNow(f.units(mine.unitsSoFar, v.service.unit))}</span>
             )}
             <span className="text-sm text-base-content/70">{t.checkout.bookedRange(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}</span>
@@ -117,7 +126,16 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         </Card>
         </div>
       </main>
-      <CheckOutButton visitId={id} client={clientName(v.client)} />
+      {out ? (
+        <ActionFooter>
+          <p className="text-sm text-base-content/70">{t.checkout.afterText}</p>
+          <Link href={`/visits/${id}/note`} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">
+            {t.checkout.backToNote}
+          </Link>
+        </ActionFooter>
+      ) : (
+        <CheckOutButton visitId={id} client={clientName(v.client)} />
+      )}
     </>
   );
 }

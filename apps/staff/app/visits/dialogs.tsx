@@ -129,6 +129,8 @@ function ClientAndAuthorization({
   const auths = chosen?.authorizations ?? [];
   const [auth, setAuth] = useState<string>(authorizationId ?? "");
   const authValue = auths.some((a) => a.id === auth) ? auth : auths.length === 1 ? auths[0]!.id : "";
+  // VISIT-04: with no note template for the service, the consultant arrives and can't write the note.
+  const noForm = auths.find((a) => a.id === authValue && !a.noteForm);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -150,7 +152,15 @@ function ClientAndAuthorization({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={authId}>{t.authorization}</Label>
-        <NativeSelect id={authId} name="authorizationId" value={authValue} onChange={(e) => setAuth(e.target.value)} disabled={!chosen} required>
+        <NativeSelect
+          id={authId}
+          name="authorizationId"
+          value={authValue}
+          onChange={(e) => setAuth(e.target.value)}
+          disabled={!chosen}
+          required
+          aria-describedby={noForm ? `${authId}-hint` : undefined}
+        >
           {auths.length !== 1 && <option value="">{chosen ? t.chooseAuthorization : t.chooseClientFirst}</option>}
           {auths.map((a) => (
             <option key={a.id} value={a.id}>
@@ -158,6 +168,11 @@ function ClientAndAuthorization({
             </option>
           ))}
         </NativeSelect>
+        {noForm && (
+          <p id={`${authId}-hint`} className="field-description text-warning">
+            {t.noNoteForm(noForm.serviceName)}
+          </p>
+        )}
       </div>
     </div>
   );

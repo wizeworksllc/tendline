@@ -170,7 +170,7 @@ export default async function TenantPage({ params }: Props) {
           <Section title="Features" className="order-3 md:order-6 lg:order-none" action={isAdmin ? <span className="text-sm text-secondary">Changes apply at once</span> : undefined}>
             <div className="flex flex-col">
               {TENANT_FLAGS.map((f) => (
-                <FlagSwitch key={f} tenantId={tenant.id} flag={f} on={tenant.flags[f]} disabled={!isAdmin} />
+                <FlagSwitch key={f} tenantId={tenant.id} flag={f} on={tenant.flags[f]} disabled={!isAdmin} noProvider={tenant.noProvider.includes(f)} />
               ))}
             </div>
             {!isAdmin && <p className="text-sm text-secondary">Only a platform admin can turn add-ons on or off.</p>}

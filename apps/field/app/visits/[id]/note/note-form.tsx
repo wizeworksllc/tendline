@@ -30,7 +30,7 @@ import {
 import { NOTE_ANSWER_LIMITS, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteField, type SessionNotePage } from "@tendline/contracts";
 import { needsAnswer, sentenceCount, tooShort } from "@tendline/domain";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
+import { Car, ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
@@ -192,7 +192,8 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     return (
       <Card>
         <CardBody className="gap-5">
-          <div className="flex items-start justify-between gap-3">
+          {/* The save state takes the row below the title when both don't fit, as on a phone. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading level={2} size={6}>{t.note.title}</Heading>
               <span className="text-sm text-base-content/70">
@@ -251,6 +252,13 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
             {template && ` · ${template.name} v${template.version}`}
             {of > 0 && !locked && ` · ${t.note.progress(done, of)}`}
           </span>
+          {/* EXP-02: the miles and expenses can change until the note is signed. */}
+          {visit.status === "in_progress" && visit.checkOut && !note?.signedAt && (
+            <Link href={`/visits/${visit.id}/check-out`} className="btn btn-sm mt-2 self-start">
+              <Car aria-hidden />
+              {t.note.milesAndExpenses}
+            </Link>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:order-1">
@@ -275,7 +283,9 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
                 <AlertTitle>
                   {lock === "signed" && note?.signedAt
                     ? t.note.signed(note.signedAt.day === today ? f.clock(note.signedAt.time) : f.shortDay(note.signedAt.day), note.signedBy?.name ?? null)
-                    : t.note.cantChange}
+                    : lock === "no_kind" || lock === "no_template" || lock === "not_started"
+                      ? t.note.notYet
+                      : t.note.cantChange}
                 </AlertTitle>
                 <AlertDescription>{terms.noteLock[lock]}</AlertDescription>
               </AlertContent>

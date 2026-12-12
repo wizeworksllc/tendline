@@ -27,6 +27,8 @@ export interface FieldFormat {
   money: (cents: number) => string;
   /** "2.4 mi". */
   miles: (n: number) => string;
+  /** A caller's number as people write it: "+16615550187" → "(661) 555-0187". A number from outside the US stays as it came. */
+  phone: (raw: string) => string;
   /** A number in this language: "1,234.5" · "1,234.5" (US Spanish keeps the point). */
   number: (n: number, digits?: number) => string;
   /** "8:00 AM" today, "8:00 AM tomorrow", or "Sat, Dec 12, 8:00 AM" further out. */
@@ -89,6 +91,11 @@ export function fieldFormat(lang: Lang): FieldFormat {
     },
     money: (cents) => money.format(cents / 100),
     miles: (n) => `${tenths.format(n)} mi`,
+    phone: (raw) => {
+      const d = raw.replace(/\D/g, "");
+      const us = d.length === 11 && d.startsWith("1") ? d.slice(1) : d.length === 10 && !raw.trim().startsWith("+") ? d : null;
+      return us ? `(${us.slice(0, 3)}) ${us.slice(3, 6)}-${us.slice(6)}` : raw;
+    },
     number: (n, digits = 0) => n.toLocaleString(locale, { maximumFractionDigits: digits }),
     when: (t, today) => {
       if (t.day === today) return clock(t.time);

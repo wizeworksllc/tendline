@@ -244,14 +244,23 @@ describe("facility sessions (VISIT-10)", () => {
     const period = await json<PayPeriodDetail>(made);
     const line = period.lines.find((l) => l.payCode === "FACILITY-TRAINING");
     expect(line).toMatchObject({ day: yesterday, visits: 1, mileageCents: 0, expensesCents: 0, late: false });
-    // Q-29: the drive from the visit before it is on the line; the agency has no mileage rate here, so it pays nothing.
+    // Q-29: the drive from the visit before it is on the line. The agency has no mileage rate here: the miles are unrated, never paid at $0 (EXP-01).
     expect(line!.miles).toBeGreaterThan(0);
+    expect(line!.unratedMiles).toBe(line!.miles);
     expect(period).toMatchObject({ sessions: 1, openSessions: 0 });
 
     // DASH-01: its hours count on the person's hours, listed apart from visits.
     const report = await json<HoursReport>(await call(`/reports/hours?month=${yesterday.slice(0, 7)}&staff=${consultant}`));
     expect(report.totals.sessions).toBe(1);
     expect(report.sessions).toMatchObject([{ id: sessionId, facility: { id: facilityId, name: "Oak Street Home" }, service: "training" }]);
+
+    // EXP-01: no export while miles have no rate. A rate set now, from that day, pays them.
+    const refused = await call(`/payroll/${period.id}/export`, { method: "POST" });
+    expect(refused.status).toBe(400);
+    expect((await json<{ error: { message: string } }>(refused)).error.message).toContain("no mileage rate");
+    expect((await call("/settings/mileage/rates", { method: "POST", body: { rateMills: 700, effectiveFrom: yesterday } })).status).toBe(201);
+    const rated = (await json<PayPeriodDetail>(await call(`/payroll/${period.id}`))).lines.find((l) => l.payCode === "FACILITY-TRAINING")!;
+    expect(rated).toMatchObject({ unratedMiles: 0, mileageCents: Math.round((rated.miles * 700) / 10) });
 
     const exported = await call(`/payroll/${period.id}/export`, { method: "POST" });
     expect(exported.status).toBe(200);

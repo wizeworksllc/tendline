@@ -15,6 +15,7 @@ import { isSessionLine, sessionPayCode, tenantFlagOn, VISIT_PAYABLE_STATUSES, ty
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
+import { mileageCents } from "@tendline/domain";
 import { dayOf } from "./time.ts";
 import { cell } from "./visits.ts";
 
@@ -30,23 +31,31 @@ const NOT_FOUND = "No pay period with that ID";
 
 type PeriodRow = typeof payPeriods.$inferSelect & { exportedByName: string | null; exportedOn: string | null };
 /** One approved, unpaid visit, as it goes into a line. */
-type VisitPay = { kind: "visit" | "session"; visitId: string; staffId: string; name: string; day: string; payCode: string; hours: number; miles: number; mileageCents: number; expensesCents: number };
+type VisitPay = { kind: "visit" | "session"; visitId: string; staffId: string; name: string; day: string; payCode: string; hours: number; miles: number; mileageCents: number; unratedMiles: number; expensesCents: number };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 const paid = sql.join(VISIT_PAYABLE_STATUSES.map((st) => sql`${st}`), sql`, `);
 
+/** EXP-01: what a trip's miles pay at its rate; with no rate the miles are unrated, not free. */
+function milesPay(raw: string | null, rate: number | null): Pick<VisitPay, "miles" | "mileageCents" | "unratedMiles"> {
+  const miles = Number(raw ?? 0);
+  if (rate === null) return { miles, mileageCents: 0, unratedMiles: miles };
+  return { miles, mileageCents: mileageCents(miles, Number(rate)), unratedMiles: 0 };
+}
+
 /** Approved visits not yet paid, dated on or before the period's last day. */
 async function unpaidVisits(tx: Tx, endsOn: string): Promise<VisitPay[]> {
   const rows = await tx.execute<{
-    visit_id: string; staff_id: string; name: string; day: string; pay_code: string; minutes: string; miles: string | null; mileage_cents: string | null; expenses_cents: string;
+    visit_id: string; staff_id: string; name: string; day: string; pay_code: string; minutes: string; miles: string | null; rate: number | null; expenses_cents: string;
   }>(sql`
     select v.id as visit_id, v.staff_id, st.name, v.scheduled_start::date::text as day,
       vs.service_code || coalesce('-' || vs.sub_code, '') as pay_code,
       extract(epoch from (v.check_out_at - v.check_in_at)) / 60 as minutes,
       t.claimed_miles as miles,
-      round(t.claimed_miles * coalesce(t.rate_mills, 0) / 10.0) as mileage_cents,
+      -- EXP-01: the rate kept at check-in, else the agency's rate in effect that day (set later). Null: no rate at all, never $0.
+      coalesce(t.rate_mills, (select mr.rate_mills from app.mileage_rates mr where mr.effective_from <= v.scheduled_start::date order by mr.effective_from desc limit 1)) as rate,
       (select coalesce(sum(e.amount_cents), 0) from app.visit_expenses e where e.visit_id = v.id) as expenses_cents
     from app.visits v
     join app.staff st on st.id = v.staff_id
@@ -67,8 +76,7 @@ async function unpaidVisits(tx: Tx, endsOn: string): Promise<VisitPay[]> {
     day: r.day,
     payCode: r.pay_code,
     hours: Math.max(0, Number(r.minutes)) / 60,
-    miles: Number(r.miles ?? 0),
-    mileageCents: Number(r.mileage_cents ?? 0),
+    ...milesPay(r.miles, r.rate),
     expensesCents: Number(r.expenses_cents),
   }));
 }
@@ -79,11 +87,12 @@ async function unpaidVisits(tx: Tx, endsOn: string): Promise<VisitPay[]> {
  * the drive to them when the agency pays it (Q-29); no expenses.
  */
 async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
-  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string; miles: string | null; mileage_cents: string | null }>(sql`
+  const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; service: string; minutes: string; miles: string | null; rate: number | null }>(sql`
     select fs.id, fs.staff_id, st.name, fs.scheduled_start::date::text as day, fs.service,
       extract(epoch from (fs.check_out_at - fs.check_in_at)) / 60 as minutes,
       t.claimed_miles as miles,
-      round(t.claimed_miles * coalesce(t.rate_mills, 0) / 10.0) as mileage_cents
+      -- EXP-01: the rate kept at check-in, else the agency's rate in effect that day (set later). Null: no rate at all, never $0.
+      coalesce(t.rate_mills, (select mr.rate_mills from app.mileage_rates mr where mr.effective_from <= fs.scheduled_start::date order by mr.effective_from desc limit 1)) as rate
     from app.facility_sessions fs
     join app.staff st on st.id = fs.staff_id
     left join app.trips t on t.session_id = fs.id
@@ -100,8 +109,7 @@ async function unpaidSessions(tx: Tx, endsOn: string): Promise<VisitPay[]> {
     day: r.day,
     payCode: sessionPayCode(r.service as PrivatePayService),
     hours: Math.max(0, Number(r.minutes)) / 60,
-    miles: Number(r.miles ?? 0),
-    mileageCents: Number(r.mileage_cents ?? 0),
+    ...milesPay(r.miles, r.rate),
     expensesCents: 0,
   }));
 }
@@ -124,6 +132,7 @@ function linesOf(items: VisitPay[], startsOn: string): PayLine[] {
       hours: 0,
       miles: 0,
       mileageCents: 0,
+      unratedMiles: 0,
       expensesCents: 0,
       late: v.day < startsOn,
     };
@@ -131,11 +140,12 @@ function linesOf(items: VisitPay[], startsOn: string): PayLine[] {
     line.hours += v.hours;
     line.miles += v.miles;
     line.mileageCents += v.mileageCents;
+    line.unratedMiles += v.unratedMiles;
     line.expensesCents += v.expensesCents;
     by.set(key, line);
   }
   return [...by.values()]
-    .map((l) => ({ ...l, hours: round2(l.hours), miles: round1(l.miles) }))
+    .map((l) => ({ ...l, hours: round2(l.hours), miles: round1(l.miles), unratedMiles: round1(l.unratedMiles) }))
     .sort((a, b) => a.staff.name.localeCompare(b.staff.name) || a.day.localeCompare(b.day) || a.payCode.localeCompare(b.payCode));
 }
 
@@ -155,6 +165,7 @@ async function storedLines(tx: Tx, periodId: string): Promise<PayLine[]> {
       hours: l.hours,
       miles: l.miles,
       mileageCents: l.mileageCents,
+      unratedMiles: 0,
       expensesCents: l.expensesCents,
       late: l.late,
     }))
@@ -175,6 +186,7 @@ function summaryOf(p: PeriodRow, lines: PayLine[]): PayPeriodSummary {
     hours: round2(lines.reduce((n, l) => n + l.hours, 0)),
     miles: round1(lines.reduce((n, l) => n + l.miles, 0)),
     mileageCents: lines.reduce((n, l) => n + l.mileageCents, 0),
+    unratedMiles: round1(lines.reduce((n, l) => n + l.unratedMiles, 0)),
     expensesCents: lines.reduce((n, l) => n + l.expensesCents, 0),
   };
 }
@@ -355,6 +367,8 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
       if (p.endsOn >= today) return "Export a pay period once it has ended, so every visit in it can be approved first";
       const items = await unpaidWork(tx, p.endsOn);
       const lines = linesOf(items, p.startsOn);
+      const unrated = round1(lines.reduce((n, l) => n + l.unratedMiles, 0));
+      if (unrated > 0) return `${unrated.toFixed(1)} miles in this period have no mileage rate, so they would not be paid. Set the rate in Settings › Mileage, then export`;
       if (lines.length) {
         await tx.insert(payExportLines).values(
           lines.map((l) => ({

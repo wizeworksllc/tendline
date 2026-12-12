@@ -65,7 +65,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
       return;
     }
     if (!backToWorked && !reason.trim()) {
-      setError(w.sayWhy);
+      setError(worked === null ? w.sayHow : w.sayWhy);
       return;
     }
     setSaving(true);
@@ -129,7 +129,8 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
           </p>
         )}
 
-        {!editing && (
+        {/* Once miles are typed in, "type your miles with Change" is done. */}
+        {!editing && !(trip.roadMiles === null && trip.from !== "none" && trip.claimedMiles > 0) && (
           <p className="text-sm text-base-content/70">
             {trip.roadMiles === null && trip.from !== "none"
               ? w.noRoad
@@ -153,14 +154,14 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
             </Field>
             {!backToWorked && (
               <Field>
-                <FieldLabel className="font-semibold">{w.whyDifferent}</FieldLabel>
+                <FieldLabel className="font-semibold">{worked === null ? w.howCounted : w.whyDifferent}</FieldLabel>
                 <FieldControl
                   render={<Textarea rows={2} />}
                   value={reason}
                   maxLength={500}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
                 />
-                <FieldDescription>{w.whyExample}</FieldDescription>
+                <FieldDescription>{worked === null ? w.howExample : w.whyExample}</FieldDescription>
               </Field>
             )}
             {error && (
