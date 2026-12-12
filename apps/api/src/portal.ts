@@ -32,6 +32,10 @@ import {
   type ContentAudience,
   type ContentPage,
   type ContentShelf,
+  HOUSE_TRAINING_STATES,
+  type HouseTrainingState,
+  type Localized,
+  type PortalHouseTraining,
   type PortalContentConfirmed,
   type ContactRelationship,
   type PlanContent,
@@ -59,6 +63,7 @@ import {
 import { fail, UUID, zoneOf } from "./http.ts";
 import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
+import { portalLastActive } from "./portal-users.ts";
 
 import { Invalid, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
@@ -72,6 +77,8 @@ interface MyContact {
   relationship: ContactRelationship;
   name: string;
   language: string;
+  /** PORTAL-04: a facility contact marked house manager by agency staff. */
+  houseManager: boolean;
 }
 
 export type PortalEnv = {
@@ -128,7 +135,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     if (!found || found.session.activeOrganizationId !== tenant.tenantId) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     const rows = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
       tx
-        .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language })
+        .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language, houseManager: clientContacts.houseManager })
         .from(clientContacts)
         .where(and(eq(clientContacts.userId, found.user.id), isNull(clientContacts.archivedAt), sql`${clientContacts.portalInvitedAt} is not null`))
         .orderBy(asc(clientContacts.createdAt)),
@@ -192,7 +199,57 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       clients: [...list.values()],
       facility: c.var.contacts.some((k) => k.relationship === "facility"),
       training,
+      houseManager: c.var.contacts.some((k) => k.houseManager),
     };
+  }
+
+  /**
+   * PORTAL-04: for a house manager, the facility staff's training on the residents they manage. The portal
+   * session can read only its own contact rows, so this reads in the agency's own scope, as the sign-in
+   * check above does, and only for the residents this person's own rows say they manage. Everyone else: null.
+   */
+  async function houseTrainingOf(c: Context<PortalEnv>): Promise<PortalHouseTraining | null> {
+    const managed = [...new Set(c.var.contacts.filter((k) => k.houseManager && k.relationship === "facility").map((k) => k.clientId))];
+    if (!managed.length) return null;
+    return withTenant(db, { tenantId: c.var.tenantId, zone: zoneOf(c) }, async (tx) => {
+      const rows = await tx.execute<{ contact_id: string; name: string; user_id: string | null; email: string | null; course_id: string | null; title: Localized | null; done: boolean; started: boolean }>(sql`
+        select k.id as contact_id, k.name, k.user_id, lower(k.email) as email, e.course_id, co.title,
+          e.completed_at is not null as done,
+          exists (select 1 from app.lesson_completions l where l.enrollment_id = e.id) as started
+        from app.client_contacts k
+        left join app.course_enrollments e on e.contact_id = k.id and e.client_id = k.client_id and e.ended_at is null
+        left join app.courses co on co.id = e.course_id
+        where k.client_id = any(${`{${managed.join(",")}}`}::uuid[]) and k.relationship = 'facility' and k.archived_at is null
+        order by k.created_at, k.id`);
+      // One person per portal sign-in, else per email, else per contact row.
+      const people = new Map<string, { name: string; userId: string | null; courses: Map<string, HouseTrainingState> }>();
+      const titles = new Map<string, Localized>();
+      for (const r of rows) {
+        const key = r.user_id ?? r.email ?? r.contact_id;
+        const p = people.get(key) ?? { name: r.name, userId: r.user_id, courses: new Map() };
+        people.set(key, p);
+        if (!r.course_id) continue;
+        titles.set(r.course_id, r.title!);
+        const state: HouseTrainingState = r.done ? "done" : r.started ? "started" : "not_started";
+        const had = p.courses.get(r.course_id);
+        // The same course on two residents counts once, by its furthest state.
+        if (!had || HOUSE_TRAINING_STATES.indexOf(state) < HOUSE_TRAINING_STATES.indexOf(had)) p.courses.set(r.course_id, state);
+      }
+      const userIds = [...people.values()].map((p) => p.userId).filter((u): u is string => !!u);
+      const last = await portalLastActive(db, tx, userIds);
+      const [z] = await tx.execute<{ z: string }>(sql`select app.viewer_zone() as z`);
+      const dayIn = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: z!.z });
+      const courses = [...titles].map(([id, title]) => {
+        const holders = [...people.values()].filter((p) => p.courses.has(id));
+        return { id, title, done: holders.filter((p) => p.courses.get(id) === "done").length, total: holders.length };
+      });
+      return {
+        courses,
+        people: [...people.values()]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((p) => ({ name: p.name, lastIn: p.userId && last.has(p.userId) ? dayIn(last.get(p.userId)!) : null, courses: [...p.courses].map(([courseId, state]) => ({ courseId, state })) })),
+      };
+    });
   }
 
   /** Plan versions with a signature this person still owes. */
@@ -292,8 +349,10 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         plans: finals.map((p) => ({ clientId: p.clientId, planId: p.planId, title: p.title, version: p.version, finalOn: p.finalOn ?? "" })),
         today: t!.d,
         training,
+        houseTraining: null,
       };
     });
+    body.houseTraining = await houseTrainingOf(c);
     return c.json(body);
   });
 

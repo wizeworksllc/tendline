@@ -180,7 +180,7 @@ describe("portal invites (PORTAL-01)", () => {
     expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para entrar: \d{6}$/);
     expect(mail.sent.at(-2)!.subject).toMatch(/^Your sign-in code: \d{6}$/);
     const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
-    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian S.", relationship: "guardian" }], facility: false, training: false });
+    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian S.", relationship: "guardian" }], facility: false, training: false, houseManager: false });
     // A portal session is not a staff session.
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
@@ -518,6 +518,65 @@ describe("family read and confirm (CONTENT-04)", () => {
       tx.execute<{ id: string }>(sql`select id from app.content_contact_reads`),
     );
     expect(seen).toEqual([]);
+  });
+});
+
+describe("house manager: facility staff training (PORTAL-04)", () => {
+  const keon = browser();
+  const lia = browser();
+  let coraId: string;
+  const facilityContact = (name: string, email: string | null, houseManager = false) => ({
+    name,
+    relationship: "facility",
+    ...(email ? { email, contactBy: ["email"] } : { phone: "(559) 555-0177", contactBy: ["call"] }),
+    houseManager,
+  });
+
+  beforeAll(async () => {
+    const centers = (await json<{ items: RegionalCenterSummary[] }>(await staffCall("/settings/regional-centers"))).items;
+    coraId = (await json<ClientDetail>(await staffCall("/clients", "POST", { firstName: "Cora", lastName: "House", dob: "1990-05-01", regionalCenterId: centers[0]!.id, services: ["crisis"], bcbaId: bcba.id }))).id;
+    for (const k of [facilityContact("Keon Walker", "keon.walker@facility.example.test"), facilityContact("Lia Moss", "lia.moss@facility.example.test"), facilityContact("Max Rowe", null)]) {
+      expect((await staffCall(`/clients/${coraId}/contacts`, "POST", k)).status).toBe(201);
+    }
+  });
+
+  it("PORTAL-04 only a facility contact can be a house manager, and staff see the mark", async () => {
+    const list = await json<ClientContacts>(await staffCall(`/clients/${coraId}/contacts`));
+    const keonRow = list.items.find((k) => k.name === "Keon Walker")!;
+    const asParent = await staffCall(`/clients/${coraId}/contacts/${keonRow.id}`, "PUT", { ...facilityContact("Keon Walker", "keon.walker@facility.example.test", true), relationship: "parent" });
+    expect(asParent.status).toBe(400);
+    expect(await message(asParent)).toMatch(/Only a facility contact/);
+    const saved = await json<ClientContacts>(await staffCall(`/clients/${coraId}/contacts/${keonRow.id}`, "PUT", facilityContact("Keon Walker", "keon.walker@facility.example.test", true)));
+    expect(saved.items.find((k) => k.id === keonRow.id)!.houseManager).toBe(true);
+    expect(saved.items.find((k) => k.name === "Lia Moss")!.houseManager).toBe(false);
+  });
+
+  it("PORTAL-04 the house manager sees each staff member's training and last sign-in; other staff and families see none of it", async () => {
+    const list = await json<ClientContacts>(await staffCall(`/clients/${coraId}/contacts`));
+    const id = (name: string) => list.items.find((k) => k.name === name)!.id;
+    for (const name of ["Keon Walker", "Lia Moss"]) expect((await staffCall(`/clients/${coraId}/contacts/${id(name)}/portal`, "POST")).status).toBe(200);
+    expect((await signIn(keon, "keon.walker@facility.example.test")).status).toBe(200);
+    expect((await signIn(lia, "lia.moss@facility.example.test")).status).toBe(200);
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [c] = await tx.execute<{ id: string }>(sql`insert into app.courses (key, title) values ('house-test', '{"en":"Using the crisis plan","es":"Cómo usar el plan de crisis"}'::jsonb) returning id`);
+      await tx.execute(sql`insert into app.course_enrollments (course_id, client_id, contact_id, completed_at) values (${c!.id}, ${coraId}, ${id("Keon Walker")}, now())`);
+      await tx.execute(sql`insert into app.course_enrollments (course_id, client_id, contact_id) values (${c!.id}, ${coraId}, ${id("Lia Moss")})`);
+    });
+
+    const home = await json<PortalHome>(await keon.call("/portal/home", PORTAL));
+    expect(home.me.houseManager).toBe(true);
+    expect(home.houseTraining!.courses).toEqual([expect.objectContaining({ title: { en: "Using the crisis plan", es: "Cómo usar el plan de crisis" }, done: 1, total: 2 })]);
+    const courseId = home.houseTraining!.courses[0]!.id;
+    expect(home.houseTraining!.people).toEqual([
+      { name: "Keon Walker", lastIn: agencyToday(), courses: [{ courseId, state: "done" }] },
+      { name: "Lia Moss", lastIn: agencyToday(), courses: [{ courseId, state: "not_started" }] },
+      { name: "Max Rowe", lastIn: null, courses: [] },
+    ]);
+
+    const liaHome = await json<PortalHome>(await lia.call("/portal/home", PORTAL));
+    expect(liaHome.me.houseManager).toBe(false);
+    expect(liaHome.houseTraining).toBeNull();
+    expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).houseTraining).toBeNull();
   });
 });
 

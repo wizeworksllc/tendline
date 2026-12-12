@@ -1,7 +1,7 @@
 // The family and facility portal's words, English and Spanish (PORTAL-01 to
 // PORTAL-03). Plain words for parents and house staff: short sentences, no
 // clinical terms. The agency's name and phone numbers come from its settings.
-import type { VisitRole } from "@tendline/contracts";
+import type { HouseTrainingState, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 /** A plan title inside a sentence: lower case, but a short form such as FBS stays in capitals. */
@@ -88,6 +88,19 @@ export interface PortalWords {
   visitToday: (time: string) => string;
   visitOn: (when: string) => string;
   facilityNote: string;
+  /** PORTAL-04: a house manager's view of the facility staff's training. */
+  houseManagerNote: string;
+  staffTraining: string;
+  staffTrainingNote: string;
+  staffFinished: (done: number, total: number, course: string) => string;
+  seeWho: string;
+  colStaff: string;
+  colLastIn: string;
+  trainingState: Record<HouseTrainingState, string>;
+  notAssigned: string;
+  neverIn: string;
+  lastIn: (day: string) => string;
+  noStaffCourses: string;
   allSigned: string;
 
   /** Documents */
@@ -320,6 +333,18 @@ const en: PortalWords = {
   visitToday: (time) => `next visit today ${time}`,
   visitOn: (when) => `next visit ${when}`,
   facilityNote: "Your shift staff see the same list when they sign in.",
+  houseManagerNote: "You are the house manager. Your shift staff see the same residents, but not the staff training.",
+  staffTraining: "Staff training",
+  staffTrainingNote: "Only you see this, as house manager.",
+  staffFinished: (done, total, course) => `${done} of ${total} staff finished “${course}”`,
+  seeWho: "See who",
+  colStaff: "Staff member",
+  colLastIn: "Last in",
+  trainingState: { done: "Done", started: "Started", not_started: "Not started" },
+  notAssigned: "Not assigned",
+  neverIn: "Never",
+  lastIn: (day) => `Last in: ${day}`,
+  noStaffCourses: "No training is assigned to your staff yet. The agency assigns it.",
   allSigned: "Nothing waits for your signature.",
 
   documentsLede: "Plans and files the team shared with you.",
@@ -534,6 +559,18 @@ const es: PortalWords = {
   visitToday: (time) => `próxima visita hoy ${time}`,
   visitOn: (when) => `próxima visita ${when}`,
   facilityNote: "El personal de su turno ve la misma lista al entrar.",
+  houseManagerNote: "Usted es el encargado de la casa. El personal de su turno ve los mismos residentes, pero no la capacitación del personal.",
+  staffTraining: "Capacitación del personal",
+  staffTrainingNote: "Solo usted ve esto, como encargado de la casa.",
+  staffFinished: (done, total, course) => `${done} de ${total} del personal terminaron “${course}”`,
+  seeWho: "Ver quiénes",
+  colStaff: "Persona",
+  colLastIn: "Última entrada",
+  trainingState: { done: "Terminado", started: "Empezado", not_started: "Sin empezar" },
+  notAssigned: "No asignado",
+  neverIn: "Nunca",
+  lastIn: (day) => `Última entrada: ${day}`,
+  noStaffCourses: "Aún no hay capacitación asignada a su personal. La asigna la agencia.",
   allSigned: "Nada espera su firma.",
 
   documentsLede: "Planes y archivos que el equipo compartió con usted.",

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { PortalClient, PortalHome, PortalTeamRole, PortalVisit } from "@tendline/contracts";
-import type { Lang, PortalWords, Terms } from "@tendline/i18n";
+import type { HouseTrainingState, PortalClient, PortalHome, PortalHouseTraining, PortalTeamRole, PortalVisit } from "@tendline/contracts";
+import { localize, type Lang, type PortalWords, type Terms } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/icons";
 import { CourseCard } from "@/components/course-card";
@@ -44,7 +44,7 @@ export default async function HomePage() {
       />
       <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
         {facility ? (
-          <p className="text-sm text-secondary md:text-base">{t.facilityNote}</p>
+          <p className="text-sm text-secondary md:text-base">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
         ) : (
           <div className="flex flex-col gap-0.5">
             <span className="text-sm text-secondary">{t.signedInFor}</span>
@@ -88,6 +88,11 @@ export default async function HomePage() {
                 <NextVisits home={home} officePhone={branding.supportPhone} lang={lang} t={t} />
               )}
             </div>
+            {home.houseTraining && (
+              <div className="order-5">
+                <HouseTraining training={home.houseTraining} lang={lang} today={home.today} t={t} />
+              </div>
+            )}
             {family && home.plans.length > 0 && (
               <div className="order-5">
                 <PlansInUse home={home} lang={lang} t={t} />
@@ -400,5 +405,110 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
         </Table>
       </CardBody>
     </Card>
+  );
+}
+
+const STATE_COLOR: Record<HouseTrainingState, "success" | "info" | "neutral"> = { done: "success", started: "info", not_started: "neutral" };
+
+/**
+ * PORTAL-04: a house manager's view of the facility staff's training. Each course with how many finished,
+ * as a bar. Under 1024 px "See who" opens each person with their state and when they last signed in;
+ * from 1024 px a table: a row per person, a column per course, and Last in.
+ */
+function HouseTraining({ training, lang, today, t }: { training: PortalHouseTraining; lang: Lang; today: string; t: PortalWords }) {
+  const stateOf = (p: PortalHouseTraining["people"][number], courseId: string) => p.courses.find((x) => x.courseId === courseId)?.state ?? null;
+  const last = (day: string | null) => (day ? longDay(day, lang, today) : t.neverIn);
+  return (
+    <Card>
+      <CardBody className="gap-3 px-4 py-3.5 md:px-5 md:py-4">
+        <div className="flex flex-col gap-0.5">
+          <Heading level={2} size={6} id="staff-training">{t.staffTraining}</Heading>
+          <p className="text-sm text-secondary">{t.staffTrainingNote}</p>
+        </div>
+        {training.courses.length === 0 ? (
+          <p className="text-sm text-secondary">{t.noStaffCourses}</p>
+        ) : (
+          <ul aria-labelledby="staff-training" className="flex flex-col gap-3">
+            {training.courses.map((c) => {
+              const text = t.staffFinished(c.done, c.total, localize(c.title, lang));
+              return (
+                <li key={c.id} className="flex flex-col gap-1.5">
+                  <span>{text}</span>
+                  <Progress value={c.done} max={c.total} color="primary" size="lg" aria-label={text} className="w-full" />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {training.people.length > 0 && (
+          <>
+            <Collapse ghost className="lg:hidden">
+              <CollapseTitle className="min-h-11 px-0 font-semibold text-primary">{t.seeWho}</CollapseTitle>
+              <CollapseContent className="px-0">
+                <ul className="flex flex-col">
+                  {training.people.map((p, i) => (
+                    <li key={i} className="flex flex-col gap-1 border-t border-base-300 py-2.5 first:border-t-0">
+                      {/* One course: its state sits beside the name. Several: a line each. */}
+                      <span className="flex items-center justify-between gap-3">
+                        <span className="font-semibold">{p.name}</span>
+                        {training.courses.length === 1 && <StateBadge state={stateOf(p, training.courses[0]!.id)} t={t} />}
+                      </span>
+                      {training.courses.length > 1 && training.courses.map((c) => {
+                        const state = stateOf(p, c.id);
+                        return (
+                          <span key={c.id} className="flex flex-wrap items-center gap-x-2 text-sm">
+                            <span className="text-secondary">{localize(c.title, lang)}:</span>
+                            <StateBadge state={state} t={t} />
+                          </span>
+                        );
+                      })}
+                      <span className="text-sm text-secondary">{t.lastIn(last(p.lastIn))}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CollapseContent>
+            </Collapse>
+            <Table wrapperClassName="hidden lg:block">
+              <caption className="sr-only">{t.staffTraining}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t.colStaff}</th>
+                  {training.courses.map((c) => (
+                    <th key={c.id} scope="col">{localize(c.title, lang)}</th>
+                  ))}
+                  <th scope="col">{t.colLastIn}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {training.people.map((p, i) => (
+                  <tr key={i}>
+                    <th scope="row" className="font-semibold">{p.name}</th>
+                    {training.courses.map((c) => {
+                      const state = stateOf(p, c.id);
+                      return (
+                        <td key={c.id}>
+                          <StateBadge state={state} t={t} />
+                        </td>
+                      );
+                    })}
+                    <td className="whitespace-nowrap">{last(p.lastIn)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+function StateBadge({ state, t }: { state: HouseTrainingState | null; t: PortalWords }) {
+  return state ? (
+    <Badge color={STATE_COLOR[state]} variant="soft" className="shrink-0">
+      {t.trainingState[state]}
+    </Badge>
+  ) : (
+    <span className="text-sm text-secondary">{t.notAssigned}</span>
   );
 }

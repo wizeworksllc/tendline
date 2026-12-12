@@ -653,6 +653,8 @@ export interface ClientContact {
   portalInvitedOn: string | null;
   /** PORTAL-01: when they last used the portal (ISO time); null when never, or not in the portal. Staff lists only. */
   portalLastActive: string | null;
+  /** PORTAL-04: a facility contact who sees the facility staff's training on the portal home. */
+  houseManager: boolean;
 }
 
 /** GET /api/v1/clients/:id/contacts: the client's contacts, those who speak for the client first. */
@@ -672,6 +674,8 @@ export interface ContactInput {
   language: Language;
   contactBy: ContactMethod[];
   releaseExpiresOn: string | null;
+  /** PORTAL-04: facility contacts only. */
+  houseManager: boolean;
 }
 
 /** What an uploaded file on a client's record is (CLIENT-07). Plans are listed beside them but are their own records. */
@@ -3644,6 +3648,8 @@ export interface PortalMe {
   facility: boolean;
   /** PORTAL-04: a course is assigned to them, so the portal shows Training. */
   training: boolean;
+  /** PORTAL-04: agency staff made them a house manager, so the home shows the facility staff's training. */
+  houseManager: boolean;
 }
 
 /** A plan version that waits for this person's signature. */
@@ -3708,6 +3714,23 @@ export interface PortalHome {
   /** Every plan in use, newest first: a family's quick list, and the newest per client on a facility's list. */
   plans: Array<{ clientId: string; planId: string; title: string; version: number; finalOn: string }>;
   today: string;
+  /** PORTAL-04: a house manager only; null for everyone else. */
+  houseTraining: PortalHouseTraining | null;
+}
+
+/** done: finished. started: a lesson done. not_started: none yet. */
+export const HOUSE_TRAINING_STATES = ["done", "started", "not_started"] as const;
+export type HouseTrainingState = (typeof HOUSE_TRAINING_STATES)[number];
+
+/**
+ * PORTAL-04: the facility staff's training on the residents a house manager manages. A person is everyone
+ * with a facility contact row for one of those residents, once, by their portal sign-in or else their email.
+ */
+export interface PortalHouseTraining {
+  /** Each course assigned to at least one of them: how many finished, of how many it is assigned to. */
+  courses: Array<{ id: string; title: Localized; done: number; total: number }>;
+  /** Names first to last. lastIn: the reader's day they last used the portal, or null when never. */
+  people: Array<{ name: string; lastIn: string | null; courses: Array<{ courseId: string; state: HouseTrainingState }> }>;
 }
 
 /** to_sign: waits for this person. waiting: sent, waiting for someone else. final: in use. file: a shared file. */

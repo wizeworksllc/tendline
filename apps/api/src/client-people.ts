@@ -71,6 +71,7 @@ const contactOut = (r: typeof clientContacts.$inferSelect, invitedOn: string | n
   releaseExpiresOn: r.releaseExpiresOn,
   portalInvitedOn: r.userId ? invitedOn : null,
   portalLastActive: null,
+  houseManager: r.houseManager,
 });
 
 /**
@@ -309,7 +310,7 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
         .insert(clientContacts)
         .values({ ...input, clientId: id, createdBy: c.var.userId, updatedBy: c.var.userId })
         .returning({ id: clientContacts.id });
-      await tx.insert(auditEvents).values(audit(c, "create", "contact", row!.id, id, { relationship: input.relationship }));
+      await tx.insert(auditEvents).values(audit(c, "create", "contact", row!.id, id, { relationship: input.relationship, houseManager: input.houseManager }));
       return contactsOf(tx, id);
     });
     return body ? c.json(body, 201) : fail(c, 404, "NOT_FOUND", NO_CLIENT);
@@ -330,7 +331,7 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
         .where(and(eq(clientContacts.id, contactId), eq(clientContacts.clientId, id), isNull(clientContacts.archivedAt)))
         .returning({ id: clientContacts.id });
       if (!row) return null;
-      await tx.insert(auditEvents).values(audit(c, "update", "contact", contactId, id, { relationship: input.relationship }));
+      await tx.insert(auditEvents).values(audit(c, "update", "contact", contactId, id, { relationship: input.relationship, houseManager: input.houseManager }));
       return contactsOf(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No contact with that ID");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@wizeworks/silicaui-react";
+import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import {
   CASE_ROLES, CONTACT_METHODS, CONTACT_RELATIONSHIPS, LANGUAGES, type ClientContact, type StaffMember,
 } from "@tendline/contracts";
@@ -71,10 +71,7 @@ export function ContactDialog({ clientId, contact }: { clientId: string; contact
     >
       {(v) => (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={k.name} name="name" defaultValue={v?.name ?? contact?.name} maxLength={120} required />
-            <ChoiceField label={w.relationship} name="relationship" options={named(CONTACT_RELATIONSHIPS, terms.contactRelationship)} defaultValue={v?.relationship ?? contact?.relationship ?? "parent"} />
-          </div>
+          <ContactFields v={v} contact={contact} />
           <TextField label={w.detail} name="detail" defaultValue={v?.detail ?? contact?.detail} maxLength={120} hint={w.detailHint} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={k.phone} name="phone" type="tel" defaultValue={v?.phone ?? contact?.phone} maxLength={20} />
@@ -99,6 +96,30 @@ export function ContactDialog({ clientId, contact }: { clientId: string; contact
         </>
       )}
     </FormDialog>
+  );
+}
+
+/** Name and relationship, and for a facility contact the house manager tick (PORTAL-04). */
+function ContactFields({ v, contact }: { v: Record<string, string> | null | undefined; contact?: ClientContact }) {
+  const { t, terms } = useWords();
+  const w = t.clients.contacts;
+  const k = t.clients.field;
+  const [relationship, setRelationship] = useState(v?.relationship ?? contact?.relationship ?? "parent");
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextField label={k.name} name="name" defaultValue={v?.name ?? contact?.name} maxLength={120} required />
+        <ChoiceField label={w.relationship} name="relationship" options={named(CONTACT_RELATIONSHIPS, terms.contactRelationship)} defaultValue={v?.relationship ?? contact?.relationship ?? "parent"} onChange={setRelationship} />
+      </div>
+      {relationship === "facility" && (
+        <div className="flex flex-col gap-1">
+          <Checkbox name="houseManager" value="yes" defaultChecked={v ? v.houseManager === "yes" : (contact?.houseManager ?? false)} color="primary">
+            {w.houseManager}
+          </Checkbox>
+          <p className="field-description ps-7">{w.houseManagerHint}</p>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -533,6 +533,8 @@ export const clientContacts = app.table("client_contacts", {
   language: text("language", { enum: LANGUAGES }).notNull().default("en"),
   contactBy: text("contact_by", { enum: CONTACT_METHODS }).array().notNull().default(sql`'{}'::text[]`),
   releaseExpiresOn: date("release_expires_on"),
+  /** 0083 (PORTAL-04): a facility contact who sees the facility staff's training on the portal home. */
+  houseManager: boolean("house_manager").notNull().default(false),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   /** 0030: their portal sign-in (PORTAL-01). One person may be a contact for several clients. */
   userId: uuid("user_id"),

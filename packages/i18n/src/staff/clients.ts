@@ -258,6 +258,9 @@ const en = {
     detailHint: "For example Aunt, or Ms. Carter, case manager",
     releaseEnds: "Release ends",
     releaseHint: "Leave empty for a guardian, parent or conservator, or when no release is signed",
+    /** PORTAL-04: facility contacts only. */
+    houseManager: "House manager",
+    houseManagerHint: "Sees in the portal which facility staff finished their training, and when they last signed in",
     removeTitle: (name: string) => `Remove ${name} from the contacts?`,
     removeConfirm: "Remove contact",
     removeKeep: "Keep contact",
@@ -1016,6 +1019,8 @@ const es: Words = {
     detailHint: "Por ejemplo Tía, o Sra. Carter, administradora de casos",
     releaseEnds: "La autorización vence",
     releaseHint: "Déjelo vacío para un tutor, padre, madre o curador, o si no hay autorización firmada",
+    houseManager: "Encargado de la casa",
+    houseManagerHint: "Ve en el portal qué personal del centro terminó su capacitación y cuándo entró por última vez",
     removeTitle: (name) => `¿Quitar a ${name} de los contactos?`,
     removeConfirm: "Quitar contacto",
     removeKeep: "Conservar contacto",
