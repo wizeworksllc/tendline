@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { listVisits, visitOptions, type VisitFilters } from "./data";
+import { DayTimeline } from "./day-timeline";
 import { ScheduleVisitDialog } from "./dialogs";
 import { LayoutSwitch } from "./layout-switch";
 import { VisitToolbar } from "./toolbar";
@@ -80,7 +81,10 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       />
 
       {items.length ? (
-        <VisitsTable visits={items} />
+        <>
+          <DayTimeline visits={items} day={day} today={today} />
+          <VisitsTable visits={items} />
+        </>
       ) : (
         <Card>
           <CardBody>

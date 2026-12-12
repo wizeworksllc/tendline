@@ -14,6 +14,13 @@ const en = {
     layout: { label: "Visits layout", week: "Week", day: "Day", list: "List", map: "Map" },
     exportDay: "Export day",
     exportWeek: "Export week",
+    /** VISIT-01: the day as a timeline. */
+    timeline: {
+      label: "The day's visits by consultant and time",
+      block: (initials: string, state: string, start: string, end: string) => `${initials} · ${state}, ${start} to ${end}`,
+      now: (time: string) => `The red line is now (${time}).`,
+      key: "Each block names its status; colour only groups them. Select a block to open the visit.",
+    },
     exportFailed: "The export could not be made. Go back and choose a period of 92 days or fewer.",
     previousDay: "Previous day",
     nextDay: "Next day",
@@ -692,6 +699,12 @@ const es: Words = {
     layout: { label: "Vista de visitas", week: "Semana", day: "Día", list: "Lista", map: "Mapa" },
     exportDay: "Exportar día",
     exportWeek: "Exportar semana",
+    timeline: {
+      label: "Las visitas del día por consultor y hora",
+      block: (initials, state, start, end) => `${initials} · ${state}, de ${start} a ${end}`,
+      now: (time) => `La línea roja es ahora (${time}).`,
+      key: "Cada bloque dice su estado; el color solo los agrupa. Seleccione un bloque para abrir la visita.",
+    },
     exportFailed: "No se pudo hacer la exportación. Vuelva atrás y elija un período de 92 días o menos.",
     previousDay: "Día anterior",
     nextDay: "Día siguiente",
