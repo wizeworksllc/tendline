@@ -9,6 +9,7 @@ import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type {
   AuditLog,
   ClientContacts,
+  CrisisCallList,
   ClientDetail,
   PlansToSign,
   PortalUserList,
@@ -320,5 +321,42 @@ describe("batch 3: contacts (PORTAL-01)", () => {
     const pat = list.items.find((k) => k.name === "Pat Fixture")!;
     expect(Date.parse(pat.portalLastActive!)).toBeGreaterThan(Date.now() - 60_000);
     expect(list.items.find((k) => k.name === "No Portal Fixture")!.portalLastActive).toBeNull();
+  });
+});
+
+describe("batch 4: crisis calls and record tabs (CRISIS-02, CLIENT-01)", () => {
+  const call911 = (extra: object) =>
+    send("/crisis-calls", "POST", {
+      clientId,
+      takenBy: north,
+      receivedAt: { day: agencyToday(), time: "00:05" },
+      caller: "Mother",
+      concerns: ["elopement"],
+      situation: "Left the house",
+      outcome: "calmed",
+      ...extra,
+    });
+
+  it("CRISIS-02 keeps the language the caller spoke, and leaves it empty when nobody wrote it down", async () => {
+    expect((await call911({ callerLanguage: "es" })).status).toBe(201);
+    expect((await call911({})).status).toBe(201);
+    const bad = await call911({ callerLanguage: "Spanish" });
+    expect(bad.status).toBe(400);
+    expect(await message(bad)).toMatch(/^Caller's language/);
+    const list = await get<CrisisCallList>(`/crisis-calls?client=${clientId}&view=all`);
+    expect(list.items.map((k) => k.callerLanguage).sort()).toEqual(["es", null]);
+  });
+
+  it("CLIENT-01 counts the record's documents for its tab", async () => {
+    const before = (await get<ClientDetail>(`/clients/${clientId}`)).counts;
+    expect(before.documents).toBe(0);
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.documents (id, tenant_id, client_id, kind, title, file_name, content_type, size_bytes, sha256, blob_key)
+        select g.id, ${tenantId}, ${clientId}, 'other', g.title, 'fixture.pdf', 'application/pdf', 10, repeat('a', 64),
+          'tenants/' || ${tenantId} || '/clients/' || ${clientId} || '/documents/' || g.id
+        from (select gen_random_uuid() as id, t as title from unnest(array['Fixture', 'Archived fixture']) as t) g`),
+    );
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.documents set archived_at = now() where title = 'Archived fixture'`));
+    expect((await get<ClientDetail>(`/clients/${clientId}`)).counts.documents).toBe(1);
   });
 });
