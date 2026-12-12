@@ -27,6 +27,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   card_far_scans: { icon: MapPin, tone: "text-error" },
   records_due: { icon: Archive, tone: "text-warning" },
   content_reminder: { icon: Megaphone, tone: "text-primary" },
+  content_published: { icon: Megaphone, tone: "text-primary" },
 };
 
 /**

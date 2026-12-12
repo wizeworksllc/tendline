@@ -314,6 +314,7 @@ const en: Terms = {
     card_far_scans: () => "A card was scanned far from the client’s home 3 times in 30 days",
     records_due: () => "A discharged client’s records are past their keep-until date",
     content_reminder: () => "An item in News and library needs your confirmation",
+    content_published: () => "New in News and library",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -759,6 +760,7 @@ const es: Terms = {
     card_far_scans: () => "Una tarjeta se escaneó lejos del hogar del cliente 3 veces en 30 días",
     records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
     content_reminder: () => "Un aviso de Noticias y biblioteca necesita su confirmación",
+    content_published: () => "Nuevo en Noticias y biblioteca",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",

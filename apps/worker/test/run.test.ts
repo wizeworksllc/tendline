@@ -119,6 +119,26 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     expect(await farScans()).toHaveLength(1);
   });
 
+  it("CONTENT-07 tells each person an item is for once when it goes live, and not the publisher or items from before", async () => {
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    const told = async (who: string) => (await noticesFor(who)).filter((n) => n.kind === "content_published").length;
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const add = async (audience: string, publishAt: string, by: string | null) => {
+        const id = (await tx.execute<{ id: string }>(sql`insert into app.content_items (kind, audience, live_version, publish_at, ends_at, updated_by)
+          values ('announcement', ${audience}::text[], 1, now() - ${publishAt}::interval, now() + interval '30 days', ${by}) returning id`))[0]!.id;
+        await tx.execute(sql`insert into app.content_versions (item_id, version, title_en, body_en) values (${id}, 1, 'Office closed Friday', '[{"kind":"text","text":"The office is closed."}]'::jsonb)`);
+      };
+      await add("{consultant,bcba}", "1 hour", ids.bcba!);
+      await add("{consultant}", "5 days", null);
+      await add("{consultant}", "-1 day", null);
+    });
+    await run();
+    await run();
+    expect(await told(ids.consultant!)).toBe(1);
+    expect(await told(ids.bcba!)).toBe(0);
+    expect(await told(ids.ops!)).toBe(0);
+  });
+
   it("CLIENT-06 tells the Owner once when a discharged client's records pass their date, unless they are held (Q-14)", async () => {
     const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
     const due = async () => (await noticesFor(ids.owner!)).filter((n) => n.kind === "records_due");
