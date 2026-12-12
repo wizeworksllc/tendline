@@ -45,6 +45,7 @@ function shape(r: Row, me: string): Notification {
     case "card_inactive_scan":
       return { ...base, href: `/visits/${r.entity_id}`, subject: r.initials };
     case "card_far_scans":
+    case "card_reprint_needed":
       return { ...base, href: r.client_id ? `/clients/${r.client_id}/card` : "/clients", subject: r.initials };
     case "records_due":
       return { ...base, href: "/settings/record-retention", subject: r.initials };
@@ -75,7 +76,7 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
     left join app.credential_types ct on ct.id = c.credential_type_id
     left join app.staff cs on cs.id = c.staff_id
     left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue') and r.id = n.entity_id
-    left join app.visits v on n.kind in ('visit_sent_back', 'card_inactive_scan') and v.id = n.entity_id
+    left join app.visits v on n.kind in ('visit_sent_back', 'card_inactive_scan', 'card_reprint_needed') and v.id = n.entity_id
     left join app.clients vc on vc.id = v.client_id
     left join app.cards k on n.kind = 'card_far_scans' and k.id = n.entity_id
     left join app.clients kc on kc.id = k.client_id

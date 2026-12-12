@@ -217,6 +217,7 @@ Who gets what (the worker, `apps/worker/src/alerts.ts`):
 | `visit_sent_back` | A reviewer sends a visit back (made by the API at once) | The visit's consultant |
 | `card_inactive_scan` | A check-in scans a turned-off card (made by the API at once; the notice is about the visit) | Operations |
 | `card_far_scans` | A working card has `CARD_FAR_SCANS` (3) check-ins flagged `OUTSIDE_RADIUS` within `CARD_FAR_SCAN_DAYS` (30) days; once a card (the notice is about the card and opens the client's card page) | Operations |
+| `card_reprint_needed` | A visit is checked in by hand with the reason "card missing" or "code unreadable" (VISIT-05; made by the API at once; the notice is about the visit and opens the client's card page; migration 0095) | Operations |
 | `records_due` | A discharged client's records pass their keep-until day and are not held; once a client (opens Settings: Record retention). Nothing is deleted | Owner |
 
 The email (one per person per pass, for notices not emailed yet) says only how many new notices there are and links to `/notifications`; it names no client. A notice not emailed within 48 hours is marked emailed without sending, so a worker that was down does not send old news.
