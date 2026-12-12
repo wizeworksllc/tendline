@@ -192,6 +192,15 @@ export async function VisitRecord({
                   <Muted key="a">{t.notRecorded}</Muted>
                 ),
               ],
+              ...(v.checkInMeters !== null || v.checkOutMeters !== null
+                ? ([[
+                    t.distance(v.facility !== null),
+                    t.distanceText(
+                      v.checkInMeters !== null ? f.number(v.checkInMeters) : null,
+                      v.checkOutMeters !== null ? f.number(v.checkOutMeters) : null,
+                    ),
+                  ]] as [string, string][])
+                : []),
               ...(v.offline ? ([[t.recorded, t.offline]] as [string, string][]) : []),
             ]}
           />

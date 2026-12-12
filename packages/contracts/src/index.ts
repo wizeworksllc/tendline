@@ -1163,6 +1163,9 @@ export interface VisitDetail extends VisitSummary {
   checkInCard: string | null;
   checkInAccuracyMeters: number | null;
   checkOutAccuracyMeters: number | null;
+  /** VISIT-02: metres from the place the location check used (the facility, else the client's address); null with no fix or no map point. */
+  checkInMeters: number | null;
+  checkOutMeters: number | null;
   offline: boolean;
   cancelReason: string | null;
   /** The consultant's words on why a flagged visit is still right. */
