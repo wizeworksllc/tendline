@@ -49,13 +49,18 @@ function testNoteCheck(input: string): string {
 function testReferral(input: string): string {
   const line = (label: RegExp) => input.split(/\r?\n/).find((l) => label.test(l))?.split(":").slice(1).join(":").trim() || null;
   return JSON.stringify({
-    clientFirstName: line(/^\s*(client )?first name\s*:/i),
-    clientLastName: line(/^\s*(client )?last name\s*:/i),
-    dateOfBirth: line(/^\s*(date of birth|dob)\s*:/i),
+    firstName: line(/^\s*(client )?first name\s*:/i),
+    lastName: line(/^\s*(client )?last name\s*:/i),
+    dob: line(/^\s*(date of birth|dob)\s*:/i),
     uci: line(/^\s*uci\b[^:]*:/i),
     guardianName: line(/^\s*(guardian|parent)( name)?\s*:/i),
-    guardianPhone: line(/^\s*(guardian |parent )?phone\s*:/i),
+    guardianPhone: line(/^\s*(guardian |parent )phone\s*:/i),
+    coordinatorName: line(/^\s*(service )?coordinator( name)?\s*:/i),
+    coordinatorPhone: line(/^\s*coordinator phone\s*:/i),
+    coordinatorEmail: line(/^\s*coordinator email\s*:/i),
     reason: line(/^\s*(reason|reason for referral|concerns?)\s*:/i),
+    behaviors: line(/^\s*behaviou?rs?( of concern)?\s*:/i),
+    diagnosis: line(/^\s*diagnos[ie]s\s*:/i),
   });
 }
 

@@ -26,6 +26,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   ["*", p("/me/report-schedules(/.*)?"), need("dashboards", "read")],
   ["*", p("/me(/.*)?"), "signed_in"],
   [READ, p("/ai/status"), "signed_in"],
+  [["POST"], p("/ai/referral-extract"), need("referrals", "write")],
   [["POST"], p("/sync/batch"), "signed_in"],
 
   // Search reads client names.

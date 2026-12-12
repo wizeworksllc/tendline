@@ -24,7 +24,7 @@ describe("PLAT-10 AI models", () => {
 
   it("REF-08 the test model reads Label: value lines", async () => {
     const out = JSON.parse(await testModel().json({ task: "referral_extract", system: "", input: "First name: Ana\nLast name: Sample\nDOB: 2019-04-02\nUCI: 1234567" }));
-    expect(out).toMatchObject({ clientFirstName: "Ana", clientLastName: "Sample", dateOfBirth: "2019-04-02", uci: "1234567", reason: null });
+    expect(out).toMatchObject({ firstName: "Ana", lastName: "Sample", dob: "2019-04-02", uci: "1234567", reason: null });
   });
 
   it("VISIT-13 the test model puts the transcript in the first long field", async () => {

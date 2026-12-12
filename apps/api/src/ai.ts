@@ -6,11 +6,30 @@
 // needs: never the client's name. A trace span names the task and times it;
 // nothing records what went in or came out.
 import { Hono, type Context } from "hono";
-import { tenantFlags, type Db } from "@tendline/db";
+import { bodyLimit } from "hono/body-limit";
+import { auditEvents, tenantFlags, withTenant, type Db } from "@tendline/db";
 import { withSpan } from "@tendline/telemetry";
 import type { ModelAdapter, ModelTask } from "@tendline/adapter-model";
-import { LANG_HEADER, NOTE_CHECK_LIMITS, tenantFlagOn, type AiStatus, type NoteAnswers, type NoteCheck, type NoteCheckFinding, type NoteField } from "@tendline/contracts";
+import {
+  CLIENT_SERVICES,
+  DOCUMENT_MAX_BYTES,
+  LANG_HEADER,
+  LANGUAGES,
+  NOTE_CHECK_LIMITS,
+  tenantFlagOn,
+  type AiStatus,
+  type ClientService,
+  type Language,
+  type NoteAnswers,
+  type NoteCheck,
+  type NoteCheckFinding,
+  type NoteField,
+  type ReferralDraft,
+} from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { sniff } from "./documents.ts";
 import { type Env, fail } from "./http.ts";
+import { Invalid } from "./parse.ts";
 
 /** The model's answer could not be used. */
 export class AiFailed extends Error {}
@@ -61,10 +80,102 @@ export async function checkNote(model: ModelAdapter, fields: readonly NoteField[
   return { findings };
 }
 
-/** GET /ai/status: whether to show the AI pack's buttons. */
-export function aiStatusRoutes(db: Db, model: ModelAdapter | null) {
+/** How much of a referral's text goes to the model: a referral is a few pages. */
+const REFERRAL_TEXT_MAX = 30_000;
+
+const REFERRAL_SYSTEM = `You read one Regional Center referral for behavior services and copy facts from it into fields.
+Copy only what the document says. Never guess. Use null for anything it does not say.
+Answer with JSON only, with exactly these keys:
+{"firstName","lastName","dob" (YYYY-MM-DD),"uci" (7 digits),"language" (one of: ${LANGUAGES.join(", ")}),"service" (one of: ${CLIENT_SERVICES.join(", ")}),
+"reason","behaviors","diagnosis","school","guardianName","guardianPhone","coordinatorName","coordinatorPhone","coordinatorEmail"}.
+"reason" is why the client was referred, in the document's words, at most 4 sentences. "behaviors" is the behaviors of concern, how often and where.`;
+
+const LIMITS: Record<keyof ReferralDraft, number> = {
+  firstName: 80, lastName: 80, dob: 10, uci: 7, language: 4, service: 12, reason: 4000, behaviors: 2000, diagnosis: 300,
+  school: 200, guardianName: 120, guardianPhone: 40, coordinatorName: 120, coordinatorPhone: 40, coordinatorEmail: 200,
+};
+
+/** A real calendar day in the past, as YYYY-MM-DD; null for anything else. */
+function pastDay(v: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
+  return d.getUTCDate() === +m[3]! && d.getTime() < Date.now() && +m[1]! > 1900 ? v : null;
+}
+
+/** REF-08: the fields of a referral, from its text. Each one checked, or null. */
+export async function extractReferral(model: ModelAdapter, text: string): Promise<ReferralDraft> {
+  const out = await ask(model, "referral_extract", REFERRAL_SYSTEM, text.slice(0, REFERRAL_TEXT_MAX));
+  if (!out || typeof out !== "object" || Array.isArray(out)) throw new AiFailed("referral_extract");
+  const o = out as Record<string, unknown>;
+  const str = (k: keyof ReferralDraft): string | null => {
+    const v = o[k];
+    if (typeof v !== "string" && typeof v !== "number") return null;
+    const t = String(v).replace(/\s+/g, " ").trim();
+    return t ? cut(t, LIMITS[k]) : null;
+  };
+  const uci = str("uci")?.replace(/\D/g, "") ?? null;
+  const email = str("coordinatorEmail");
+  const language = str("language");
+  const service = str("service");
+  const dob = str("dob");
+  return {
+    firstName: str("firstName"),
+    lastName: str("lastName"),
+    dob: dob ? pastDay(dob) : null,
+    uci: uci && uci.length === 7 ? uci : null,
+    language: language && (LANGUAGES as readonly string[]).includes(language) ? (language as Language) : null,
+    service: service && (CLIENT_SERVICES as readonly string[]).includes(service) ? (service as ClientService) : null,
+    reason: str("reason"),
+    behaviors: str("behaviors"),
+    diagnosis: str("diagnosis"),
+    school: str("school"),
+    guardianName: str("guardianName"),
+    guardianPhone: str("guardianPhone"),
+    coordinatorName: str("coordinatorName"),
+    coordinatorPhone: str("coordinatorPhone"),
+    coordinatorEmail: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
+  };
+}
+
+/** The AI pack's own routes. Each one is 404 without the agency's switch and a model. */
+export function aiRoutes(db: Db, model: ModelAdapter | null) {
   const r = new Hono<Env>();
+
+  // Whether to show the AI pack's buttons.
   r.get("/ai/status", async (c) => c.json({ available: Boolean(await modelFor(db, c.var.tenantId, model)) } satisfies AiStatus));
+
+  // REF-08: a referral PDF read into the Add referral form's fields. Nothing is
+  // saved and the PDF is not kept: staff check each field and save the form.
+  r.post(
+    "/ai/referral-extract",
+    bodyLimit({ maxSize: DOCUMENT_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "The file must be 20 MB or smaller") }),
+    async (c) => {
+      const ai = await modelFor(db, c.var.tenantId, model);
+      if (!ai) return fail(c, 404, "NOT_FOUND", "Not found");
+      const form = await c.req.parseBody().catch(() => null);
+      const file = form?.file;
+      if (!(file instanceof File)) throw new Invalid("Choose a PDF");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (sniff(bytes) !== "application/pdf") throw new Invalid("Choose a PDF");
+      try {
+        const text = await withSpan("ai document_text", () => ai.documentText({ bytes })).catch(() => {
+          throw new AiFailed("document_text");
+        });
+        if (!text.trim()) throw new Invalid("No words were found in this PDF. Type the referral in.");
+        const draft = await extractReferral(ai, text);
+        // The PDF names a person: reading it is recorded, with no referral yet.
+        await withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles }, (tx) =>
+          tx.insert(auditEvents).values(audit(c, "view", "referral", null, null, { aiRead: true, fields: Object.values(draft).filter((v) => v !== null).length })),
+        );
+        return c.json(draft);
+      } catch (e) {
+        if (e instanceof AiFailed) return fail(c, 503, "AI_FAILED", "The PDF could not be read. Try again, or type the referral in.");
+        throw e;
+      }
+    },
+  );
+
   return r;
 }
 

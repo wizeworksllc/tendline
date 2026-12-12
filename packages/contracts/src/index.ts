@@ -4105,6 +4105,32 @@ export interface NoteCheck {
   findings: NoteCheckFinding[];
 }
 
+/**
+ * POST /api/v1/ai/referral-extract (REF-08, AI pack): what the AI read from a
+ * referral PDF, to fill the Add referral form. Staff check every field before
+ * they save; nothing is saved here and the PDF is not kept. Null where the PDF
+ * did not say, or said it in a form the field cannot take.
+ */
+export interface ReferralDraft {
+  firstName: string | null;
+  lastName: string | null;
+  /** YYYY-MM-DD. */
+  dob: string | null;
+  /** 7 digits. */
+  uci: string | null;
+  language: Language | null;
+  service: ClientService | null;
+  reason: string | null;
+  behaviors: string | null;
+  diagnosis: string | null;
+  school: string | null;
+  guardianName: string | null;
+  guardianPhone: string | null;
+  coordinatorName: string | null;
+  coordinatorPhone: string | null;
+  coordinatorEmail: string | null;
+}
+
 /** Whether a switch is on for an agency, from its stored flags. */
 export const tenantFlagOn = (flags: Readonly<Record<string, unknown>>, flag: TenantFlag): boolean => {
   const set = flags[flag];

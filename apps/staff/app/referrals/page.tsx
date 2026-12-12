@@ -5,6 +5,7 @@ import { CircleCheck, Inbox } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
+import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/clients/data";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
@@ -49,7 +50,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           actions={
             <>
               <ReferralFormLinkDialog url={list.formUrl} />
-              <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} now={list.now} />
+              <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} now={list.now} ai={await getAiAvailable()} />
             </>
           }
         />
