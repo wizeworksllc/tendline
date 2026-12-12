@@ -37,7 +37,7 @@ export default async function WalkthroughsPage() {
             <caption className="sr-only">Walkthrough requests, newest first</caption>
             <thead>
               <tr>
-                <th scope="col">Received</th>
+                <th scope="col" className="hidden @4xl:table-cell">Received</th>
                 <th scope="col">Agency</th>
                 <th scope="col">From</th>
                 <th scope="col">Message</th>
@@ -47,8 +47,12 @@ export default async function WalkthroughsPage() {
             <tbody>
               {page.items.map((w) => (
                 <tr key={w.id}>
-                  <td data-label="Received" className="whitespace-nowrap">{time.ago(w.receivedAt)}</td>
-                  <th scope="row" data-label="Agency" className="font-semibold">{w.agency}</th>
+                  {/* Below 56rem the time goes under the agency, so the message keeps room to read. */}
+                  <td data-label="Received" className="hidden whitespace-nowrap @4xl:table-cell">{time.ago(w.receivedAt)}</td>
+                  <th scope="row" data-label="Agency" className="font-semibold">
+                    {w.agency}
+                    <span className="block text-sm font-normal text-secondary @4xl:hidden">{time.ago(w.receivedAt)}</span>
+                  </th>
                   <td data-label="From" className={STACK_LINE}>
                     <div className="inline-flex flex-col gap-0.5">
                       <span>{w.name}</span>
@@ -57,7 +61,7 @@ export default async function WalkthroughsPage() {
                     </div>
                   </td>
                   <td data-label="Message" className={`max-w-md whitespace-pre-line text-sm ${STACK_LINE}`}>{w.message ?? <span className="text-secondary">No message</span>}</td>
-                  <td data-label="State">
+                  <td data-label="State" className={STACK_LINE}>
                     {w.answered ? (
                       <StateLabel text={`Answered by ${w.answered.by}, ${time.day(w.answered.at)}`} tone="ok" />
                     ) : (

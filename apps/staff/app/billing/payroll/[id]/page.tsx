@@ -203,7 +203,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                       </span>
                     </th>
                     <td data-label={w.member}>{l.staff.name}</td>
-                    <td data-label={w.payCode} className="font-mono">{l.payCode}</td>
+                    <td data-label={w.payCode} className="font-mono whitespace-nowrap">{l.payCode}</td>
                     <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
                     <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>

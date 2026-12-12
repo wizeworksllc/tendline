@@ -50,3 +50,16 @@ export const STREETS = [
   "Ming Ave", "Chester Ave", "Panama Ln", "W Avenue J", "Sierra Hwy", "Whittier Blvd", "Garfield Ave", "Grove Ave",
   "N Cedar Ave", "Kings River Rd", "Lacey Blvd", "Yosemite Pkwy", "G St",
 ];
+
+/** The Owner the browser tests sign in as (tests/e2e/src/places.ts). */
+export const OWNER_LOGIN = STAFF_NAMES[0]!;
+/** The consultant the browser tests sign in as in the consultant app. */
+export const FIELD_LOGIN = STAFF_NAMES[7]!;
+
+/**
+ * The made-up contacts dev-logins lets into the portal: a parent (the browser
+ * tests' family login) and a facility's house manager with several residents.
+ */
+export const PORTAL_FAMILY_EMAIL = "family.alvarado@example.test";
+export const portalFacilityContact = { name: "Imani Okafor", email: "imani.okafor@facility.example.test", detail: "House manager" } as const;
+export const DEV_PORTAL_EMAILS = [PORTAL_FAMILY_EMAIL, portalFacilityContact.email] as const;

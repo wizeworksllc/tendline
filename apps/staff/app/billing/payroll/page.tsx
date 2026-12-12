@@ -40,15 +40,16 @@ export default async function PayrollPage() {
 
       {p.periods.length ? (
         <Card className="@container">
+          {/* Below 56rem the staff count and miles are left out so the open link stays in view; the period page has both. */}
           <Table stack="xl">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
                 <th scope="col">{w.period}</th>
-                <th scope="col" className="text-end">{w.staff}</th>
+                <th scope="col" className="hidden text-end @4xl:table-cell">{w.staff}</th>
                 <th scope="col" className="text-end">{w.visits}</th>
                 <th scope="col" className="text-end">{w.hours}</th>
-                <th scope="col" className="hidden text-end @2xl:table-cell">{w.miles}</th>
+                <th scope="col" className="hidden text-end @4xl:table-cell">{w.miles}</th>
                 <th scope="col" className="text-end">{w.mileage}</th>
                 <th scope="col">{t.office.billing.status}</th>
                 <th scope="col"><span className="sr-only">{t.office.billing.actions}</span></th>
@@ -62,14 +63,14 @@ export default async function PayrollPage() {
                   <tr key={x.id}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold">{periodLabel(x, lang)}</Link>
+                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold @lg:whitespace-nowrap">{periodLabel(x, lang)}</Link>
                         {x.exportedBy && <span className="text-sm text-secondary">{w.by(x.exportedBy.name)}</span>}
                       </span>
                     </th>
-                    <td data-label={w.staff} className="text-end tabular-nums">{x.staff}</td>
+                    <td data-label={w.staff} className="hidden text-end tabular-nums @4xl:table-cell">{x.staff}</td>
                     <td data-label={w.visits} className="text-end tabular-nums">{x.visits}</td>
                     <td data-label={w.hours} className="text-end tabular-nums">{hoursText(x.hours)}</td>
-                    <td data-label={w.miles} className="hidden text-end tabular-nums @2xl:table-cell">{milesText(x.miles)}</td>
+                    <td data-label={w.miles} className="hidden text-end tabular-nums @4xl:table-cell">{milesText(x.miles)}</td>
                     <td data-label={w.mileage} className="text-end tabular-nums">{dollars(x.mileageCents)}</td>
                     <td data-label={t.office.billing.status}><StateLabel text={s.text} tone={s.tone} /></td>
                     <td className="text-end">

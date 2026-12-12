@@ -26,3 +26,5 @@ export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";
+export { seedConsole } from "./dev-seed/console.ts";
+export { DEV_PORTAL_EMAILS } from "./dev-seed/names.ts";

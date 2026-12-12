@@ -10,7 +10,7 @@ import { authorizations, clients, credentials, credentialTypes, regionalCenters,
 import { withTenant } from "../tenant.ts";
 import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
-import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIRST_NAMES, LAST_NAMES, STAFF_NAMES, STREETS } from "./names.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, STAFF_NAMES, STREETS } from "./names.ts";
 import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
@@ -25,6 +25,11 @@ import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
 import { seedContent, seedReads } from "./content.ts";
+import { seedFieldDay } from "./field.ts";
+import { seedPayroll } from "./payroll.ts";
+import { seedPortal } from "./portal.ts";
+import { seedPrivatePay } from "./private-pay.ts";
+import { seedStaffTraining } from "./training.ts";
 import { fileURLToPath } from "node:url";
 import { loadCourse } from "../courses.ts";
 
@@ -311,6 +316,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
         // The synthetic course goes through the same loader an agency's course does.
         const course = await withTenant(db, { tenantId: t.id }, (tx) => loadCourse(tx, t.id, "parent-training", fileURLToPath(new URL("./course/", import.meta.url)), put));
         lines.push(`${t.slug}: course "parent-training" with ${course.lessons} lessons`);
+        const learners = await withTenant(db, { tenantId: t.id }, (tx) => seedStaffTraining(tx, "parent-training"));
+        if (learners) lines.push(`${t.slug}: course given to ${learners} staff for My training`);
       }
       const referred = await withTenant(db, { tenantId: t.id }, (tx) => seedReferrals(tx, t.slug));
       lines.push(referred ? `${t.slug}: ${referred} referrals` : `${t.slug}: already has referrals, left as is`);
@@ -322,6 +329,14 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(billed ? `${t.slug}: ${billed} invoices entered in eBilling` : `${t.slug}: already has invoices, or nothing to bill; left as is`);
       const targets = await withTenant(db, { tenantId: t.id }, (tx) => seedTargets(tx, t.slug));
       lines.push(targets ? `${t.slug}: ${targets} hour targets` : `${t.slug}: already has hour targets, left as is`);
+      const day = await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug));
+      if (day) lines.push(`${t.slug}: ${day} sessions and visits for ${FIELD_LOGIN}'s day`);
+      const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
+      lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
+      const paid = await withTenant(db, { tenantId: t.id }, (tx) => seedPayroll(tx));
+      lines.push(paid ? `${t.slug}: 3 pay periods, 2 exported with ${paid} lines` : `${t.slug}: already has pay periods, left as is`);
+      const portal = await withTenant(db, { tenantId: t.id }, (tx) => seedPortal(tx, t.slug));
+      if (portal) lines.push(`${t.slug}: ${portal} plans and contacts for the portal logins`);
       const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
       lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
       const news = await withTenant(db, { tenantId: t.id }, (tx) => seedContent(tx));

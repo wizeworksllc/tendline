@@ -43,7 +43,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <AppBar start={<BackLink href={`/visits/${id}`} label={t.checkout.backToVisit} />} title={t.checkout.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex max-w-6xl flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
         {/* From 768 px the time, trip and expenses are on the left and the checks on the right. */}
         <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5">
         <div className="flex flex-col gap-4 md:gap-5">

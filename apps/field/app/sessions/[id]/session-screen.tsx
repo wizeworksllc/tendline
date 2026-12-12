@@ -72,7 +72,8 @@ export function SessionScreen({ mine }: { mine: MySession }) {
 
   return (
     <>
-      <main className={`${PAGE} flex max-w-2xl flex-col gap-4 pb-36 md:gap-5 lg:pb-12`}>
+      {/* From a tablet the session and what the phone found sit side by side. */}
+      <main className={`${PAGE} flex max-w-5xl flex-col gap-4 pb-36 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:pb-12`}>
         <Card className={s.status === "scheduled" ? "border-primary" : undefined}>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
@@ -118,7 +119,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
         {s.status !== "scheduled" && <Checks mine={mine} />}
 
         {error && (
-          <Alert color="error" variant="soft" role="alert">
+          <Alert color="error" variant="soft" role="alert" className="md:col-span-2">
             <CircleAlert aria-hidden />
             <AlertContent>
               <AlertDescription>{error}</AlertDescription>
