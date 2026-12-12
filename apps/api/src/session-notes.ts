@@ -5,11 +5,13 @@
 import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { NOTE_OPEN_STATUSES, PLAN_TYPES, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
+import { NOTE_OPEN_STATUSES, PLAN_TYPES, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import { terms } from "@tendline/i18n";
 import type { ModelAdapter } from "@tendline/adapter-model";
-import { AiFailed, aiFailed, checkNote, langOf, modelFor } from "./ai.ts";
+import { AiFailed, aiFailed, checkNote, draftNote, langOf, modelFor } from "./ai.ts";
+import { bodyLimit } from "hono/body-limit";
+import { withSpan } from "@tendline/telemetry";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -184,6 +186,27 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
     }
   });
 
+  /** Save the note's answers: a new row for a first draft or after a send-back, else the draft row. */
+  const store = async (c: Context<Env>, tx: Tx, l: Loaded & { template: TemplateRow }, answers: NoteAnswers, aiDrafted = false) => {
+    const id = l.visit.id;
+    const by = c.var.userId;
+    // VISIT-06: a save made offline keeps the moment it happened, not the moment it was sent.
+    const when = c.var.replayAt ?? new Date();
+    let version = l.note?.version ?? 1;
+    const marked = aiDrafted ? { aiDrafted: true } : {};
+    if (!l.note || l.note.signedAt) {
+      // A first draft, or the first change after a send-back: a new row, so the signed one stays.
+      version = l.note ? l.note.version + 1 : 1;
+      await tx.insert(sessionNotes).values({ visitId: id, version, templateId: l.template.id, answers, createdAt: when, updatedAt: when, createdBy: by, updatedBy: by, ...marked });
+    } else {
+      await tx.update(sessionNotes).set({ answers, updatedAt: when, updatedBy: by, ...marked }).where(eq(sessionNotes.id, l.note.id));
+    }
+    await tx
+      .insert(auditEvents)
+      .values(audit(c, l.note && !l.note.signedAt ? "update" : "create", "visit", id, l.visit.client.id, { note: version, fields: Object.keys(answers), ...(aiDrafted ? { voice: true } : {}) }));
+    return page(tx, (await load(tx, id))!);
+  };
+
   // VISIT-07: the draft as it stands. The app sends it a moment after each change.
   r.put("/visits/:id/note", async (c) => {
     const id = visitId(c);
@@ -199,22 +222,60 @@ export function sessionNoteRoutes(db: Db, model: ModelAdapter | null = null) {
       } catch (e) {
         throw new Invalid((e as Error).message);
       }
-      const by = c.var.userId;
-      // VISIT-06: a save made offline keeps the moment it happened, not the moment it was sent.
-      const when = c.var.replayAt ?? new Date();
-      let version = l.note?.version ?? 1;
-      if (!l.note || l.note.signedAt) {
-        // A first draft, or the first change after a send-back: a new row, so the signed one stays.
-        version = l.note ? l.note.version + 1 : 1;
-        await tx.insert(sessionNotes).values({ visitId: id, version, templateId: l.template.id, answers, createdAt: when, updatedAt: when, createdBy: by, updatedBy: by });
-      } else {
-        await tx.update(sessionNotes).set({ answers, updatedAt: when, updatedBy: by }).where(eq(sessionNotes.id, l.note.id));
-      }
-      await tx.insert(auditEvents).values(audit(c, l.note && !l.note.signedAt ? "update" : "create", "visit", id, l.visit.client.id, { note: version, fields: Object.keys(answers) }));
-      return page(tx, (await load(tx, id))!);
+      return store(c, tx, l, answers);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
+
+  // VISIT-13 (AI pack): the consultant dictates; the words fill the note's empty
+  // fields, never one already answered, and the note is marked AI drafted. The
+  // recording is not kept and its words are not stored apart from the answers.
+  r.post(
+    "/visits/:id/note/voice",
+    bodyLimit({ maxSize: VOICE_NOTE_LIMITS.bytes + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "The recording is too long. Keep it under 5 minutes.") }),
+    async (c) => {
+      const ai = await modelFor(db, c.var.tenantId, model);
+      const id = visitId(c);
+      if (!ai || !id) return fail(c, 404, "NOT_FOUND", "Not found");
+      const form = await c.req.parseBody().catch(() => null);
+      const audio = form?.audio;
+      if (!(audio instanceof File) || !audio.size) throw new Invalid("Record the note first");
+      const contentType = audio.type.split(";")[0]!.trim();
+      if (!(VOICE_NOTE_TYPES as readonly string[]).includes(contentType)) throw new Invalid("This phone recorded in a format the AI pack can't read");
+      const language = form?.language === "es" ? "es" : "en";
+      // Before the model runs: the visit exists and this person may write its note.
+      const before = await inTenant(c, async (tx) => {
+        const l = await load(tx, id);
+        if (!l) return null;
+        writable(c, l);
+        return { fields: l.template.fields, choices: await planChoices(tx, l.visit) };
+      });
+      if (!before) return fail(c, 404, "NOT_FOUND", "Not found");
+      let drafted: NoteAnswers;
+      try {
+        const bytes = new Uint8Array(await audio.arrayBuffer());
+        const transcript = await withSpan("ai transcribe", () => ai.transcribe({ audio: bytes, contentType, language })).catch(() => {
+          throw new AiFailed("transcribe");
+        });
+        if (!transcript.trim()) throw new Invalid("No words were heard. Try again, closer to the phone.");
+        drafted = await draftNote(ai, before.fields, transcript, before.choices, language);
+      } catch (e) {
+        if (e instanceof AiFailed) return aiFailed(c);
+        throw e;
+      }
+      const body = await inTenant(c, async (tx): Promise<VoiceNoteResult | null> => {
+        const l = await load(tx, id);
+        if (!l) return null;
+        writable(c, l);
+        const current = l.note?.answers ?? {};
+        const filled = Object.keys(drafted).filter((k) => current[k] === undefined);
+        if (!filled.length) return { page: await page(tx, l), filled };
+        const answers = { ...current, ...Object.fromEntries(filled.map((k) => [k, drafted[k]!])) };
+        return { page: await store(c, tx, l, answers, true), filled };
+      });
+      return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+    },
+  );
 
   // VISIT-09: what signing will do, for the confirm dialog (components.md, ConsequenceDialog).
   // It holds no client details, only the visit's own checks and numbers, so it is not audited.

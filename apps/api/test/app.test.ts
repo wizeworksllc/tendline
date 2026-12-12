@@ -10,7 +10,7 @@ import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel, type ModelAdapter } from "@tendline/adapter-model";
-import type { AiStatus, NoteCheck, ReferralDraft } from "@tendline/contracts";
+import type { AiStatus, NoteCheck, ReferralDraft, VoiceNoteResult } from "@tendline/contracts";
 import { memoryStorage } from "@tendline/adapter-storage";
 
 describe("general settings (PLAT-07)", () => {
@@ -1282,6 +1282,47 @@ describe("visits (VISIT-01)", () => {
       expect(odd.findings[0]!.issue.length).toBeLessThanOrEqual(240);
     } finally {
       await pack(before);
+    }
+  });
+
+  it("VISIT-13 fills only a note's empty fields from a dictation, and marks the note AI drafted", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: false });
+    const page = await noteOf(id);
+    const long = page.template!.fields.find((f) => f.kind === "long_text")!;
+    const model = testModel();
+    const voice = (opts: { who?: string; m?: ModelAdapter | null; type?: string } = {}) => {
+      const form = new FormData();
+      form.set("audio", new File([new Uint8Array([1, 2, 3])], "note.webm", { type: opts.type ?? "audio/webm" }));
+      form.set("language", "en");
+      const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, model: opts.m === undefined ? model : opts.m });
+      return a.request(`http://x/api/v1/visits/${id}/note/voice`, { method: "POST", body: form, headers: { host, ...asStaff(opts.who ?? consultant) } });
+    };
+    const was = (await t.owner.db.execute<{ on: boolean | null }>(sql`select (feature_flags->>'ai_pack')::boolean as on from platform.tenants where id = ${tenantId}`))[0]!.on;
+    await t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || '{"ai_pack": true}'::jsonb where id = ${tenantId}`);
+    try {
+      expect((await voice({ m: null })).status).toBe(404);
+      expect(await error(await voice({ type: "text/plain" }))).toMatch(/format/);
+      expect(await error(await voice({ who: peer }))).toMatch(/Only Visit Consultant/);
+      expect(model.calls).toHaveLength(0);
+      expect(await error(await voice({ m: testModel({ transcribe: async () => "  " }) }))).toMatch(/No words/);
+
+      const first = await json<VoiceNoteResult>(await voice());
+      expect(first.filled).toEqual([long.key]);
+      expect(first.page.note!.aiDrafted).toBe(true);
+      expect(first.page.note!.answers[long.key]).toMatch(/asking for help/);
+      const sent = model.calls.at(-1)!;
+      expect(sent.task).toBe("voice_note");
+      expect(sent.input).not.toContain(page.visit.client.lastName);
+
+      // The consultant changes the answer; a second dictation never writes over it.
+      await putNote(id, { ...first.page.note!.answers, [long.key]: "Typed by the consultant. Three sentences here. All mine." });
+      const second = await json<VoiceNoteResult>(await voice());
+      expect(second.filled).toEqual([]);
+      expect(second.page.note!.answers[long.key]).toMatch(/Typed by the consultant/);
+      // A reply that is not the asked-for shape is an error.
+      expect((await voice({ m: testModel({ json: async () => "sure!" }) })).status).toBe(503);
+    } finally {
+      await t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || jsonb_build_object('ai_pack', ${was ?? false}::boolean) where id = ${tenantId}`);
     }
   });
 

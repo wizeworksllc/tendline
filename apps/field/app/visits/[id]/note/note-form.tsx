@@ -39,6 +39,7 @@ import { answered, compact, progress } from "@/lib/note";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
 import { sendOrQueue } from "@/lib/send-or-queue";
 import { noteImpact, saveNote, signNote } from "./actions";
+import { Dictate } from "./dictate";
 
 /** How long typing has to pause before the draft is saved. */
 const SAVE_AFTER_MS = 1200;
@@ -55,7 +56,7 @@ type Saving = { state: "saved" } | { state: "pending" } | { state: "saving" } | 
  * plan and the visit (the consultant app mockup). Answers save the same way;
  * signing waits for check-out, on the note's own screen.
  */
-export function NoteForm({ initial, today, inVisit = false }: { initial: SessionNotePage; today: string; inVisit?: boolean }) {
+export function NoteForm({ initial, today, inVisit = false, ai = false }: { initial: SessionNotePage; today: string; inVisit?: boolean; ai?: boolean }) {
   const router = useRouter();
   const { t, terms, f } = useWords();
   const [page, setPage] = useState(initial);
@@ -306,6 +307,25 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
               <AlertDescription>{saving.error}</AlertDescription>
             </AlertContent>
           </Alert>
+        )}
+
+        {!locked && note?.aiDrafted && <p className="text-sm text-base-content/70">{t.note.aiDrafted}</p>}
+
+        {ai && !locked && template && (
+          <Dictate
+            visitId={visit.id}
+            flush={async () => {
+              if (saving.state === "pending") await save();
+            }}
+            onFilled={(result) => {
+              const next = result.page.note?.answers ?? {};
+              latest.current = next;
+              setAnswers(next);
+              setPage(result.page);
+              setSaving({ state: "saved" });
+              if (result.filled.length) setMissing((m) => new Set([...m].filter((k) => !result.filled.includes(k))));
+            }}
+          />
         )}
 
         {locked ? (

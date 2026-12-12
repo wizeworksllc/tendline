@@ -4131,6 +4131,21 @@ export interface ReferralDraft {
   coordinatorEmail: string | null;
 }
 
+/** VISIT-13 (AI pack): one dictation, at most 5 minutes and 25 MB, in a type phones record. */
+export const VOICE_NOTE_LIMITS = { seconds: 300, bytes: 25 * 1024 * 1024 } as const;
+export const VOICE_NOTE_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav", "audio/x-m4a", "audio/aac"] as const;
+
+/**
+ * POST /api/v1/visits/:id/note/voice (VISIT-13, AI pack): the note after a
+ * dictation filled its empty fields. The note is marked AI drafted; the
+ * consultant reads each answer and signs as usual.
+ */
+export interface VoiceNoteResult {
+  page: SessionNotePage;
+  /** The field keys the dictation filled. */
+  filled: string[];
+}
+
 /** Whether a switch is on for an agency, from its stored flags. */
 export const tenantFlagOn = (flags: Readonly<Record<string, unknown>>, flag: TenantFlag): boolean => {
   const set = flags[flag];
