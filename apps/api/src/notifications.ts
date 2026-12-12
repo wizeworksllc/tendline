@@ -49,6 +49,7 @@ function shape(r: Row, me: string): Notification {
     case "records_due":
       return { ...base, href: "/settings/record-retention", subject: r.initials };
     case "content_reminder":
+    case "content_published":
       return { ...base, href: `/library/${r.entity_id}`, subject: r.content_title };
   }
 }
@@ -65,7 +66,7 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
       vs.kind as service,
       ct.name as credential, cs.id as holder_id, cs.name as holder,
       (select v.title_en from app.content_items ci join app.content_versions v on v.item_id = ci.id and v.version = ci.live_version
-        where n.kind = 'content_reminder' and ci.id = n.entity_id and ci.archived_at is null) as content_title
+        where n.kind in ('content_reminder', 'content_published') and ci.id = n.entity_id and ci.archived_at is null) as content_title
     from app.notifications n
     left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
     left join app.clients ac on ac.id = a.client_id

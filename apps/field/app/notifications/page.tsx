@@ -24,11 +24,12 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   card_far_scans: MapPin,
   records_due: Archive,
   content_reminder: Megaphone,
+  content_published: Megaphone,
 };
 
 /** Where a notice opens in this app: a visit sent back opens its note, a news reminder its item. */
 const fieldHref = (n: Notification) =>
-  n.kind === "visit_sent_back" && n.subject ? `${n.href}/note` : n.kind === "content_reminder" && n.subject ? n.href : null;
+  n.kind === "visit_sent_back" && n.subject ? `${n.href}/note` : (n.kind === "content_reminder" || n.kind === "content_published") && n.subject ? n.href : null;
 
 /**
  * PLAT-04: the consultant's notices, newest first. A visit sent back opens its

@@ -136,8 +136,29 @@ const recordsDue = (tx: Tx) =>
   );
 
 /** Every check for one agency. Returns how many notices are new. */
+/**
+ * CONTENT-07: an item that went live in the last two days, to each active staff
+ * member it is for who has not opened it yet, except the person who published it.
+ * A scheduled item is told about when its time comes. Two days, as the digest,
+ * so items that went live before this check existed make no notice.
+ */
+const contentPublished = (tx: Tx) =>
+  insert(
+    tx,
+    "content_published",
+    sql`select s.id as staff_id, i.id as entity_id, '{}'::jsonb as detail, 'content_published:' || i.id as dedupe_key
+      from app.content_items i
+      join app.staff s on s.active and s.roles::text[] && i.audience::text[]
+        and (cardinality(i.regions) = 0 or s.region = any(i.regions))
+      where i.live_version is not null and i.archived_at is null
+        and i.publish_at <= now() and i.publish_at > now() - interval '2 days'
+        and (i.ends_at is null or i.ends_at > now())
+        and s.id is distinct from i.updated_by
+        and not exists (select 1 from app.content_reads cr where cr.item_id = i.id and cr.staff_id = s.id)`,
+  );
+
 export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
-  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue]) made += await check(tx);
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue, contentPublished]) made += await check(tx);
   return made;
 }
