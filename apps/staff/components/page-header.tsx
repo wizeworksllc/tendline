@@ -17,7 +17,7 @@ export function PageHeader({
         {description && <p className="max-w-prose text-secondary">{description}</p>}
       </div>
       {/* On a phone the actions share the width, and each takes its own row when the words are too long to sit side by side (NAV-12: Spanish runs longer). */}
-      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
     </header>
   );
 }

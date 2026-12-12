@@ -89,9 +89,9 @@ async function PeopleTable({ people }: { people: StaffList }) {
             <tr>
               <th scope="col">{w.person}</th>
               <th scope="col">{w.roles}</th>
-              <th scope="col">{w.clientsSeen}</th>
-              <th scope="col">{w.signIn}</th>
-              <th scope="col">{w.lastActive}</th>
+              <th scope="col" className="hidden @5xl:table-cell">{w.clientsSeen}</th>
+              <th scope="col" className="min-w-40">{w.signIn}</th>
+              <th scope="col" className="hidden @5xl:table-cell">{w.lastActive}</th>
               <th scope="col">
                 <span className="sr-only">{t.settings.actions}</span>
               </th>
@@ -104,12 +104,18 @@ async function PeopleTable({ people }: { people: StaffList }) {
                   <Link href={`/staff/${p.id}`} className="link link-hover font-semibold">{p.name}</Link>
                   <div className="text-secondary">{p.email}</div>
                 </th>
-                <td data-label={w.roles}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
-                <td data-label={w.clientsSeen}>{terms.clientScope[clientScopeOf(p.roles)]}</td>
+                <td data-label={w.roles}>
+                  {p.roles.map((r) => terms.staffRole[r]).join(", ")}
+                  {/* Narrower than a full table: who they see goes under their roles. */}
+                  <div className="text-sm text-secondary @5xl:hidden">{w.clientsSeen}: {terms.clientScope[clientScopeOf(p.roles)]}</div>
+                </td>
+                <td data-label={w.clientsSeen} className="hidden @5xl:table-cell">{terms.clientScope[clientScopeOf(p.roles)]}</td>
                 <td data-label={w.signIn}>
                   <SignInState person={p} />
+                  {/* Narrower than a full table: the last activity goes under the sign-in state. */}
+                  <div className="mt-1 text-sm text-secondary @5xl:hidden">{w.lastActive}: <LastActive at={p.lastActive} /></div>
                 </td>
-                <td data-label={w.lastActive}>
+                <td data-label={w.lastActive} className="hidden @5xl:table-cell">
                   <LastActive at={p.lastActive} />
                 </td>
                 <td className="whitespace-nowrap text-right">

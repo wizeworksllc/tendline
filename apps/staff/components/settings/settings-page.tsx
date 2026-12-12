@@ -33,7 +33,8 @@ export async function SettingsPage({
             <h1>{title}</h1>
             {description && <p className="text-secondary">{description}</p>}
           </div>
-          {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+          {/* On a phone the actions share the width, as in PageHeader. */}
+          {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
         </header>
       </div>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">

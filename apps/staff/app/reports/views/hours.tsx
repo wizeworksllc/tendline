@@ -118,7 +118,7 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
                 <th scope="row">
                   <Link href={href(row)} className="link link-hover font-semibold">{row.label}</Link>
                 </th>
-                <td data-label={h.hours} className="text-end tabular-nums">{hours(row.hours)}</td>
+                <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(row.hours)}</td>
                 <td data-label={h.targetSoFar} className="text-end tabular-nums">
                   {row.targetToDate === null ? (
                     people ? <Link href={target(row.key)} className="link link-primary">{h.setTarget}</Link> : <span className="text-secondary">{h.noneSet}</span>
@@ -137,7 +137,8 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
             ))}
           </tbody>
           <tfoot>
-            <Totals row={r.totals} people={people} h={h} />
+            {/* The API names the total in English; the words here follow the reader. */}
+            <Totals row={r.totals} label={r.team ? h.teamTotal : r.region ? h.regionTotal : h.allRegions} people={people} h={h} />
           </tfoot>
         </Table>
       </Card>
@@ -145,11 +146,11 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
   );
 }
 
-function Totals({ row, people, h }: { row: HoursRow; people: boolean; h: HoursWords }) {
+function Totals({ row, label, people, h }: { row: HoursRow; label: string; people: boolean; h: HoursWords }) {
   return (
     <tr>
-      <th scope="row">{row.label}</th>
-      <td data-label={h.hours} className="text-end tabular-nums">{hours(row.hours)}</td>
+      <th scope="row">{label}</th>
+      <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(row.hours)}</td>
       <td data-label={h.targetSoFar} className="text-end tabular-nums">{row.targetToDate === null ? "–" : hours(row.targetToDate)}</td>
       <td data-label={h.difference} className="text-end tabular-nums">{row.targetToDate === null ? "–" : signed(row.hours - row.targetToDate)}</td>
       <td data-label={h.monthTarget} className="hidden text-end tabular-nums @2xl:table-cell">{row.monthTarget === null ? "–" : hours(row.monthTarget)}</td>
@@ -228,7 +229,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
                     <Link href={`/clients/${v.client.id}`} className="link link-hover">{fullName(v.client)}</Link>
                   </td>
                   <td data-label={h.service} className="hidden @2xl:table-cell">{v.service}</td>
-                  <td data-label={h.hours} className="text-end tabular-nums">{hours(v.hours)}</td>
+                  <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(v.hours)}</td>
                   <td data-label={h.checks}>
                     {v.verification === "flagged" ? (
                       <span className="flex flex-col items-start gap-1">
@@ -287,7 +288,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
                     </span>
                   </td>
                   <td data-label={h.service} className="hidden @2xl:table-cell">{terms.service[x.service]}</td>
-                  <td data-label={h.hours} className="text-end tabular-nums">{hours(x.hours)}</td>
+                  <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(x.hours)}</td>
                   <td data-label={h.checks}>
                     {x.verification === "flagged" ? (
                       <span className="flex flex-col items-start gap-1">

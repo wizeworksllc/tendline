@@ -13,7 +13,7 @@ export function RolesDialog({ person }: { person: StaffSummary }) {
   return (
     <FormDialog
       trigger={
-        <Button size="sm" aria-label={w.changeRolesFor(person.name)}>
+        <Button size="sm" className="max-sm:min-h-11" aria-label={w.changeRolesFor(person.name)}>
           {w.changeRoles}
         </Button>
       }
@@ -40,7 +40,7 @@ export function InviteDialog({ person }: { person: StaffSummary }) {
   return (
     <FormDialog
       trigger={
-        <Button size="sm" aria-label={again ? w.newLinkTo(person.name) : w.inviteName(person.name)}>
+        <Button size="sm" className="max-sm:min-h-11" aria-label={again ? w.newLinkTo(person.name) : w.inviteName(person.name)}>
           {again ? w.sendNewLink : w.invite}
         </Button>
       }

@@ -42,36 +42,39 @@ export default async function GeneralPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.general.label} description={w.lede}>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section aria-labelledby="agency-details" className="flex flex-col gap-3">
-          <div className="flex min-h-10 items-center justify-between gap-3">
-            <h2 id="agency-details">{w.details}</h2>
-            <EditProfileDialog profile={profile} />
-          </div>
-          <Definitions
-            rows={[
-              [w.legalName, <Used key="l" value={profile.legalName ?? notSet} where={w.onInvoices} />],
-              [w.mainPhone, profile.mainPhone ?? notSet],
-              [w.mailingAddress, <Used key="m" value={profile.mailingAddress ?? notSet} where={w.emailFoot} />],
-              [w.referralEmail, <Used key="r" value={profile.referralEmail ?? notSet} where={w.referralNotices} />],
-            ]}
-          />
-        </section>
+      {/* Two columns once the page itself is wide enough, whatever the window: the settings menu takes room beside it on a laptop. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
+          <section aria-labelledby="agency-details" className="flex flex-col gap-3">
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="agency-details">{w.details}</h2>
+              <EditProfileDialog profile={profile} />
+            </div>
+            <Definitions
+              rows={[
+                [w.legalName, <Used key="l" value={profile.legalName ?? notSet} where={w.onInvoices} />],
+                [w.mainPhone, profile.mainPhone ?? notSet],
+                [w.mailingAddress, <Used key="m" value={profile.mailingAddress ?? notSet} where={w.emailFoot} />],
+                [w.referralEmail, <Used key="r" value={profile.referralEmail ?? notSet} where={w.referralNotices} />],
+              ]}
+            />
+          </section>
 
-        <section aria-labelledby="agency-setup" className="flex flex-col gap-3">
-          <div className="flex min-h-10 items-center justify-between gap-3">
-            <h2 id="agency-setup">{w.setByTendline}</h2>
-          </div>
-          <Definitions
-            rows={[
-              [w.nameSeen, branding?.displayName ?? notSet],
-              [w.crisisLine, <Used key="c" value={branding?.crisisLineNumber ?? notSet} where={w.onCards} />],
-              [w.timeZone, zoneText(general.timeZone, lang)],
-              [w.defaultLanguage, branding ? terms.language[branding.defaultLanguage] : notSet],
-            ]}
-          />
-          <p className="text-secondary">{w.askSupport}</p>
-        </section>
+          <section aria-labelledby="agency-setup" className="flex flex-col gap-3">
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="agency-setup">{w.setByTendline}</h2>
+            </div>
+            <Definitions
+              rows={[
+                [w.nameSeen, branding?.displayName ?? notSet],
+                [w.crisisLine, <Used key="c" value={branding?.crisisLineNumber ?? notSet} where={w.onCards} />],
+                [w.timeZone, zoneText(general.timeZone, lang)],
+                [w.defaultLanguage, branding ? terms.language[branding.defaultLanguage] : notSet],
+              ]}
+            />
+            <p className="text-secondary">{w.askSupport}</p>
+          </section>
+        </div>
       </div>
 
       <section aria-labelledby="news-library" className="flex flex-col gap-3">

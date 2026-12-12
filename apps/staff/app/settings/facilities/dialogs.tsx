@@ -71,7 +71,7 @@ export function EditFacilityDialog({ facility, customers, radius }: { facility: 
   const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" aria-label={s.editNamed(facility.name)}>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={s.editNamed(facility.name)}>{t.common.edit}</Button>}
       title={s.editNamed(facility.name)}
       description={s.facilities.about}
       action={updateFacility.bind(null, facility.id)}

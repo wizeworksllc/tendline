@@ -58,7 +58,7 @@ function EditBlockDialog({ block, agencyName }: { block: WebsiteBlock; agencyNam
   const name = terms.websiteBlock[block.kind];
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost">{t.common.edit}</Button>}
+      trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editTitle(name)}
       description={w.editText}
       action={saveBlock.bind(null, block.kind)}
@@ -143,10 +143,10 @@ export function HomeSections({ blocks, agencyName }: { blocks: WebsiteBlock[]; a
                   {fillable && <EditBlockDialog block={b} agencyName={agencyName} />}
                   {b.kind !== "hero" && (
                     <>
-                      <Button size="sm" variant="ghost" className="btn-square" aria-label={s.moveUp(name)} disabled={pending || i === 0} onClick={() => move(i, -1)}>
+                      <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={s.moveUp(name)} disabled={pending || i === 0} onClick={() => move(i, -1)}>
                         <ArrowUp aria-hidden />
                       </Button>
-                      <Button size="sm" variant="ghost" className="btn-square" aria-label={s.moveDown(name)} disabled={pending || i === MOVABLE_BLOCKS.length - 1} onClick={() => move(i, 1)}>
+                      <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={s.moveDown(name)} disabled={pending || i === MOVABLE_BLOCKS.length - 1} onClick={() => move(i, 1)}>
                         <ArrowDown aria-hidden />
                       </Button>
                       <label className="ml-2 inline-flex min-w-14 items-center gap-2">

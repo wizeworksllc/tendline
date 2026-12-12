@@ -35,7 +35,7 @@ export function RemoveRateDialog({ rate }: { rate: MileageRate }) {
   const day = f.date(rate.effectiveFrom);
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost" aria-label={w.removeLabel(day)}>{t.common.remove}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" variant="ghost" aria-label={w.removeLabel(day)}>{t.common.remove}</Button>}
       title={w.removeTitle}
       description={w.removeText(perMileDollars(rate.rateMills), day)}
       action={removeMileageRate.bind(null, rate.id)}

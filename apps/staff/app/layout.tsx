@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { ToastProvider } from "@wizeworks/silicaui-react";
 import { LangProvider } from "@/components/lang";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
@@ -57,6 +58,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="font-sans text-base-content antialiased">
         <LangProvider lang={lang}>
+        {/* Every page may call useToast (components.md: background work finishing). */}
+        <ToastProvider>
         <Hud on={hudOn()} />
         <TimeZone />
         {user ? (
@@ -72,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           // Signed out: the sign-in pages draw their own frame (PLAT-01).
           children
         )}
+        </ToastProvider>
         </LangProvider>
       </body>
     </html>

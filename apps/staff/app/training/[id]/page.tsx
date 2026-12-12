@@ -50,7 +50,9 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           <p className="text-sm text-secondary">{summary}</p>
         </div>
         {can.training && (course.assignable.length > 0 || course.assignableStaff.length > 0) && (
-          <AssignDialog courseId={course.id} title={title} people={course.assignable} staff={course.assignableStaff} />
+          <div className="flex max-sm:w-full max-sm:*:flex-1">
+            <AssignDialog courseId={course.id} title={title} people={course.assignable} staff={course.assignableStaff} />
+          </div>
         )}
       </header>
 

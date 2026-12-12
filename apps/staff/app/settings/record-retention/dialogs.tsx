@@ -36,7 +36,7 @@ export function HoldDialog({ record }: { record: RetentionRecord }) {
   const w = t.settings.retention;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.hold}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.hold}</Button>}
       title={w.holdTitle(record.name)}
       description={w.holdText(f.date(record.keepUntil))}
       action={holdRecords.bind(null, record.clientId)}
@@ -64,7 +64,7 @@ export function ReleaseHoldDialog({ record }: { record: RetentionRecord }) {
   const w = t.settings.retention;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.release}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.release}</Button>}
       title={w.releaseTitle(record.name)}
       description={w.releaseText(f.date(record.keepUntil))}
       action={releaseHold.bind(null, record.clientId)}

@@ -22,7 +22,7 @@ export function FacilitiesTable({ items, radius }: { items: Facility[]; radius: 
   const w = t.settings.facilities;
   return (
     <Card>
-      <Table hover wrapperClassName="@container">
+      <Table hover stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.facility}</th>

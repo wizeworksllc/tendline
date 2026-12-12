@@ -46,7 +46,7 @@ export function MoveSessionDialog({ session, staff, today }: { session: Facility
   const w = t.settings.facilities;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.change}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.change}</Button>}
       title={w.changeTitle}
       action={moveSession.bind(null, session.id, session.facility.id)}
       submitLabel={t.common.save}
@@ -62,7 +62,7 @@ export function CancelSessionDialog({ session }: { session: FacilitySession }) {
   const w = t.settings.facilities;
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost" color="error">{t.common.cancel}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" variant="ghost" color="error">{t.common.cancel}</Button>}
       title={w.cancelTitle}
       description={w.cancelText}
       action={cancelSession.bind(null, session.id, session.facility.id)}

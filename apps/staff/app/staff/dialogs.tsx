@@ -133,7 +133,7 @@ export function CredentialDialog({
     const selectId = useId();
     return (
         <FormDialog
-            trigger={<Button color={"secondary"} variant="soft" size={renew ? "sm" : undefined} aria-label={renew ? t.actOn(label, renew.name) : undefined}>{label}</Button>}
+            trigger={<Button color={"secondary"} variant="soft" size={renew ? "sm" : undefined} className={renew ? "@max-xl:min-h-11 @max-xl:px-4" : undefined} aria-label={renew ? t.actOn(label, renew.name) : undefined}>{label}</Button>}
             title={renew ? t.actOn(label, renew.name) : t.addCredentialTitle}
             description={renew && label === t.renew ? t.renewText : t.addCredentialText}
             action={addCredential.bind(null, person.id)}
@@ -237,7 +237,7 @@ export function HourTargetDialog({ person, current }: { person: StaffDetail; cur
     const months = targetMonths(f.month);
     return (
         <FormDialog
-            trigger={<Button size="sm" aria-label={current === null ? t.setTargetLabel : t.changeTargetLabel}>{current === null ? t.setTarget : t.changeTarget}</Button>}
+            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={current === null ? t.setTargetLabel : t.changeTargetLabel}>{current === null ? t.setTarget : t.changeTarget}</Button>}
             title={t.targetTitle}
             description={t.targetText(person.name)}
             action={setHourTarget.bind(null, person.id)}

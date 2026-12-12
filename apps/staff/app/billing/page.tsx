@@ -78,7 +78,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <th scope="col" className="text-end">{w.held}</th>
                 <th scope="col" className="hidden text-end @2xl:table-cell">{w.units}</th>
                 <th scope="col" className="text-end">{w.amount}</th>
-                <th scope="col">{w.status}</th>
+                <th scope="col" className="hidden @4xl:table-cell">{w.status}</th>
                 <th scope="col"><span className="sr-only">{w.actions}</span></th>
               </tr>
             </thead>
@@ -92,17 +92,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       <span className="flex flex-col gap-0.5">
                         <Link href={sheet(c.center.id, b.month)} className="link link-hover font-semibold">{c.center.name}</Link>
                         {c.center.shortName && <span className="text-sm text-secondary">{c.center.shortName}</span>}
+                        {/* Narrower than a full table: the state sits under the name instead of squeezing every column. */}
+                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>
                       </span>
                     </th>
                     <td data-label={w.lines} className="text-end tabular-nums">{c.lines}</td>
                     <td data-label={w.held} className={`text-end tabular-nums ${c.held ? "font-semibold text-error" : ""}`}>{c.held}</td>
                     <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(c.units, 2)}</td>
                     <td data-label={w.amount} className="text-end tabular-nums">{dollars(c.amountCents)}</td>
-                    <td data-label={w.status}><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.status} className="hidden @4xl:table-cell"><StateLabel text={s.text} tone={s.tone} /></td>
                     <td className="text-end">
                       <Link
                         href={setUp ? `/settings/regional-centers/${c.center.id}` : sheet(c.center.id, b.month)}
-                        className="link link-primary text-sm font-semibold whitespace-nowrap"
+                        className="link link-primary inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
                       >
                         {setUp ? w.setUp : c.state === "ready" && c.lines ? w.openEnter : w.openWorksheet}
                       </Link>
@@ -118,8 +120,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <td data-label={w.held} className="text-end tabular-nums">{sum(b.centers, "held")}</td>
                 <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(sum(b.centers, "units"), 2)}</td>
                 <td data-label={w.amount} className="text-end tabular-nums">{dollars(sum(b.centers, "amountCents"))}</td>
-                <td className="max-md:hidden" />
-                <td className="max-md:hidden" />
+                <td className="hidden @4xl:table-cell" />
+                <td className="@max-xl:hidden" />
               </tr>
             </tfoot>
           </Table>

@@ -55,7 +55,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           </h1>
           <p className="text-secondary">{meta}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {item.hasSpanish && (
             <Link href={`/library/${id}?lang=${other}`} lang={other} className="btn">
               <Languages aria-hidden />
@@ -87,7 +87,8 @@ export default async function ContentPage({ params, searchParams }: Props) {
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      {/* Wide screens keep the body to a reading width with the side panel beside it. */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] 2xl:grid-cols-[minmax(0,56rem)_minmax(20rem,26rem)]">
         <Card>
           <CardBody className="gap-4 p-5 sm:p-8">
             <div lang={item.lang}>
@@ -96,7 +97,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           </CardBody>
         </Card>
 
-        <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
           {item.requireConfirm && live && item.addressedToMe && (
             <Card>
               <CardBody className="gap-3">
@@ -144,7 +145,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
                   [w.readConfirm, item.requireConfirm ? w.required : w.notAsked],
                 ]}
               />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-1">
                 {item.liveVersion !== null && (
                   <Link href={`/library/${id}/confirmations`} className="btn">
                     <Users aria-hidden />

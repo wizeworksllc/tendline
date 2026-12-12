@@ -13,6 +13,7 @@ export interface StatusTab {
 
 /**
  * Status tabs with counts above a list (Approvals mockup). Each tab is a link, so the status lives in the URL.
+ * The tab is a flex row so the count keeps its gap from the label (the Silica tab is a block).
  * The tabs keep their full width; the filters share their row only when there is room, else take the row below.
  */
 export function StatusTabs({ label, tabs, children }: { label: string; tabs: StatusTab[]; children?: React.ReactNode }) {
@@ -22,7 +23,7 @@ export function StatusTabs({ label, tabs, children }: { label: string; tabs: Sta
       <Tabs value={current} className="min-w-0 max-w-full flex-none">
         <TabsList aria-label={label}>
           {tabs.map((t) => (
-            <TabsTab key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />} className="gap-1.5">
+            <TabsTab key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />} className="inline-flex items-center gap-1.5">
               {t.label}
               {t.count !== undefined && (
                 <Badge size="sm" variant="soft" color={t.current ? "primary" : undefined}>

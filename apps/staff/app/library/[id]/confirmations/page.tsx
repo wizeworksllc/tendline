@@ -50,10 +50,11 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
         title={w.title}
         description={w.lede(data.title, data.liveVersion, f.date(data.versionOn))}
         actions={
-          <>
+          // On a phone the export stays an icon beside the reminder, which takes the rest of the row.
+          <div className="flex gap-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:whitespace-normal">
             <ExportLink href={href(view).replace("/confirmations", "/confirmations/export")} label={t.common.export} />
             {!data.remindedAt && <RemindButton id={id} waiting={waiting} />}
-          </>
+          </div>
         }
       />
 

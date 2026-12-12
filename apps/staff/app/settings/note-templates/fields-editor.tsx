@@ -134,13 +134,13 @@ function FieldRow({
         <div className="flex items-center justify-between gap-3">
           <span className="font-semibold">{w.fieldN(place)}</span>
           <span className="flex gap-1">
-            <Button type="button" variant="ghost" size="sm" disabled={!onUp} onClick={onUp ?? undefined} aria-label={s.moveUp(name)}>
+            <Button type="button" variant="ghost" size="sm" className="max-sm:size-11" disabled={!onUp} onClick={onUp ?? undefined} aria-label={s.moveUp(name)}>
               <ArrowUp aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={!onDown} onClick={onDown ?? undefined} aria-label={s.moveDown(name)}>
+            <Button type="button" variant="ghost" size="sm" className="max-sm:size-11" disabled={!onDown} onClick={onDown ?? undefined} aria-label={s.moveDown(name)}>
               <ArrowDown aria-hidden />
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={!onRemove} onClick={onRemove ?? undefined} aria-label={s.removeField(name)}>
+            <Button type="button" variant="ghost" size="sm" className="max-sm:size-11" disabled={!onRemove} onClick={onRemove ?? undefined} aria-label={s.removeField(name)}>
               <Trash2 aria-hidden />
             </Button>
           </span>

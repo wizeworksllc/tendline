@@ -18,7 +18,7 @@ export function monthOptions(today: string, count: number, lang: Lang) {
   const current = today.slice(0, 7);
   const f = staffFormat(lang);
   const toDate = staffWords(lang).shared.report.monthToDate;
-  return monthTabs(current, count).map((m) => ({ value: m, label: m === current ? toDate(f.month(m)) : f.month(m) }));
+  return monthTabs(current, count).map((m) => ({ value: m, label: f.label(m === current ? toDate(f.month(m)) : f.month(m)) }));
 }
 
 /** 1,234.5: at most one decimal. */

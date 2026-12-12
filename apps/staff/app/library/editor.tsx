@@ -302,16 +302,16 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                         {terms.contentBlock[d.kind]}
                       </span>
                       <span className="flex gap-1">
-                        <Button size="sm" variant="ghost" className="btn-square" aria-label={ew.moveUp(label)} disabled={n === 0} onClick={() => move(n, -1)}>
+                        <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={ew.moveUp(label)} disabled={n === 0} onClick={() => move(n, -1)}>
                           <ArrowUp aria-hidden />
                         </Button>
-                        <Button size="sm" variant="ghost" className="btn-square" aria-label={ew.moveDown(label)} disabled={n === blocks[lang].length - 1} onClick={() => move(n, 1)}>
+                        <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={ew.moveDown(label)} disabled={n === blocks[lang].length - 1} onClick={() => move(n, 1)}>
                           <ArrowDown aria-hidden />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="btn-square"
+                          className="btn-square max-sm:size-11"
                           aria-label={ew.remove(label)}
                           disabled={blocks[lang].length === 1}
                           onClick={() => setBlocks((b) => ({ ...b, [lang]: b[lang].filter((x) => x.key !== d.key) }))}
@@ -395,6 +395,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                   <Button
                     key={k}
                     size="sm"
+                    className="max-sm:min-h-11"
                     disabled={full || (isUpload(k) && pending)}
                     onClick={() => (isUpload(k) ? pick(k) : setBlocks((b) => ({ ...b, [lang]: [...b[lang], blank(k)] })))}
                   >
@@ -412,7 +413,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                 onAdded={added}
               />
               {lang === "es" && spanish && (
-                <Button size="sm" variant="ghost" color="error" className="ms-auto" onClick={dropSpanish}>
+                <Button size="sm" variant="ghost" color="error" className="ms-auto max-sm:min-h-11" onClick={dropSpanish}>
                   {ew.removeSpanish}
                 </Button>
               )}
@@ -449,7 +450,8 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
         )}
       </div>
 
-      <div className="flex flex-col gap-5">
+      {/* Tablets put the settings side by side under the text; wide screens give them a column. */}
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
         <Card>
           <CardBody className="gap-5">
             <Fieldset>
@@ -527,7 +529,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
           </CardBody>
         </Card>
 
-        <Card>
+        <Card className="md:col-span-2 xl:col-span-1">
           <CardBody className="gap-4">
             <Fieldset>
               <FieldsetLegend>{ew.publish}</FieldsetLegend>
@@ -554,7 +556,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                 <AlertDescription>{ew.spanishNote}</AlertDescription>
               </Alert>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <Button color="primary" disabled={pending} onClick={onPublish}>
                 {pending ? ew.saving : publishLabel}
               </Button>
