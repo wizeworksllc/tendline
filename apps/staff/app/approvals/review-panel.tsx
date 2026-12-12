@@ -10,12 +10,13 @@ import { getWords } from "@/lib/lang";
 import { NoteAnswers } from "@/app/visits/session-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
+import { NoteGaps } from "./note-gaps";
 
 /**
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string }) {
+export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, ai = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; ai?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.approvals;
   const title = `${clientInitials(v.client)} · ${v.service.name}`;
@@ -87,6 +88,9 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
           <section aria-labelledby="review-note" className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id="review-note">{t.note}</Heading>
             <NoteAnswers page={sessionNote} />
+            {ai && view === "review" && sessionNote.note && sessionNote.template && (
+              <NoteGaps key={`${v.id}-${sessionNote.note.version}`} id={v.id} fields={sessionNote.template.fields.map((x) => ({ key: x.key, label: x.label }))} />
+            )}
           </section>
         )}
 

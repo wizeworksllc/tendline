@@ -248,6 +248,14 @@ const en = {
   },
   /** APPR-02 to APPR-04: the review queue. */
   approvals: {
+    /** CLIENT-08 (AI pack): the note's documentation gaps, as suggestions. */
+    aiCheck: "Check note for gaps",
+    aiChecking: "Checking…",
+    aiClean: "No gaps found",
+    aiFound: (n: number) => (n === 1 ? "1 thing to look at" : `${n} things to look at`),
+    aiWhole: "Whole note",
+    aiAbout: "Suggestions from the AI pack. You decide what to approve.",
+    aiFailed: "The check did not work. Try again.",
     /** VISIT-03, APPR-02: a check-in away from home becomes one of the client's community places. */
     savePlace: "Save this place as a community location",
     savePlaceTitle: "Save this place?",
@@ -931,6 +939,13 @@ const es: Words = {
     flagged: "Marcada",
   },
   approvals: {
+    aiCheck: "Revisar si a la nota le falta algo",
+    aiChecking: "Revisando…",
+    aiClean: "No falta nada",
+    aiFound: (n) => (n === 1 ? "1 cosa para revisar" : `${n} cosas para revisar`),
+    aiWhole: "Toda la nota",
+    aiAbout: "Sugerencias del paquete de IA. Usted decide qué aprobar.",
+    aiFailed: "La revisión no funcionó. Inténtelo otra vez.",
     savePlace: "Guardar este lugar como ubicación en la comunidad",
     savePlaceTitle: "¿Guardar este lugar?",
     savePlaceText: "Los próximos registros de llegada cerca de aquí pasan la verificación de ubicación para este cliente. Úselo para un lugar al que va a menudo, como una escuela o un parque.",

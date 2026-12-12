@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { ApprovalInput, ClientPlaceInput } from "@tendline/contracts";
+import { LANG_HEADER, type ApprovalInput, type ClientPlaceInput, type NoteCheck } from "@tendline/contracts";
+import { api } from "@/lib/api";
+import { getWords } from "@/lib/lang";
 import type { FormState } from "@/lib/form-state";
 import { submit } from "@/lib/submit";
 
@@ -41,4 +43,11 @@ export async function reopenVisit(id: string, prev: FormState, form: FormData): 
 export async function savePlace(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body: ClientPlaceInput = { name: text(form, "name") };
   return (await submit(prev, form, { path: `/visits/${id}/save-place`, method: "POST", body, refresh: BASE })).state;
+}
+
+/** CLIENT-08 (AI pack): the note's documentation gaps, or null when the check did not work. */
+export async function checkNote(id: string): Promise<NoteCheck | null> {
+  const { lang } = await getWords();
+  const res = await api(`/visits/${id}/note/check`, { method: "POST", headers: { [LANG_HEADER]: lang } });
+  return res.ok ? ((await res.json()) as NoteCheck) : null;
 }

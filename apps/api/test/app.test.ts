@@ -9,6 +9,8 @@ import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
+import { testModel, type ModelAdapter } from "@tendline/adapter-model";
+import type { AiStatus, NoteCheck } from "@tendline/contracts";
 import { memoryStorage } from "@tendline/adapter-storage";
 
 describe("general settings (PLAT-07)", () => {
@@ -1238,6 +1240,49 @@ describe("visits (VISIT-01)", () => {
     expect((await putNote(id, fill(page), stranger)).status).toBe(404);
     // PLAT-01: a role without session notes is stopped before the visit is read.
     expect(await error(await putNote(id, fill(page), biller))).toMatch(/Your role can't/);
+  });
+
+  it("CLIENT-08 checks a note for gaps only with the AI pack on, and never sends the client's name", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: false });
+    const page = await noteOf(id);
+    await putNote(id, fill(page));
+    const model = testModel();
+    const withModel = (m: ModelAdapter | null = model) => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, model: m });
+    const check = (a = withModel()) => call(a, `/visits/${id}/note/check`, host, { method: "POST", headers: asStaff(consultant) });
+    const status = async () => (await json<AiStatus>(await call(withModel(), "/ai/status", host, { headers: asStaff(consultant) }))).available;
+    const pack = (on: boolean) =>
+      t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || jsonb_build_object('ai_pack', ${on}::boolean) where id = ${tenantId}`);
+
+    const before = await status();
+    await pack(false);
+    expect(await status()).toBe(false);
+    expect((await check()).status).toBe(404);
+    await pack(true);
+    try {
+      expect(await status()).toBe(true);
+      // No model: the AI pack stays off even with the switch on.
+      expect((await check(withModel(null))).status).toBe(404);
+      // A consultant outside the client's team does not find the visit.
+      expect((await call(withModel(), `/visits/${id}/note/check`, host, { method: "POST", headers: asStaff(stranger) })).status).toBe(404);
+      expect(model.calls).toHaveLength(0);
+
+      const out = await json<NoteCheck>(await check());
+      const long = page.template!.fields.find((f) => f.kind === "long_text")!;
+      // "Calm by 9:10. Used the break card twice." is two sentences: the test model calls it short.
+      expect(out.findings.map((f) => f.field)).toContain(long.key);
+      expect(model.calls.at(-1)!.input).not.toContain(page.visit.client.lastName);
+      expect(model.calls.at(-1)!.system).not.toContain(page.visit.client.lastName);
+
+      // A reply that is not the asked-for shape is an error, never a guess.
+      expect((await check(withModel(testModel({ json: async () => "Looks fine to me!" })))).status).toBe(503);
+      // A field the note does not have becomes the whole note; a long issue is cut.
+      const odd = await json<NoteCheck>(await check(withModel(testModel({ json: async () => JSON.stringify({ findings: [{ field: "nope", issue: "x".repeat(400) }, { issue: 3 }] }) }))));
+      expect(odd.findings).toHaveLength(1);
+      expect(odd.findings[0]!.field).toBeNull();
+      expect(odd.findings[0]!.issue.length).toBeLessThanOrEqual(240);
+    } finally {
+      await pack(before);
+    }
   });
 
   const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) });

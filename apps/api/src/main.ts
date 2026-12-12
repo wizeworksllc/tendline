@@ -5,6 +5,7 @@ import { geocodingFromEnv } from "@tendline/adapter-geocoding";
 import { storageFromEnv } from "@tendline/adapter-storage";
 import { emailFromEnv } from "@tendline/adapter-email";
 import { smsFromEnv } from "@tendline/adapter-sms";
+import { modelFromEnv } from "@tendline/adapter-model";
 import { createAuth } from "@tendline/auth";
 import { createApp } from "./app.ts";
 import { createEdgeApp } from "./edge.ts";
@@ -44,6 +45,7 @@ const app = createApp({
   storage: storageFromEnv(process.env),
   email,
   sms: smsFromEnv(process.env),
+  model: modelFromEnv(process.env),
   auth,
   portalOrigin: process.env.PORTAL_ORIGIN,
   consoleHost: process.env.CONSOLE_HOST ?? null,

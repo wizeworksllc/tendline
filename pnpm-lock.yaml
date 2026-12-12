@@ -41,6 +41,9 @@ importers:
       '@tendline/adapter-geocoding':
         specifier: workspace:*
         version: link:../../packages/adapters/geocoding
+      '@tendline/adapter-model':
+        specifier: workspace:*
+        version: link:../../packages/adapters/model
       '@tendline/adapter-routing':
         specifier: workspace:*
         version: link:../../packages/adapters/routing
