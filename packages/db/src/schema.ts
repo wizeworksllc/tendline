@@ -381,7 +381,7 @@ export const visits = app.table("visits", {
   units: numeric("units", { precision: 8, scale: 2, mode: "number" }),
   status: text("status", { enum: VISIT_STATUSES }).notNull().default("scheduled"),
   cancelReason: text("cancel_reason"),
-  /** 0072 (D-55): why a visit that was due did not happen. */
+  /** 0073 (D-55): why a visit that was due did not happen. */
   missedReason: text("missed_reason", { enum: MISSED_REASONS }),
   missedNote: text("missed_note"),
   explanation: text("explanation"),
