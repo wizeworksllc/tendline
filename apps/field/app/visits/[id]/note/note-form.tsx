@@ -28,7 +28,7 @@ import {
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { NOTE_ANSWER_LIMITS, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteField, type SessionNotePage } from "@tendline/contracts";
-import { needsAnswer } from "@tendline/domain";
+import { needsAnswer, sentenceCount, tooShort } from "@tendline/domain";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
@@ -108,7 +108,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
     else next[key] = value;
     latest.current = next;
     setAnswers(next);
-    if (missing.has(key) && answered(value)) setMissing((m) => new Set([...m].filter((k) => k !== key)));
+    if (missing.has(key) && answered(value) && !tooShort(fields.find((x) => x.key === key)!, value)) setMissing((m) => new Set([...m].filter((k) => k !== key)));
     setSaving({ state: "pending" });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), SAVE_AFTER_MS);
@@ -148,7 +148,9 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
 
   /** Ask first: every required answer, then what signing will change, from the API. */
   async function askToSign() {
-    const empty = fields.filter((field) => needsAnswer(field, page) && !answered(latest.current[field.key]));
+    const empty = fields.filter(
+      (field) => (needsAnswer(field, page) && !answered(latest.current[field.key])) || tooShort(field, latest.current[field.key]),
+    );
     if (empty.length) {
       setMissing(new Set(empty.map((field) => field.key)));
       document.getElementById(`field-${empty[0]!.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -435,7 +437,7 @@ const labelOf = (f: NoteField, optional: (label: string) => string) => (f.requir
 
 function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onChange }: ControlProps) {
   const { t } = useWords();
-  const missingText = t.note.answerThis;
+  const missingText = tooShort(f, value) && f.minSentences ? t.note.moreSentences(f.minSentences) : t.note.answerThis;
   const id = `field-${f.key}`;
   const L = NOTE_ANSWER_LIMITS;
 
@@ -457,6 +459,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
           />
         )}
         {f.hint && <FieldDescription>{f.hint}</FieldDescription>}
+        {long && f.minSentences && <FieldDescription>{t.note.sentences(f.minSentences, typeof value === "string" ? sentenceCount(value) : 0)}</FieldDescription>}
         {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
       </Field>
     );

@@ -6,7 +6,7 @@ export type { BillAuthorization, BillRate, BillVisit, HeldVisit, WorksheetLine }
 export { copyHolidays } from "./holidays.ts";
 export { cleanNoteFields, sameNoteFields } from "./note-templates.ts";
 export type { CopiedHoliday } from "./holidays.ts";
-export { cleanNoteAnswers, needsAnswer, unansweredFields } from "./session-notes.ts";
+export { cleanNoteAnswers, needsAnswer, sentenceCount, shortFields, tooShort, unansweredFields } from "./session-notes.ts";
 export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, usualMinutes } from "./check-in.ts";
 export type { AddressPoint, CheckInFacts, CheckLimits, CheckOutFacts } from "./check-in.ts";
 export { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "./mileage.ts";

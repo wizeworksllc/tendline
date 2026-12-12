@@ -36,4 +36,13 @@ describe("note templates (VISIT-07)", () => {
     // Postgres jsonb gives keys back in its own order.
     expect(sameNoteFields(a, [{ required: true, kind: "long_text", label: "Narrative", key: "narrative" }])).toBe(true);
   });
+
+  it("VISIT-07 keeps a sentence rule only on long text, from 1 to 10", () => {
+    const base = { key: "narrative", label: "Narrative", kind: "long_text", required: true };
+    expect(cleanNoteFields([{ ...base, minSentences: 2 }])[0]!.minSentences).toBe(2);
+    expect(cleanNoteFields([{ ...base, minSentences: null }])[0]!.minSentences).toBeUndefined();
+    expect(() => cleanNoteFields([{ ...base, minSentences: 11 }])).toThrow("ask for 1 to 10 sentences");
+    expect(() => cleanNoteFields([{ ...base, kind: "short_text", minSentences: 2 }])).toThrow("only a long text field");
+    expect(sameNoteFields(cleanNoteFields([base]), cleanNoteFields([{ ...base, minSentences: 2 }]))).toBe(false);
+  });
 });
