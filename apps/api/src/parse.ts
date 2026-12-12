@@ -32,6 +32,8 @@ import {
   type ManualReason,
   CLIENT_SERVICES,
   NOTE_TEMPLATE_LIMITS,
+  PLAN_TEMPLATE_LIMITS,
+  type PlanTemplateInput,
   CRISIS_CONCERNS,
   CRISIS_OUTCOMES,
   FOLLOW_UP_KINDS,
@@ -112,7 +114,7 @@ import {
   MISSED_REASONS,
   type MissedInput,
 } from "@tendline/contracts";
-import { cleanNoteFields } from "@tendline/domain";
+import { cleanNoteFields, cleanPlanSections, cleanSignerRoles } from "@tendline/domain";
 
 export class Invalid extends Error {}
 
@@ -983,6 +985,36 @@ export function parseNoteTemplate(raw: unknown, creating: boolean): NoteTemplate
   }
   try {
     out.fields = cleanNoteFields(b.fields);
+  } catch (e) {
+    throw new Invalid((e as Error).message);
+  }
+  return out;
+}
+
+/**
+ * CLIENT-03: a plan template's name, Spanish name, sections, signers and review
+ * months; a first template also names its type. The route checks the sections
+ * again against the template as it is, so a section keeps its kind.
+ */
+export function parsePlanTemplate(raw: unknown, creating: boolean): PlanTemplateInput {
+  const b = asBody(raw);
+  const out: PlanTemplateInput = {
+    name: requiredText(b.name, "Template name", 1, PLAN_TEMPLATE_LIMITS.name),
+    nameEs: optionalText(b.nameEs, "Spanish name", PLAN_TEMPLATE_LIMITS.name),
+    sections: [],
+    signerRoles: [],
+    reviewMonths: null,
+  };
+  if (creating) out.type = oneOf(b.type, PLAN_TYPES, "Plan type");
+  if (b.reviewMonths !== null && b.reviewMonths !== undefined) {
+    const m = b.reviewMonths;
+    if (!Number.isInteger(m) || (m as number) < 1 || (m as number) > PLAN_TEMPLATE_LIMITS.reviewMonths)
+      throw new Invalid(`Review every 1 to ${PLAN_TEMPLATE_LIMITS.reviewMonths} months, or leave it blank for never`);
+    out.reviewMonths = m as number;
+  }
+  try {
+    out.sections = cleanPlanSections(b.sections);
+    out.signerRoles = cleanSignerRoles(b.signerRoles);
   } catch (e) {
     throw new Invalid((e as Error).message);
   }

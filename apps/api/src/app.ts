@@ -29,6 +29,7 @@ import { renewalRoutes } from "./renewal-requests.ts";
 import { mileageRoutes } from "./mileage.ts";
 import { verificationRoutes } from "./verification.ts";
 import { noteTemplateRoutes } from "./note-templates.ts";
+import { planTemplateRoutes } from "./plan-templates.ts";
 import { staffRoutes } from "./staff.ts";
 import { approvalRoutes } from "./approvals.ts";
 import { planRoutes } from "./plans.ts";
@@ -263,6 +264,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", mileageRoutes(db));
   app.route("/settings", verificationRoutes(db));
   app.route("/settings", noteTemplateRoutes(db));
+  app.route("/settings", planTemplateRoutes(db));
   app.route("/settings", facilityRoutes(db, geocoding));
   app.route("/settings", dataExportRoutes(db, storage));
   app.route("/settings", retentionRoutes(db));

@@ -1,6 +1,6 @@
 // PLAT-03: an audit entry in words, in the reader's language. Client data shows as initials only.
 import type { AuditEntry, LocalTime, ReportName, WebsiteBlockKind } from "@tendline/contracts";
-import { REPORTS } from "@tendline/contracts";
+import { PLAN_TYPES, REPORTS, type PlanType } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { shiftDay } from "@/lib/visits";
 
@@ -95,6 +95,10 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: "/crisis" };
     case "note_template":
       return { text: kind, href: "/settings/note-templates" };
+    case "plan_template": {
+      const type = PLAN_TYPES.find((x) => x === e.detail.kind) as PlanType | undefined;
+      return type ? { text: `${kind} · ${words.planType[type]}`, href: `/settings/plan-templates?type=${type}` } : { text: kind, href: "/settings/plan-templates" };
+    }
     case "site_image":
       return { text: kind, href: "/settings/website" };
     case "website_team":

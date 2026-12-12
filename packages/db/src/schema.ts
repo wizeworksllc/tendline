@@ -418,6 +418,9 @@ export const planTemplates = app.table("plan_templates", {
   reviewMonths: integer("review_months"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** 0078: set by a save on Settings: Plan templates; the tenant import then leaves the row alone. */
+  editedAt: timestamp("edited_at", { withTimezone: true }),
+  editedBy: uuid("edited_by"),
 });
 
 /** CLIENT-02: one row per version. A final version is locked (database trigger). */

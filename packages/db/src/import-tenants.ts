@@ -4,7 +4,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import { connect } from "./client.ts";
 import {
   credentialTypes,
@@ -354,7 +354,8 @@ export async function importTenants(opts: {
       }
 
       // CLIENT-03. A plan keeps its own copy of the sections, so a changed template
-      // changes only plans started after it. Staff do not edit templates in the app yet.
+      // changes only plans started after it. A template staff changed on Settings:
+      // Plan templates (edited_at set) is not written again.
       const planFile = join(dir, "templates", "plans.json");
       const planTemplateRows = await readJson<PlanTemplateFile[]>(planFile);
       if (planTemplateRows?.length) {
@@ -365,7 +366,7 @@ export async function importTenants(opts: {
             await tx
               .insert(planTemplates)
               .values({ type: pt.type, ...values })
-              .onConflictDoUpdate({ target: [planTemplates.tenantId, planTemplates.type], set: { ...values, updatedAt: sql`now()` } });
+              .onConflictDoUpdate({ target: [planTemplates.tenantId, planTemplates.type], set: { ...values, updatedAt: sql`now()` }, setWhere: isNull(planTemplates.editedAt) });
           }
         });
       }
