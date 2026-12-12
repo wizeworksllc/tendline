@@ -243,7 +243,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
             {clientName(visit.client)} · {visit.service.name}
           </span>
           <span className="text-sm text-base-content/70">
-            {f.label(f.shortDay(visit.scheduledStart.day))}
+            {f.shortDay(visit.scheduledStart.day)}
             {visit.checkIn && `, ${f.clock(visit.checkIn.time)}`}
             {template && ` · ${template.name} v${template.version}`}
             {of > 0 && !locked && ` · ${t.note.progress(done, of)}`}
@@ -477,7 +477,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
           className="flex-wrap"
         >
           {options.map((o) => (
-            <FilterItem key={o} value={o} className="min-h-11 px-4">
+            <FilterItem key={o} value={o} className="min-h-10 px-4">
               {o}
             </FilterItem>
           ))}
