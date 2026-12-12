@@ -323,7 +323,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       const list = await myClients(c, tx);
       const ids = [...list.keys()];
       const next = await tx
-        .selectDistinctOn([visits.clientId], { clientId: visits.clientId, start: local(visits.scheduledStart), name: staff.name, roles: staff.roles })
+        .selectDistinctOn([visits.clientId], { clientId: visits.clientId, start: local(visits.scheduledStart), name: staff.name, roles: staff.roles, place: visits.locationType })
         .from(visits)
         .innerJoin(staff, eq(staff.id, visits.staffId))
         .where(and(inArray(visits.clientId, ids), eq(visits.status, "scheduled"), sql`${visits.scheduledStart} > now()`))
@@ -335,7 +335,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .orderBy(desc(plans.finalAt), asc(plans.title));
       const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
       const nextVisits: PortalVisit[] = next
-        .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles) } }))
+        .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles) }, place: v.place }))
         .sort((a, b) => `${a.start.day}T${a.start.time}`.localeCompare(`${b.start.day}T${b.start.time}`));
       const training = await learnerCourses(tx, { contactIds: myContactIds(c), clients: list });
       const me = meOf(c, list, training.length > 0);
