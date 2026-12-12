@@ -4108,15 +4108,40 @@ export type ContentAudience = (typeof CONTENT_AUDIENCES)[number];
 /** The audiences who read in the portal. */
 export const PORTAL_AUDIENCES: readonly ContentAudience[] = ["family", "facility"];
 
-/** CONTENT-05: the blocks an item is written in. No HTML is stored; text may hold **bold**. */
-export const CONTENT_BLOCK_KINDS = ["heading", "text", "list", "link"] as const;
+/**
+ * CONTENT-05: the blocks an item is written in. No HTML is stored; text may hold **bold**.
+ * An image or a file is uploaded to the item first (ContentMedia), and the block names it.
+ */
+export const CONTENT_BLOCK_KINDS = ["heading", "text", "list", "link", "image", "file"] as const;
 export type ContentBlockKind = (typeof CONTENT_BLOCK_KINDS)[number];
 export type ContentBlock =
   | { kind: "heading"; text: string }
   | { kind: "text"; text: string }
   | { kind: "list"; items: string[] }
-  | { kind: "link"; text: string; href: string };
-export const CONTENT_LIMITS = { title: 160, text: 4000, blocks: 60, listItems: 30, regions: 20 } as const;
+  | { kind: "link"; text: string; href: string }
+  /** The picture's size is the stored one, filled in by the API, so a page keeps its place while it loads. */
+  | { kind: "image"; mediaId: string; alt: string; width: number; height: number }
+  /** text: the link's words. name and bytes are the stored file's, filled in by the API. */
+  | { kind: "file"; mediaId: string; text: string; name: string; bytes: number };
+export const CONTENT_LIMITS = { title: 160, text: 4000, blocks: 60, listItems: 30, regions: 20, alt: 200 } as const;
+
+/** CONTENT-05: what can be uploaded to an item. A picture is kept as WebP at most imageWidth wide; a file is a PDF. */
+export const CONTENT_MEDIA_KINDS = ["image", "file"] as const;
+export type ContentMediaKind = (typeof CONTENT_MEDIA_KINDS)[number];
+export const CONTENT_MEDIA_LIMITS = { imageBytes: 8 * 1024 * 1024, fileBytes: 20 * 1024 * 1024, imageWidth: 1600, name: 120 } as const;
+
+/** POST /api/v1/content/{id}/media: an uploaded picture or file, to put in a block. */
+export interface ContentMedia {
+  id: string;
+  kind: ContentMediaKind;
+  /** picture.webp or document.pdf: the uploaded name is not kept, as it could name a client. */
+  name: string;
+  contentType: string;
+  bytes: number;
+  /** A picture's size as kept; null for a file. */
+  width: number | null;
+  height: number | null;
+}
 
 /** Where an item is: a draft, waiting for its time, live, past its end date, or taken down. */
 export const CONTENT_STATUSES = ["draft", "scheduled", "live", "ended", "archived"] as const;

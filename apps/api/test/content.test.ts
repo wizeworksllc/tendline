@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
@@ -14,6 +15,7 @@ import type {
   ContentDraft,
   ContentInput,
   ContentList,
+  ContentMedia,
   ContentPage,
   ContentReach,
   ContentSaved,
@@ -30,7 +32,9 @@ const HOST = "app.demo.localhost";
 const SITE = "demo.localhost";
 const ids: Record<"owner" | "ops" | "bcba" | "north" | "south" | "billing", string> = { owner: "", ops: "", bcba: "", north: "", south: "", billing: "" };
 
-const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, storage: memoryStorage(), email: memoryEmail() });
+// One store for the whole file, so an upload can be read back (CONTENT-05).
+const storage = memoryStorage();
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, storage, email: memoryEmail() });
 const as = (who: keyof typeof ids, path: string, method = "GET", body?: unknown, headers: Record<string, string> = {}) =>
   app().request(`http://x/api/v1${path}`, {
     method,
@@ -263,6 +267,107 @@ describe("news and library", () => {
     ).rejects.toThrow();
     const [after] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ pinned: boolean }>(sql`select pinned from app.content_items where id = ${family}`));
     expect(after!.pinned).toBe(false);
+  });
+
+  const upload = (who: keyof typeof ids, id: string, kind: string, bytes: Uint8Array, name: string) => {
+    const form = new FormData();
+    form.set("kind", kind);
+    form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], name));
+    return app().request(`http://x/api/v1/content/${id}/media`, { method: "POST", body: form, headers: { host: HOST, "x-tendline-dev-staff": ids[who] } });
+  };
+
+  it("CONTENT-05 a picture and a PDF are uploaded to an item, described, and sent only to those who may read it", async () => {
+    const picture = new Uint8Array(await sharp({ create: { width: 2400, height: 1200, channels: 3, background: "#336699" } }).jpeg().toBuffer());
+    const pdf = new TextEncoder().encode("%PDF-1.4\n% made up\n%%EOF\n");
+    const article = announcement({ kind: "article", endsOn: null, audience: ["consultant", "public"], title: { en: "Parking map", es: null } });
+    // A new item has nowhere to keep an upload yet.
+    expect(await message(await as("owner", "/content", "POST", { ...article, body: { en: [{ kind: "image", mediaId: randomUUID(), alt: "Map" }], es: null } }))).toMatch(/Save the item before/);
+    const { id } = await json<ContentSaved>(await as("owner", "/content", "POST", article));
+
+    expect((await upload("north", id, "image", picture, "map.jpg")).status).toBe(403);
+    expect(await message(await upload("owner", id, "image", pdf, "map.jpg"))).toMatch(/not a picture/);
+    expect(await message(await upload("owner", id, "file", picture, "rules.pdf"))).toMatch(/not a PDF/);
+    const res = await upload("owner", id, "image", picture, "map.jpg");
+    expect(res.status).toBe(201);
+    const image = await json<ContentMedia>(res);
+    // Saved again as WebP, no wider than 1600.
+    expect(image).toMatchObject({ kind: "image", contentType: "image/webp", width: 1600, height: 800, name: "picture.webp" });
+    const file = await json<ContentMedia>(await upload("owner", id, "file", pdf, "Parking rules.pdf"));
+    expect(file).toMatchObject({ kind: "file", contentType: "application/pdf", width: null, name: "document.pdf" });
+
+    const withMedia = (alt: string, mediaId = image.id) => ({
+      ...article,
+      body: { en: [{ kind: "text", text: "Where to park." }, { kind: "image", mediaId, alt }, { kind: "file", mediaId: file.id, text: "The parking rules" }], es: null },
+    });
+    expect(await message(await as("owner", `/content/${id}`, "PUT", withMedia("")))).toMatch(/description is empty/);
+    expect(await message(await as("owner", `/content/${id}`, "PUT", withMedia("Map", file.id)))).toMatch(/was not uploaded to this item/);
+    expect(await message(await as("owner", `/content/${id}`, "PUT", withMedia("Map", randomUUID())))).toMatch(/was not uploaded to this item/);
+    expect((await as("owner", `/content/${id}`, "PUT", withMedia("The staff lot behind the office"))).status).toBe(200);
+    // The stored facts are filled in from the upload, whatever the editor sent.
+    const draft = await json<ContentDraft>(await as("owner", `/content/${id}/edit`));
+    expect(draft.body.en[1]).toEqual({ kind: "image", mediaId: image.id, alt: "The staff lot behind the office", width: 1600, height: 800 });
+    expect(draft.body.en[2]).toEqual({ kind: "file", mediaId: file.id, text: "The parking rules", name: "document.pdf", bytes: pdf.byteLength });
+
+    // A draft: only the office opens its pictures.
+    expect((await as("north", `/content/${id}/media/${image.id}`)).status).toBe(404);
+    expect((await as("owner", `/content/${id}/media/${image.id}`)).status).toBe(200);
+    expect((await as("owner", `/content/${id}/publish`, "POST", { at: null })).status).toBe(200);
+    const sent = await as("north", `/content/${id}/media/${image.id}`);
+    expect(sent.status).toBe(200);
+    expect(sent.headers.get("content-type")).toBe("image/webp");
+    expect(sent.headers.get("x-content-type-options")).toBe("nosniff");
+    // Opened straight from the API, it can run nothing.
+    expect(sent.headers.get("content-security-policy")).toMatch(/^sandbox; default-src 'none'/);
+    const opened = await as("north", `/content/${id}/media/${file.id}?download=1`);
+    expect(opened.headers.get("content-disposition")).toContain("attachment");
+    expect(new Uint8Array(await opened.arrayBuffer())).toEqual(pdf);
+    // Billing is not in the audience; another item's ID does not open it.
+    expect((await as("billing", `/content/${id}/media/${image.id}`)).status).toBe(404);
+    const other = await publish("owner", announcement({ title: { en: "Another memo", es: null } }));
+    expect((await as("north", `/content/${other}/media/${image.id}`)).status).toBe(404);
+    // The public website shows a public item's pictures; a staff-only item has none to show.
+    expect((await app().request(`http://x/api/v1/public/resources/${id}/media/${image.id}`, { headers: { host: SITE } })).status).toBe(200);
+    expect((await app().request(`http://x/api/v1/public/resources/${other}/media/${image.id}`, { headers: { host: SITE } })).status).toBe(404);
+  });
+
+  it("CONTENT-05 a staff-only item's pictures never reach the portal or the website, and every upload is audited", async () => {
+    const picture = new Uint8Array(await sharp({ create: { width: 40, height: 30, channels: 3, background: "#884422" } }).png().toBuffer());
+    const staffOnly = (await json<ContentSaved>(await as("owner", "/content", "POST", announcement({ kind: "article", endsOn: null, title: { en: "Staff parking", es: null } })))).id;
+    const forFamilies = (await json<ContentSaved>(await as("owner", "/content", "POST", announcement({ kind: "article", endsOn: null, audience: ["family"], title: { en: "Family parking", es: null } })))).id;
+    const staffPic = await json<ContentMedia>(await upload("owner", staffOnly, "image", picture, "Juan Perez.png"));
+    const familyPic = await json<ContentMedia>(await upload("owner", forFamilies, "image", picture, "lot.png"));
+    // The uploaded name is never kept: it could name a client.
+    expect(staffPic.name).toBe("picture.webp");
+    const body = (mediaId: string) => ({ en: [{ kind: "image", mediaId, alt: "The lot" }], es: null });
+    expect((await as("owner", `/content/${staffOnly}`, "PUT", { ...announcement({ kind: "article", endsOn: null, title: { en: "Staff parking", es: null } }), body: body(staffPic.id) })).status).toBe(200);
+    expect((await as("owner", `/content/${forFamilies}`, "PUT", { ...announcement({ kind: "article", endsOn: null, audience: ["family"], title: { en: "Family parking", es: null } }), body: body(familyPic.id) })).status).toBe(200);
+
+    const portalSees = () =>
+      withTenant(t.app.db, { tenantId, portal: { userId: randomUUID(), clientIds: [] } }, (tx) => tx.execute<{ id: string }>(sql`select id from app.content_media`)).then((r) => r.map((x) => x.id));
+    // A draft for families is not visible yet.
+    expect(await portalSees()).not.toContain(familyPic.id);
+    expect((await as("owner", `/content/${staffOnly}/publish`, "POST", { at: null })).status).toBe(200);
+    expect((await as("owner", `/content/${forFamilies}/publish`, "POST", { at: null })).status).toBe(200);
+    const seen = await portalSees();
+    expect(seen).toContain(familyPic.id);
+    expect(seen).not.toContain(staffPic.id);
+    // The portal can never add one.
+    await expect(
+      withTenant(t.app.db, { tenantId, portal: { userId: randomUUID(), clientIds: [] } }, (tx) =>
+        tx.execute(sql`insert into app.content_media (item_id, kind, name, content_type, size_bytes, sha256, width, height, blob_key)
+          values (${forFamilies}, 'image', 'picture.webp', 'image/webp', 10, ${"0".repeat(64)}, 1, 1, 'k')`),
+      ),
+    ).rejects.toThrow();
+    // The website serves only items published to it.
+    const site = (item: string, m: string) => app().request(`http://x/api/v1/public/resources/${item}/media/${m}`, { headers: { host: SITE } });
+    expect((await site(staffOnly, staffPic.id)).status).toBe(404);
+    expect((await site(forFamilies, familyPic.id)).status).toBe(404);
+    // Each upload is in the audit log against its item, with no file name.
+    const logged = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: Record<string, unknown> }>(sql`select detail from app.audit_events where entity = 'content' and entity_id = ${staffOnly} and detail ? 'media'`),
+    );
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged[0]!.detail)).not.toContain("Juan");
   });
 });
 

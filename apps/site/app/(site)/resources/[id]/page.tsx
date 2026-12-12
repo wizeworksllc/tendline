@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Alert, AlertDescription, Breadcrumb, Heading } from "@wizeworks/silicaui-react";
 import type { ContentPage } from "@tendline/contracts";
-import type { Lang } from "@tendline/i18n";
+import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
 import { Languages } from "@tendline/ui/icons";
 import { api } from "@/lib/api";
@@ -61,7 +61,7 @@ export default async function ResourcePage({ params }: Params) {
           </Alert>
         )}
         <article lang={page.lang}>
-          <ContentBody blocks={page.body} />
+          <ContentBody blocks={page.body} media={{ href: (m) => `/resources/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
         </article>
         <Link href="/resources" className="link link-hover inline-flex min-h-11 items-center self-start font-semibold text-primary">
           {t.allResources}

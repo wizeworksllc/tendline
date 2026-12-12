@@ -31,6 +31,7 @@ import {
   CONTENT_AUDIENCES,
   CONTENT_BLOCK_KINDS,
   CONTENT_LIMITS,
+  CONTENT_MEDIA_KINDS,
   type ContentAudience,
   type ContentBlock,
   type ContentBlockKind,
@@ -38,28 +39,41 @@ import {
   type ContentInput,
   type ContentKind,
   type ContentLanguage,
+  type ContentMedia,
+  type ContentMediaKind,
   type ContentWarning,
   type LocalTime,
 } from "@tendline/contracts";
-import { ArrowDown, ArrowUp, CircleAlert, Eye, Heading2, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
+import { ArrowDown, ArrowUp, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { publishContent, reachOf, saveContent } from "./actions";
+import { MediaDialog } from "./media-dialog";
 
-/** A block while it is being written: a list is typed one item a line. */
+/** The upload an image or file block shows; the API fills in its stored facts on save. */
+type Upload = Pick<ContentMedia, "id" | "name" | "bytes" | "width" | "height">;
+
+/** A block while it is being written: a list is typed one item a line; a picture's text is its description. */
 interface Draft {
   key: number;
   kind: ContentBlockKind;
   text: string;
   href: string;
+  media: Upload | null;
 }
 
 let next = 1;
-const blank = (kind: ContentBlockKind): Draft => ({ key: next++, kind, text: "", href: "" });
+const blank = (kind: ContentBlockKind, media: Upload | null = null): Draft => ({ key: next++, kind, text: "", href: "", media });
 const toDraft = (b: ContentBlock): Draft => ({
   key: next++,
   kind: b.kind,
-  text: b.kind === "list" ? b.items.join("\n") : b.text,
+  text: b.kind === "list" ? b.items.join("\n") : b.kind === "image" ? b.alt : b.text,
   href: b.kind === "link" ? b.href : "",
+  media:
+    b.kind === "image"
+      ? { id: b.mediaId, name: "", bytes: 0, width: b.width, height: b.height }
+      : b.kind === "file"
+        ? { id: b.mediaId, name: b.name, bytes: b.bytes, width: null, height: null }
+        : null,
 });
 const toBlock = (d: Draft): ContentBlock => {
   switch (d.kind) {
@@ -69,12 +83,19 @@ const toBlock = (d: Draft): ContentBlock => {
       return { kind: "link", text: d.text, href: d.href.trim() };
     case "heading":
       return { kind: "heading", text: d.text };
+    case "image":
+      return { kind: "image", mediaId: d.media?.id ?? "", alt: d.text, width: d.media?.width ?? 0, height: d.media?.height ?? 0 };
+    case "file":
+      return { kind: "file", mediaId: d.media?.id ?? "", text: d.text, name: d.media?.name ?? "", bytes: d.media?.bytes ?? 0 };
     default:
       return { kind: "text", text: d.text };
   }
 };
 
-const BLOCK_ICON: Record<ContentBlockKind, LucideIcon> = { heading: Heading2, text: Pilcrow, list: List, link: LinkIcon };
+const BLOCK_ICON: Record<ContentBlockKind, LucideIcon> = { heading: Heading2, text: Pilcrow, list: List, link: LinkIcon, image: ImageIcon, file: FileText };
+/** Blocks added by uploading a picture or file first. */
+const isUpload = (k: ContentBlockKind): k is ContentMediaKind => (CONTENT_MEDIA_KINDS as readonly string[]).includes(k);
+
 const STAFF_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a !== "family" && a !== "facility" && a !== "public");
 const OUTSIDE_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a === "family" || a === "facility" || a === "public");
 
@@ -105,6 +126,9 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
   const [reach, setReach] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const errorRef = useRef<HTMLDivElement>(null);
+  // CONTENT-05: the picture or file dialog, and which of the two it adds.
+  const [adding, setAdding] = useState<ContentMediaKind | null>(null);
+  const [addKind, setAddKind] = useState<ContentMediaKind>("image");
 
   const live = draft?.status === "live";
   const staffAudience = audience.filter((a) => (STAFF_AUDIENCES as readonly string[]).includes(a));
@@ -155,7 +179,7 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
 
   function startSpanish() {
     // The Spanish version follows the English one's shape; the English words show under each field.
-    setBlocks((b) => ({ ...b, es: b.en.map((d) => ({ ...blank(d.kind), href: d.href })) }));
+    setBlocks((b) => ({ ...b, es: b.en.map((d) => ({ ...blank(d.kind, d.media), href: d.href })) }));
     setSpanish(true);
     setLang("es");
   }
@@ -183,6 +207,15 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
   }
 
   const onSave = () => start(async () => void (await save()));
+
+  /** CONTENT-05: open the picture or file dialog. */
+  function pick(kind: ContentMediaKind) {
+    setAddKind(kind);
+    setAdding(kind);
+  }
+  /** The new block goes at the end of the language being written; the other language gets it when Spanish starts. */
+  const added = (m: ContentMedia, words: string) =>
+    setBlocks((b) => ({ ...b, [lang]: [...b[lang], { ...blank(addKind, { id: m.id, name: m.name, bytes: m.bytes, width: m.width, height: m.height }), text: words }] }));
   const onPublish = () =>
     start(async () => {
       const saved = await save();
@@ -310,6 +343,29 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                         </FieldDescription>
                       </Field>
                     )}
+                    {d.kind === "image" && d.media && id && (
+                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                        <img src={`/library/${id}/media/${d.media.id}`} alt="" className="h-auto w-full rounded-box bg-base-200" />
+                        <Field>
+                          <FieldLabel required>{ew.alt}</FieldLabel>
+                          <FieldControl lang={lang} value={d.text} maxLength={CONTENT_LIMITS.alt} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBlock(d.key, { text: e.target.value })} />
+                          <FieldDescription>
+                            {ew.altHint}
+                            {en && en.text && ` ${ew.english(en.text)}`}
+                          </FieldDescription>
+                        </Field>
+                      </div>
+                    )}
+                    {d.kind === "file" && d.media && (
+                      <Field>
+                        <FieldLabel required>{ew.fileWords}</FieldLabel>
+                        <FieldControl lang={lang} value={d.text} maxLength={200} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBlock(d.key, { text: e.target.value })} />
+                        <FieldDescription>
+                          {d.media.name || null}
+                          {en && en.text && ` ${ew.english(en.text)}`}
+                        </FieldDescription>
+                      </Field>
+                    )}
                     {d.kind === "link" && (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <Field>
@@ -334,13 +390,27 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
               <span className="text-sm text-secondary">{ew.add}</span>
               {CONTENT_BLOCK_KINDS.map((k) => {
                 const Icon = BLOCK_ICON[k];
+                const full = blocks[lang].length >= CONTENT_LIMITS.blocks;
                 return (
-                  <Button key={k} size="sm" disabled={blocks[lang].length >= CONTENT_LIMITS.blocks} onClick={() => setBlocks((b) => ({ ...b, [lang]: [...b[lang], blank(k)] }))}>
+                  <Button
+                    key={k}
+                    size="sm"
+                    disabled={full || (isUpload(k) && pending)}
+                    onClick={() => (isUpload(k) ? pick(k) : setBlocks((b) => ({ ...b, [lang]: [...b[lang], blank(k)] })))}
+                  >
                     <Icon aria-hidden />
                     {terms.contentBlock[k]}
                   </Button>
                 );
               })}
+              <MediaDialog
+                kind={addKind}
+                lang={lang}
+                open={adding !== null}
+                onOpenChange={(o) => !o && setAdding(null)}
+                itemId={async () => id ?? (await save())}
+                onAdded={added}
+              />
               {lang === "es" && spanish && (
                 <Button size="sm" variant="ghost" color="error" className="ms-auto" onClick={dropSpanish}>
                   {ew.removeSpanish}
@@ -348,7 +418,9 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
               )}
             </div>
 
-            <p className="text-sm text-secondary">{ew.noClients}</p>
+            <p className="text-sm text-secondary">
+              {ew.noClients} {!id && ew.saveFirst}
+            </p>
           </CardBody>
         </Card>
 

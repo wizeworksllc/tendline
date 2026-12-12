@@ -17,6 +17,7 @@ import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { askedLang, pageOf, shelfOf } from "./content.ts";
+import { mediaOf, sendMedia } from "./content-media.ts";
 import { websiteOf } from "./general.ts";
 import { sendSiteImage } from "./site-images.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
@@ -127,6 +128,12 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
     if (!page) return fail(c, 404, "NOT_FOUND", "No page with that ID");
     c.header("Cache-Control", "public, max-age=60");
     return c.json(page satisfies ContentPage);
+  });
+  // CONTENT-05: a picture or PDF of a public item.
+  r.get("/resources/:id/media/:mediaId", async (c) => {
+    const id = c.req.param("id");
+    const row = await inTenant(c, async (tx) => ((await pageOf(tx, id, ["public"], "en")) ? mediaOf(tx, id, c.req.param("mediaId")) : null));
+    return row ? sendMedia(c, opts.storage, row, "public") : fail(c, 404, "NOT_FOUND", "No picture or file with that ID");
   });
 
   // REF-01: the public form. Multipart, so the authorization can come with it.

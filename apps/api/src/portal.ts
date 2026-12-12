@@ -57,6 +57,7 @@ import {
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
 import { pageOf, shelfOf } from "./content.ts";
+import { mediaOf, sendMedia } from "./content-media.ts";
 
 import { Invalid, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned } from "./plans.ts";
@@ -355,6 +356,12 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const lang = c.req.query("lang") === "en" || c.req.query("lang") === "es" ? (c.req.query("lang") as "en" | "es") : langOf(c);
     const page = await asPortal(c, (tx) => pageOf(tx, c.req.param("id"), audiencesOf(c), lang));
     return page ? c.json(page satisfies ContentPage) : fail(c, 404, "NOT_FOUND", "No item with that ID");
+  });
+  // CONTENT-05: a picture or PDF of a live item addressed to this person. The policies hide the rest.
+  r.get("/content/:id/media/:mediaId", async (c) => {
+    const id = c.req.param("id");
+    const row = await asPortal(c, async (tx) => ((await pageOf(tx, id, audiencesOf(c), "en")) ? mediaOf(tx, id, c.req.param("mediaId")) : null));
+    return row ? sendMedia(c, opts.storage, row, "private") : fail(c, 404, "NOT_FOUND", "No picture or file with that ID");
   });
 
   // A shared file. Only files staff marked for the family; the policy hides the rest.

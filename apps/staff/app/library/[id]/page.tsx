@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, AlertDescription, Breadcrumb, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { ContentBody } from "@tendline/ui/content-body";
+import { LOCALES } from "@tendline/i18n";
 import { Languages, Pencil, Pin, Users } from "@tendline/ui/icons";
 import { Definitions } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
@@ -90,7 +91,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
         <Card>
           <CardBody className="gap-4 p-5 sm:p-8">
             <div lang={item.lang}>
-              <ContentBody blocks={item.body} />
+              <ContentBody blocks={item.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[item.lang] }} />
             </div>
           </CardBody>
         </Card>

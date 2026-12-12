@@ -5,15 +5,19 @@
 // the version read, and a confirmation is written to the audit log.
 // Agency-wide only: an item is never linked to a client, and a save warns when
 // the text looks like a client's name or ID.
+import { randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { sql } from "drizzle-orm";
 import { auditEvents, notifications, withTenant, type Db, type Tx } from "@tendline/db";
+import { contentMediaKey, type StorageAdapter } from "@tendline/adapter-storage";
 import {
   CONTENT_AUDIENCES,
   CONTENT_BLOCK_KINDS,
   CONTENT_CONFIRM_VIEWS,
   CONTENT_KINDS,
   CONTENT_LIMITS,
+  CONTENT_MEDIA_LIMITS,
   CONTENT_TODAY_MAX,
   CONTENT_VIEWS,
   LANG_HEADER,
@@ -42,6 +46,7 @@ import {
   type StaffRole,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { attachMedia, isMediaKind, mediaOf, mediaOut, prepareMedia, sendMedia, type MediaRow } from "./content-media.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -122,6 +127,15 @@ function parseBlocks(raw: unknown, lang: string): ContentBlock[] {
         if (!LINK.test(href)) throw new Invalid(`The ${at} address must start with https://, mailto:, tel: or /`);
         return { kind: "link", text: cleanText(b.text, 200, `The ${at} link words`), href };
       }
+      // The stored facts (size, name) are filled in from the upload by attachMedia.
+      case "image": {
+        if (typeof b.mediaId !== "string" || !UUID.test(b.mediaId)) throw new Invalid(`Upload the ${at} picture`);
+        return { kind: "image", mediaId: b.mediaId, alt: cleanText(b.alt, CONTENT_LIMITS.alt, `The ${at} picture's description`), width: 0, height: 0 };
+      }
+      case "file": {
+        if (typeof b.mediaId !== "string" || !UUID.test(b.mediaId)) throw new Invalid(`Upload the ${at} file`);
+        return { kind: "file", mediaId: b.mediaId, text: cleanText(b.text, 200, `The ${at} link words`), name: "", bytes: 0 };
+      }
       default:
         return { kind: "text", text: cleanText(b.text, CONTENT_LIMITS.text, `The ${at} text`) };
     }
@@ -163,7 +177,7 @@ export function parseContentInput(raw: unknown): ContentInput {
 
 /** CONTENT-07: text that looks like a client's name or a UCI. RLS limits the clients to those the author may see. */
 async function clientWarnings(tx: Tx, input: ContentInput): Promise<ContentWarning[]> {
-  const words = [input.title.en, input.title.es ?? "", ...[...input.body.en, ...(input.body.es ?? [])].flatMap((b) => (b.kind === "list" ? b.items : b.kind === "link" ? [b.text] : [b.text]))]
+  const words = [input.title.en, input.title.es ?? "", ...[...input.body.en, ...(input.body.es ?? [])].flatMap((b) => (b.kind === "list" ? b.items : b.kind === "image" ? [b.alt] : [b.text]))]
     .join("\n")
     .replaceAll("**", "");
   const lower = ` ${words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
@@ -212,7 +226,7 @@ type ItemRow = {
 const ITEM_COLUMNS = sql`i.id, i.kind, i.audience, i.regions, i.pinned, i.require_confirm, i.version, i.live_version, ${local(sql`i.publish_at`)} as publish_at,
   (i.ends_at - interval '1 day')::date::text as ends_on, ${statusSql("i")} as status, ${local(sql`i.reminded_at`)} as reminded_at, i.created_by`;
 
-export function contentRoutes(db: Db) {
+export function contentRoutes(db: Db, storage: StorageAdapter) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) =>
     withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -392,6 +406,55 @@ export function contentRoutes(db: Db) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
+  // CONTENT-05: a picture or PDF of an item, for anyone who may open the item.
+  r.get("/content/:id/media/:mediaId", async (c) => {
+    const id = c.req.param("id");
+    const row = await inTenant(c, async (tx): Promise<MediaRow | null> => ((await readable(c, tx, id)) ? mediaOf(tx, id, c.req.param("mediaId")) : null));
+    return row ? sendMedia(c, storage, row, "private") : fail(c, 404, "NOT_FOUND", "No picture or file with that ID");
+  });
+
+  // CONTENT-05: upload a picture or a PDF to put in the item. Multipart: kind ("image" or "file") and file.
+  r.post(
+    "/content/:id/media",
+    bodyLimit({ maxSize: CONTENT_MEDIA_LIMITS.fileBytes + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "A file must be 20 MB or smaller") }),
+    async (c) => {
+      const id = c.req.param("id");
+      if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+      const form = await c.req.parseBody().catch(() => null);
+      if (!isMediaKind(form?.kind)) throw new Invalid("Choose a picture or a file");
+      const file = form.file;
+      if (!(file instanceof File) || file.size === 0) throw new Invalid(form.kind === "image" ? "Choose a picture to upload" : "Choose a file to upload");
+      const kind = form.kind;
+      const state = async (tx: Tx) => {
+        if (!(await publisher(c, tx))) throw new Forbidden();
+        const item = await itemOf(tx, id);
+        return !item ? ("missing" as const) : item.status === "archived" ? ("archived" as const) : null;
+      };
+      // Check first, then read the picture outside any transaction: decoding it takes a moment.
+      const refused = await inTenant(c, state);
+      if (refused === "missing") return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+      if (refused === "archived") return fail(c, 409, "ARCHIVED", "This item was taken down");
+      const ready = await prepareMedia(kind, file);
+      const out = await inTenant(c, async (tx) => {
+        const now = await state(tx);
+        if (now) return now;
+        const mediaId = randomUUID();
+        const blobKey = contentMediaKey(c.var.tenantId, id, mediaId);
+        // The file first: a row never points at a file that is not there.
+        await storage.put(blobKey, ready.bytes, ready.contentType);
+        const [m] = await tx.execute<MediaRow>(sql`
+          insert into app.content_media (id, item_id, kind, name, content_type, size_bytes, sha256, width, height, blob_key, created_by)
+          values (${mediaId}, ${id}, ${kind}, ${ready.name}, ${ready.contentType}, ${ready.bytes.byteLength}, ${ready.sha256}, ${ready.width}, ${ready.height}, ${blobKey}, ${c.var.userId})
+          returning id, item_id, kind, name, content_type, size_bytes, width, height, blob_key`);
+        await tx.insert(auditEvents).values(audit(c, "update", "content", id, null, { media: kind, contentType: ready.contentType, sizeBytes: ready.bytes.byteLength }));
+        return mediaOut(m!);
+      });
+      if (out === "missing") return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+      if (out === "archived") return fail(c, 409, "ARCHIVED", "This item was taken down");
+      return c.json(out, 201);
+    },
+  );
+
   // POST /content/:id/confirm (CONTENT-04): the reader confirms the live version. Written to the audit log.
   r.post("/content/:id/confirm", async (c) => {
     const id = c.req.param("id");
@@ -455,9 +518,10 @@ export function contentRoutes(db: Db) {
 
   // POST /content: a new draft, version 1.
   r.post("/content", async (c) => {
-    const input = parseContentInput(await c.req.json().catch(() => null));
+    const parsed = parseContentInput(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx): Promise<ContentSaved> => {
       if (!(await publisher(c, tx))) throw new Forbidden();
+      const input = await attachMedia(tx, null, parsed);
       const [row] = await tx.execute<{ id: string }>(sql`
         insert into app.content_items (kind, audience, regions, pinned, require_confirm, ends_at, created_by, updated_by)
         values (${input.kind}, ${textArray(input.audience)}::text[], ${textArray(input.regions)}::text[], ${input.pinned}, ${input.requireConfirm},
@@ -474,11 +538,12 @@ export function contentRoutes(db: Db) {
   r.put("/content/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const input = parseContentInput(await c.req.json().catch(() => null));
+    const parsed = parseContentInput(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx): Promise<ContentSaved | "missing" | "archived"> => {
       if (!(await publisher(c, tx))) throw new Forbidden();
       const item = await itemOf(tx, id);
       if (!item) return "missing";
+      const input = await attachMedia(tx, id, parsed);
       if (item.status === "archived") return "archived";
       if (item.live_version !== null && input.kind === "announcement" && input.endsOn! < (await todayOf(tx))) throw new Invalid("The last day can't be before today");
       const v = await versionOf(tx, id, item.version);

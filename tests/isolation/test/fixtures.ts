@@ -9,6 +9,7 @@ import {
   noteTemplates,
   notifications,
   contentItems,
+  contentMedia,
   contentReads,
   contentVersions,
   sessionNotes,
@@ -539,6 +540,14 @@ export const fixtures: Record<string, Fixture> = {
     const item = await fixtures.content_items!(tx, tenantId);
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(contentReads).values({ itemId: item, staffId: person, readVersion: 1, ...withTenantId(tenantId) }).returning({ id: contentReads.id });
+    return r!.id;
+  },
+  content_media: async (tx, tenantId) => {
+    const item = await fixtures.content_items!(tx, tenantId);
+    const [r] = await tx
+      .insert(contentMedia)
+      .values({ itemId: item, kind: "file", name: "fixture.pdf", contentType: "application/pdf", sizeBytes: 1, sha256: "0".repeat(64), blobKey: `tenants/${tenantId}/content/${item}/media/fixture`, ...withTenantId(tenantId) })
+      .returning({ id: contentMedia.id });
     return r!.id;
   },
   site_images: async (tx, tenantId) => {

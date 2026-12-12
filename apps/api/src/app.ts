@@ -307,7 +307,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db));
-  app.route("/", contentRoutes(db));
+  app.route("/", contentRoutes(db, storage));
   app.route(
     "/",
     privatePayRoutes(db, {
