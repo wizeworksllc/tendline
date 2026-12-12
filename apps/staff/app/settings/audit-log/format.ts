@@ -41,6 +41,18 @@ function settingsPage(fields: string[]): string {
 
 const isReport = (r: string | undefined): r is ReportName => REPORTS.includes(r as ReportName);
 
+/** PLAT-03: which of a client's details a change touched, in the reader's words, so a corrected UCI reads as one. */
+function clientFields(fields: string[] | undefined, lang: Lang): string {
+  const c = staffWords(lang).clients;
+  const f = c.field;
+  const names: Record<string, string> = {
+    firstName: f.firstName, lastName: f.lastName, preferredName: c.dialogs.goesBy, dob: f.dob, uci: f.uci, language: f.language,
+    regionalCenterId: f.regionalCenter, bcbaId: f.bcba, services: f.services, addressLine: f.address, city: f.city, zip: f.zip,
+    facilityId: f.facility, status: f.status, coordinatorName: c.record.coordinator, coordinatorEmail: c.record.coordinator, coordinatorPhone: c.record.coordinator,
+  };
+  return [...new Set((fields ?? []).map((k) => names[k]).filter(Boolean))].join(", ");
+}
+
 /** What the entry is about, and where to open it. */
 export function what(e: AuditEntry, lang: Lang): { text: string; href: string | null } {
   const w = staffWords(lang).settings.audit;
@@ -54,7 +66,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     case "report":
       return isReport(e.detail.report) ? { text: `${kind}: ${words.report[e.detail.report]}`, href: `/reports/${e.detail.report}` } : { text: kind, href: "/reports" };
     case "client":
-      return e.client ? { text: `${kind} ${initials}`, href: `/clients/${e.client.id}` } : list("/clients");
+      return e.client
+        ? { text: [`${kind} ${initials}`, e.action === "update" ? clientFields(e.detail.fields, lang) : ""].filter(Boolean).join(" · "), href: `/clients/${e.client.id}` }
+        : list("/clients");
     case "visit":
       return e.entityId ? { text: `${kind} · ${initials ?? w.clientRemoved}`, href: `/visits/${e.entityId}` } : list("/visits");
     case "plan":

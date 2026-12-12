@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -2322,13 +2322,18 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
   });
 
   it("REF-06 accepting creates the client from the referral, or adds the service to one already on file", async () => {
-    const r = await json<ReferralDetail>(await refer({ firstName: "Nueva", lastName: "Cliente", uci: "7700001" }));
+    const r = await json<ReferralDetail>(
+      await refer({ firstName: "Nueva", lastName: "Cliente", uci: "7700001", guardianName: "Paloma Cliente", guardianRole: "parent", guardianPhone: "(559) 555-0142" }),
+    );
     const accepted = await json<ReferralDetail>(await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis", "fbs"], bcbaId: null, note: "" }));
     expect(accepted.status).toBe("accepted");
     expect(accepted.clientId).not.toBeNull();
     const client = await get<ClientDetail>(`/clients/${accepted.clientId}`);
     expect([client.firstName, client.lastName, client.dob, client.uci, client.language]).toEqual(["Nueva", "Cliente", r.dob, "7700001", "es"]);
     expect(client.services).toEqual(["crisis", "fbs"]);
+    // The parent the coordinator named is the first contact, in the home language, so nobody types them again.
+    const contacts = await get<ClientContacts>(`/clients/${accepted.clientId}/contacts`);
+    expect(contacts.items.map((x) => [x.name, x.relationship, x.phone, x.language])).toEqual([["Paloma Cliente", "parent", "(559) 555-0142", "es"]]);
     expect([client.coordinatorName, client.coordinatorEmail]).toEqual(["Fixture Coordinator", "coordinator@rc.example.test"]);
     expect((await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] })).status).toBe(400);
 

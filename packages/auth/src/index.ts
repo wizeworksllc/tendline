@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, mirrorUser, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
@@ -59,7 +59,12 @@ export function createAuth(opts: AuthOptions) {
     const tenant = await resolveTenant(db, opts.hostOf(headers));
     if (!tenant || !["onboarding", "active"].includes(tenant.tenantStatus)) return null;
     const role = ROLE_FOR_APP[tenant.domainKind];
-    return role ? { tenantId: tenant.tenantId, role } : null;
+    return role ? { tenantId: tenant.tenantId, role, app: tenant.domainKind as "app" | "field" | "portal" } : null;
+  };
+
+  const twoStepOn = async (userId: string) => {
+    const [row] = await db.select({ on: authSchema.user.twoFactorEnabled }).from(authSchema.user).where(eq(authSchema.user.id, userId));
+    return row?.on ?? false;
   };
 
   const isMember = async (userId: string, tenantId: string, role: MemberRole) => {
@@ -135,6 +140,17 @@ export function createAuth(opts: AuthOptions) {
               throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
             }
             return { data: { ...session, activeOrganizationId: place.tenantId } };
+          },
+          // PLAT-03: the sign-in goes in the agency's audit log. A console session belongs to no agency.
+          // With two-step on, the password step's session is deleted at once by the two-factor plugin
+          // (this app never offers "trust this device"): only the code step's session is a sign-in.
+          after: async (session, ctx) => {
+            const headers = ctx?.headers ?? ctx?.request?.headers;
+            if (onConsole(headers)) return;
+            if (ctx?.path === "/sign-in/email" && (await twoStepOn(session.userId))) return;
+            const place = await placeOf(headers);
+            if (!place) return;
+            await recordSignIn(db, { tenantId: place.tenantId, userId: session.userId, app: place.app === "app" ? "staff" : place.app });
           },
         },
       },

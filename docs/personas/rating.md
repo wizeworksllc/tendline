@@ -8,7 +8,7 @@ Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 27 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 43 of 141 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -80,18 +80,18 @@ is a `major` issue, not a rating.**
 | Pay period | `/billing/payroll/[id]` | — | — | | |
 | Private pay | `/billing/private-pay` | — | — | | |
 | Private-pay invoice | `/billing/private-pay/[id]` | — | — | | |
-| Customers | `/billing/private-pay/customers` | — | — | | |
-| Customer | `/billing/private-pay/customers/[id]` | — | — | | |
-| Clients | `/clients` | — | — | | |
-| Client profile | `/clients/[id]` | — | — | | |
-| Client: Authorizations | `/clients/[id]/authorizations` | — | — | | |
-| Client card | `/clients/[id]/card` | — | — | | |
-| Client: Contacts | `/clients/[id]/contacts` | — | — | | |
+| Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone still cannot bill #016 (decision) | P02 |
+| Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
+| Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
+| Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020 (fixed); Visits says nothing of a booked visit until it starts | P03 |
+| Client: Authorizations | `/clients/[id]/authorizations` | 8 | 7 | a change of terms from a later date is refused for a booked visit; say that version 2 covers the whole period | P03 |
+| Client card | `/clients/[id]/card` | 8 | 8 | issued with no confirm; print shows only the card, no name | P03 |
+| Client: Contacts | `/clients/[id]/contacts` | 8 | 6 → 8 | the referral's parent did not come over #019, new contact started in English #022 (both fixed) | P03 |
 | Client: Crisis calls | `/clients/[id]/crisis-calls` | — | — | | |
-| Client: Documents | `/clients/[id]/documents` | — | — | | |
+| Client: Documents | `/clients/[id]/documents` | 8 | 8 | the referral PDF arrives with its file name as title | P03 |
 | Client: Plans | `/clients/[id]/plans` | — | — | | |
-| Client: Team | `/clients/[id]/team` | — | — | | |
-| Client: Visits | `/clients/[id]/visits` | — | — | | |
+| Client: Team | `/clients/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
+| Client: Visits | `/clients/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
 | Crisis line | `/crisis` | — | — | | |
 | Crisis calls | `/crisis/calls` | — | — | | |
 | Log a crisis call | `/crisis/new` | — | — | | |
@@ -113,11 +113,11 @@ is a `major` issue, not a rating.**
 | Sign in, Forgot password, Set password, Two-step setup | `/set-password` | 8 | 8 | password rules shown only after a wrong try | P01 |
 | /settings | `/settings` | — | — | | |
 | /settings/[page] | `/settings/[page]` | — | — | | |
-| Settings: Audit log | `/settings/audit-log` | — | — | | |
+| Settings: Audit log | `/settings/audit-log` | 8 | 5 → 7 | no sign-ins were logged #024, a change did not say what changed #025 (both fixed); 'Signed in' repeats in Action and What | P03 |
 | Settings: Branding | `/settings/branding` | 7 | 6 | colour picker shows oklch numbers; HEX box has no label; Privacy/Terms 'Not set' asks for a URL though the website has its own pages | P01 |
 | Settings: Data export | `/settings/data-export` | — | — | | |
-| Settings: Facilities | `/settings/facilities` | — | — | | |
-| Settings: Facilities | `/settings/facilities/[id]` | — | — | | |
+| Settings: Facilities | `/settings/facilities` | 8 | 7 | every address 'Not found on the map' in dev (no geocoder, D-27); no house-manager or portal contact on a facility #017 | P02 |
+| Settings: Facilities | `/settings/facilities/[id]` | 8 | 7 | session booking by keyboard takes 44 Tabs; change and cancel are clear; cancel reason shows in the row | P02 |
 | Settings: General | `/settings/general` | 8 | 8 | crisis line and main phone look alike; say which one families see | P01 |
 | Settings: Holidays | `/settings/holidays` | 8 | 8 | no 'add next year's usual holidays' shortcut | P01 |
 | /settings/language | `/settings/language` | — | — | | |
@@ -137,14 +137,14 @@ is a `major` issue, not a rating.**
 | /staff/[id] | `/staff/[id]` | — | — | | |
 | Support access | `/support` | — | — | | |
 | Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011 (both fixed) | P01 |
-| Training | `/training` | — | — | | |
+| Training | `/training` | 7 | 4 | 'No courses yet' with no way to add one and no word on who loads it #017 (scope) | P02 |
 | Course | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | 8 | 8 | key as text is long to copy by hand at 360 | P01 |
 | Visits: Day | `/visits` | — | — | | |
-| Visit detail | `/visits/[id]` | — | — | | |
+| Visit detail | `/visits/[id]` | 8 | 6 → 8 | a home visit with no address on file booked in silence #023 (fixed) | P03 |
 | /visits/list | `/visits/list` | — | — | | |
 | Visits: Map | `/visits/map` | — | — | | |
-| Visits | `/visits/week` | — | — | | |
+| Visits | `/visits/week` | 8 | 8 | week opens on today, not the week of the visit just booked | P03 |
 
 ### Consultant app (field.<agency>) — 23 screens
 

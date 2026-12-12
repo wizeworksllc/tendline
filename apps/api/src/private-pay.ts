@@ -21,7 +21,7 @@ import {
   type PrivatePayOverview,
 } from "@tendline/contracts";
 import { terms } from "@tendline/i18n";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayOf } from "./time.ts";
 import { billSessions, sessionsToBill } from "./facility-sessions.ts";
@@ -333,9 +333,10 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     if (!Object.keys(input).length) return fail(c, 400, "VALIDATION", "Nothing to change");
     try {
       const ok = await inTenant(c, async (tx) => {
-        const done = await tx.update(customers).set(input).where(eq(customers.id, id)).returning({ id: customers.id });
-        if (!done.length) return false;
-        await tx.insert(auditEvents).values(audit(c, "update", "customer", id, null, { fields: Object.keys(input) }));
+        const [was] = await tx.select().from(customers).where(eq(customers.id, id));
+        if (!was) return false;
+        await tx.update(customers).set(input).where(eq(customers.id, id));
+        await tx.insert(auditEvents).values(audit(c, "update", "customer", id, null, { fields: changedFields(was, input) }));
         return true;
       });
       return ok ? c.json({ ok }) : noCustomer(c);

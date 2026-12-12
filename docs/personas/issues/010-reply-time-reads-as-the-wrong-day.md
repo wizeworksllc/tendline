@@ -6,7 +6,7 @@
 **Surface:** Agency website › Referral sent; the coordinator's "Referral received" email; the intake "New referral" email; Staff app › Referrals › referral panel and Today
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
-**Confirmed by:** re-ran P01 act 9 — the Referral sent page for R-AB31-990C now reads "We reply by the end of Monday, December 14"; Delphine's referral panel reads "Respond by the end of Mon, Dec 14". The two emails: the formatter is covered by the mail tests (246 passed); the next website referral (P02) re-proves them in Mailpit.
+**Confirmed by:** re-ran P01 act 9 — the Referral sent page for R-AB31-990C now reads "We reply by the end of Monday, December 14"; Delphine's referral panel reads "Respond by the end of Mon, Dec 14". Second confirmation (P03 act 1): Gwen's "Referral received: R-BD48-C979" reads "We reply by: the end of Monday, December 14 (PST)", and the intake email "Reply due by: the end of Monday, December 14 (PST)"; neither names Mateo.
 **Blocked on:** —
 
 ## What happened

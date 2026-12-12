@@ -21,7 +21,7 @@ import {
 } from "@tendline/contracts";
 import { can } from "./access.ts";
 import { local, split } from "./time.ts";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { hoursThisMonth } from "./reports.ts";
@@ -444,7 +444,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
     // PLAT-01: nobody grants themselves a role.
     if (input.roles && c.var.userId === id) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
     const updated = await inTenant(c, async (tx) => {
-      const [before] = await tx.select({ owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
+      const [before] = await tx.select({ row: staff, owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
       // PLAT-01: Operations manages every role but Owner. Only an Owner adds, removes or deactivates an Owner.
       const wasOwner = before?.owner ?? false;
       const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;
@@ -461,7 +461,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
         const [owners] = await tx.select({ n: sql<number>`count(*)::int` }).from(staff).where(and(eq(staff.active, true), sql`'owner' = any(${staff.roles})`));
         if (owners!.n === 0) throw new Invalid("The agency needs at least one active Owner. Give someone else the Owner role first");
       }
-      const detail: Record<string, unknown> = { fields: Object.keys(input) };
+      const detail: Record<string, unknown> = { fields: changedFields(before?.row ?? {}, input) };
       if (input.active === false) {
         const freed = await tx.update(clients).set({ bcbaId: null }).where(eq(clients.bcbaId, id)).returning({ id: clients.id });
         const unled = await tx.update(staff).set({ supervisorId: null }).where(eq(staff.supervisorId, id)).returning({ id: staff.id });

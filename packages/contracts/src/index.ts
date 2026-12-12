@@ -1431,6 +1431,8 @@ export interface VisitOptions {
     uci: string | null;
     /** The client's own facility, offered first for a visit there. */
     facilityId: string | null;
+    /** Whether a home address is on file: without one, a visit at home has nothing to check the phone's location against. */
+    homeOnFile: boolean;
     authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number }>;
   }>;
   staff: Array<{ id: string; name: string; title: string }>;

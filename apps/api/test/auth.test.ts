@@ -3,12 +3,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { importTenants } from "@tendline/db";
+import { importTenants, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { createAuth, type Auth } from "@tendline/auth";
 import type { Me, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
+import { sql } from "drizzle-orm";
 
 let t: TestDatabase;
 let auth: Auth;
@@ -132,6 +133,13 @@ describe("staff sign-in (PLAT-01)", () => {
     expect(me).toMatchObject({ id: person.id, name: "Pat Lee", email: "pat.lee@example.test", roles: ["operations"] });
     expect((await json<StaffDetail>(await browser().call(admin(), `/staff/${person.id}`, TK))).twoStep).toBe(true);
 
+    // PLAT-03: each sign-in is one row in the agency's audit log, made by the step that really signs in.
+    const [tk] = await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants where slug = 'tk'`);
+    const signIns = () =>
+      withTenant(t.app.db, { tenantId: tk!.id }, async (tx) =>
+        (await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where action = 'sign_in' and actor_id = ${person.id}`))[0]!.n);
+    const before = await signIns();
+    expect(before).toBeGreaterThan(0);
     await pat.call(app(), "/auth/sign-out", TK, { body: {} });
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
     const first = await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
@@ -141,6 +149,7 @@ describe("staff sign-in (PLAT-01)", () => {
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: "000000" === totp(secret) ? "111111" : "000000" } })).status).toBe(401);
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
+    expect(await signIns()).toBe(before + 1);
   });
 
   it("TEN-02 a session made on one agency's address does nothing on another's, and a non-member can't sign in there", async () => {

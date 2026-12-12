@@ -146,7 +146,7 @@ describe("public referral form (REF-01)", () => {
 
   it("REF-06 accepting a referral from the form puts its file on the new client's record, kept from the family", async () => {
     const app = appWith();
-    const sent = await json<PublicReferralSent>(await sendForm(app, form({ firstName: "Iker", lastName: "Solano" }, new File([PDF], "IPP 2026.pdf", { type: "application/pdf" }))));
+    const sent = await json<PublicReferralSent>(await sendForm(app, form({ firstName: "Iker", lastName: "Solano", city: "Madera" }, new File([PDF], "IPP 2026.pdf", { type: "application/pdf" }))));
     const list = await json<ReferralList>(await call(app, "/referrals", staff));
     const details = await Promise.all(list.items.map(async (r) => json<ReferralDetail>(await call(app, `/referrals/${r.id}`, staff))));
     const mine = details.find((d) => d.reference === sent.reference)!;
@@ -158,6 +158,8 @@ describe("public referral form (REF-01)", () => {
     });
     expect(accepted.status, await accepted.clone().text()).toBe(200);
     const clientId = (await json<ReferralDetail>(accepted)).clientId!;
+    // The city the coordinator typed is on the client too, so nobody types it again.
+    expect((await json<ClientDetail>(await call(app, `/clients/${clientId}`, staff))).city).toBe("Madera");
 
     const docs = await json<ClientDocuments>(await call(app, `/clients/${clientId}/documents`, staff));
     expect(docs.items).toHaveLength(1);
