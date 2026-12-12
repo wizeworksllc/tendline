@@ -5,6 +5,7 @@ export { buildWorksheet, monthStart, nextMonth, previousMonth, rateOn } from "./
 export type { BillAuthorization, BillRate, BillVisit, HeldVisit, WorksheetLine } from "./billing.ts";
 export { copyHolidays } from "./holidays.ts";
 export { cleanNoteFields, sameNoteFields } from "./note-templates.ts";
+export { cleanPlanSections, cleanSignerRoles, samePlanTemplate, type PlanTemplateParts } from "./plan-templates.ts";
 export type { CopiedHoliday } from "./holidays.ts";
 export { cleanNoteAnswers, needsAnswer, sentenceCount, shortFields, tooShort, unansweredFields } from "./session-notes.ts";
 export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, usualMinutes } from "./check-in.ts";

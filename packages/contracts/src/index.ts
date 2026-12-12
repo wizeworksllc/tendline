@@ -1451,6 +1451,43 @@ export type PlanSectionValue = string | string[] | PlanStep[] | PlanRow[];
 export type PlanContent = Record<string, PlanSectionValue>;
 
 /** GET /api/v1/plan-templates: the agency's template for each type it uses. */
+/** CLIENT-03: what a plan template may hold. Section keys follow the import's rule: lower-case letters, digits and _. */
+export const PLAN_TEMPLATE_LIMITS = { name: 120, sections: 20, title: 80, hint: 200, onCard: 6, reviewMonths: 60 } as const;
+
+/** CLIENT-03, PLAT-07: one plan type's template, as Settings: Plan templates shows it. */
+export interface PlanTemplateSettings {
+  id: string;
+  type: PlanType;
+  name: string;
+  /** D-40: the name families who read Spanish see; null to show the English name. */
+  nameEs: string | null;
+  sections: PlanSectionTemplate[];
+  signerRoles: SignerRole[];
+  reviewMonths: number | null;
+  /** The day it was last changed, in the agency's time zone. */
+  savedOn: string;
+  /** Who changed it on this page last; null while it is still as the agency's setup file made it. */
+  savedBy: { id: string; name: string } | null;
+  /** Plan versions of this type that are not replaced yet: they keep their own sections. */
+  plans: number;
+}
+
+/** GET /api/v1/settings/plan-templates. */
+export interface PlanTemplatesPage {
+  templates: PlanTemplateSettings[];
+}
+
+/** POST /api/v1/settings/plan-templates (a type's first template) and PUT /api/v1/settings/plan-templates/:type. */
+export interface PlanTemplateInput {
+  type?: PlanType;
+  name: string;
+  nameEs: string | null;
+  sections: PlanSectionTemplate[];
+  /** In signing order. */
+  signerRoles: SignerRole[];
+  reviewMonths: number | null;
+}
+
 export interface PlanTemplate {
   type: PlanType;
   name: string;
@@ -2889,6 +2926,7 @@ export const AUDIT_ENTITIES = [
   "audit_log",
   "session",
   "note_template",
+  "plan_template",
   "team_member",
   "contact",
   "document",
