@@ -37,7 +37,7 @@ export default async function LibraryPage({ params }: Params) {
   const { lang, t, terms } = await words(me);
   const today = await readerToday();
   const other = lang === "en" ? "es" : "en";
-  const line = [terms.contentKind[page.kind], t.publishedOn(longDay(page.publishedOn, lang, today)), page.endsOn ? t.shownUntil(longDay(page.endsOn, lang, today)) : null]
+  const line = [terms.contentKind[page.kind], t.publishedOn(longDay(page.publishedOn, lang, today)), page.endsOn ? t.shownUntil(longDay(page.endsOn, lang, today)) : null, page.kind === "article" ? t.readMinutes(page.readMinutes) : null]
     .filter(Boolean)
     .join(" · ");
 
