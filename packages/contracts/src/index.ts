@@ -2670,6 +2670,15 @@ export interface AgencyProfile {
 }
 
 /** GET /api/v1/settings/general. The name, crisis line and language come with the agency's branding. */
+/** PATCH /api/v1/settings/general/setup (PLAT-07): what people see and the agency's day. */
+export interface AgencySetupInput {
+  displayName: string;
+  crisisLine: string | null;
+  /** One of AGENCY_TIME_ZONES. */
+  timeZone: AgencyTimeZone;
+  defaultLanguage: "en" | "es";
+}
+
 export interface GeneralSettings {
   profile: AgencyProfile;
   /** IANA name, for example America/Los_Angeles. Set when Tendline sets the agency up. */

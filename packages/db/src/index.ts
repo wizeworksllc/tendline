@@ -7,6 +7,7 @@ export {
   placementFromEnv,
   usePlacement,
   homeOf,
+  forgetHome,
   mirrorUser,
   domainsOf,
   dedicatedRefs,

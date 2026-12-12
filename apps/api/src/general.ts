@@ -3,11 +3,11 @@
 // Website (WEB-07), the footer details no other setting holds.
 import { Hono, type Context } from "hono";
 import { sql } from "drizzle-orm";
-import { agencySettings, auditEvents, domainsOf, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, domainsOf, forgetHome, withTenant, type Db, type Tx } from "@tendline/db";
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
+import { parseAgencySetup, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -71,6 +71,22 @@ export function generalRoutes(db: Db) {
     const changes = parseProfile(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx) => {
       await saveSettings(c, tx, changes);
+      return general(tx);
+    });
+    return c.json(body);
+  });
+
+  // PLAT-07: the name people see, crisis line, time zone and default language. They live in the
+  // platform tables, in the shared database even for an agency with its own, so the change goes
+  // through platform.set_agency_setup there; the audit row goes in the agency's own database.
+  r.patch("/general/setup", async (c) => {
+    const input = parseAgencySetup(await c.req.json().catch(() => null));
+    await db.execute(
+      sql`select platform.set_agency_setup(${c.var.tenantId}::uuid, ${input.displayName}, ${input.crisisLine}, ${input.timeZone}, ${input.defaultLanguage})`,
+    );
+    forgetHome(db, c.var.tenantId);
+    const body = await inTenant(c, async (tx) => {
+      await tx.insert(auditEvents).values(audit(c, "update", "agency_settings", null, null, { fields: ["displayName", "crisisLine", "timeZone", "defaultLanguage"] }));
       return general(tx);
     });
     return c.json(body);

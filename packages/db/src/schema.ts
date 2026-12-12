@@ -94,6 +94,8 @@ export const tenants = platform.table("tenants", {
   featureFlags: jsonb("feature_flags").$type<Record<string, boolean>>().notNull().default({}),
   authOrgId: text("auth_org_id").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** 0079: the agency changed its time zone or default language on Settings: General; the import leaves them. */
+  settingsEditedAt: timestamp("settings_edited_at", { withTimezone: true }),
 });
 
 export const tenantDomains = platform.table("tenant_domains", {
@@ -893,6 +895,8 @@ export const tenantBranding = platform.table("tenant_branding", {
   termsUrl: text("terms_url"),
   terminology: jsonb("terminology").$type<Record<string, { en: string; es: string }>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** 0079: the agency changed its branding in the app; the import leaves the row. */
+  editedAt: timestamp("edited_at", { withTimezone: true }),
 });
 
 /** NAV-05: one person's sidebar choices; only their own row is visible (migration 0032). */
