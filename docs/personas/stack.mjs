@@ -1,0 +1,78 @@
+// Persona testing: a stack of its own, so a run never touches the shared dev
+// servers on 3000 to 3005 and 4000. Same Postgres, MinIO and Mailpit
+// (pnpm stack:up); its own database, tendline_persona, and its own ports.
+//
+//   node docs/personas/stack.mjs setup   # once: migrate, load tenants, seed, logins
+//   node docs/personas/stack.mjs start   # API, worker and the six apps, logs in .persona-logs/
+//   node docs/personas/stack.mjs stop    # stops what start started
+//
+// Synthetic data only. Create the database first, as the Postgres superuser:
+//   create database tendline_persona owner tendline_owner;
+import process from "node:process";
+import { spawn, execSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "../..");
+const logs = resolve(root, ".persona-logs");
+const pidFile = resolve(logs, "pids.json");
+
+export const PORTS = { api: 4180, internal: 4181, staff: 3180, field: 3181, site: 3182, portal: 3183, console: 3184, www: 3185 };
+
+const env = {
+  ...process.env,
+  DATABASE_URL: "postgresql://tendline_app:tendline_app@localhost:5432/tendline_persona",
+  DATABASE_OWNER_URL: "postgresql://tendline_owner:tendline_owner@localhost:5432/tendline_persona",
+  API_PORT: String(PORTS.api),
+  INTERNAL_PORT: String(PORTS.internal),
+  TENDLINE_API_URL: `http://127.0.0.1:${PORTS.api}/api/v1`,
+  STAFF_APP_ORIGIN: `http://{host}:${PORTS.staff}`,
+  FIELD_APP_ORIGIN: `http://{host}:${PORTS.field}`,
+  SITE_ORIGIN: `http://{host}:${PORTS.site}`,
+  PORTAL_ORIGIN: `http://{host}:${PORTS.portal}`,
+};
+
+const apps = [
+  ["api", "apps/api", ["node", "--env-file-if-exists=../../.env", "--watch", "src/server.ts"]],
+  ["worker", "apps/worker", ["node", "--env-file-if-exists=../../.env", "--watch", "src/main.ts"]],
+  ...["staff", "field", "site", "portal", "console", "www"].map((a) => [
+    a,
+    `apps/${a}`,
+    ["node", "scripts/copy-brand.mjs", "&&", "pnpm", "exec", "next", "dev", "--port", String(PORTS[a]), "--hostname", "127.0.0.1"],
+  ]),
+];
+
+const cmd = process.argv[2];
+if (cmd === "setup") {
+  const run = (c) => execSync(c, { stdio: "inherit", cwd: root, env });
+  run("pnpm --filter @tendline/db migrate");
+  run("pnpm --filter @tendline/db import-tenants --local");
+  run("pnpm --filter @tendline/db seed-dev");
+  run("pnpm --filter @tendline/auth dev-logins");
+} else if (cmd === "start") {
+  mkdirSync(logs, { recursive: true });
+  const pids = {};
+  for (const [name, cwd, argv] of apps) {
+    const log = resolve(logs, `${name}.log`);
+    // The shell writes the log: a file handle passed to a detached child stays empty on Windows.
+    const child = spawn(`(${argv.join(" ")}) > "${log}" 2>&1`, { cwd: resolve(root, cwd), env, shell: true, detached: true, stdio: "ignore", windowsHide: true });
+    child.unref();
+    pids[name] = child.pid;
+    process.stdout.write(`${name} started (pid ${child.pid})\n`);
+  }
+  writeFileSync(pidFile, JSON.stringify(pids, null, 2));
+} else if (cmd === "stop") {
+  if (!existsSync(pidFile)) process.exit(0);
+  const pids = JSON.parse(readFileSync(pidFile, "utf8"));
+  for (const [name, pid] of Object.entries(pids)) {
+    try {
+      execSync(process.platform === "win32" ? `taskkill /pid ${pid} /t /f` : `kill -- -${pid}`, { stdio: "ignore" });
+      process.stdout.write(`${name} stopped\n`);
+    } catch {
+      process.stdout.write(`${name} was not running\n`);
+    }
+  }
+  rmSync(pidFile);
+} else {
+  process.stdout.write("node docs/personas/stack.mjs setup | start | stop\n");
+}

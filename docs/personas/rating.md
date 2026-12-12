@@ -1,0 +1,250 @@
+# Tendline — screen ratings
+
+**Version:** 1.0
+**Author:** Claude, for Brandon Korous
+**Last Updated:** 2026-12-11
+
+Every screen in Tendline, scored on **Design** and **Ease** as the personas open
+them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
+where the numbers live.
+
+**Scored so far: 0 of 141 screens.** Update that line as rows fill in —
+it is the denominator, and a rating file that does not show what it has not looked
+at is the same lie as an empty issue list.
+
+## The two axes
+
+| Axis | The question |
+| --- | --- |
+| **Design** | Is it on-system and well-composed? Real components and tokens, real color doing real work (not a grey screen), hierarchy from scale and weight, holds at 360px, and the waiting / empty / error states all present and right |
+| **Ease** | Could this person do the job without help? Findable, one home per concern, the data they need already on screen, no dead ends, words they use, an obvious next step — and reachable by keyboard and by thumb |
+
+Both are reported. A beautiful screen nobody can operate is not an 8; a plain
+screen that gets the job done in two taps is not a 4. Where one number is wanted,
+quote the lower.
+
+**Score it in the product's one theme (light) at 1440 px and at 360px, or do not score it.** A number taken in one
+theme at one width is a guess about the other three.
+
+| Score | Means |
+| --- | --- |
+| 9–10 | Nothing to fix. A 10 needs a reason written in the gap column |
+| 7–8 | Right, with named nits |
+| 5–6 | Works; they needed a second look or a second attempt |
+| 3–4 | They got there by persistence, or it looks unfinished |
+| 1–2 | They would stop, ask somebody, or leave |
+
+**The deductions are the point.** Every scored row carries a **gap to 10** — the
+specific thing that would raise it. Anything in that column which is a real defect
+becomes an issue and is fixed on the spot (RULE #3), then the row is re-scored
+keeping both numbers: `5 → 8`.
+
+A screen no persona reached stays `—`. **Never infer a score** from the code, from
+a sibling screen, or from the fact that it typechecks.
+
+## How to fill a row
+
+| Column | What goes in it |
+| --- | --- |
+| Screen | as printed. A title computed from the record it holds is written "depends on what is open" |
+| Key | the surface key or route — what the address bar uses |
+| Design | `1`–`10`, or `4 → 8` after a fix |
+| Ease | same |
+| Gap to 10 | one short phrase. If it is a defect, add `#NNN` |
+| Persona | who opened it — `P03`. Several may score the same screen; keep the latest and note the earlier in the gap column if it differed |
+
+## Not a screen, and so not a row
+
+Chrome every screen shares — a status bar, the nav menus, global search, a window
+or tab title. Score each once in an issue and link to that issue from here, so the
+judgment exists somewhere findable rather than not at all.
+
+## Screens deliberately excluded
+
+None. Every page in every app is a row, including the sign-in pages and the operator console.
+
+They are not listed below and are not scored. **If a persona ever reaches one, that
+is a `major` issue, not a rating.**
+
+---
+
+### Staff web app (app.<agency>) — 73 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| / | `/` | — | — | | |
+| Approvals | `/approvals` | — | — | | |
+| Billing | `/billing` | — | — | | |
+| Billing worksheet | `/billing/[centerId]` | — | — | | |
+| Payroll | `/billing/payroll` | — | — | | |
+| Pay period | `/billing/payroll/[id]` | — | — | | |
+| Private pay | `/billing/private-pay` | — | — | | |
+| Private-pay invoice | `/billing/private-pay/[id]` | — | — | | |
+| Customers | `/billing/private-pay/customers` | — | — | | |
+| Customer | `/billing/private-pay/customers/[id]` | — | — | | |
+| Clients | `/clients` | — | — | | |
+| Client profile | `/clients/[id]` | — | — | | |
+| Client: Authorizations | `/clients/[id]/authorizations` | — | — | | |
+| Client card | `/clients/[id]/card` | — | — | | |
+| Client: Contacts | `/clients/[id]/contacts` | — | — | | |
+| Client: Crisis calls | `/clients/[id]/crisis-calls` | — | — | | |
+| Client: Documents | `/clients/[id]/documents` | — | — | | |
+| Client: Plans | `/clients/[id]/plans` | — | — | | |
+| Client: Team | `/clients/[id]/team` | — | — | | |
+| Client: Visits | `/clients/[id]/visits` | — | — | | |
+| Crisis line | `/crisis` | — | — | | |
+| Crisis calls | `/crisis/calls` | — | — | | |
+| Log a crisis call | `/crisis/new` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | — | — | | |
+| News and library | `/library` | — | — | | |
+| Article | `/library/[id]` | — | — | | |
+| Who has confirmed | `/library/[id]/confirmations` | — | — | | |
+| /library/[id]/edit | `/library/[id]/edit` | — | — | | |
+| Editor | `/library/new` | — | — | | |
+| My training | `/my-training` | — | — | | |
+| My training | `/my-training/[id]` | — | — | | |
+| No access | `/no-access` | — | — | | |
+| Notices | `/notifications` | — | — | | |
+| Plans | `/plans` | — | — | | |
+| Plan editor | `/plans/[id]` | — | — | | |
+| Referrals | `/referrals` | — | — | | |
+| /reports | `/reports` | — | — | | |
+| Reports | `/reports/[report]` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
+| /settings | `/settings` | — | — | | |
+| /settings/[page] | `/settings/[page]` | — | — | | |
+| Settings: Audit log | `/settings/audit-log` | — | — | | |
+| Settings: Branding | `/settings/branding` | — | — | | |
+| Settings: Data export | `/settings/data-export` | — | — | | |
+| Settings: Facilities | `/settings/facilities` | — | — | | |
+| Settings: Facilities | `/settings/facilities/[id]` | — | — | | |
+| Settings: General | `/settings/general` | — | — | | |
+| Settings: Holidays | `/settings/holidays` | — | — | | |
+| /settings/language | `/settings/language` | — | — | | |
+| Settings: Mileage | `/settings/mileage` | — | — | | |
+| Settings: Note templates | `/settings/note-templates` | — | — | | |
+| Settings: Payroll file | `/settings/payroll-file` | — | — | | |
+| Settings: Plan templates | `/settings/plan-templates` | — | — | | |
+| Settings: Record retention | `/settings/record-retention` | — | — | | |
+| Settings: Regional Centers | `/settings/regional-centers` | — | — | | |
+| /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | — | — | | |
+| Settings: Sidebar | `/settings/sidebar` | — | — | | |
+| Settings: Users and roles | `/settings/users` | — | — | | |
+| Settings: Visit verification | `/settings/visit-verification` | — | — | | |
+| /settings/website | `/settings/website` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | — | — | | |
+| Staff | `/staff` | — | — | | |
+| /staff/[id] | `/staff/[id]` | — | — | | |
+| Support access | `/support` | — | — | | |
+| Today | `/today` | — | — | | |
+| Training | `/training` | — | — | | |
+| Course | `/training/[id]` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
+| Visits: Day | `/visits` | — | — | | |
+| Visit detail | `/visits/[id]` | — | — | | |
+| /visits/list | `/visits/list` | — | — | | |
+| Visits: Map | `/visits/map` | — | — | | |
+| Visits | `/visits/week` | — | — | | |
+
+### Consultant app (field.<agency>) — 23 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| Today | `/` | — | — | | |
+| /clients | `/clients` | — | — | | |
+| /clients/[id] | `/clients/[id]` | — | — | | |
+| Crisis line | `/crisis` | — | — | | |
+| Log a crisis call | `/crisis/new` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | — | — | | |
+| /library | `/library` | — | — | | |
+| /library/[id] | `/library/[id]` | — | — | | |
+| Me | `/me` | — | — | | |
+| Notices | `/notifications` | — | — | | |
+| Waiting to send (offline) | `/outbox` | — | — | | |
+| Full plan | `/plans/[id]` | — | — | | |
+| Session at a facility | `/sessions/[id]` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | — | — | | |
+| My training | `/training` | — | — | | |
+| My training | `/training/[id]` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
+| Visit in progress | `/visits/[id]` | — | — | | |
+| Check in: scan card | `/visits/[id]/check-in` | — | — | | |
+| Check in by hand | `/visits/[id]/check-in/manual` | — | — | | |
+| Check out and mileage | `/visits/[id]/check-out` | — | — | | |
+| Session note | `/visits/[id]/note` | — | — | | |
+
+### Family and facility portal (portal.<agency>) — 12 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| Home (family) | `/` | — | — | | |
+| Documents | `/documents` | — | — | | |
+| Help | `/help` | — | — | | |
+| /library/[id] | `/library/[id]` | — | — | | |
+| Plan | `/plans/[id]` | — | — | | |
+| /plans/[id]/change | `/plans/[id]/change` | — | — | | |
+| Sign | `/plans/[id]/sign` | — | — | | |
+| Shift roster | `/shifts` | — | — | | |
+| Shift roster | `/shifts/new` | — | — | | |
+| Sign in with a code | `/sign-in` | — | — | | |
+| Training | `/training` | — | — | | |
+| Training | `/training/[id]` | — | — | | |
+
+### Agency public website (<agency>) — 12 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| Home | `/` | — | — | | |
+| /accessibility | `/accessibility` | — | — | | |
+| /c/[token] | `/c/[token]` | — | — | | |
+| /careers | `/careers` | — | — | | |
+| /careers/[id] | `/careers/[id]` | — | — | | |
+| /nondiscrimination | `/nondiscrimination` | — | — | | |
+| Privacy | `/privacy` | — | — | | |
+| Make a referral | `/referral` | — | — | | |
+| Referral sent | `/referral/sent` | — | — | | |
+| Resources | `/resources` | — | — | | |
+| Resources | `/resources/[id]` | — | — | | |
+| Terms | `/terms` | — | — | | |
+
+### Operator console (console.) — 11 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| / | `/` | — | — | | |
+| Audit log | `/audit-log` | — | — | | |
+| Break-glass | `/break-glass` | — | — | | |
+| Sign-in, two-step setup, password reset | `/forgot-password` | — | — | | |
+| Sign-in, two-step setup, password reset | `/set-password` | — | — | | |
+| Sign-in, two-step setup, password reset | `/sign-in` | — | — | | |
+| Tenants | `/tenants` | — | — | | |
+| Tenant detail | `/tenants/[slug]` | — | — | | |
+| Sign-in, two-step setup, password reset | `/two-step` | — | — | | |
+| Usage | `/usage` | — | — | | |
+| Walkthroughs | `/walkthroughs` | — | — | | |
+
+### Tendline's own site (tendline.) — 10 screens
+
+| Screen | Key | Design | Ease | Gap to 10 | Persona |
+| --- | --- | --- | --- | --- | --- |
+| Home | `/` | — | — | | |
+| Privacy, Accessibility, Photo credits | `/accessibility` | — | — | | |
+| Apps | `/apps` | — | — | | |
+| Contact | `/contact` | — | — | | |
+| For your agency | `/for-agencies` | — | — | | |
+| How it works | `/how-it-works` | — | — | | |
+| Privacy, Accessibility, Photo credits | `/photo-credits` | — | — | | |
+| Privacy, Accessibility, Photo credits | `/privacy` | — | — | | |
+| Questions | `/questions` | — | — | | |
+| Security | `/security` | — | — | | |
+
+
+---
+
+## How this list was built
+
+`node docs/personas/screens.mjs` walks `apps/<app>/app/**/page.tsx` for the six apps (staff, field, portal, site, console, www), drops route groups such as `(main)` from the address, and names each screen as [screens.md](../07-standards/screens.md) does. A row whose name is its route is a screen screens.md does not list.
+
+Regenerate it the same way after any change that adds or removes a screen, and
+diff the result. A denominator that silently stops counting is worse than none.
