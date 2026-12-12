@@ -1958,6 +1958,10 @@ export interface WorksheetLineOut {
   duplicateDays: string[];
 }
 
+/** BILL-01: the views of a worksheet: every line, the held visits, or the lines added up by service code. */
+export const WORKSHEET_VIEWS = ["lines", "held", "codes"] as const;
+export type WorksheetView = (typeof WORKSHEET_VIEWS)[number];
+
 /** GET /api/v1/billing/:centerId?month=YYYY-MM (BILL-01, BILL-02). */
 export interface Worksheet {
   month: string;
