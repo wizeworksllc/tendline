@@ -209,10 +209,10 @@ export function SignInForm({
       <Field {...status("password")}>
         <div className="flex items-baseline justify-between gap-3">
           <FieldLabel>{t.password}</FieldLabel>
-          <a href="/forgot-password" className="link link-hover text-sm text-primary">{t.forgotLink}</a>
+          <a href="/forgot-password" className="link link-hover relative after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] text-sm text-primary">{t.forgotLink}</a>
         </div>
         <FieldControl
-          render={<PasswordInput className="w-full" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
+          render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
           name="password"
           autoComplete="current-password"
           maxLength={128}
