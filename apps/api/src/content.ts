@@ -778,14 +778,18 @@ export function shelfItem(lang: ContentLanguage, x: { id: string; kind: ContentK
 
 /** The live items with one of these audiences, newest first, pinned on top. Row-level security narrows the portal's further. */
 export async function shelfOf(tx: Tx, audiences: readonly ContentAudience[], lang: ContentLanguage, contactIds?: readonly string[]): Promise<ContentSummary[]> {
-  const rows = await tx.execute<{ id: string; kind: ContentKind; on: string; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; to_confirm: boolean }>(sql`
+  const rows = await tx.execute<{ id: string; kind: ContentKind; on: string; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; to_confirm: boolean; asker_name: string | null; asker_title: string | null }>(sql`
     select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, v.title_en, v.title_es, v.body_en, v.body_es,
-      ${contactIds ? sql`i.require_confirm and ${confirmedSql(contactIds)} is distinct from i.live_version` : sql`false`} as to_confirm
+      ${contactIds ? sql`i.require_confirm and ${confirmedSql(contactIds)} is distinct from i.live_version` : sql`false`} as to_confirm,
+      case when i.require_confirm then a.name end as asker_name, case when i.require_confirm then a.title end as asker_title
     from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+      left join app.staff a on a.id = coalesce(v.created_by, i.created_by)
     where ${liveSql("i")} and i.audience && ${textArray(audiences)}::text[]
     order by i.pinned desc, i.publish_at desc, i.id limit 100`);
-  return rows.map((x) => ({ ...shelfItem(lang, x), ...(contactIds ? { toConfirm: x.to_confirm } : {}) }));
+  return rows.map((x) => ({ ...shelfItem(lang, x), ...(contactIds ? { toConfirm: x.to_confirm, askedBy: askerOf(x) } : {}) }));
 }
+
+const askerOf = (x: { asker_name: string | null; asker_title: string | null }) => (x.asker_name ? { name: x.asker_name, title: x.asker_title ?? "" } : null);
 
 /** CONTENT-04: the newest version any of these contacts confirmed in the portal. Row-level security limits it to the person's own. */
 const confirmedSql = (contactIds: readonly string[]) =>
@@ -794,19 +798,20 @@ const confirmedSql = (contactIds: readonly string[]) =>
 /** One live item with one of these audiences, or null. With contactIds (the portal), whether the person confirmed it. */
 export async function pageOf(tx: Tx, id: string, audiences: readonly ContentAudience[], lang: ContentLanguage, contactIds?: readonly string[]): Promise<ContentPage | null> {
   if (!UUID.test(id)) return null;
-  const [x] = await tx.execute<{ id: string; kind: ContentKind; on: string; ends_on: string | null; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; require_confirm: boolean; live_version: number; confirmed_version: number | null; confirmed_on: string | null }>(sql`
+  const [x] = await tx.execute<{ id: string; kind: ContentKind; on: string; ends_on: string | null; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; require_confirm: boolean; live_version: number; confirmed_version: number | null; confirmed_on: string | null; asker_name: string | null; asker_title: string | null }>(sql`
     select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, (i.ends_at - interval '1 day')::date::text as ends_on, v.title_en, v.title_es, v.body_en, v.body_es,
-      i.require_confirm, i.live_version,
+      i.require_confirm, i.live_version, a.name as asker_name, a.title as asker_title,
       ${contactIds ? confirmedSql(contactIds) : sql`null::int`} as confirmed_version,
       ${contactIds ? sql`(select ${dayOf(sql`max(r.confirmed_at)`)} from app.content_contact_reads r where r.item_id = i.id and r.confirmed_version = i.live_version and r.contact_id = any(${textArray(contactIds)}::uuid[]))` : sql`null::text`} as confirmed_on
     from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+      left join app.staff a on a.id = coalesce(v.created_by, i.created_by)
     where i.id = ${id} and ${liveSql("i")} and i.audience && ${textArray(audiences)}::text[]`);
   if (!x) return null;
   const w = wordsIn(lang, x);
   const page: ContentPage = { id: x.id, kind: x.kind, lang: w.lang, fallback: w.fallback, title: w.title, body: w.body, readMinutes: readMinutesOf(w.body), publishedOn: x.on, endsOn: x.ends_on };
   if (contactIds && x.require_confirm) {
     const current = x.confirmed_version === x.live_version;
-    page.confirm = { confirmedOn: current ? x.confirmed_on : null, again: !current && x.confirmed_version !== null };
+    page.confirm = { confirmedOn: current ? x.confirmed_on : null, again: !current && x.confirmed_version !== null, askedBy: askerOf(x) };
   }
   return page;
 }
