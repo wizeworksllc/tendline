@@ -21,7 +21,7 @@ export default async function VisitPage({ params }: Props) {
   if (!visit) notFound();
   const [options, note, user, can] = await Promise.all([
     visit.status === "scheduled" ? visitOptions() : null,
-    visit.status === "scheduled" || visit.status === "cancelled" ? null : getVisitNote(visit.id),
+    visit.status === "scheduled" || visit.status === "cancelled" || visit.status === "missed" ? null : getVisitNote(visit.id),
     currentUser(),
     rights(),
   ]);

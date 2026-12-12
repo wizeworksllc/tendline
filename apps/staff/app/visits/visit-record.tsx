@@ -10,7 +10,7 @@ import { fullName } from "@/lib/clients";
 import { lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
-import { CancelVisitDialog, MoveVisitDialog } from "./dialogs";
+import { CancelVisitDialog, MarkMissedDialog, MoveVisitDialog } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
 
@@ -40,6 +40,7 @@ export async function VisitRecord({
   const scheduled = v.status === "scheduled";
   const method = v.checkInMethod ? terms.checkInMethod[v.checkInMethod] : null;
   const waiting = v.status === "submitted";
+  const notHeld = v.status === "cancelled" || v.status === "missed";
   // The latest send-back or reopen comment: the reviewer reads it first.
   const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
@@ -55,7 +56,7 @@ export async function VisitRecord({
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 id="visit-title">{t.heading(name)}</h1>
             <StateLabel text={state.text} tone={state.tone} />
-            {!["scheduled", "in_progress", "cancelled"].includes(v.status) && (
+            {!["scheduled", "in_progress", "cancelled", "missed"].includes(v.status) && (
               <Badge variant="outline">{terms.visitStatus[v.status]}</Badge>
             )}
           </div>
@@ -66,6 +67,7 @@ export async function VisitRecord({
         <div className="flex flex-wrap gap-2">
           {scheduled && (
             <>
+              {v.late && <MarkMissedDialog visit={v} />}
               <MoveVisitDialog visit={v} staff={staff} facilities={facilities} />
               <CancelVisitDialog visit={v} />
             </>
@@ -83,6 +85,11 @@ export async function VisitRecord({
               {t.lateText(f.clock(v.scheduledStart.time), v.staff.name)}
             </AlertDescription>
           </AlertContent>
+          {v.staff.phone && (
+            <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm">
+              {words.visits.table.callName(v.staff.name)}
+            </a>
+          )}
         </Alert>
       )}
       {v.status === "cancelled" && (
@@ -90,6 +97,14 @@ export async function VisitRecord({
           <AlertContent>
             <AlertTitle>{t.cancelled}</AlertTitle>
             <AlertDescription>{v.cancelReason}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+      {v.missed && (
+        <Alert variant="soft">
+          <AlertContent>
+            <AlertTitle>{t.missed(terms.missedReason[v.missed.reason])}</AlertTitle>
+            {v.missed.note && <AlertDescription>{v.missed.note}</AlertDescription>}
           </AlertContent>
         </Alert>
       )}
@@ -154,12 +169,12 @@ export async function VisitRecord({
                     {v.checkInCard && <span className="text-secondary"> · <span className="font-mono">{v.checkInCard}</span></span>}
                   </span>
                 ) : (
-                  <Muted key="i">{v.status === "cancelled" ? t.never : t.notYet}</Muted>
+                  <Muted key="i">{notHeld ? t.never : t.notYet}</Muted>
                 ),
               ],
               [
                 t.checkedOut,
-                v.checkOut ? f.clock(v.checkOut.time) : <Muted key="o">{v.status === "cancelled" ? t.never : t.notYet}</Muted>,
+                v.checkOut ? f.clock(v.checkOut.time) : <Muted key="o">{notHeld ? t.never : t.notYet}</Muted>,
               ],
               [
                 t.length,
@@ -277,7 +292,7 @@ export async function VisitRecord({
                 v.units != null ? (
                   f.units(v.units, v.service.unit)
                 ) : (
-                  <Muted key="t">{v.status === "cancelled" ? t.nothingBilled : t.atCheckOut}</Muted>
+                  <Muted key="t">{notHeld ? t.nothingBilled : t.atCheckOut}</Muted>
                 ),
               ],
             ]}

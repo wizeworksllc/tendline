@@ -11,6 +11,7 @@ import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { AuditSearch } from "./audit-search";
 import { auditQuery, getAuditLog } from "./data";
+import { PickDatesDialog } from "./range-dialog";
 import { actionText, what, when, who } from "./format";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +24,7 @@ const BASE = "/settings/audit-log";
 /** PLAT-03: every view, change, export and sign-in, newest first. Read-only. */
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = auditQuery(await searchParams);
-  const [log, { lang, t, terms }] = await Promise.all([getAuditLog(query), getWords()]);
+  const [log, { lang, t, terms, f }] = await Promise.all([getAuditLog(query), getWords()]);
   const s = t.settings;
   const w = s.audit;
   const href = (changes: Record<string, string | undefined>) => {
@@ -35,6 +36,9 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     return next.size ? `${BASE}?${next}` : BASE;
   };
   const exportQuery = new URLSearchParams(Object.entries(query).filter(([k]) => k !== "page"));
+  // The filters a picked range keeps: everything but the period and the page.
+  const keep = new URLSearchParams(Object.entries(query).filter(([k]) => !["days", "from", "to", "page"].includes(k))).toString();
+  const shown = log.range ? w.range.shown(f.dateShort(log.range.from), f.dateShort(log.range.to)) : null;
 
   return (
     <SettingsPage
@@ -47,7 +51,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         </a>
       }
     >
-      {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)) })} />}
+      {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)), from: undefined, to: undefined })} />}
 
       <section aria-label={w.entries} className="flex flex-col gap-3">
         <StatusTabs
@@ -68,14 +72,22 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
               ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [{ value: log.staff.id, label: log.staff.name }] : []),
             ]}
           />
-          <RangeSelect
-            label={w.period}
-            param="days"
-            value={String(log.days)}
-            fallback="7"
-            reset={["page"]}
-            options={AUDIT_RANGES.map((d) => ({ value: String(d), label: w.lastDays(d) }))}
-          />
+          {log.range ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <span>{shown}</span>
+              <Link href={href({ from: undefined, to: undefined, days: undefined })} className="link link-primary">{w.range.clear}</Link>
+            </span>
+          ) : (
+            <RangeSelect
+              label={w.period}
+              param="days"
+              value={String(log.days)}
+              fallback="7"
+              reset={["page"]}
+              options={AUDIT_RANGES.map((d) => ({ value: String(d), label: w.lastDays(d) }))}
+            />
+          )}
+          <PickDatesDialog keep={keep} from={log.range?.from ?? ""} to={log.range?.to ?? log.today} />
           {log.client && (
             <span className="flex items-center gap-2">
               <span>{w.client(log.client.initials)}</span>
@@ -127,7 +139,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         ) : (
           <Card>
             <CardBody>
-              <EmptyState size="sm" icon={<ShieldCheck aria-hidden />} title={w.noEntries} description={w.noEntriesText(log.days)} />
+              <EmptyState size="sm" icon={<ShieldCheck aria-hidden />} title={w.noEntries} description={log.range ? w.range.none(f.dateShort(log.range.from), f.dateShort(log.range.to)) : w.noEntriesText(log.days)} />
             </CardBody>
           </Card>
         )}

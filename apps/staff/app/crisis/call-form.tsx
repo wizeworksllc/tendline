@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { Alert, Button, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
-import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type FollowUpKind, type LocalTime } from "@tendline/contracts";
+import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, LANGUAGES, type FollowUpKind, type LocalTime } from "@tendline/contracts";
 import { CheckboxesField, picked, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
@@ -31,6 +31,7 @@ export function CallForm({
   const v = state.values;
   const [followUp, setFollowUp] = useState<FollowUpKind>((v?.followUp as FollowUpKind | undefined) ?? "none");
   const takerId = useId();
+  const languageId = useId();
   const doerId = useId();
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -40,9 +41,18 @@ export function CallForm({
         <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
         <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={w.caller} name="caller" defaultValue={v?.caller ?? ""} hint={w.callerHint} maxLength={120} required />
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor={languageId}>{w.callerLanguage}</Label>
+          <NativeSelect id={languageId} name="callerLanguage" defaultValue={v?.callerLanguage ?? ""}>
+            <option value="">{w.notNoted}</option>
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>{terms.language[l]}</option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
           <Label htmlFor={takerId}>{w.takenBy}</Label>
           <NativeSelect key={v?.takenBy ?? onCall ?? ""} id={takerId} name="takenBy" defaultValue={v?.takenBy ?? onCall ?? ""} required>
             <option value="">{w.chooseAnswered}</option>

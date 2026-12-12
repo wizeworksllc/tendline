@@ -57,6 +57,7 @@ export function flagDetail(flag: VisitFlag, lang: Lang): string | null {
 export function visitState(v: Pick<VisitSummary, "status" | "verification" | "flags" | "late">, lang: Lang): { text: string; tone: Tone } {
   const k = terms(lang);
   if (v.status === "cancelled") return { text: k.visitStatus.cancelled, tone: "muted" };
+  if (v.status === "missed") return { text: k.visitStatus.missed, tone: "warning" };
   if (v.late) return { text: staffWords(lang).shared.visit.notCheckedIn, tone: "warning" };
   if (v.status === "scheduled") return { text: k.visitStatus.scheduled, tone: "muted" };
   if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlag[v.flags[0].code], tone: "warning" };

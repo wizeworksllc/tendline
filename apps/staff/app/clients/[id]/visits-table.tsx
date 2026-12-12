@@ -24,7 +24,7 @@ const wasApproved = (s: VisitStatus) => s === "approved" || s === "billed" || s 
 /** What the checks found, in a few words: the first failed check, or that all passed. */
 function checkText(v: VisitSummary, lang: Lang): string {
   const w = staffWords(lang).clients.visits;
-  if (v.status === "cancelled") return w.notHeld;
+  if (v.status === "cancelled" || v.status === "missed") return w.notHeld;
   if (!v.checkIn) return w.noCheckIn;
   const [first, ...rest] = v.flags;
   if (v.verification === "flagged" && first) return rest.length ? w.andMore(flagReason(first, lang), rest.length) : flagReason(first, lang);

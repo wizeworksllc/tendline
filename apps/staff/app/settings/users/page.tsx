@@ -9,7 +9,7 @@ import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { AddStaffDialog } from "@/app/staff/dialogs";
 import { getPeople, getPortalUsers } from "./data";
-import { LastActive } from "./last-active";
+import { LastActive } from "@/components/last-active";
 import { PortalUsersTable } from "./portal-users";
 import { InviteDialog, RolesDialog } from "./dialogs";
 import { SignInState } from "@/components/sign-in-state";
