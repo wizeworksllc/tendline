@@ -1,3 +1,4 @@
+import { takesReferrals } from "@/lib/referral";
 import Link from "next/link";
 import { Heading } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
@@ -74,7 +75,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
             <li className="flex">
               <a href={telHref(site.mainPhone)} className={`${DARK_CARD} flex-1`}>
                 <CalendarDays aria-hidden className={icon} />
-                <span className="font-semibold">{t.intakeCard}</span>
+                <span className="font-semibold">{takesReferrals(site) ? t.intakeCard : t.callCard}</span>
                 <span className="font-mono text-lg font-semibold whitespace-nowrap">{site.mainPhone}</span>
                 {phoneHours && <span className={QUIET}>{phoneHours[lang]}</span>}
               </a>
@@ -157,7 +158,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
           )}
           <nav aria-label={t.forYou} className="flex flex-[1_1_9rem] flex-col">
             <span className="mb-1 font-semibold">{t.forYou}</span>
-            <Link href="/referral" className={FOOT_LINK}>{t.makeReferral}</Link>
+            {takesReferrals(site) && <Link href="/referral" className={FOOT_LINK}>{t.makeReferral}</Link>}
             {portalHref && <a href={portalHref} className={FOOT_LINK}>{t.familySignIn}</a>}
             {site.hasResources && <Link href="/resources" className={FOOT_LINK}>{t.resources}</Link>}
             {site.website.roles.length > 0 && <Link href="/careers" className={FOOT_LINK}>{t.careers}</Link>}

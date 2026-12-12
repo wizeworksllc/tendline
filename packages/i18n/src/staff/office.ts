@@ -348,6 +348,9 @@ const en = {
     onReceipt: "On receipt",
     emptyTitle: "No customers yet",
     emptyText: "Add a facility or agency that pays for consulting or training itself. Then add its rates and start an invoice.",
+    /** Said to someone who may read billing but not change it, such as an Owner without the Billing role. */
+    whoAdds: "People with the Billing or Operations role add customers and invoices. To do it yourself, add the Billing role to your own account.",
+    giveRole: "Open Users and roles",
     owes: (amount: string) => `Owes ${amount}`,
     overdueAmount: (amount: string) => ` · ${amount} overdue`,
     contact: "Contact",
@@ -1502,6 +1505,8 @@ const es: Words = {
     onReceipt: "Al recibirla",
     emptyTitle: "Aún no hay clientes",
     emptyText: "Agregue un centro o una agencia que pague por su cuenta la consultoría o la capacitación. Luego agregue sus tarifas y empiece una factura.",
+    whoAdds: "Las personas con el rol de Facturación u Operaciones agregan clientes y facturas. Para hacerlo usted, agregue el rol de Facturación a su propia cuenta.",
+    giveRole: "Abrir Usuarios y roles",
     owes: (amount) => `Debe ${amount}`,
     overdueAmount: (amount) => ` · ${amount} vencido`,
     contact: "Contacto",

@@ -123,7 +123,8 @@ export default async function TodayPage() {
     ? [
         { done: !!(general.profile.legalName && general.profile.mainPhone && general.profile.mailingAddress), text: t.setup.details, href: "/settings/general" },
         { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/settings/regional-centers" },
-        { done: kinds.size > 0 && [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" },
+        // Only once a center has services: an agency that bills only private pay has no service kinds to template.
+        ...(kinds.size ? [{ done: [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" }] : []),
         { done: (staff?.total ?? 0) > 1, text: t.setup.people, href: "/settings/users" },
       ]
     : [];
@@ -476,7 +477,8 @@ export default async function TodayPage() {
         </div>
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @5xl:grid-cols-1 @[96rem]:grid-cols-2">
-          {onCall && <OnCallNow week={onCall} />}
+          {/* CRISIS-05: an agency with no crisis line has no one to be on call. */}
+          {onCall && (await getBranding())?.crisisLineNumber && <OnCallNow week={onCall} />}
 
           {team && <TeamHours report={team} />}
 

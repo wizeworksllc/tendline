@@ -6,7 +6,7 @@
 **Surface:** Staff app › Settings › Users and roles › Add staff (also Staff › Add staff)
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
-**Confirmed by:** re-ran P01 act 8 — the Add staff dialog at 1440 and 360 px shows every role clear and "Email them an invitation to set a password now" ticked. Delphine removed the extra Consultant role from Teddy, Kwame and Siobhan with Change roles and sent the five invitations; all five "Set your password" emails from Sierra Foothill Behavior Partners are in Mailpit. Adding a person with the box ticked: not checked from the screen yet (P09 adds staff).
+**Confirmed by:** re-ran P01 act 8 — the Add staff dialog at 1440 and 360 px shows every role clear and "Email them an invitation to set a password now" ticked. Delphine removed the extra Consultant role from Teddy, Kwame and Siobhan with Change roles and sent the five invitations; all five "Set your password" emails from Sierra Foothill Behavior Partners are in Mailpit. Second confirmation (P02 act 4): Bea added Marisela (Billing) and Lwazi (Consultant) with the box ticked; both rows read "Invited" and both "Set your password" emails from Golden Hour are in Mailpit.
 **Blocked on:** —
 
 ## What happened

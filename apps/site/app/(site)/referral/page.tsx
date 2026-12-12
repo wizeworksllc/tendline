@@ -3,6 +3,8 @@ import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { Lock } from "@tendline/ui/icons";
 import { getBranding, getSite } from "@/lib/api";
 import { words } from "@/lib/lang";
+import { notFound } from "next/navigation";
+import { takesReferrals } from "@/lib/referral";
 import { ReferralForm } from "./referral-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** REF-01, WEB-03: the public referral form, with what happens next beside it. */
 export default async function ReferralPage() {
   const [branding, site, { t, terms, lang }] = await Promise.all([getBranding(), getSite(), words()]);
+  if (!takesReferrals(site)) notFound();
   return (
     <section className="py-10 sm:py-12">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-5 sm:px-8">

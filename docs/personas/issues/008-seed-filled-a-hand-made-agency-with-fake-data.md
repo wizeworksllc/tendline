@@ -6,7 +6,7 @@
 **Surface:** Staff app › Notices, Settings › Facilities, Settings › Mileage, News and library (any agency made in the console, in dev)
 **Filed:** 2026-12-12
 **Fixed:** 2026-12-12
-**Confirmed by:** `node docs/personas/stack.mjs setup` on the rebuilt database prints "sierra-foothill: made in the console, left as is"; P01 acts 1 to 8 were walked again on a clean agency and Mileage, Facilities, News and library and Notices showed only what Delphine made. Second confirmation: pending on the next `setup` after P02 makes Golden Hour.
+**Confirmed by:** `node docs/personas/stack.mjs setup` on the rebuilt database prints "sierra-foothill: made in the console, left as is"; P01 acts 1 to 8 were walked again on a clean agency and Mileage, Facilities, News and library and Notices showed only what Delphine made. Second confirmation: not re-run yet; no setup was needed during P02.
 **Blocked on:** —
 
 ## What happened

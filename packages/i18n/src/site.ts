@@ -29,6 +29,8 @@ export interface SiteWords {
   skipToContent: string;
   /** Home */
   heroTitle: string;
+  /** The heading when the agency has no Regional Center, so no referral wording. */
+  heroTitleNoCenters: string;
   heroBody: string;
   crisisQuestion: string;
   crisisAnswered: string;
@@ -48,7 +50,8 @@ export interface SiteWords {
   outsideArea: string;
   /** WEB-10: the "who are you" section's default words. The agency can write its own heading and text for each view. */
   whoTitle: string;
-  audienceView: Record<Audience, { title: string; body: string; steps: { title: string; body: string }[]; action: string }>;
+  /** A step marked crisis shows only when the agency has a crisis line. */
+  audienceView: Record<Audience, { title: string; body: string; steps: { title: string; body: string; crisis?: true }[]; action: string }>;
   /** WEB-10: the newest articles section. */
   fromAgency: (name: string) => string;
   allArticles: string;
@@ -179,6 +182,8 @@ export interface SiteWords {
   crisisCard: string;
   dangerFirst: string;
   intakeCard: string;
+  /** The same card when the agency takes no referral. */
+  callCard: string;
   emailCard: string;
   emailNote: string;
   officeCard: string;
@@ -267,6 +272,7 @@ const en: SiteWords = {
   poweredBy: "Powered by Tendline",
   skipToContent: "Skip to content",
   heroTitle: "Behavior and crisis support for people served by Regional Centers",
+  heroTitleNoCenters: "Behavior support and staff training for homes, programs and schools",
   heroBody: "We work with people, their families, and the homes and schools around them. In person, in English and Spanish.",
   crisisQuestion: "Already a client and in crisis?",
   crisisAnswered: "Answered day and night by our on-call team.",
@@ -320,7 +326,7 @@ const en: SiteWords = {
       steps: [
         { title: "Plans your staff can use", body: "Short, plain steps, on a phone or printed for the binder." },
         { title: "Training with a record", body: "See who has finished each lesson." },
-        { title: "Someone to call", body: "The crisis line covers every person we serve." },
+        { title: "Someone to call", body: "The crisis line covers every person we serve.", crisis: true },
       ],
       action: "Call us about your program",
     },
@@ -441,6 +447,7 @@ const en: SiteWords = {
   crisisCard: "Clients in crisis, day and night",
   dangerFirst: "If someone is in danger, call 911 first.",
   intakeCard: "Intake and referrals",
+  callCard: "Call us",
   emailCard: "Email",
   emailNote: "Email is not private. Send client details with the referral form instead.",
   officeCard: "Office",
@@ -795,6 +802,7 @@ const es: SiteWords = {
   poweredBy: "Con tecnología de Tendline",
   skipToContent: "Ir al contenido",
   heroTitle: "Apoyo de conducta y en crisis para personas atendidas por los Centros Regionales",
+  heroTitleNoCenters: "Apoyo de conducta y capacitación de personal para hogares, programas y escuelas",
   heroBody: "Trabajamos con cada persona, su familia, y los hogares y escuelas a su alrededor. En persona, en inglés y en español.",
   crisisQuestion: "¿Ya es cliente y está en crisis?",
   crisisAnswered: "Nuestro equipo de guardia contesta de día y de noche.",
@@ -848,7 +856,7 @@ const es: SiteWords = {
       steps: [
         { title: "Planes que su personal puede usar", body: "Pasos cortos y claros, en un teléfono o impresos para la carpeta." },
         { title: "Capacitación con registro", body: "Vea quién terminó cada lección." },
-        { title: "Alguien a quien llamar", body: "La línea de crisis cubre a cada persona que atendemos." },
+        { title: "Alguien a quien llamar", body: "La línea de crisis cubre a cada persona que atendemos.", crisis: true },
       ],
       action: "Llámenos sobre su programa",
     },
@@ -969,6 +977,7 @@ const es: SiteWords = {
   crisisCard: "Clientes en crisis, de día y de noche",
   dangerFirst: "Si alguien está en peligro, llame primero al 911.",
   intakeCard: "Admisión y referencias",
+  callCard: "Llámenos",
   emailCard: "Correo electrónico",
   emailNote: "El correo electrónico no es privado. Envíe los datos del cliente con el formulario de referencia.",
   officeCard: "Oficina",
