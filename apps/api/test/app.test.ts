@@ -10,7 +10,7 @@ import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel, type ModelAdapter } from "@tendline/adapter-model";
-import type { AiStatus, NoteCheck } from "@tendline/contracts";
+import type { AiStatus, NoteCheck, ReferralDraft } from "@tendline/contracts";
 import { memoryStorage } from "@tendline/adapter-storage";
 
 describe("general settings (PLAT-07)", () => {
@@ -2196,6 +2196,38 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     const linked = await json<ReferralDetail>(await send(`/referrals/${again.id}/accept`, "POST", { services: ["training"] }));
     expect(linked.clientId).toBe(client.id);
     expect((await get<ClientDetail>(`/clients/${client.id}`)).services).toEqual(["crisis", "fbs", "training"]);
+  });
+
+  it("REF-08 reads a referral PDF into the form's fields, checks each one, and saves nothing", async () => {
+    const model = testModel();
+    const ai = (m: ModelAdapter | null = model) => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, model: m });
+    const read = (bytes: Uint8Array, as = host, a = ai()) => {
+      const form = new FormData();
+      form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], "referral.pdf", { type: "application/pdf" }));
+      return a.request("http://x/api/v1/ai/referral-extract", { method: "POST", body: form, headers: { host: as } });
+    };
+    const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.7\n${text}\n%%EOF\n`);
+    const [{ n: before }] = await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`);
+
+    const res = await read(
+      pdf("First name: Ana\nLast name: Sample\nDOB: 2019-04-02\nUCI: 12345678\nCoordinator: Fixture Coordinator\nCoordinator email: not-an-email\nReason: Synthetic test reason."),
+    );
+    expect(res.status).toBe(200);
+    const draft = await json<ReferralDraft>(res);
+    expect(draft).toMatchObject({ firstName: "Ana", lastName: "Sample", dob: "2019-04-02", coordinatorName: "Fixture Coordinator", reason: "Synthetic test reason.", service: null });
+    // An 8-digit UCI and a broken email are left for staff to type, never guessed at.
+    expect(draft.uci).toBeNull();
+    expect(draft.coordinatorEmail).toBeNull();
+    const [{ n: after }] = await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from app.referrals`);
+    expect(after).toBe(before);
+
+    // A birth date in the future is dropped.
+    expect((await json<ReferralDraft>(await read(pdf(`First name: Ana\nDOB: ${new Date().getFullYear() + 1}-01-01`)))).dob).toBeNull();
+    // Only a PDF; only with a model and the agency's switch (T&K has it off); a reply of the wrong shape is an error.
+    expect((await read(new TextEncoder().encode("hello"))).status).toBe(400);
+    expect((await read(pdf("x"), host, ai(null))).status).toBe(404);
+    expect((await read(pdf("x"), tk)).status).toBe(404);
+    expect((await read(pdf("x"), host, ai(testModel({ json: async () => "[]" })))).status).toBe(503);
   });
 
   it("REF-03 keeps each agency's referrals to itself", async () => {

@@ -39,7 +39,7 @@ import { billingRoutes } from "./billing.ts";
 import { reportRoutes } from "./reports.ts";
 import { visitRoutes } from "./visits.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
-import { aiStatusRoutes } from "./ai.ts";
+import { aiRoutes } from "./ai.ts";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
@@ -304,7 +304,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", searchRoutes(db));
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));
-  app.route("/", aiStatusRoutes(db, opts.model ?? null));
+  app.route("/", aiRoutes(db, opts.model ?? null));
   app.route("/", behaviorRoutes(db));
   app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", myClientRoutes(db));
