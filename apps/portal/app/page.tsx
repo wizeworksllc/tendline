@@ -120,6 +120,19 @@ export default async function HomePage() {
                 </span>
               </a>
             )}
+            {/* A facility on a computer: the crisis line with what to say. Smaller screens have the large card above. */}
+            {facility && branding.crisisLineNumber && (
+              <Card className="order-1 hidden lg:flex">
+                <CardBody className="gap-3 px-5 py-4">
+                  <Heading level={2} size={6}>{t.happeningNow}</Heading>
+                  <a href={telHref(branding.crisisLineNumber)} className="btn btn-primary justify-start">
+                    <PhoneCall aria-hidden className="size-5" />
+                    {t.callNumber(branding.crisisLineNumber)}
+                  </a>
+                  <p className="text-sm text-secondary">{t.happeningNowHelp}</p>
+                </CardBody>
+              </Card>
+            )}
             {home.training.some((c) => !c.completedOn) && (
               <div className="order-4 flex flex-col gap-3.5 md:gap-5">
                 {home.training
