@@ -22,6 +22,8 @@ const p = (path: string) => new RegExp(`^(?:${path.replaceAll(":id", ID)})$`);
 /** First match wins, so narrow paths come before the wide ones they sit under. */
 const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // The person's own things.
+  // DASH-05: report emails are for those who read reports.
+  ["*", p("/me/report-schedules(/.*)?"), need("dashboards", "read")],
   ["*", p("/me(/.*)?"), "signed_in"],
   [["POST"], p("/sync/batch"), "signed_in"],
 

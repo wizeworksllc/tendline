@@ -139,6 +139,22 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     expect(await told(ids.ops!)).toBe(0);
   });
 
+  it("DASH-05 emails a report's link once a period when its schedule is due, with no numbers", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.report_schedules (staff_id, report, every, last_sent_on) values
+        (${ids.ops}, 'hours', 'week', current_date - 8), (${ids.owner}, 'billing', 'month', current_date), (${ids.consultant}, 'hours', 'week', current_date - 8)`),
+    );
+    const email = memoryEmail();
+    await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    const reports = email.sent.filter((m) => m.text.includes("/reports/"));
+    // The owner's month has not turned, and a consultant does not read reports.
+    expect(reports.map((m) => m.to)).toEqual(["olive@demo.example.test"]);
+    expect(reports[0]!.text).toContain("https://app.demo.localhost/reports/hours");
+    const again = memoryEmail();
+    await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
+    expect(again.sent.filter((m) => m.text.includes("/reports/"))).toEqual([]);
+  });
+
   it("CLIENT-06 tells the Owner once when a discharged client's records pass their date, unless they are held (Q-14)", async () => {
     const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}" });
     const due = async () => (await noticesFor(ids.owner!)).filter((n) => n.kind === "records_due");

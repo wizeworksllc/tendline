@@ -2,6 +2,8 @@
 // throws Invalid with the message for a 400. Bodies are checked here once; the
 // route handlers trust the result.
 import {
+  REPORT_EMAIL_EVERY,
+  type ReportScheduleInput,
   EARNING_CODE,
   NOTE_ANSWER_LIMITS,
   HOLIDAY_POLICIES,
@@ -812,6 +814,12 @@ export function parseHoliday(raw: unknown, partial: boolean): Partial<HolidayInp
 }
 
 /** VISIT-01 (D-55): why a visit was missed. A note is needed with "other". */
+/** DASH-05: how often a report is emailed; null stops it. */
+export function parseReportSchedule(raw: unknown): ReportScheduleInput {
+  const b = asBody(raw);
+  return { every: b.every === null ? null : oneOf(b.every, REPORT_EMAIL_EVERY, "How often") };
+}
+
 export function parseMissed(raw: unknown): MissedInput {
   const b = asBody(raw);
   const reason = oneOf(b.reason, MISSED_REASONS, "Reason");

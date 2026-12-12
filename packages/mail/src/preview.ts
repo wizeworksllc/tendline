@@ -10,6 +10,7 @@ import { setPassword } from "./templates/set-password.ts";
 import { courseFamily, courseStaff } from "./templates/course.ts";
 import { invoice } from "./templates/invoice.ts";
 import { notices } from "./templates/notices.ts";
+import { reportReady } from "./templates/report-ready.ts";
 import { walkthroughRequest } from "./templates/walkthrough-request.ts";
 import type { Template } from "./render.ts";
 
@@ -70,4 +71,5 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   { template: courseStaff as Template<never>, data: { title: "Writing session notes", link: "https://app.tk.example.test/my-training" } },
   { template: invoice as Template<never>, data: { number: "1042", amountCents: 48000, dueOn: "2027-03-31", balanceCents: null, phone: "(559) 555-0130" } },
   { template: notices as Template<never>, data: { count: 3, link: "https://app.tk.example.test/notifications" } },
+  { template: reportReady as Template<never>, data: { report: "hours", every: "week", link: "https://app.tk.example.test/reports/hours" } },
 ];
