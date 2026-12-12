@@ -5,7 +5,7 @@ import { Hono, type Context } from "hono";
 import { asc, count, eq, sql } from "drizzle-orm";
 import { auditEvents, jobOpenings, withTenant, type Db, type Tx } from "@tendline/db";
 import { MAX_JOB_OPENINGS, type JobOpening } from "@tendline/contracts";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { Invalid, parseJobOpening } from "./parse.ts";
 
@@ -54,13 +54,15 @@ export function jobOpeningRoutes(db: Db) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_ROLE);
     const input = parseJobOpening(await c.req.json().catch(() => null), true);
     const roles = await inTenant(c, async (tx) => {
+      const [was] = await tx.select().from(jobOpenings).where(eq(jobOpenings.id, id));
+      if (!was) return null;
       const done = await tx
         .update(jobOpenings)
         .set({ ...input, updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(jobOpenings.id, id))
         .returning({ id: jobOpenings.id });
       if (!done[0]) return null;
-      await tx.insert(auditEvents).values(audit(c, "update", "job_opening", id, null, { fields: Object.keys(input) }));
+      await tx.insert(auditEvents).values(audit(c, "update", "job_opening", id, null, { fields: changedFields(was, input) }));
       return rolesOf(tx);
     });
     return roles ? c.json({ roles }) : fail(c, 404, "NOT_FOUND", NO_ROLE);

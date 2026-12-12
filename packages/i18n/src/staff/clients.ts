@@ -297,7 +297,7 @@ const en = {
     past: "Past",
     whoSees: "Who sees the client's full name",
     whoSeesText:
-      "The people on the team now, operations, the owner and billing. Everyone else sees initials. This takes effect when sign-in is turned on; a change to the team counts from their next page.",
+      "The people on the team now, operations, the owner and billing. Everyone else sees initials. A change to the team counts from their next page.",
     add: "Add to team",
     addTitle: "Add someone to the team",
     addText: "They are on the case from today. Taking them off later keeps the record of when they worked on it.",
@@ -1085,7 +1085,7 @@ const es: Words = {
     past: "Anterior",
     whoSees: "Quién ve el nombre completo del cliente",
     whoSeesText:
-      "Las personas del equipo actual, operaciones, el dueño y facturación. Los demás ven las iniciales. Esto se aplica cuando se activa el inicio de sesión; un cambio en el equipo cuenta desde su próxima página.",
+      "Las personas del equipo actual, operaciones, el dueño y facturación. Los demás ven las iniciales. Un cambio en el equipo cuenta desde su próxima página.",
     add: "Agregar al equipo",
     addTitle: "Agregar a alguien al equipo",
     addText: "Está en el caso desde hoy. Si después se le quita, se guarda cuándo trabajó en él.",

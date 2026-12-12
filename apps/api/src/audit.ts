@@ -24,3 +24,13 @@ export const audit = (
         clientId,
         detail,
       };
+
+/**
+ * PLAT-03: the fields a change really changed. A form sends every field, so listing what was sent
+ * named nothing: a corrected UCI read the same as a saved form. Values compare as JSON, so arrays
+ * and dates compare by value, and a missing value equals null.
+ */
+export const changedFields = (was: object, input: object): string[] =>
+  Object.entries(input)
+    .filter(([k, v]) => JSON.stringify((was as Record<string, unknown>)[k] ?? null) !== JSON.stringify(v ?? null))
+    .map(([k]) => k);

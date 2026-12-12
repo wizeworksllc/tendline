@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { auditEvents, clients, documents, holidays, referralEvents, referralFiles, referrals, regionalCenters, serviceEligibility, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clientContacts, clients, documents, holidays, referralEvents, referralFiles, referrals, regionalCenters, serviceEligibility, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { referralReference, respondBy } from "@tendline/domain";
 import { documentKey, type StorageAdapter } from "@tendline/adapter-storage";
 import {
@@ -13,6 +13,8 @@ import {
   REFERRAL_PAGE_SIZE,
   REFERRAL_VIEWS,
   type ClientService,
+  type ContactRelationship,
+  type GuardianRole,
   type LocalTime,
   type ReferralDetail,
   type ReferralInput,
@@ -26,6 +28,14 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseReferral, parseReferralAccept, parseReferralMove } from "./parse.ts";
 import { guardAssignment } from "./staff.ts";
+
+/** How the referral form's parent or guardian role reads as a client contact's relationship. */
+const GUARDIAN_TO_CONTACT: Record<GuardianRole, ContactRelationship> = {
+  parent: "parent",
+  conservator: "conservator",
+  legal_guardian: "guardian",
+  other: "other",
+};
 import { addDays, agencyAt, agencyLocal, agencyZone, atTime, local, minutesApart, split, stamp, viewerNow, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No referral with that ID";
@@ -334,6 +344,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
             dob: ref.dob,
             uci: ref.uci,
             language: ref.language,
+            city: ref.city,
             regionalCenterId: ref.regionalCenterId,
             services: input.services,
             bcbaId: input.bcbaId,
@@ -345,6 +356,24 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
           .returning({ id: clients.id });
         clientId = row!.id;
         await tx.insert(auditEvents).values(audit(c, "create", "client", clientId, clientId, { referral: id }));
+        // REF-06: the parent or guardian the coordinator named becomes the first contact, in the home language.
+        if (ref.guardianName) {
+          const relationship = GUARDIAN_TO_CONTACT[ref.guardianRole ?? "other"];
+          const [contact] = await tx
+            .insert(clientContacts)
+            .values({
+              clientId,
+              name: ref.guardianName,
+              relationship,
+              phone: ref.guardianPhone,
+              language: ref.language,
+              contactBy: ref.guardianPhone ? ["call"] : [],
+              createdBy: c.var.userId,
+              updatedBy: c.var.userId,
+            })
+            .returning({ id: clientContacts.id });
+          await tx.insert(auditEvents).values(audit(c, "create", "contact", contact!.id, clientId, { relationship, referral: id }));
+        }
       }
       // REF-06: the files sent with the referral go on the client's record. Each is copied to the
       // record's own place in storage first, so a row never points at a file that is not there.

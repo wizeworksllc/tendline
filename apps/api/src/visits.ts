@@ -494,7 +494,14 @@ export function visitRoutes(db: Db) {
     const body = await inTenant(c, async (tx): Promise<VisitOptions> => {
       const rows = await tx
         .select({
-          client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci, facilityId: clients.facilityId },
+          client: {
+            id: clients.id,
+            firstName: clients.firstName,
+            lastName: clients.lastName,
+            uci: clients.uci,
+            facilityId: clients.facilityId,
+            homeOnFile: sql<boolean>`${clients.addressLine} is not null`,
+          },
           auth: authorizations,
           serviceName: vendorServices.name,
           unit: vendorServices.unit,

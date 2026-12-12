@@ -31,8 +31,8 @@ The count is not the point — the **allocation** is. Tendline's real axes are t
 | # | Persona | Agency | Role and branch | Status |
 | --- | --- | --- | --- | --- |
 | P01 | [Delphine Arriaga](01-sierra-foothill-owner.md) | Sierra Foothill | Owner of a new agency: the spine | done |
-| P02 | [Bea Calloway](02-golden-hour-training-owner.md) | Golden Hour | Owner, no Regional Center, facility sessions, private pay, house manager | not started |
-| P03 | [Teddy Nguyen](03-sierra-foothill-operations.md) | Sierra Foothill | Operations: referral to first visit; the coordinator's side | not started |
+| P02 | [Bea Calloway](02-golden-hour-training-owner.md) | Golden Hour | Owner, no Regional Center, facility sessions, private pay, house manager | in progress |
+| P03 | [Teddy Nguyen](03-sierra-foothill-operations.md) | Sierra Foothill | Operations: referral to first visit; the coordinator's side | done |
 | P04 | [Dr. Kwame Asante-Lindqvist](04-sierra-foothill-bcba.md) | Sierra Foothill | BCBA: plan life, review, approvals | not started |
 | P05 | [Rosalía Méndez](05-sierra-foothill-consultant.md) | Sierra Foothill | Consultant on a phone in Spanish, offline | not started |
 | P06 | [Graciela Ybarra](06-ybarra-family.md) | Sierra Foothill portal | Family member in Spanish: sign, ask for a change | not started |

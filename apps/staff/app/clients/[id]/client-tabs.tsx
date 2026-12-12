@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { ClientDetail, ClientTab } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
+import { useCenteredTab } from "@/components/centered-tab";
 
 const COUNTED: Partial<Record<ClientTab, keyof ClientDetail["counts"]>> = { visits: "visits", plans: "plans", documents: "documents", "crisis-calls": "crisisCalls" };
 
@@ -16,11 +16,7 @@ export function ClientTabs({ id, counts, tabs }: { id: string; counts: ClientDet
   const base = `/clients/${id}`;
   const href = (tab: ClientTab) => (tab === "overview" ? base : `${base}/${tab}`);
   const current = tabs.find((tab) => tab !== "overview" && path.startsWith(href(tab))) ?? "overview";
-  const box = useRef<HTMLDivElement>(null);
-  // On a phone the current tab may sit past the edge: bring it into view, sideways only.
-  useEffect(() => {
-    box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-  }, [current]);
+  const box = useCenteredTab(current);
   return (
     // On a phone the tab list scrolls sideways with its own arrows instead of wrapping.
     <div ref={box} className="min-w-0">

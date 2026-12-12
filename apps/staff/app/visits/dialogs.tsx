@@ -51,13 +51,14 @@ function ScheduleFields({
   clientId?: string | undefined;
 }) {
   const [client, setClient] = useState<string>(v?.clientId ?? clientId ?? "");
-  const own = options.clients.find((c) => c.id === client)?.facilityId ?? null;
+  const picked = options.clients.find((c) => c.id === client);
+  const own = picked?.facilityId ?? null;
   return (
     <>
       <ClientAndAuthorization options={options} client={client} setClient={setClient} authorizationId={v?.authorizationId} />
       <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
       <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
-      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} key={client} />
+      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={picked?.homeOnFile === false} key={client} />
     </>
   );
 }
@@ -65,8 +66,9 @@ function ScheduleFields({
 /**
  * VISIT-10: where the visit is. At a facility, which one: a visit there checks in
  * by the facility's address, with no card. The client's own facility comes first.
+ * At home, a client with no home address on file is said so: the location check has nothing to compare.
  */
-function PlaceFields({ facilities, location, facilityId }: { facilities: VisitOptions["facilities"]; location: string; facilityId: string }) {
+function PlaceFields({ facilities, location, facilityId, noHome = false }: { facilities: VisitOptions["facilities"]; location: string; facilityId: string; noHome?: boolean }) {
   const { t: words, terms } = useWords();
   const t = words.visits.dialogs;
   const locationId = useId();
@@ -76,11 +78,12 @@ function PlaceFields({ facilities, location, facilityId }: { facilities: VisitOp
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={locationId}>{t.location}</Label>
-        <NativeSelect id={locationId} name="location" value={place} onChange={(e) => setPlace(e.target.value)}>
+        <NativeSelect id={locationId} name="location" value={place} onChange={(e) => setPlace(e.target.value)} aria-describedby={place === "home" && noHome ? `${locationId}-hint` : undefined}>
           {Object.entries(terms.visitLocation).map(([value, text]) => (
             <option key={value} value={value} disabled={value === "facility" && facilities.length === 0}>{text}</option>
           ))}
         </NativeSelect>
+        {place === "home" && noHome && <p id={`${locationId}-hint`} className="field-description text-warning">{t.noHome}</p>}
       </div>
       {place === "facility" && (
         <div className="flex flex-col gap-1.5">
