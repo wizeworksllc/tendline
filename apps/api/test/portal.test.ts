@@ -356,6 +356,35 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     const docs = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL, { headers: { "x-tendline-lang": "en" } }));
     expect(docs.items.filter((d) => d.kind === "plan").map((d) => d.title)).toContain("Safety plan");
   });
+
+  it("PORTAL-03 signs with the typed name alone when they choose Type my name instead", async () => {
+    // Version 2, sent in the test above, waits for the BCBA and for Rosa.
+    const nextId = (await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).toSign[0]!.planId;
+    expect(nextId).not.toBe(planId);
+    const lines = (await json<PlanDetail>(await staffCall(`/plans/${nextId}`))).signers;
+    const bcbaLine = lines.find((x) => x.staffId)!;
+    expect((await staffCall(`/plans/${nextId}/signers/${bcbaLine.id}/sign`, "POST", { method: "in_app", signedOn: agencyToday() })).status).toBe(200);
+    const signerId = (await json<PortalPlan>(await rosa.call(`/portal/plans/${nextId}`, PORTAL))).mySigner!.id;
+
+    // The typed name still has to be a name.
+    expect((await rosa.call(`/portal/plans/${nextId}/sign`, PORTAL, { body: { signerId, name: "R", signature: null, agreed: true } })).status).toBe(400);
+    const signed = await rosa.call(`/portal/plans/${nextId}/sign`, PORTAL, { body: { signerId, name: "Rosa Sample", signature: null, agreed: true } });
+    expect(signed.status).toBe(200);
+    expect((await json<PortalPlan>(signed)).status).toBe("final");
+    const staffView = await json<PlanDetail>(await staffCall(`/plans/${nextId}`));
+    expect(staffView.signers.find((x) => x.contactId)).toMatchObject({ method: "portal", signedOn: agencyToday(), typed: true });
+    // A drawn signature is not marked typed, and staff signatures never are.
+    expect((await json<PlanDetail>(await staffCall(`/plans/${planId}`))).signers.map((x) => x.typed)).toEqual([false, false]);
+
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: { typed?: boolean } }>(sql`select detail from app.audit_events where entity = 'plan' and entity_id = ${nextId} and action = 'sign' and actor_type = 'portal'`),
+    );
+    expect(row!.detail.typed).toBe(true);
+    // Version 1 is now superseded. The family sees only version 2, and version 1 is gone from their plans.
+    const docs = await json<PortalDocuments>(await rosa.call("/portal/documents", PORTAL));
+    expect(docs.items.filter((d) => d.kind === "plan").map((d) => [d.version, d.state])).toEqual([[2, "final"]]);
+    expect((await rosa.call(`/portal/plans/${planId}`, PORTAL)).status).toBe(404);
+  });
 });
 
 describe("portal home: recent visits and the team (PORTAL-02)", () => {

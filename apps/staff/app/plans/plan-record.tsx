@@ -381,7 +381,7 @@ async function Signers({
                     <span className="text-secondary">
                       {terms.signerRole[s.role]}
                       {s.signedOn && s.method
-                        ? w.signedWith(terms.signMethod[s.method], f.dateShort(s.signedOn))
+                        ? w.signedWith(terms.signMethod[s.method] + (s.typed ? w.typedName : ""), f.dateShort(s.signedOn))
                         : signing
                           ? w.notSigned
                           : s.staffId

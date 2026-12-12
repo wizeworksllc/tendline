@@ -156,6 +156,12 @@ export interface PortalWords {
   changesTitle: string;
   signMissing: string;
   clear: string;
+  /** PORTAL-03: for someone who cannot draw a signature. */
+  typeInstead: string;
+  drawInstead: string;
+  /** Shown where the pad was: the typed name is the signature. */
+  typedSignature: string;
+  typedSignatureEmpty: string;
   keptNote: string;
   sign: string;
 
@@ -386,6 +392,10 @@ const en: PortalWords = {
   changesTitle: "Changes in this version",
   signMissing: "Sign in the box first.",
   clear: "Clear",
+  typeInstead: "Type my name instead",
+  drawInstead: "Draw my signature instead",
+  typedSignature: "Your typed name is your signature.",
+  typedSignatureEmpty: "Type your full name above. It will show here as your signature.",
   keptNote: "We keep the signed copy in Documents.",
   sign: "Sign",
 
@@ -605,6 +615,10 @@ const es: PortalWords = {
   changesTitle: "Cambios en esta versión",
   signMissing: "Primero firme en el recuadro.",
   clear: "Borrar",
+  typeInstead: "Escribir mi nombre en su lugar",
+  drawInstead: "Dibujar mi firma en su lugar",
+  typedSignature: "Su nombre escrito es su firma.",
+  typedSignatureEmpty: "Escriba su nombre completo arriba. Aparecerá aquí como su firma.",
   keptNote: "Guardamos la copia firmada en Documentos.",
   sign: "Firmar",
 

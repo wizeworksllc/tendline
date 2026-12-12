@@ -193,7 +193,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     sections: full!.sections,
     content: full!.content,
     signers: signers.map(
-      ({ s, portal }): PlanSigner => ({ id: s.id, role: s.role, name: s.name, staffId: s.staffId, contactId: s.contactId, portal, signedOn: s.signedOn, method: s.method }),
+      ({ s, portal }): PlanSigner => ({ id: s.id, role: s.role, name: s.name, staffId: s.staffId, contactId: s.contactId, portal, signedOn: s.signedOn, method: s.method, typed: s.method === "portal" && s.signedOn !== null && s.signature === null }),
     ),
     previous: previous ?? null,
     versions: versions.map((v) => ({ ...v, createdOn: v.createdOn!, finalOn: v.finalOn })),
