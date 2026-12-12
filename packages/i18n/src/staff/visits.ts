@@ -1,3 +1,4 @@
+import { possessive } from "../possessive.ts";
 // The staff app's visits words, English and Spanish (NAV-12): visits and the
 // review queue, staff and their credentials, training, Today, notices, and the
 // sign-in, support and error pages. Value lists come from terms(); dates,
@@ -171,7 +172,7 @@ const en = {
     review: "Review",
     /** "Sent back Dec 3 by Ana Ruiz". */
     decided: (decision: string, day: string, by: string | null) => `${decision} ${day}${by ? ` by ${by}` : ""}`,
-    explanation: (staff: string) => `${staff}'s explanation`,
+    explanation: (staff: string) => `${possessive(staff)} explanation`,
     noExplanation: (staff: string) => `${staff} did not add one.`,
     checks: "Checks",
     checkInOut: "Check-in and check-out",
@@ -597,7 +598,7 @@ const en = {
     notes: {
       title: (n: number) => `${n} ${n === 1 ? "note is" : "notes are"} overdue`,
       text: (hours: number, staff: string, day: string) =>
-        `Not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out. The oldest is ${staff}'s, from ${day}.`,
+        `Not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out. The oldest is ${possessive(staff)}, from ${day}.`,
     },
     crisis: {
       title: (n: number) => `${n} ${n === 1 ? "crisis call" : "crisis calls"} for your clients since yesterday`,

@@ -6,6 +6,8 @@ import type { Localized } from "@tendline/contracts";
 
 export type Lang = "en" | "es";
 
+export { possessive } from "./possessive.ts";
+
 /** A course's words in this language; English when there is no Spanish. */
 export function localize(text: Localized, lang: Lang): string {
   return (lang === "es" && text.es) || text.en;

@@ -3,6 +3,8 @@
 // formatted (days, times, units), so each language only orders the words
 // around them.
 
+import { possessive } from "../possessive.ts";
+
 const en = {
   /** Field labels that many client, referral and plan forms share. */
   field: {
@@ -93,7 +95,7 @@ const en = {
     goesBy: "Goes by",
     facilityHint: "Where they live or spend the day, if it is a group home, day program or supported living site.",
     editCoordinator: "Edit Service Coordinator",
-    coordinatorText: (name: string, center: string) => `${name}'s coordinator at ${center}.`,
+    coordinatorText: (name: string, center: string) => `${possessive(name)} coordinator at ${center}.`,
     saveCoordinator: "Save coordinator",
     editTeam: "Edit care team",
     teamText: "Team changes are kept in the audit log.",

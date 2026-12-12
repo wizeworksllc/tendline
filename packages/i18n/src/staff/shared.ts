@@ -77,6 +77,8 @@ const en = {
   billing: {
     paid: (day: string) => `Paid ${day}`,
     paidShort: (day: string, short: string) => `Paid ${day}, ${short} short`,
+    /** BILL-07: a private-pay invoice paid in part; the rest is still owed. */
+    paidPart: (day: string, owed: string) => `Paid in part ${day}, ${owed} still owed`,
     awaitingPayment: "Awaiting payment",
     enteredAwaiting: (day: string) => `Entered ${day}, awaiting payment`,
     needsSample: "Needs a sample invoice",
@@ -313,6 +315,7 @@ const es: Words = {
   billing: {
     paid: (day) => `Pagado el ${day}`,
     paidShort: (day, short) => `Pagado el ${day}, faltan ${short}`,
+    paidPart: (day, owed) => `Pagada en parte el ${day}, se deben ${owed}`,
     awaitingPayment: "En espera de pago",
     enteredAwaiting: (day) => `Registrado el ${day}, en espera de pago`,
     needsSample: "Falta una factura de muestra",

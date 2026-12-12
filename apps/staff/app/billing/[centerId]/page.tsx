@@ -71,7 +71,7 @@ function StatusAlert({ w, t, f }: { w: Worksheet; t: StaffWords; f: StaffFormat 
         <AlertContent>
           <AlertTitle>{s.paid(dollars(i.paidCents), f.dateShort(i.paidOn!), short > 0 ? dollars(short) : null)}</AlertTitle>
           <AlertDescription>
-            {i.paymentNote ? `${i.paymentNote}. ` : ""}
+            {i.paymentNote ? `${i.paymentNote}${/[.!?]$/.test(i.paymentNote) ? "" : "."} ` : ""}
             {s.enteredOn(f.dateShort(i.enteredOn), i.enteredBy)}. {s.locked}
           </AlertDescription>
         </AlertContent>

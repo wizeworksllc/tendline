@@ -1,3 +1,4 @@
+import { possessive } from "../possessive.ts";
 // The staff app's settings words, English and Spanish (NAV-12): every
 // settings page but Language, which lives with the frame. Page titles come
 // from shared.settingsNav, value lists from terms(), and dates, times and
@@ -920,7 +921,7 @@ const en = {
     },
     what: "What",
     from: "From",
-    onlyEntries: (name: string) => `Only ${name}'s entries`,
+    onlyEntries: (name: string) => `Only ${possessive(name)} entries`,
     noEntries: "No entries",
     noEntriesText: (days: number) => `Nothing matches in the last ${days} days. Try a longer period or another action.`,
     breakGlass: (count: number, days: number) =>
@@ -1010,13 +1011,13 @@ const en = {
     yearsHint: (range: string) => `Title 17 asks for 5 or more. ${range}`,
     minorAge: "Minor's records kept until age",
     hold: "Hold",
-    holdTitle: (name: string) => `Hold ${name}'s records`,
+    holdTitle: (name: string) => `Hold ${possessive(name)} records`,
     holdText: (day: string) => `The records stay past ${day} until you release the hold.`,
     holdRecords: "Hold records",
     why: "Why keep them",
     whyHint: "For example: a lawsuit, an audit or a records request. Write no health information here.",
     release: "Release",
-    releaseTitle: (name: string) => `Release the hold on ${name}'s records`,
+    releaseTitle: (name: string) => `Release the hold on ${possessive(name)} records`,
     releaseText: (day: string) => `The records follow the agency's rules again. Their date is ${day}.`,
     releaseHold: "Release hold",
     rulesError: "Enter each rule as a whole number",

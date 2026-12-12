@@ -3597,7 +3597,7 @@ export interface CustomerSummary extends CustomerOption {
   active: boolean;
   /** The rates in effect today, one per service at most. */
   rates: CustomerRateOut[];
-  /** Issued and not paid, and the part of it past due. */
+  /** Still owed on issued and part-paid invoices, and the part of it past due. */
   openCents: number;
   overdueCents: number;
 }
@@ -3655,7 +3655,9 @@ export interface PrivateInvoiceSummary {
   paidOn: string | null;
   emailedTo: string | null;
   emailedOn: string | null;
-  /** Issued, not paid, and past its due date. */
+  /** What is still owed: all of it while issued, the rest when paid in part, 0 for a draft, a void invoice or one paid in full. */
+  owedCents: number;
+  /** Something is still owed and the due date has passed. */
   overdue: boolean;
   lineCount: number;
 }

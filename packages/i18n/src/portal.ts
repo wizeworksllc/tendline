@@ -1,6 +1,7 @@
 // The family and facility portal's words, English and Spanish (PORTAL-01 to
 // PORTAL-03). Plain words for parents and house staff: short sentences, no
 // clinical terms. The agency's name and phone numbers come from its settings.
+import { possessive } from "./possessive.ts";
 import type { HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -509,7 +510,7 @@ const en: PortalWords = {
 
   signTitle: (title) => `Sign the ${inSentence(title)}`,
   // The name ends in a dot ("Keanu B."), so it never ends the sentence.
-  signAgree: (client) => `By signing, you agree that ${client}'s team can use this plan. You can ask for changes any time.`,
+  signAgree: (client) => `By signing, you agree that ${possessive(client)} team can use this plan. You can ask for changes any time.`,
   readIt: "I've read the plan and the changes",
   readItMissing: "Tick the box to say you read the plan.",
   fullName: "Your full name",
