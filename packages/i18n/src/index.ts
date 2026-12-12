@@ -108,6 +108,11 @@ export function navText(key: NavKey, lang: Lang, terminology: Terminology = {}):
 }
 
 export const NAV_KEYS = Object.keys(nav.en) as NavKey[];
+/** TEN-04: the sidebar pages an agency can give its own name, in the sidebar's order. */
+export const TERM_KEYS = ["today", "approvals", "notices", "library", "myTraining", "referrals", "clients", "visits", "plans", "crisis", "staff", "training", "billing", "reports", "settings"] as const satisfies readonly NavKey[];
+export type TermKey = (typeof TERM_KEYS)[number];
+/** The longest name an agency can give a page, so the sidebar still fits. */
+export const TERM_MAX = 32;
 export const navStrings = nav;
 
 export { terms, type Terms } from "./terms.ts";

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar, Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
-import { NAV_KEYS, navStrings, type NavKey, type StaffWords } from "@tendline/i18n";
+import Link from "next/link";
+import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
 import { contrastRatio, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
 import { Definitions, Muted } from "@/components/definitions";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -11,6 +12,7 @@ import { getBranding } from "@/lib/api";
 import { initials } from "@tendline/ui";
 import { getWords } from "@/lib/lang";
 import { getBrandingSettings } from "./data";
+import { EditColorsDialog, EditContactDialog, EditWordsDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -21,7 +23,8 @@ type Words = StaffWords["settings"]["branding"];
 
 /** A colour from the agency's theme, or the Tendline default it falls back to. */
 function color(branding: Branding, token: keyof typeof TENDLINE_COLORS): { value: string; own: boolean } {
-  const own = branding.theme.tokens?.[token];
+  // Theme tokens are CSS variables: --color-primary.
+  const own = branding.theme.tokens?.[`--color-${token}`];
   return own ? { value: own, own: true } : { value: TENDLINE_COLORS[token], own: false };
 }
 
@@ -62,7 +65,7 @@ export default async function BrandingPage() {
   const primary = color(branding, "primary");
   const text = color(branding, "primary-content");
   const accent = color(branding, "accent");
-  const changed = NAV_KEYS.filter((k): k is NavKey => Boolean(branding.terminology[k]));
+  const changed = TERM_KEYS.filter((k) => Boolean(branding.terminology[k]));
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
@@ -70,10 +73,19 @@ export default async function BrandingPage() {
       <div className="@container">
         <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
           <section aria-labelledby="brand-name" className="flex flex-col gap-3">
-            <h2 id="brand-name">{w.nameContact}</h2>
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="brand-name">{w.nameContact}</h2>
+              <EditContactDialog branding={branding} />
+            </div>
             <Definitions
               rows={[
-                [t.settings.general.nameSeen, branding.displayName],
+                [
+                  t.settings.general.nameSeen,
+                  <span key="n" className="flex flex-col items-end gap-0.5 text-end">
+                    <span>{branding.displayName}</span>
+                    <Link href="/settings/general" className="link link-primary text-sm">{w.nameOnGeneral}</Link>
+                  </span>,
+                ],
                 [w.shortName, branding.shortName ?? notSet],
                 [w.supportEmail, branding.supportEmail ?? notSet],
                 [w.supportPhone, branding.supportPhone ?? notSet],
@@ -92,13 +104,19 @@ export default async function BrandingPage() {
                 ) : (
                   <Avatar size="lg" color="primary" aria-hidden>{initials(branding.shortName, branding.displayName)}</Avatar>
                 )}
-                <p className="text-secondary">{branding.logoLight ? w.logoUsed : w.noLogo}</p>
+                <p className="flex flex-col gap-1 text-secondary">
+                  <span>{branding.logoLight ? w.logoUsed : w.noLogo}</span>
+                  <Link href="/settings/website" className="link link-primary">{w.logoOnWebsite}</Link>
+                </p>
               </CardBody>
             </Card>
           </section>
 
           <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
-            <h2 id="brand-colors">{w.colors}</h2>
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="brand-colors">{w.colors}</h2>
+              <EditColorsDialog primary={primary.value} accent={accent.value} ownAccent={accent.own} />
+            </div>
             <Card>
               <CardBody className="gap-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -112,7 +130,10 @@ export default async function BrandingPage() {
           </section>
 
           <section aria-labelledby="brand-words" className="flex flex-col gap-3">
-            <h2 id="brand-words">{w.words}</h2>
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="brand-words">{w.words}</h2>
+              <EditWordsDialog terminology={branding.terminology} />
+            </div>
             {changed.length ? (
               <Card>
                 <Table>
