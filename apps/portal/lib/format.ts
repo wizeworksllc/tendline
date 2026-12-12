@@ -16,6 +16,11 @@ export function weekday(day: string, lang: Lang): string {
   return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: lang === "es" ? "long" : "short", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
+/** The first letter as a capital, for a day that starts a line or a cell: "lunes, 7 de diciembre" → "Lunes, 7 de diciembre". */
+export function label(text: string, lang: Lang): string {
+  return text.charAt(0).toLocaleUpperCase(LOCALES[lang]) + text.slice(1);
+}
+
 /** "8:00 AM" in English, "8:00 a. m." in Spanish. */
 export function clock(time: string, lang: Lang): string {
   const [h, m] = time.split(":").map(Number);

@@ -48,9 +48,11 @@ export default async function HelpPage() {
               <p className="text-sm text-secondary">{t.officeHelp}</p>
               <div className="flex flex-col gap-2">
                 {branding.supportPhone && (
-                  <a href={telHref(branding.supportPhone)} className="btn btn-block">
+                  /* The words and the number wrap as two pieces when a phone has no room for both. */
+                  <a href={telHref(branding.supportPhone)} className="btn btn-block h-auto min-h-11 flex-wrap gap-x-2 gap-y-0 py-2">
                     <PhoneCall aria-hidden />
-                    {t.callOffice} · {branding.supportPhone}
+                    <span>{t.callOffice}</span>
+                    <span className="whitespace-nowrap">{branding.supportPhone}</span>
                   </a>
                 )}
                 {branding.supportEmail && (
@@ -81,7 +83,8 @@ export default async function HelpPage() {
             {t.privacy}
           </a>
         )}
-        <p className="flex items-center justify-center gap-1.5 text-xs text-secondary">
+        {/* From 1024 px the sidebar carries the credit. */}
+        <p className="flex items-center justify-center gap-1.5 text-xs text-secondary lg:hidden">
           {t.poweredBy}
           <img src="/brand/tendline-horizontal.svg" alt="Tendline" width={78} height={14} />
         </p>

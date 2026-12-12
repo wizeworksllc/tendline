@@ -9,7 +9,7 @@ import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/i
 import { CourseCard } from "@/components/course-card";
 import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
-import { clock, daysBetween, initials, longDay, telHref, weekday } from "@/lib/format";
+import { clock, daysBetween, initials, label, longDay, telHref, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
 
 /** A plan made final this many days ago or less shows "Read update" on a facility's list. */
@@ -179,7 +179,7 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
                 {v ? (
                   <>
                     <span className="font-semibold">
-                      {v.start.day === home.today ? t.today : weekday(v.start.day, lang)} · {clock(v.start.time, lang)}
+                      {v.start.day === home.today ? t.today : label(weekday(v.start.day, lang), lang)} · <span className="whitespace-nowrap">{clock(v.start.time, lang)}</span>
                     </span>
                     <span className="text-sm text-secondary">{t.with(v.staff.name, v.staff.role)}</span>
                   </>
@@ -188,7 +188,7 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
                 )}
               </div>
               {v && officePhone && (
-                <a href={telHref(officePhone)} className="link link-hover shrink-0 text-sm font-semibold text-primary">
+                <a href={telHref(officePhone)} className="link link-hover -my-3 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary">
                   {t.cantMakeIt}
                 </a>
               )}
@@ -256,7 +256,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
             <tbody>
               {home.recentVisits.map((v, i) => (
                 <tr key={i}>
-                  <th scope="row" className="font-semibold">{weekday(v.day, lang)}</th>
+                  <th scope="row" className="font-semibold">{label(weekday(v.day, lang), lang)}</th>
                   {many && <td data-label={t.colFor}>{name.get(v.clientId)}</td>}
                   <td data-label={t.colWho}>{v.staff}</td>
                   <td data-label={t.colLength} className="text-right whitespace-nowrap">
@@ -324,15 +324,15 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
               .join(" · ");
             const body = (
               <>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                   <span className="font-semibold">{who}</span>
                   <span className="text-sm text-secondary">{detail}</span>
+                  {fresh && (
+                    <Badge color="warning" variant="soft" className="mt-1">
+                      {t.readUpdate}
+                    </Badge>
+                  )}
                 </span>
-                {fresh && (
-                  <Badge color="warning" variant="soft" className="shrink-0">
-                    {t.readUpdate}
-                  </Badge>
-                )}
                 {plan && <ChevronRight aria-hidden className="size-4.5 shrink-0" />}
               </>
             );
@@ -377,7 +377,16 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
                     <span className="text-secondary">{t.noPlanYet}</span>
                   )}
                 </td>
-                <td>{when ? `${when.day ?? t.today} ${when.time}` : <span className="text-secondary">{t.notBooked}</span>}</td>
+                <td>
+                  {when ? (
+                    <span className="flex flex-col gap-0.5">
+                      <span className="whitespace-nowrap">{when.day ? label(when.day, lang) : t.today}</span>
+                      <span className="text-sm text-secondary">{when.time}</span>
+                    </span>
+                  ) : (
+                    <span className="text-secondary">{t.notBooked}</span>
+                  )}
+                </td>
                 <td>
                   {fresh && (
                     <Badge color="warning" variant="soft">

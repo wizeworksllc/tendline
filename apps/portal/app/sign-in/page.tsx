@@ -4,7 +4,7 @@ import { CODE_MINUTES } from "@tendline/contracts";
 import { Heading } from "@wizeworks/silicaui-react";
 import { AuthFrame, safeNext } from "@tendline/ui/auth";
 import { PhoneCall } from "@tendline/ui/icons";
-import { LanguageLink } from "@/components/top-bar";
+import { CrisisLineText, LanguageLink } from "@/components/top-bar";
 import { getBranding } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -34,7 +34,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const crisisLink = crisis && (
     <a href={telHref(crisis)} className="link link-hover inline-flex min-h-11 items-center gap-2 font-semibold text-primary">
       <PhoneCall aria-hidden className="size-4.5" />
-      {t.crisisLine(crisis)}
+      <CrisisLineText words={t.crisisLine} phone={crisis} />
     </a>
   );
   return (

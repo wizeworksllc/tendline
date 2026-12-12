@@ -6,7 +6,7 @@ import { localize } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
 import { CircleCheck, Download } from "@tendline/ui/icons";
-import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
+import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -56,8 +56,10 @@ export default async function CoursePage({ params, searchParams }: Props) {
         back={training.items.length > 1 ? { href: "/training", label: t.back } : undefined}
         title={localize(course.title, lang)}
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
+        className={READING}
       />
-      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5`}>
+      {/* A reading page: from 1536 px the lesson and its list stop at 80rem, so the video stays short enough to read the lesson under it. */}
+      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

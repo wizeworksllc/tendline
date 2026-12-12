@@ -78,11 +78,12 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
         </div>
 
         {/* A phone reads one column: what changed, what is in it, who signs, then the whole plan.
+            From 768 px "In this plan" and "Who signs" sit side by side under what changed.
             From 1024 px the plan is on the left and a side panel holds the rest. */}
-        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
             {plan.changes && (
-              <section aria-labelledby="changes" className="order-1 flex flex-col gap-1.5 rounded-box bg-primary/10 px-4 pt-3.5 pb-2.5 md:px-5 md:pt-4">
+              <section aria-labelledby="changes" className="order-1 flex md:col-span-2 lg:col-span-1 flex-col gap-1.5 rounded-box bg-primary/10 px-4 pt-3.5 pb-2.5 md:px-5 md:pt-4">
                 <Heading id="changes" level={2} size={6}>{t.changedFrom(plan.changes.version)}</Heading>
                 {plan.changes.sections.length ? (
                   <ul className="flex flex-col">
@@ -96,7 +97,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
               </section>
             )}
 
-            <section id="whole" aria-labelledby="whole-title" className="order-5 flex scroll-mt-20 flex-col gap-3.5 pt-2 md:gap-5 lg:pt-0">
+            <section id="whole" aria-labelledby="whole-title" className="order-5 flex md:col-span-2 lg:col-span-1 scroll-mt-20 flex-col gap-3.5 pt-2 md:gap-5 lg:pt-0">
               <Heading id="whole-title" level={2} size={5}>{t.wholePlan}</Heading>
               {visible.map((s) => (
                 <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
@@ -131,8 +132,9 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                 <Heading level={2} size={6}>{t.inThisPlan}</Heading>
                 <ul className="flex flex-col">
                   {plan.sections.map((s) => (
-                    <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0">
-                      <a href={isEmpty(plan.content[s.key]) ? undefined : `#${s.key}`} className="flex flex-col gap-0.5 text-base-content no-underline">
+                    <li key={s.key} className="border-t border-base-300 first:border-t-0">
+                      {/* The whole row is the target. */}
+                      <a href={isEmpty(plan.content[s.key]) ? undefined : `#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 py-3 text-base-content no-underline">
                         <span className="font-semibold">{s.title}</span>
                         <span className="text-sm text-secondary">{summary(s, plan.content[s.key], t)}</span>
                       </a>
@@ -142,7 +144,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
               </CardBody>
             </Card>
 
-            <a href="#whole" className="link link-hover order-3 inline-flex min-h-11 items-center font-semibold text-primary lg:hidden">
+            <a href="#whole" className="link link-hover order-3 inline-flex min-h-11 items-center font-semibold text-primary md:hidden">
               {t.readWhole}
             </a>
 

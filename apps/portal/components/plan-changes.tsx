@@ -11,7 +11,7 @@ export function ChangeItem({ change, t, link = false }: { change: PortalPlanChan
   return (
     <li className={`flex flex-col gap-1 border-t py-2.5 first:border-t-0 ${link ? "border-primary/15" : "border-base-300"}`}>
       {link ? (
-        <a href={`#${change.key}`} className="link link-hover self-start font-semibold text-primary">
+        <a href={`#${change.key}`} className="link link-hover -my-2.5 inline-flex min-h-11 items-center self-start font-semibold text-primary">
           {change.title}
         </a>
       ) : (
