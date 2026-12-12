@@ -5,6 +5,7 @@ import type { PortalPlan } from "@tendline/contracts";
 import { ChangeItem } from "@/components/plan-changes";
 import { READING, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
+import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 import { SignForm } from "./sign-form";
@@ -30,11 +31,14 @@ export default async function SignPage({ params }: Params) {
   if (!plan.mySigner) redirect(`/plans/${plan.id}`);
   const { lang, t } = await words(me);
   const agree = t.signAgree(plan.client.name);
+  // PORTAL-03: the day staff asked them to sign by, when they chose one.
+  const ask = plan.signBy ? t.signByAsk(plan.bcba, longDay(plan.signBy, lang, new Date().toISOString().slice(0, 10))) : null;
   const aside = (
     <>
       <Card>
         <CardBody className="gap-2 px-5 py-4">
           <Heading level={2} size={6}>{t.agreeTitle}</Heading>
+          {ask && <p className="text-sm font-semibold text-warning">{ask}</p>}
           <p className="text-sm">{agree}</p>
         </CardBody>
       </Card>
@@ -66,6 +70,7 @@ export default async function SignPage({ params }: Params) {
         heading={plan.title}
         sub={`${plan.client.name} · ${t.version(plan.version)}`}
         agree={agree}
+        ask={ask}
         aside={aside}
       />
     </>

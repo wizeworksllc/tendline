@@ -443,6 +443,8 @@ export const plans = app.table("plans", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   finalAt: timestamp("final_at", { withTimezone: true }),
   reviewDue: date("review_due"),
+  /** PORTAL-03: the day staff asked the signers to sign by (0087). */
+  signBy: date("sign_by"),
   /** 0081 (CLIENT-02): the optional supervisor review of a draft. */
   reviewerId: uuid("reviewer_id"),
   reviewAskedBy: uuid("review_asked_by"),

@@ -72,7 +72,9 @@ export default async function HomePage() {
                         {t.signThe(s.title)}
                         {home.me.clients.length > 1 && <span className="font-normal"> · {facility ? initials(s.client.name) : s.client.name}</span>}
                       </span>
-                      <span className="text-sm text-warning">{t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}</span>
+                      <span className="text-sm text-warning">
+                        {s.signBy ? t.signByAsk(s.requestedBy, longDay(s.signBy, lang, home.today)) : t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}
+                      </span>
                     </span>
                     {/* A phone has room for the chevron only; wider, the banner says what it opens. */}
                     <span className="hidden shrink-0 font-semibold text-primary md:inline">{t.reviewAndSign}</span>

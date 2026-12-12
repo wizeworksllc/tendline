@@ -587,6 +587,9 @@ const en = {
     send: "Send for signature",
     sendText: "The words lock while signatures are collected. To change them, take the plan back to draft; signatures already recorded come off.",
     noSigners: "Nobody is listed to sign yet. Add them under Who signs first.",
+    signByLabel: "Ask them to sign by (optional)",
+    signByHint: "People who sign in the portal see this day. A signature after it is still taken.",
+    signByLine: (day: string) => `Asked to sign by ${day}`,
     takeBack: "Take back to draft",
     takeBackSigned: (n: number) =>
       `${n === 1 ? "The signature" : `The ${n} signatures`} already recorded come off. Everyone signs again after the change.`,
@@ -1341,6 +1344,9 @@ const es: Words = {
     send: "Enviar para firmar",
     sendText: "El texto se bloquea mientras se reúnen las firmas. Para cambiarlo, regrese el plan a borrador; las firmas ya registradas se quitan.",
     noSigners: "Aún no hay nadie en la lista para firmar. Agréguelos primero en Quién firma.",
+    signByLabel: "Pedir que firmen a más tardar el (opcional)",
+    signByHint: "Quienes firman en el portal ven esta fecha. Una firma después de ella se acepta igual.",
+    signByLine: (day) => `Se pidió firmar a más tardar el ${day}`,
     takeBack: "Regresar a borrador",
     takeBackSigned: (n) =>
       `${n === 1 ? "La firma ya registrada se quita" : `Las ${n} firmas ya registradas se quitan`}. Todos vuelven a firmar después del cambio.`,

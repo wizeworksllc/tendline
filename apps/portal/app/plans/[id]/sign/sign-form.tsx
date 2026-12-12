@@ -24,6 +24,7 @@ export function SignForm({
   heading,
   sub,
   agree,
+  ask,
   aside,
 }: {
   lang: Lang;
@@ -32,6 +33,8 @@ export function SignForm({
   heading: string;
   sub: string;
   agree: string;
+  /** "Renata Alvarez asked you to sign by March 5", or null. */
+  ask: string | null;
   aside: React.ReactNode;
 }) {
   const t = portalWords(lang);
@@ -101,6 +104,7 @@ export function SignForm({
           <CardBody className="gap-1 px-4 py-3 md:px-5 md:py-4">
             <span className="font-semibold">{heading}</span>
             <span className="text-sm text-secondary">{sub}</span>
+            {ask && <span className="text-sm font-semibold text-warning">{ask}</span>}
             <span className="mt-1.5 text-sm">{agree}</span>
           </CardBody>
         </Card>

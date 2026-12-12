@@ -56,6 +56,8 @@ export interface PortalWords {
   signThe: (title: string) => string;
   /** "Requested by Renata Alvarez on March 1", or "Sent March 1" when no BCBA is named. */
   requestedBy: (name: string | null, date: string) => string;
+  /** PORTAL-03: the day staff asked them to sign by. */
+  signByAsk: (name: string | null, date: string) => string;
   nextVisit: string;
   today: string;
   nextVisits: string;
@@ -323,6 +325,7 @@ const en: PortalWords = {
   crisisAnyTime: "any time, day or night",
   signThe: (title) => `Sign the ${inSentence(title)}`,
   requestedBy: (name, date) => (name ? `Requested by ${name} on ${date}` : `Sent ${date}`),
+  signByAsk: (name, date) => (name ? `${name} asked you to sign by ${date}` : `Please sign by ${date}`),
   nextVisit: "Next visit",
   today: "Today",
   nextVisits: "Next visits",
@@ -561,6 +564,7 @@ const es: PortalWords = {
   crisisAnyTime: "a cualquier hora, de día o de noche",
   signThe: (title) => `Firmar: ${title}`,
   requestedBy: (name, date) => (name ? `Lo pidió ${name} el ${date}` : `Enviado el ${date}`),
+  signByAsk: (name, date) => (name ? `${name} le pidió firmar a más tardar el ${date}` : `Firme a más tardar el ${date}`),
   nextVisit: "Próxima visita",
   today: "Hoy",
   nextVisits: "Próximas visitas",

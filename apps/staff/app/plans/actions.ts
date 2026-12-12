@@ -9,6 +9,7 @@ import type {
   PlanSectionKind,
   PlanReviewAnswerInput,
   PlanReviewAskInput,
+  PlanSendInput,
   PlanSignersInput,
   PlanSignInput,
   PlanStep,
@@ -60,7 +61,8 @@ export async function saveSigners(id: string, prev: FormState, form: FormData): 
 }
 
 export async function sendPlan(id: string, prev: FormState, form: FormData): Promise<FormState> {
-  return (await submit(prev, form, { path: `${BASE}/${id}/send`, method: "POST", body: {}, refresh: BASE })).state;
+  const body: PlanSendInput = { signBy: text(form, "signBy") || null };
+  return (await submit(prev, form, { path: `${BASE}/${id}/send`, method: "POST", body, refresh: BASE })).state;
 }
 
 export async function takeBackPlan(id: string, prev: FormState, form: FormData): Promise<FormState> {

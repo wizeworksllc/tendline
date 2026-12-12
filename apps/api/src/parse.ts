@@ -602,6 +602,14 @@ export function parsePlanSigners(raw: unknown): Array<{ role: SignerRole; name: 
   });
 }
 
+/** PORTAL-03: sending a plan for signature, with the optional day to sign by. The route refuses a day before today. */
+export function parsePlanSend(raw: unknown): { signBy: string | null } {
+  if (raw === null || raw === undefined) return { signBy: null };
+  const b = asBody(raw);
+  if (b.signBy === undefined || b.signBy === null || b.signBy === "") return { signBy: null };
+  return { signBy: isoDate(b.signBy, "Sign by") };
+}
+
 /** CLIENT-02: who reviews a plan draft. */
 export function parsePlanReviewAsk(raw: unknown): { reviewerId: string } {
   const b = asBody(raw);

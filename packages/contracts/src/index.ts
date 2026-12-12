@@ -1593,6 +1593,14 @@ export interface PlanDetail extends PlanSummary {
   suggestedSigners: SignerRole[];
   /** CLIENT-02: the optional supervisor review of a draft; null when nobody was asked. */
   review: PlanReview | null;
+  /** PORTAL-03: the day the signers were asked to sign by, chosen when it was sent. */
+  signBy: string | null;
+}
+
+/** POST /plans/:id/send. */
+export interface PlanSendInput {
+  /** Optional: the day to ask the signers to sign by, today or later. */
+  signBy?: string | null;
 }
 
 /**
@@ -3668,6 +3676,8 @@ export interface PortalToSign {
   sentOn: string;
   /** The client's BCBA, who sent it. */
   requestedBy: string | null;
+  /** PORTAL-03: the day they were asked to sign by, if staff chose one. */
+  signBy: string | null;
 }
 
 /** A client's next booked visit. Never what it is for. */
@@ -3785,6 +3795,8 @@ export interface PortalPlan {
   bcba: string | null;
   sentOn: string | null;
   finalOn: string | null;
+  /** PORTAL-03: while it waits for signatures, the day staff asked them to sign by. */
+  signBy: string | null;
   sections: PlanSectionTemplate[];
   content: PlanContent;
   /**
