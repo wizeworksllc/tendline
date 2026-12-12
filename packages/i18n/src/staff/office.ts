@@ -952,6 +952,8 @@ const en = {
       isEnded: "This announcement is past its last day. It no longer shows to anyone.",
       isArchived: "This item was taken down. Nobody else sees it.",
       confirmTitle: "Confirm you've read this",
+      /** CONTENT-01: other items of the same kind to read next. */
+      related: "Related",
       confirmedAt: (day: string, time: string) => `Confirmed ${day}, ${time}`,
       earlier: (day: string) => `You confirmed an earlier version on ${day}. It has changed since.`,
       statement: (title: string) => `I've read "${title}" and how it applies to my work.`,
@@ -2014,6 +2016,7 @@ const es: Words = {
       isEnded: "Este anuncio pasó su último día. Ya no se muestra a nadie.",
       isArchived: "Este elemento se retiró. Nadie más lo ve.",
       confirmTitle: "Confirme que leyó esto",
+      related: "Relacionados",
       confirmedAt: (day, time) => `Confirmado el ${day}, ${time}`,
       earlier: (day) => `Usted confirmó una versión anterior el ${day}. Ha cambiado desde entonces.`,
       statement: (title) => `Leí "${title}" y cómo se aplica a mi trabajo.`,

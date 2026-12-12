@@ -155,6 +155,7 @@ function FieldRow({
             </NativeSelect>
           </div>
         </div>
+        {d.kind === "plan_steps" && <p className="text-sm text-secondary">{w.planStepsText}</p>}
         <Field>
           <FieldLabel>{w.hint}</FieldLabel>
           <FieldControl value={d.hint} maxLength={L.hint} autoComplete="off" onChange={(e) => onChange({ hint: e.target.value })} />

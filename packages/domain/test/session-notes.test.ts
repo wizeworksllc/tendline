@@ -36,12 +36,25 @@ describe("session notes (VISIT-07, VISIT-09)", () => {
   });
 
   it("VISIT-09 lists the required fields still to answer before signing", () => {
-    const plan = ["Elopement"];
+    const plan = { behaviors: ["Elopement"], steps: [] };
     expect(unansweredFields(FIELDS, { where: "Home" }, plan).map((f) => f.key)).toEqual(["behaviors", "story"]);
     expect(unansweredFields(FIELDS, { where: "Home", behaviors: ["Elopement"], story: "Calm by 8:40." }, plan)).toEqual([]);
   });
 
   it("VISIT-09 does not require a behaviors answer when the plan has no target behaviors", () => {
-    expect(unansweredFields(FIELDS, { where: "Home" }, []).map((f) => f.key)).toEqual(["story"]);
+    expect(unansweredFields(FIELDS, { where: "Home" }, { behaviors: [], steps: [] }).map((f) => f.key)).toEqual(["story"]);
+  });
+
+  const STEPS: NoteField[] = [{ key: "tried", label: "Interventions used", kind: "plan_steps", required: true }];
+
+  it("VISIT-07 keeps the plan steps picked, once each, and names a step that is too long", () => {
+    expect(cleanNoteAnswers(STEPS, { tried: [" Give space ", "Give space", "Offer water"] })).toEqual({ tried: ["Give space", "Offer water"] });
+    expect(() => cleanNoteAnswers(STEPS, { tried: "Give space" })).toThrow("Interventions used: pick from the list");
+    expect(() => cleanNoteAnswers(STEPS, { tried: ["x".repeat(201)] })).toThrow("Interventions used: keep each step to 200 characters or fewer");
+  });
+
+  it("VISIT-09 requires a plan steps answer only when the plan has steps", () => {
+    expect(unansweredFields(STEPS, {}, { behaviors: [], steps: ["Give space"] }).map((f) => f.key)).toEqual(["tried"]);
+    expect(unansweredFields(STEPS, {}, { behaviors: ["Elopement"], steps: [] })).toEqual([]);
   });
 });

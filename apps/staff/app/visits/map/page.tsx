@@ -27,8 +27,13 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
   const summary = [t.onMap(when, pins.length), waiting ? t.notYet(waiting) : ""]
     .filter(Boolean)
     .join(" ");
-  const onDay = day === today ? "" : `?day=${day}`;
-  const weekHref = day === today ? "/visits/week" : `/visits/week?week=${day}`;
+  /** The other views keep the day and region chosen (VISIT-01). */
+  const withRegion = (path: string, p: Record<string, string | undefined>) => {
+    const q = new URLSearchParams(Object.entries({ ...p, region: f.region }).filter(([, v]) => v) as [string, string][]);
+    return q.size ? `${path}?${q}` : path;
+  };
+  const onDay = day === today ? undefined : day;
+  const weekHref = withRegion("/visits/week", { week: onDay });
 
   return (
     <div className="flex flex-col gap-5">
@@ -40,7 +45,7 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
 
       <VisitsBar
         filters={<VisitToolbar day={day} today={today} staff={options.staff} base="/visits/map" regions={regions} />}
-        layout={<LayoutSwitch current="map" dayHref={`/visits${onDay}`} weekHref={weekHref} mapHref={`/visits/map${onDay}`} />}
+        layout={<LayoutSwitch current="map" dayHref={withRegion("/visits", { day: onDay })} weekHref={weekHref} mapHref={withRegion("/visits/map", { day: onDay })} />}
       />
 
       <VisitsMap tiles={tilesFromEnv(process.env)} pins={pins} waiting={waiting} />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertDescription, Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Alert, AlertDescription, Breadcrumb, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { ContentBody } from "@tendline/ui/content-body";
 import { Languages, Pencil, Pin, Users } from "@tendline/ui/icons";
 import { Definitions } from "@/components/definitions";
@@ -113,6 +113,22 @@ export default async function ContentPage({ params, searchParams }: Props) {
                     <p className="text-sm text-secondary">{w.records(item.versionOn ? f.dateShort(item.versionOn) : null)}</p>
                   </>
                 )}
+              </CardBody>
+            </Card>
+          )}
+
+          {item.related.length > 0 && (
+            <Card>
+              <CardBody className="gap-1">
+                <Heading level={2} className="text-lg">{w.related}</Heading>
+                <List>
+                  {item.related.map((r) => (
+                    <ListRow key={r.id} className="flex-col items-start gap-0.5 px-0 py-2.5">
+                      <Link href={`/library/${r.id}`} className="link link-hover font-semibold">{r.title}</Link>
+                      {r.publishAt && <span className="text-sm text-secondary">{f.dateShort(r.publishAt.day)}</span>}
+                    </ListRow>
+                  ))}
+                </List>
               </CardBody>
             </Card>
           )}

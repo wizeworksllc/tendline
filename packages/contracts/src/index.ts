@@ -163,6 +163,8 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /** The query keys GET /api/v1/staff reads, also the staff page's URL. */
 export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "page"] as const;
+/** STAFF-01: the filters the staff export keeps; every match, never a page. */
+export const STAFF_EXPORT_QUERY = ["status", "q", "role", "attention"] as const;
 export type StaffListQuery = Partial<Record<(typeof STAFF_LIST_QUERY)[number], string>>;
 
 /** GET /api/v1/staff (STAFF-01). */
@@ -272,7 +274,6 @@ export interface StaffDetail extends StaffSummary {
   phone: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId: string | null;
-  languages: Language[];
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
   required: { type: CredentialType; state: CredentialState; credential: Credential | null }[];
@@ -2285,14 +2286,26 @@ export interface HourTarget {
 // Settings: holidays (PLAT-07)
 // ---------------------------------------------------------------------------
 
+/**
+ * PLAT-07: what may be booked on a holiday. crisis_only: crisis visits only;
+ * closed: nothing. With the agency's "Allow crisis visits on holidays" off,
+ * every holiday is closed whatever its own policy says.
+ */
+export const HOLIDAY_POLICIES = ["crisis_only", "closed"] as const;
+export type HolidayPolicy = (typeof HOLIDAY_POLICIES)[number];
+
 /** A day the agency is closed. */
 export interface Holiday {
   id: string;
   /** YYYY-MM-DD */
   day: string;
   name: string;
+  /** The holiday's own policy, as saved. */
+  policy: HolidayPolicy;
   /** Visits booked or done that day, cancelled ones left out. */
   visits: number;
+  /** Of those, the visits its rule does not allow: every visit on a closed day, or one that is not a crisis visit. */
+  notAllowed: number;
 }
 
 /** GET /api/v1/settings/holidays?year= */
@@ -2328,12 +2341,16 @@ export interface HolidayCopy {
 export interface HolidayInput {
   day: string;
   name: string;
+  /** Crisis only when left out. */
+  policy?: HolidayPolicy;
 }
 
 /** The rules the settings pages switch (PATCH /api/v1/settings/rules, only the fields sent change). */
 export interface AgencyRules {
   /** DASH-04: a holiday lowers a month's hour target by its share of the working days. */
   holidaysLowerTargets: boolean;
+  /** PLAT-07: crisis visits may be booked on a holiday whose policy is crisis only. Off: every holiday is closed. */
+  holidayCrisisVisits: boolean;
   /** EXP-01: where the day's first trip starts. */
   mileageStart: MileageStart;
   /** EXP-01: the day's first trip from the person's start point takes off their usual commute. */
@@ -2442,8 +2459,13 @@ export interface RetentionPage {
 // ---------------------------------------------------------------------------
 // Session note templates (VISIT-07, PLAT-07)
 
-/** The kinds of field a session note can have. */
-export const NOTE_FIELD_KINDS = ["short_text", "long_text", "choice", "multi_choice", "number", "yes_no", "behaviors"] as const;
+/**
+ * The kinds of field a session note can have. behaviors picks from the target
+ * behaviors in the client's plan; plan_steps picks from the steps of the
+ * client's final plan for the visit's service (a crisis visit: the crisis
+ * plan's de-escalation steps).
+ */
+export const NOTE_FIELD_KINDS = ["short_text", "long_text", "choice", "multi_choice", "number", "yes_no", "behaviors", "plan_steps"] as const;
 export type NoteFieldKind = (typeof NOTE_FIELD_KINDS)[number];
 /** The kinds that need a list of options. */
 export const NOTE_CHOICE_KINDS = ["choice", "multi_choice"] as const satisfies readonly NoteFieldKind[];
@@ -2956,7 +2978,7 @@ export interface AuditLog {
   /** Filters on one person or one client, with what to call them. */
   staff: { id: string; name: string } | null;
   client: { id: string; initials: string } | null;
-  /** Entries in the range for each action filter, with the person and client filters applied. */
+  /** Entries in the range for each action filter, with the person, client and kind filters applied. */
   counts: Record<AuditView, number>;
   /** Tendline support's break-glass entries in the last `days` days: the range, or 30 days when the range is shorter. */
   breakGlass: { days: number; count: number; last: LocalTime | null };
@@ -2971,7 +2993,13 @@ export interface AuditLog {
 export type NoteAnswer = string | string[] | number | boolean;
 /** A note's answers, by field key. A field with no answer is left out. */
 export type NoteAnswers = Record<string, NoteAnswer>;
-export const NOTE_ANSWER_LIMITS = { shortText: 200, longText: 5000, behaviors: 30, behavior: 80 } as const;
+export const NOTE_ANSWER_LIMITS = { shortText: 200, longText: 5000, behaviors: 30, behavior: 80, steps: 30, step: 200 } as const;
+
+/** What a note's plan fields pick from: the plan's target behaviors and its steps. SessionNotePage carries both. */
+export interface NotePlanChoices {
+  behaviors: readonly string[];
+  steps: readonly string[];
+}
 
 export interface SessionNote {
   /** 1, then one more each time the visit is sent back and the note is changed. */
@@ -3018,6 +3046,8 @@ export interface SessionNotePage {
   note: SessionNote | null;
   /** Target behaviors from the client's newest final plan, for a behaviors field. */
   behaviors: string[];
+  /** The step titles of the client's newest final plan for the visit's service, for a plan_steps field. */
+  steps: string[];
   /** Null when the note can be changed. */
   lock: NoteLock | null;
   /** APPR-02: the latest send-back while the visit is sent back, so the consultant sees what to fix. */
@@ -4147,6 +4177,15 @@ export interface ContentDetail {
   confirmedVersion: number | null;
   /** The item changed since the reader last opened it. */
   updated: boolean;
+  /** CONTENT-01: up to 3 other live items of the same kind the reader can open, those sent to the same people first, then the newest. */
+  related: ContentRelated[];
+}
+
+/** An item to read next, in the reader's language where it has one. */
+export interface ContentRelated {
+  id: string;
+  title: string;
+  publishAt: LocalTime | null;
 }
 
 /** GET /api/v1/content/{id}/edit: the latest saved words in both languages, for the editor. */

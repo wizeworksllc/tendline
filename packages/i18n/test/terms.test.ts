@@ -5,6 +5,7 @@ import {
   BILLING_STATES,
   REPORTS,
   HOLIDAY_COPY_SKIPS,
+  HOLIDAY_POLICIES,
   MILEAGE_STARTS,
   DOMAIN_KINDS,
   NOTE_FIELD_KINDS,
@@ -49,6 +50,7 @@ import { terms, type Lang } from "../src/index.ts";
 
 const LISTS = {
   holidayCopySkip: HOLIDAY_COPY_SKIPS,
+  holidayPolicy: HOLIDAY_POLICIES,
   mileageStart: MILEAGE_STARTS,
   mileageStartNote: MILEAGE_STARTS,
   domainKind: DOMAIN_KINDS,

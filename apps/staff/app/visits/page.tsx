@@ -34,6 +34,12 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/visits${p.size ? `?${p}` : ""}`;
   };
+  /** The other views keep the region chosen (VISIT-01). */
+  const withRegion = (path: string, p: Record<string, string | undefined>) => {
+    const q = new URLSearchParams(Object.entries({ ...p, region: f.region }).filter(([, v]) => v) as [string, string][]);
+    return q.size ? `${path}?${q}` : path;
+  };
+  const exportQuery = new URLSearchParams(Object.entries({ from: day, to: day, staff: f.staff, region: f.region }).filter(([, v]) => v) as [string, string][]);
   const person = options.staff.find((s) => s.id === f.staff)?.name ?? null;
   const when = day === today ? t.todayIs(format.longDay(day)) : format.longDay(day);
   const summary = counts.all
@@ -51,14 +57,14 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       />
 
       <VisitsBar
-        filters={<VisitToolbar day={day} today={today} staff={options.staff} />}
-        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${day}&to=${day}${f.staff ? `&staff=${f.staff}` : ""}`} label={t.exportDay} />}
+        filters={<VisitToolbar day={day} today={today} staff={options.staff} regions={list.regions} />}
+        exportLink={items.length > 0 && <ExportLink href={`/visits/export?${exportQuery}`} label={t.exportDay} />}
         layout={
           <LayoutSwitch
             current="day"
             dayHref={href({})}
-            weekHref={day === today ? "/visits/week" : `/visits/week?week=${day}`}
-            mapHref={day === today ? "/visits/map" : `/visits/map?day=${day}`}
+            weekHref={withRegion("/visits/week", { week: day === today ? undefined : day })}
+            mapHref={withRegion("/visits/map", { day: day === today ? undefined : day })}
           />
         }
       />
@@ -85,8 +91,8 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
               actions={
                 view !== "all" ? (
                   <Link href={href({ view: undefined })} className="btn">{t.showAll}</Link>
-                ) : f.staff ? (
-                  <Link href={href({ staff: undefined })} className="btn">{t.showEveryone}</Link>
+                ) : f.staff || f.region ? (
+                  <Link href={href({ staff: undefined, region: undefined })} className="btn">{t.showEveryone}</Link>
                 ) : undefined
               }
             />

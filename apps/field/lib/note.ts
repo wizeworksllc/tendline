@@ -1,6 +1,6 @@
 // The note form's own rules (VISIT-07): when a field counts as answered, and
 // how far the note is. The API checks the same with @tendline/domain.
-import type { NoteAnswer, NoteAnswers, NoteField } from "@tendline/contracts";
+import type { NoteAnswer, NoteAnswers, NoteField, NotePlanChoices } from "@tendline/contracts";
 import { needsAnswer } from "@tendline/domain";
 
 export function answered(a: NoteAnswer | undefined): boolean {
@@ -11,8 +11,8 @@ export function answered(a: NoteAnswer | undefined): boolean {
 }
 
 /** "3 of 5 done": required fields answered, of all required fields. */
-export function progress(fields: NoteField[], answers: NoteAnswers, planBehaviors: readonly string[]): { done: number; of: number } {
-  const req = fields.filter((f) => needsAnswer(f, planBehaviors));
+export function progress(fields: NoteField[], answers: NoteAnswers, plan: NotePlanChoices): { done: number; of: number } {
+  const req = fields.filter((f) => needsAnswer(f, plan));
   return { done: req.filter((f) => answered(answers[f.key])).length, of: req.length };
 }
 

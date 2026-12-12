@@ -265,3 +265,32 @@ describe("news and library", () => {
     expect(after!.pinned).toBe(false);
   });
 });
+
+describe("related items (CONTENT-01)", () => {
+  it("CONTENT-01 lists other live items of the same kind the reader can open, the same audience first", async () => {
+    const article = (title: string, audience: ContentInput["audience"]) =>
+      announcement({ kind: "article", endsOn: null, audience, title: { en: title, es: `${title} (es)` }, body: { en: [{ kind: "text", text: "Read this." }], es: [{ kind: "text", text: "Lea esto." }] } });
+    const main = await publish("owner", article("Mileage guide", ["consultant"]));
+    const sameAudience = await publish("owner", article("Expenses guide", ["consultant"]));
+    const billingOnly = await publish("owner", article("Invoice guide", ["billing"]));
+    const draft = await json<ContentSaved>(await as("owner", "/content", "POST", article("Unpublished guide", ["consultant"])));
+    const notice = await publish("owner", announcement({ title: { en: "Office closed Friday", es: null } }));
+
+    const forNorth = await json<ContentDetail>(await as("north", `/content/${main}?lang=es`));
+    const north = forNorth.related.map((r) => r.id);
+    expect(north[0]).toBe(sameAudience);
+    expect(forNorth.related[0]!.title).toBe("Expenses guide (es)");
+    expect(north).not.toContain(main);
+    expect(north).not.toContain(billingOnly);
+    expect(north).not.toContain(draft.id);
+    expect(north).not.toContain(notice);
+    expect(forNorth.related.length).toBeLessThanOrEqual(3);
+
+    // A publisher sees the live items of the kind, those sent to the same people first.
+    expect((await json<ContentDetail>(await as("owner", `/content/${main}`))).related[0]!.id).toBe(sameAudience);
+    // Billing staff never see the consultants' guides as related.
+    const forBilling = (await json<ContentDetail>(await as("billing", `/content/${billingOnly}`))).related.map((r) => r.id);
+    expect(forBilling).not.toContain(main);
+    expect(forBilling).not.toContain(sameAudience);
+  });
+});

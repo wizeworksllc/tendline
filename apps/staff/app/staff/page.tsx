@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { STAFF_LIST_QUERY } from "@tendline/contracts";
-import { IdCard } from "@tendline/ui/icons";
+import { Download, IdCard } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
@@ -36,6 +36,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     return `/staff${p.size ? `?${p}` : ""}`;
   };
   const searching = Boolean(f.q || f.role);
+  // STAFF-01: the export keeps the filters shown, and holds every match, not just this page.
+  const exportQuery = new URLSearchParams(Object.entries({ status: f.status, q: f.q, role: f.role, attention: f.attention }).filter(([, v]) => v) as [string, string][]);
 
   const summary =
     status === "active"
@@ -51,7 +53,23 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t.title} description={summary} actions={can.staff ? <AddStaffDialog people={people} /> : undefined} />
+      <PageHeader
+        title={t.title}
+        description={summary}
+        actions={
+          items.length > 0 || can.staff ? (
+            <>
+              {items.length > 0 && (
+                <a href={`/staff/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
+                  <Download aria-hidden />
+                  {t.exportStaff}
+                </a>
+              )}
+              {can.staff && <AddStaffDialog people={people} />}
+            </>
+          ) : undefined
+        }
+      />
 
       <StatusTabs
         label={t.status}

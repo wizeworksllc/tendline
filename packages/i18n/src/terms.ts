@@ -22,6 +22,7 @@ import type {
   AuditSource,
   AuditView,
   HolidayCopySkip,
+  HolidayPolicy,
   MileageStart,
   PayrollLayout,
   DomainKind,
@@ -190,6 +191,8 @@ export interface Terms {
   referralViewEmpty: Record<ReferralView, string>;
   /** Why "Copy last year" leaves a holiday out. */
   holidayCopySkip: Record<HolidayCopySkip, string>;
+  /** PLAT-07: what may be booked on a holiday. */
+  holidayPolicy: Record<HolidayPolicy, string>;
   /** EXP-01: where the day's first trip starts. */
   mileageStart: Record<MileageStart, string>;
   payrollLayout: Record<PayrollLayout, string>;
@@ -495,6 +498,10 @@ const en: Terms = {
     taken: "Already on the list",
     past: "Date has passed",
   },
+  holidayPolicy: {
+    crisis_only: "Crisis only",
+    closed: "Closed",
+  },
   mileageStart: {
     home: "Home address on file",
     first_visit: "The first visit of the day",
@@ -566,6 +573,7 @@ const en: Terms = {
     long_text: "Long text",
     choice: "One choice",
     multi_choice: "Several choices",
+    plan_steps: "Plan's steps",
     number: "Number",
     yes_no: "Yes or no",
     behaviors: "Plan's target behaviors",
@@ -926,6 +934,10 @@ const es: Terms = {
     taken: "Ya está en la lista",
     past: "La fecha ya pasó",
   },
+  holidayPolicy: {
+    crisis_only: "Solo crisis",
+    closed: "Cerrado",
+  },
   mileageStart: {
     home: "Domicilio registrado",
     first_visit: "La primera visita del día",
@@ -997,6 +1009,7 @@ const es: Terms = {
     long_text: "Texto largo",
     choice: "Una opción",
     multi_choice: "Varias opciones",
+    plan_steps: "Pasos del plan",
     number: "Número",
     yes_no: "Sí o no",
     behaviors: "Conductas meta del plan",

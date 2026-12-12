@@ -8,7 +8,9 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { AddStaffDialog } from "@/app/staff/dialogs";
-import { getPeople } from "./data";
+import { getPeople, getPortalUsers } from "./data";
+import { LastActive } from "./last-active";
+import { PortalUsersTable } from "./portal-users";
 import { InviteDialog, RolesDialog } from "./dialogs";
 import { SignInState } from "@/components/sign-in-state";
 
@@ -19,12 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const BASE = "/settings/users";
 
-/** PLAT-01: who has a staff account and what each role can do. */
+/** PLAT-01, PORTAL-01: who has a staff account, who can sign in to the portal, and what each role can do. */
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ view?: string; role?: string; q?: string }> }) {
   const query = await searchParams;
   const roles = query.view === "roles";
+  const portal = query.view === "portal";
   const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
-  const [people, { t }] = await Promise.all([getPeople(), getWords()]);
+  const [people, portalUsers, { t }] = await Promise.all([getPeople(), getPortalUsers(), getWords()]);
   const w = t.settings.users;
   // Staff names are not about clients, so the search can live in the address.
   const q = query.q?.trim().slice(0, 80) ?? "";
@@ -33,22 +36,24 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={<AddStaffDialog people={people.items} />}>
-      <section aria-label={roles ? w.roles : w.people} className="flex flex-col gap-3">
+      <section aria-label={roles ? w.roles : portal ? w.portal.tab : w.people} className="flex flex-col gap-3">
         <StatusTabs
           label={w.show}
           tabs={[
-            { label: w.people, href: BASE, count: people.counts.active, current: !roles },
+            { label: w.people, href: BASE, count: people.counts.active, current: !roles && !portal },
+            { label: w.portal.tab, href: `${BASE}?view=portal`, count: portalUsers.items.length, current: portal },
             { label: w.roles, href: `${BASE}?view=roles`, current: roles },
           ]}
         />
-        {!roles && (
+        {portal && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
+        {!roles && !portal && (
           <form role="search" action={BASE} className="relative w-full sm:w-72">
             <label htmlFor="people-q" className="sr-only">{w.searchPeople}</label>
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
             <Input id="people-q" name="q" type="search" defaultValue={q} placeholder={w.searchPeople} className="w-full pl-9" enterKeyHint="search" />
           </form>
         )}
-        {roles ? <Roles role={role} /> : q && !found.length ? (
+        {roles ? <Roles role={role} /> : portal ? <PortalUsersTable people={portalUsers.items} /> : q && !found.length ? (
           <Card>
             <CardBody>
               <EmptyState icon={<Users aria-hidden />} title={w.noMatch} description={w.noMatchText} />
@@ -86,6 +91,7 @@ async function PeopleTable({ people }: { people: StaffList }) {
               <th scope="col">{w.roles}</th>
               <th scope="col">{w.clientsSeen}</th>
               <th scope="col">{w.signIn}</th>
+              <th scope="col">{w.lastActive}</th>
               <th scope="col">
                 <span className="sr-only">{t.settings.actions}</span>
               </th>
@@ -102,6 +108,9 @@ async function PeopleTable({ people }: { people: StaffList }) {
                 <td data-label={w.clientsSeen}>{terms.clientScope[clientScopeOf(p.roles)]}</td>
                 <td data-label={w.signIn}>
                   <SignInState person={p} />
+                </td>
+                <td data-label={w.lastActive}>
+                  <LastActive at={p.lastActive} />
                 </td>
                 <td className="whitespace-nowrap text-right">
                   <div className="flex justify-end gap-2">

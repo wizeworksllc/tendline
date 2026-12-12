@@ -5,7 +5,7 @@
 import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { NOTE_OPEN_STATUSES, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
+import { NOTE_OPEN_STATUSES, PLAN_TYPES, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, unansweredFields } from "@tendline/domain";
 import { terms } from "@tendline/i18n";
 import { audit } from "./audit.ts";
@@ -94,12 +94,37 @@ export async function targetBehaviors(tx: Tx, clientId: string): Promise<string[
   return [];
 }
 
+/**
+ * The steps to follow in a visit: the first steps section of the client's
+ * newest final plan of the same kind as the service (a crisis visit: the crisis
+ * plan's de-escalation steps). Null when there is none.
+ */
+export async function finalPlanSteps(tx: Tx, clientId: string, service: ClientService | null) {
+  const type = PLAN_TYPES.find((t) => t === service);
+  if (!type) return null;
+  const [p] = await tx
+    .select({ id: plans.id, version: plans.version, sections: plans.sections, content: plans.content })
+    .from(plans)
+    .where(and(eq(plans.clientId, clientId), eq(plans.type, type), eq(plans.status, "final")))
+    .orderBy(desc(plans.finalAt))
+    .limit(1);
+  const section = p?.sections.find((s) => s.kind === "steps");
+  const steps = section ? ((p!.content[section.key] ?? []) as PlanStep[]).filter((x) => x.title.trim()) : [];
+  return section && steps.length ? { id: p!.id, version: p!.version, title: section.title, steps } : null;
+}
+
+/** VISIT-07: what a note's plan fields pick from, for this visit. */
+async function planChoices(tx: Tx, v: VisitSummary): Promise<{ behaviors: string[]; steps: string[] }> {
+  const [behaviors, steps] = await Promise.all([targetBehaviors(tx, v.client.id), finalPlanSteps(tx, v.client.id, v.service.kind)]);
+  return { behaviors, steps: [...new Set(steps?.steps.map((s) => s.title.trim()) ?? [])] };
+}
+
 async function page(tx: Tx, l: Loaded): Promise<SessionNotePage> {
   return {
     visit: l.visit,
     template: l.template ? templateOut(l.template) : null,
     note: l.note ? noteOut(l.note) : null,
-    behaviors: await targetBehaviors(tx, l.visit.client.id),
+    ...(await planChoices(tx, l.visit)),
     lock: l.lock,
     sentBack: l.visit.status === "sent_back" ? ((await historyOf(tx, l.visit.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
   };
@@ -229,7 +254,7 @@ export function sessionNoteRoutes(db: Db) {
       writable(c, l);
       if (!l.note || l.note.signedAt) throw new Invalid("Write the note before you sign it");
       if (!l.visit.checkOut) throw new Invalid("Check out of the visit before you sign the note");
-      const missing = unansweredFields(l.template.fields, l.note.answers, await targetBehaviors(tx, l.visit.client.id));
+      const missing = unansweredFields(l.template.fields, l.note.answers, await planChoices(tx, l.visit));
       if (missing.length) throw new Invalid(`Answer ${missing.map((f) => f.label).join(", ")} before you sign`);
 
       await tx.update(sessionNotes).set({ signedAt: new Date(), signedBy: c.var.userId, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(sessionNotes.id, l.note.id));

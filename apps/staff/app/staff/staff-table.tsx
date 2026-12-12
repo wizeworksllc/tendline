@@ -3,7 +3,7 @@ import { Card, Table } from "@wizeworks/silicaui-react";
 import type { StaffSummary } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { monthShort } from "@/lib/billing";
-import { credentialLine, roleList } from "@/lib/staff";
+import { credentialLine, languageList, roleList } from "@/lib/staff";
 import type { StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 
@@ -33,7 +33,7 @@ function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["st
   );
 }
 
-/** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, supervisor, caseload and hours. */
+/** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, languages, supervisor, caseload and hours. */
 export async function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
   const { lang, t: words } = await getWords();
   const t = words.visits.staff;
@@ -44,6 +44,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
           <tr>
             <th scope="col">{t.name}</th>
             <th scope="col" className="hidden @3xl:table-cell">{t.roles}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{t.languages}</th>
             <th scope="col" className="hidden @5xl:table-cell">{t.supervisor}</th>
             <th scope="col" className="hidden text-right @4xl:table-cell">{t.clients}</th>
             <th scope="col" className="whitespace-nowrap text-right">{t.hours(monthShort(month, lang))}</th>
@@ -58,6 +59,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
                 <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
               </th>
               <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
+              <td className="hidden @4xl:table-cell">{languageList(s.languages, lang)}</td>
               <td className="hidden @5xl:table-cell">{s.supervisor?.name ?? <span className="text-secondary">{words.common.none}</span>}</td>
               <td className="hidden text-right tabular-nums @4xl:table-cell">
                 {s.roles.includes("bcba") ? s.caseload : <span className="text-secondary" aria-label={t.notBcba}>–</span>}

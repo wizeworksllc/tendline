@@ -74,7 +74,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
   const { visit, template, note, lock } = page;
   const locked = lock !== null;
   const fields = template?.fields ?? [];
-  const { done, of } = progress(fields, answers, page.behaviors);
+  const { done, of } = progress(fields, answers, page);
   const justSigned = note?.signedAt && !initial.note?.signedAt;
   // The footer names what is still missing, and shrinks as each one is answered.
   const stillMissing = fields.filter((field) => missing.has(field.key));
@@ -148,7 +148,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
 
   /** Ask first: every required answer, then what signing will change, from the API. */
   async function askToSign() {
-    const empty = fields.filter((field) => needsAnswer(field, page.behaviors) && !answered(latest.current[field.key]));
+    const empty = fields.filter((field) => needsAnswer(field, page) && !answered(latest.current[field.key]));
     if (empty.length) {
       setMissing(new Set(empty.map((field) => field.key)));
       document.getElementById(`field-${empty[0]!.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -209,7 +209,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
             </Alert>
           )}
           {fields.map((field) => (
-            <NoteControl key={field.key} field={field} value={answers[field.key]} behaviors={page.behaviors} disabled={false} missing={false} onChange={(v) => change(field.key, v)} />
+            <NoteControl key={field.key} field={field} value={answers[field.key]} behaviors={page.behaviors} steps={page.steps} disabled={false} missing={false} onChange={(v) => change(field.key, v)} />
           ))}
         </CardBody>
       </Card>
@@ -317,6 +317,7 @@ export function NoteForm({ initial, today, inVisit = false }: { initial: Session
                   field={field}
                   value={answers[field.key]}
                   behaviors={page.behaviors}
+                  steps={page.steps}
                   disabled={signing}
                   missing={missing.has(field.key)}
                   onChange={(v) => change(field.key, v)}
@@ -422,6 +423,8 @@ interface ControlProps {
   field: NoteField;
   value: NoteAnswer | undefined;
   behaviors: string[];
+  /** The steps of the client's plan, for a plan_steps field. */
+  steps: string[];
   disabled: boolean;
   missing: boolean;
   onChange: (v: NoteAnswer | undefined) => void;
@@ -430,7 +433,7 @@ interface ControlProps {
 /** The label, with "(optional)" on fields that may stay empty. */
 const labelOf = (f: NoteField, optional: (label: string) => string) => (f.required ? f.label : optional(f.label));
 
-function NoteControl({ field: f, value, behaviors, disabled, missing, onChange }: ControlProps) {
+function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onChange }: ControlProps) {
   const { t } = useWords();
   const missingText = t.note.answerThis;
   const id = `field-${f.key}`;
@@ -485,16 +488,16 @@ function NoteControl({ field: f, value, behaviors, disabled, missing, onChange }
     );
   }
 
-  // multi_choice and behaviors: a box for each option.
+  // multi_choice, behaviors and plan_steps: a box for each option.
   const picked = Array.isArray(value) ? value : [];
-  const fromPlan = f.kind === "behaviors";
-  // Keep a saved behavior the plan no longer lists, so signing never drops it silently.
-  const options = fromPlan ? [...behaviors, ...picked.filter((p) => !behaviors.includes(p))] : (f.options ?? []);
+  const fromPlan = f.kind === "behaviors" ? behaviors : f.kind === "plan_steps" ? steps : null;
+  // Keep a saved answer the plan no longer lists, so signing never drops it silently.
+  const options = fromPlan ? [...fromPlan, ...picked.filter((p) => !fromPlan.includes(p))] : (f.options ?? []);
   return (
     <Fieldset id={id} className="scroll-mt-20 gap-2">
       <FieldsetLegend>{labelOf(f, t.note.optional)}</FieldsetLegend>
       {options.length === 0 ? (
-        <p className="text-sm text-base-content/70">{t.note.noBehaviors}</p>
+        <p className="text-sm text-base-content/70">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
         <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
           {options.map((o) => (
@@ -505,7 +508,7 @@ function NoteControl({ field: f, value, behaviors, disabled, missing, onChange }
         </CheckboxGroup>
       )}
       {(f.hint || fromPlan) && (
-        <p className="text-sm text-base-content/70">{f.hint ?? t.note.fromPlan}</p>
+        <p className="text-sm text-base-content/70">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>
       )}
       {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
     </Fieldset>

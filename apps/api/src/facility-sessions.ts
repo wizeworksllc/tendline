@@ -11,7 +11,7 @@ import { checkInFlags, checkOutFlags, minutesBetween, type AddressPoint, type Ch
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
 import { recordTrip } from "./trips.ts";
-import { agencyRules } from "./holidays.ts";
+import { agencyRules, holidayRule } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseCheckOut, parseSession, type SessionChanges } from "./parse.ts";
 import { credentialWarning } from "./staff.ts";
@@ -125,7 +125,10 @@ export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self
   return session ? `a session at ${session.place} from ${session.start!.slice(11)} to ${session.end!.slice(11)}` : null;
 }
 
-/** Every rule a booking meets. STAFF-04: an expired credential throws NeedsOk until acknowledged. */
+/**
+ * Every rule a booking meets. STAFF-04: an expired credential, and PLAT-07: a
+ * holiday (a session is never a crisis visit), throw NeedsOk until acknowledged.
+ */
 async function checkBooking(tx: Tx, v: Required<Pick<SessionChanges, "facilityId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean | undefined }, self?: string) {
   const [when] = await tx.execute<{ today: string; day: string }>(sql`select ${viewerToday} as today, (${at(v.day, v.start)})::date::text as day`);
   if (v.day < when!.today) throw new Invalid("Choose today or a later date");
@@ -139,8 +142,8 @@ async function checkBooking(tx: Tx, v: Required<Pick<SessionChanges, "facilityId
   }
   const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { session: self });
   if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
-  const warning = await credentialWarning(tx, v.staffId, when!.day);
-  if (warning && !v.acknowledge) throw new NeedsOk(warning);
+  const said = [await credentialWarning(tx, v.staffId, when!.day), await holidayRule(tx, when!.day, null)].filter(Boolean);
+  if (said.length > 0 && !v.acknowledge) throw new NeedsOk(said.join(" "));
 }
 
 /** The session with what the checks need: the facility's map point and the agency's limits. */

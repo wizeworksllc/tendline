@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
 import {
   BREAK_GLASS_ACCESS,
+  HOLIDAY_POLICIES,
   OPERATOR_EVENT_ACTIONS,
   type OperatorEventDetail,
   OPERATOR_REQUEST_KINDS,
@@ -555,6 +556,8 @@ export const holidays = app.table("holidays", {
   tenantId: tenantId(),
   day: date("day").notNull(),
   name: text("name").notNull(),
+  /** 0070, PLAT-07: crisis visits only, or nothing booked. */
+  policy: text("policy", { enum: HOLIDAY_POLICIES }).notNull().default("crisis_only"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -728,6 +731,8 @@ export const agencySettings = app.table("agency_settings", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
   holidaysLowerTargets: boolean("holidays_lower_targets").notNull().default(true),
+  /** 0070, PLAT-07: crisis visits may be booked on a crisis-only holiday. */
+  holidayCrisisVisits: boolean("holiday_crisis_visits").notNull().default(true),
   legalName: text("legal_name"),
   mainPhone: text("main_phone"),
   referralEmail: text("referral_email"),

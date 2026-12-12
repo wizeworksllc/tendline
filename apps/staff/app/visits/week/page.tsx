@@ -14,6 +14,7 @@ import { visitOptions, weekVisits } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { ExportLink } from "../export-link";
 import { LayoutSwitch } from "../layout-switch";
+import { RegionFilter } from "../region-filter";
 import { VisitsBar } from "../visits-bar";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,14 +43,19 @@ async function Chip({ v }: { v: VisitSummary }) {
  * them. Below 1280 px the same visits are listed day by day.
  */
 export default async function VisitsWeekPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { week: asked } = await searchParams;
+  const { week: asked, region } = await searchParams;
   const { lang, t: words, f } = await getWords();
   const t = words.visits.week;
   const day = words.visits.visits;
-  const [w, options] = await Promise.all([weekVisits(asked), visitOptions()]);
+  const [w, options] = await Promise.all([weekVisits({ week: asked, region }), visitOptions()]);
   const { week, today, items, counts } = w;
   const thisWeek = shiftDay(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
-  const href = (monday: string) => (monday === thisWeek ? "/visits/week" : `/visits/week?week=${monday}`);
+  /** The address keeps the region chosen (VISIT-01). */
+  const withRegion = (path: string, p: Record<string, string | undefined> = {}) => {
+    const q = new URLSearchParams(Object.entries({ ...p, region }).filter(([, v]) => v) as [string, string][]);
+    return q.size ? `${path}?${q}` : path;
+  };
+  const href = (monday: string) => withRegion("/visits/week", { week: monday === thisWeek ? undefined : monday });
 
   const all = Array.from({ length: 7 }, (_, i) => shiftDay(week, i));
   const days = all.filter((d, i) => i < 5 || items.some((v) => v.scheduledStart.day === d));
@@ -68,7 +74,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
         .join(" ")
     : t.none(lead);
 
-  const dayHref = week === thisWeek ? "/visits" : `/visits?day=${week}`;
+  const dayHref = withRegion("/visits", { day: week === thisWeek ? undefined : week });
   const head = (d: string) => (
     <>
       {weekdayShort(d, lang)} {Number(d.slice(8))}
@@ -97,13 +103,14 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
             </div>
             <span className="font-semibold">{weekLabel(week, lang)}</span>
             {week !== thisWeek && (
-              <Link href="/visits/week" className="btn">
+              <Link href={href(thisWeek)} className="btn">
                 {t.thisWeek}
               </Link>
             )}
+            <RegionFilter regions={w.regions} />
           </>
         }
-        exportLink={items.length > 0 && <ExportLink href={`/visits/export?from=${week}&to=${shiftDay(week, 6)}`} label={day.exportWeek} />}
+        exportLink={items.length > 0 && <ExportLink href={withRegion("/visits/export", { from: week, to: shiftDay(week, 6) })} label={day.exportWeek} />}
         layout={<LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />}
         oneRow="compact"
       />
@@ -115,6 +122,13 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
               icon={<MapPin aria-hidden />}
               title={t.empty(week === thisWeek, weekLabel(week, lang))}
               description={t.emptyText}
+              actions={
+                region ? (
+                  <Link href={week === thisWeek ? "/visits/week" : `/visits/week?week=${week}`} className="btn">
+                    {day.showEveryone}
+                  </Link>
+                ) : undefined
+              }
             />
           </CardBody>
         </Card>
