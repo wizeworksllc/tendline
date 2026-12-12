@@ -82,6 +82,16 @@ export interface MailWords {
     note: (hours: number) => string;
     why: string;
   };
+  /** CONTENT-07: something new in the portal. Names the agency only: never the item, its kind or a client. */
+  contentNew: {
+    subject: (agency: string) => string;
+    preheader: string;
+    heading: string;
+    lede: (agency: string) => string;
+    button: string;
+    signIn: string;
+    why: (agency: string) => string;
+  };
   course: {
     subject: (agency: string) => string;
     preheader: string;
@@ -215,6 +225,15 @@ const en: MailWords = {
     note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
     why: "Sent because your agency added you, or someone asked to reset your password.",
   },
+  contentNew: {
+    subject: (agency) => `New announcement from ${agency}`,
+    preheader: "Read it in the portal.",
+    heading: "Something new for you",
+    lede: (agency) => `${agency} shared something new with you. Read it in the portal, under Documents.`,
+    button: "Open the portal",
+    signIn: "Sign in with this email address. We email you a code.",
+    why: (agency) => `Sent because ${agency} shares news and guides with you in the family portal.`,
+  },
   course: {
     subject: (agency) => `A course for you from ${agency}`,
     preheader: "Each lesson is short.",
@@ -343,6 +362,15 @@ const es: MailWords = {
     button: "Elegir contraseña",
     note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
     why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",
+  },
+  contentNew: {
+    subject: (agency) => `Nuevo anuncio de ${agency}`,
+    preheader: "Léalo en el portal.",
+    heading: "Hay algo nuevo para usted",
+    lede: (agency) => `${agency} compartió algo nuevo con usted. Léalo en el portal, en Documentos.`,
+    button: "Abrir el portal",
+    signIn: "Entre con este correo. Le enviamos un código.",
+    why: (agency) => `Se envía porque ${agency} comparte noticias y guías con usted en el portal familiar.`,
   },
   course: {
     subject: (agency) => `Un curso para usted de ${agency}`,

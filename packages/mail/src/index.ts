@@ -11,6 +11,7 @@ export { supportAccess, type SupportAccessData } from "./templates/support-acces
 export { newReferral } from "./templates/new-referral.ts";
 export { setPassword } from "./templates/set-password.ts";
 export { courseFamily, courseStaff } from "./templates/course.ts";
+export { contentNew } from "./templates/content-new.ts";
 export { invoice, type InvoiceData } from "./templates/invoice.ts";
 export { notices } from "./templates/notices.ts";
 export { reportReady } from "./templates/report-ready.ts";

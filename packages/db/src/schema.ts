@@ -1231,6 +1231,15 @@ export const contentContactReads = app.table("content_contact_reads", {
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** CONTENT-07: the email sent to a portal sign-in when an item for them went live (migration 0086). */
+export const contentPortalNotices = app.table("content_portal_notices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const contentReads = app.table("content_reads", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

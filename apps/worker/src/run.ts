@@ -6,6 +6,7 @@ import { domainsOf, getMailBranding, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
+import { sendContentEmails } from "./content-emails.ts";
 import { sendDigests } from "./digest.ts";
 import { sendReportEmails } from "./report-emails.ts";
 
@@ -15,6 +16,8 @@ export interface RunOptions {
   staffOrigin: string;
   /** The consultant app's address, the same way. */
   fieldOrigin: string;
+  /** The family portal's address, the same way (CONTENT-07). */
+  portalOrigin: string;
 }
 
 export interface AgencyResult {
@@ -30,7 +33,7 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
   const results: AgencyResult[] = [];
   for (const a of agencies) {
     // Main addresses first (current_tenant_domains). They live in the shared database, wherever the agency's data is.
-    const hosts = (await domainsOf(db, a.tenant_id)).filter((h) => h.kind === "app" || h.kind === "field");
+    const hosts = (await domainsOf(db, a.tenant_id)).filter((h) => h.kind === "app" || h.kind === "field" || h.kind === "portal");
     const result = await withTenant(db, { tenantId: a.tenant_id }, async (tx) => {
       const [lock] = await tx.execute<{ got: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('tendline.worker.' || ${a.tenant_id})) as got`);
       if (!lock!.got) return { slug: a.slug, ran: false, notices: 0, emails: 0 };
@@ -44,7 +47,9 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
       const brand = mailBrand(branding);
       const staffApp = opts.staffOrigin.replace("{host}", app);
       const digests = await sendDigests(tx, opts.email, { brand, staffApp, fieldApp: field ? opts.fieldOrigin.replace("{host}", field) : null });
-      const emails = digests + (await sendReportEmails(tx, opts.email, { brand, staffApp }));
+      const portal = hosts.find((h) => h.kind === "portal")?.host;
+      const news = portal ? await sendContentEmails(tx, opts.email, { brand, portal: opts.portalOrigin.replace("{host}", portal) }) : 0;
+      const emails = digests + news + (await sendReportEmails(tx, opts.email, { brand, staffApp }));
       return { slug: a.slug, ran: true, notices, emails };
     });
     results.push(result);

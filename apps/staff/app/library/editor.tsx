@@ -100,7 +100,7 @@ const STAFF_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a !== "family" && a !== 
 const OUTSIDE_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a === "family" || a === "facility" || a === "public");
 
 /** CONTENT-02, CONTENT-05, CONTENT-06, CONTENT-07: write an item in English and Spanish, choose who sees it, and publish. */
-export function ContentEditor({ draft, regions, today, now }: { draft: ContentDraft | null; regions: string[]; today: string; now: LocalTime }) {
+export function ContentEditor({ draft, regions, today, now, agency }: { draft: ContentDraft | null; regions: string[]; today: string; now: LocalTime; agency: string }) {
   const router = useRouter();
   const { t, terms, f } = useWords();
   const ew = t.office.library.editor;
@@ -570,7 +570,13 @@ export function ContentEditor({ draft, regions, today, now }: { draft: ContentDr
                 </Link>
               )}
             </div>
-            <p className="text-sm text-secondary">{ew.noEmail(requireConfirm)}</p>
+            {/* CONTENT-07: who is told when it goes live. Texts wait for a text-message provider. */}
+            <div className="flex flex-col gap-1 text-sm">
+              <span className="font-semibold">{ew.notify}</span>
+              {staffAudience.length > 0 && <p className="text-secondary">{ew.notifyStaff(requireConfirm)}</p>}
+              {audience.some((a) => a === "family" || a === "facility") && <p className="text-secondary">{ew.notifyPortal(agency)}</p>}
+              {!staffAudience.length && !audience.some((a) => a === "family" || a === "facility") && <p className="text-secondary">{ew.notifyNone}</p>}
+            </div>
           </CardBody>
         </Card>
       </div>

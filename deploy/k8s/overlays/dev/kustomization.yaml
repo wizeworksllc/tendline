@@ -62,6 +62,7 @@ configMapGenerator:
     literals:
       - STAFF_APP_ORIGIN=https://{host}
       - FIELD_APP_ORIGIN=https://{host}
+      - PORTAL_ORIGIN=https://{host}
       - EMAIL_DRIVER=acs
       - EMAIL_FROM=donotreply@dev.tendline.app
   - name: staff-settings
