@@ -77,7 +77,7 @@ export async function VisitsTable({ visits, header, withDate = false }: { visits
                     <StateLabel {...state} />
                     {/* VISIT-01: a late visit gets a way to reach the consultant at once. */}
                     {v.late && v.staff.phone && (
-                      <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm" aria-label={t.callName(v.staff.name)}>
+                      <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm print:hidden" aria-label={t.callName(v.staff.name)}>
                         <PhoneCall aria-hidden />
                         {t.call}
                       </a>

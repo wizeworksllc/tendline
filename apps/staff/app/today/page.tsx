@@ -23,6 +23,8 @@ import { plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
+import { getBranding } from "@/lib/api";
+import { PrintScheduleButton } from "./print-button";
 import { VisitsTable } from "@/app/visits/visits-table";
 import { currentUser } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
@@ -279,12 +281,24 @@ export default async function TodayPage() {
   const ending = clients?.items.slice(0, SHORT_LIST) ?? [];
   const waiting = review?.items.slice(0, SHORT_LIST) ?? [];
   const today = day?.today ?? onCall?.today.day ?? null;
+  const branding = await getBranding();
   const readerDay = today0;
   const seeAll = SEE_ALL_LINK;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={today ? f.label(f.longDay(today)) : t.title} description={summary} actions={options && today ? <ScheduleVisitDialog options={options} day={today} /> : undefined} />
+      <PageHeader
+        title={today ? f.label(f.longDay(today)) : t.title}
+        description={summary}
+        actions={
+          (day?.items.length || (options && today)) ? (
+            <>
+              {day && day.items.length > 0 && <PrintScheduleButton label={t.printSchedule} />}
+              {options && today && <ScheduleVisitDialog options={options} day={today} />}
+            </>
+          ) : undefined
+        }
+      />
 
       {/* The side panels sit two across on a tablet, beside the work from 1024 px of page, and two across beside it again on a wide screen, so no line runs too long. */}
       <div className="@container">
@@ -364,19 +378,23 @@ export default async function TodayPage() {
           )}
 
           {!day ? null : day.items.length ? (
+            // "Print schedule" prints only this, under a line naming the agency and the day.
+            <div data-print className="print:w-full">
             <VisitsTable
               visits={day.items}
               header={
                 <CardBody className="flex-row flex-wrap items-baseline justify-between gap-2 pb-2">
                   <Heading level={2} size={5}>
-                    {t.visits}
+                    <span className="print:hidden">{t.visits}</span>
+                    <span className="hidden print:inline">{t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}</span>
                   </Heading>
-                  <Link href="/visits" className={seeAll}>
+                  <Link href="/visits" className={`${seeAll} print:hidden`}>
                     {t.openVisits}
                   </Link>
                 </CardBody>
               }
             />
+            </div>
           ) : (
             <Card>
               <CardBody className="gap-1">
