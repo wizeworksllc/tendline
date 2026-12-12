@@ -129,7 +129,7 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
           <Field {...(error ? { status: "error" as const } : {})} statusMessage={error ?? ""}>
             <FieldLabel>{t.password}</FieldLabel>
             <FieldControl
-              render={<PasswordInput className="w-full" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
+              render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
               name="password"
               autoComplete="current-password"
               maxLength={128}

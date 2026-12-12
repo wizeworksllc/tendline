@@ -69,7 +69,7 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
       <Field {...(errors.password ? { status: "error" as const } : {})} statusMessage={errors.password ?? ""}>
         <FieldLabel>{t.newPassword}</FieldLabel>
         <FieldControl
-          render={<PasswordInput className="w-full" toggleAriaLabel={toggle} />}
+          render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={toggle} />}
           name="new-password"
           autoComplete="new-password"
           maxLength={128}
@@ -88,7 +88,7 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
       <Field {...(errors.again ? { status: "error" as const } : {})} statusMessage={errors.again ?? ""}>
         <FieldLabel>{t.confirmPassword}</FieldLabel>
         <FieldControl
-          render={<PasswordInput className="w-full" toggleAriaLabel={toggle} />}
+          render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={toggle} />}
           name="confirm-password"
           autoComplete="new-password"
           maxLength={128}
