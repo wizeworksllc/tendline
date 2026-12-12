@@ -5,7 +5,7 @@ import { Heading } from "@wizeworks/silicaui-react";
 import { AuthFrame, safeNext } from "@tendline/ui/auth";
 import { PhoneCall } from "@tendline/ui/icons";
 import { CrisisLineText, LanguageLink } from "@/components/top-bar";
-import { getBranding } from "@/lib/api";
+import { apiRaw, getBranding } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { currentPerson } from "@/lib/session";
@@ -26,6 +26,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { next, out, ended } = await searchParams;
   const branding = await getBranding();
   if (!branding) notFound();
+  // PORTAL-01: a code by text only where the agency has a text sender.
+  const textOn = await apiRaw("/auth/text/available")
+    .then(async (r) => (r.ok ? ((await r.json()) as { available: boolean }).available : false))
+    .catch(() => false);
   if (await currentPerson()) redirect(safeNext(next, "/"));
   const { lang, t } = await words();
   const back = `/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`;
@@ -68,6 +72,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       }
     >
       <CodeSignIn
+        textOn={textOn}
         agency={branding.displayName}
         lang={lang}
         minutes={CODE_MINUTES}

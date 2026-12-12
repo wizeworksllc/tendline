@@ -15,6 +15,8 @@ export interface MailWords {
   /** A calendar day, "2027-03-02", as "March 2, 2027". */
   day: (iso: string) => string;
   money: (cents: number) => string;
+  /** PORTAL-01: the sign-in code by text. Names the agency, never a client. */
+  signInText: (agency: string, code: string, minutes: number) => string;
   signInCode: {
     subject: (code: string) => string;
     preheader: (minutes: number) => string;
@@ -158,6 +160,7 @@ const en: MailWords = {
   when: when("en-US", "at"),
   day: day("en-US"),
   money: money("en-US"),
+  signInText: (agency, code, minutes) => `${code} is your ${agency} portal sign-in code. It works for ${minutes} minutes. Never share it, even with our staff.`,
   signInCode: {
     subject: (code) => `Your sign-in code: ${code}`,
     preheader: (minutes) => `It works for ${minutes} minutes.`,
@@ -296,6 +299,7 @@ const es: MailWords = {
   when: when("es-US", "a las"),
   day: day("es-US"),
   money: money("es-US"),
+  signInText: (agency, code, minutes) => `${code} es su código para entrar al portal de ${agency}. Sirve por ${minutes} minutos. No lo comparta, ni con nuestro personal.`,
   signInCode: {
     subject: (code) => `Su código para entrar: ${code}`,
     preheader: (minutes) => `Sirve por ${minutes} minutos.`,

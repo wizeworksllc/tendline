@@ -34,6 +34,15 @@ export interface PortalWords {
   newCode: string;
   codeSent: string;
   otherEmail: string;
+  /** PORTAL-01: a code by text, where the agency has a sender. */
+  textInstead: string;
+  emailInstead: string;
+  phone: string;
+  phoneMissing: string;
+  phoneBad: string;
+  textLede: (agency: string) => string;
+  codeLedeText: (phone: string, minutes: number) => string;
+  otherPhone: string;
   noPassword: string;
   notHere: (agency: string) => string;
   tooMany: string;
@@ -348,6 +357,14 @@ const en: PortalWords = {
   newCode: "Send a new code",
   codeSent: "We sent a new code.",
   otherEmail: "Use a different email",
+  textInstead: "Text me a code instead",
+  emailInstead: "Email me a code instead",
+  phone: "Mobile phone",
+  phoneMissing: "Enter your mobile phone number.",
+  phoneBad: "Enter a 10-digit phone number, like (559) 555-0100.",
+  textLede: (agency) => `Use the mobile number ${agency} has for you. We'll text you a code.`,
+  codeLedeText: (phone, minutes) => `If ${phone} is on file for texts, a 6-digit code is on its way. It works for ${minutes} minutes.`,
+  otherPhone: "Use a different number",
   noPassword: "There is no password. You get a new code each time you sign in. Never share it, even with our staff.",
   notHere: (agency) => `This email can't sign in here. Call ${agency} if you think it should.`,
   tooMany: "Too many tries. Wait a minute, then try again.",
@@ -625,6 +642,14 @@ const es: PortalWords = {
   newCode: "Enviar un código nuevo",
   codeSent: "Le enviamos un código nuevo.",
   otherEmail: "Usar otro correo",
+  textInstead: "Envíenme el código por mensaje de texto",
+  emailInstead: "Envíenme el código por correo",
+  phone: "Teléfono celular",
+  phoneMissing: "Escriba su número de celular.",
+  phoneBad: "Escriba un número de 10 dígitos, como (559) 555-0100.",
+  textLede: (agency) => `Use el celular que ${agency} tiene de usted. Le enviaremos un código por mensaje de texto.`,
+  codeLedeText: (phone, minutes) => `Si ${phone} está registrado para mensajes, le llegará un código de 6 dígitos. Sirve por ${minutes} minutos.`,
+  otherPhone: "Usar otro número",
   noPassword: "No hay contraseña. Recibe un código nuevo cada vez que entra. Nunca lo comparta, ni siquiera con nuestro personal.",
   notHere: (agency) => `Este correo no puede entrar aquí. Llame a ${agency} si cree que debería.`,
   tooMany: "Demasiados intentos. Espere un minuto y vuelva a intentarlo.",

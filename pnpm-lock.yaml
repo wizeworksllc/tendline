@@ -44,6 +44,9 @@ importers:
       '@tendline/adapter-routing':
         specifier: workspace:*
         version: link:../../packages/adapters/routing
+      '@tendline/adapter-sms':
+        specifier: workspace:*
+        version: link:../../packages/adapters/sms
       '@tendline/adapter-storage':
         specifier: workspace:*
         version: link:../../packages/adapters/storage
@@ -465,7 +468,15 @@ importers:
 
   packages/adapters/routing: {}
 
-  packages/adapters/sms: {}
+  packages/adapters/sms:
+    dependencies:
+      nodemailer:
+        specifier: ^7.0.13
+        version: 7.0.13
+    devDependencies:
+      '@types/nodemailer':
+        specifier: ^8.0.2
+        version: 8.0.2
 
   packages/adapters/storage: {}
 

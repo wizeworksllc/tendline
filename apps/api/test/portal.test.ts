@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
+import { memorySms } from "@tendline/adapter-sms";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createAuth, type Auth } from "@tendline/auth";
 import type {
@@ -64,7 +65,8 @@ function browser() {
 }
 
 // Staff act through devNoAuth (every role); the portal's own routes always need a real session.
-const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, auth, email: mail, storage, portalOrigin: "http://{host}:3003" });
+const texts = memorySms();
+const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, auth, email: mail, sms: texts, storage, portalOrigin: "http://{host}:3003" });
 const staffCall = (path: string, method = "GET", body?: object, host = APP) =>
   app().request(`http://${host}/api/v1${path}`, { method, headers: { host, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
 const json = <T>(res: Response) => res.json() as Promise<T>;
@@ -764,5 +766,52 @@ describe("ending portal access (PORTAL-01)", () => {
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
     // With no membership left, a code no longer signs them in.
     expect((await signIn(browser(), "rosa.sample@example.test")).status).not.toBe(200);
+  });
+});
+
+describe("portal sign-in by text (PORTAL-01, PLAT-10)", () => {
+  const tia = browser();
+  const contact = (name: string, email: string, phone: string, contactBy: string[]) => ({ name, relationship: "guardian", email, phone, contactBy });
+
+  beforeAll(async () => {
+    for (const k of [
+      contact("Tia Phone", "tia.phone@example.test", "(559) 555-0188", ["text", "email"]),
+      contact("Cal Only", "cal.only@example.test", "(559) 555-0199", ["call", "email"]),
+    ]) {
+      const list = await json<ClientContacts>(await staffCall(`/clients/${clientId}/contacts`, "POST", k));
+      const id = list.items.find((x) => x.name === k.name)!.id;
+      expect((await staffCall(`/clients/${clientId}/contacts/${id}/portal`, "POST")).status).toBe(200);
+    }
+  });
+
+  it("PORTAL-01 PLAT-10 texts a code to a portal contact who takes texts, and signs in with it", async () => {
+    expect(await json(await tia.call("/auth/text/available", PORTAL))).toEqual({ available: true });
+    expect(await json(await tia.call("/auth/text/available", APP))).toEqual({ available: false });
+    expect((await tia.call("/auth/text/send", APP, { body: { phone: "(559) 555-0188" } })).status).toBe(404);
+    expect((await tia.call("/auth/text/send", PORTAL, { body: { phone: "555-0188" } })).status).toBe(400);
+
+    // An unknown number and a contact who takes calls only: the same answer, and no text.
+    const before = texts.sent.length;
+    expect(await json(await tia.call("/auth/text/send", PORTAL, { body: { phone: "(559) 555-0111" } }))).toEqual({ sent: true });
+    expect(await json(await tia.call("/auth/text/send", PORTAL, { body: { phone: "559.555.0199" } }))).toEqual({ sent: true });
+    expect(texts.sent.length).toBe(before);
+
+    expect(await json(await tia.call("/auth/text/send", PORTAL, { body: { phone: "1 559 555 0188" } }))).toEqual({ sent: true });
+    expect(texts.sent.length).toBe(before + 1);
+    const text = texts.sent.at(-1)!;
+    expect(text.to).toBe("+15595550188");
+    expect(text.body).not.toMatch(/Adrian|crisis|plan/i);
+    const code = text.body.match(/(\d{6})/)![1]!;
+    // Asked again within a minute: no second text.
+    await tia.call("/auth/text/send", PORTAL, { body: { phone: "(559) 555-0188" } });
+    expect(texts.sent.length).toBe(before + 1);
+
+    const wrong = await tia.call("/auth/text/sign-in", PORTAL, { body: { phone: "(559) 555-0188", code: code === "000000" ? "111111" : "000000" } });
+    expect(wrong.status).toBeGreaterThanOrEqual(400);
+    expect((await tia.call("/auth/text/sign-in", PORTAL, { body: { phone: "(559) 555-0111", code } })).status).toBe(400);
+    const signed = await tia.call("/auth/text/sign-in", PORTAL, { body: { phone: "(559) 555-0188", code } });
+    expect(signed.status).toBe(200);
+    const me = await json<PortalMe>(await tia.call("/portal/me", PORTAL));
+    expect(me.name).toBe("Tia Phone");
   });
 });
