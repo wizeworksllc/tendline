@@ -1,6 +1,6 @@
 # End-to-end tests
 
-`@tendline/tests-e2e` · Status: **Started**. Accessibility of every main screen (PLAT-08, WEB-05) and speed on 4G (PLAT-09) are built. All ten [user flows](../../docs/01-product/user-flows.md) are built; one step is `fixme` (flow 2: a reprint prompt for Operations).
+`@tendline/tests-e2e` · Status: **Started**. Accessibility of every main screen (PLAT-08, WEB-05) and speed on 4G (PLAT-09) are built. All ten [user flows](../../docs/01-product/user-flows.md) are built.
 
 Playwright, in the installed Chrome (no browser download), against the local dev servers. Synthetic data only.
 
@@ -25,7 +25,7 @@ The script is `e2e`, not `test`, so the repository's checks do not need running 
 | `test/speed.spec.ts` | PLAT-09: each main screen of the staff app, consultant app and portal shows its content in under 2 s on 4G. Skipped unless a production build is named (below) |
 | `test/check-in-speed.spec.ts` | PLAT-09: a card scan checks a visit in within 3 s on 4G. Checks in one of today's visits, then books it again. Local database only |
 | `test/flows/01-referral-to-first-visit.spec.ts` | Flow 1: a coordinator sends the website referral form with a file; the office finds it with its response clock, logs the contact, accepts it; the client record has the referral's file; an authorization, a BCBA and a consultant are added; the H.E.L.P. card is issued; the first visit is booked. Adds a referral and client "Flow Test <mark>" each run |
-| `test/flows/02-field-visit.spec.ts` | Flow 2: Nhia Vue opens Today, scans the card in and out, sees the miles filled in, writes and signs the note; the visit is flagged, so it waits in her BCBA's Approvals with the reason. Card missing: a check-in by hand with a reason is always flagged. Behavior data, on T&K (only T&K's seed has FBS plans with target behaviors): Harpreet Mann scans Tou Yang's card, counts the plan's behaviors, signs the note, and the counts are on the BCBA's visit record. Today shows the units left on the visit's authorization at phone, tablet and laptop widths (the visit is then cancelled). One step is `fixme`: nothing prompts Operations to reprint a card after a check-in by hand |
+| `test/flows/02-field-visit.spec.ts` | Flow 2: Nhia Vue opens Today, scans the card in and out, sees the miles filled in, writes and signs the note; the visit is flagged, so it waits in her BCBA's Approvals with the reason. Card missing: a check-in by hand with a reason is always flagged, and the Operations person's notice opens the client's card page to reprint it. Behavior data, on T&K (only T&K's seed has FBS plans with target behaviors): Harpreet Mann scans Tou Yang's card, counts the plan's behaviors, signs the note, and the counts are on the BCBA's visit record. Today shows the units left on the visit's authorization at phone, tablet and laptop widths (the visit is then cancelled). |
 | `test/flows/03-supervisor-review.spec.ts` | Flow 3: the BCBA finds a visit checked in by hand in Approvals with its reason, sends it back with a comment, Nhia fixes and signs the note again, the BCBA approves it. Then the Auto-approved tab, opened read-only |
 | `test/flows/04-month-end-billing.spec.ts` | Flow 4: a billing clerk, invited and signed in for the first time, opens October 2026 for a Regional Center the test makes, sees the line ($80.00) and the held visit with its reason, marks it entered and records the payment. The Owner sees the worksheet with no Mark entered button. Each run makes its own center, client, two staff members and two visits (written to the local database), then discharges the client and turns the center and staff off |
 | `test/flows/05-payroll.spec.ts` | Flow 5: the pay period that has ended is reviewed, exported and locked, and its CSV downloads. Exporting can't be undone, so it runs only on a freshly seeded stack of your own (`E2E_PAYROLL_EXPORT=1`, below). Skipped otherwise |
@@ -101,6 +101,7 @@ The second agency (`demo`) is used for staff and the consultant app, so the scre
 | consultant | Consultant app | Nhia Vue, Harbor Behavioral Demo |
 | family | Portal | The Alvarado family, T&K (email code read from Mailpit) |
 | operator | Console | Casey Moss, kept for the tests so nobody's own two-step key is reset |
+| operations | Staff app | Daniela Ortiz, Harbor Behavioral Demo, Operations: gets the reprint notice (flow 2) |
 | bcba | Staff app | Priya Natarajan, Harbor Behavioral Demo, Nhia Vue's BCBA (flows 2 and 3) |
 | tkBcba | Staff app, T&K (`app.tk.localhost`) | Tomás Herrera, T&K, the BCBA of the Alvarado family's client (flow 9) and of Tou Yang (flow 2) |
 | tkConsultant | Consultant app, T&K (`field.tk.localhost`) | Harpreet Mann, T&K, on Tou Yang's team; counts behaviors at a visit (flow 2) |

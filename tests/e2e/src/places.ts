@@ -24,6 +24,8 @@ export const LOGINS = {
   consultant: { name: "consultant", app: "field", email: "nhia.vue@demo.example.org" },
   family: { name: "family", app: "portal", email: "family.alvarado@example.test" },
   operator: { name: "operator", app: "console", email: "casey@ops.tendline.test" },
+  // The demo agency's Operations person, told to reprint a card after a check-in by hand (flow 2, VISIT-05).
+  operations: { name: "operations", app: "staff", email: "daniela.ortiz@demo.example.org" },
   // Nhia Vue's supervisor, who reviews her flagged visits (flows 2 and 3).
   bcba: { name: "bcba", app: "staff", email: "priya.natarajan@demo.example.org" },
   // T&K's BCBA of the Alvarado family's client and of Tou Yang, who sends plans to sign (flow 9) and books a visit (flow 2).
@@ -35,7 +37,7 @@ export const LOGINS = {
 export type LoginName = keyof typeof LOGINS;
 
 /** The two-step logins: their keys are kept in .auth/keys.json between runs. */
-export const TWO_STEP: readonly LoginName[] = ["owner", "consultant", "operator", "bcba", "tkBcba", "tkConsultant"];
+export const TWO_STEP: readonly LoginName[] = ["owner", "consultant", "operator", "operations", "bcba", "tkBcba", "tkConsultant"];
 
 /** Where a login signs in. */
 export const originOf = (login: Login): string => ("origin" in login && login.origin) || ORIGINS[login.app];

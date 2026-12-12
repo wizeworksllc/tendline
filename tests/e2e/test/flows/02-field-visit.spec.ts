@@ -131,8 +131,8 @@ test.describe("flow 2: a field visit", () => {
     await inReview(browser, visitId, /not on the map/i);
   });
 
-  test("VISIT-05 card missing: a check-in by hand with a reason is always flagged for review", async ({ browser }) => {
-    const { visitId } = await bookAVisit();
+  test("VISIT-05 card missing: a check-in by hand with a reason is always flagged for review, and Operations is told to reprint the card", async ({ browser }) => {
+    const { client, visitId } = await bookAVisit();
     const page = await consultantPage(browser);
 
     await page.goto(`${ORIGINS.field}/visits/${visitId}/check-in`);
@@ -150,6 +150,17 @@ test.describe("flow 2: a field visit", () => {
     await expect(page.getByText("Signed and sent for review")).toBeVisible();
     await page.context().close();
     await inReview(browser, visitId, /Card not scanned: manual check-in/);
+
+    // Operations hears at once, and the notice opens the client's card page to print a new one.
+    const ops = await atDesk(browser, "operations");
+    const notices = await ops.newPage();
+    await notices.goto(`${ORIGINS.staff}/notifications`);
+    const notice = notices.locator(`a[href="/clients/${client.id}/card"]`).first();
+    await expect(notice).toContainText("Reprint the card");
+    await notice.click();
+    await expect(notices).toHaveURL(new RegExp(`/clients/${client.id}/card$`));
+    await expect(notices.getByRole("button", { name: "Print card" })).toBeVisible();
+    await ops.close();
   });
 
   test("VISIT-08 VISIT-09 the consultant counts the target behaviors from the client's plan during the visit, and the counts are on the signed visit", async ({ browser }) => {
@@ -237,7 +248,4 @@ test.describe("flow 2: a field visit", () => {
     await office.dispose();
   });
 
-  // Not built: a check-in by hand is flagged and its reason shows to the supervisor, but no notice
-  // kind, approvals flag or line on the client's card page tells Operations to print a new card.
-  test.fixme("VISIT-05 a check-in by hand prompts Operations to reprint the client's card", async () => {});
 });
