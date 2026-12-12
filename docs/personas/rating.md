@@ -8,7 +8,7 @@ Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 72 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 83 of 141 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -73,7 +73,7 @@ is a `major` issue, not a rating.**
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
 | / | `/` | — | — | | |
-| Approvals | `/approvals` | — | — | | |
+| Approvals | `/approvals` | 8 | 5 → 8 | costs missing from the review #064, 'did not add one' when she gave two reasons #078 (both fixed); at 360 px 'Approval rules' sits alone above the tabs, and the tabs scroll sideways | P04, P05 |
 | Billing | `/billing` | 8 | 5 → 8 | held visits sent Billing to No access #040 (fixed); a waiting state ('Entered Dec 12, awaiting payment') has no pill, so it reads as loose bold text | P08 |
 | Billing worksheet | `/billing/[centerId]` | 6 → 8 | 3 → 8 | billed units past the authorization #039 (blocker, fixed); no word that Mark entered is final #044, note ended '..' #047, page wider than the phone #049 (all fixed); 360 px card per line is long for 17 lines | P08 |
 | Payroll | `/billing/payroll` | 8 | 4 | Billing has no way in #048 (decision); T&K sample data has no trips, so every period reads 0.0 miles | P08 |
@@ -103,7 +103,7 @@ is a `major` issue, not a rating.**
 | Editor | `/library/new` | — | — | | |
 | My training | `/my-training` | — | — | | |
 | My training | `/my-training/[id]` | — | — | | |
-| No access | `/no-access` | — | — | | |
+| No access | `/no-access` | 8 | 7 → 8 | an Owner was told to ask 'un Dueño' to change his roles, though he is the Owner; now 'otro Dueño… Nadie cambia sus propios roles' (no issue: copy, fixed in place). An Owner only reads the crisis log, by the role table | P09 |
 | Notices | `/notifications` | 8 | 8 | empty state only so far | P01 |
 | Plans | `/plans` | — | — | | |
 | Plan editor | `/plans/[id]` | 8 | 6 → 8 | five Edit buttons had no names #027, the Owner could not sign #030 (fixed); the own-signature dialog still says 'or on the printed plan' when only the app is open | P04 |
@@ -120,10 +120,10 @@ is a `major` issue, not a rating.**
 | Settings: Facilities | `/settings/facilities/[id]` | 8 | 7 | session booking by keyboard takes 44 Tabs; change and cancel are clear; cancel reason shows in the row | P02 |
 | Settings: General | `/settings/general` | 8 | 8 | crisis line and main phone look alike; say which one families see | P01 |
 | Settings: Holidays | `/settings/holidays` | 8 | 8 | no 'add next year's usual holidays' shortcut | P01 |
-| /settings/language | `/settings/language` | — | — | | |
+| /settings/language | `/settings/language` | 8 | 8 | at 360 px the three Spanish title choices stack, centred, at three widths | P09 |
 | Settings: Mileage | `/settings/mileage` | 8 | 7 | rule text ('less the usual commute') needs a second read | P01 |
 | Settings: Note templates | `/settings/note-templates` | 7 | 6 | first field keeps the 'Narrative' hint after renaming; Delphine cleared it by hand | P01 |
-| Settings: Payroll file | `/settings/payroll-file` | — | — | | |
+| Settings: Payroll file | `/settings/payroll-file` | 8 | 8 | the file's column names stay English ('Employee ID'), which is right for the payroll import but is not said; at 360 px the settings tabs cut 'Millaje' to 'llaje' | P09 |
 | Settings: Plan templates | `/settings/plan-templates` | 8 | 7 → 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps; no word that counters need a target table #032 (fixed); a used section's kind can't change, so a new section starts empty | P01, P04 |
 | Settings: Record retention | `/settings/record-retention` | 8 | 8 | '0 discharged clients' records are kept' reads oddly; at 360 px the settings tabs cut 'Record reten…' | P10 |
 | Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
@@ -140,9 +140,9 @@ is a `major` issue, not a rating.**
 | Training | `/training` | 7 | 4 | 'No courses yet' with no way to add one and no word on who loads it #017 (scope) | P02 |
 | Course | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | 8 | 8 | key as text is long to copy by hand at 360 | P01 |
-| Visits: Day | `/visits` | — | — | | |
+| Visits: Day | `/visits` | 6 → 8 | 8 | in Spanish at 360 px the page scrolled sideways #079 (fixed); the day block names the visit 'J.P. · Ta…', cut off | P09 |
 | Visit detail | `/visits/[id]` | 8 | 6 → 8 | a home visit with no address on file booked in silence #023 (fixed) | P03 |
-| /visits/list | `/visits/list` | — | — | | |
+| /visits/list | `/visits/list` | 6 → 8 | 8 | the same sideways scroll in Spanish #079 (fixed) | P09 |
 | Visits: Map | `/visits/map` | — | — | | |
 | Visits | `/visits/week` | 8 | 8 | week opens on today, not the week of the visit just booked | P03 |
 
@@ -159,8 +159,8 @@ is a `major` issue, not a rating.**
 | /library | `/library` | — | — | | |
 | /library/[id] | `/library/[id]` | — | — | | |
 | Me | `/me` | 8 | 8 | the language switch saves with no word that it saved | P05 |
-| Notices | `/notifications` | — | — | | |
-| Waiting to send (offline) | `/outbox` | — | — | | |
+| Notices | `/notifications` | 8 | 8 | 'Le devolvieron una visita · Nuevo' stays new after she fixed and re-signed it | P05 |
+| Waiting to send (offline) | `/outbox` | 8 | 3 → 8 | with no signal Write note and End visit both landed here #050 (fixed); 'Último envío 4:32' is the last time the outbox sent, which reads as the last time anything synced | P05 |
 | Full plan | `/plans/[id]` | — | — | | |
 | Session at a facility | `/sessions/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
@@ -168,11 +168,11 @@ is a `major` issue, not a rating.**
 | My training | `/training` | — | — | | |
 | My training | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
-| Visit in progress | `/visits/[id]` | — | — | | |
+| Visit in progress | `/visits/[id]` | 8 | 8 | the timer keeps across a reload after #043 (fixed); on a phone the note is one tap away behind Write note, so nobody sees it is empty until End visit | P04, P05 |
 | Check in: scan card | `/visits/[id]/check-in` | — | — | | |
 | Check in by hand | `/visits/[id]/check-in/manual` | — | — | | |
-| Check out and mileage | `/visits/[id]/check-out` | — | — | | |
-| Session note | `/visits/[id]/note` | — | — | | |
+| Check out and mileage | `/visits/[id]/check-out` | 8 | 3 → 8 | the usual commute never came off the miles #063 (fixed); 'Home to Mateo Y. · Not known' with no screen where a person sets their own start point (Q-10) | P04, P05 |
+| Session note | `/visits/[id]/note` | 8 | 6 → 8 | the sign dialog was in English and then dropped the $ #060 (fixed); the note's field names are the agency's English template on a Spanish phone | P04, P05 |
 
 ### Family and facility portal (portal.<agency>) — 12 screens
 

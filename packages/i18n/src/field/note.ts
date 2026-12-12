@@ -86,7 +86,7 @@ const es: typeof en = {
   stop: "Parar y llenar la nota",
   recording: (time) => `Grabando · ${time}`,
   sendingVoice: "Llenando la nota con sus palabras…",
-  voiceFilled: (n) => `Se llenaron ${n} ${n === 1 ? "campo" : "campos"} con sus palabras. Lea cada uno antes de firmar.`,
+  voiceFilled: (n) => `${n === 1 ? "Se llenó 1 campo" : `Se llenaron ${n} campos`} con sus palabras. Lea cada uno antes de firmar.`,
   voiceNothing: "No hay nada nuevo que llenar: cada campo que se escuchó ya tiene respuesta.",
   voiceNoMic: "Permita el micrófono para dictar, o escriba la nota.",
   voiceOffline: "Para dictar se necesita conexión. Escriba la nota o inténtelo con señal.",

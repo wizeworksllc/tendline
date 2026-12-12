@@ -74,7 +74,13 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
         {v.verification === "flagged" && (
           <section aria-labelledby="explanation" className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id="explanation">{t.explanation}</Heading>
-            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{words.visits.record.noExplanation(v.staff.name)}</p>}
+            {v.explanation ? (
+              <p>{v.explanation}</p>
+            ) : (
+              <p className="text-secondary">
+                {(v.manualReasonCode || v.trip?.editReason ? words.visits.record.reasonsUnderChecks : words.visits.record.noExplanation)(v.staff.name)}
+              </p>
+            )}
           </section>
         )}
 

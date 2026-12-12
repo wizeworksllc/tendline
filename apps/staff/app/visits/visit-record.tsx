@@ -137,7 +137,7 @@ export async function VisitRecord({
               )}
               <div className="flex flex-col gap-1">
                 <span className="text-sm text-secondary">{t.explanation(v.staff.name)}</span>
-                {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{t.noExplanation(v.staff.name)}</p>}
+                {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{(v.manualReasonCode || v.trip?.editReason ? t.reasonsUnderChecks : t.noExplanation)(v.staff.name)}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <ApproveButton id={v.id} next={`/visits/${v.id}`} />

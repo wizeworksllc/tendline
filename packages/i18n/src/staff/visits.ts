@@ -175,6 +175,8 @@ const en = {
     decided: (decision: string, day: string, by: string | null) => `${decision} ${day}${by ? ` by ${by}` : ""}`,
     explanation: (staff: string) => `${possessive(staff)} explanation`,
     noExplanation: (staff: string) => `${staff} did not add one.`,
+    /** Flagged with no note, but a manual check-in or a miles change came with a reason. */
+    reasonsUnderChecks: (staff: string) => `${staff} added no other note. The reasons given are under Checks.`,
     checks: "Checks",
     checkInOut: "Check-in and check-out",
     checkedIn: "Checked in",
@@ -746,7 +748,7 @@ const en = {
   noAccess: {
     title: "No access",
     heading: "Your role can't open this page",
-    text: "Each role sees only the work it does. If you need this page, ask an Owner or Operations manager to change your roles.",
+    text: "Each role sees only the work it does. If you need this page, ask another Owner or an Operations manager to change your roles. Nobody changes their own roles.",
     goToday: "Go to Today",
   },
   /** A page that could not reach the API. */
@@ -919,6 +921,7 @@ const es: Words = {
     decided: (decision, day, by) => `${decision} el ${day}${by ? ` por ${by}` : ""}`,
     explanation: (staff) => `Explicación de ${staff}`,
     noExplanation: (staff) => `${staff} no agregó ninguna.`,
+    reasonsUnderChecks: (staff) => `${staff} no agregó otra nota. Las razones que dio están en Verificaciones.`,
     checks: "Verificaciones",
     checkInOut: "Llegada y salida",
     checkedIn: "Llegada",
@@ -1474,7 +1477,7 @@ const es: Words = {
   noAccess: {
     title: "Sin acceso",
     heading: "Su rol no puede abrir esta página",
-    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a un Dueño o a un gerente de Operaciones que cambie sus roles.",
+    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a otro Dueño o a un gerente de Operaciones que cambie sus roles. Nadie cambia sus propios roles.",
     goToday: "Ir a Hoy",
   },
   error: {

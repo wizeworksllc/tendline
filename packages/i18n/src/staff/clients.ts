@@ -1293,7 +1293,7 @@ const es: Words = {
     readPdf: "Llenar el formulario con el PDF del referido",
     readPdfHint: "PDF de hasta 20 MB. El paquete de IA lo lee; el PDF no se guarda.",
     reading: (file) => `Leyendo ${file}…`,
-    readDone: (n) => `Se llenaron ${n} ${n === 1 ? "campo" : "campos"} con el PDF. Revise cada uno antes de agregar el referido.`,
+    readDone: (n) => `${n === 1 ? "Se llenó 1 campo" : `Se llenaron ${n} campos`} con el PDF. Revise cada uno antes de agregar el referido.`,
     readNone: "Nada del PDF coincidió con el formulario. Escriba el referido.",
     readFailed: "No se pudo leer el PDF. Inténtelo otra vez o escriba el referido.",
     cameBy: "Llegó por",
