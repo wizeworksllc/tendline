@@ -164,7 +164,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
             <CardBody className="gap-4">
               <Heading level={2} size={5}>Ask for support access</Heading>
               {page.tenants.length ? (
-                <RequestForm tenants={page.tenants} tenantId={tenant && UUID.test(tenant) ? tenant : null} />
+                <RequestForm tenants={page.tenants} approvers={page.approvers} tenantId={tenant && UUID.test(tenant) ? tenant : null} />
               ) : (
                 <p className="text-secondary">No agency is live or setting up.</p>
               )}

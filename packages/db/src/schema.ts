@@ -96,6 +96,8 @@ export const tenants = platform.table("tenants", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   /** 0079: the agency changed its time zone or default language on Settings: General; the import leaves them. */
   settingsEditedAt: timestamp("settings_edited_at", { withTimezone: true }),
+  /** 0085, TEN-07: when the agency went live from setting up. Null when nothing recorded it. */
+  wentLiveAt: timestamp("went_live_at", { withTimezone: true }),
 });
 
 export const tenantDomains = platform.table("tenant_domains", {

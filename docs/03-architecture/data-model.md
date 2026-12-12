@@ -39,7 +39,7 @@ erDiagram
 ## Platform entities
 
 ### Tenant
-`slug`, `name`, `status` (Onboarding, Active, Suspended, Closed), `plan`, `placement` (Shared, Dedicated database), `database_ref` (the dedicated database's short name; its address is in the vault), `moving_since` (set while a move runs; changes are paused), `default_language`, `time_zone`, `feature_flags` (`ai_pack`, `phone_integration`, `payroll_direct`, `nfc_cards`), `auth_org_id` (Better Auth organization), `created_at`.
+`slug`, `name`, `status` (Onboarding, Active, Suspended, Closed), `plan`, `placement` (Shared, Dedicated database), `database_ref` (the dedicated database's short name; its address is in the vault), `moving_since` (set while a move runs; changes are paused), `default_language`, `time_zone`, `feature_flags` (`ai_pack`, `phone_integration`, `payroll_direct`, `nfc_cards`, off unless set; `facility_portal`, on unless set: off, facility contacts can't use the portal or be invited to it; `TENANT_FLAG_DEFAULTS` in contracts), `auth_org_id` (Better Auth organization), `created_at`, `went_live_at` (migration 0085: set when an operator takes the agency live from setting up, or when the tenant import adds it as live; resuming keeps it; agencies that went live through the console earlier take the time from the operator audit log, the rest keep null). The API reads an agency's switches through `platform.tenant_feature_flags(tenant)` (0085) in the shared database, since a dedicated database holds only a copy of the row.
 
 ### TenantDomain
 `tenant_id`, `host` (unique), `kind` (App, Field, Portal, Website, Card), `verified_at`, `certificate_status`, `is_primary`. The app role reads only its own agency's rows, through `platform.current_tenant_domains()` (migration 0019).

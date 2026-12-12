@@ -21,6 +21,7 @@ export const consoleWords = {
     phone_integration: { label: "Phone integration", about: "Crisis line calls logged from the phone system." },
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
     nfc_cards: { label: "NFC check-in", about: "Phase 4. Consultants tap a card instead of scanning a code." },
+    facility_portal: { label: "Facility portal", about: "Group homes and day programs sign in to the portal. Off: facility contacts can't sign in or be invited." },
   } satisfies Record<TenantFlag, { label: string; about: string }>,
   operatorRole: { platform_admin: "Platform admin", platform_support: "Support" } satisfies Record<OperatorRole, string>,
   requestKind: { suspend: "Suspend", resume: "Resume", break_glass: "Support access" } satisfies Record<OperatorRequestKind, string>,

@@ -3983,9 +3983,20 @@ export const OPERATOR_ROLES = ["platform_admin", "platform_support"] as const;
 export type OperatorRole = (typeof OPERATOR_ROLES)[number];
 export const TENANT_STATUSES = ["onboarding", "active", "suspended", "closed"] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
-/** TEN-08: add-ons and Phase 4 features, off until an operator turns them on for an agency. */
-export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards"] as const;
+/**
+ * TEN-08: what an operator switches on or off for one agency. The add-ons and
+ * Phase 4 features start off. The facility portal (PORTAL-01, PORTAL-04)
+ * starts on: group homes and day programs signed in before it had a switch.
+ */
+export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards", "facility_portal"] as const;
 export type TenantFlag = (typeof TENANT_FLAGS)[number];
+/** Each switch when no operator has set it for the agency. */
+export const TENANT_FLAG_DEFAULTS: Record<TenantFlag, boolean> = { ai_pack: false, phone_integration: false, payroll_direct: false, nfc_cards: false, facility_portal: true };
+/** Whether a switch is on for an agency, from its stored flags. */
+export const tenantFlagOn = (flags: Readonly<Record<string, unknown>>, flag: TenantFlag): boolean => {
+  const set = flags[flag];
+  return typeof set === "boolean" ? set : TENANT_FLAG_DEFAULTS[flag];
+};
 export const OPERATOR_REQUEST_KINDS = ["suspend", "resume", "break_glass"] as const;
 export type OperatorRequestKind = (typeof OPERATOR_REQUEST_KINDS)[number];
 export const BREAK_GLASS_ACCESS = ["read", "write"] as const;
@@ -4068,6 +4079,10 @@ export interface TenantRow extends TenantRef {
   /** The staff app's main address, else any address. */
   host: string | null;
   otherHosts: number;
+  /** TEN-02: one of its addresses is the agency's own domain, not a name under Tendline's. */
+  customDomain: boolean;
+  /** TEN-07: when it went live from setting up (0085). Null when it went live before that was kept, or has not yet. */
+  wentLiveAt: string | null;
   activeStaff: number;
   activeClients: number;
   /** The last time anyone in the agency was signed in. */
@@ -4224,6 +4239,8 @@ export interface RestoreTestInput {
 /** GET /api/v1/platform/break-glass */
 export interface BreakGlassPage {
   tenants: TenantRef[];
+  /** TEN-10: the active platform admins who can approve this operator's request: never the operator asking. */
+  approvers: { id: string; name: string }[];
   /** Every request waiting for a second operator (suspend and resume too), and support access running now. */
   open: OperatorRequest[];
   /** Ended or declined in the last 30 days. */

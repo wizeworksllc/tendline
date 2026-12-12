@@ -137,6 +137,17 @@ export async function resolveTenant(db: Db, host: string): Promise<ResolvedTenan
 }
 
 /**
+ * TEN-08: an agency's switches as stored, read from the shared database, where
+ * the routing row lives (a dedicated database holds only a copy). Read them
+ * with tenantFlagOn from contracts, which knows each switch's default.
+ */
+export async function tenantFlags(db: Db, tenantId: string): Promise<Record<string, unknown>> {
+  const [row] = await db.execute<{ flags: Record<string, unknown> | null }>(sql`select platform.tenant_feature_flags(${tenantId}::uuid) as flags`);
+  if (!row?.flags) throw new Error(`tenantFlags: no agency ${tenantId}`);
+  return row.flags;
+}
+
+/**
  * D-32: runs `fn` in one transaction as an operator, on platform tables only
  * (agencies, addresses, requests). The id must belong to an active operator
  * whose session the caller has checked; otherwise every platform policy fails

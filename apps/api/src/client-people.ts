@@ -6,7 +6,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { portalLastActive } from "./portal-users.ts";
-import { auditEvents, clientContacts, clientTeam, clients, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clientContacts, clientTeam, clients, staff, tenantFlags, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CONTACT_RELATIONSHIPS,
   LEGAL_REPRESENTATIVES,
@@ -17,6 +17,7 @@ import {
   type ClientContacts,
   type ClientTeam,
   type TeamMember,
+  tenantFlagOn,
 } from "@tendline/contracts";
 import { addMember, memberRoleByEmail, removeMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -371,6 +372,10 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
     if (!k) return fail(c, 404, "NOT_FOUND", "No contact with that ID");
     if (k.userId && k.portalInvitedAt) throw new Invalid(`${k.name} can already use the portal`);
     if (!k.email) throw new Invalid(`Add an email for ${k.name} first. The portal sends their sign-in code there`);
+    // TEN-08: Tendline switches the facility portal on or off for the agency.
+    if (k.relationship === "facility" && !tenantFlagOn(await tenantFlags(db, c.var.tenantId), "facility_portal")) {
+      throw new Invalid("The portal is not open to facilities at this agency. Tendline support can turn it on");
+    }
     const { link, brand } = await opts.portal(c);
     if (!link) throw new Invalid("This agency has no portal address yet");
     // One membership per person per agency: a staff member's email never becomes a portal sign-in.

@@ -1,7 +1,7 @@
 export * from "./schema.ts";
 export * as authSchema from "./auth-schema.ts";
 export { connect, type Db, type Tx, type Connection } from "./client.ts";
-export { clientVisibleTo, withTenant, withOperator, operatorForUser, resolveTenant, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
+export { clientVisibleTo, withTenant, withOperator, operatorForUser, resolveTenant, tenantFlags, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
 export {
   Placement,
   placementFromEnv,

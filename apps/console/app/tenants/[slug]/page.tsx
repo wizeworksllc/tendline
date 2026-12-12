@@ -69,6 +69,8 @@ export default async function TenantPage({ params }: Props) {
               <span>
                 <span className="font-mono text-sm">{tenant.slug}</span> · created {c.day(tenant.createdAt)}
               </span>
+              {/* TEN-07: only when the moment was recorded (0085); older agencies show nothing. */}
+              {tenant.status === "active" && tenant.wentLiveAt && <span>Live since {c.day(tenant.wentLiveAt)}</span>}
             </span>
           }
           actions={
