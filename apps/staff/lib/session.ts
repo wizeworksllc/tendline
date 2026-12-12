@@ -1,7 +1,8 @@
 // Who is signed in to the staff app (PLAT-01).
 import { cache } from "react";
 import type { Me, SupportAccess } from "@tendline/contracts";
-import { apiRaw } from "./api";
+import { redirect } from "next/navigation";
+import { apiRaw, returning, TWO_STEP_PATH } from "./api";
 import type { Role } from "./nav";
 
 export interface SessionUser {
@@ -21,12 +22,17 @@ const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_
 const devUser: SessionUser = { id: null, name: "Local Developer", roles: ["owner"], title: null, support: null };
 
 /**
- * The signed-in person, or null when nobody is, or when they still have to
- * turn on two-step sign-in. Asked once per request.
+ * The signed-in person, or null when nobody is. Someone signed in who still has
+ * to turn on two-step sign-in is sent to do it, from any page (PLAT-01). Asked
+ * once per request.
  */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
   if (devNoAuth) return devUser;
   const res = await apiRaw("/me");
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === "MFA_REQUIRED") redirect(await returning(TWO_STEP_PATH));
+  }
   if (!res.ok) return null;
   const me = (await res.json()) as Me;
   if (me.support) return { id: me.id, name: me.name, roles: me.roles, title: me.title, support: me.support };

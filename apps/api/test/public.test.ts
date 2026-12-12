@@ -8,7 +8,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { memoryEmail } from "@tendline/adapter-email";
-import type { ClientDetail, PublicCard, PublicReferralSent, PublicSite, ReferralDetail, ReferralList } from "@tendline/contracts";
+import type { ClientDetail, ClientDocuments, PublicCard, PublicReferralSent, PublicSite, ReferralDetail, ReferralList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -142,6 +142,31 @@ describe("public referral form (REF-01)", () => {
       expect(`${m.subject}\n${m.text}`).not.toMatch(/Lena|Marsh|2016-05-04/);
     }
     expect(email.sent.find((m) => m.to === "dana.whitfield@example.org")!.replyTo).toBe("intake@demo.example.test");
+  });
+
+  it("REF-06 accepting a referral from the form puts its file on the new client's record, kept from the family", async () => {
+    const app = appWith();
+    const sent = await json<PublicReferralSent>(await sendForm(app, form({ firstName: "Iker", lastName: "Solano" }, new File([PDF], "IPP 2026.pdf", { type: "application/pdf" }))));
+    const list = await json<ReferralList>(await call(app, "/referrals", staff));
+    const details = await Promise.all(list.items.map(async (r) => json<ReferralDetail>(await call(app, `/referrals/${r.id}`, staff))));
+    const mine = details.find((d) => d.reference === sent.reference)!;
+
+    const accepted = await call(app, `/referrals/${mine.id}/accept`, staff, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ services: ["crisis"], bcbaId: null, note: "" }),
+    });
+    expect(accepted.status, await accepted.clone().text()).toBe(200);
+    const clientId = (await json<ReferralDetail>(accepted)).clientId!;
+
+    const docs = await json<ClientDocuments>(await call(app, `/clients/${clientId}/documents`, staff));
+    expect(docs.items).toHaveLength(1);
+    expect(docs.items[0]).toMatchObject({ kind: "referral", title: "IPP 2026.pdf", fileName: "IPP 2026.pdf", contentType: "application/pdf", familyCanSee: false });
+    const file = await call(app, `/documents/${docs.items[0]!.id}/file`, staff);
+    expect(file.status).toBe(200);
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(PDF);
+    // The referral keeps its file too.
+    expect((await call(app, `/referral-files/${mine.files[0]!.id}`, staff)).status).toBe(200);
   });
 
   it("REF-02 keeps the crisis referral details: what happened lately, the guardian and an interpreter", async () => {

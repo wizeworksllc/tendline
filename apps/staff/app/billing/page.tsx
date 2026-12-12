@@ -106,7 +106,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                         href={setUp ? `/settings/regional-centers/${c.center.id}` : sheet(c.center.id, b.month)}
                         className="link link-primary inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
                       >
-                        {setUp ? w.setUp : c.state === "ready" && c.lines ? w.openEnter : w.openWorksheet}
+                        {setUp ? w.setUp : can.billing && c.state === "ready" && c.lines ? w.openEnter : w.openWorksheet}
                       </Link>
                     </td>
                   </tr>

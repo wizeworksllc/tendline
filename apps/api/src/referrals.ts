@@ -1,11 +1,12 @@
 // Referral intake (REF-03 to REF-07). A referral names a person who is not a
 // client yet: it is client data all the same, so every read and change is
 // audited and nothing about the person goes to a URL or a log line.
+import { randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { auditEvents, clients, holidays, referralEvents, referralFiles, referrals, regionalCenters, serviceEligibility, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, documents, holidays, referralEvents, referralFiles, referrals, regionalCenters, serviceEligibility, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { referralReference, respondBy } from "@tendline/domain";
-import type { StorageAdapter } from "@tendline/adapter-storage";
+import { documentKey, type StorageAdapter } from "@tendline/adapter-storage";
 import {
   REFERRAL_CLOCK_HOURS,
   REFERRAL_FINAL,
@@ -344,6 +345,31 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
           .returning({ id: clients.id });
         clientId = row!.id;
         await tx.insert(auditEvents).values(audit(c, "create", "client", clientId, clientId, { referral: id }));
+      }
+      // REF-06: the files sent with the referral go on the client's record. Each is copied to the
+      // record's own place in storage first, so a row never points at a file that is not there.
+      const files = await tx.select().from(referralFiles).where(eq(referralFiles.referralId, id));
+      for (const f of files) {
+        const stored = await storage.get(f.blobKey);
+        if (!stored) throw new Error("A referral file is missing from storage");
+        const documentId = randomUUID();
+        const blobKey = documentKey(c.var.tenantId, clientId, documentId);
+        await storage.put(blobKey, stored.bytes, f.contentType);
+        await tx.insert(documents).values({
+          id: documentId,
+          clientId,
+          kind: "referral",
+          title: f.fileName,
+          fileName: f.fileName,
+          contentType: f.contentType,
+          sizeBytes: f.sizeBytes,
+          sha256: f.sha256,
+          blobKey,
+          uploadedAt: f.uploadedAt,
+          uploadedBy: c.var.userId,
+          updatedBy: c.var.userId,
+        });
+        await tx.insert(auditEvents).values(audit(c, "create", "document", documentId, clientId, { kind: "referral", contentType: f.contentType, sizeBytes: f.sizeBytes, referral: id }));
       }
       await tx
         .update(referrals)
