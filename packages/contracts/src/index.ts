@@ -3676,6 +3676,8 @@ export interface PortalVisit {
   start: LocalTime;
   /** Who comes, by role: a job title is free text staff type and has no Spanish. */
   staff: { name: string; role: VisitRole };
+  /** PORTAL-02: where the visit is: at home, in the community or at the facility. Never the address. */
+  place: VisitLocation;
 }
 
 /** The role a family sees for the person who comes to a visit. */

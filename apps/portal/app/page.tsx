@@ -186,7 +186,9 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
                     <span className="font-semibold">
                       {v.start.day === home.today ? t.today : label(weekday(v.start.day, lang), lang)} · <span className="whitespace-nowrap">{clock(v.start.time, lang)}</span>
                     </span>
-                    <span className="text-sm text-secondary">{t.with(v.staff.name, v.staff.role)}</span>
+                    <span className="text-sm text-secondary">
+                      {t.with(v.staff.name, v.staff.role)} · {t.visitPlace[v.place]}
+                    </span>
                   </>
                 ) : (
                   <span className="text-secondary">{t.noVisit}</span>

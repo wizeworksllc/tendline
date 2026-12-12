@@ -433,6 +433,19 @@ describe("portal home: recent visits and the team (PORTAL-02)", () => {
     expect(Object.keys(home.recentVisits[0]!).sort()).toEqual(["clientId", "day", "minutes", "staff"]);
   });
 
+  it("PORTAL-02 the next visit says who comes and where: at home, in the community or at the residence, never the address", async () => {
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      for (const [days, place] of [[2, "community"], [3, "home"]] as const) {
+        await tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, location_type, status)
+          select ${clientId}, ${consultant.id}, a.id, s, s + interval '1 hour', ${place}, 'scheduled'
+            from app.authorizations a, lateral (select ((current_date + ${days}::int) + time '10:00') at time zone 'America/Los_Angeles' as s) t
+           where a.client_id = ${clientId}`);
+      }
+    });
+    const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
+    expect(home.nextVisits).toEqual([{ clientId, start: { day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), time: "10:00" }, staff: { name: "Daniela Ortiz", role: "consultant" }, place: "community" }]);
+  });
+
   it("PORTAL-02 home lists the client's team: the people on it now, then the BCBA supervisor, with no staff notes", async () => {
     const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
     expect(home.team).toEqual([

@@ -1,7 +1,7 @@
 // The family and facility portal's words, English and Spanish (PORTAL-01 to
 // PORTAL-03). Plain words for parents and house staff: short sentences, no
 // clinical terms. The agency's name and phone numbers come from its settings.
-import type { HouseTrainingState, VisitRole } from "@tendline/contracts";
+import type { HouseTrainingState, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 /** A plan title inside a sentence: lower case, but a short form such as FBS stays in capitals. */
@@ -74,6 +74,8 @@ export interface PortalWords {
   teamSupervisor: string;
   /** "Sofía Cárdenas, behavior consultant". */
   with: (name: string, role: VisitRole) => string;
+  /** PORTAL-02: where the next visit is, after who comes: "· at home". */
+  visitPlace: Record<VisitLocation, string>;
   /** Facility home */
   residents: (agency: string) => string;
   residentPlan: (version: number) => string;
@@ -336,6 +338,7 @@ const en: PortalWords = {
   yourTeam: "Your team",
   teamSupervisor: "BCBA supervisor",
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "behavior consultant", crisis: "crisis team", staff: "team member" }[role]}`,
+  visitPlace: { home: "at home", community: "in the community", facility: "at the residence" },
   residents: (agency) => `Residents ${agency} supports`,
   residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "No final plan yet",
@@ -573,6 +576,7 @@ const es: PortalWords = {
   yourTeam: "Su equipo",
   teamSupervisor: "Supervisor BCBA",
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "consultor de conducta", crisis: "equipo de crisis", staff: "miembro del equipo" }[role]}`,
+  visitPlace: { home: "en casa", community: "en la comunidad", facility: "en la residencia" },
   residents: (agency) => `Residentes que apoya ${agency}`,
   residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "Todavía no hay plan final",
