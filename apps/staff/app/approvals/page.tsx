@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS } from "@tendline/contracts";
+import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
+import { currentUser } from "@/lib/session";
 import { getVisit, getVisitNote, visitOptions } from "@/app/visits/data";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
 import { listApprovals, type ApprovalFilters as Filters } from "./data";
@@ -21,7 +22,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "review";
-  const [{ items, counts }, options, { t: words, terms }] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords()]);
+  const [{ items, counts }, options, { t: words, terms }, user] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser()]);
+  // PLAT-07: the thresholds behind these flags, for those who may open them.
+  const rules = roleCan(user?.roles ?? [], "settings", "read");
   const t = words.visits.approvals;
 
   const query = (changes: Partial<Filters>) => {
@@ -51,7 +54,11 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     <ApprovalSearch>
       <div className="flex flex-col gap-5">
         {/* Below xl a chosen visit fills the screen: the counts and filters wait on the list. */}
-        <PageHeader title={t.title} description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>} />
+        <PageHeader
+          title={t.title}
+          description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>}
+          actions={rules ? <Link href="/settings/visit-verification" className="btn btn-ghost">{t.rules}</Link> : undefined}
+        />
 
         <div className={chosen ? "max-xl:hidden" : "contents"}>
         <StatusTabs

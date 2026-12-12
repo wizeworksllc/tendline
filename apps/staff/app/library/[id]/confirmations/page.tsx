@@ -10,6 +10,7 @@ import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
+import { ExportLink } from "@/app/visits/export-link";
 import { RemindButton } from "../../buttons";
 import { getConfirmations } from "../../data";
 
@@ -48,7 +49,12 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
       <PageHeader
         title={w.title}
         description={w.lede(data.title, data.liveVersion, f.date(data.versionOn))}
-        actions={data.remindedAt ? undefined : <RemindButton id={id} waiting={waiting} />}
+        actions={
+          <>
+            <ExportLink href={href(view).replace("/confirmations", "/confirmations/export")} label={t.common.export} />
+            {!data.remindedAt && <RemindButton id={id} waiting={waiting} />}
+          </>
+        }
       />
 
       <Stats className="grid w-full grid-cols-2 bg-base-100 md:grid-flow-col md:grid-cols-none md:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
@@ -97,6 +103,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                 <th scope="col">{w.person}</th>
                 <th scope="col">{w.role}</th>
                 <th scope="col">{w.region}</th>
+                <th scope="col">{w.language}</th>
                 <th scope="col">{w.confirmed}</th>
               </tr>
             </thead>
@@ -106,6 +113,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                   <th scope="row" className="font-semibold">{p.name}</th>
                   <td data-label={w.role}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
                   <td data-label={w.region}>{p.region ?? "–"}</td>
+                  <td data-label={w.language}>{terms.language[p.spanish ? "es" : "en"]}</td>
                   <td data-label={w.confirmed}>
                     {p.confirmedAt ? (
                       <StateLabel text={when(p.confirmedAt)} tone="ok" />
