@@ -68,6 +68,7 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     const created = await change(() =>
       call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "valleyoak", name: "Valley Oak Behavior", defaultLanguage: "en", timeZone: "America/Los_Angeles" } }),
     );
+    // TEN-02: its four addresses under Tendline's name come with it, in the same row.
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ action: "tenant_created", operator: ops.admin });
     tenantId = created[0]!.tenant!;
@@ -84,8 +85,8 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     // Sending a value it already has is not a change.
     expect(await change(() => call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { plan: "Option B", flags: { ai_pack: true } } }))).toEqual([]);
 
-    const added = await change(() => call(`/platform/tenants/${tenantId}/domains`, ops.admin, { method: "POST", body: { host: "app.valleyoak.localhost", kind: "app" } }));
-    expect(added).toEqual([{ action: "domain_added", operator: ops.admin, tenant: tenantId, detail: { host: "app.valleyoak.localhost", domainKind: "app" } }]);
+    const added = await change(() => call(`/platform/tenants/${tenantId}/domains`, ops.admin, { method: "POST", body: { host: "office.valleyoak.localhost", kind: "app" } }));
+    expect(added).toEqual([{ action: "domain_added", operator: ops.admin, tenant: tenantId, detail: { host: "office.valleyoak.localhost", domainKind: "app" } }]);
     const second = await change(() => call(`/platform/tenants/${tenantId}/domains`, ops.admin, { method: "POST", body: { host: "staff.valleyoak.localhost", kind: "app" } }));
     expect(second.map((x) => x.action)).toEqual(["domain_added"]);
     const detail = await json<TenantDetail>(await call(`/platform/tenants/${tenantId}`, ops.admin));

@@ -266,7 +266,9 @@ async function seedStartPoints(tx: Tx, slug: string): Promise<number> {
 }
 
 /**
- * Seeds every agency that has no clients yet. Returns lines to print.
+ * Seeds the agencies named in `sizes` (the ones loaded from tenants/) that have
+ * no clients yet. Returns lines to print. An agency made in the console is
+ * never touched: its people set it up themselves.
  *
  * The owner login lists the agencies; each agency's work goes through the app
  * login (appUrl), which always obeys row-level security. On Azure the owner
@@ -288,7 +290,11 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
   const lines: string[] = [];
   try {
     for (const t of await owner.db.select().from(tenants)) {
-      const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug] ?? 24, today));
+      if (!(t.slug in sizes)) {
+        lines.push(`${t.slug}: made in the console, left as is`);
+        continue;
+      }
+      const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug]!, today));
       lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients or staff, left as is`);
       const placed = await withTenant(db, { tenantId: t.id }, (tx) => seedAddressPoints(tx, t.slug));
       if (placed) lines.push(`${t.slug}: map points for ${placed} addresses`);

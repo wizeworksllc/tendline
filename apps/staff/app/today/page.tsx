@@ -16,11 +16,16 @@ import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
+import { dueText } from "@/lib/referrals";
 import { getReport, overdueNotes } from "@/app/reports/data";
 import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
+import { getGeneral } from "@/app/settings/general/data";
+import { listRegionalCenters } from "@/app/settings/regional-centers/data";
+import { getPrivatePay } from "@/app/billing/private-pay/data";
+import { getNoteTemplates } from "@/app/settings/note-templates/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { getBranding } from "@/lib/api";
@@ -84,6 +89,8 @@ export default async function TodayPage() {
     toSign: roleCan(roles, "signatures", "write") && roleCan(roles, "plans", "read") && !!user?.id,
     // CLIENT-02: a draft waits for a review only from someone who writes plans.
     toReview: roleCan(roles, "plans", "write") && !!user?.id,
+    // PLAT-07: who sets the agency up sees what is left to set up.
+    setup: roleCan(roles, "settings", "write"),
   };
   const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview] = await Promise.all([
     may.schedule ? listVisits({}) : null,
@@ -101,12 +108,42 @@ export default async function TodayPage() {
     may.toSign ? plansToSign() : null,
     may.toReview ? plansToReview() : null,
   ]);
+  const [general, centers, privatePay, noteTemplates] = await Promise.all([
+    may.setup ? getGeneral() : null,
+    may.setup ? listRegionalCenters() : null,
+    may.setup && may.monthEnd ? getPrivatePay() : null,
+    may.setup ? getNoteTemplates() : null,
+  ]);
+  const kinds = new Set(centers?.flatMap((c) => c.serviceKinds) ?? []);
+  const templated = new Set(noteTemplates?.templates.map((x) => x.service) ?? []);
+
+  // PLAT-07: a new agency lands here with nothing set up. Until the basics are
+  // in, the first task says what is left and opens the page for the next one.
+  const setupSteps = general && centers
+    ? [
+        { done: !!(general.profile.legalName && general.profile.mainPhone && general.profile.mailingAddress), text: t.setup.details, href: "/settings/general" },
+        { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/settings/regional-centers" },
+        { done: kinds.size > 0 && [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" },
+        { done: (staff?.total ?? 0) > 1, text: t.setup.people, href: "/settings/users" },
+      ]
+    : [];
+  const nextStep = setupSteps.find((s) => !s.done);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
   const flagged = review?.items.filter((v) => v.verification === "flagged").length ?? 0;
   const oldest = review?.items[0];
 
   const tasks: Task[] = [];
+  if (nextStep) {
+    tasks.push({
+      key: "setup",
+      tone: "warning",
+      title: t.setup.title((await getBranding())?.displayName ?? "", setupSteps.filter((s) => s.done).length, setupSteps.length),
+      detail: t.setup.next(nextStep.text),
+      href: nextStep.href,
+      action: t.setup.action,
+    });
+  }
   if (late) {
     tasks.push({
       key: "late",
@@ -206,6 +243,18 @@ export default async function TodayPage() {
       action: t.answer,
     });
   }
+  // DASH-02: a new referral shows from the moment it arrives, not only in its last day.
+  const later = onClock.filter((r) => r.minutesLeft! >= 24 * 60);
+  if (later.length && !dueSoon) {
+    tasks.push({
+      key: "referrals-new",
+      tone: "info",
+      title: t.referralsNew.title(later.length),
+      detail: t.referralsNew.text(dueText(later[0]!.respondBy, day?.today ?? onCall?.today.day ?? "", lang)),
+      href: "/referrals",
+      action: t.answer,
+    });
+  }
   // DASH-02: month-end readiness. Last month's worksheets that are not yet in the eBilling portal.
   const lastMonth = billing?.previous;
   const notEntered = lastMonth?.centers.filter((c) => c.lines > 0 && (c.state === "draft" || c.state === "ready")) ?? [];
@@ -284,7 +333,7 @@ export default async function TodayPage() {
   }
 
   // A late check-in is happening now, so it leads; then what blocks billing or work; then the rest.
-  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" ? 1 : t.tone === "warning" || t.tone === "sign" ? 2 : 3);
+  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" || t.key === "setup" ? 1 : t.tone === "warning" || t.tone === "sign" ? 2 : 3);
   tasks.sort((a, b) => rank(a) - rank(b));
 
   const counts = day?.counts;

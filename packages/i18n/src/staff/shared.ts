@@ -13,6 +13,10 @@ const en = {
     yesterday: (time: string) => `Yesterday, ${time}`,
     timeToday: (time: string) => `${time} today`,
     timeTomorrow: (time: string) => `${time} tomorrow`,
+    /** A deadline at exactly midnight: the end of the day before. */
+    endOfToday: "the end of today",
+    endOfTomorrow: "the end of tomorrow",
+    endOf: (day: string) => `the end of ${day}`,
   },
   /** VISIT-01, VISIT-04: where a visit stands and why it was flagged. */
   visit: {
@@ -228,6 +232,12 @@ const en = {
   },
   /** Local development with sign-in off, after the role in the sidebar. */
   signInOff: "sign-in off",
+  /** An address with nothing behind it, or a record of another agency: the same answer, so nothing leaks. */
+  missing: {
+    title: "We couldn't find that page",
+    text: "The link may be old, or the record is not in this agency.",
+    home: "Go to Today",
+  },
 };
 
 type Words = typeof en;
@@ -240,6 +250,9 @@ const es: Words = {
     yesterday: (time) => `Ayer, ${time}`,
     timeToday: (time) => `hoy, ${time}`,
     timeTomorrow: (time) => `mañana, ${time}`,
+    endOfToday: "el final de hoy",
+    endOfTomorrow: "el final de mañana",
+    endOf: (day) => `el final del ${day}`,
   },
   visit: {
     notCheckedIn: "Sin llegada",
@@ -441,6 +454,11 @@ const es: Words = {
     localSlug: ", donde el slug está en su",
   },
   signInOff: "sin inicio de sesión",
+  missing: {
+    title: "No encontramos esa página",
+    text: "El enlace puede ser antiguo, o el expediente no está en esta agencia.",
+    home: "Ir a Hoy",
+  },
 };
 
 export const shared = { en, es };

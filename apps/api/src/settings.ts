@@ -1,6 +1,6 @@
 // Settings: Regional Centers, their vendored services and rates (PLAT-07).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   auditEvents,
   clients,
@@ -11,7 +11,7 @@ import {
   type Db,
   type Tx,
 } from "@tendline/db";
-import type { RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, VendorRate, VendorService } from "@tendline/contracts";
+import type { ClientService, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, VendorRate, VendorService } from "@tendline/contracts";
 import { centerBillingNow } from "./billing.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCenter, parseRate, parseService } from "./parse.ts";
@@ -44,10 +44,11 @@ const centerOut = (r: typeof regionalCenters.$inferSelect): RegionalCenter => ({
   updatedAt: r.updatedAt.toISOString(),
 });
 
-const rateOut = (r: typeof vendorServiceRates.$inferSelect): VendorRate => ({
+const rateOut = (r: typeof vendorServiceRates.$inferSelect & { invoiced: boolean }): VendorRate => ({
   id: r.id,
   rateCents: r.rateCents,
   effectiveFrom: r.effectiveFrom,
+  invoiced: r.invoiced,
 });
 
 /** Visits bill at the rate in effect on the visit date: the latest start date on or before it. */
@@ -89,7 +90,13 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
     .where(eq(vendorServices.regionalCenterId, id))
     .orderBy(desc(vendorServices.active), vendorServices.name);
   const rates = services.length
-    ? await tx.select().from(vendorServiceRates).where(inArray(vendorServiceRates.vendorServiceId, services.map((s) => s.id)))
+    ? await tx
+        .select({
+          ...getTableColumns(vendorServiceRates),
+          invoiced: sql<boolean>`app.rate_invoiced(${vendorServiceRates.vendorServiceId}, ${vendorServiceRates.effectiveFrom})`,
+        })
+        .from(vendorServiceRates)
+        .where(inArray(vendorServiceRates.vendorServiceId, services.map((s) => s.id)))
     : [];
   const [facts] = await tx.execute<{ today: string; active_clients: number; ending: number }>(sql`
     select current_date::text as today,
@@ -113,6 +120,7 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
   return {
     ...centerOut(center),
     serviceCount: services.filter((s) => s.active).length,
+    serviceKinds: [...new Set(services.filter((s) => s.active && s.kind).map((s) => s.kind!))].sort(),
     activeClients: facts!.active_clients,
     authorizationsEnding: facts!.ending,
     clientsWithOpenAuthorizations: await clientsWithOpenAuthorizations(tx, id),
@@ -125,6 +133,7 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
 }
 
 const NOT_FOUND = "No Regional Center with that ID";
+const RATE_SAME_DAY = "This service already has a rate that starts on that date. Remove that rate first, or choose another date.";
 
 export function settingsRoutes(db: Db) {
   const r = new Hono<Env>();
@@ -140,6 +149,8 @@ export function settingsRoutes(db: Db) {
             where s.regional_center_id = regional_centers.id and s.active)`,
           activeClients: sql<number>`(select count(*)::int from app.clients k
             where k.regional_center_id = regional_centers.id and k.status = 'active')`,
+          serviceKinds: sql<ClientService[]>`(select coalesce(array_agg(distinct s.kind order by s.kind) filter (where s.kind is not null), '{}')
+            from app.vendor_services s where s.regional_center_id = regional_centers.id and s.active)`,
         })
         .from(regionalCenters)
         .orderBy(desc(regionalCenters.active), regionalCenters.name),
@@ -147,6 +158,7 @@ export function settingsRoutes(db: Db) {
     const items: RegionalCenterSummary[] = rows.map((x) => ({
       ...centerOut(x.center),
       serviceCount: x.serviceCount,
+      serviceKinds: x.serviceKinds,
       activeClients: x.activeClients,
     }));
     return c.json({ items });
@@ -222,6 +234,11 @@ export function settingsRoutes(db: Db) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No service with that ID");
     const rate = parseRate(await c.req.json().catch(() => null));
     const detail = await inTenant(c, async (tx) => {
+      const [same] = await tx
+        .select({ id: vendorServiceRates.id })
+        .from(vendorServiceRates)
+        .where(and(eq(vendorServiceRates.vendorServiceId, id), eq(vendorServiceRates.effectiveFrom, rate.effectiveFrom)));
+      if (same) throw new Invalid(RATE_SAME_DAY);
       const [svc] = await tx.select().from(vendorServices).where(eq(vendorServices.id, id));
       if (!svc) return null;
       await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: id, createdBy: c.var.userId });
@@ -231,7 +248,7 @@ export function settingsRoutes(db: Db) {
     return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", "No service with that ID");
   });
 
-  // Only a rate that has not started can be removed; the database enforces it.
+  // A rate can be removed until a month is invoiced at it; the database enforces it.
   r.delete("/vendor-services/:id/rates/:rateId", async (c) => {
     const { id, rateId } = c.req.param();
     if (!UUID.test(id) || !UUID.test(rateId)) return fail(c, 404, "NOT_FOUND", "No rate with that ID");
@@ -249,7 +266,7 @@ export function settingsRoutes(db: Db) {
       });
       return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "No rate with that ID");
     } catch (e) {
-      if (pgCode(e) === "42501") return fail(c, 400, "RATE_STARTED", "This rate has started. Add a new rate with a later start date.");
+      if (pgCode(e) === "42501") return fail(c, 400, "RATE_INVOICED", "A month has been invoiced at this rate, so it is kept. Add a new rate with the date the right one starts.");
       throw e;
     }
   });

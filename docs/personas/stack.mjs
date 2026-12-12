@@ -5,6 +5,7 @@
 //   node docs/personas/stack.mjs setup   # once: migrate, load tenants, seed, logins
 //   node docs/personas/stack.mjs start   # API, worker and the six apps, logs in .persona-logs/
 //   node docs/personas/stack.mjs stop    # stops what start started
+//   node docs/personas/stack.mjs reset   # stop first: drops tendline_persona, makes it again, then setup
 //
 // Synthetic data only. Create the database first, as the Postgres superuser:
 //   create database tendline_persona owner tendline_owner;
@@ -30,6 +31,9 @@ const env = {
   FIELD_APP_ORIGIN: `http://{host}:${PORTS.field}`,
   SITE_ORIGIN: `http://{host}:${PORTS.site}`,
   PORTAL_ORIGIN: `http://{host}:${PORTS.portal}`,
+  // The agency website's sign-in links (apps/site/lib/links.ts).
+  STAFF_DEV_PORT: String(PORTS.staff),
+  PORTAL_DEV_PORT: String(PORTS.portal),
 };
 
 const apps = [
@@ -43,7 +47,13 @@ const apps = [
 ];
 
 const cmd = process.argv[2];
-if (cmd === "setup") {
+if (cmd === "reset") {
+  // Only this database, in the local Postgres container: a new run starts from nothing.
+  const psql = (q) => execSync(`docker exec tendline-postgres-1 psql -U postgres -c "${q}"`, { stdio: "inherit" });
+  psql("drop database if exists tendline_persona with (force)");
+  psql("create database tendline_persona owner tendline_owner");
+}
+if (cmd === "setup" || cmd === "reset") {
   const run = (c) => execSync(c, { stdio: "inherit", cwd: root, env });
   run("pnpm --filter @tendline/db migrate");
   run("pnpm --filter @tendline/db import-tenants --local");
@@ -74,5 +84,5 @@ if (cmd === "setup") {
   }
   rmSync(pidFile);
 } else {
-  process.stdout.write("node docs/personas/stack.mjs setup | start | stop\n");
+  process.stdout.write("node docs/personas/stack.mjs setup | start | stop | reset\n");
 }

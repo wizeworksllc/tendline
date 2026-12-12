@@ -459,6 +459,8 @@ describe("vendored services and rates (PLAT-07)", () => {
     const bay = await centerNamed("Bayside Regional Center (fictional)");
     expect(bay.counties).toEqual(["Fresno", "Kings", "Madera", "Tulare"]);
     expect(bay.serviceCount).toBe(3);
+    // VISIT-07: the kinds its services need a note template for.
+    expect(bay.serviceKinds.length).toBeGreaterThan(0);
     expect(bay.layoutCheckedOn).toBe("2026-11-18");
     expect((await centerNamed("Eastside Regional Center (fictional)")).invoiceMethod).toBe("paper");
   });
@@ -511,7 +513,7 @@ describe("vendored services and rates (PLAT-07)", () => {
     expect((await json<{ error: { code: string } }>(dup)).error.code).toBe("DUPLICATE");
   });
 
-  it("PLAT-07 removes a rate that has not started, and keeps one that has", async () => {
+  it("PLAT-07 removes a rate no month was invoiced at, started or not", async () => {
     const bay = await centerNamed("Bayside Regional Center (fictional)");
     const svc = (await detail(bay.id)).services.find((s) => s.name === "Parent and caregiver training")!;
     const added = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
@@ -524,11 +526,26 @@ describe("vendored services and rates (PLAT-07)", () => {
 
     const removeFuture = await call(app(), `/settings/vendor-services/${svc.id}/rates/${future.id}`, host, { method: "DELETE" });
     expect(removeFuture.status).toBe(200);
+    // Same start date twice: says what to do, not "already exists".
+    const again = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
+      method: "POST",
+      body: JSON.stringify({ rateCents: 9100, effectiveFrom: svc.currentRate!.effectiveFrom }),
+    });
+    expect(again.status).toBe(400);
+    expect((await json<{ error: { message: string } }>(again)).error.message).toMatch(/already has a rate that starts on that date/);
+    // A started rate nothing was invoiced at is a typing mistake that can still be fixed.
+    expect(svc.currentRate!.invoiced).toBe(false);
     const removeStarted = await call(app(), `/settings/vendor-services/${svc.id}/rates/${svc.currentRate!.id}`, host, {
       method: "DELETE",
     });
-    expect(removeStarted.status).toBe(400);
-    expect((await json<{ error: { code: string } }>(removeStarted)).error.code).toBe("RATE_STARTED");
+    expect(removeStarted.status).toBe(200);
+    expect((await json<RegionalCenterDetail>(removeStarted)).services.find((s) => s.id === svc.id)!.rates).toEqual([]);
+    // Put it back as it was, for the billing tests.
+    const back = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
+      method: "POST",
+      body: JSON.stringify({ rateCents: svc.currentRate!.rateCents, effectiveFrom: svc.currentRate!.effectiveFrom }),
+    });
+    expect(back.status).toBe(201);
   });
 
   it("PLAT-07 does not add services or rates to another agency's records", async () => {
@@ -2472,6 +2489,11 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     // A billed visit no longer changes.
     const change = withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set units = 1 where id = ${visitIds[0]!}`));
     await expect(change).rejects.toThrow();
+    // PLAT-07: and the rate the month was billed at is kept.
+    const billed = (await get<RegionalCenterDetail>(`/settings/regional-centers/${centerId}`)).services.find((s) => s.rates.some((r) => r.invoiced))!;
+    const kept = await call(app(), `/settings/vendor-services/${billed.id}/rates/${billed.rates.find((r) => r.invoiced)!.id}`, host, { method: "DELETE" });
+    expect(kept.status).toBe(400);
+    expect((await json<{ error: { code: string } }>(kept)).error.code).toBe("RATE_INVOICED");
   });
 
   it("BILL-06 records what the center paid, and shows it short", async () => {

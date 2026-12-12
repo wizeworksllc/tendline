@@ -90,10 +90,15 @@ export function TextField({
   type = "text",
   maxLength,
   optional,
+  value,
+  onChange,
 }: {
   label: string;
   name: string;
   defaultValue?: string | null;
+  /** Set both to drive the field from the dialog, as New tenant does for the short name. */
+  value?: string;
+  onChange?: (value: string) => void;
   hint?: string;
   required?: boolean;
   mono?: boolean;
@@ -111,7 +116,7 @@ export function TextField({
       <FieldControl
         name={name}
         type={type}
-        defaultValue={defaultValue ?? ""}
+        {...(value === undefined ? { defaultValue: defaultValue ?? "" } : { value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange?.(e.target.value) })}
         required={required}
         maxLength={maxLength}
         autoComplete="off"

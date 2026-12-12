@@ -76,12 +76,21 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await call("/platform/tenants", ops.support, { method: "POST", body })).status).toBe(403);
     expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body: { ...body, slug: "Bad Slug" } }))).toMatch(/short name/);
     const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body }));
-    expect(made).toMatchObject({ slug: "riverbend", status: "onboarding", owners: 0, domains: [] });
+    expect(made).toMatchObject({ slug: "riverbend", status: "onboarding", owners: 0 });
+    // TEN-02: it answers on Tendline's names from the start, as seeded agencies do.
+    expect(made.domains.map((d) => [d.host, d.kind, d.isPrimary, !!d.verifiedAt]).sort()).toEqual([
+      ["app.riverbend.localhost", "app", true, true],
+      ["field.riverbend.localhost", "field", true, true],
+      ["portal.riverbend.localhost", "portal", true, true],
+      ["riverbend.localhost", "website", true, true],
+    ]);
     expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body }))).toMatch(/already uses/);
 
+    // Without a staff app address it can't go live.
+    await call(`/platform/domains/${made.domains.find((d) => d.kind === "app")!.id}`, ops.admin, { method: "DELETE" });
     expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active" } }))).toMatch(/staff app address/);
     const withHost = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.riverbend.localhost", kind: "app" } }));
-    expect(withHost.domains).toEqual([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]);
+    expect(withHost.domains).toEqual(expect.arrayContaining([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]));
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.demo.localhost", kind: "app" } }))).toMatch(/already uses/);
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "https://x", kind: "app" } }))).toMatch(/without https/);
     // TEN-02, MKT-01: Tendline's own names, from any environment, are never an agency's.
@@ -108,7 +117,6 @@ describe("operator console (TEN-06, D-32)", () => {
     const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "lakeside", name: "Lakeside Family Supports", defaultLanguage: "en", timeZone: "America/Los_Angeles" } }));
     expect(made).toMatchObject({ wentLiveAt: null, customDomain: false });
     // Under the console's own name (localhost here, tendline.app in production): not the agency's own domain.
-    await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.lakeside.localhost", kind: "app" } });
     const row = async () => (await json<TenantList>(await call("/platform/tenants", ops.support))).items.find((x) => x.id === made.id)!;
     expect((await row()).customDomain).toBe(false);
     const own = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "www.lakesidesupports.example.org", kind: "website" } }));
