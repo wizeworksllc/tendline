@@ -60,7 +60,7 @@ import { pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 
 import { Invalid, parsePortalSign } from "./parse.ts";
-import { finalizeIfSigned } from "./plans.ts";
+import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
 
@@ -445,6 +445,56 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       return plan;
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PLAN);
+  });
+
+  // PORTAL-02: a plan the family can see, as a PDF in their language (or the one asked for). Audited as an export.
+  r.get("/plans/:id/pdf", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    const asked = c.req.query("lang");
+    const lang = asked === "en" || asked === "es" ? asked : langOf(c);
+    const agency = (await getPublicBranding(db, opts.hostOf(c)))?.displayName ?? "";
+    const made = await asPortal(c, async (tx) => {
+      // planOf says whether they may see it. The PDF is built from the plan's own rows: the
+      // portal cannot read regional centers, so the family's copy leaves that line out.
+      const plan = await planOf(c, tx, id);
+      if (!plan) return null;
+      const [r] = await tx
+        .select({ p: plans, first: clients.firstName, last: clients.lastName, createdOn: day(plans.createdAt), today: viewerToday })
+        .from(plans)
+        .innerJoin(clients, eq(clients.id, plans.clientId))
+        .where(eq(plans.id, id));
+      const signers = await tx.select().from(planSigners).where(eq(planSigners.planId, id)).orderBy(asc(planSigners.position));
+      await tx.insert(auditEvents).values(auditRow(c, "export", "plan", id, plan.client.id, { format: "pdf", version: r!.p.version }));
+      const bytes = await planPdfFrom(
+        {
+          type: r!.p.type,
+          title: r!.p.title,
+          titleEs: r!.p.titleEs,
+          version: r!.p.version,
+          status: r!.p.status,
+          client: `${r!.first} ${r!.last}`,
+          regionalCenter: null,
+          createdOn: r!.createdOn!,
+          sentOn: plan.sentOn,
+          finalOn: plan.finalOn,
+          reviewDue: r!.p.reviewDue,
+          sections: r!.p.sections as PlanSectionTemplate[],
+          content: r!.p.content as PlanContent,
+          signers,
+        },
+        { agency, today: r!.today },
+        lang,
+      );
+      return { version: r!.p.version, today: r!.today, bytes };
+    });
+    if (!made) return fail(c, 404, "NOT_FOUND", NO_PLAN);
+    return c.body(made.bytes as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "application/pdf",
+      "content-disposition": `${c.req.query("download") === "1" ? "attachment" : "inline"}; filename="plan-v${made.version}-${made.today}.pdf"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    });
   });
 
   // PORTAL-03: the person signs with their typed name and a drawn signature. The last signature makes the plan final.

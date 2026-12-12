@@ -25,7 +25,8 @@ export interface PlanPdfInput {
   status: string;
   draft: boolean;
   client: string;
-  regionalCenter: string;
+  /** Null leaves the row out: the family portal cannot read regional centers. */
+  regionalCenter: string | null;
   /** Label and day, already written out: "Started", "Dec 1, 2026". */
   dates: Array<[string, string]>;
   sections: Array<{ title: string; body: PlanPdfBody }>;
@@ -95,7 +96,7 @@ export async function planPdf(p: PlanPdfInput): Promise<Uint8Array> {
   // The facts, one label and value a row.
   const facts: Array<[string, string]> = [
     [w.client, p.client],
-    [w.regionalCenter, p.regionalCenter],
+    ...(p.regionalCenter === null ? [] : [[w.regionalCenter, p.regionalCenter] as [string, string]]),
     [w.kind, p.kind],
     [w.version, String(p.version)],
     [w.status, p.status],
