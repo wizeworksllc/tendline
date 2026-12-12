@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSummary } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** In use while a newer version is being written or signed: say which one consultants and families see. */
-function inUseNote(items: PlanSummary[], w: StaffWords["clients"]["plansTab"]): { title: string; text: string } | null {
+function inUseNote(items: PlanSummary[], w: StaffWords["clients"]["plansTab"]): { title: string; text: string; nextId: string } | null {
   for (const type of PLAN_TYPES) {
     const mine = items.filter((p) => p.type === type);
     const final = mine.find((p) => p.status === "final");
@@ -31,6 +31,7 @@ function inUseNote(items: PlanSummary[], w: StaffWords["clients"]["plansTab"]): 
       return {
         title: w.inUseTitle(final.version),
         text: w.inUseText(final.version, final.title, next.version),
+        nextId: next.id,
       };
     }
   }
@@ -65,6 +66,12 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
             <AlertTitle>{note.title}</AlertTitle>
             <AlertDescription>{note.text}</AlertDescription>
           </AlertContent>
+          {/* The new version marks each section that differs from the one in use. */}
+          <AlertActions>
+            <Link href={`/plans/${note.nextId}`} className="btn btn-sm">
+              {w.showChanges}
+            </Link>
+          </AlertActions>
         </Alert>
       )}
 

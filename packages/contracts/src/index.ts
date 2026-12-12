@@ -1553,6 +1553,10 @@ export interface PlanList {
 export interface PlansToSign {
   items: PlanSummary[];
 }
+/** GET /api/v1/plans/to-review (CLIENT-02): drafts waiting for the signed-in person's review, oldest asked first. */
+export interface PlansToReview {
+  items: PlanSummary[];
+}
 
 /** GET /api/v1/plans/:id. Every read is audited (PLAT-03). */
 export interface PlanDetail extends PlanSummary {
@@ -1570,7 +1574,36 @@ export interface PlanDetail extends PlanSummary {
   card: { shortCode: string } | null;
   /** Who the template says signs this type, for the signers form. */
   suggestedSigners: SignerRole[];
+  /** CLIENT-02: the optional supervisor review of a draft; null when nobody was asked. */
+  review: PlanReview | null;
 }
+
+/**
+ * CLIENT-02: a draft's supervisor review. "waiting": the reviewer has it; "reviewed": they passed it,
+ * and a change since asks them again; "returned": they sent it back with a note for the writer.
+ */
+export interface PlanReview {
+  state: "waiting" | "reviewed" | "returned";
+  reviewer: { id: string; name: string };
+  askedBy: { id: string; name: string } | null;
+  askedOn: string | null;
+  reviewedOn: string | null;
+  note: string | null;
+}
+/** GET /api/v1/plans/:id/reviewers (CLIENT-02): active co-workers who write plans and may see this client, not the reader. */
+export interface PlanReviewers {
+  items: Array<{ id: string; name: string; title: string; supervisor: boolean }>;
+}
+/** POST /api/v1/plans/:id/review: ask a co-worker who writes plans to review the draft. */
+export interface PlanReviewAskInput {
+  reviewerId: string;
+}
+/** POST /api/v1/plans/:id/review/answer: only the reviewer. Sending it back needs a note. */
+export interface PlanReviewAnswerInput {
+  reviewed: boolean;
+  note?: string;
+}
+export const PLAN_REVIEW_NOTE_MAX = 1000;
 
 /** POST /api/v1/plans. */
 export interface PlanCreateInput {

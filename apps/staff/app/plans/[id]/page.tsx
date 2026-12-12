@@ -5,7 +5,7 @@ import { getBranding } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 import { getContacts, listStaff } from "@/app/clients/data";
 
-import { getPlan, people } from "../data";
+import { getPlan, people, planReviewers } from "../data";
 import { PlanRecord } from "../plan-record";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
@@ -23,11 +23,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PlanPage({ params }: Props) {
   const plan = await getPlan((await params).id);
   if (!plan) notFound();
-  const roles = (await currentUser())?.roles ?? [];
+  const user = await currentUser();
+  const roles = user?.roles ?? [];
   const can = { write: roleCan(roles, "plans", "write"), sign: roleCan(roles, "signatures", "write") };
   // The signer list is only picked from while a draft can be changed by this reader.
   const pick = plan.status === "draft" && can.sign;
-  const [index, bcbas, branding, contacts] = await Promise.all([pick ? people() : null, pick ? listStaff("bcba") : [], getBranding(), pick ? getContacts(plan.client.id) : null]);
+  // CLIENT-02: the reviewer list is read only while this reader may ask for a review.
+  const ask = plan.status === "draft" && can.write && (!plan.review || plan.review.state === "returned") && plan.review?.reviewer.id !== user?.id;
+  const [index, bcbas, branding, contacts, reviewers] = await Promise.all([
+    pick ? people() : null,
+    pick ? listStaff("bcba") : [],
+    getBranding(),
+    pick ? getContacts(plan.client.id) : null,
+    ask ? planReviewers(plan.id) : null,
+  ]);
   return (
     <PlanRecord
       plan={plan}
@@ -37,6 +46,8 @@ export default async function PlanPage({ params }: Props) {
       contacts={contacts?.items ?? []}
       branding={branding}
       can={can}
+      me={user?.id ?? null}
+      reviewers={reviewers?.items ?? null}
     />
   );
 }

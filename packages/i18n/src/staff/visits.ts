@@ -584,6 +584,11 @@ const en = {
     },
     seeVisits: "See visits",
     seeClients: "See clients",
+    toReview: {
+      title: (client: string, plan: string): string => `${client}: ${plan} is waiting for your review`,
+      text: "Read the draft, then mark it reviewed or send it back.",
+      action: "Review",
+    },
     toSign: {
       title: (client: string, plan: string) => `${client}: ${plan} is waiting for your signature`,
       text: (day: string) => `Sent ${day}.`,
@@ -1249,6 +1254,11 @@ const es: Words = {
     },
     seeVisits: "Ver visitas",
     seeClients: "Ver clientes",
+    toReview: {
+      title: (client, plan) => `${client}: ${plan} espera su revisión`,
+      text: "Lea el borrador y márquelo revisado o devuélvalo.",
+      action: "Revisar",
+    },
     toSign: {
       title: (client, plan) => `${client}: ${plan} espera su firma`,
       text: (day) => `Enviado el ${day}.`,

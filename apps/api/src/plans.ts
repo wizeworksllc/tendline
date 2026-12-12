@@ -4,8 +4,8 @@
 // (database trigger): a change starts a new version. Plans hold client data, so
 // every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { agencySettings, auditEvents, clientVisibleTo, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
 import { planPdf, type PlanPdfBody } from "@tendline/documents";
@@ -14,6 +14,7 @@ import {
   PLAN_DUE_DAYS,
   PLAN_TYPES,
   PLAN_VIEWS,
+  roleCan,
   type PlanContent,
   type PlanDetail,
   type PlanList,
@@ -24,6 +25,9 @@ import {
   type PlanSigner,
   type PlanStep,
   type PlanSummary,
+  type PlanReview,
+  type PlanReviewers,
+  type PlansToReview,
   type PlansToSign,
   type PlanTemplate,
   type PlanType,
@@ -31,7 +35,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, parsePlanCreate, parsePlanSection, parsePlanSign, parsePlanSigners } from "./parse.ts";
+import { Invalid, parsePlanCreate, parsePlanReviewAnswer, parsePlanReviewAsk, parsePlanSection, parsePlanSign, parsePlanSigners } from "./parse.ts";
 import { addDays, dayOf, local, split, viewerToday } from "./time.ts";
 
 const day = dayOf;
@@ -181,6 +185,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
         .limit(1)
     : [];
   const [template] = await tx.select({ signerRoles: planTemplates.signerRoles }).from(planTemplates).where(eq(planTemplates.id, full!.templateId));
+  const review = await reviewOf(tx, id);
   const latest = versions[0]!;
   return {
     ...summaryOut(row),
@@ -195,6 +200,32 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     latestId: latest.id === id ? null : latest.id,
     card: card ?? null,
     suggestedSigners: template?.signerRoles ?? [],
+    review,
+  };
+}
+
+/** CLIENT-02: the draft's supervisor review, with the reviewer's and the writer's names. */
+async function reviewOf(tx: Tx, id: string): Promise<PlanReview | null> {
+  const [r] = await tx
+    .select({
+      reviewerId: plans.reviewerId,
+      askedBy: plans.reviewAskedBy,
+      askedOn: day(plans.reviewAskedAt),
+      reviewedOn: day(plans.reviewedAt),
+      note: plans.reviewNote,
+      reviewer: sql<string | null>`(select s.name from app.staff s where s.id = ${plans.reviewerId})`,
+      asker: sql<string | null>`(select s.name from app.staff s where s.id = ${plans.reviewAskedBy})`,
+    })
+    .from(plans)
+    .where(eq(plans.id, id));
+  if (!r?.reviewerId || !r.reviewer) return null;
+  return {
+    state: r.reviewedOn ? "reviewed" : r.askedOn ? "waiting" : "returned",
+    reviewer: { id: r.reviewerId, name: r.reviewer },
+    askedBy: r.askedBy && r.asker ? { id: r.askedBy, name: r.asker } : null,
+    askedOn: r.askedOn,
+    reviewedOn: r.reviewedOn,
+    note: r.note,
   };
 }
 
@@ -381,6 +412,21 @@ export function planRoutes(db: Db, opts: PlanOptions) {
     return c.json(body);
   });
 
+  // CLIENT-02: drafts waiting for the signed-in person's review, oldest asked first. For Today.
+  r.get("/plans/to-review", async (c) => {
+    const me = c.var.userId;
+    const body = await inTenant(c, async (tx): Promise<PlansToReview> => {
+      if (!me) return { items: [] };
+      const rows = await summaryQuery(tx)
+        .where(and(eq(plans.status, "draft"), eq(plans.reviewerId, me), isNotNull(plans.reviewAskedAt), isNull(plans.reviewedAt)))
+        .orderBy(asc(plans.reviewAskedAt));
+      const items = rows.map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "view", "plan", null, null, { list: "to-review", count: items.length }));
+      return { items };
+    });
+    return c.json(body);
+  });
+
   r.get("/plans/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
@@ -516,7 +562,8 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       const { key, value } = parsePlanSection(raw, p.sections);
       await tx
         .update(plans)
-        .set({ content: { ...p.content, [key]: value }, updatedAt: sql`now()`, updatedBy: c.var.userId })
+        // CLIENT-02: a change after the review passed puts the draft back in the reviewer's list.
+        .set({ content: { ...p.content, [key]: value }, reviewedAt: null, updatedAt: sql`now()`, updatedBy: c.var.userId })
         .where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { section: key }));
       return loadDetail(tx, id);
@@ -550,6 +597,91 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       await tx.insert(planSigners).values(list.map((s, i) => ({ planId: id, position: i + 1, ...s })));
       await tx.update(plans).set({ updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { signers: list.length }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: who may review this draft: active, writes plans, may already see the client, and not the reader.
+  // The reader's own supervisor is marked and listed first.
+  r.get("/plans/:id/reviewers", async (c) => {
+    const id = c.req.param("id");
+    const body = await inTenant(c, async (tx): Promise<PlanReviewers | null> => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      const me = c.var.userId;
+      const [mine] = me ? await tx.select({ supervisorId: staff.supervisorId }).from(staff).where(eq(staff.id, me)) : [];
+      const people = await tx.select({ id: staff.id, name: staff.name, title: staff.title, roles: staff.roles }).from(staff).where(eq(staff.active, true)).orderBy(asc(staff.name));
+      const items: PlanReviewers["items"] = [];
+      for (const s of people) {
+        if (s.id === me || !roleCan(s.roles, "plans", "write")) continue;
+        if (!(await clientVisibleTo(tx, s.id, s.roles, p.clientId))) continue;
+        items.push({ id: s.id, name: s.name, title: s.title, supervisor: s.id === mine?.supervisorId });
+      }
+      items.sort((a, b) => Number(b.supervisor) - Number(a.supervisor));
+      return { items };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: ask a co-worker who writes plans to review the draft. Optional: sending for signatures never waits for it.
+  r.post("/plans/:id/review", async (c) => {
+    const id = c.req.param("id");
+    const { reviewerId } = parsePlanReviewAsk(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft") throw new Invalid("Only a draft can be reviewed");
+      if (reviewerId === c.var.userId) throw new Invalid("Choose someone else to review your draft");
+      const [who] = await tx.select({ roles: staff.roles, active: staff.active }).from(staff).where(eq(staff.id, reviewerId));
+      if (!who?.active || !roleCan(who.roles, "plans", "write")) throw new Invalid("Choose someone who writes plans");
+      // PLAT-01: a review never widens who sees a client.
+      if (!(await clientVisibleTo(tx, reviewerId, who.roles, p.clientId))) throw new Invalid("Choose someone who can see this client's record");
+      await tx
+        .update(plans)
+        .set({ reviewerId, reviewAskedBy: c.var.userId, reviewAskedAt: sql`now()`, reviewedAt: null, reviewNote: null, updatedAt: sql`now()`, updatedBy: c.var.userId })
+        .where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { review: "asked" }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: the reviewer passes the draft, or sends it back with what to change. Only the person asked.
+  r.post("/plans/:id/review/answer", async (c) => {
+    const id = c.req.param("id");
+    const answer = parsePlanReviewAnswer(await c.req.json().catch(() => null));
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft" || !p.reviewerId || !p.reviewAskedAt) throw new Invalid("Nobody asked for a review of this draft");
+      if (p.reviewerId !== c.var.userId) throw new Invalid("Only the person asked can review this draft");
+      await tx
+        .update(plans)
+        .set(
+          answer.reviewed
+            ? { reviewedAt: sql`now()`, reviewNote: answer.note, updatedAt: sql`now()`, updatedBy: c.var.userId }
+            : { reviewAskedAt: null, reviewedAt: null, reviewNote: answer.note, updatedAt: sql`now()`, updatedBy: c.var.userId },
+        )
+        .where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { review: answer.reviewed ? "reviewed" : "returned" }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02: take the review request off the draft.
+  r.delete("/plans/:id/review", async (c) => {
+    const id = c.req.param("id");
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p) return null;
+      if (p.status !== "draft") throw new Invalid("Only a draft's review can be taken off");
+      await tx
+        .update(plans)
+        .set({ reviewerId: null, reviewAskedBy: null, reviewAskedAt: null, reviewedAt: null, reviewNote: null, updatedAt: sql`now()`, updatedBy: c.var.userId })
+        .where(eq(plans.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { review: "removed" }));
       return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
