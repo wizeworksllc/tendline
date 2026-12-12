@@ -64,7 +64,7 @@ export function NewTenantDialog() {
         </Button>
       }
       title="New tenant"
-      description="The agency starts in Setting up. Nobody can sign in until you add its staff app address and invite its first Owner."
+      description="The agency starts in Setting up, with its four addresses added. Nobody can sign in until you invite its first Owner and take it live."
       action={createTenant}
       submitLabel="Create tenant"
     >

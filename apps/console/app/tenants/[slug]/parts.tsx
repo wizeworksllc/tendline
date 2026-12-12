@@ -179,7 +179,7 @@ export function GoLiveButton({ tenant, ready }: { tenant: TenantDetail; ready: b
       title={`Take ${tenant.name} live?`}
       lines={[
         { tone: "main", result: "Staff can sign in", detail: "On the agency's own addresses, with two-step sign-in." },
-        ...(ready ? [] : [{ tone: "resolve" as const, result: "Setup is not finished", detail: "It needs a staff app address and an Owner first. The steps above say which is missing." }]),
+        ...(ready ? [] : [{ tone: "resolve" as const, result: "Setup is not finished", detail: "It needs a staff app address and a first Owner. The steps above say which is missing." }]),
         { tone: "none", result: "Suspending later needs a second operator", detail: "Going live is the last step you can take alone." },
       ]}
       confirmLabel="Go live"

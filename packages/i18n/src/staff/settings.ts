@@ -441,7 +441,8 @@ const en = {
   centers: {
     lede: "The Regional Centers this agency is vendored with, the services and rates on each vendor number, and whether its billing worksheet is ready.",
     none: "No Regional Centers yet",
-    noneText: "Add each center the agency is vendored with. Billing worksheets need at least one.",
+    noneText: "Add each center the agency is vendored with. Billing worksheets need at least one. An agency that bills homes or programs itself adds them as private-pay customers instead.",
+    privatePay: "Private-pay customers",
     loading: "Loading Regional Center",
     confirmed: "Confirmed",
     /** "Monthly invoice through DDS eBilling for Fresno, Kings and Tulare counties". */
@@ -1442,7 +1443,8 @@ const es: Words = {
   centers: {
     lede: "Los Centros Regionales con los que la agencia tiene contrato, los servicios y tarifas de cada número de proveedor, y si su hoja de facturación está lista.",
     none: "Aún no hay Centros Regionales",
-    noneText: "Agregue cada centro con el que la agencia tiene contrato. Las hojas de facturación necesitan al menos uno.",
+    noneText: "Agregue cada centro con el que la agencia tiene contrato. Las hojas de facturación necesitan al menos uno. Una agencia que factura directamente a hogares o programas los agrega como clientes de pago privado.",
+    privatePay: "Clientes de pago privado",
     loading: "Cargando el Centro Regional",
     confirmed: "Confirmada",
     invoiceFor: (method, counties, one) => `${method} para ${one ? "el condado de" : "los condados de"} ${counties}`,
