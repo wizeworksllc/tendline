@@ -237,6 +237,13 @@ export interface PortalWords {
   itemFallback: string;
   /** CONTENT-04: the agency asks families to confirm they read a guide. */
   toConfirm: string;
+  /** The agency's news and guides: a search over titles and summaries, and two groups. */
+  shelfSearch: string;
+  news: string;
+  guides: string;
+  noMatches: (q: string) => string;
+  noMatchesText: string;
+  clearSearch: string;
   confirmTitle: string;
   confirmText: string;
   /** Ticked before Confirm, so a confirmation is a choice and not a stray tap. */
@@ -452,6 +459,12 @@ const en: PortalWords = {
   contentFallback: "There is no Spanish version of this page yet, so it shows in English.",
   itemFallback: "In English",
   toConfirm: "Please confirm",
+  shelfSearch: "Search news and guides",
+  news: "News",
+  guides: "Guides",
+  noMatches: (q) => `Nothing matches “${q}”`,
+  noMatchesText: "Try another word, or clear the search to see everything.",
+  clearSearch: "Clear search",
   confirmTitle: "Confirm you've read this",
   confirmText: "The agency asked families to confirm they read this. Your team can see that you did.",
   confirmTick: "I read all of this",
@@ -665,6 +678,12 @@ const es: PortalWords = {
   contentFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",
   itemFallback: "En inglés",
   toConfirm: "Confirme, por favor",
+  shelfSearch: "Buscar noticias y guías",
+  news: "Noticias",
+  guides: "Guías",
+  noMatches: (q) => `Nada coincide con “${q}”`,
+  noMatchesText: "Pruebe otra palabra o borre la búsqueda para ver todo.",
+  clearSearch: "Borrar búsqueda",
   confirmTitle: "Confirme que leyó esto",
   confirmText: "La agencia pidió a las familias que confirmen que leyeron esto. Su equipo puede ver que lo hizo.",
   confirmTick: "Lo leí todo",
