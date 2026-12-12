@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
 import type { Branding, ClientContact, PlanContent, PlanDetail, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
-import { CircleCheck, CircleDashed, QrCode } from "@tendline/ui/icons";
+import { CircleCheck, CircleDashed, FileText, QrCode } from "@tendline/ui/icons";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
 import { getWords } from "@/lib/lang";
@@ -56,6 +56,10 @@ export async function PlanRecord({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <a href={`/plans/${plan.id}/pdf`} target="_blank" rel="noopener" className="btn">
+            <FileText aria-hidden />
+            {w.previewPdf}
+          </a>
           {plan.status === "draft" && can.sign && <SendDialog plan={plan} />}
           {plan.status === "signing" && can.sign && <TakeBackDialog plan={plan} />}
           {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}

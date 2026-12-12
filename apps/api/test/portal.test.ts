@@ -264,6 +264,12 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect((await rosa.call("/portal/me", TK_PORTAL)).status).toBe(401);
   });
 
+  it("CLIENT-02 PLAT-03 a portal session cannot get the staff plan PDF, even of a plan sent to them", async () => {
+    const res = await rosa.call(`/plans/${planId}/pdf`, PORTAL);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("content-type")).not.toBe("application/pdf");
+  });
+
   it("PORTAL-03 signs with a typed name and a drawn signature; the last signature makes the plan final", async () => {
     const plan = await json<PortalPlan>(await rosa.call(`/portal/plans/${planId}`, PORTAL));
     expect(plan).toMatchObject({ status: "signing", client: { name: "Adrian S." }, bcba: "Portal Test BCBA", changes: null });
