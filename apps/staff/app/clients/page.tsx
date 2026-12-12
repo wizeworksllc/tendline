@@ -6,7 +6,7 @@ import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { CLIENT_LIST_QUERY, CLIENT_STATUSES, roleCan } from "@tendline/contracts";
+import { CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
@@ -31,10 +31,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const roles = (await currentUser())?.roles ?? [];
   // Opening a record is intake (Owner, Operations); the API refuses it for anyone else.
   const canAdd = roleCan(roles, "referrals", "write");
+  // CLIENT-01: someone who sees every client picks any BCBA; a BCBA picks their own caseload.
+  const everyone = clientScopeOf(roles) === "all";
+  const mine = roles.includes("bcba");
   const [list, centers, bcbas] = await Promise.all([
     listClients({ ...f, status }),
     listRegionalCenters(),
-    canAdd ? listStaff("bcba") : Promise.resolve([]),
+    canAdd || everyone ? listStaff("bcba") : Promise.resolve([]),
   ]);
   const { items, counts, attention, total, page, pageSize, today } = list;
 
@@ -44,7 +47,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/clients${p.size ? `?${p}` : ""}`;
   };
-  const filtering = Boolean(f.rc);
+  const filtering = Boolean(f.rc || f.bcba);
   const open = status !== "discharged";
   // Every client in this tab, with search and Regional Center applied.
   const allInStatus = counts[status];
@@ -72,7 +75,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           current: s === status,
         }))}
       >
-        <ClientFiltersBar centers={centerOptions} />
+        <ClientFiltersBar centers={centerOptions} bcbas={everyone ? bcbas.map((b) => ({ id: b.id, name: b.name })) : []} mine={mine} />
       </StatusTabs>
 
       {open && allInStatus > 0 && (
@@ -111,7 +114,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             }
             actions={
               filtering || f.attention ? (
-                <Link href={href({ rc: undefined, attention: undefined })} className="btn">{w.clearFilters}</Link>
+                <Link href={href({ rc: undefined, bcba: undefined, attention: undefined })} className="btn">{w.clearFilters}</Link>
               ) : undefined
             }
           />

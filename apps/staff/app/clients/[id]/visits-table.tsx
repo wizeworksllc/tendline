@@ -17,6 +17,9 @@ const TONE: Record<VisitStatus, Tone> = {
   cancelled: "muted",
 };
 
+/** An approved visit, or one billed or locked after it was approved. */
+const wasApproved = (s: VisitStatus) => s === "approved" || s === "billed" || s === "locked";
+
 /** What the checks found, in a few words: the first failed check, or that all passed. */
 function checkText(v: VisitSummary, lang: Lang): string {
   const w = staffWords(lang).clients.visits;
@@ -82,7 +85,16 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                   </td>
                 )}
                 <td>
-                  <StateLabel text={terms.visitStatus[v.status]} tone={TONE[v.status]} />
+                  <div className="flex flex-col items-start gap-1">
+                    <StateLabel text={terms.visitStatus[v.status]} tone={TONE[v.status]} />
+                    {/* APPR-01: who approved it, or that it passed every check and approved itself. */}
+                    {/* APPR-02: who approved it last. With nobody named, an approved visit was approved on its own. */}
+                    {v.approvedBy ? (
+                      <span className="text-sm text-secondary">{w.approvedBy(v.approvedBy.name)}</span>
+                    ) : (
+                      wasApproved(v.status) && <span className="text-sm text-secondary">{w.approvedOnItsOwn}</span>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

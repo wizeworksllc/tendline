@@ -2,6 +2,7 @@
 export { invoicePdf, type InvoicePdfInput, type InvoicePdfLine } from "./invoice-pdf.ts";
 export { certificateCode, certificatePdf, type CertificatePdfInput } from "./certificate-pdf.ts";
 export { worksheetPdf, type WorksheetPdfInput, type WorksheetPdfLine } from "./worksheet-pdf.ts";
+export { renewalRequestPdf, type RenewalRequestPdfInput } from "./renewal-request-pdf.ts";
 export { monthlyReportPdf, type MonthlyReportPdfInput, type MonthlyReportSection, type MonthlyReportTile, type MonthlyReportColumn } from "./monthly-report-pdf.ts";
 export { xlsx, columnName, type XlsxCell, type XlsxSheet } from "./xlsx.ts";
 export { zip, zipStream, crc32, type ZipEntry } from "./zip.ts";

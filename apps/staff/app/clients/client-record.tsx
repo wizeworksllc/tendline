@@ -14,7 +14,7 @@ import { getWords } from "@/lib/lang";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { AuthorizationsTable } from "./[id]/authorizations-table";
 import { ClientVisitsTable } from "./[id]/visits-table";
-import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, RenewalButton, type CenterOption } from "./dialogs";
+import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, type CenterOption } from "./dialogs";
 import { IssueCardButton } from "./card-dialogs";
 
 /** Days before an authorization ends when the office is told to ask for a renewal. */
@@ -36,7 +36,13 @@ function renewalNote(a: Authorization, pace: ClientOverview["pace"], today: stri
   return say(a.number, f.dateShort(a.endDate), f.units(left, a.service.unit), left === 1, perWeek > 0 ? f.units(perWeek, a.service.unit) : null);
 }
 
-/** AUTH-06: the renewal warning, on Overview and on the Authorizations tab. */
+/** AUTH-06: whether an authorization needs a renewal request now: it ends within 30 days, or runs out first at the current pace. */
+export async function needsRenewal(a: Authorization, pace: ClientOverview["pace"], today: string): Promise<boolean> {
+  const { t, f } = await getWords();
+  return renewalNote(a, pace, today, t.clients.record, f) !== null;
+}
+
+/** AUTH-06: the renewal warning, on Overview and on the Authorizations tab. Its link opens the renewal request panel. */
 export async function RenewalAlert({ client, pace, today }: { client: ClientDetail; pace: ClientOverview["pace"]; today: string }) {
   const { t, f } = await getWords();
   const first = client.authorizations.find((a) => a.status !== "ended");
@@ -49,7 +55,9 @@ export async function RenewalAlert({ client, pace, today }: { client: ClientDeta
         <AlertDescription>{note}</AlertDescription>
       </AlertContent>
       <AlertActions>
-        <RenewalButton clientId={client.id} authId={first.id} />
+        <Link href={`/clients/${client.id}/authorizations#renewal-${first.id}`} className="btn btn-sm">
+          {first.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write}
+        </Link>
       </AlertActions>
     </Alert>
   );

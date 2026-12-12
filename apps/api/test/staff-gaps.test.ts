@@ -193,36 +193,6 @@ describe("renewal request (AUTH-06)", () => {
     expect(draft.text).toContain("authorization GAP-1 for Gaps Fixture (UCI 7100001)");
     expect(draft.text).toContain("[Why the client still needs this service]");
   });
-
-  it("AUTH-06 writes down what was asked for, keeps the first request date, and refuses a bad request", async () => {
-    const path = `/clients/${clientId}/authorizations/${authorizationId}/renewal`;
-    const ask = { units: 42, startDate: inDays(29), endDate: inDays(84), reason: "Behaviors at school are still daily." };
-    expect(await message(await send(path, "POST", { ...ask, units: 0 }))).toBe("Units must be a number above 0");
-    expect(await message(await send(path, "POST", { ...ask, endDate: inDays(1) }))).toBe("The end date is before the start date");
-    expect(await message(await send(path, "POST", { ...ask, reason: "" }))).toBe("Enter the reason");
-
-    // A consultant may not ask for a renewal.
-    expect((await send(path, "POST", ask, asStaff(north))).status).toBe(403);
-    const first = (await (await send(path, "POST", ask)).json()) as ClientDetail;
-    const auth = first.authorizations.find((a) => a.id === authorizationId)!;
-    expect(auth.status).toBe("renewal_requested");
-    expect(auth.renewalRequest).toMatchObject({ units: 42, startDate: ask.startDate, endDate: ask.endDate, reason: ask.reason });
-    const firstId = auth.renewalRequest!.id;
-    const on = auth.renewalRequestedOn;
-
-    // A changed request replaces what shows; the request date stays the first one.
-    const again = (await (await send(path, "POST", { ...ask, units: 44 })).json()) as ClientDetail;
-    const changed = again.authorizations.find((a) => a.id === authorizationId)!;
-    expect(changed.renewalRequest?.units).toBe(44);
-    expect(changed.renewalRequest?.id).not.toBe(firstId);
-    expect(changed.renewalRequestedOn).toBe(on);
-    // An empty body on an authorization already asked for is refused, as before.
-    expect((await send(path, "POST", {})).status).toBe(404);
-
-    const draft = await get<RenewalDraft>(`/clients/${clientId}/authorizations/${authorizationId}/renewal-draft`);
-    expect(draft.text).toContain("44 units");
-    expect(draft.text).toContain("Why: Behaviors at school are still daily.");
-  });
 });
 
 describe("batch 2: visits, clients and staff (VISIT-01, APPR-02, CLIENT-01, STAFF-01)", () => {

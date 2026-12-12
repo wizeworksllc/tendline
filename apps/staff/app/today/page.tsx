@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PhoneCall, Pin } from "@tendline/ui/icons";
+import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
@@ -19,6 +19,7 @@ import { listReferrals } from "@/app/referrals/data";
 import { getReport, overdueNotes } from "@/app/reports/data";
 import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
+import { plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
@@ -31,11 +32,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.today.title };
 }
 
+/** Plans waiting for a signature shown one by one; past this, one line counts the rest. */
+const SIGN_SHOWN = 3;
+
 /** One thing someone has to act on, and where to act on it. */
 interface Task {
   key: string;
-  /** error: blocks billing or work now. warning: act soon. info: read it today. */
-  tone: "error" | "warning" | "info";
+  /** error: blocks billing or work now. warning: act soon. info: read it today. sign: a signature only this person can give. */
+  tone: "error" | "warning" | "info" | "sign";
   title: string;
   detail: string;
   href: string;
@@ -71,8 +75,10 @@ export default async function TodayPage() {
     // An Owner sees every overdue note; a BCBA, their own people's.
     notes: (supervises || roles.includes("owner")) && roleCan(roles, "dashboards", "read"),
     myCalls: supervises && roleCan(roles, "crisis_log", "read") && !!user?.id,
+    // CLIENT-02: a plan waits for a signature only someone who records signatures gives.
+    toSign: roleCan(roles, "signatures", "write") && roleCan(roles, "plans", "read") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -85,6 +91,7 @@ export default async function TodayPage() {
     may.notes ? overdueNotes(!roles.includes("owner")) : null,
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
     getTodayContent(),
+    may.toSign ? plansToSign() : null,
   ]);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
@@ -233,8 +240,31 @@ export default async function TodayPage() {
     });
   }
 
+  // CLIENT-02: plans waiting for this person's signature, oldest sent first; past three, one line counts the rest.
+  const unsigned = toSign?.items ?? [];
+  for (const p of unsigned.slice(0, SIGN_SHOWN)) {
+    tasks.push({
+      key: `sign-${p.id}`,
+      tone: "sign",
+      title: t.toSign.title(listName(p.client), p.title),
+      detail: p.sentOn ? t.toSign.text(f.shortDay(p.sentOn)) : "",
+      href: `/plans/${p.id}`,
+      action: t.toSign.action,
+    });
+  }
+  if (unsigned.length > SIGN_SHOWN) {
+    tasks.push({
+      key: "sign-more",
+      tone: "sign",
+      title: t.toSign.more(unsigned.length - SIGN_SHOWN),
+      detail: t.toSign.moreText,
+      href: "/plans",
+      action: words.clients.plans.title,
+    });
+  }
+
   // A late check-in is happening now, so it leads; then what blocks billing or work; then the rest.
-  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" ? 1 : t.tone === "warning" ? 2 : 3);
+  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" ? 1 : t.tone === "warning" || t.tone === "sign" ? 2 : 3);
   tasks.sort((a, b) => rank(a) - rank(b));
 
   const counts = day?.counts;
@@ -263,7 +293,7 @@ export default async function TodayPage() {
               {tasks.length ? (
                 <List>
                   {tasks.map((t) => {
-                    const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : PhoneCall;
+                    const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : t.tone === "sign" ? PenLine : PhoneCall;
                     return (
                       <ListRow key={t.key} className="flex-wrap items-start gap-x-3 gap-y-1 px-0 py-3">
                         <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : t.tone === "warning" ? "text-warning" : "text-primary"}`} />
