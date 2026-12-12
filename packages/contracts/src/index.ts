@@ -493,12 +493,19 @@ export interface ClientCounts {
 }
 
 /** GET /api/v1/clients: one page of the list, and the counts its tabs and filters show. */
+/** CLIENT-01: a row of the clients list. planInUse: a plan is final (signed and in use); without one the client is still in intake. */
+export type ClientListItem = ClientSummary & { planInUse: boolean };
+
+/** The list's "Show" filters: next authorization ends within 30 days, none open, or no plan in use yet. */
+export const CLIENT_ATTENTION = ["ending", "unauthorized", "intake"] as const;
+export type ClientAttention = (typeof CLIENT_ATTENTION)[number];
+
 export interface ClientList {
-  items: ClientSummary[];
+  items: ClientListItem[];
   /** Clients per status, with search and Regional Center applied. */
   counts: ClientCounts;
-  /** In the current status: next authorization ends within 30 days, or there is none open. */
-  attention: { ending: number; unauthorized: number };
+  /** In the current status: next authorization ends within 30 days, none open, or no plan in use (intake). */
+  attention: Record<ClientAttention, number>;
   /** Rows matching every filter, across all pages. */
   total: number;
   page: number;
@@ -511,6 +518,8 @@ export interface ClientList {
 /** bcba: "me" for the reader's own caseload, or a BCBA's staff ID (CLIENT-01). */
 export const CLIENT_LIST_QUERY = ["status", "rc", "bcba", "attention", "sort", "page"] as const;
 export type ClientListQuery = Partial<Record<(typeof CLIENT_LIST_QUERY)[number], string>>;
+/** GET /api/v1/clients/export (CLIENT-01): the list's filters, every page, as CSV. */
+export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"] as const;
 /** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
 export type ClientSearch = ClientListQuery & { q?: string };
 

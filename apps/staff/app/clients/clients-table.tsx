@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { ClientSummary } from "@tendline/contracts";
+import type { ClientListItem } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState, listName } from "@/lib/clients";
@@ -12,7 +12,7 @@ import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
  * The next visit shows from 56rem; services, which the units column already names, only on the widest screens.
  * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed.
  */
-export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientSummary[]; flagMissing: boolean; today: string; lang: Lang }) {
+export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientListItem[]; flagMissing: boolean; today: string; lang: Lang }) {
   const t = staffWords(lang).clients;
   const w = t.list;
   const words = terms(lang);
@@ -44,6 +44,11 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                     {c.uci && c.city && ", "}
                     {c.city}
                   </div>
+                  {flagMissing && !c.planInUse && !c.crisisOnly && (
+                    <div className="mt-1">
+                      <StateLabel text={w.intakeLabel} tone="muted" size="sm" />
+                    </div>
+                  )}
                 </th>
                 <td className="hidden font-mono @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
                 <td className="hidden @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>

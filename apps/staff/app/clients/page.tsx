@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { Users } from "@tendline/ui/icons";
+import { Download, Users } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
+import { CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
@@ -48,13 +48,19 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     return `/clients${p.size ? `?${p}` : ""}`;
   };
   const filtering = Boolean(f.rc || f.bcba);
+  const exportQuery = new URLSearchParams(CLIENT_EXPORT_QUERY.flatMap((k) => (k === "status" ? (status === "active" ? [] : [[k, status]]) : f[k] ? [[k, f[k]!]] : [])));
   const open = status !== "discharged";
   // Every client in this tab, with search and Regional Center applied.
   const allInStatus = counts[status];
 
   const summary =
     status === "active"
-      ? [w.activeCount(counts.active), attention.ending ? w.ending(attention.ending) : "", attention.unauthorized ? w.unauthorized(attention.unauthorized) : ""]
+      ? [
+          w.activeCount(counts.active),
+          attention.ending ? w.ending(attention.ending) : "",
+          attention.unauthorized ? w.unauthorized(attention.unauthorized) : "",
+          attention.intake ? w.intakeCount(attention.intake) : "",
+        ]
           .filter(Boolean)
           .join(" ")
       : status === "on_hold"
@@ -64,7 +70,24 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return (
     <ClientSearchProvider>
     <div className="flex flex-col gap-5">
-      <PageHeader title={w.title} description={summary} actions={canAdd ? <AddClientDialog centers={centerOptions} bcbas={bcbas} /> : undefined} />
+      <PageHeader
+        title={w.title}
+        description={summary}
+        actions={
+          total > 0 || canAdd ? (
+            <>
+              {total > 0 && (
+                // The filters on screen, never search words: a name in a URL is PHI.
+                <a href={`/clients/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
+                  <Download aria-hidden />
+                  {w.exportClients}
+                </a>
+              )}
+              {canAdd && <AddClientDialog centers={centerOptions} bcbas={bcbas} />}
+            </>
+          ) : undefined
+        }
+      />
 
       <StatusTabs
         label={w.statusTabs}
@@ -85,6 +108,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             { label: w.all, href: href({ attention: undefined }), count: allInStatus, current: !f.attention },
             { label: w.endingSoon, href: href({ attention: "ending" }), count: attention.ending, current: f.attention === "ending", warn: true },
             { label: w.noOpenAuth, href: href({ attention: "unauthorized" }), count: attention.unauthorized, current: f.attention === "unauthorized", warn: true },
+            { label: w.intake, href: href({ attention: "intake" }), count: attention.intake, current: f.attention === "intake" },
           ]}
         />
       )}
