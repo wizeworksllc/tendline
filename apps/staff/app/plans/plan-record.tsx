@@ -7,7 +7,7 @@ import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/pl
 import { getWords } from "@/lib/lang";
 import { ReviseDialog, SendDialog, SignDialog, SignersDialog, TakeBackDialog } from "./dialogs";
 import { SectionDialog } from "./section-editor";
-import { AskReviewDialog, MarkReviewedDialog, RemoveReviewDialog, SendBackDialog } from "./review-dialogs";
+import { AnswerChangeDialog, AskReviewDialog, MarkReviewedDialog, RemoveReviewDialog, SendBackDialog } from "./review-dialogs";
 
 /** CLIENT-02: one version of a plan. A draft is edited section by section in dialogs; a final one is read only. */
 export async function PlanRecord({
@@ -126,6 +126,11 @@ export async function PlanRecord({
           <div className={plan.status === "signing" ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
             <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} />
           </div>
+          {plan.changeRequests.length > 0 && (
+            <div className={plan.changeRequests.some((r) => !r.answeredOn) ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
+              <ChangeRequests plan={plan} canWrite={can.write} />
+            </div>
+          )}
           {(draft || plan.review) && <Review plan={plan} me={me} reviewers={reviewers} canWrite={can.write} />}
           {cardSection && <HelpCard plan={plan} section={cardSection} branding={branding} />}
           <Versions plan={plan} />
@@ -289,6 +294,36 @@ export async function SectionBody({
         </dl>
       );
   }
+}
+
+/** CLIENT-02, PORTAL-03: what portal signers asked to change, open ones first. */
+async function ChangeRequests({ plan, canWrite }: { plan: PlanDetail; canWrite: boolean }) {
+  const { t, f, terms } = await getWords();
+  const w = t.clients.plans.changes;
+  const open = plan.changeRequests.some((r) => !r.answeredOn);
+  return (
+    <section aria-labelledby="changes-h">
+      <Card className={open ? "border-warning" : undefined}>
+        <CardBody className="gap-3">
+          <Heading id="changes-h" size={5}>{w.heading}</Heading>
+          {open && <p className="text-sm text-secondary">{w.text}</p>}
+          <ul className="flex flex-col gap-3">
+            {plan.changeRequests.map((r) => (
+              <li key={r.id} className="flex flex-col gap-1.5 border-t border-base-300 pt-3 first:border-t-0 first:pt-0">
+                <span className="text-sm font-semibold">{w.asked(r.from, terms.signerRole[r.role], f.shortDay(r.askedOn))}</span>
+                <blockquote className="border-l-2 border-base-300 pl-3 whitespace-pre-line">{r.note}</blockquote>
+                {r.answeredOn ? (
+                  <span className="text-sm text-secondary">{w.answered(f.shortDay(r.answeredOn), r.answeredBy)}</span>
+                ) : (
+                  canWrite && <div><AnswerChangeDialog plan={plan} requestId={r.id} /></div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </CardBody>
+      </Card>
+    </section>
+  );
 }
 
 /** CLIENT-02: the optional supervisor review. The writer asks; only the reviewer answers. */

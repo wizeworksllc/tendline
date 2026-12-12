@@ -87,6 +87,11 @@ export async function answerReview(id: string, reviewed: boolean, prev: FormStat
   return (await submit(prev, form, { path: `${BASE}/${id}/review/answer`, method: "POST", body, refresh: BASE })).state;
 }
 
+/** CLIENT-02, PORTAL-03: a portal signer's change request is answered. */
+export async function answerChange(id: string, requestId: string, prev: FormState, form: FormData): Promise<FormState> {
+  return (await submit(prev, form, { path: `${BASE}/${id}/change-requests/${requestId}/answer`, method: "POST", body: {}, refresh: BASE })).state;
+}
+
 /** CLIENT-02: take the review request off the draft. */
 export async function removeReview(id: string, prev: FormState, form: FormData): Promise<FormState> {
   return (await submit(prev, form, { path: `${BASE}/${id}/review`, method: "DELETE", refresh: BASE })).state;

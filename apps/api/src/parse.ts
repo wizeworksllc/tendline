@@ -33,6 +33,7 @@ import {
   CLIENT_SERVICES,
   NOTE_TEMPLATE_LIMITS,
   PLAN_TEMPLATE_LIMITS,
+  PLAN_CHANGE_NOTE_MAX,
   PLAN_REVIEW_NOTE_MAX,
   type PlanTemplateInput,
   AGENCY_TIME_ZONES,
@@ -642,6 +643,12 @@ export function parsePlanSign(raw: unknown): { method: Exclude<SignMethod, "port
 const SIGNATURE_PATH = /^(?:[ML]\d{1,3} \d{1,3} ?)+$/;
 
 /** POST /portal/plans/:id/sign: the signer's typed name and drawn signature, or the typed name alone (signature null). */
+/** PORTAL-03: what the family wants changed, in their words. */
+export function parsePortalChange(raw: unknown): { note: string } {
+  const b = asBody(raw);
+  return { note: requiredText(b.note, "Change you want", 1, PLAN_CHANGE_NOTE_MAX) };
+}
+
 export function parsePortalSign(raw: unknown): { signerId: string; name: string; signature: string | null } {
   const b = asBody(raw);
   if (b.agreed !== true) throw new Invalid("Tick the box to say you have read the plan");

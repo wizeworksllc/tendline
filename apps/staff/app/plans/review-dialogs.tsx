@@ -4,7 +4,7 @@ import { Button } from "@wizeworks/silicaui-react";
 import { PLAN_REVIEW_NOTE_MAX, type PlanDetail, type PlanReviewers } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextAreaField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { answerReview, askReview, removeReview } from "./actions";
+import { answerChange, answerReview, askReview, removeReview } from "./actions";
 
 /** CLIENT-02: ask a co-worker who writes plans, and already sees this client, to review the draft. */
 export function AskReviewDialog({ plan, reviewers, again }: { plan: PlanDetail; reviewers: PlanReviewers["items"]; again: boolean }) {
@@ -69,6 +69,23 @@ export function RemoveReviewDialog({ plan }: { plan: PlanDetail }) {
       description={w.removeText}
       action={removeReview.bind(null, plan.id)}
       submitLabel={w.remove}
+    >
+      {() => null}
+    </FormDialog>
+  );
+}
+
+/** CLIENT-02, PORTAL-03: the team called back or sent a new version. */
+export function AnswerChangeDialog({ plan, requestId }: { plan: PlanDetail; requestId: string }) {
+  const { t } = useWords();
+  const w = t.clients.plans.changes;
+  return (
+    <FormDialog
+      trigger={<Button size="sm">{w.answer}</Button>}
+      title={w.answerTitle}
+      description={w.answerText}
+      action={answerChange.bind(null, plan.id, requestId)}
+      submitLabel={w.answer}
     >
       {() => null}
     </FormDialog>

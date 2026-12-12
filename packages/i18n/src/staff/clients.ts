@@ -666,6 +666,16 @@ const en = {
     nobodyListed: "Nobody listed yet",
     final: "Final",
     lockedWhenSigned: "Locked when signed",
+    /** CLIENT-02, PORTAL-03: change requests from portal signers. */
+    changes: {
+      heading: "Changes requested",
+      text: "Asked in the portal instead of signing. Call them back or send a new version, then mark it answered.",
+      asked: (name: string, role: string, day: string) => `${name}, ${role}, on ${day}`,
+      answered: (day: string, by: string | null) => (by ? `Answered ${day} by ${by}` : `Answered ${day}`),
+      answer: "Mark answered",
+      answerTitle: "Mark this request answered?",
+      answerText: "Do this once you have called them back or sent a new version. They can ask again in the portal.",
+    },
     review: {
       step: "Supervisor review",
       optional: "Optional",
@@ -1435,6 +1445,15 @@ const es: Words = {
     nobodyListed: "Aún no hay nadie en la lista",
     final: "Final",
     lockedWhenSigned: "Se bloquea al firmarse",
+    changes: {
+      heading: "Cambios pedidos",
+      text: "Se pidieron en el portal en lugar de firmar. Devuelva la llamada o envíe una nueva versión y márquelo como respondido.",
+      asked: (name, role, day) => `${name}, ${role}, el ${day}`,
+      answered: (day, by) => (by ? `Respondido el ${day} por ${by}` : `Respondido el ${day}`),
+      answer: "Marcar respondido",
+      answerTitle: "¿Marcar este pedido como respondido?",
+      answerText: "Hágalo cuando haya devuelto la llamada o enviado una nueva versión. Pueden volver a pedir en el portal.",
+    },
     review: {
       step: "Revisión del supervisor",
       optional: "Opcional",

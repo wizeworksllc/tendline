@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan } from "@tendline/contracts";
 import type { PortalWords } from "@tendline/i18n";
-import { CircleCheck, Clock, Download } from "@tendline/ui/icons";
+import { CircleCheck, Clock, Download, Send } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { ChangeItem } from "@/components/plan-changes";
 import { PAGE, READING, TopBar } from "@/components/top-bar";
@@ -41,11 +41,11 @@ function summary(s: PlanSectionTemplate, v: PlanSectionValue | undefined, t: Por
 const unquote = (text: string) => text.trim().replace(/^["“”]+|["“”]+$/g, "");
 
 /** PORTAL-02, PORTAL-03: a plan as the family reads it, with what changed and who signs. */
-export default async function PlanPage({ params, searchParams }: Params & { searchParams: Promise<{ signed?: string }> }) {
+export default async function PlanPage({ params, searchParams }: Params & { searchParams: Promise<{ signed?: string; asked?: string }> }) {
   const me = await signedIn();
   const plan = await apiJson<PortalPlan>(`/portal/plans/${(await params).id}`);
   if (!plan) notFound();
-  const { signed } = await searchParams;
+  const { signed, asked } = await searchParams;
   const { lang, t, terms } = await words(me);
   const today = await readerToday();
   const day = (d: string) => longDay(d, lang, today);
@@ -64,6 +64,19 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
             <AlertContent>
               <AlertTitle>{t.signedThanks}</AlertTitle>
               <AlertDescription>{t.signedThanksBody}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+
+        {plan.myChange && (
+          <Alert color={asked === "1" ? "success" : "info"} variant="soft" role="status">
+            <Send aria-hidden />
+            <AlertContent>
+              <AlertTitle>{asked === "1" ? t.changeSent : t.youAsked(day(plan.myChange.askedOn))}</AlertTitle>
+              <AlertDescription className="flex flex-col gap-1">
+                <span className="whitespace-pre-line italic">{plan.myChange.note}</span>
+                <span>{asked === "1" ? t.changeSentBody : t.youAskedBody}</span>
+              </AlertDescription>
             </AlertContent>
           </Alert>
         )}
@@ -147,6 +160,18 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                 </ul>
               </CardBody>
             </Card>
+
+            {plan.mySigner && !plan.myChange && (
+              <Card className="order-4 md:order-6 lg:order-none">
+                <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+                  <Heading level={2} size={6}>{t.askChangeTitle}</Heading>
+                  <p className="text-sm text-secondary">{t.askChangeText}</p>
+                  <Link href={`/plans/${plan.id}/change`} className="btn self-start">
+                    {t.askChange}
+                  </Link>
+                </CardBody>
+              </Card>
+            )}
 
             <a href="#whole" className="link link-hover order-3 inline-flex min-h-11 items-center font-semibold text-primary md:hidden">
               {t.readWhole}

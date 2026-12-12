@@ -12,6 +12,7 @@ import {
   contentMedia,
   contentContactReads,
   contentPortalNotices,
+  planChangeRequests,
   contentReads,
   contentVersions,
   sessionNotes,
@@ -553,6 +554,17 @@ export const fixtures: Record<string, Fixture> = {
       .insert(contentContactReads)
       .values({ itemId: item, contactId: contact, clientId: k!.clientId, confirmedVersion: 1, ...withTenantId(tenantId) })
       .returning({ id: contentContactReads.id });
+    return r!.id;
+  },
+  plan_change_requests: async (tx, tenantId) => {
+    const signer = await fixtures.plan_signers!(tx, tenantId);
+    const [sg] = await tx.select({ planId: planSigners.planId }).from(planSigners).where(eq(planSigners.id, signer));
+    const contact = await fixtures.client_contacts!(tx, tenantId);
+    const [k] = await tx.select({ clientId: clientContacts.clientId }).from(clientContacts).where(eq(clientContacts.id, contact));
+    const [r] = await tx
+      .insert(planChangeRequests)
+      .values({ planId: sg!.planId, signerId: signer, contactId: contact, clientId: k!.clientId, note: "Fixture change", ...withTenantId(tenantId) })
+      .returning({ id: planChangeRequests.id });
     return r!.id;
   },
   content_portal_notices: async (tx, tenantId) => {

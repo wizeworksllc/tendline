@@ -5,7 +5,7 @@
 // every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, clientVisibleTo, cards, clientContacts, clients, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, clientVisibleTo, cards, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
 import { planPdf, type PlanPdfBody } from "@tendline/documents";
@@ -23,6 +23,7 @@ import {
   type PlanSectionValue,
   type PlanSectionTemplate,
   type PlanSigner,
+  type SignerRole,
   type PlanStep,
   type PlanSummary,
   type PlanReview,
@@ -59,6 +60,10 @@ function summaryQuery(tx: Tx) {
       finalOn: day(plans.finalAt),
       signed: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id} and s.signed_on is not null)`,
       total: sql<number>`(select count(*)::int from app.plan_signers s where s.plan_id = ${plans.id})`,
+      // CLIENT-02: the newest open change request from a portal signer.
+      change: sql<{ from: string; role: SignerRole; askedOn: string } | null>`(select json_build_object('from', s.name, 'role', s.role, 'askedOn', to_char(r.asked_at at time zone app.viewer_zone(), 'YYYY-MM-DD'))
+        from app.plan_change_requests r join app.plan_signers s on s.id = r.signer_id
+        where r.plan_id = ${plans.id} and r.answered_at is null order by r.asked_at desc limit 1)`,
       // CLIENT-02: a draft out for a supervisor review.
       review: {
         waiting: sql<boolean>`(${plans.status} = 'draft' and ${plans.reviewAskedAt} is not null and ${plans.reviewedAt} is null)`,
@@ -93,6 +98,7 @@ function summaryOut(r: SummaryRow): PlanSummary {
       r.review.waiting && r.review.reviewer && r.review.askedOn
         ? { forMe: r.review.forMe, reviewer: r.review.reviewer, from: r.review.from, askedOn: r.review.askedOn }
         : null,
+    changeRequest: r.change ?? null,
   };
 }
 
@@ -198,6 +204,20 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     : [];
   const [template] = await tx.select({ signerRoles: planTemplates.signerRoles }).from(planTemplates).where(eq(planTemplates.id, full!.templateId));
   const review = await reviewOf(tx, id);
+  const changes = await tx
+    .select({
+      id: planChangeRequests.id,
+      from: planSigners.name,
+      role: planSigners.role,
+      note: planChangeRequests.note,
+      askedOn: dayOf(planChangeRequests.askedAt),
+      answeredOn: dayOf(planChangeRequests.answeredAt),
+      answeredBy: sql<string | null>`(select a.name from app.staff a where a.id = ${planChangeRequests.answeredBy})`,
+    })
+    .from(planChangeRequests)
+    .innerJoin(planSigners, eq(planSigners.id, planChangeRequests.signerId))
+    .where(eq(planChangeRequests.planId, id))
+    .orderBy(desc(sql`${planChangeRequests.answeredAt} is null`), desc(planChangeRequests.askedAt));
   const latest = versions[0]!;
   return {
     ...summaryOut(row),
@@ -213,6 +233,7 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     card: card ?? null,
     suggestedSigners: template?.signerRoles ?? [],
     review,
+    changeRequests: changes.map((r) => ({ ...r, askedOn: r.askedOn! })),
     signBy: full!.signBy,
   };
 }
@@ -678,6 +699,24 @@ export function planRoutes(db: Db, opts: PlanOptions) {
         )
         .where(eq(plans.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { review: answer.reviewed ? "reviewed" : "returned" }));
+      return loadDetail(tx, id);
+    });
+    return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // CLIENT-02, PORTAL-03: staff called the family back or sent a new version: the change request is answered.
+  r.post("/plans/:id/change-requests/:requestId/answer", async (c) => {
+    const { id, requestId } = c.req.param();
+    const detail = await inTenant(c, async (tx) => {
+      const p = await planOr404(tx, id);
+      if (!p || !UUID.test(requestId)) return null;
+      const [done] = await tx
+        .update(planChangeRequests)
+        .set({ answeredAt: sql`now()`, answeredBy: c.var.userId })
+        .where(and(eq(planChangeRequests.id, requestId), eq(planChangeRequests.planId, id), isNull(planChangeRequests.answeredAt)))
+        .returning({ id: planChangeRequests.id });
+      if (!done) throw new Invalid("This request is already answered");
+      await tx.insert(auditEvents).values(audit(c, "update", "plan", id, p.clientId, { changeRequest: "answered" }));
       return loadDetail(tx, id);
     });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
