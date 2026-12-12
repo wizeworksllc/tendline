@@ -138,6 +138,9 @@ const en = {
       `Authorization ${number} ends ${day}, but its units run out first: ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
     endsSoon: (number: string, day: string, left: string, one: boolean, perWeek: string | null) =>
       `Authorization ${number} ends ${day}. ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
+    offLineTitle: (first: string) => `The crisis line can't find ${first}`,
+    offLineText: (service: string) =>
+      `Their card gives the family the crisis line number, but the person on call only sees clients with the ${service} service. Add it in Edit profile, under Services.`,
     crisisOnlyTitle: "You see this client from the crisis line",
     crisisOnlyText:
       "Their plans, crisis calls and contacts are here while you are on call. Visits, authorizations and documents stay with their team.",
@@ -323,6 +326,7 @@ const en = {
     followUp: "Follow-up",
     doneOn: (day: string) => `Done ${day}`,
     noneNeeded: "None needed",
+    notEntered: "Not entered",
     lede: "Every call about this client to the crisis line. Open one to see what was done and its follow-up.",
     calls: "Calls",
     lastDays: (n: number) => `Last ${n} days`,
@@ -931,6 +935,9 @@ const es: Words = {
       `La autorización ${number} termina el ${day}, pero sus unidades se acaban antes: ${one ? "queda" : "quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
     endsSoon: (number, day, left, one, perWeek) =>
       `La autorización ${number} termina el ${day}. ${one ? "Queda" : "Quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
+    offLineTitle: (first) => `La línea de crisis no encuentra a ${first}`,
+    offLineText: (service) =>
+      `Su tarjeta da a la familia el número de la línea de crisis, pero la persona de guardia solo ve a los clientes con el servicio ${service}. Agréguelo en Editar perfil, en Servicios.`,
     crisisOnlyTitle: "Usted ve a este cliente desde la línea de crisis",
     crisisOnlyText:
       "Sus planes, llamadas de crisis y contactos están aquí mientras usted está de guardia. Las visitas, autorizaciones y documentos quedan con su equipo.",
@@ -1110,6 +1117,7 @@ const es: Words = {
     followUp: "Seguimiento",
     doneOn: (day) => `Hecho el ${day}`,
     noneNeeded: "No hace falta",
+    notEntered: "No se anotó",
     lede: "Cada llamada a la línea de crisis sobre este cliente. Abra una para ver qué se hizo y su seguimiento.",
     calls: "Llamadas",
     lastDays: (n) => `Últimos ${n} días`,

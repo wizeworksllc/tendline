@@ -46,9 +46,18 @@ async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: strin
           <MetadataItem label={w.caller}>{call.caller}</MetadataItem>
           {call.callerLanguage && <MetadataItem label={w.callerLanguage}>{terms.language[call.callerLanguage]}</MetadataItem>}
           {call.concerns.length > 0 && <MetadataItem label={w.happening}>{call.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</MetadataItem>}
-          {call.stepsUsed.length > 0 && <MetadataItem label={w.stepsUsed}>{call.stepsUsed.join(", ")}</MetadataItem>}
+          {/* One step a line: step titles hold commas of their own ("Lower your voice, give space"). */}
+          {call.stepsUsed.length > 0 && (
+            <MetadataItem label={w.stepsUsed}>
+              <ul className="flex list-disc flex-col gap-1 ps-5">
+                {call.stepsUsed.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </MetadataItem>
+          )}
           <MetadataItem label={w.happened}><span className="whitespace-pre-line">{call.situation}</span></MetadataItem>
-          <MetadataItem label={w.done}><span className="whitespace-pre-line">{call.actions}</span></MetadataItem>
+          <MetadataItem label={w.done}>
+            {call.actions ? <span className="whitespace-pre-line">{call.actions}</span> : <span className="text-secondary">{w.notEntered}</span>}
+          </MetadataItem>
           <MetadataItem label={w.outcome}>{terms.crisisOutcome[call.outcome]}</MetadataItem>
           <MetadataItem label={w.followUp}>
             {follow ? (

@@ -8,7 +8,7 @@ Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 43 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 56 of 141 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -83,17 +83,17 @@ is a `major` issue, not a rating.**
 | Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone still cannot bill #016 (decision) | P02 |
 | Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
 | Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
-| Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020 (fixed); Visits says nothing of a booked visit until it starts | P03 |
+| Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020, nothing said the crisis line could not find a client with a card #033 (both fixed); Visits says nothing of a booked visit until it starts | P03, P07 |
 | Client: Authorizations | `/clients/[id]/authorizations` | 8 | 7 | a change of terms from a later date is refused for a booked visit; say that version 2 covers the whole period | P03 |
 | Client card | `/clients/[id]/card` | 8 | 8 | issued with no confirm; print shows only the card, no name | P03 |
 | Client: Contacts | `/clients/[id]/contacts` | 8 | 6 → 8 | the referral's parent did not come over #019, new contact started in English #022 (both fixed) | P03 |
-| Client: Crisis calls | `/clients/[id]/crisis-calls` | — | — | | |
+| Client: Crisis calls | `/clients/[id]/crisis-calls` | 7 → 8 | 8 | steps ran together and an empty field showed blank #037 (fixed); at 360 the three numbers squeeze 'Visits sent' onto two lines | P07 |
 | Client: Documents | `/clients/[id]/documents` | 8 | 8 | the referral PDF arrives with its file name as title | P03 |
 | Client: Plans | `/clients/[id]/plans` | — | — | | |
 | Client: Team | `/clients/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
 | Client: Visits | `/clients/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
-| Crisis line | `/crisis` | — | — | | |
-| Crisis calls | `/crisis/calls` | — | — | | |
+| Crisis line | `/crisis` | 8 | 6 → 8 | Add shift stopped after a typed date #034 (fixed); a new shift starts after the last one, not in the gap that needs filling | P07 |
+| Crisis calls | `/crisis/calls` | 8 | 8 | each call is a tall card at 360; the follow-up chip sits below the fold | P07 |
 | Log a crisis call | `/crisis/new` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | — | — | | |
 | News and library | `/library` | — | — | | |
@@ -106,7 +106,7 @@ is a `major` issue, not a rating.**
 | No access | `/no-access` | — | — | | |
 | Notices | `/notifications` | 8 | 8 | empty state only so far | P01 |
 | Plans | `/plans` | — | — | | |
-| Plan editor | `/plans/[id]` | — | — | | |
+| Plan editor | `/plans/[id]` | 8 | 6 → 8 | five Edit buttons had no names #027, the Owner could not sign #030 (fixed); the own-signature dialog still says 'or on the printed plan' when only the app is open | P04 |
 | Referrals | `/referrals` | 8 | 7 → 8 | midnight deadline read as the next day #010 (fixed); intro says 24 hours while the row says 71 h left | P01 |
 | /reports | `/reports` | — | — | | |
 | Reports | `/reports/[report]` | — | — | | |
@@ -124,7 +124,7 @@ is a `major` issue, not a rating.**
 | Settings: Mileage | `/settings/mileage` | 8 | 7 | rule text ('less the usual commute') needs a second read | P01 |
 | Settings: Note templates | `/settings/note-templates` | 7 | 6 | first field keeps the 'Narrative' hint after renaming; Delphine cleared it by hand | P01 |
 | Settings: Payroll file | `/settings/payroll-file` | — | — | | |
-| Settings: Plan templates | `/settings/plan-templates` | 8 | 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps | P01 |
+| Settings: Plan templates | `/settings/plan-templates` | 8 | 7 → 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps; no word that counters need a target table #032 (fixed); a used section's kind can't change, so a new section starts empty | P01, P04 |
 | Settings: Record retention | `/settings/record-retention` | — | — | | |
 | Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
 | /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | — | — | | |
@@ -136,7 +136,7 @@ is a `major` issue, not a rating.**
 | Staff | `/staff` | — | — | | |
 | /staff/[id] | `/staff/[id]` | — | — | | |
 | Support access | `/support` | — | — | | |
-| Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011 (both fixed) | P01 |
+| Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011, BCBA plan work missing #026, consultant not sent to the visit app #029 (all fixed); a consultant still sees the whole agency's visit count | P01, P04, P05 |
 | Training | `/training` | 7 | 4 | 'No courses yet' with no way to add one and no word on who loads it #017 (scope) | P02 |
 | Course | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | 8 | 8 | key as text is long to copy by hand at 360 | P01 |
@@ -150,21 +150,21 @@ is a `major` issue, not a rating.**
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
-| Today | `/` | — | — | | |
+| Today | `/` | 8 | 8 | the Spanish date truncates at 360 ('Sábado, 12 de dicie…') beside 'Sincronizado' | P05 |
 | /clients | `/clients` | — | — | | |
 | /clients/[id] | `/clients/[id]` | — | — | | |
-| Crisis line | `/crisis` | — | — | | |
-| Log a crisis call | `/crisis/new` | — | — | | |
+| Crisis line | `/crisis` | 8 | 3 → 8 | empty list said 'check the spelling' and Mateo was missing #033 (fixed); nothing on the page says a log is half done on this phone | P07 |
+| Log a crisis call | `/crisis/new` | 7 → 8 | 7 → 9 | initials crushed at 360 #038, clock restarted after a lock #036 (both fixed); the ending choices are radios that look like buttons | P07 |
 | Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | — | — | | |
 | /library | `/library` | — | — | | |
 | /library/[id] | `/library/[id]` | — | — | | |
-| Me | `/me` | — | — | | |
+| Me | `/me` | 8 | 8 | the language switch saves with no word that it saved | P05 |
 | Notices | `/notifications` | — | — | | |
 | Waiting to send (offline) | `/outbox` | — | — | | |
 | Full plan | `/plans/[id]` | — | — | | |
 | Session at a facility | `/sessions/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
-| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | — | — | | |
+| Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | 8 | 8 | no staff email points here; reached from Today's link (#029) | P05 |
 | My training | `/training` | — | — | | |
 | My training | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
@@ -178,16 +178,16 @@ is a `major` issue, not a rating.**
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
-| Home (family) | `/` | — | — | | |
+| Home (family) | `/` | 8 | 8 | the plan task and next visit read well; nothing says how to switch which child when there are two | P06 |
 | Documents | `/documents` | — | — | | |
 | Help | `/help` | — | — | | |
 | /library/[id] | `/library/[id]` | — | — | | |
-| Plan | `/plans/[id]` | — | — | | |
+| Plan | `/plans/[id]` | 8 | 8 | the 'request sent' banner does not say when; the plan's words stay in the language the BCBA wrote | P06 |
 | /plans/[id]/change | `/plans/[id]/change` | — | — | | |
-| Sign | `/plans/[id]/sign` | — | — | | |
+| Sign | `/plans/[id]/sign` | 8 | 9 | 'Leí el plan y los cambios' shows on a first version with no changes | P06 |
 | Shift roster | `/shifts` | — | — | | |
 | Shift roster | `/shifts/new` | — | — | | |
-| Sign in with a code | `/sign-in` | — | — | | |
+| Sign in with a code | `/sign-in` | 8 | 8 | opens in English for a Spanish contact until she taps Español; the code email follows that screen | P06 |
 | Training | `/training` | — | — | | |
 | Training | `/training/[id]` | — | — | | |
 

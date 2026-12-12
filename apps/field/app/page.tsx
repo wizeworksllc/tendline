@@ -47,7 +47,13 @@ export default async function TodayPage() {
 
   return (
     <>
-      <AppBar mark={<TenantTile branding={branding!} />} title={f.label(f.longDay(day.today))} />
+      <AppBar mark={<TenantTile branding={branding!} />} title={
+          // A phone shows the short day, so a long Spanish date and the sync state both fit at 360 px.
+          <>
+            <span className="sm:hidden">{f.label(f.shortDay(day.today))}</span>
+            <span className="hidden sm:inline">{f.label(f.longDay(day.today))}</span>
+          </>
+        } />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         {day.visits.length > 0 && <p className="-mt-2 hidden text-base-content/70 lg:block">{t.home.summary(day.visits.length)}</p>}
         <OutboxNotice />

@@ -5,6 +5,7 @@
 //   node docs/personas/stack.mjs setup   # once: migrate, load tenants, seed, logins
 //   node docs/personas/stack.mjs start   # API, worker and the six apps, logs in .persona-logs/
 //   node docs/personas/stack.mjs stop    # stops what start started
+//   node docs/personas/stack.mjs migrate # a new migration mid-run: migrate only, nobody's password changes
 //   node docs/personas/stack.mjs reset   # stop first: drops tendline_persona, makes it again, then setup
 //
 // Synthetic data only. Create the database first, as the Postgres superuser:
@@ -53,7 +54,10 @@ if (cmd === "reset") {
   psql("drop database if exists tendline_persona with (force)");
   psql("create database tendline_persona owner tendline_owner");
 }
-if (cmd === "setup" || cmd === "reset") {
+if (cmd === "migrate") {
+  // dev-logins (in setup) gives every staff member the dev password, the people a run made included.
+  execSync("pnpm --filter @tendline/db migrate", { stdio: "inherit", cwd: root, env });
+} else if (cmd === "setup" || cmd === "reset") {
   const run = (c) => execSync(c, { stdio: "inherit", cwd: root, env });
   run("pnpm --filter @tendline/db migrate");
   run("pnpm --filter @tendline/db import-tenants --local");
@@ -84,5 +88,5 @@ if (cmd === "setup" || cmd === "reset") {
   }
   rmSync(pidFile);
 } else {
-  process.stdout.write("node docs/personas/stack.mjs setup | start | stop | reset\n");
+  process.stdout.write("node docs/personas/stack.mjs setup | migrate | start | stop | reset\n");
 }

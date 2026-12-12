@@ -49,6 +49,12 @@ export function unitsOf(used: number, authorized: number, unit: ServiceUnit, lan
   return staffWords(lang).shared.unitsOf(f.number(used, 2), f.number(authorized, 2), unit);
 }
 
+/** AUTH-03: "66 units over" when more was used than authorized, else null. */
+export function unitsOver(used: number, authorized: number, unit: ServiceUnit, lang: Lang): string | null {
+  if (used <= authorized) return null;
+  return staffWords(lang).shared.unitsOver(staffFormat(lang).number(used - authorized, 2), unit);
+}
+
 /** A file's size the way people say it: "840 KB", "2.4 MB". */
 export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} bytes`;

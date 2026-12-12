@@ -35,6 +35,34 @@ export function BehaviorCard({ visitId, client, initial }: { visitId: string; cl
   const [timing, setTiming] = useState<{ behavior: string; since: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const latest = useRef(items);
+  // The running timer is kept on the phone, so a reload or a tab the phone closed in the
+  // background goes on timing. Only the behavior's place in the list is kept, not its name.
+  const timerKey = `tendline:behavior-timer:${visitId}`;
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    try {
+      const kept = JSON.parse(localStorage.getItem(timerKey) ?? "null") as { at: number; since: number } | null;
+      const t = kept && latest.current[kept.at];
+      if (t && kept.since <= Date.now()) setTiming({ behavior: t.behavior, since: kept.since });
+      else localStorage.removeItem(timerKey);
+    } catch (e) {
+      // Storage turned off (a DOMException) or a kept value that is not ours (a SyntaxError): the timer lives only on this screen.
+      if (!(e instanceof DOMException || e instanceof SyntaxError)) throw e;
+    }
+  }, [timerKey]);
+  useEffect(() => {
+    if (!restored.current) return;
+    try {
+      const at = timing ? latest.current.findIndex((t) => t.behavior === timing.behavior) : -1;
+      if (timing && at >= 0) localStorage.setItem(timerKey, JSON.stringify({ at, since: timing.since }));
+      else localStorage.removeItem(timerKey);
+    } catch (e) {
+      // Storage turned off or full: a DOMException. The timer still runs on this screen.
+      if (!(e instanceof DOMException)) throw e;
+    }
+  }, [timing, timerKey]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const run = useRef(0);
 

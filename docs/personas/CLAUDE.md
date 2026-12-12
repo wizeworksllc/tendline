@@ -99,7 +99,7 @@ these:
 
 | Situation | Do |
 | --- | --- |
-| Needs a schema migration | Author the migration in `packages/db/migrations`; apply it to `tendline_persona` only, with `node docs/personas/stack.mjs setup`; the release pipeline applies it everywhere else · `Status: open`, `Blocked on: pipeline` |
+| Needs a schema migration | Author the migration in `packages/db/migrations`; apply it to `tendline_persona` only, with `node docs/personas/stack.mjs migrate` (never `setup` mid-run: it gives every staff member the dev password); the release pipeline applies it everywhere else · `Status: open`, `Blocked on: pipeline` |
 | Needs a product decision that is Brandon's | `Status: open`, `Blocked on: decision`, state the options |
 | The fix is larger than the surface under test | `Status: open`, `Blocked on: scope`, say what it would take |
 | Fixing it needs the dev server restarted | Note it, ask Brandon, carry on elsewhere |
@@ -359,7 +359,7 @@ Fixing what the run finds is the job (RULE #3). These are the edges of it:
   as the persona gets no score and no rewrite.
 - **A fix bigger than the surface under test.** File it, mark `Blocked on: scope`,
   say what it would take, and keep the run moving.
-- **Running a migration.** Author the migration in `packages/db/migrations`; apply it to `tendline_persona` only, with `node docs/personas/stack.mjs setup`; the release pipeline applies it everywhere else
+- **Running a migration.** Author the migration in `packages/db/migrations`; apply it to `tendline_persona` only, with `node docs/personas/stack.mjs migrate` (never `setup` mid-run: it gives every staff member the dev password); the release pipeline applies it everywhere else
 - **Restarting the dev server.** Runs use their own stack, started with `node docs/personas/stack.mjs start` (ports above, database `tendline_persona`). A run may start, stop and restart that stack. Never touch the shared dev servers on 3000–3005 and 4000
 - **Committing or pushing.** A run commits its fixes on its own branch, with the requirement IDs in the message, and opens a PR to `main`. Brandon approved merging green PRs without asking (2026-12-11). Checks run through the queue: `node G:/code/@wizeworks/agent-queue/run.mjs pnpm typecheck` and `... pnpm test`
 - **Resizing the browser window.** Check 360px in device emulation or an iframe,

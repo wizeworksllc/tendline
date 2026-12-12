@@ -4,14 +4,16 @@ import type { HeldLine } from "@tendline/contracts";
 import { CircleAlert } from "@tendline/ui/icons";
 import { heldDetail } from "@/lib/billing";
 import { getWords } from "@/lib/lang";
+import { rights } from "@/lib/rights";
 
 /** BILL-03: held visits, each with its reason and the link that fixes it. */
 export async function HeldList({ items, names = "initials", showCenter = false }: { items: HeldLine[]; names?: "initials" | "full"; showCenter?: boolean }) {
-  const { lang } = await getWords();
+  const [{ lang }, can] = await Promise.all([getWords(), rights()]);
+  const may = { approve: can.approve, visits: can.see.visits, authorizations: can.authorizations, settings: can.settings };
   return (
     <List>
       {items.map((h) => {
-        const d = heldDetail(h, lang, names);
+        const d = heldDetail(h, lang, names, may);
         return (
           <ListRow key={`${h.visitId}-${h.reason}`} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
             <span className="flex min-w-0 flex-1 basis-64 items-start gap-2">
@@ -24,9 +26,11 @@ export async function HeldList({ items, names = "initials", showCenter = false }
                 <span className="text-sm text-secondary">{d.text}</span>
               </span>
             </span>
-            <Link href={d.href} className="link link-primary pl-6 text-sm font-semibold whitespace-nowrap sm:pl-0">
-              {d.action}
-            </Link>
+            {d.href && (
+              <Link href={d.href} className="link link-primary pl-6 text-sm font-semibold whitespace-nowrap sm:pl-0">
+                {d.action}
+              </Link>
+            )}
           </ListRow>
         );
       })}

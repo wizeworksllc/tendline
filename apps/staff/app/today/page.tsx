@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin } from "@tendline/ui/icons";
+import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin, Smartphone } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
@@ -20,7 +20,7 @@ import { dueText } from "@/lib/referrals";
 import { getReport, overdueNotes } from "@/app/reports/data";
 import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
-import { plansToReview, plansToSign } from "@/app/plans/data";
+import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
 import { getGeneral } from "@/app/settings/general/data";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
@@ -86,13 +86,16 @@ export default async function TodayPage() {
     notes: (supervises || roles.includes("owner")) && roleCan(roles, "dashboards", "read"),
     myCalls: supervises && roleCan(roles, "crisis_log", "read") && !!user?.id,
     // CLIENT-02: a plan waits for a signature only someone who records signatures gives.
-    toSign: roleCan(roles, "signatures", "write") && roleCan(roles, "plans", "read") && !!user?.id,
+    // Anyone named as a staff signer signs their own line, with or without the right to record others'.
+    toSign: roleCan(roles, "plans", "read") && !!user?.id,
     // CLIENT-02: a draft waits for a review only from someone who writes plans.
     toReview: roleCan(roles, "plans", "write") && !!user?.id,
+    // CLIENT-02: a BCBA's own clients with no plan in use yet: the plan is theirs to write.
+    noPlan: roles.includes("bcba") && roleCan(roles, "plans", "write") && !!user?.id,
     // PLAT-07: who sets the agency up sees what is left to set up.
     setup: roleCan(roles, "settings", "write"),
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -107,12 +110,15 @@ export default async function TodayPage() {
     getTodayContent(),
     may.toSign ? plansToSign() : null,
     may.toReview ? plansToReview() : null,
+    may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me" }) : null,
+    may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
   ]);
-  const [general, centers, privatePay, noteTemplates] = await Promise.all([
+  const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
     may.setup ? listRegionalCenters() : null,
     may.setup && may.monthEnd ? getPrivatePay() : null,
     may.setup ? getNoteTemplates() : null,
+    may.setup ? planTemplates() : null,
   ]);
   const kinds = new Set(centers?.flatMap((c) => c.serviceKinds) ?? []);
   const templated = new Set(noteTemplates?.templates.map((x) => x.service) ?? []);
@@ -125,6 +131,8 @@ export default async function TodayPage() {
         { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/settings/regional-centers" },
         // Only once a center has services: an agency that bills only private pay has no service kinds to template.
         ...(kinds.size ? [{ done: [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" }] : []),
+        // VISIT-08: once there is a plan template, one of them holds the target behaviors consultants count.
+        ...(templates?.length ? [{ done: templates.some((x) => x.sections.some((s) => s.kind === "rows" && s.targets)), text: t.setup.targets, href: "/settings/plan-templates" }] : []),
         { done: (staff?.total ?? 0) > 1, text: t.setup.people, href: "/settings/users" },
       ]
     : [];
@@ -298,6 +306,47 @@ export default async function TodayPage() {
     });
   }
 
+  // CLIENT-02, PORTAL-03: a signer of the BCBA's own plan asked for a change in the portal instead of signing.
+  const open = myPlans?.items ?? [];
+  for (const p of open.filter((x) => x.changeRequest).slice(0, SIGN_SHOWN)) {
+    tasks.push({
+      key: `change-${p.id}`,
+      tone: "warning",
+      title: t.changeAsked.title(listName(p.client), p.changeRequest!.from),
+      detail: t.changeAsked.text,
+      href: `/plans/${p.id}`,
+      action: t.changeAsked.action,
+    });
+  }
+
+  // CLIENT-02: the BCBA's own drafts. One sent back by a reviewer comes first; one out for review waits on the reviewer.
+  const drafts = open.filter((x) => x.status === "draft");
+  for (const p of drafts.filter((d) => !d.reviewWaiting).slice(0, SIGN_SHOWN)) {
+    tasks.push({
+      key: `draft-${p.id}`,
+      tone: p.sentBack ? "warning" : "info",
+      title: p.sentBack ? t.myDraft.sentBack(listName(p.client), p.title, p.sentBack.reviewer) : t.myDraft.title(listName(p.client), p.title),
+      detail: p.sentBack ? t.myDraft.sentBackText : t.myDraft.text,
+      href: `/plans/${p.id}`,
+      action: t.myDraft.action,
+    });
+  }
+
+  // CLIENT-02: the BCBA's own clients with no plan in use and none being written or signed. One opens that client's plans; more open the list.
+  const drafted = new Set(open.map((d) => d.client.id));
+  const planless = (noPlan?.items ?? []).filter((c) => !drafted.has(c.id));
+  if (planless.length) {
+    const one = planless.length === 1 ? planless[0]! : null;
+    tasks.push({
+      key: "no-plan",
+      tone: "info",
+      title: one ? t.noPlan.one(listName(one)) : t.noPlan.many(planless.length),
+      detail: t.noPlan.text,
+      href: one ? `/clients/${one.id}/plans` : "/clients?attention=intake&bcba=me",
+      action: one ? t.noPlan.start : words.clients.list.title,
+    });
+  }
+
   // CLIENT-02: drafts waiting for this person's review, oldest asked first.
   for (const p of toReview?.items.slice(0, SIGN_SHOWN) ?? []) {
     tasks.push({
@@ -364,6 +413,20 @@ export default async function TodayPage() {
           ) : undefined
         }
       />
+
+      {/* VISIT-11: a consultant's invitation opens this app; their visits are checked in on the consultant app. */}
+      {roles.includes("consultant") && user?.visitApp && (
+        <Alert color="info" variant="soft">
+          <Smartphone aria-hidden />
+          <AlertContent>
+            <AlertTitle>{t.visitApp.title}</AlertTitle>
+            <AlertDescription>
+              {t.visitApp.text}{" "}
+              <a href={user.visitApp} className="link link-primary font-semibold">{user.visitApp.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a>
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
 
       {/* The side panels sit two across on a tablet, beside the work from 1024 px of page, and two across beside it again on a wide screen, so no line runs too long. */}
       <div className="@container">

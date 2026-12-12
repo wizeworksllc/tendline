@@ -112,6 +112,8 @@ export interface AppOptions {
   edgeHost?: string | undefined;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
+  /** How a link to an agency's consultant app is written, with {host}. Default https://{host}. */
+  fieldOrigin?: string | undefined;
   /** CLIENT-04: how a card's QR code address is written, with {host} for the agency's card or website address. Default https://{host}. */
   siteOrigin?: string | undefined;
   /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
@@ -316,7 +318,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));
   app.route("/", aiRoutes(db, opts.model ?? null));
   app.route("/", behaviorRoutes(db));
-  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate()));
+  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate(), opts.fieldOrigin));
   app.route("/", myClientRoutes(db));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
