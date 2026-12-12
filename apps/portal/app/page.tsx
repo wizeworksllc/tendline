@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { HouseTrainingState, PortalClient, PortalHome, PortalHouseTraining, PortalTeamRole, PortalVisit } from "@tendline/contracts";
-import { localize, type Lang, type PortalWords, type Terms } from "@tendline/i18n";
+import type { HouseTrainingState, PortalClient, PortalHome, PortalHouseTraining, PortalVisit } from "@tendline/contracts";
+import { localize, type Lang, type PortalWords } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/icons";
 import { CourseCard } from "@/components/course-card";
@@ -28,7 +28,7 @@ export default async function HomePage() {
   const branding = await getBranding();
   const home = await apiJson<PortalHome>("/portal/home");
   if (!branding || !home) notFound();
-  const { lang, t, terms } = await words(home.me);
+  const { lang, t } = await words(home.me);
   const facility = home.me.facility;
   const family = !facility;
   const firstName = home.me.name.split(/\s+/)[0] ?? home.me.name;
@@ -131,7 +131,7 @@ export default async function HomePage() {
             )}
             {family && home.team.length > 0 && (
               <div className="order-7">
-                <YourTeam home={home} t={t} terms={terms} />
+                <YourTeam home={home} t={t} />
               </div>
             )}
             {/* A phone has the office one tap away in Help; a wider screen shows it here. */}
@@ -187,7 +187,7 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
                       {v.start.day === home.today ? t.today : label(weekday(v.start.day, lang), lang)} · <span className="whitespace-nowrap">{clock(v.start.time, lang)}</span>
                     </span>
                     <span className="text-sm text-secondary">
-                      {t.with(v.staff.name, v.staff.role)} · {t.visitPlace[v.place]}
+                      {t.with(v.staff.name, v.staff.role, v.staff.form)} · {t.visitPlace[v.place]}
                     </span>
                   </>
                 ) : (
@@ -280,10 +280,9 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
 }
 
 /** PORTAL-02: who works with the family, by name and role. */
-function YourTeam({ home, t, terms }: { home: PortalHome; t: PortalWords; terms: Terms }) {
+function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
   const many = home.me.clients.length > 1;
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
-  const role = (r: PortalTeamRole) => (r === "supervisor" ? t.teamSupervisor : terms.caseRole[r]);
   return (
     <Card>
       <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
@@ -292,7 +291,7 @@ function YourTeam({ home, t, terms }: { home: PortalHome; t: PortalWords; terms:
           {home.team.map((m) => (
             <li key={`${m.clientId}-${m.name}`} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0">
               <span className="font-medium">{m.name}</span>
-              <span className="text-sm text-secondary">{[role(m.role), many ? name.get(m.clientId) : null].filter(Boolean).join(" · ")}</span>
+              <span className="text-sm text-secondary">{[t.teamRole(m.role, m.form), many ? name.get(m.clientId) : null].filter(Boolean).join(" · ")}</span>
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
 import {
+  TITLE_FORMS,
   REPORT_EMAIL_EVERY,
   REPORTS,
   BREAK_GLASS_ACCESS,
@@ -231,6 +232,8 @@ export const staff = app.table("staff", {
   phone: text("phone"),
   supervisorId: uuid("supervisor_id"),
   languages: text("languages", { enum: LANGUAGES }).array().notNull().default(sql`'{en}'`),
+  /** 0088: how the title reads in Spanish on the family portal. */
+  titleForm: text("title_form", { enum: TITLE_FORMS }).notNull().default("neutral"),
   startDate: date("start_date"),
   /** 0024: where the person's day starts, for the first trip's miles. */
   startLat: numeric("start_lat", { precision: 9, scale: 6, mode: "number" }),

@@ -10,7 +10,8 @@ import { getWords } from "@/lib/lang";
 import { getMyContent } from "../library/data";
 import { getNotifications } from "../notifications/data";
 import { getMyTraining } from "../training/data";
-import { LanguageSetting } from "./language-setting";
+import { getTitleForm } from "./actions";
+import { LanguageSetting, TitleFormSetting } from "./language-setting";
 import { SignOutButton } from "./sign-out-button";
 
 export async function generateMetadata() {
@@ -19,7 +20,7 @@ export async function generateMetadata() {
 
 /** PLAT-01 VISIT-11: who is signed in on this phone, their language, and the way out (always last). */
 export default async function MePage() {
-  const [me, training, notices, news, { lang, t, terms }] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords()]);
+  const [me, training, notices, news, { lang, t, terms }, titleForm] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm()]);
   const auth = authWords(lang);
   const toFinish = training.items.filter((c) => !c.completedOn).length;
   const newsWaiting = news ? news.cards.length + news.more : 0;
@@ -106,6 +107,7 @@ export default async function MePage() {
 
         <div className="flex flex-col gap-4 md:gap-5 xl:col-start-3 xl:row-start-1">
         <LanguageSetting />
+        <TitleFormSetting saved={titleForm} />
 
         <Card>
           <CardBody className="gap-4">

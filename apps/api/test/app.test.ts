@@ -845,10 +845,15 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     const as = (id: string, path: string, method = "GET", body?: unknown) =>
       call(app(), path, host, { method, headers: { "x-tendline-dev-staff": id }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-    expect(await json(await as(owner.id, "/me/preferences"))).toEqual({ sidebarCollapsed: null, showPinned: true, language: null });
-    expect(await json(await as(owner.id, "/me/preferences", "PATCH", { sidebarCollapsed: true }))).toEqual({ sidebarCollapsed: true, showPinned: true, language: null });
+    expect(await json(await as(owner.id, "/me/preferences"))).toEqual({ sidebarCollapsed: null, showPinned: true, language: null, titleForm: "neutral" });
+    expect(await json(await as(owner.id, "/me/preferences", "PATCH", { sidebarCollapsed: true }))).toEqual({ sidebarCollapsed: true, showPinned: true, language: null, titleForm: "neutral" });
     expect((await as(owner.id, "/me/preferences", "PATCH", { sidebarCollapsed: "yes" })).status).toBe(400);
-    expect(await json(await as(other.id, "/me/preferences"))).toEqual({ sidebarCollapsed: null, showPinned: true, language: null });
+    expect(await json(await as(other.id, "/me/preferences"))).toEqual({ sidebarCollapsed: null, showPinned: true, language: null, titleForm: "neutral" });
+    // STAFF-01: the person's own Spanish title form, kept on their staff record and only theirs.
+    expect(await json(await as(owner.id, "/me/preferences", "PATCH", { titleForm: "feminine" }))).toMatchObject({ sidebarCollapsed: true, titleForm: "feminine" });
+    expect((await as(owner.id, "/me/preferences", "PATCH", { titleForm: "female" })).status).toBe(400);
+    expect((await get<StaffDetail>(`/staff/${owner.id}`)).titleForm).toBe("feminine");
+    expect((await json<{ titleForm: string }>(await as(other.id, "/me/preferences"))).titleForm).toBe("neutral");
 
     const center = (await get<{ items: { id: string }[] }>("/settings/regional-centers")).items[0]!;
     const ids: string[] = [];

@@ -54,6 +54,13 @@ export const LANGUAGES = [
 ] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/**
+ * STAFF-01, PLAT-02: how a staff member's job title reads in Spanish on the family portal:
+ * "consultor", "consultora", or a form with no gender ("especialista"). The person chooses; never guessed.
+ */
+export const TITLE_FORMS = ["masculine", "feminine", "neutral"] as const;
+export type TitleForm = (typeof TITLE_FORMS)[number];
+
 /** A Regional Center the agency is vendored with (PLAT-07). Dates are YYYY-MM-DD. */
 export interface RegionalCenter {
   id: string;
@@ -284,6 +291,8 @@ export interface StaffDetail extends StaffSummary {
   reports: { id: string; name: string; title: string }[];
   /** DASH-04: monthly hour targets, newest first. Empty for roles that do not deliver visits. */
   hourTargets: HourTarget[];
+  /** How their title reads in Spanish on the family portal. */
+  titleForm: TitleForm;
 }
 
 /** POST and PATCH /api/v1/staff. PATCH changes only the fields sent. */
@@ -300,6 +309,7 @@ export interface StaffInput {
   active?: boolean;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId?: string | null;
+  titleForm?: TitleForm;
 }
 
 /**
@@ -3295,6 +3305,8 @@ export interface MyPreferences {
   showPinned: boolean;
   /** VISIT-11, PLAT-02: the language the apps show. null until the person chooses: the agency's default language. */
   language: "en" | "es" | null;
+  /** How the person's own title reads in Spanish on the family portal (kept on their staff record). */
+  titleForm: TitleForm;
 }
 export type MyPreferencesInput = Partial<MyPreferences>;
 
@@ -3675,7 +3687,7 @@ export interface PortalVisit {
   clientId: string;
   start: LocalTime;
   /** Who comes, by role: a job title is free text staff type and has no Spanish. */
-  staff: { name: string; role: VisitRole };
+  staff: { name: string; role: VisitRole; form: TitleForm };
   /** PORTAL-02: where the visit is: at home, in the community or at the facility. Never the address. */
   place: VisitLocation;
 }
@@ -3707,6 +3719,8 @@ export interface PortalTeamMember {
   clientId: string;
   name: string;
   role: PortalTeamRole;
+  /** How their title reads in Spanish (STAFF-01). */
+  form: TitleForm;
 }
 
 /** GET /api/v1/portal/home. */

@@ -105,6 +105,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
                         <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
                     </div>
                     <TextField label={t.payrollId} name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint={t.payrollHint} />
+                    <ChoiceField label={words.language.titleForm} name="titleForm" options={words.language.titleForms} defaultValue={v?.titleForm ?? person.titleForm} hint={words.language.titleFormLede} />
                 </>
             )}
         </FormDialog>
