@@ -32,6 +32,7 @@ import {
   type ContentAudience,
   type ContentPage,
   type ContentShelf,
+  type PortalContentConfirmed,
   type ContactRelationship,
   type PlanContent,
   type PlanRow,
@@ -56,7 +57,7 @@ import {
   type VisitRole,
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
-import { pageOf, shelfOf } from "./content.ts";
+import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 
 import { Invalid, parsePortalSign } from "./parse.ts";
@@ -351,12 +352,38 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
 
   // CONTENT-02: the agency's live items for families, or for facility staff, in the person's language.
   const audiencesOf = (c: Context<PortalEnv>): ContentAudience[] => [...new Set(c.var.contacts.map((k): ContentAudience => (k.relationship === "facility" ? "facility" : "family")))];
-  r.get("/content", async (c) => c.json(await asPortal(c, async (tx): Promise<ContentShelf> => ({ items: await shelfOf(tx, audiencesOf(c), langOf(c)) }))));
+  r.get("/content", async (c) => c.json(await asPortal(c, async (tx): Promise<ContentShelf> => ({ items: await shelfOf(tx, audiencesOf(c), langOf(c), myContactIds(c)) }))));
   r.get("/content/:id", async (c) => {
     const lang = c.req.query("lang") === "en" || c.req.query("lang") === "es" ? (c.req.query("lang") as "en" | "es") : langOf(c);
-    const page = await asPortal(c, (tx) => pageOf(tx, c.req.param("id"), audiencesOf(c), lang));
+    const page = await asPortal(c, (tx) => pageOf(tx, c.req.param("id"), audiencesOf(c), lang, myContactIds(c)));
     return page ? c.json(page satisfies ContentPage) : fail(c, 404, "NOT_FOUND", "No item with that ID");
   });
+  // CONTENT-04: the person confirms they read the live version. Each of their contacts the item is
+  // addressed to gets the confirmation, so every client's record shows it. Written to the audit log.
+  r.post("/content/:id/confirm", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No item with that ID");
+    const out = await asPortal(c, async (tx) => {
+      const [item] = await tx.execute<{ live_version: number; require_confirm: boolean; audience: ContentAudience[] }>(
+        sql`select i.live_version, i.require_confirm, i.audience::text[] as audience from app.content_items i where i.id = ${id} and ${liveSql("i")}`,
+      );
+      const mine = item ? c.var.contacts.filter((k) => item.audience.includes(k.relationship === "facility" ? "facility" : "family")) : [];
+      if (!item || !mine.length) return "missing" as const;
+      if (!item.require_confirm) return "not_required" as const;
+      for (const k of mine) {
+        await tx.execute(sql`insert into app.content_contact_reads (item_id, contact_id, client_id, confirmed_version, confirmed_at)
+          values (${id}, ${k.id}, ${k.clientId}, ${item.live_version}, now())
+          on conflict (tenant_id, item_id, contact_id) do update set confirmed_version = excluded.confirmed_version, confirmed_at = excluded.confirmed_at`);
+      }
+      await tx.insert(auditEvents).values(mine.map((k) => auditRow(c, "sign", "content", id, k.clientId, { version: item.live_version })));
+      const [d] = await tx.execute<{ on: string }>(sql`select ${dayOf(sql`now()`)} as on`);
+      return { confirmedOn: d!.on } satisfies PortalContentConfirmed;
+    });
+    if (out === "missing") return fail(c, 404, "NOT_FOUND", "No item with that ID");
+    if (out === "not_required") return fail(c, 409, "NOT_REQUIRED", "This item doesn't ask for a confirmation");
+    return c.json(out);
+  });
+
   // CONTENT-05: a picture or PDF of a live item addressed to this person. The policies hide the rest.
   r.get("/content/:id/media/:mediaId", async (c) => {
     const id = c.req.param("id");

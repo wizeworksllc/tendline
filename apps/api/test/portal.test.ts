@@ -13,10 +13,14 @@ import type {
   ClientContacts,
   ClientDetail,
   ClientDocuments,
+  ContentConfirmations,
+  ContentPage,
+  ContentShelf,
   PlanDetail,
   PortalDocuments,
   PortalHome,
   PortalMe,
+  PortalContentConfirmed,
   PortalPlan,
   RegionalCenterSummary,
   StaffDetail,
@@ -455,6 +459,65 @@ describe("portal row-level security (PORTAL-01)", () => {
     expect(name!.first_name).toBe("Adrian");
     await expect(withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.client_contacts set name = 'X' where id = ${rosaId}`))).rejects.toThrow();
     await expect(withTenant(t.app.db, { tenantId, portal }, (tx) => tx.execute(sql`update app.client_team set note = 'X' where client_id = ${clientId}`))).rejects.toThrow();
+  });
+});
+
+describe("family read and confirm (CONTENT-04)", () => {
+  const guide = (requireConfirm: boolean, title: string) => ({
+    kind: "article",
+    audience: ["family"],
+    regions: [],
+    pinned: false,
+    requireConfirm,
+    endsOn: null,
+    title: { en: title, es: null },
+    body: { en: [{ kind: "text", text: "Lock the outside doors and call the crisis line." }], es: null },
+  });
+  const publish = async (requireConfirm: boolean, title: string) => {
+    const saved = await json<{ id: string }>(await staffCall("/content", "POST", guide(requireConfirm, title)));
+    expect((await staffCall(`/content/${saved.id}/publish`, "POST", { at: null })).status).toBe(200);
+    return saved.id;
+  };
+
+  it("CONTENT-04 a family member confirms a guide in the portal, staff see the count, and a new version asks again", async () => {
+    const id = await publish(true, "When your child leaves the house");
+    const plain = await publish(false, "Summer hours");
+    const shelf = await json<ContentShelf>(await rosa.call("/portal/content", PORTAL));
+    expect(shelf.items.find((i) => i.id === id)?.toConfirm).toBe(true);
+    expect(shelf.items.find((i) => i.id === plain)?.toConfirm).toBe(false);
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: false });
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${plain}`, PORTAL))).confirm).toBeUndefined();
+
+    expect((await rosa.call(`/portal/content/${plain}/confirm`, PORTAL, { method: "POST", body: {} })).status).toBe(409);
+    const done = await rosa.call(`/portal/content/${id}/confirm`, PORTAL, { method: "POST", body: {} });
+    expect(done.status).toBe(200);
+    expect(await json<PortalContentConfirmed>(done)).toEqual({ confirmedOn: agencyToday() });
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: agencyToday(), again: false });
+    expect((await json<ContentShelf>(await rosa.call("/portal/content", PORTAL))).items.find((i) => i.id === id)?.toConfirm).toBe(false);
+    expect((await json<ContentConfirmations>(await staffCall(`/content/${id}/confirmations`))).families).toBe(1);
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where entity = 'content' and entity_id = ${id} and actor_type = 'portal' and action = 'sign'`),
+    );
+    expect(row!.n).toBe(1);
+
+    // A new version asks again.
+    expect((await staffCall(`/content/${id}`, "PUT", guide(true, "When your child leaves the house: updated"))).status).toBe(200);
+    expect((await staffCall(`/content/${id}/publish`, "POST", { at: null })).status).toBe(200);
+    expect((await json<ContentPage>(await rosa.call(`/portal/content/${id}`, PORTAL))).confirm).toEqual({ confirmedOn: null, again: true });
+    expect((await json<ContentConfirmations>(await staffCall(`/content/${id}/confirmations`))).families).toBe(0);
+    expect((await json<ContentConfirmations>(await staffCall(`/content/${plain}/confirmations`))).families).toBeNull();
+  });
+
+  it("CONTENT-04 staff can't write a family's confirmation, and a portal session sees only its own", async () => {
+    const id = await publish(true, "Calm-down corner");
+    const staffWrite = withTenant(t.app.db, { tenantId, userId: bcba.id, roles: ["bcba"] }, (tx) =>
+      tx.execute(sql`insert into app.content_contact_reads (item_id, contact_id, client_id, confirmed_version) values (${id}, ${rosaId}, ${clientId}, 1)`),
+    );
+    await expect(staffWrite).rejects.toThrow();
+    const seen = await withTenant(t.app.db, { tenantId, portal: { userId: crypto.randomUUID(), clientIds: [otherClientId] } }, (tx) =>
+      tx.execute<{ id: string }>(sql`select id from app.content_contact_reads`),
+    );
+    expect(seen).toEqual([]);
   });
 });
 

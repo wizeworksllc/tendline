@@ -232,6 +232,20 @@ export interface PortalWords {
   shownUntil: (date: string) => string;
   contentFallback: string;
   itemFallback: string;
+  /** CONTENT-04: the agency asks families to confirm they read a guide. */
+  toConfirm: string;
+  confirmTitle: string;
+  confirmText: string;
+  /** Ticked before Confirm, so a confirmation is a choice and not a stray tap. */
+  confirmTick: string;
+  confirmButton: string;
+  confirmAgain: string;
+  confirming: string;
+  confirmedOn: (day: string) => string;
+  confirmedText: string;
+  changedSince: string;
+  changedSinceText: string;
+  notConfirmed: string;
 }
 
 const en: PortalWords = {
@@ -434,6 +448,18 @@ const en: PortalWords = {
   shownUntil: (date) => `Shown until ${date}`,
   contentFallback: "There is no Spanish version of this page yet, so it shows in English.",
   itemFallback: "In English",
+  toConfirm: "Please confirm",
+  confirmTitle: "Confirm you've read this",
+  confirmText: "The agency asked families to confirm they read this. Your team can see that you did.",
+  confirmTick: "I read all of this",
+  confirmButton: "Confirm I read it",
+  confirmAgain: "Confirm this version",
+  confirming: "Confirming…",
+  confirmedOn: (day) => `Confirmed ${day}`,
+  confirmedText: "Your team can see your confirmation.",
+  changedSince: "This page changed since you confirmed it",
+  changedSinceText: "Read it again, then confirm this version.",
+  notConfirmed: "The confirmation was not saved. Check the connection and try again.",
 };
 
 const es: PortalWords = {
@@ -635,6 +661,18 @@ const es: PortalWords = {
   shownUntil: (date) => `Visible hasta el ${date}`,
   contentFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",
   itemFallback: "En inglés",
+  toConfirm: "Confirme, por favor",
+  confirmTitle: "Confirme que leyó esto",
+  confirmText: "La agencia pidió a las familias que confirmen que leyeron esto. Su equipo puede ver que lo hizo.",
+  confirmTick: "Lo leí todo",
+  confirmButton: "Confirmar que lo leí",
+  confirmAgain: "Confirmar esta versión",
+  confirming: "Confirmando…",
+  confirmedOn: (day) => `Confirmado el ${day}`,
+  confirmedText: "Su equipo puede ver su confirmación.",
+  changedSince: "Esta página cambió desde que la confirmó",
+  changedSinceText: "Léala de nuevo y luego confirme esta versión.",
+  notConfirmed: "La confirmación no se guardó. Revise la conexión e intente de nuevo.",
 };
 
 export function portalWords(lang: Lang): PortalWords {

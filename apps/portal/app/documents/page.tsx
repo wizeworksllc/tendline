@@ -117,6 +117,11 @@ function Shelf({ items, agency, lang, today, t, terms }: { items: ContentSummary
                       <span className="font-semibold">{x.title}</span>
                       {x.summary && <span className="line-clamp-2 text-sm text-secondary">{x.summary}</span>}
                     </span>
+                    {x.toConfirm && (
+                      <Badge color="warning" variant="soft" className="shrink-0">
+                        {t.toConfirm}
+                      </Badge>
+                    )}
                     {x.fallback && (
                       <Badge color="neutral" variant="soft" className="shrink-0">
                         {t.itemFallback}

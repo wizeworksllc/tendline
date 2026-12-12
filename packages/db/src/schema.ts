@@ -1218,6 +1218,17 @@ export const contentMedia = app.table("content_media", {
 });
 
 /** CONTENT-03, CONTENT-04: what one staff member read and confirmed. */
+/** 0082 (CONTENT-04): a family member or facility contact confirmed a guide in the portal. */
+export const contentContactReads = app.table("content_contact_reads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  itemId: uuid("item_id").notNull(),
+  contactId: uuid("contact_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  confirmedVersion: integer("confirmed_version").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const contentReads = app.table("content_reads", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

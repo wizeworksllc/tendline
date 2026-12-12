@@ -38,6 +38,7 @@ import {
   type ContentRow,
   type ContentSaved,
   type ContentStatus,
+  type ContentPage,
   type ContentSummary,
   type ContentToday,
   type ContentView,
@@ -613,6 +614,12 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
     return ok ? c.json({ ok: true }) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
+  /** CONTENT-04: contacts who confirmed the live version in the portal; client scope narrows it to the reader's clients. */
+  async function familiesConfirmed(tx: Tx, id: string, version: number): Promise<number> {
+    const [n] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.content_contact_reads where item_id = ${id} and confirmed_version = ${version}`);
+    return n!.n;
+  }
+
   async function confirmationsOf(c: Context<Env>, tx: Tx, id: string, view: ContentConfirmView, region: string | null): Promise<ContentConfirmations | null> {
     const item = await itemOf(tx, id);
     if (!item || item.live_version === null) return null;
@@ -639,6 +646,7 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
       counts,
       regions: [...new Set(people.map((p) => p.region).filter((x): x is string => !!x))].sort(),
       remindedAt: split(item.reminded_at),
+      families: item.require_confirm && item.audience.some((a) => a === "family" || a === "facility") ? await familiesConfirmed(tx, id, item.live_version) : null,
       people: inRegion
         .filter((p) => view === "all" || (view === "confirmed") === isDone(p))
         .map((p) => ({ id: p.id, name: p.name, roles: p.roles, region: p.region, spanish: p.spanish, confirmedAt: item.require_confirm ? split(p.confirmed_at) : null, openedAt: split(p.opened_at) })),
@@ -762,24 +770,37 @@ export function shelfItem(lang: ContentLanguage, x: { id: string; kind: ContentK
 }
 
 /** The live items with one of these audiences, newest first, pinned on top. Row-level security narrows the portal's further. */
-export async function shelfOf(tx: Tx, audiences: readonly ContentAudience[], lang: ContentLanguage): Promise<ContentSummary[]> {
-  const rows = await tx.execute<{ id: string; kind: ContentKind; on: string; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null }>(sql`
-    select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, v.title_en, v.title_es, v.body_en, v.body_es
+export async function shelfOf(tx: Tx, audiences: readonly ContentAudience[], lang: ContentLanguage, contactIds?: readonly string[]): Promise<ContentSummary[]> {
+  const rows = await tx.execute<{ id: string; kind: ContentKind; on: string; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; to_confirm: boolean }>(sql`
+    select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, v.title_en, v.title_es, v.body_en, v.body_es,
+      ${contactIds ? sql`i.require_confirm and ${confirmedSql(contactIds)} is distinct from i.live_version` : sql`false`} as to_confirm
     from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
     where ${liveSql("i")} and i.audience && ${textArray(audiences)}::text[]
     order by i.pinned desc, i.publish_at desc, i.id limit 100`);
-  return rows.map((x) => shelfItem(lang, x));
+  return rows.map((x) => ({ ...shelfItem(lang, x), ...(contactIds ? { toConfirm: x.to_confirm } : {}) }));
 }
 
-/** One live item with one of these audiences, or null. */
-export async function pageOf(tx: Tx, id: string, audiences: readonly ContentAudience[], lang: ContentLanguage) {
+/** CONTENT-04: the newest version any of these contacts confirmed in the portal. Row-level security limits it to the person's own. */
+const confirmedSql = (contactIds: readonly string[]) =>
+  sql`(select max(r.confirmed_version) from app.content_contact_reads r where r.item_id = i.id and r.contact_id = any(${textArray(contactIds)}::uuid[]))`;
+
+/** One live item with one of these audiences, or null. With contactIds (the portal), whether the person confirmed it. */
+export async function pageOf(tx: Tx, id: string, audiences: readonly ContentAudience[], lang: ContentLanguage, contactIds?: readonly string[]): Promise<ContentPage | null> {
   if (!UUID.test(id)) return null;
-  const [x] = await tx.execute<{ id: string; kind: ContentKind; on: string; ends_on: string | null; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null }>(sql`
-    select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, (i.ends_at - interval '1 day')::date::text as ends_on, v.title_en, v.title_es, v.body_en, v.body_es
+  const [x] = await tx.execute<{ id: string; kind: ContentKind; on: string; ends_on: string | null; title_en: string; title_es: string | null; body_en: ContentBlock[]; body_es: ContentBlock[] | null; require_confirm: boolean; live_version: number; confirmed_version: number | null; confirmed_on: string | null }>(sql`
+    select i.id, i.kind, ${dayOf(sql`i.publish_at`)} as on, (i.ends_at - interval '1 day')::date::text as ends_on, v.title_en, v.title_es, v.body_en, v.body_es,
+      i.require_confirm, i.live_version,
+      ${contactIds ? confirmedSql(contactIds) : sql`null::int`} as confirmed_version,
+      ${contactIds ? sql`(select ${dayOf(sql`max(r.confirmed_at)`)} from app.content_contact_reads r where r.item_id = i.id and r.confirmed_version = i.live_version and r.contact_id = any(${textArray(contactIds)}::uuid[]))` : sql`null::text`} as confirmed_on
     from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
     where i.id = ${id} and ${liveSql("i")} and i.audience && ${textArray(audiences)}::text[]`);
   if (!x) return null;
   const w = wordsIn(lang, x);
-  return { id: x.id, kind: x.kind, lang: w.lang, fallback: w.fallback, title: w.title, body: w.body, publishedOn: x.on, endsOn: x.ends_on };
+  const page: ContentPage = { id: x.id, kind: x.kind, lang: w.lang, fallback: w.fallback, title: w.title, body: w.body, publishedOn: x.on, endsOn: x.ends_on };
+  if (contactIds && x.require_confirm) {
+    const current = x.confirmed_version === x.live_version;
+    page.confirm = { confirmedOn: current ? x.confirmed_on : null, again: !current && x.confirmed_version !== null };
+  }
+  return page;
 }
 

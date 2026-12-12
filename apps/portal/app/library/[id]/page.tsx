@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Alert, AlertDescription } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
 import type { ContentPage } from "@tendline/contracts";
 import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
-import { Languages } from "@tendline/ui/icons";
+import { AlertTriangle, CircleCheck, Languages } from "@tendline/ui/icons";
 import { ARTICLE, LanguageLink, PAGE, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
+import { ConfirmForm } from "./confirm-form";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /**
  * CONTENT-02, CONTENT-06: one news item or guide the agency wrote for families
  * or facilities, in the person's language, or in English with a note when the
- * Spanish is missing.
+ * Spanish is missing. CONTENT-04: when the agency asks, the person confirms they read it.
  */
 export default async function LibraryPage({ params }: Params) {
   const me = await signedIn();
@@ -56,9 +57,28 @@ export default async function LibraryPage({ params }: Params) {
             <AlertDescription>{t.contentFallback}</AlertDescription>
           </Alert>
         )}
+        {page.confirm?.again && (
+          <Alert color="warning" variant="soft" className="max-w-prose">
+            <AlertTriangle aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.changedSince}</AlertTitle>
+              <AlertDescription>{t.changedSinceText}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
         <article lang={page.lang}>
           <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
         </article>
+        {page.confirm?.confirmedOn && (
+          <Alert color="success" variant="soft" role="status" className="max-w-prose">
+            <CircleCheck aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.confirmedOn(longDay(page.confirm.confirmedOn, lang, today))}</AlertTitle>
+              <AlertDescription>{t.confirmedText}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+        {page.confirm && !page.confirm.confirmedOn && <ConfirmForm id={page.id} again={page.confirm.again} lang={lang} />}
       </main>
     </>
   );
