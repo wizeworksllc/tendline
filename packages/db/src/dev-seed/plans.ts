@@ -99,7 +99,7 @@ function contentFor(type: PlanType, first: string, r: Random, revised: boolean):
 }
 
 type Template = typeof planTemplates.$inferSelect;
-interface Who {
+export interface Who {
   id: string;
   firstName: string;
   lastName: string;
@@ -111,16 +111,23 @@ interface Who {
 const ago = (days: number) => sql`(current_date - ${days}::int + time '10:00')::timestamptz`;
 const dayAgo = (days: number) => sql`(current_date - ${days}::int)`;
 
+/** A contact who signs for the family or the facility in the portal (PORTAL-03), in place of a made-up name. */
+export interface ContactSigner {
+  name: string;
+  contactId: string;
+}
+
 /**
  * One version, written the way the app writes it. signed: how many signers have
- * signed when the plan is "signing". Returns the new plan's id.
+ * signed when the plan is "signing". guardian, facility: the contact who signs
+ * in that role. Returns the new plan's id.
  */
-async function version(
+export async function version(
   tx: Tx,
   r: Random,
   c: Who,
   t: Template,
-  v: { n: number; status: "draft" | "signing" | "final"; createdDays: number; finalDays?: number; supersedes?: string; signed?: number },
+  v: { n: number; status: "draft" | "signing" | "final"; createdDays: number; finalDays?: number; supersedes?: string; signed?: number; guardian?: ContactSigner; facility?: ContactSigner },
 ): Promise<string> {
   const [p] = await tx
     .insert(plans)
@@ -137,10 +144,10 @@ async function version(
       updatedAt: ago(Math.max(0, v.createdDays - r.int(0, 3))),
     })
     .returning({ id: plans.id });
-  const signers = t.signerRoles.flatMap((role): Array<{ role: SignerRole; name: string; staffId: string | null }> => {
+  const signers = t.signerRoles.flatMap((role): Array<{ role: SignerRole; name: string; staffId: string | null; contactId?: string }> => {
     if (role === "bcba") return c.bcbaId && c.bcbaName ? [{ role, name: c.bcbaName, staffId: c.bcbaId }] : [];
-    if (role === "guardian") return [{ role, name: `${r.pick(GUARDIANS)} ${c.lastName}`, staffId: null }];
-    if (role === "facility") return r.next() < 0.6 ? [{ role, name: r.pick(FACILITIES), staffId: null }] : [];
+    if (role === "guardian") return [v.guardian ? { role, name: v.guardian.name, staffId: null, contactId: v.guardian.contactId } : { role, name: `${r.pick(GUARDIANS)} ${c.lastName}`, staffId: null }];
+    if (role === "facility") return v.facility ? [{ role, name: v.facility.name, staffId: null, contactId: v.facility.contactId }] : r.next() < 0.6 ? [{ role, name: r.pick(FACILITIES), staffId: null }] : [];
     return [];
   });
   // The app refuses to send a plan with nobody to sign, so a sent plan always has someone.

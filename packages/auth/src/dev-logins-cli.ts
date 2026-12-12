@@ -5,10 +5,13 @@
 // operators for the console (D-32): two platform admins, because a suspension
 // or support access needs a second one to approve it, and one support person. Nobody gets a second factor: the
 // two-step setup page asks for one on first sign-in (unless AUTH_REQUIRE_MFA=0).
+// Lets the seeded family and facility contacts (DEV_PORTAL_EMAILS) into each
+// agency's portal, where they sign in with an emailed code, and fills the
+// console's walkthrough list and audit log once the operators exist.
 // Safe to run again.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { memoryEmail } from "@tendline/adapter-email";
-import { connect, staff, syntheticDataAllowed, tenants, withTenant } from "@tendline/db";
+import { clientContacts, connect, DEV_PORTAL_EMAILS, seedConsole, staff, syntheticDataAllowed, tenants, withTenant } from "@tendline/db";
 import { addMember, createAuth, MIN_PASSWORD_LENGTH } from "./index.ts";
 
 const url = process.env.DATABASE_OWNER_URL ?? "";
@@ -50,6 +53,21 @@ for (const tenant of await db.select({ id: tenants.id, slug: tenants.slug }).fro
     await withTenant(db, { tenantId: tenant.id }, (tx) => tx.update(staff).set({ userId }).where(eq(staff.id, person.id)));
   }
   process.stdout.write(`  ${tenant.slug}: ${people.length} staff can sign in\n`);
+
+  // PORTAL-01: the seeded portal contacts, let in the way staff invite them.
+  const contacts = await withTenant(db, { tenantId: tenant.id }, (tx) =>
+    tx
+      .select({ id: clientContacts.id, name: clientContacts.name, email: clientContacts.email })
+      .from(clientContacts)
+      .where(and(eq(clientContacts.tenantId, tenant.id), inArray(clientContacts.email, [...DEV_PORTAL_EMAILS]), isNull(clientContacts.archivedAt))),
+  );
+  for (const k of contacts) {
+    const userId = await addMember(auth, db, { tenantId: tenant.id, email: k.email!, name: k.name, role: "portal" });
+    await withTenant(db, { tenantId: tenant.id }, (tx) =>
+      tx.update(clientContacts).set({ userId, portalInvitedAt: sql`coalesce(${clientContacts.portalInvitedAt}, now())` }).where(eq(clientContacts.id, k.id)),
+    );
+  }
+  if (contacts.length) process.stdout.write(`  ${tenant.slug}: ${new Set(contacts.map((k) => k.email)).size} contacts can sign in to the portal\n`);
 }
 // D-32: synthetic operators. The console signs them in on CONSOLE_HOST.
 const OPERATORS = [
@@ -69,4 +87,6 @@ for (const op of OPERATORS) {
     on conflict (email) do update set user_id = excluded.user_id, name = excluded.name, roles = excluded.roles, active = true`);
 }
 process.stdout.write(`  console: ${OPERATORS.length} operators can sign in\n`);
+const records = await seedConsole(db);
+if (records) process.stdout.write(`  console: ${records} walkthrough requests and audit log rows\n`);
 await close();
