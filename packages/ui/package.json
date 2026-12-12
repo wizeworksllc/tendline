@@ -18,6 +18,7 @@
     "./brand-colours": "./src/tokens/brand.ts",
     "./auth-forward": "./src/components/auth/forward.ts",
     "./content-body": "./src/components/content/content-body.tsx",
+    "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",
     "./lesson-view": "./src/components/training/lesson-view.tsx",

@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { CrisisClient, PlanSectionTemplate, PlanStep } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
-import { AlertTriangle } from "@tendline/ui/icons";
+import { initials } from "@tendline/ui";
+import { AlertTriangle, Siren } from "@tendline/ui/icons";
 import { listStaff } from "@/app/clients/data";
-import { HelpCard, SectionBody } from "@/app/plans/plan-record";
-import { getBranding } from "@/lib/api";
+import { SectionBody } from "@/app/plans/plan-record";
 import { redirect } from "next/navigation";
 import { roleCan } from "@tendline/contracts";
 import { NO_ACCESS_PATH } from "@/lib/api";
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const empty = (v: unknown) => v === undefined || (Array.isArray(v) ? v.length === 0 : String(v).trim() === "");
 
-/** CRISIS-02 and CRISIS-03: the call form, with the client's plan and card beside it. */
+/** CRISIS-02 and CRISIS-03: the call form in crisis mode, with the client's plan steps pinned beside it and the rest of the plan under them. */
 export default async function LogCallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentUser();
   const { lang, t, terms, f } = await getWords();
@@ -56,13 +56,14 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const [team, branding] = await Promise.all([listStaff(), getBranding()]);
-  const staff = team.map((s) => ({ id: s.id, name: s.name }));
-  // CRISIS-02: the plan's first steps section, as on the H.E.L.P. card, to tick what was tried.
-  const stepsSection = screen.plan?.sections.find((s) => s.kind === "steps");
-  const steps = stepsSection
-    ? [...new Set(((screen.plan!.content[stepsSection.key] ?? []) as PlanStep[]).map((x) => x.title.trim()).filter(Boolean))]
-    : [];
+  const staff = (await listStaff()).map((s) => ({ id: s.id, name: s.name }));
+  // CRISIS-02: the steps on the H.E.L.P. card (else the plan's first steps), pinned to tick what was tried. Saved by title, so each title once.
+  const sections = screen.plan?.sections.filter((s) => s.kind === "steps") ?? [];
+  const stepsSection = sections.find((s) => s.onCard) ?? sections[0];
+  const seen = new Set<string>();
+  const steps = ((stepsSection ? screen.plan!.content[stepsSection.key] : undefined) as PlanStep[] | undefined ?? [])
+    .map((x) => ({ title: x.title.trim(), do: x.do, say: x.say }))
+    .filter((x) => x.title && !seen.has(x.title) && seen.add(x.title));
   const c = screen.client;
   return (
     <article aria-labelledby="call-title" className="flex flex-col gap-5">
@@ -78,74 +79,84 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
             {week.now ? w.onCall(week.now.staff.name) : t.office.crisis.nobody}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {/* Below xl the plan comes first, so the form is a long scroll away. */}
-          <a href="#call-form" className="btn btn-primary xl:hidden">{w.goForm}</a>
-          <Link href="/crisis/new" className="btn">{w.change}</Link>
-        </div>
+        <Link href="/crisis/new" className="btn">{w.change}</Link>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-        <section aria-labelledby="plan-h" className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:order-2">
-          <PlanAtHand screen={screen} t={t} f={f} />
-          {screen.plan && (() => {
-            const section = screen.plan.sections.find((s) => s.kind === "steps" && s.onCard);
-            return section ? <HelpCard plan={screen.plan} section={section} branding={branding} /> : null;
-          })()}
-          {screen.calls.length > 0 && (
-            <Card>
-              <CardBody className="gap-2">
-                <Heading size={5}>{w.lastCalls}</Heading>
-                <List>
-                  {screen.calls.map((k) => (
-                    <ListRow key={k.id} className="flex-col items-start gap-0.5 px-0 py-2">
-                      <span className="font-semibold">{received(k.receivedAt, week.today.day, lang)} · {terms.crisisOutcome[k.outcome]}</span>
-                      <span className="text-secondary">{k.situation}</span>
-                    </ListRow>
-                  ))}
-                </List>
-              </CardBody>
-            </Card>
-          )}
-        </section>
-
-        <section id="call-form" aria-labelledby="form-h" className="min-w-0 scroll-mt-4 xl:order-1">
-          <Card>
-            <CardBody className="gap-4">
-              <Heading id="form-h" size={5}>{w.theCall}</Heading>
-              <CallForm clientId={c.id} staff={staff} onCall={staff.some((s) => s.id === user?.id) ? user!.id : (week.now?.staff.id ?? null)} now={week.today} steps={steps} />
-            </CardBody>
-          </Card>
-        </section>
-      </div>
+      <CallForm
+        clientId={c.id}
+        initials={initials(null, fullName(c))}
+        staff={staff}
+        onCall={staff.some((s) => s.id === user?.id) ? user!.id : (week.now?.staff.id ?? null)}
+        now={week.today}
+        steps={steps}
+        stepsTitle={stepsSection?.title ?? null}
+        aside={screen.plan ? (steps.length > 0 ? <Danger t={t} /> : null) : <NoPlan t={t} />}
+        more={
+          <>
+            {screen.plan && <PlanAtHand screen={screen} skip={stepsSection?.key ?? null} t={t} f={f} />}
+            {screen.calls.length > 0 && (
+              <Card>
+                <CardBody className="gap-2">
+                  <Heading level={2} size={5}>{w.lastCalls}</Heading>
+                  <List>
+                    {screen.calls.map((k) => (
+                      <ListRow key={k.id} className="flex-col items-start gap-0.5 px-0 py-2">
+                        <span className="font-semibold">{received(k.receivedAt, week.today.day, lang)} · {terms.crisisOutcome[k.outcome]}</span>
+                        <span className="text-secondary">{k.situation}</span>
+                      </ListRow>
+                    ))}
+                  </List>
+                </CardBody>
+              </Card>
+            )}
+          </>
+        }
+      />
     </article>
   );
 }
 
-/** CRISIS-03: the client's final plan, section by section, as staff read it during a call. */
-function PlanAtHand({ screen, t, f }: { screen: CrisisClient; t: StaffWords; f: StaffFormat }) {
+/** CRISIS-03: under the pinned steps, so the line between coaching and sending help is always in view. */
+function Danger({ t }: { t: StaffWords }) {
   const w = t.office.crisis.call;
-  const plan = screen.plan;
-  if (!plan) {
-    return (
-      <Alert color="warning" variant="soft">
-        <AlertTriangle aria-hidden />
-        <AlertContent>
-          <AlertTitle id="plan-h">{w.noPlan}</AlertTitle>
-          <AlertDescription>
-            {w.noPlanText} <Link href="/plans" className="link">{w.startPlan}</Link>.
-          </AlertDescription>
-        </AlertContent>
-      </Alert>
-    );
-  }
-  const sections = plan.sections.filter((s: PlanSectionTemplate) => !empty(plan.content[s.key]));
+  return (
+    <Alert color="error" variant="soft">
+      <Siren aria-hidden />
+      <AlertContent>
+        <AlertTitle>{w.dangerTitle}</AlertTitle>
+        <AlertDescription>{w.dangerText}</AlertDescription>
+      </AlertContent>
+    </Alert>
+  );
+}
+
+/** CRISIS-03: no final plan to follow. */
+function NoPlan({ t }: { t: StaffWords }) {
+  const w = t.office.crisis.call;
+  return (
+    <Alert color="warning" variant="soft">
+      <AlertTriangle aria-hidden />
+      <AlertContent>
+        <AlertTitle>{w.noPlan}</AlertTitle>
+        <AlertDescription>
+          {w.noPlanText} <Link href="/plans" className="link">{w.startPlan}</Link>.
+        </AlertDescription>
+      </AlertContent>
+    </Alert>
+  );
+}
+
+/** CRISIS-03: the rest of the client's final plan, section by section, as staff read it during a call. The pinned steps are not repeated. */
+function PlanAtHand({ screen, skip, t, f }: { screen: CrisisClient; skip: string | null; t: StaffWords; f: StaffFormat }) {
+  const w = t.office.crisis.call;
+  const plan = screen.plan!;
+  const sections = plan.sections.filter((s: PlanSectionTemplate) => s.key !== skip && !empty(plan.content[s.key]));
   return (
     <Card>
       <CardBody className="gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex flex-col">
-            <Heading id="plan-h" size={5}>{plan.title}</Heading>
+            <Heading level={2} size={5}>{plan.title}</Heading>
             <span className="text-secondary">
               {w.finalSince(plan.version, plan.finalOn ? f.date(plan.finalOn) : null)}
             </span>

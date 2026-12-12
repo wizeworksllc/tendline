@@ -53,8 +53,6 @@ const en = {
   howEnded: "How it ended",
   clearHowEnded: "Clear how it ended",
   lengthMinutes: "Length in minutes",
-  /** A clock that runs from when this form opened, for the call's length. */
-  onThisCall: "Time on this form",
   useTimer: (n: number) => (n === 1 ? "Use 1 minute" : `Use ${n} minutes`),
   /** On the crisis line's top bar when this person is on call now. */
   onCallChip: "On call",
@@ -67,7 +65,9 @@ const en = {
   visitNoteHint: "When, and what to look at.",
   taskNoteHint: "What to do.",
   saving: "Saving…",
-  saveCall: "Save call",
+  saveCall: "End call and save",
+  /** Drops what was put back from this device. */
+  clearForm: "Clear the form",
 };
 
 const es: typeof en = {
@@ -117,7 +117,6 @@ const es: typeof en = {
   howEnded: "Cómo terminó",
   clearHowEnded: "Borrar cómo terminó",
   lengthMinutes: "Duración en minutos",
-  onThisCall: "Tiempo en este formulario",
   useTimer: (n) => (n === 1 ? "Usar 1 minuto" : `Usar ${n} minutos`),
   onCallChip: "De guardia",
   followUp: "Seguimiento",
@@ -129,7 +128,8 @@ const es: typeof en = {
   visitNoteHint: "Cuándo y qué revisar.",
   taskNoteHint: "Qué hacer.",
   saving: "Guardando…",
-  saveCall: "Guardar llamada",
+  saveCall: "Terminar llamada y guardar",
+  clearForm: "Borrar el formulario",
 };
 
 export const crisis = { en, es };
