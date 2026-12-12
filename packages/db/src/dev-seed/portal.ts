@@ -85,6 +85,8 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
     .from(clients)
     .where(and(eq(clients.facilityId, place.id), eq(clients.status, "active")))
     .orderBy(asc(clients.lastName), asc(clients.firstName));
+  // An agency with no active clients (one set up through the console) gets no facility contact.
+  if (!residents.length) return made;
   const rows = await tx
     .insert(clientContacts)
     .values(
