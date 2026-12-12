@@ -61,7 +61,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
               <tr key={v.id}>
                 <th scope="row" className="whitespace-nowrap">
                   <Link href={`/visits/${v.id}`} className="link link-hover">
-                    {from.day === today ? t.common.today : f.shortDay(from.day)}
+                    {from.day === today ? t.common.today : f.label(f.shortDay(from.day))}
                   </Link>
                   <div className="font-normal tabular-nums text-secondary">
                     {v.checkOut ? f.clockRange(from.time, v.checkOut.time) : f.clock(from.time)}

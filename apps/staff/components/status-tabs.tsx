@@ -11,12 +11,15 @@ export interface StatusTab {
   current: boolean;
 }
 
-/** Status tabs with counts above a list (Approvals mockup). Each tab is a link, so the status lives in the URL. */
+/**
+ * Status tabs with counts above a list (Approvals mockup). Each tab is a link, so the status lives in the URL.
+ * The tabs keep their full width; the filters share their row only when there is room, else take the row below.
+ */
 export function StatusTabs({ label, tabs, children }: { label: string; tabs: StatusTab[]; children?: React.ReactNode }) {
   const current = tabs.find((t) => t.current)?.href;
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <Tabs value={current} className="min-w-0 flex-1">
+      <Tabs value={current} className="min-w-0 max-w-full flex-none">
         <TabsList aria-label={label}>
           {tabs.map((t) => (
             <TabsTab key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />} className="gap-1.5">
@@ -30,7 +33,7 @@ export function StatusTabs({ label, tabs, children }: { label: string; tabs: Sta
           ))}
         </TabsList>
       </Tabs>
-      {children && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">{children}</div>}
+      {children && <div className="flex w-full flex-wrap gap-2.5 sm:ms-auto sm:w-auto">{children}</div>}
     </div>
   );
 }

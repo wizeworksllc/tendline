@@ -13,6 +13,7 @@ import { getClient, getClientPlans } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
+import { TabLede } from "@/components/tab-lede";
 import type { StaffWords } from "@tendline/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,10 +52,9 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede}</p>
+      <TabLede text={w.lede}>
         {startable.length > 0 && client.status !== "discharged" && can.plans && <NewPlanDialog templates={startable} clients={[name]} clientId={client.id} />}
-      </div>
+      </TabLede>
 
       {note && (
         <Alert color="info" variant="soft">

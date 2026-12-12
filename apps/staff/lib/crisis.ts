@@ -49,7 +49,8 @@ export function received(t: LocalTime, today: string, lang: Lang): string {
   const time = f.clock(t.time);
   if (t.day === today) return w.today(time);
   if (t.day === shiftDay(today, -1)) return w.yesterday(time);
-  return `${f.shortDay(t.day)}, ${time}`;
+  // It starts its line or heading, so a Spanish weekday takes a capital (NAV-12).
+  return f.label(`${f.shortDay(t.day)}, ${time}`);
 }
 
 /** Where a call's follow-up stands, as words and a tone; null when there is none. */

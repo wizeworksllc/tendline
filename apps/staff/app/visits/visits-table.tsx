@@ -38,7 +38,7 @@ export async function VisitsTable({ visits, header, withDate = false }: { visits
             return (
               <tr key={v.id}>
                 <td className="whitespace-nowrap tabular-nums">
-                  {withDate && <div className="text-secondary">{f.shortDay(v.scheduledStart.day)}</div>}
+                  {withDate && <div className="text-secondary">{f.label(f.shortDay(v.scheduledStart.day))}</div>}
                   <Link href={`/visits/${v.id}`} className="link link-hover font-semibold">
                     {f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}
                   </Link>

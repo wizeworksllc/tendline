@@ -92,7 +92,7 @@ export async function PlanRecord({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
         <nav aria-labelledby="sections" className="hidden xl:block">
           <div className="sticky top-4 flex flex-col gap-1">
           <Heading id="sections" size={6} className="text-secondary">{w.sections}</Heading>
@@ -107,16 +107,16 @@ export async function PlanRecord({
           </div>
         </nav>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4 md:col-span-2 lg:col-span-1">
           {plan.sections.map((s) => (
             <SectionCard key={s.key} plan={plan} section={s} editable={draft && can.write} />
           ))}
         </div>
 
-        {/* Below lg the side column joins the page's single column. While signatures are
-            collected, recording them is the job, so "Who signs" comes before the plan's words. */}
+        {/* Below lg the side column joins the page's grid: under the plan's words, two across on a tablet.
+            While signatures are collected, recording them is the job, so "Who signs" comes first, full width. */}
         <aside aria-label={w.aside} className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
-          <div className={plan.status === "signing" ? "order-first lg:order-none" : undefined}>
+          <div className={plan.status === "signing" ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
             <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} />
           </div>
           {cardSection && <HelpCard plan={plan} section={cardSection} branding={branding} />}

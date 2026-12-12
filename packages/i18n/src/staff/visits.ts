@@ -819,7 +819,7 @@ const es: Words = {
     title: "Visita",
     loading: "Cargando la visita",
     heading: (name) => `Visita con ${name}`,
-    lede: (day, time, service, place, staff) => `${day}, ${time}. ${service} en ${place}, con ${staff}.`,
+    lede: (day, time, service, place, staff) => `${day}, ${time}${time.endsWith(".") ? "" : "."} ${service} en ${place}, con ${staff}.`,
     openInApprovals: "Abrir en aprobaciones",
     openClient: "Abrir cliente",
     lateTitle: (staff) => `${staff} no ha registrado la llegada`,
@@ -882,7 +882,7 @@ const es: Words = {
   note: {
     title: "Nota de sesión",
     signed: (day, time, by, version) => `Firmada el ${day}, ${time}${by ? ` por ${by}` : ""}${version > 1 ? ` · versión ${version}` : ""}`,
-    draft: (day, time) => `Borrador, guardado por última vez el ${day}, ${time}.`,
+    draft: (day, time) => `Borrador, guardado por última vez el ${day}, ${time}${time.endsWith(".") ? "" : "."}`,
     notSignedMine: " Aún no la ha firmado. Fírmela en la aplicación del consultor.",
     notSigned: (staff) => ` ${staff} aún no la ha firmado.`,
     noTemplate: "No hay plantilla de nota para este servicio.",

@@ -32,6 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.today.title };
 }
 
+// On a phone each link is a full 44 px tap target; beside a heading it keeps its line.
+const SEE_ALL_LINK = "link link-primary inline-flex min-h-11 shrink-0 items-center text-sm font-semibold sm:min-h-0";
+
 /** Plans waiting for a signature shown one by one; past this, one line counts the rest. */
 const SIGN_SHOWN = 3;
 
@@ -277,13 +280,15 @@ export default async function TodayPage() {
   const waiting = review?.items.slice(0, SHORT_LIST) ?? [];
   const today = day?.today ?? onCall?.today.day ?? null;
   const readerDay = today0;
-  const seeAll = "link link-primary shrink-0 text-sm font-semibold";
+  const seeAll = SEE_ALL_LINK;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={today ? f.label(f.longDay(today)) : t.title} description={summary} actions={options && today ? <ScheduleVisitDialog options={options} day={today} /> : undefined} />
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* The side panels sit two across on a tablet, beside the work from 1024 px of page, and two across beside it again on a wide screen, so no line runs too long. */}
+      <div className="@container">
+      <div className="grid grid-cols-1 items-start gap-6 @5xl:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-cols-[minmax(0,1fr)_49.5rem]">
         <div className="flex min-w-0 flex-col gap-6 @container">
           <Card>
             <CardBody className="gap-1">
@@ -302,7 +307,7 @@ export default async function TodayPage() {
                           <span className="text-secondary">{t.detail}</span>
                         </ListColGrow>
                         {/* Beside the words from 640 px; under them, lined up with the words, on a phone. */}
-                        <Link href={t.href} className="link link-primary ml-8 basis-full font-semibold sm:ml-0 sm:basis-auto sm:self-center">
+                        <Link href={t.href} className="link link-primary ml-8 inline-flex min-h-11 basis-full items-center font-semibold sm:ml-0 sm:min-h-0 sm:basis-auto sm:self-center">
                           {t.action}
                         </Link>
                       </ListRow>
@@ -388,7 +393,7 @@ export default async function TodayPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-2 xl:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @5xl:grid-cols-1 @[96rem]:grid-cols-2">
           {onCall && <OnCallNow week={onCall} />}
 
           {team && <TeamHours report={team} />}
@@ -419,7 +424,7 @@ export default async function TodayPage() {
                           {listName(v.client)}
                         </Link>
                         <span className="text-sm text-secondary">
-                          {f.shortDay(v.scheduledStart.day)} · {v.staff.name}
+                          {f.label(f.shortDay(v.scheduledStart.day))} · {v.staff.name}
                         </span>
                       </ListColGrow>
                       <StateLabel {...visitState(v, lang)} />
@@ -479,6 +484,7 @@ export default async function TodayPage() {
           )}
         </div>
       </div>
+      </div>
     </div>
   );
 }
@@ -500,7 +506,7 @@ async function OnCallNow({ week }: { week: OnCallWeek }) {
           <Heading level={2} size={5}>
             {t.onCall}
           </Heading>
-          <Link href="/crisis" className="link link-primary shrink-0 text-sm font-semibold">
+          <Link href="/crisis" className={SEE_ALL_LINK}>
             {t.roster}
           </Link>
         </div>

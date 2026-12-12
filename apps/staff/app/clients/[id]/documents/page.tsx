@@ -10,6 +10,7 @@ import { fileSize } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { getClient, getClientPlans, getDocuments } from "../../data";
 import { EditDocumentDialog, RemoveDocumentButton, ShareSwitch, UploadDialog } from "./document-dialogs";
+import { TabLede } from "@/components/tab-lede";
 import { rights } from "@/lib/rights";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,10 +53,9 @@ export default async function ClientDocumentsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede}</p>
+      <TabLede text={w.lede}>
         {open && <UploadDialog clientId={client.id} />}
-      </div>
+      </TabLede>
 
       {kinds.length > 2 && (
         <FilterPills label={w.kindFilter} pills={kinds.map((k) => ({ label: label(k), href: href(k), count: counts.get(k) ?? 0, current: k === shown }))} />

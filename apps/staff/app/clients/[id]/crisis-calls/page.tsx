@@ -16,6 +16,7 @@ import { getClient } from "../../data";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
+import { TabLede } from "@/components/tab-lede";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -98,9 +99,7 @@ export default async function ClientCallsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-secondary">{w.lede}</p>
-      </div>
+      <TabLede text={w.lede} />
 
       {list.items.length > 0 && (
         <Stats className="grid w-full auto-cols-fr grid-flow-col bg-base-100 [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
