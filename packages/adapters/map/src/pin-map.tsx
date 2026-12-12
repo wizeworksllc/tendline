@@ -94,6 +94,10 @@ export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label,
       }
       const el = document.createElement("div");
       const marker = new maplibre.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(m);
+      // MapLibre makes the holder a button named "Map marker". The pin inside is the real button with its own
+      // name, so the holder stays a plain box: no button in a button, and the name a person hears is the one they see.
+      el.removeAttribute("role");
+      el.removeAttribute("aria-label");
       markers.current.set(p.id, { marker, el });
     }
     const b = boundsOf(pins);
