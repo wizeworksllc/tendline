@@ -104,6 +104,46 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(await message(await call(`/platform/domains/${live.domains[0]!.id}`, ops.admin, { method: "DELETE" }))).toMatch(/keeps at least one/);
   });
 
+  it("TEN-07 records when an agency goes live, and TEN-02 tells the agency's own domain from its Tendline address", async () => {
+    const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "lakeside", name: "Lakeside Family Supports", defaultLanguage: "en", timeZone: "America/Los_Angeles" } }));
+    expect(made).toMatchObject({ wentLiveAt: null, customDomain: false });
+    // Under the console's own name (localhost here, tendline.app in production): not the agency's own domain.
+    await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.lakeside.localhost", kind: "app" } });
+    const row = async () => (await json<TenantList>(await call("/platform/tenants", ops.support))).items.find((x) => x.id === made.id)!;
+    expect((await row()).customDomain).toBe(false);
+    const own = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "www.lakesidesupports.example.org", kind: "website" } }));
+    expect(own.customDomain).toBe(true);
+    expect((await row()).customDomain).toBe(true);
+
+    await call(`/platform/tenants/${made.id}/owner`, ops.admin, { method: "POST", body: { name: "Lou Lake", email: "lou@lakeside.example.test" } });
+    const before = Date.now();
+    const live = await json<TenantDetail>(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active" } }));
+    expect(new Date(live.wentLiveAt!).getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect((await row()).wentLiveAt).toBe(live.wentLiveAt);
+    // A later change leaves the moment alone.
+    const renamed = await json<TenantDetail>(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { plan: "Option B" } }));
+    expect(renamed.wentLiveAt).toBe(live.wentLiveAt);
+  });
+
+  it("TEN-08 the facility portal switch is on until an operator turns it off, and the change is logged", async () => {
+    const demo = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.support));
+    expect(demo.flags).toMatchObject({ facility_portal: true, nfc_cards: false });
+    const off = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: false } } }));
+    expect(off.flags.facility_portal).toBe(false);
+    const on = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: true } } }));
+    expect(on.flags.facility_portal).toBe(true);
+    const [logged] = await t.owner.db.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events where tenant_id = ${demoId} and action = 'flag_changed' and detail->>'flag' = 'facility_portal'`);
+    expect(logged!.n).toBe(2);
+  });
+
+  it("TEN-10 names the platform admins who can approve a request, never the operator asking", async () => {
+    const names = async (as: string) => (await json<BreakGlassPage>(await call("/platform/break-glass", as))).approvers.map((a) => a.name);
+    expect(await names(ops.admin)).toEqual(["Sam Second"]);
+    expect(await names(ops.second)).toEqual(["Ada Admin"]);
+    // Support staff can ask but never approve, so they are never named.
+    expect(await names(ops.support)).toEqual(["Ada Admin", "Sam Second"]);
+  });
+
   it("TEN-07 refuses a short name Tendline uses for its own addresses", async () => {
     const body = { name: "Some Agency", defaultLanguage: "en", timeZone: "America/Los_Angeles" };
     for (const slug of ["www", "console", "dev", "staging", "WWW"]) {

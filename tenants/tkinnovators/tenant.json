@@ -8,7 +8,8 @@
     "ai_pack": false,
     "phone_integration": false,
     "payroll_direct": false,
-    "nfc_cards": false
+    "nfc_cards": false,
+    "facility_portal": true
   },
   "_open": [
     "Domains: Q-21",

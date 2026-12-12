@@ -4,6 +4,6 @@
   "defaultLanguage": "es",
   "timeZone": "America/Los_Angeles",
   "domains": [],
-  "flags": { "ai_pack": true, "phone_integration": false, "payroll_direct": false, "nfc_cards": false },
+  "flags": { "ai_pack": true, "phone_integration": false, "payroll_direct": false, "nfc_cards": false, "facility_portal": true },
   "_note": "Fictional agency for white-label and cross-tenant tests. Synthetic data only."
 }

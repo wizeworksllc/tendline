@@ -5,7 +5,7 @@
 // made in that agency's own scope (withTenant), one agency at a time.
 import { resolveCname, resolve4 } from "node:dns/promises";
 import { Hono, type Context } from "hono";
-import { and, desc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
   authSchema,
   getMailBranding,
@@ -62,6 +62,7 @@ import {
   type WalkthroughRequest,
   cleanZone,
   isReservedSlug,
+  tenantFlagOn,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -136,6 +137,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   })();
   const isPlatformHost = (host: string) =>
     !!apex && (host === apex || (host.endsWith(`.${apex}`) && host.slice(0, -apex.length - 1).split(".").every(isReservedSlug)));
+  /** TEN-02: an address under Tendline's own name (app.tk.tendline.app), which every agency gets. Any other is the agency's own domain. */
+  const underTendline = (host: string) => !!apex && (host === apex || host.endsWith(`.${apex}`));
 
   /** The operator behind a console session, or "mfa" when they have no second factor yet. */
   const signedInOperator = async (c: Context): Promise<Operator | "mfa" | null> => {
@@ -284,6 +287,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         placement: t.placement,
         host: main?.host ?? null,
         otherHosts: Math.max(0, mine.length - 1),
+        customDomain: mine.some((d) => !underTendline(d.host)),
+        wentLiveAt: iso(t.wentLiveAt),
         activeStaff: counts.staff,
         activeClients: counts.clients,
         lastActivity: iso(activity.get(t.id)?.last ?? null),
@@ -318,6 +323,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       movingSince: t.movingSince?.toISOString() ?? null,
       host: main?.host ?? null,
       otherHosts: Math.max(0, domains.length - 1),
+      customDomain: domains.some((d) => !underTendline(d.host)),
+      wentLiveAt: iso(t.wentLiveAt),
       activeStaff: counts.staff,
       activeClients: counts.clients,
       lastActivity: iso(activity.get(id)?.last ?? null),
@@ -325,7 +332,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       defaultLanguage: t.defaultLanguage,
       timeZone: t.timeZone,
       createdAt: iso(t.createdAt)!,
-      flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, t.featureFlags[f] === true])) as Record<TenantFlag, boolean>,
+      flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, tenantFlagOn(t.featureFlags, f)])) as Record<TenantFlag, boolean>,
       domains: domains.map((d) => ({ id: d.id, host: d.host, kind: d.kind, isPrimary: d.isPrimary, verifiedAt: iso(d.verifiedAt) })),
       branding: { displayName: b?.displayName ?? t.name, shortName: b?.shortName ?? null, primary: tokens["--color-primary"] ?? tokens.primary ?? null, mark: b?.mark ?? null },
       owners: owners!.n,
@@ -425,6 +432,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         if (!current.domains.some((d) => d.kind === "app")) throw new Invalid("Add the staff app address before going live");
         if (current.owners === 0) throw new Invalid("Invite the agency's first Owner before going live");
         set.status = "active";
+        set.wentLiveAt = new Date();
       } else if (raw.status !== current.status) {
         throw new Invalid("An agency goes live from setting up. Suspending needs a second operator");
       }
@@ -679,7 +687,13 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       const all = await listRequests(tx, sql`r.decision is null or (r.kind = 'break_glass' and (r.ends_at > now() or r.requested_at > ${since.toISOString()}::timestamptz))`);
       const open = all.filter((x) => x.state === "waiting" || x.state === "running");
       const recent = all.filter((x) => x.kind === "break_glass" && (x.state === "ended" || x.state === "declined"));
-      return { tenants: list.map(tenantRef), open, recent } satisfies BreakGlassPage;
+      // TEN-10: who can say yes to this operator: every other active platform admin.
+      const approvers = await tx
+        .select({ id: operators.id, name: operators.name })
+        .from(operators)
+        .where(and(eq(operators.active, true), sql`${"platform_admin"} = any(${operators.roles})`, ne(operators.id, c.var.operator.id)))
+        .orderBy(operators.name);
+      return { tenants: list.map(tenantRef), approvers, open, recent } satisfies BreakGlassPage;
     });
     return c.json(body);
   });

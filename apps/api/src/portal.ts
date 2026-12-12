@@ -19,6 +19,7 @@ import {
   plans,
   resolveTenant,
   staff,
+  tenantFlags,
   visits,
   withTenant,
   type Db,
@@ -59,6 +60,7 @@ import {
   type PortalTraining,
   type PortalVisit,
   type VisitRole,
+  tenantFlagOn,
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
 import { liveSql, pageOf, shelfOf } from "./content.ts";
@@ -140,11 +142,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .where(and(eq(clientContacts.userId, found.user.id), isNull(clientContacts.archivedAt), sql`${clientContacts.portalInvitedAt} is not null`))
         .orderBy(asc(clientContacts.createdAt)),
     );
-    if (!rows.length) return fail(c, 403, "NO_ACCESS", "Your portal access has ended. Call the office if you think this is a mistake");
+    // TEN-08: with the agency's facility portal switched off, a facility contact row lets nobody in.
+    const facilityShut = rows.some((k) => k.relationship === "facility") && !tenantFlagOn(await tenantFlags(db, tenant.tenantId), "facility_portal");
+    const open = facilityShut ? rows.filter((k) => k.relationship !== "facility") : rows;
+    if (!open.length) return fail(c, 403, "NO_ACCESS", "Your portal access has ended. Call the office if you think this is a mistake");
     c.set("tenantId", tenant.tenantId);
     c.set("portalUserId", found.user.id);
     c.set("email", found.user.email);
-    c.set("contacts", rows);
+    c.set("contacts", open);
     await next();
   });
 

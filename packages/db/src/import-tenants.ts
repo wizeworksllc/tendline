@@ -253,6 +253,8 @@ export async function importTenants(opts: {
           slug: t.slug,
           name: t.name,
           status: "active",
+          // TEN-07: an agency the import adds goes live now. One it already has keeps its moment.
+          wentLiveAt: new Date(),
           defaultLanguage: t.defaultLanguage ?? "en",
           timeZone: t.timeZone ?? "America/Los_Angeles",
           featureFlags: t.flags ?? {},

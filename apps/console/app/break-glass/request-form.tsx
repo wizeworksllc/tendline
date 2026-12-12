@@ -13,8 +13,15 @@ const ROW = "min-h-10 max-lg:min-h-11";
 
 const hours = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
 
+/** TEN-10: who can approve, by name: "Lena Ochoa or Sam Ruiz must approve it." Past three, the rest are "another platform admin". */
+function whoApproves(approvers: { name: string }[]): string {
+  const names = approvers.map((a) => a.name);
+  const shown = names.length > 3 ? [...names.slice(0, 2), "another platform admin"] : names;
+  return `${new Intl.ListFormat("en", { type: "disjunction" }).format(shown)} must approve it.`;
+}
+
 /** TEN-10: support access to one agency, asked for with a reason and a time limit. A second operator approves it. */
-export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenantId: string | null }) {
+export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantRef[]; approvers: { name: string }[]; tenantId: string | null }) {
   const [state, action, pending] = useActionState(askFor, initialFormState);
   const form = useRef<HTMLFormElement>(null);
   // A sent request shows in "Open now"; the form starts clean for the next one.
@@ -56,6 +63,11 @@ export function RequestForm({ tenants, tenantId }: { tenants: TenantRef[]; tenan
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
       {state.saved > 0 && !state.error && (
         <Alert role="status" color="info" variant="soft">Sent. It waits under Open now until a second operator answers.</Alert>
+      )}
+      {approvers.length ? (
+        <p className="text-sm text-secondary">{whoApproves(approvers)}</p>
+      ) : (
+        <Alert color="warning" variant="soft">No other platform admin can approve it yet. It waits until a second one is added.</Alert>
       )}
       <div>
         <Button type="submit" color="primary" loading={pending} className="w-full sm:w-auto">Ask for approval</Button>

@@ -638,6 +638,37 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
   });
 });
 
+describe("facility portal switch (TEN-08, PORTAL-01)", () => {
+  const setFacilityPortal = (on: boolean) =>
+    t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || jsonb_build_object('facility_portal', ${on}::boolean) where id = ${tenantId}`);
+  afterAll(() => setFacilityPortal(true));
+
+  it("TEN-08 with the facility portal off, a facility contact can't use the portal or be invited; a family still can", async () => {
+    const keon = browser();
+    expect((await signIn(keon, "keon.walker@facility.example.test")).status).toBe(200);
+    expect((await keon.call("/portal/me", PORTAL)).status).toBe(200);
+
+    await setFacilityPortal(false);
+    const shut = await keon.call("/portal/home", PORTAL);
+    expect(shut.status).toBe(403);
+    expect(((await shut.json()) as { error: { code: string } }).error.code).toBe("NO_ACCESS");
+    expect((await rosa.call("/portal/me", PORTAL)).status).toBe(200);
+    const [cora] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ id: string }>(sql`select id from app.clients where first_name = 'Cora' and last_name = 'House'`));
+    const coraId = cora!.id;
+    const added = await json<ClientContacts>(
+      await staffCall(`/clients/${coraId}/contacts`, "POST", { name: "Nia Park", relationship: "facility", email: "nia.park@facility.example.test", contactBy: ["email"] }),
+    );
+    const nia = added.items.find((k) => k.name === "Nia Park")!;
+    const refused = await staffCall(`/clients/${coraId}/contacts/${nia.id}/portal`, "POST");
+    expect(refused.status).toBe(400);
+    expect(await message(refused)).toMatch(/not open to facilities/);
+
+    await setFacilityPortal(true);
+    expect((await keon.call("/portal/me", PORTAL)).status).toBe(200);
+    expect((await staffCall(`/clients/${coraId}/contacts/${nia.id}/portal`, "POST")).status).toBe(200);
+  });
+});
+
 describe("ending portal access (PORTAL-01)", () => {
   it("PORTAL-01 turning the portal off ends the person's session at once", async () => {
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(200);

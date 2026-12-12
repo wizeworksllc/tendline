@@ -15,6 +15,8 @@ import { NewTenantDialog } from "./new-tenant";
 export const metadata: Metadata = { title: "Tenants" };
 
 const t = consoleWords;
+/** TEN-02: every address it has is a name under Tendline's. */
+const NO_CUSTOM_DOMAIN = "Custom domain not set";
 
 /** TEN-06: every agency on the platform, with counts only. Never a client's name. */
 export default async function TenantsPage() {
@@ -80,6 +82,7 @@ export default async function TenantsPage() {
                       <span className="flex flex-col gap-0.5">
                         <Link href={`/tenants/${x.slug}`} className="link link-hover font-semibold after:absolute after:inset-0">{x.name}</Link>
                         <span className="font-mono text-sm text-secondary @4xl:hidden">{x.host ?? x.slug}</span>
+                        {x.host && !x.customDomain && <span className="text-sm text-secondary @4xl:hidden">{NO_CUSTOM_DOMAIN}</span>}
                         <span className="hidden font-mono text-sm text-secondary @4xl:inline">{x.slug}</span>
                       </span>
                     </th>
@@ -89,6 +92,7 @@ export default async function TenantsPage() {
                         <span className="flex flex-col gap-0.5">
                           <span className="font-mono text-sm break-all">{x.host}</span>
                           {x.otherHosts > 0 && <span className="text-sm text-secondary">and {x.otherHosts} more</span>}
+                          {!x.customDomain && <span className="text-sm text-secondary">{NO_CUSTOM_DOMAIN}</span>}
                         </span>
                       ) : (
                         <span className="text-secondary">None yet</span>
