@@ -299,6 +299,8 @@ export interface StaffDetail extends StaffSummary {
   hourTargets: HourTarget[];
   /** How their title reads in Spanish on the family portal. */
   titleForm: TitleForm;
+  /** PLAT-01 flow 10: work still booked to them, which deactivating leaves with nobody. */
+  upcoming: { visits: number; onCallShifts: number };
 }
 
 /** POST and PATCH /api/v1/staff. PATCH changes only the fields sent. */
@@ -1733,6 +1735,8 @@ export interface OnCallShift {
   end: LocalTime;
   /** It has ended, so it stays as it was. */
   past: boolean;
+  /** CRISIS-01: the person can take calls. A deactivated person's shift covers nobody: the line does not ring them. */
+  active: boolean;
 }
 
 /** One week of the roster, Monday to Monday in the agency's time zone. */

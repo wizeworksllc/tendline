@@ -6,7 +6,8 @@ import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
 import { TimeZone } from "@/components/time-zone";
 import { UnknownHost } from "@/components/unknown-host";
-import { getBranding, requestHost } from "@/lib/api";
+import { getBranding, getPaused, requestHost, returning, SIGN_IN_PATH } from "@/lib/api";
+import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
 import { staffLang, visitorLang } from "@/lib/lang";
@@ -14,6 +15,7 @@ import { staffWords } from "@tendline/i18n";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
+import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
 
 const isLocal = process.env.NODE_ENV !== "production";
@@ -35,6 +37,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = bare ? null : await currentUser();
 
   if (!branding) {
+    const paused = await getPaused();
+    if (paused) {
+      const pausedLang = paused.defaultLanguage === "es" ? "es" : "en";
+      return (
+        <html lang={pausedLang}>
+          <body className="font-sans text-base-content antialiased">
+            <PausedAgency agency={paused.displayName} lang={pausedLang} />
+          </body>
+        </html>
+      );
+    }
     const host = await requestHost();
     const lang = await visitorLang();
     return (
@@ -45,6 +58,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </html>
     );
   }
+
+  // PLAT-01: a session that ended (deactivated, suspended, expired) still sends its cookie past the
+  // proxy. With nobody signed in, a page that is not a sign-in page goes to sign-in.
+  if (!bare && !user) redirect(await returning(SIGN_IN_PATH));
 
   // NAV-12: the person's language, or the agency's default before sign-in.
   const lang = await staffLang();

@@ -191,6 +191,11 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
         person.clients.length ? t.looseClients(person.clients.length) : "",
         person.reports.length ? t.looseReports(person.reports.length) : "",
     ].filter(Boolean);
+    // Booked work is not moved for them: say so, and what it means for the crisis line.
+    const booked = [
+        person.upcoming.visits ? t.bookedVisits(person.upcoming.visits) : "",
+        person.upcoming.onCallShifts ? t.bookedShifts(person.upcoming.onCallShifts) : "",
+    ].filter(Boolean);
     return (
         <>
             <DropdownMenu>
@@ -213,11 +218,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 open={confirming}
                 onOpenChange={setConfirming}
                 title={t.deactivateTitle(person.name)}
-                description={
-                    loose.length
-                        ? t.unassigned(loose)
-                        : t.noLoose
-                }
+                description={[loose.length ? t.unassigned(loose) : t.noLoose, booked.length ? t.stayBooked(booked, person.upcoming.onCallShifts > 0) : ""].filter(Boolean).join(" ")}
                 action={set}
                 submitLabel={t.deactivate}
                 size="sm"

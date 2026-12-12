@@ -287,6 +287,15 @@ describe("operator console (TEN-06, D-32)", () => {
     const demo = usage.items.find((x) => x.tenant.slug === "demo")!;
     expect(demo).toMatchObject({ visits: expect.any(Number), notesSigned: expect.any(Number), fileBytes: expect.any(Number), routeLookups: expect.any(Number), textsSent: expect.any(Number) });
     expect(usage.totals.visits).toBe(usage.items.reduce((n, x) => n + x.visits, 0));
+    // Active staff counts sign-ins the audit log keeps, so a person whose session has ended still counts (#073).
+    // Olga was added straight to the table and has never signed in; one recorded sign-in adds her.
+    const before = demo.activeStaff;
+    await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute(sql`insert into app.audit_events (actor_type, actor_id, action, entity)
+        select 'staff', id, 'sign_in', 'session' from app.staff where email = 'olga@demo.example.test'`),
+    );
+    const after = (await json<UsagePage>(await call("/platform/usage", ops.support))).items.find((x) => x.tenant.slug === "demo")!;
+    expect(after.activeStaff).toBe(before + 1);
     // A suspended agency is still counted; a month not offered falls back to this one.
     expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");
     expect((await json<UsagePage>(await call("/platform/usage?month=1999-01", ops.support))).month).toBe(usage.months[0]);

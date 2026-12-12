@@ -413,6 +413,10 @@ const en = {
     looseReports: (n: number) => `${n} ${n === 1 ? "person who reports" : "people who report"} to them`,
     unassigned: (parts: string[]) => `Their ${parts.join(" and ")} become unassigned until you reassign them. Their records and notes are kept.`,
     noLoose: "They can no longer sign in. Their records and notes are kept, and they can be reactivated.",
+    bookedVisits: (n: number) => `${n} upcoming ${n === 1 ? "visit" : "visits"}`,
+    bookedShifts: (n: number) => `${n} on-call ${n === 1 ? "shift" : "shifts"}`,
+    stayBooked: (parts: string[], onCall: boolean) =>
+      `Their ${parts.join(" and ")} stay on their name, and nobody covers them until you give them to someone else.${onCall ? " During those shifts the crisis line rings nobody." : ""}`,
     deactivate: "Deactivate",
     setTarget: "Set",
     changeTarget: "Change",
@@ -1145,6 +1149,10 @@ const es: Words = {
     looseReports: (n) => `${n} ${n === 1 ? "persona que le reporta" : "personas que le reportan"}`,
     unassigned: (parts) => `Sus ${parts.join(" y ")} quedan sin asignar hasta que los reasigne. Sus expedientes y notas se conservan.`,
     noLoose: "Ya no podrá iniciar sesión. Sus expedientes y notas se conservan, y se puede reactivar.",
+    bookedVisits: (n) => `${n} ${n === 1 ? "visita próxima" : "visitas próximas"}`,
+    bookedShifts: (n) => `${n} ${n === 1 ? "turno de guardia" : "turnos de guardia"}`,
+    stayBooked: (parts, onCall) =>
+      `Sus ${parts.join(" y ")} siguen a su nombre, y nadie las cubre hasta que se las asigne a otra persona.${onCall ? " Durante esos turnos la línea de crisis no le suena a nadie." : ""}`,
     deactivate: "Desactivar",
     setTarget: "Fijar",
     changeTarget: "Cambiar",

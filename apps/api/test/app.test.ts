@@ -367,6 +367,26 @@ describe("branding (TEN-03)", () => {
     expect(tk.theme.tokens?.["--color-primary"]).not.toBe(demo.theme.tokens?.["--color-primary"]);
   });
 
+  it("TEN-06 says a suspended agency is paused, with its name only, and an unknown host stays unknown", async () => {
+    const app = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false });
+    const setStatus = (status: string) => t.owner.db.execute(sql`update platform.tenants set status = ${status} where slug = 'tk'`);
+    await setStatus("suspended");
+    try {
+      const res = await call(app, "/branding", "app.tk.localhost:3000");
+      expect(res.status).toBe(423);
+      const body = await json<{ error: { code: string }; paused: Record<string, string> }>(res);
+      expect(body.error.code).toBe("AGENCY_PAUSED");
+      expect(body.paused).toEqual({ displayName: "T&K Innovators", defaultLanguage: expect.any(String) });
+      // Nothing else answers for it.
+      expect((await call(app, "/settings/regional-centers", "app.tk.localhost:3000")).status).toBe(404);
+      await setStatus("closed");
+      expect((await call(app, "/branding", "app.tk.localhost:3000")).status).toBe(404);
+    } finally {
+      await setStatus("active");
+    }
+    expect((await call(app, "/branding", "app.tk.localhost:3000")).status).toBe(200);
+  });
+
   it("answers 404 for an unknown host", async () => {
     const app = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
     expect((await call(app, "/branding", "evil.example")).status).toBe(404);
@@ -2093,6 +2113,28 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     const past = await send("/on-call", "PUT", { week: lastWeek, shifts: [{ staffId: a, start: { day: lastWeek, time: "08:00" }, end: { day: addDays(lastWeek, 1), time: "08:00" } }] });
     expect(past.status).toBe(400);
     expect((await send("/on-call", "PUT", { week: addDays(week, 1), shifts: [] })).status).toBe(400);
+  });
+
+  it("CRISIS-01 PLAT-01 a deactivated person's shift covers nobody, and deactivating says so first", async () => {
+    const week = nextMonday();
+    await send("/on-call", "PUT", {
+      week,
+      shifts: [
+        { staffId: a, start: { day: week, time: "08:00" }, end: { day: addDays(week, 1), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 1), time: "08:00" }, end: { day: addDays(week, 7), time: "00:00" } },
+      ],
+    });
+    expect((await get<StaffDetail>(`/staff/${a}`)).upcoming).toEqual({ visits: 0, onCallShifts: 1 });
+    expect((await send(`/staff/${a}`, "PATCH", { active: false })).status).toBe(200);
+    try {
+      const roster = await get<OnCallWeek>(`/on-call?week=${week}`);
+      expect(roster.shifts.map((s) => [s.staff.name, s.active])).toEqual([["Oncall One", false], ["Oncall Two", true]]);
+      // Its time is a gap: the line rings only active staff.
+      expect(roster.gaps).toContainEqual({ start: { day: week, time: "00:00" }, end: { day: addDays(week, 1), time: "08:00" } });
+    } finally {
+      expect((await send(`/staff/${a}`, "PATCH", { active: true })).status).toBe(200);
+    }
+    expect((await get<OnCallWeek>(`/on-call?week=${week}`)).shifts.every((s) => s.active)).toBe(true);
   });
 
   it("CRISIS-02 logs a call to the client in one step, and CRISIS-04 tracks its follow-up", async () => {

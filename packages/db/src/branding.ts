@@ -45,6 +45,13 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
   return row ?? null;
 }
 
+/** TEN-06: the name and language of a suspended agency at this host, or null. Nothing else about it is served. */
+export async function getPausedAgency(db: Db, host: string): Promise<{ displayName: string; defaultLanguage: string } | null> {
+  const [row] = await db.execute<{ displayName: string; defaultLanguage: string }>(sql`
+    select display_name as "displayName", default_language as "defaultLanguage" from platform.paused_agency(${normalizeHost(host)})`);
+  return row ?? null;
+}
+
 /** PLAT-10: the agency as its emails show it (D-38): its branding and the details from Settings > General. */
 export type MailBranding = PublicBranding & { tenantId: string; mainPhone: string | null; mailingAddress: string | null };
 

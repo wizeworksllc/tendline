@@ -13,6 +13,8 @@ import { saveRoster } from "./actions";
 interface Row {
   key: number;
   staffId: string;
+  /** The deactivated person who held this shift. */
+  was?: string;
   startDay: string;
   startTime: string;
   endDay: string;
@@ -26,7 +28,8 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
   const start = (): Row[] =>
     week.shifts
       .filter((s) => !s.past && s.start.day >= week.week)
-      .map((s, i) => ({ key: i, staffId: s.staff.id, startDay: s.start.day, startTime: s.start.time, endDay: s.end.day, endTime: s.end.time }));
+      // A deactivated person can't be on call: their shift asks for someone else.
+      .map((s, i) => ({ key: i, staffId: s.active ? s.staff.id : "", was: s.active ? undefined : s.staff.name, startDay: s.start.day, startTime: s.start.time, endDay: s.end.day, endTime: s.end.time }));
   const [rows, setRows] = useState<Row[]>(start);
   const [next, setNext] = useState(1000);
   const [added, setAdded] = useState<number | null>(null);
@@ -96,6 +99,7 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </NativeSelect>
+                {r.was && !r.staffId && <span className="text-sm text-secondary">{t.office.crisis.wasOff(r.was)}</span>}
               </div>
               <Button
                 type="button"

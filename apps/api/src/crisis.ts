@@ -79,12 +79,13 @@ async function nowLocal(tx: Tx): Promise<{ now: string; today: string; monday: s
   return t!;
 }
 
-const shiftOut = (s: { id: string; staffId: string; name: string; start: string | null; end: string | null }, now: string): OnCallShift => ({
+const shiftOut = (s: { id: string; staffId: string; name: string; active: boolean; start: string | null; end: string | null }, now: string): OnCallShift => ({
   id: s.id,
   staff: { id: s.staffId, name: s.name },
   start: split(s.start)!,
   end: split(s.end)!,
   past: s.end! <= now,
+  active: s.active,
 });
 
 export function crisisRoutes(db: Db) {
@@ -97,16 +98,17 @@ export function crisisRoutes(db: Db) {
     const from = `${start}T00:00`;
     const to = `${addDays(start, 7)}T00:00`;
     const rows = await tx
-      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
+      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
       .from(onCallShifts)
       .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
       .where(and(lt(onCallShifts.startsAt, at({ day: addDays(start, 7), time: "00:00" })), gt(onCallShifts.endsAt, at({ day: start, time: "00:00" }))))
       .orderBy(asc(onCallShifts.startsAt));
     const shifts = rows.map((s) => shiftOut(s, t.now));
     // Gaps that still matter: nobody on call between now and the end of the week.
+    // A deactivated person's shift is a gap: the line only rings active staff.
     const gaps: OnCallWeek["gaps"] = [];
     let cursor = from;
-    for (const s of shifts) {
+    for (const s of shifts.filter((x) => x.active)) {
       if (stamp(s.start) > cursor) gaps.push({ start: split(cursor)!, end: s.start });
       if (stamp(s.end) > cursor) cursor = stamp(s.end);
     }
@@ -121,10 +123,10 @@ export function crisisRoutes(db: Db) {
       gaps.push({ start: split(cursor)!, end: split(after?.start ?? to)! });
     }
     const [current] = await tx
-      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
+      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
       .from(onCallShifts)
       .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
-      .where(and(sql`${onCallShifts.startsAt} <= now()`, gt(onCallShifts.endsAt, sql`now()`)));
+      .where(and(sql`${onCallShifts.startsAt} <= now()`, gt(onCallShifts.endsAt, sql`now()`), eq(staff.active, true)));
     return {
       week: start,
       shifts,

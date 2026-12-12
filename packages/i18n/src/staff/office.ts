@@ -272,6 +272,7 @@ const en = {
     view: "View",
     emptyTitle: "No invoices yet",
     emptyText: "Start a draft for a customer, add the work done, then issue it. It is emailed as a PDF if you like.",
+    emptyTextRead: "Invoices show here once someone in Billing or Operations starts one. You can read them; making them is for those roles.",
     firstTitle: "Add a customer first",
     firstText: "A customer is a facility or agency that pays for consulting or training itself. Each one has its own rates.",
     goCustomers: "Go to customers",
@@ -877,6 +878,7 @@ const en = {
     nobodyOnCall: "Nobody on call",
     onCallNow: "On call now",
     needsSomeone: "Needs someone",
+    wasOff: (name: string) => `Was ${name}, who is deactivated`,
     noShifts: "No shifts this week.",
     /** CRISIS-01: the roster dialog. */
     rosterDialog: {
@@ -1439,6 +1441,7 @@ const es: Words = {
     view: "Ver",
     emptyTitle: "Aún no hay facturas",
     emptyText: "Empiece un borrador para un cliente, agregue el trabajo hecho y luego emítalo. Si quiere, se envía por correo como PDF.",
+    emptyTextRead: "Las facturas aparecen aquí cuando alguien de Facturación u Operaciones empieza una. Usted puede leerlas; hacerlas les corresponde a esos roles.",
     firstTitle: "Primero agregue un cliente",
     firstText: "Un cliente es un centro o una agencia que paga por su cuenta la consultoría o la capacitación. Cada uno tiene sus propias tarifas.",
     goCustomers: "Ir a clientes",
@@ -2026,6 +2029,7 @@ const es: Words = {
     nobodyOnCall: "Nadie de guardia",
     onCallNow: "De guardia ahora",
     needsSomeone: "Falta alguien",
+    wasOff: (name) => `Era de ${name}, que está desactivado`,
     noShifts: "No hay turnos esta semana.",
     rosterDialog: {
       edit: "Editar calendario",

@@ -172,9 +172,21 @@ describe("staff sign-in (PLAT-01)", () => {
     expect(off.status).toBe(200);
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
     const again = browser();
-    await again.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
-    const verify = await again.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } });
-    expect([401, 403]).toContain(verify.status);
+    const first = await again.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    // Their password matched, so they are told their account is switched off, not to find another address (#071).
+    const refused = first.status === 200 ? await again.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } }) : first;
+    expect(refused.status).toBe(403);
+    expect((await json<{ code?: string }>(refused)).code).toBe("ACCOUNT_OFF");
     expect((await again.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+  });
+
+  it("PLAT-01 a forgotten password gets a reset email, not an invitation (#072)", async () => {
+    const before = mail.sent.length;
+    expect((await browser().call(app(), "/auth/request-password-reset", TK, { body: { email: "pat.lee@example.test" } })).status).toBe(200);
+    const letter = mail.sent.at(-1)!;
+    expect(mail.sent.length).toBe(before + 1);
+    expect(letter.subject).toBe("Reset your password");
+    expect(letter.text).toContain("Someone asked to reset your password");
+    expect(letter.text).not.toContain("gave you an account");
   });
 });
