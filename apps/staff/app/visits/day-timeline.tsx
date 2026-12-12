@@ -1,21 +1,12 @@
 import Link from "next/link";
 import { Card } from "@wizeworks/silicaui-react";
+import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
 import { LOCALES } from "@tendline/i18n";
-import type { Tone } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { visitState } from "@/lib/visits";
 import { readerZone } from "@/lib/zone";
-
-/** Each status tone as a block colour. The block also names its status, so colour is never the only sign. */
-const TONE: Record<Tone, string> = {
-  ok: "border-success/30 bg-success/10",
-  waiting: "border-info/30 bg-info/10",
-  warning: "border-warning/40 bg-warning/15",
-  error: "border-error/30 bg-error/10",
-  muted: "border-base-300 bg-base-100",
-};
 
 const minutesOf = (time: string) => {
   const [h, m] = time.split(":").map(Number);
@@ -86,11 +77,11 @@ export async function DayTimeline({ visits, day, today }: { visits: VisitSummary
                         href={`/visits/${v.id}`}
                         aria-label={t.block(initials, state.text, f.clock(v.scheduledStart.time), f.clock(v.scheduledEnd.time))}
                         title={`${f.clock(v.scheduledStart.time)}–${f.clock(v.scheduledEnd.time)} · ${initials} · ${state.text}`}
-                        className={`absolute inset-y-1.5 flex items-center rounded-field border px-2 text-sm text-base-content no-underline hover:brightness-95 ${TONE[state.tone]}`}
+                        className={clickableCardClasses({ className: "absolute inset-y-1.5 flex-row items-center gap-1.5 overflow-hidden px-2 text-sm no-underline" })}
                         style={{ left: at(start(v)), width: `max(calc(${at(end(v))} - ${at(start(v))} - 4px), 2.5rem)` }}
                       >
                         <span className="truncate">
-                          {initials} · {state.text}
+                          <span className="font-semibold">{initials}</span> · {state.text}
                         </span>
                       </Link>
                     );
