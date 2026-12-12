@@ -8,7 +8,7 @@ import { BackLink } from "@/components/back-link";
 import { signedIn } from "@/lib/session";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
-import { activeStaff, crisisClient, onCallNow } from "../data";
+import { activeStaff, crisisClient, onCallNow, phoneCall } from "../data";
 import { CallForm } from "./call-form";
 
 // The tab title stays generic: a client's name is PHI and browser history keeps titles.
@@ -18,10 +18,11 @@ export async function generateMetadata() {
 
 /** CRISIS-02, CRISIS-03: crisis mode. The band, the client's plan steps pinned beside the call log (first on a phone), then the call log. */
 export default async function LogCallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const id = (await searchParams).client;
+  const params = await searchParams;
+  const id = params.client;
   const screen = id ? await crisisClient(id) : null;
   if (!screen) redirect("/crisis");
-  const [week, staff, me, { t, terms, f }] = await Promise.all([onCallNow(), activeStaff(), signedIn(), getWords()]);
+  const [week, staff, me, line, { t, terms, f }] = await Promise.all([onCallNow(), activeStaff(), signedIn(), phoneCall(params.call), getWords()]);
 
   const plan = screen.plan;
   const section = plan?.sections.find((s) => s.kind === "steps" && s.onCard);
@@ -41,6 +42,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
           me={me.id}
           staff={staff}
           now={week.today}
+          phoneCall={line ?? undefined}
           steps={steps}
           stepsTitle={section?.title ?? null}
           intro={

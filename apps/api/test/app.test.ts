@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,8 @@ import { leaveBy } from "../src/my-day.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel, type ModelAdapter } from "@tendline/adapter-model";
 import { testPayroll, type PayrollPusher } from "@tendline/adapter-payroll";
+import { TEST_TELEPHONY_HEADER, testTelephony } from "@tendline/adapter-telephony";
+import type { PhoneCall, PhoneCallList } from "@tendline/contracts";
 import type { AiStatus, NoteCheck, ReferralDraft, VoiceNoteResult } from "@tendline/contracts";
 import { memoryStorage } from "@tendline/adapter-storage";
 
@@ -2099,6 +2101,71 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), outcome: "fine" })).status).toBe(400);
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), concerns: [] })).status).toBe(400);
     expect((await send("/crisis-calls", "POST", { ...base, receivedAt: agencyNow(), concerns: ["tantrum"] })).status).toBe(400);
+  });
+
+  it("CRISIS-06 rings whoever is on call, keeps the call, and logs it once (phone add-on)", async () => {
+    const line = (on = true) => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, telephony: on ? testTelephony("line-key") : null });
+    const hook = (path: string, body: object, opts: { signed?: boolean; on?: boolean; as?: string } = {}) =>
+      call(line(opts.on), `/telephony/${path}`, opts.as ?? host, { method: "POST", body: JSON.stringify(body), headers: opts.signed === false ? {} : { [TEST_TELEPHONY_HEADER]: "line-key" } });
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const flag = (on: boolean) => t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || jsonb_build_object('phone_integration', ${on}::boolean) where id = ${tenantId}`);
+    const was = (await t.owner.db.execute<{ on: boolean | null }>(sql`select (feature_flags->>'phone_integration')::boolean as on from platform.tenants where id = ${tenantId}`))[0]!.on;
+
+    // Someone on call now, with a phone.
+    const week = await get<OnCallWeek>("/on-call");
+    let shift: string | null = null;
+    if (!week.now) {
+      const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute<{ id: string }>(sql`insert into app.on_call_shifts (staff_id, starts_at, ends_at) values (${a}, now() - interval '1 hour', now() + interval '1 hour') returning id`),
+      );
+      shift = row!.id;
+    }
+    const onCall = week.now?.staff.id ?? a;
+    const inDemo = <T>(fn: (tx: Tx) => Promise<T>) => withTenant(t.app.db, { tenantId }, fn);
+    const oldPhone = (await inDemo((tx) => tx.execute<{ phone: string | null }>(sql`select phone from app.staff where id = ${onCall}`)))[0]!.phone;
+    await inDemo((tx) => tx.execute(sql`update app.staff set phone = '+15550100999' where id = ${onCall}`));
+    const callId = `test-${crypto.randomUUID()}`;
+    await flag(false);
+    try {
+      expect((await hook("inbound", { callId, from: "+15550100777" })).status).toBe(404);
+      await flag(true);
+      expect((await hook("inbound", { callId, from: "+15550100777" }, { on: false })).status).toBe(404);
+      expect(await json<PhoneCallList>(await call(line(false), "/phone-calls", host))).toEqual({ on: false, items: [] });
+      expect((await hook("inbound", { callId, from: "+15550100777" }, { signed: false })).status).toBe(401);
+
+      const rang = await hook("inbound", { callId, from: "+15550100777" });
+      expect(await rang.json()).toEqual({ action: "ring", numbers: ["+15550100999"] });
+      // The provider asks twice: one call.
+      expect((await hook("inbound", { callId, from: "+15550100777" })).status).toBe(200);
+      expect((await hook("update", { callId, state: "ended", seconds: 125 })).status).toBe(204);
+      expect((await hook("update", { callId, state: "ended" }, { signed: false })).status).toBe(401);
+
+      const list = await json<PhoneCallList>(await call(line(), "/phone-calls", host));
+      const mine = list.items.filter((x) => x.from === "+15550100777");
+      expect(list.on).toBe(true);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ state: "ended", seconds: 125, routedTo: { id: onCall }, logged: false });
+      const id = mine[0]!.id;
+      expect((await json<PhoneCall>(await call(line(), `/phone-calls/${id}`, host))).from).toBe("+15550100777");
+      // Another agency never sees it.
+      expect((await call(line(), `/phone-calls/${id}`, tk)).status).toBe(404);
+      expect((await hook("inbound", { callId: `${callId}-tk`, from: "+15550100777" }, { as: tk })).status).toBe(404);
+
+      const log = { phoneCallId: id, clientId, takenBy: onCall, receivedAt: agencyNow(1), minutes: 3, caller: "+15550100777", concerns: ["other"], situation: "Asked for help", outcome: "calmed" };
+      expect((await call(line(), "/crisis-calls", host, { method: "POST", body: JSON.stringify(log) })).status).toBe(201);
+      expect((await json<PhoneCallList>(await call(line(), "/phone-calls", host))).items.map((x) => x.id)).not.toContain(id);
+      expect(await json<{ error: { message: string } }>(await call(line(), "/crisis-calls", host, { method: "POST", body: JSON.stringify(log) }))).toMatchObject({
+        error: { message: "That phone call is already logged" },
+      });
+      // The caller's number is kept with the call, never in the audit log.
+      const audited = [...(await inDemo((tx) => tx.execute<{ detail: string }>(sql`select detail::text as detail from app.audit_events where entity in ('phone_call', 'crisis_call')`)))];
+      expect(audited.length).toBeGreaterThan(0);
+      expect(audited.filter((x) => x.detail.includes("5550100777"))).toEqual([]);
+    } finally {
+      await flag(was ?? false);
+      await inDemo((tx) => tx.execute(sql`update app.staff set phone = ${oldPhone} where id = ${onCall}`));
+      if (shift) await inDemo((tx) => tx.execute(sql`delete from app.on_call_shifts where id = ${shift}`));
+    }
   });
 
   it("CRISIS-03 opens the client's plan and last calls for the call screen, in this agency only", async () => {

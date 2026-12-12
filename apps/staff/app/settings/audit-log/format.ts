@@ -93,6 +93,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: settingsPage(e.detail.fields ?? []) };
     case "on_call":
       return { text: kind, href: "/crisis" };
+    case "phone_call":
+      return { text: kind, href: "/crisis/calls" };
     case "note_template":
       return { text: kind, href: "/settings/note-templates" };
     case "plan_template": {

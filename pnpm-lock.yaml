@@ -56,6 +56,9 @@ importers:
       '@tendline/adapter-storage':
         specifier: workspace:*
         version: link:../../packages/adapters/storage
+      '@tendline/adapter-telephony':
+        specifier: workspace:*
+        version: link:../../packages/adapters/telephony
       '@tendline/auth':
         specifier: workspace:*
         version: link:../../packages/auth
