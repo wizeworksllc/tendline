@@ -45,7 +45,7 @@ export async function VisitRecord({
   const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
   return (
-    <article aria-labelledby="visit-title" className="flex flex-col gap-6">
+    <article aria-labelledby="visit-title" className="@container flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href={`/visits?day=${day}`}>{words.visits.visits.title}</Link></li>
         <li><span aria-current="page">{f.dateShort(day)}, {f.clock(v.scheduledStart.time)}</span></li>
@@ -147,7 +147,7 @@ export async function VisitRecord({
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
         <section aria-labelledby="checks" className="flex flex-col gap-3">
           <h2 id="checks" className="flex min-h-9 items-center">{t.checks}</h2>
           <Card>
@@ -309,7 +309,7 @@ export async function VisitRecord({
         </section>
 
         {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
-          <section aria-labelledby="history" className="flex flex-col gap-3 lg:col-span-2">
+          <section aria-labelledby="history" className="flex flex-col gap-3 @2xl:col-span-2">
             <h2 id="history" className="flex min-h-9 items-center">{t.history}</h2>
             <Card>
               <CardBody className="gap-3">
