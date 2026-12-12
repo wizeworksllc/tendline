@@ -42,6 +42,7 @@ import {
   CLIENT_STATUSES,
   INVOICE_METHODS,
   LANGUAGES,
+  MISSED_REASONS,
   PLAN_STATUSES,
   PLAN_TYPES,
   SERVICE_UNITS,
@@ -380,6 +381,9 @@ export const visits = app.table("visits", {
   units: numeric("units", { precision: 8, scale: 2, mode: "number" }),
   status: text("status", { enum: VISIT_STATUSES }).notNull().default("scheduled"),
   cancelReason: text("cancel_reason"),
+  /** 0073 (D-55): why a visit that was due did not happen. */
+  missedReason: text("missed_reason", { enum: MISSED_REASONS }),
+  missedNote: text("missed_note"),
   explanation: text("explanation"),
   /** BILL-02: the invoice line this visit was billed on. Once set, the visit is locked (APPR-06). */
   invoiceLineId: uuid("invoice_line_id"),

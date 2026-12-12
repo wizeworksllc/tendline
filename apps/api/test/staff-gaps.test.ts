@@ -9,6 +9,8 @@ import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type {
   AuditLog,
   ClientContacts,
+  ClientVisits,
+  VisitDetail,
   CrisisCallList,
   ClientDetail,
   PlansToSign,
@@ -332,5 +334,38 @@ describe("batch 4: crisis calls and record tabs (CRISIS-02, CLIENT-01)", () => {
     );
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.documents set archived_at = now() where title = 'Archived fixture'`));
     expect((await get<ClientDetail>(`/clients/${clientId}`)).counts.documents).toBe(1);
+  });
+});
+
+describe("missed visits (VISIT-01)", () => {
+  /** A visit for North, booked ahead, then moved by SQL to start `startsAgo` minutes ago. */
+  const visitNow = async (hour: string, startsAgo: number) => {
+    const res = await send("/visits", "POST", { clientId, authorizationId, staffId: north, day: inDays(6), start: `${hour}:00`, end: `${hour}:30`, location: "home" });
+    expect(res.status).toBe(201);
+    const id = ((await res.json()) as VisitDetail).id;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.visits set scheduled_start = now() - make_interval(mins => ${startsAgo}), scheduled_end = now() + interval '30 minutes' where id = ${id}`),
+    );
+    return id;
+  };
+
+  it("VISIT-01 marks a visit missed with the reason, once its start has passed, and counts it on the client's Visits tab", async () => {
+    const due = await visitNow("05", 30);
+    expect(await message(await send(`/visits/${due}/missed`, "POST", { reason: "other" }))).toBe("Say what happened");
+    expect((await send(`/visits/${due}/missed`, "POST", { reason: "lost" })).status).toBe(400);
+    const res = await send(`/visits/${due}/missed`, "POST", { reason: "not_home" });
+    expect(res.status).toBe(200);
+    const v = (await res.json()) as VisitDetail;
+    expect(v.status).toBe("missed");
+    expect(v.missed).toEqual({ reason: "not_home", note: null });
+    expect(await message(await send(`/visits/${due}/missed`, "POST", { reason: "not_home" }))).toBe("Only a visit that has not started can be marked missed");
+
+    const later = ((await (await send("/visits", "POST", { clientId, authorizationId, staffId: north, day: inDays(7), start: "05:00", end: "05:30", location: "home" })).json()) as VisitDetail).id;
+    expect(await message(await send(`/visits/${later}/missed`, "POST", { reason: "client_ill" }))).toBe(
+      "A visit can be marked missed once its start time has passed. Cancel it instead",
+    );
+    const tab = await get<ClientVisits>(`/clients/${clientId}/visits?range=all`);
+    expect(tab.summary.missed).toBe(1);
+    expect(tab.items.some((x) => x.id === due && x.status === "missed")).toBe(true);
   });
 });
