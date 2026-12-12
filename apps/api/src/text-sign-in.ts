@@ -7,7 +7,7 @@
 // learns who has access. A text names the agency, never a client.
 import { Hono, type Context } from "hono";
 import { and, eq, sql } from "drizzle-orm";
-import { authSchema, getMailBranding, resolveTenant, withTenant, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, resolveTenant, textsSent, withTenant, type Db } from "@tendline/db";
 import type { Auth } from "@tendline/auth";
 import { usNumber, type SmsAdapter } from "@tendline/adapter-sms";
 import { CODE_MINUTES, LANG_HEADER } from "@tendline/contracts";
@@ -73,9 +73,15 @@ export function textSignInRoutes(db: Db, opts: { auth: Auth; sms: SmsAdapter | n
       const screen = c.req.header(LANG_HEADER);
       const lang = screen === "es" || screen === "en" ? screen : who.language === "es" ? "es" : "en";
       // A failed send is not told apart from an unknown number: the person asks again or uses email.
-      await opts.sms
+      const sent = await opts.sms
         .send({ to: e164, body: mailWords(lang).signInText(branding?.shortName ?? branding?.displayName ?? "", otp, CODE_MINUTES) })
-        .catch(() => console.error(JSON.stringify({ event: "sms_failed", kind: "sign_in_code" })));
+        .then(() => true)
+        .catch(() => {
+          console.error(JSON.stringify({ event: "sms_failed", kind: "sign_in_code" }));
+          return false;
+        });
+      // TEN-11: counted for the console's Usage page; no number and no words kept.
+      if (sent) await withTenant(db, { tenantId: portal.tenantId }, (tx) => tx.insert(textsSent).values({ kind: "sign_in_code" }));
     }
     return c.json({ sent: true });
   });

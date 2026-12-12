@@ -1297,3 +1297,11 @@ export const facilityShifts = app.table("facility_shifts", {
   createdByContact: uuid("created_by_contact").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** 0092 (TEN-11, PLAT-10): one row per text sent, for the console's monthly count. No number, no words. */
+export const textsSent = app.table("texts_sent", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind").$type<"sign_in_code">().notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+});

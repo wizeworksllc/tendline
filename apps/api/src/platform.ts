@@ -218,16 +218,17 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const { from, to } = monthRange(month);
     const tables = await sizedTables();
     return withTenant(db, { tenantId }, async (tx) => {
-      const [row] = await tx.execute<{ visits: number; notes: number; trips: number }>(sql`
+      const [row] = await tx.execute<{ visits: number; notes: number; trips: number; texts: number }>(sql`
         select (select count(*) from app.visits where status <> 'cancelled' and scheduled_start >= ${from}::date and scheduled_start < ${to}::date)::int as visits,
                (select count(*) from app.session_notes where signed_at >= ${from}::date and signed_at < ${to}::date)::int as notes,
-               (select count(*) from app.trips where created_at >= ${from}::date and created_at < ${to}::date)::int as trips`);
+               (select count(*) from app.trips where created_at >= ${from}::date and created_at < ${to}::date)::int as trips,
+               (select count(*) from app.texts_sent where sent_at >= ${from}::date and sent_at < ${to}::date)::int as texts`);
       let bytes = 0;
       for (const t of tables) {
         const [s] = await tx.execute<{ n: string | null }>(sql`select sum(size_bytes)::text as n from ${sql.identifier("app")}.${sql.identifier(t)}`);
         bytes += Number(s?.n ?? 0);
       }
-      return { visits: row!.visits, notesSigned: row!.notes, routeLookups: row!.trips, fileBytes: bytes };
+      return { visits: row!.visits, notesSigned: row!.notes, routeLookups: row!.trips, textsSent: row!.texts, fileBytes: bytes };
     });
   };
 
@@ -633,7 +634,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       month,
       months,
       items,
-      totals: { activeStaff: sum("activeStaff"), visits: sum("visits"), notesSigned: sum("notesSigned"), fileBytes: sum("fileBytes"), routeLookups: sum("routeLookups") },
+      totals: { activeStaff: sum("activeStaff"), visits: sum("visits"), notesSigned: sum("notesSigned"), fileBytes: sum("fileBytes"), routeLookups: sum("routeLookups"), textsSent: sum("textsSent") },
     };
     return c.json(body);
   });

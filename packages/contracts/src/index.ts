@@ -4285,6 +4285,8 @@ export interface UsageRow {
   fileBytes: number;
   /** Road-distance lookups: one per trip. */
   routeLookups: number;
+  /** Text messages sent (PLAT-10): each one costs money. */
+  textsSent: number;
 }
 
 /** GET /api/v1/platform/usage?month=YYYY-MM (TEN-11) */
