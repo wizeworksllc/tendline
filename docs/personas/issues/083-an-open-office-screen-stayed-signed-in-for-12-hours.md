@@ -39,7 +39,7 @@ An unattended screen shows client names, plans and visit notes to whoever walks 
 - `AppLock` in the consultant app: a 6-digit lock code chosen on the phone (a salted hash, never sent), a lock after 5 minutes that also shows before the page draws, 5 wrong codes sign out.
 - Also: the public site's `referral_sent` cookie (it holds the coordinator's email) and its language cookie are marked Secure in production.
 
-Support access in the staff app is not timed there: it ends with its grant, and the console that opened it is timed.
+Support access in the staff app is timed too (Brandon asked, Dec 12, 2026): migration 0101 adds `platform.support_sessions.last_seen_at`. After 15 minutes without use the operator's browser leaves the agency and the support page says "Your support access to … ended" and to open the agency again from the console. The API refuses an idle support cookie with 401 `SIGNED_OUT_IDLE` on its own. Read-only support may still say it is there.
 
 ## Rating effect
 

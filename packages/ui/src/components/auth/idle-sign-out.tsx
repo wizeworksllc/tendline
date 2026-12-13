@@ -26,22 +26,41 @@ const PING_MS = 30_000;
 /** The server counts use to within 5 seconds; this tab signs out this much before it would. */
 const MARGIN_MS = 10_000;
 
-/** Ends the session and shows sign-in with why, coming back to this page after. */
-async function signOutIdle(note: string | null): Promise<void> {
-  await fetch("/api/v1/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+const SIGN_OUT_AT = "/api/v1/auth/sign-out";
+const SIGN_IN = "/sign-in";
+
+/**
+ * Ends the session at `at` and shows the page `to` that says why. Sign-in
+ * also gets the page to come back to.
+ */
+async function signOutIdle(note: string | null, at: string, to: string): Promise<void> {
+  await fetch(at, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
   const here = location.pathname + location.search;
   const q = new URLSearchParams();
   if (note) q.set("out", note);
-  if (here !== "/") q.set("next", here);
-  location.assign(`/sign-in${q.size ? `?${q}` : ""}`);
+  if (to === SIGN_IN && here !== "/") q.set("next", here);
+  location.assign(`${to}${q.size ? `?${q}` : ""}`);
 }
 
 /**
  * Renders the warning dialog, or nothing. `minutes` is the server's limit;
  * `stillHere` is this app's own route that passes the "still here" call to
- * the API. Put it only on pages for someone signed in.
+ * the API. Support access ends at its own route (`leaveAt`) and shows its own
+ * page (`leaveTo`) in place of sign-in. Put it only on pages for someone signed in.
  */
-export function IdleSignOut({ minutes, lang, stillHere }: { minutes: number; lang: Lang; stillHere: string }) {
+export function IdleSignOut({
+  minutes,
+  lang,
+  stillHere,
+  leaveAt = SIGN_OUT_AT,
+  leaveTo = SIGN_IN,
+}: {
+  minutes: number;
+  lang: Lang;
+  stillHere: string;
+  leaveAt?: string;
+  leaveTo?: string;
+}) {
   const t = authWords(lang);
   const [left, setLeft] = useState<number | null>(null);
   const warning = useRef(false);
@@ -56,7 +75,7 @@ export function IdleSignOut({ minutes, lang, stillHere }: { minutes: number; lan
     const out = (note: string | null) => {
       if (leaving) return;
       leaving = true;
-      void signOutIdle(note);
+      void signOutIdle(note, leaveAt, leaveTo);
     };
     ping.current = (force = false) => {
       const now = Date.now();
@@ -105,7 +124,7 @@ export function IdleSignOut({ minutes, lang, stillHere }: { minutes: number; lan
       if (later) clearTimeout(later);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [minutes, stillHere]);
+  }, [minutes, stillHere, leaveAt, leaveTo]);
 
   const keep = () => {
     markUse();
@@ -122,7 +141,7 @@ export function IdleSignOut({ minutes, lang, stillHere }: { minutes: number; lan
           {t.idleBody(left ?? 60)}
         </AlertDialogDescription>
         <AlertDialogFooter className="mt-5 flex-wrap">
-          <Button onClick={() => void signOutIdle("1")}>{t.signOut}</Button>
+          <Button onClick={() => void signOutIdle("1", leaveAt, leaveTo)}>{t.signOut}</Button>
           <Button ref={stay} color="primary" onClick={keep}>
             {t.stayIn}
           </Button>
