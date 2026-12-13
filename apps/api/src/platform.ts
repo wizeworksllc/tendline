@@ -24,6 +24,7 @@ import {
   type Db,
   type Tx,
   suffixDomains,
+  sessionInUse,
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -65,6 +66,7 @@ import {
   cleanZone,
   isReservedSlug,
   tenantFlagOn,
+  IDLE_MINUTES,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -151,10 +153,12 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   const underTendline = (host: string) => !!apex && (host === apex || host.endsWith(`.${apex}`));
 
   /** The operator behind a console session, or "mfa" when they have no second factor yet. */
-  const signedInOperator = async (c: Context): Promise<Operator | "mfa" | null> => {
+  const signedInOperator = async (c: Context): Promise<Operator | "mfa" | "idle" | null> => {
     if (!opts.auth) return null;
     const found = await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId) return null;
+    // PLAT-01 automatic logoff, as on the office app.
+    if (!(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
     const op = await operatorForUser(db, found.user.id);
     if (!op) return null;
     if (opts.requireMfa && !found.user.twoFactorEnabled) return "mfa";
@@ -173,6 +177,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!consoleHost || normalizeHost(opts.hostOf(c)) !== consoleHost) return fail(c, 404, "NOT_FOUND", "Not found");
     const session = await signedInOperator(c);
     if (session === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
+    if (session === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
     let who = session;
     if (!who && opts.devNoAuth) {
       const named = c.req.header("x-tendline-dev-operator");
@@ -361,6 +366,9 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 
   // ---------------------------------------------------------------------------
   // Routes.
+
+  // PLAT-01 automatic logoff: the browser says the person is still working (typing, scrolling) between page loads. The sign-in check has already marked the session used.
+  r.post("/still-here", (c) => c.body(null, 204));
 
   r.get("/me", (c) => c.json(c.var.operator));
 

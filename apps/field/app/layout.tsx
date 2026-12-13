@@ -20,6 +20,9 @@ import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
+import { LOCK_MINUTES } from "@tendline/contracts";
+import { AppLock } from "@tendline/ui/auth";
+import { lockScript } from "@tendline/ui/lock-script";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
@@ -38,6 +41,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Sign-in and its pages: no dock, and no outbox sending before anyone is signed in.
   const bare = (await headers()).get(BARE_HEADER) === "1";
   const { lang, t } = await getWords();
+  // PLAT-01 app lock: only for someone signed in.
+  const me = bare ? null : await currentUser();
 
   if (!branding) {
     const paused = await getPaused();
@@ -71,12 +76,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang={lang} data-theme="tenant">
+    // suppressHydrationWarning: the app lock's head script may set data-locked before React loads (PLAT-01).
+    <html lang={lang} data-theme="tenant" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={fontsHref(branding)} />
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
+        {me && <script dangerouslySetInnerHTML={{ __html: lockScript(LOCK_MINUTES) }} />}
       </head>
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
@@ -93,6 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
               <FieldDock />
               <OutboxSync />
+              {me && <AppLock branding={branding} minutes={LOCK_MINUTES} lang={lang} userId={me.id} name={me.name} />}
             </>
           )}
           <ServiceWorker />

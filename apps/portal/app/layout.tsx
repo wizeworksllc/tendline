@@ -17,6 +17,8 @@ import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
+import { IDLE_MINUTES } from "@tendline/contracts";
+import { IdleSignOut } from "@tendline/ui/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
@@ -92,6 +94,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
+              {/* PLAT-01 automatic logoff. */}
+              {me && <IdleSignOut minutes={IDLE_MINUTES} lang={lang} stillHere="/api/still-here" />}
             </>
           )}
           <TimeZone />

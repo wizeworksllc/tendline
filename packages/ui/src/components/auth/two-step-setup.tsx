@@ -18,6 +18,7 @@ import { authWords, type Lang } from "@tendline/i18n";
 import { Copy, Download } from "../../icons";
 import { QrImage } from "../qr-image/qr-image";
 import { authCall } from "./auth-call";
+import { markUse } from "./last-use";
 
 type Stage = "password" | "scan" | "codes";
 const STAGES: Stage[] = ["password", "scan", "codes"]; // slop-ok: this page's own three steps, in order
@@ -204,7 +205,10 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
               {t.downloadCodes}
             </Button>
           </div>
-          <Button type="button" color="primary" block onClick={() => window.location.assign(home)}>{t.codesDone}</Button>
+          <Button type="button" color="primary" block onClick={() => {
+            markUse();
+            window.location.assign(home);
+          }}>{t.codesDone}</Button>
         </div>
       )}
     </div>

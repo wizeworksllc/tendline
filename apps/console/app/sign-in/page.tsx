@@ -16,7 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const t = authWords(LANG);
   return (
     <AuthFrame branding={TENDLINE} poweredBy={t.poweredBy} credit={false}>
-      <SignInForm agency={TENDLINE.displayName} lang={LANG} next={safeNext(next, HOME)} signedOut={out === "1"} lede="For Tendline operators. Agency staff sign in on their agency's own address." />
+      <SignInForm agency={TENDLINE.displayName} lang={LANG} next={safeNext(next, HOME)} out={out} lede="For Tendline operators. Agency staff sign in on their agency's own address." />
     </AuthFrame>
   );
 }

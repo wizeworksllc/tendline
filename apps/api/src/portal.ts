@@ -27,6 +27,7 @@ import {
   withTenant,
   type Db,
   type Tx,
+  sessionInUse,
 } from "@tendline/db";
 import type { Auth } from "@tendline/auth";
 import type { StorageAdapter } from "@tendline/adapter-storage";
@@ -66,6 +67,7 @@ import {
   type PortalVisit,
   type VisitRole,
   tenantFlagOn,
+  IDLE_MINUTES,
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
 import { liveSql, pageOf, shelfOf } from "./content.ts";
@@ -140,6 +142,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     }
     const found = opts.auth ? await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
     if (!found || found.session.activeOrganizationId !== tenant.tenantId) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+    // PLAT-01 automatic logoff: a portal session unused for IDLE_MINUTES is ended.
+    if (!(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
     const rows = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
       tx
         .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language, houseManager: clientContacts.houseManager })
@@ -395,6 +399,9 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       })
       .map((m): PortalTeamMember => ({ clientId: m.clientId, name: m.name, role: m.role, form: m.form }));
   }
+
+  // PLAT-01 automatic logoff: the browser says the person is still working (typing, scrolling) between page loads. The sign-in check has already marked the session used.
+  r.post("/still-here", (c) => c.body(null, 204));
 
   r.get("/me", async (c) => c.json(await asPortal(c, async (tx) => meOf(c, await myClients(c, tx), await hasTraining(tx, { contactIds: myContactIds(c), clients: new Map() })))));
 

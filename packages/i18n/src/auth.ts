@@ -28,6 +28,29 @@ export interface AuthWords {
   notHere: (agency: string) => string;
   switchedOff: (agency: string) => string;
   signedOutNote: string;
+  /** PLAT-01 automatic logoff, on the sign-in page. */
+  idleNote: (minutes: number) => string;
+  lockedOutNote: (tries: number) => string;
+
+  /** PLAT-01 automatic logoff: the warning a minute before. */
+  idleTitle: string;
+  idleBody: (seconds: number) => string;
+  stayIn: string;
+
+  /** PLAT-01 app lock on the consultant app. */
+  lockSetTitle: string;
+  lockSetLede: (minutes: number) => string;
+  lockNew: string;
+  lockAgain: string;
+  lockMismatch: string;
+  lockTooEasy: string;
+  lockSave: string;
+  lockTitle: string;
+  lockLede: (name: string) => string;
+  lockCode: string;
+  lockOpen: string;
+  lockWrong: (left: number) => string;
+  lockForgot: string;
 
   /** The second step at sign-in */
   codeTitle: string;
@@ -107,6 +130,26 @@ const en: AuthWords = {
   notHere: (agency) => `This account can't sign in to ${agency}. Use the address your agency gave you.`,
   switchedOff: (agency) => `Your account at ${agency} is switched off. If you still work there, ask your office to turn it back on.`,
   signedOutNote: "You signed out.",
+  idleNote: (minutes) => `You were signed out after ${minutes} minutes without use. Sign in again to go on.`,
+  lockedOutNote: (tries) => `You were signed out after ${tries} wrong lock codes. Sign in again, then choose a new lock code.`,
+
+  idleTitle: "Are you still there?",
+  idleBody: (seconds) => `For privacy, you will be signed out in ${seconds} seconds.`,
+  stayIn: "Stay signed in",
+
+  lockSetTitle: "Choose a lock code",
+  lockSetLede: (minutes) => `The app locks after ${minutes} minutes without use. These 6 digits open it again on this phone. Don't use your phone's own code.`,
+  lockNew: "Lock code",
+  lockAgain: "Type it again",
+  lockMismatch: "The two codes are not the same. Type them again.",
+  lockTooEasy: "Choose a code that is not one digit 6 times or a run such as 123456.",
+  lockSave: "Save lock code",
+  lockTitle: "The app is locked",
+  lockLede: (name) => `Signed in as ${name}. Type your lock code to go on.`,
+  lockCode: "Lock code",
+  lockOpen: "Open app",
+  lockWrong: (left) => (left === 1 ? "That code is wrong. 1 try left, then you are signed out." : `That code is wrong. ${left} tries left.`),
+  lockForgot: "Forgot your code? Sign out",
 
   codeTitle: "Enter your code",
   codeLede: (agency) => `Open your authenticator app and type the 6-digit code for ${ending(agency)}`,
@@ -182,6 +225,26 @@ const es: AuthWords = {
   notHere: (agency) => `Esta cuenta no puede entrar a ${agency}. Use la dirección que le dio su agencia.`,
   switchedOff: (agency) => `Su cuenta en ${agency} está desactivada. Si todavía trabaja ahí, pídale a su oficina que la vuelva a activar.`,
   signedOutNote: "Cerró la sesión.",
+  idleNote: (minutes) => `Se cerró su sesión después de ${minutes} minutos sin uso. Entre otra vez para seguir.`,
+  lockedOutNote: (tries) => `Se cerró su sesión después de ${tries} códigos de bloqueo incorrectos. Entre otra vez y elija un código nuevo.`,
+
+  idleTitle: "¿Sigue ahí?",
+  idleBody: (seconds) => `Por privacidad, su sesión se cerrará en ${seconds} segundos.`,
+  stayIn: "Seguir en la sesión",
+
+  lockSetTitle: "Elija un código de bloqueo",
+  lockSetLede: (minutes) => `La aplicación se bloquea después de ${minutes} minutos sin uso. Estos 6 dígitos la abren otra vez en este teléfono. No use el código de su teléfono.`,
+  lockNew: "Código de bloqueo",
+  lockAgain: "Escríbalo otra vez",
+  lockMismatch: "Los dos códigos no son iguales. Escríbalos otra vez.",
+  lockTooEasy: "Elija un código que no sea un dígito 6 veces ni una serie como 123456.",
+  lockSave: "Guardar código",
+  lockTitle: "La aplicación está bloqueada",
+  lockLede: (name) => `Sesión de ${name}. Escriba su código de bloqueo para seguir.`,
+  lockCode: "Código de bloqueo",
+  lockOpen: "Abrir la aplicación",
+  lockWrong: (left) => (left === 1 ? "Ese código no es correcto. Le queda 1 intento; después se cierra la sesión." : `Ese código no es correcto. Le quedan ${left} intentos.`),
+  lockForgot: "¿Olvidó el código? Cerrar sesión",
 
   codeTitle: "Escriba su código",
   codeLede: (agency) => `Abra su aplicación de autenticación y escriba el código de 6 dígitos de ${ending(agency)}`,

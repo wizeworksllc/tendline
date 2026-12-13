@@ -50,6 +50,8 @@ flowchart LR
 
 **Card missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to reprint the card.
 
+**Phone put down:** the app locks after 5 minutes without use (PLAT-01). The consultant types the 6-digit lock code they chose the first time they signed in on that phone; it works with no signal. Five wrong codes sign them out, and they choose a new code at the next sign-in.
+
 ## 3. Supervisor review
 
 1. BCBA opens Approvals and sees only flagged visits, each with its reason (APPR-02).

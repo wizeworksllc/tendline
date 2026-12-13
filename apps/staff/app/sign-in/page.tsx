@@ -22,7 +22,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const t = authWords(lang);
   return (
     <AuthFrame branding={branding} poweredBy={t.poweredBy}>
-      <SignInForm agency={branding.displayName} lang={lang} next={safeNext(next, HOME)} signedOut={out === "1"} />
+      <SignInForm agency={branding.displayName} lang={lang} next={safeNext(next, HOME)} out={out} />
     </AuthFrame>
   );
 }

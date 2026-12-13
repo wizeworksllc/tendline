@@ -8,6 +8,7 @@ import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
 import { totp } from "../src/totp.ts";
+import { keepUnlocked, LOCK_CODE } from "../src/lock.ts";
 
 const password = process.env.DEV_STAFF_PASSWORD ?? "";
 type Keys = Partial<Record<LoginName, string>>;
@@ -118,9 +119,15 @@ async function stillSignedIn(browser: Browser, name: LoginName, origin: string):
     for (let i = 0; ; i++) {
       const res = await page.goto(`${origin}/api/v1/auth/get-session`).catch(() => null);
       const status = res?.status() ?? 500;
-      if (status < 500 || i === 10) return status === 200 && ((await res?.text()) ?? "").includes('"user"');
+      if (status < 500 || i === 10) {
+        if (status !== 200 || !((await res?.text()) ?? "").includes('"user"')) return false;
+        break;
+      }
       await new Promise((r) => setTimeout(r, 2_000));
     }
+    // PLAT-01: a session unused for 15 minutes is ended by the API, which the auth route does not check. A signed-in page does.
+    await page.goto(`${origin}/`);
+    return !/\/(sign-in|two-step)/.test(new URL(page.url()).pathname);
   } finally {
     await context.close();
   }
@@ -142,4 +149,27 @@ setup("sign in every test login", async ({ browser }) => {
     await context.storageState({ path: stateFile(name) });
     await context.close();
   }
+  for (const name of (Object.keys(LOGINS) as LoginName[]).filter((n) => LOGINS[n].app === "field" && (!only || only.includes(n)))) {
+    await withLockCode(browser, name, ORIGINS.field);
+  }
 });
+
+/** PLAT-01: the consultant app asks a new phone for a lock code before it opens. The tests' phone chooses one and keeps it with the saved sign-in. */
+async function withLockCode(browser: Browser, name: LoginName, origin: string): Promise<void> {
+  const context = await browser.newContext({ storageState: stateFile(name) });
+  await keepUnlocked(context);
+  const page = await context.newPage();
+  await page.goto(`${origin}/`);
+  const asked = await page.getByRole("heading", { name: "Choose a lock code" }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (asked) {
+    const cells = page.locator("[data-app-lock] input");
+    await cells.nth(0).click();
+    await page.keyboard.type(LOCK_CODE);
+    await cells.nth(6).click();
+    await page.keyboard.type(LOCK_CODE);
+    await page.getByRole("button", { name: "Save lock code" }).click();
+    await expect(page.locator("[data-app-lock]")).toHaveCount(0);
+    await context.storageState({ path: stateFile(name) });
+  }
+  await context.close();
+}

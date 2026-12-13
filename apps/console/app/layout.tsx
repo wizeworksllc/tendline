@@ -10,6 +10,8 @@ import { consoleWords } from "@tendline/i18n";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import "./globals.css";
+import { IDLE_MINUTES } from "@tendline/contracts";
+import { IdleSignOut } from "@tendline/ui/auth";
 
 export const metadata: Metadata = {
   title: { default: `Tendline ${consoleWords.product.toLowerCase()}`, template: `%s | Tendline console` },
@@ -34,6 +36,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {operator ? (
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <ConsoleSidebar operator={operator} />
+            {/* PLAT-01 automatic logoff. */}
+            <IdleSignOut minutes={IDLE_MINUTES} lang="en" stillHere="/api/still-here" />
             {/* pb-24 keeps the last row clear of the phone dock. */}
             <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
           </div>

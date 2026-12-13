@@ -3,8 +3,10 @@
 // screen from its start, under the agency's own name.
 import { expect, test } from "@playwright/test";
 import { ORIGINS, stateFile } from "../src/places.ts";
+import { keepUnlocked } from "../src/lock.ts";
 
 test.use({ storageState: stateFile("consultant") });
+test.beforeEach(({ context }) => keepUnlocked(context));
 
 test("VISIT-12 links an install file that opens the app full screen under the agency's name", async ({ page }) => {
   await page.goto(`${ORIGINS.field}/`, { waitUntil: "domcontentloaded" });

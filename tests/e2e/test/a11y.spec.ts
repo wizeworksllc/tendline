@@ -3,6 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible } from "../src/axe.ts";
 import { ORIGINS, stateFile, type LoginName } from "../src/places.ts";
+import { keepUnlocked } from "../src/lock.ts";
 
 interface Screen {
   path: string;
@@ -104,6 +105,8 @@ async function settled(page: Page): Promise<void> {
 for (const group of GROUPS) {
   test.describe(`${group.app}${group.login ? ` as ${group.login}` : ", signed out"}`, () => {
     if (group.login) test.use({ storageState: stateFile(group.login) });
+    // PLAT-01: the consultant app opens unlocked, as on a phone in use.
+    if (group.app === "field") test.beforeEach(({ context }) => keepUnlocked(context));
     for (const screen of group.screens) {
       test(`PLAT-08 ${group.app} ${screen.path} meets WCAG 2.1 AA`, async ({ page }) => {
         const res = await page.goto(ORIGINS[group.app] + screen.path);

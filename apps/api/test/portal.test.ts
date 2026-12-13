@@ -190,6 +190,19 @@ describe("portal invites (PORTAL-01)", () => {
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
   });
 
+  it("PLAT-01 signs a family member out of the portal after 15 minutes without use", async () => {
+    const tablet = browser();
+    expect((await signIn(tablet, "rosa.sample@example.test")).status).toBe(200);
+    expect((await tablet.call("/portal/still-here", PORTAL, { method: "POST" })).status).toBe(204);
+    await t.owner.db.execute(sql`update auth.session set last_seen_at = now() - interval '16 minutes'
+      where id = (select s.id from auth.session s join auth."user" u on u.id = s.user_id where u.email = 'rosa.sample@example.test' order by s.created_at desc limit 1)`);
+    const out = await tablet.call("/portal/me", PORTAL);
+    expect(out.status).toBe(401);
+    expect(((await out.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    // Her other sign-in, still in use, is not touched.
+    expect((await rosa.call("/portal/me", PORTAL)).status).toBe(200);
+  });
+
   it("PLAT-10 the sign-in code comes from the portal's agency, in the contact's language, as text and HTML, and names no client", async () => {
     expect((await browser().call("/auth/email-otp/send-verification-otp", PORTAL, { body: { email: "rosa.sample@example.test", type: "sign-in" } })).status).toBe(200);
     const letter = mail.sent.at(-1)!;
