@@ -1,7 +1,7 @@
 // TEN-06 to TEN-11 (D-32): the operator console's API. Synthetic agencies and
 // operators only. Every answer is checked for client data it must not carry.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
@@ -278,6 +278,51 @@ describe("operator console (TEN-06, D-32)", () => {
       tx.execute<{ event: string }>(sql`select detail->>'event' as event from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
     );
     expect(events.map((e) => e.event)).toEqual(["opened", "opened", "opened", "left"]);
+  });
+
+  it("PLAT-01 TEN-10 ends support access after 15 minutes without use, and read-only support may still say it is there", async () => {
+    const agency = (path: string, token: string, method = "GET") =>
+      app().request(`http://x/api/v1${path}`, { method, headers: { host: "app.demo.localhost", "content-type": "application/json", cookie: `tendline.support=${token}` } });
+    const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Visit times show an hour off for one consultant", access: "read", hours: 1 };
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const grant = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting" && x.tenant.id === demoId)!;
+    expect((await call(`/platform/requests/${grant.id}/approve`, ops.admin, { method: "POST" })).status).toBe(200);
+    const { url } = await json<SupportLink>(await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" }));
+    const enter = await app().request("http://x/api/v1/support/enter", {
+      method: "POST",
+      headers: { host: "app.demo.localhost", "content-type": "application/json" },
+      body: JSON.stringify({ ticket: url.split("#")[1] }),
+    });
+    const { token } = await json<SupportEntered>(enter);
+    const hash = createHash("sha256").update(token).digest("hex");
+    const lastUse = (minutesAgo: number) =>
+      t.owner.db.execute(sql`update platform.support_sessions set last_seen_at = now() - make_interval(mins => ${minutesAgo}) where token_hash = ${hash}`);
+    const seen = async () =>
+      (await t.owner.db.execute<{ ago: number }>(sql`select extract(epoch from now() - last_seen_at)::int as ago from platform.support_sessions where token_hash = ${hash}`))[0]!.ago;
+
+    // Read-only support can say it is still there; it changes nothing.
+    expect((await agency("/me/still-here", token, "POST")).status).toBe(204);
+    // Used 14 minutes ago: still in, and the use counts now.
+    await lastUse(14);
+    expect((await agency("/me", token)).status).toBe(200);
+    expect(await seen()).toBeLessThan(5);
+    // 16 minutes without use: ended, and every screen asking says why.
+    await lastUse(16);
+    const idle = await agency("/me", token);
+    expect(idle.status).toBe(401);
+    expect(await code(idle)).toBe("SIGNED_OUT_IDLE");
+    expect(await code(await agency("/clients", token))).toBe("SIGNED_OUT_IDLE");
+    expect(await code(await agency("/me/still-here", token, "POST"))).toBe("SIGNED_OUT_IDLE");
+    // An ended session is never used again, and leaving it is recorded.
+    expect(await seen()).toBeGreaterThan(15 * 60);
+    expect((await agency("/support/leave", token, "POST")).status).toBe(200);
+    expect(await code(await agency("/me", token))).toBe("AUTH_REQUIRED");
+    const events = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute<{ event: string }>(sql`select detail->>'event' as event from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
+    );
+    expect(events.map((e) => e.event)).toEqual(["opened", "left"]);
+    expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
   });
 
   it("TEN-11 counts use per agency for a month, with totals", async () => {

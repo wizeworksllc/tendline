@@ -750,6 +750,10 @@ const en = {
     title: "Support access",
     left: (agency: string) => `You left ${agency}`,
     leftText: "Your support access from this browser has ended. To come back while the grant runs, open the agency again from the console.",
+    /** PLAT-01: support access that went unused for the idle limit. */
+    idle: (agency: string) => `Your support access to ${agency} ended`,
+    idleText: (minutes: number) =>
+      `For privacy, support access ends after ${minutes} minutes without use. To come back while the grant runs, open the agency again from the console.`,
     unusable: "This link did not work. Open the agency again from the console",
     noLink: "This address has no support link in it. Open the agency from the console",
     notIn: (agency: string) => `You are not in ${agency}`,
@@ -1487,6 +1491,9 @@ const es: Words = {
     title: "Acceso de soporte",
     left: (agency) => `Salió de ${agency}`,
     leftText: "Su acceso de soporte desde este navegador terminó. Para volver mientras dure el permiso, abra la agencia de nuevo desde la consola.",
+    idle: (agency) => `Su acceso de soporte a ${agency} terminó`,
+    idleText: (minutes) =>
+      `Por privacidad, el acceso de soporte termina después de ${minutes} minutos sin uso. Para volver mientras dure el permiso, abra la agencia de nuevo desde la consola.`,
     unusable: "Este enlace no funcionó. Abra la agencia de nuevo desde la consola",
     noLink: "Esta dirección no tiene enlace de soporte. Abra la agencia desde la consola",
     notIn: (agency) => `No está en ${agency}`,

@@ -50,7 +50,7 @@ import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
 import { checkInRoutes } from "./check-in.ts";
 import { replayedAt, replaySecret, syncRoutes } from "./sync.ts";
-import { supportOf, supportRoutes, supportToken } from "./support.ts";
+import { supportInUse, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
@@ -254,13 +254,17 @@ export function createApp(opts: AppOptions) {
     c.set("host", hostOf(c));
     c.set("support", null);
     // TEN-10: a Tendline operator under a running support grant, on the staff app's address only.
+    // PLAT-01: it ends after IDLE_MINUTES without use, like a staff sign-in.
     const supportCookie = tenant.domainKind === "app" ? supportToken(c) : null;
-    const support = supportCookie ? await supportOf(db, supportCookie, tenant.tenantId) : null;
+    const support = supportCookie ? await supportInUse(db, supportCookie, tenant.tenantId, IDLE_MINUTES) : null;
+    if (support === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Support access ended after ${IDLE_MINUTES} minutes without use. Open the agency again from the console`);
     if (support) {
       c.set("support", support);
       c.set("userId", null);
       c.set("roles", STAFF_ROLES);
-      if (support.access === "read" && c.req.method !== "GET" && c.req.method !== "HEAD") {
+      // Saying "still here" changes nothing, so read-only support may say it.
+      const stillHere = c.req.method === "POST" && c.req.path.replace(/^\/api\/v1/, "") === "/me/still-here";
+      if (support.access === "read" && c.req.method !== "GET" && c.req.method !== "HEAD" && !stillHere) {
         return fail(c, 403, "SUPPORT_READ_ONLY", "Your support access to this agency is read only. Ask for read and change access in the console");
       }
     } else if (opts.devNoAuth) {
