@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, stillWorking, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CRISIS_CALL_VIEWS,
   PLAN_TYPES,
@@ -79,13 +79,18 @@ async function nowLocal(tx: Tx): Promise<{ now: string; today: string; monday: s
   return t!;
 }
 
-const shiftOut = (s: { id: string; staffId: string; name: string; active: boolean; start: string | null; end: string | null }, now: string): OnCallShift => ({
+/** When a leaver stops covering: the end of their last day (D-59). */
+const leaveEnd = (leavesOn: string | null) => (leavesOn ? `${addDays(leavesOn, 1)}T00:00` : null);
+
+const shiftOut = (s: { id: string; staffId: string; name: string; active: boolean; leavesOn: string | null; start: string | null; end: string | null }, now: string): OnCallShift => ({
   id: s.id,
   staff: { id: s.staffId, name: s.name },
   start: split(s.start)!,
   end: split(s.end)!,
   past: s.end! <= now,
-  active: s.active,
+  // A shift that starts after their last day covers nobody.
+  active: s.active && !(leaveEnd(s.leavesOn) && s.start! >= leaveEnd(s.leavesOn)!),
+  leavesOn: s.leavesOn,
 });
 
 export function crisisRoutes(db: Db) {
@@ -98,19 +103,21 @@ export function crisisRoutes(db: Db) {
     const from = `${start}T00:00`;
     const to = `${addDays(start, 7)}T00:00`;
     const rows = await tx
-      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
+      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, leavesOn: staff.leavesOn, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
       .from(onCallShifts)
       .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
       .where(and(lt(onCallShifts.startsAt, at({ day: addDays(start, 7), time: "00:00" })), gt(onCallShifts.endsAt, at({ day: start, time: "00:00" }))))
       .orderBy(asc(onCallShifts.startsAt));
     const shifts = rows.map((s) => shiftOut(s, t.now));
+    const leaving = new Map(rows.map((s) => [s.id, leaveEnd(s.leavesOn)]));
     // Gaps that still matter: nobody on call between now and the end of the week.
-    // A deactivated person's shift is a gap: the line only rings active staff.
+    // A deactivated person's shift is a gap: the line only rings active staff. A leaver covers up to the end of their last day.
     const gaps: OnCallWeek["gaps"] = [];
     let cursor = from;
     for (const s of shifts.filter((x) => x.active)) {
       if (stamp(s.start) > cursor) gaps.push({ start: split(cursor)!, end: s.start });
-      if (stamp(s.end) > cursor) cursor = stamp(s.end);
+      const ends = [stamp(s.end), leaving.get(s.id)].filter((x): x is string => !!x).sort()[0]!;
+      if (ends > cursor) cursor = ends;
     }
     if (cursor < to) {
       // The last gap runs to the next shift, which can be in the next week, so it shows the real handoff and not midnight.
@@ -123,10 +130,10 @@ export function crisisRoutes(db: Db) {
       gaps.push({ start: split(cursor)!, end: split(after?.start ?? to)! });
     }
     const [current] = await tx
-      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
+      .select({ id: onCallShifts.id, staffId: staff.id, name: staff.name, active: staff.active, leavesOn: staff.leavesOn, start: local(onCallShifts.startsAt), end: local(onCallShifts.endsAt) })
       .from(onCallShifts)
       .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
-      .where(and(sql`${onCallShifts.startsAt} <= now()`, gt(onCallShifts.endsAt, sql`now()`), eq(staff.active, true)));
+      .where(and(sql`${onCallShifts.startsAt} <= now()`, gt(onCallShifts.endsAt, sql`now()`), stillWorking));
     return {
       week: start,
       shifts,

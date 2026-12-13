@@ -110,7 +110,7 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 
 ## 10. Staff member leaves
 
-1. Operations deactivates the staff account. Before it is done, the dialog says how many booked visits and on-call shifts they still hold, and that those shifts will ring nobody.
+1. Operations deactivates the staff account. Before it is done, the dialog says how many booked visits and on-call shifts they still hold, and that those shifts will ring nobody. The dialog takes a last day (D-59): empty switches them off now; with a date they work and sign in as usual through that day, their record and the staff list say "Last day Dec 31", and the worker switches them off when the day ends. Change status > Take back last day keeps them on.
 2. Sessions end and cached data on their phone is wiped at next contact. Signing in again says their account at the agency is switched off.
-3. The crisis roster keeps their shifts, marked as theirs and deactivated, and shows that time as a gap until someone else takes it.
+3. The crisis roster keeps their shifts, marked as theirs and deactivated, and shows that time as a gap until someone else takes it. With a last day set, their shifts show it, and time after the end of that day is already a gap.
 4. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.

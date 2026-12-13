@@ -4,7 +4,7 @@ import { addMember, removeMember, type Auth } from "@tendline/auth";
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { billingHolds } from "./billing.ts";
-import { auditEvents, clients, courseEnrollments, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   STAFF_ROLES,
@@ -266,6 +266,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       region: person.region,
       email: person.email,
       active: person.active,
+      leavesOn: person.leavesOn,
       supervisor: person.supervisorId && supervisorName ? { id: person.supervisorId, name: supervisorName } : null,
       credentials: summarize(person, types, creds.filter((c) => c.staffId === person.id), day),
       caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
@@ -455,7 +456,14 @@ export function staffRoutes(db: Db, auth?: Auth) {
       // PLAT-01: Operations manages every role but Owner. Only an Owner adds, removes or deactivates an Owner.
       const wasOwner = before?.owner ?? false;
       const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;
-      if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && input.active === false))) throw new Invalid(OWNERS_ONLY);
+      if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && (input.active === false || input.leavesOn)))) throw new Invalid(OWNERS_ONLY);
+      // D-59: a last day is for someone still working, from today on.
+      if (input.leavesOn) {
+        if (!before?.row.active) throw new Invalid(`${before?.row.name ?? "This person"} is already inactive`);
+        const [t] = await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`);
+        if (input.leavesOn < t!.today) throw new Invalid("The last day can't be in the past. To switch them off now, leave it empty");
+        if (wasOwner && willBeOwner && (await ownersStaying(tx, id)) === 0) throw new Invalid("The agency needs an Owner who stays. Give someone else the Owner role first");
+      }
       await payrollIdFree(tx, input.payrollId, id);
       const [row] = await tx
         .update(staff)
@@ -469,12 +477,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
         if (owners!.n === 0) throw new Invalid("The agency needs at least one active Owner. Give someone else the Owner role first");
       }
       const detail: Record<string, unknown> = { fields: changedFields(before?.row ?? {}, input) };
-      if (input.active === false) {
-        const freed = await tx.update(clients).set({ bcbaId: null }).where(eq(clients.bcbaId, id)).returning({ id: clients.id });
-        const unled = await tx.update(staff).set({ supervisorId: null }).where(eq(staff.supervisorId, id)).returning({ id: staff.id });
-        detail.unassignedClients = freed.length;
-        detail.unassignedReports = unled.length;
-      }
+      if (input.active === false) Object.assign(detail, await releaseLeaver(tx, id));
       await tx.insert(auditEvents).values(audit(c, "update", "staff", id, null, detail));
       const [after] = await tx.select({ userId: staff.userId }).from(staff).where(eq(staff.id, id));
       return { detail: await loadDetail(tx, id), userId: after?.userId ?? null };

@@ -10,7 +10,7 @@ import type { StaffWords } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { monthTabs } from "@/lib/billing";
-import { addCredential, createStaff, setHourTarget, updateStaff } from "./actions";
+import { addCredential, createStaff, deactivateStaff, setHourTarget, updateStaff } from "./actions";
 
 
 /** Who can supervise: active BCBAs, Operations and Owners, never the person themself. */
@@ -179,12 +179,19 @@ export function CredentialDialog({
 export function StaffStatusMenu({ person }: { person: StaffDetail }) {
     const t = useWords().t.visits.staff;
     const set = updateStaff.bind(null, person.id);
+    const leave = deactivateStaff.bind(null, person.id);
     const [state, formAction, pending] = useActionState(set, initialFormState);
     const [, startTransition] = useTransition();
     const [confirming, setConfirming] = useState(false);
     const reactivate = () => {
         const form = new FormData();
         form.set("active", "true");
+        startTransition(() => formAction(form));
+    };
+    // D-59: they stay on as now, with no last day.
+    const stay = () => {
+        const form = new FormData();
+        form.set("leavesOn", "");
         startTransition(() => formAction(form));
     };
     const loose = [
@@ -206,6 +213,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                    {person.leavesOn && <DropdownMenuItem onClick={stay}>{t.takeBack}</DropdownMenuItem>}
                     {person.active ? (
                         <DropdownMenuItem onClick={() => setConfirming(true)}>{t.deactivateMenu}</DropdownMenuItem>
                     ) : (
@@ -219,11 +227,11 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 onOpenChange={setConfirming}
                 title={t.deactivateTitle(person.name)}
                 description={[loose.length ? t.unassigned(loose) : t.noLoose, booked.length ? t.stayBooked(booked, person.upcoming.onCallShifts > 0) : ""].filter(Boolean).join(" ")}
-                action={set}
+                action={leave}
                 submitLabel={t.deactivate}
                 size="sm"
             >
-                {() => <input type="hidden" name="active" value="false" />}
+                {(v) => <TextField label={t.lastDay} name="leavesOn" type="date" defaultValue={v?.leavesOn ?? person.leavesOn ?? ""} hint={t.lastDayHint} />}
             </FormDialog>
         </>
     );

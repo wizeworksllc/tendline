@@ -2155,6 +2155,40 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await get<OnCallWeek>(`/on-call?week=${week}`)).shifts.every((s) => s.active)).toBe(true);
   });
 
+  it("CRISIS-01 PLAT-01 a leaver covers shifts up to the end of their last day, and works until then (D-59)", async () => {
+    const week = nextMonday();
+    await send("/on-call", "PUT", {
+      week,
+      shifts: [
+        { staffId: a, start: { day: week, time: "08:00" }, end: { day: addDays(week, 1), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 1), time: "08:00" }, end: { day: addDays(week, 2), time: "08:00" } },
+        { staffId: a, start: { day: addDays(week, 2), time: "08:00" }, end: { day: addDays(week, 3), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 3), time: "08:00" }, end: { day: addDays(week, 7), time: "00:00" } },
+      ],
+    });
+    const error = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
+    expect(await error(await send(`/staff/${a}`, "PATCH", { leavesOn: "2020-01-01" }))).toBe("The last day can't be in the past. To switch them off now, leave it empty");
+    expect(await error(await send(`/staff/${a}`, "PATCH", { leavesOn: week, active: false }))).toBe("Send a last day or a status, not both");
+    const set = await json<StaffDetail>(await send(`/staff/${a}`, "PATCH", { leavesOn: week }));
+    expect(set).toMatchObject({ active: true, leavesOn: week });
+    try {
+      const roster = await get<OnCallWeek>(`/on-call?week=${week}`);
+      expect(roster.shifts.map((s) => [s.staff.name, s.active, s.leavesOn])).toEqual([
+        ["Oncall One", true, week],
+        ["Oncall Two", true, null],
+        ["Oncall One", false, week],
+        ["Oncall Two", true, null],
+      ]);
+      // The night after their last day, and the shift after it, ring nobody.
+      expect(roster.gaps).toContainEqual({ start: { day: addDays(week, 1), time: "00:00" }, end: { day: addDays(week, 1), time: "08:00" } });
+      expect(roster.gaps).toContainEqual({ start: { day: addDays(week, 2), time: "08:00" }, end: { day: addDays(week, 3), time: "08:00" } });
+    } finally {
+      // Taking the last day back makes every shift theirs again.
+      expect(await json<StaffDetail>(await send(`/staff/${a}`, "PATCH", { leavesOn: null }))).toMatchObject({ active: true, leavesOn: null });
+    }
+    expect((await get<OnCallWeek>(`/on-call?week=${week}`)).shifts.every((s) => s.active)).toBe(true);
+  });
+
   it("CRISIS-02 logs a call to the client in one step, and CRISIS-04 tracks its follow-up", async () => {
     const res = await send("/crisis-calls", "POST", {
       clientId,
@@ -3001,9 +3035,11 @@ describe("payroll (PAY-01, PAY-02)", () => {
     }
   });
 
-  it("PAY-01 keeps payroll to Owner and Operations", async () => {
+  it("PAY-01 keeps payroll to Owner, Operations and Billing (D-58)", async () => {
     const consultant = await call(app(), "/payroll", host, { headers: { "x-tendline-dev-staff": staffId } });
     expect(consultant.status).toBe(403);
+    const billing = (await json<StaffDetail>(await send("/staff", "POST", { title: "Billing specialist", name: "Pay Billing", email: "paybill@demo.example.test", roles: ["billing"], region: "PB" }))).id;
+    expect((await call(app(), "/payroll", host, { headers: { "x-tendline-dev-staff": billing } })).status).toBe(200);
   });
 });
 
@@ -3106,12 +3142,12 @@ describe("private-pay invoices (BILL-07)", () => {
     expect((await call(app(), `/private-pay/invoices/${third.id}`, host)).status).toBe(404);
   });
 
-  it("BILL-07 keeps private pay to Billing, Operations and the Owner, who only reads", async () => {
+  it("BILL-07 keeps private pay to Billing, Operations and the Owner, who may add an invoice herself (D-57)", async () => {
     const consultant = (await json<StaffDetail>(await send("/staff", "POST", { title: "Consultant", name: "PP Consultant", email: "pp1@demo.example.test", roles: ["consultant"], region: "PP" }))).id;
     const owner = (await json<StaffDetail>(await send("/staff", "POST", { title: "Owner", name: "PP Owner", email: "pp2@demo.example.test", roles: ["owner"], region: "PP" }))).id;
     expect((await call(app(), "/private-pay", host, { headers: { "x-tendline-dev-staff": consultant } })).status).toBe(403);
     expect((await call(app(), "/private-pay", host, { headers: { "x-tendline-dev-staff": owner } })).status).toBe(200);
-    expect((await call(app(), "/private-pay/invoices", host, { method: "POST", body: JSON.stringify({ customerId, memo: null }), headers: { "x-tendline-dev-staff": owner } })).status).toBe(403);
+    expect((await call(app(), "/private-pay/invoices", host, { method: "POST", body: JSON.stringify({ customerId, memo: null }), headers: { "x-tendline-dev-staff": owner } })).status).toBe(201);
   });
 });
 

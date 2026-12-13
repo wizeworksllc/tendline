@@ -366,6 +366,7 @@ export interface StaffChanges {
   languages?: Language[];
   startDate?: string | null;
   active?: boolean;
+  leavesOn?: string | null;
   payrollId?: string | null;
   commuteMiles?: number;
   titleForm?: TitleForm;
@@ -405,6 +406,12 @@ export function parseStaff(raw: unknown, creating: boolean): StaffChanges {
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
     out.active = b.active;
+  }
+  // D-59: a last day, or null to take it back. Switching someone on or off now ends it.
+  if (b.leavesOn !== undefined) out.leavesOn = b.leavesOn === null || b.leavesOn === "" ? null : isoDate(b.leavesOn, "Last day");
+  if (out.active !== undefined) {
+    if (out.leavesOn) throw new Invalid("Send a last day or a status, not both");
+    out.leavesOn = null;
   }
   return out;
 }

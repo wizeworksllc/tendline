@@ -2,7 +2,7 @@
 // own transaction and scope, behind a transaction lock, so two workers never
 // run the same agency at once: the second skips it and the next pass catches up.
 import { sql } from "drizzle-orm";
-import { domainsOf, getMailBranding, withTenant, type Db } from "@tendline/db";
+import { domainsOf, endMembership, getMailBranding, switchOffLeavers, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
@@ -26,6 +26,8 @@ export interface AgencyResult {
   ran: boolean;
   notices: number;
   emails: number;
+  /** D-59: staff switched off because their last day ended. */
+  leavers: number;
 }
 
 export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]> {
@@ -36,23 +38,28 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
     const hosts = (await domainsOf(db, a.tenant_id)).filter((h) => h.kind === "app" || h.kind === "field" || h.kind === "portal");
     const result = await withTenant(db, { tenantId: a.tenant_id }, async (tx) => {
       const [lock] = await tx.execute<{ got: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('tendline.worker.' || ${a.tenant_id})) as got`);
-      if (!lock!.got) return { slug: a.slug, ran: false, notices: 0, emails: 0 };
+      if (!lock!.got) return { slug: a.slug, ran: false, notices: 0, emails: 0, leavers: 0, signIns: [] as string[] };
+      const left = await switchOffLeavers(tx);
+      const leavers = left.ids.length;
+      const signIns = left.userIds;
       const notices = await makeNotices(tx);
       const app = hosts.find((h) => h.kind === "app")?.host;
       const field = hosts.find((h) => h.kind === "field")?.host;
       // With no staff app address there is no link to send: the notices wait in the app.
-      if (!app) return { slug: a.slug, ran: true, notices, emails: 0 };
+      if (!app) return { slug: a.slug, ran: true, notices, emails: 0, leavers, signIns };
       const branding = await getMailBranding(db, app);
-      if (!branding) return { slug: a.slug, ran: true, notices, emails: 0 };
+      if (!branding) return { slug: a.slug, ran: true, notices, emails: 0, leavers, signIns };
       const brand = mailBrand(branding);
       const staffApp = opts.staffOrigin.replace("{host}", app);
       const digests = await sendDigests(tx, opts.email, { brand, staffApp, fieldApp: field ? opts.fieldOrigin.replace("{host}", field) : null });
       const portal = hosts.find((h) => h.kind === "portal")?.host;
       const news = portal ? await sendContentEmails(tx, opts.email, { brand, portal: opts.portalOrigin.replace("{host}", portal) }) : 0;
       const emails = digests + news + (await sendReportEmails(tx, opts.email, { brand, staffApp }));
-      return { slug: a.slug, ran: true, notices, emails };
+      return { slug: a.slug, ran: true, notices, emails, leavers, signIns };
     });
-    results.push(result);
+    // Their sign-ins end once the switch-off is saved. Each request already refuses an inactive person.
+    for (const userId of result.signIns) await endMembership(db, { tenantId: a.tenant_id, userId });
+    results.push({ slug: result.slug, ran: result.ran, notices: result.notices, emails: result.emails, leavers: result.leavers });
   }
   // TEN-11: the console's Health box shows when the worker last finished a pass.
   await db.execute(sql`select platform.record_job_run('worker')`);

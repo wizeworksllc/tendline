@@ -76,11 +76,11 @@ is a `major` issue, not a rating.**
 | Approvals | `/approvals` | 8 | 5 → 8 | costs missing from the review #064, 'did not add one' when she gave two reasons #078 (both fixed); at 360 px 'Approval rules' sits alone above the tabs, and the tabs scroll sideways | P04, P05 |
 | Billing | `/billing` | 8 | 5 → 8 | held visits sent Billing to No access #040 (fixed); a waiting state ('Entered Dec 12, awaiting payment') has no pill, so it reads as loose bold text | P08 |
 | Billing worksheet | `/billing/[centerId]` | 6 → 8 | 3 → 8 | billed units past the authorization #039 (blocker, fixed); no word that Mark entered is final #044, note ended '..' #047, page wider than the phone #049 (all fixed); 360 px card per line is long for 17 lines | P08 |
-| Payroll | `/billing/payroll` | 8 | 4 | Billing has no way in #048 (decision); T&K sample data has no trips, so every period reads 0.0 miles | P08 |
+| Payroll | `/billing/payroll` | 8 | 4 → 8 | Billing had no way in #048 (fixed, D-58); T&K sample data has no trips, so every period reads 0.0 miles | P08 |
 | Pay period | `/billing/payroll/[id]` | 8 | 8 | 79 file lines under the totals make a long page at 360; CSV matched the screen | P08 |
 | Private pay | `/billing/private-pay` | 8 | 4 → 8 | a part-paid invoice dropped out of what is owed #046 (blocker, fixed); New invoice does not say which customer has sessions to bill | P08 |
 | Private-pay invoice | `/billing/private-pay/[id]` | 8 | 6 → 8 | 'Services's rate' #045 and the part-paid dialog #046 (fixed); a session's 1 h 38 min bills as 1.63 h with no note of the rounding | P08 |
-| Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone still cannot bill #016 (decision) | P02 |
+| Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone could not bill #016 (fixed, D-57) | P02 |
 | Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
 | Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
 | Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020, nothing said the crisis line could not find a client with a card #033 (both fixed); Visits says nothing of a booked visit until it starts | P03, P07 |
@@ -92,7 +92,7 @@ is a `major` issue, not a rating.**
 | Client: Plans | `/clients/[id]/plans` | — | — | | |
 | Client: Team | `/clients/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
 | Client: Visits | `/clients/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
-| Crisis line | `/crisis` | 8 | 6 → 8 (P07); 3 → 8 (P10) | Add shift stopped after a typed date #034, said a deactivated person was on call #075 (both fixed); a new shift starts after the last one, not in the gap that needs filling | P07, P10 |
+| Crisis line | `/crisis` | 8 | 6 → 8 (P07); 3 → 8 (P10) | Add shift stopped after a typed date #034, said a deactivated person was on call #075 (both fixed); 'Needs someone' was cut off at 360 (fixed with #076); a new shift starts after the last one, not in the gap that needs filling | P07, P10 |
 | Crisis calls | `/crisis/calls` | 8 | 8 | each call is a tall card at 360; the follow-up chip sits below the fold | P07 |
 | Log a crisis call | `/crisis/new` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | 8 | 8 | the lede is under 16 px; the email it sends said she had a new account #072 (fixed) | P10 |
@@ -134,7 +134,7 @@ is a `major` issue, not a rating.**
 | /settings/website | `/settings/website` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | 8 | 8 | nothing beyond the shared sign-in card | P01 |
 | Staff | `/staff` | 7 | 8 | the 'All current' badge breaks over two lines in the table at 1440 px | P10 |
-| /staff/[id] | `/staff/[id]` | 8 | 4 → 8 | Deactivate did not say his on-call shifts go uncovered #069, record said 'Can sign in' #077 (both fixed); no last day can be set #076 (open) | P10 |
+| /staff/[id] | `/staff/[id]` | 8 | 4 → 8 | Deactivate did not say his on-call shifts go uncovered #069, record said 'Can sign in' #077 (both fixed); no last day could be set #076 (fixed, D-59); the last day shows twice, as a badge and in the sentence under the name | P10 |
 | Support access | `/support` | 8 | 8 | the lede is under 16 px; it does not say the grant itself still runs until its end time | P10 |
 | Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011, BCBA plan work missing #026, consultant not sent to the visit app #029 (all fixed); a consultant still sees the whole agency's visit count | P01, P04, P05 |
 | Training | `/training` | 7 | 4 | 'No courses yet' with no way to add one and no word on who loads it #017 (scope) | P02 |

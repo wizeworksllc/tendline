@@ -227,6 +227,8 @@ export interface CredentialSummary {
 export interface StaffSummary extends StaffMember {
   email: string;
   active: boolean;
+  /** D-59: their last day, YYYY-MM-DD, while one is set. They work as usual through it; the worker switches them off when it ends. */
+  leavesOn: string | null;
   supervisor: { id: string; name: string } | null;
   credentials: CredentialSummary;
   /** Clients with this person as BCBA. */
@@ -314,7 +316,10 @@ export interface StaffInput {
   supervisorId?: string | null;
   languages?: Language[];
   startDate?: string | null;
+  /** Sending it ends any last day: true or false takes effect now. */
   active?: boolean;
+  /** D-59: the last day of an active person, today or later; null takes it back. */
+  leavesOn?: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId?: string | null;
   commuteMiles?: number;
@@ -360,8 +365,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   plans: { owner: grant("read", "write"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read"), crisis: only("crisis", "read") },
   signatures: { owner: grant("read"), operations: grant("read", "write"), bcba: grant("read", "write") },
   crisis_log: { owner: grant("read"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write"), crisis: grant("read", "write") },
-  billing_worksheets: { owner: grant("read"), operations: grant("read", "write"), billing: grant("read", "write") },
-  payroll_export: { owner: grant("read", "write"), operations: grant("read", "write") },
+  billing_worksheets: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read", "write") },
+  payroll_export: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read", "write") },
   dashboards: { owner: only("owner_dashboard", "read"), operations: only("operations_dashboard", "read"), billing: only("operations_dashboard", "read"), bcba: only("supervisor_dashboard", "read") },
   staff_records: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read"), consultant: only("self", "read"), crisis: only("self", "read") },
   user_management: { owner: grant("write"), operations: only("non_owner_roles", "write") },
@@ -1737,8 +1742,10 @@ export interface OnCallShift {
   end: LocalTime;
   /** It has ended, so it stays as it was. */
   past: boolean;
-  /** CRISIS-01: the person can take calls. A deactivated person's shift covers nobody: the line does not ring them. */
+  /** CRISIS-01: the person can take calls. A deactivated person's shift covers nobody: the line does not ring them. Nor does a shift that starts after their last day. */
   active: boolean;
+  /** D-59: the person's last day, YYYY-MM-DD, while one is set. */
+  leavesOn: string | null;
 }
 
 /** One week of the roster, Monday to Monday in the agency's time zone. */

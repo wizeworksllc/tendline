@@ -36,6 +36,13 @@ export async function updateStaff(id: string, prev: FormState, form: FormData): 
   return (await submit(prev, form, { path, method: "PATCH", body: staffBody(form), refresh: "/" })).state;
 }
 
+/** PLAT-01 flow 10: switch someone off now, or at the end of the last day picked (D-59). */
+export async function deactivateStaff(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const path = `${BASE}/${encodeURIComponent(id)}`;
+  const leavesOn = String(form.get("leavesOn") ?? "").trim();
+  return (await submit(prev, form, { path, method: "PATCH", body: leavesOn ? { leavesOn } : { active: false }, refresh: "/" })).state;
+}
+
 /** STAFF-02: a new credential, or the renewed one. */
 export async function addCredential(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body = {

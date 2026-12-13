@@ -1,13 +1,13 @@
 # 016 — An Owner on her own cannot bill anyone
 
-**Status:** open
+**Status:** fixed
 **Severity:** major
 **Found by:** P02 · Golden Hour Group Home Training Co. · act 4
 **Surface:** Staff app › Billing › Private pay; Settings › Users and roles › Change roles
 **Filed:** 2026-12-12
-**Fixed:** —
-**Confirmed by:** —
-**Blocked on:** decision
+**Fixed:** 2026-12-12
+**Confirmed by:** re-ran P02 act 4 as Bea on Dec 12, 6:08 PM: Customers shows "Add customer", Private pay shows "New invoice"; she started a draft for Hanford Oaks ("Draft for Hanford Oaks Supported Living Services — North Douty Street Residence · Draft, not issued") and deleted it ("Drafts 0").
+**Blocked on:** —
 
 ## What happened
 
@@ -32,3 +32,7 @@ Small agencies are run by their Owner. Golden Hour's only income is private pay.
 ## Rating effect
 
 Staff › Customers and Users and roles: Ease capped at 5 for a sole Owner until decided.
+
+## Decision and fix
+
+Brandon chose option 2 on 2026-12-12 (D-57): the Owner reads and changes billing. `ROLE_ACCESS.billing_worksheets` gives the Owner write, so Regional Center worksheets and private pay open for her. The roles doc matches. Nobody still grants themselves a role. No role now reads billing without changing it, so the customers page no longer tells anyone to add the Billing role. Tests: BILL-07 (an Owner adds an invoice) and PLAT-01 access.

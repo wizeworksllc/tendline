@@ -40,11 +40,13 @@ export async function StaffRecord({
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 id="staff-name">{person.name}</h1>
             <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? t.active : t.inactive}</Badge>
+            {person.leavesOn && <Badge variant="soft" color="warning">{s.lastDayOn(f.date(person.leavesOn))}</Badge>}
           </div>
           <p className="text-secondary">
             {person.title}
             {person.region ? `, ${person.region}` : ""}.
             {person.startDate && t.started(f.date(person.startDate))}
+            {person.leavesOn && t.leaving(f.date(person.leavesOn))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">

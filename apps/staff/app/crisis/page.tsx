@@ -133,8 +133,11 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
     key(a).localeCompare(key(b)),
   );
   const stamp = (x: { day: string; time: string }) => `${x.day}T${x.time}`;
+  // A deactivated person's shift, or the part of a leaver's shift past their last day (D-59).
+  const leaveEnd = (s: OnCallShift) => (s.leavesOn ? `${shiftDay(s.leavesOn, 1)}T00:00` : null);
   const heldBy = (g: OnCallWeek["gaps"][number]) =>
-    week.shifts.find((s) => !s.active && stamp(s.start) < stamp(g.end) && stamp(s.end) > stamp(g.start))?.staff.name;
+    week.shifts.find((s) => (!s.active || (leaveEnd(s) && stamp(s.end) > leaveEnd(s)!)) && stamp(s.start) < stamp(g.end) && stamp(s.end) > stamp(g.start));
+  const heldText = (s: OnCallShift) => (s.leavesOn ? w.wasLeaving(s.staff.name, f.date(s.leavesOn)) : w.wasOff(s.staff.name));
   const handoff = handoffs(live, lang);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (
@@ -173,18 +176,21 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
                       <CardBody className="gap-0.5 p-3">
                         <span className="text-secondary">{f.label(span(x.s, lang, week.week))}</span>
                         {x.kind === "shift" ? (
-                          <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
+                          <>
+                            <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
+                            {x.s.leavesOn && !x.s.past && <span className="text-secondary">{w.lastDayOn(f.date(x.s.leavesOn))}</span>}
+                          </>
                         ) : (
                           <>
                             <span className="font-semibold">{w.nobodyOnCall}</span>
-                            {heldBy(x.s) && <span className="text-secondary">{w.wasOff(heldBy(x.s)!)}</span>}
+                            {heldBy(x.s) && <span className="text-secondary">{heldText(heldBy(x.s)!)}</span>}
                           </>
                         )}
                         {current && (
                           <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>
                         )}
                         {x.kind === "gap" && (
-                          <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start">
+                          <Badge size="sm" color="warning" variant="soft" className="mt-1 h-auto self-start whitespace-normal">
                             <AlertTriangle aria-hidden />
                             {w.needsSomeone}
                           </Badge>

@@ -1,13 +1,13 @@
 # The billing specialist cannot run payroll
 
-**Status:** open
+**Status:** fixed
 **Severity:** major
 **Found by:** P08 · T&K Innovators · act 8
 **Surface:** Staff app › Billing › Payroll
 **Filed:** 2026-12-12
-**Fixed:** —
-**Confirmed by:** —
-**Blocked on:** decision
+**Fixed:** 2026-12-12
+**Confirmed by:** re-ran P08 act 8 as Priya on Dec 12, 6:07 PM: Billing links to Payroll; "Payroll" lists Nov 26 – Dec 9 (7, 125, 169.91, Exported Dec 12) with "New pay period"; the period shows "Download CSV".
+**Blocked on:** —
 
 ## What the person saw
 
@@ -24,3 +24,7 @@ Priya does month-end for T&K, payroll included. Billing has no "Payroll export" 
 3. **Keep it.** T&K gives Priya the Operations role as well, which also opens referrals, staff and settings.
 
 Recommended: **1**. Q-09 (T&K's payroll format) is still open, so T&K Billing should confirm who runs payroll at the same time.
+
+## Decision and fix
+
+Brandon chose option 1 on 2026-12-12 (D-58): the Billing role reads and exports payroll. `ROLE_ACCESS.payroll_export` grants Billing read and write, so the Billing page shows "Payroll export" and `/billing/payroll` opens. The roles doc and the API doc match. Q-09 (T&K's payroll format) is still open. Tests: PAY-01 (Billing opens payroll) and PLAT-01 access.

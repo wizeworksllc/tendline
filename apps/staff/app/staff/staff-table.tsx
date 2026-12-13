@@ -35,7 +35,7 @@ function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["st
 
 /** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, languages, supervisor, caseload and hours. */
 export async function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
-  const { lang, t: words } = await getWords();
+  const { lang, t: words, f } = await getWords();
   const t = words.visits.staff;
   return (
     <Card>
@@ -58,6 +58,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
                 {/* Stacked on a phone, the whole block opens the person. */}
                 <Link href={`/staff/${s.id}`} className="link link-hover @max-xl:after:absolute @max-xl:after:inset-0">{s.name}</Link>
                 <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
+                {s.leavesOn && <div className="font-normal text-secondary">{t.lastDayOn(f.date(s.leavesOn))}</div>}
               </th>
               <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
               <td className="hidden @4xl:table-cell">{languageList(s.languages, lang)}</td>
