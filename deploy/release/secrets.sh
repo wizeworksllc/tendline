@@ -45,8 +45,16 @@ fetch caddy_admin_url "CADDY-DATABASE-ADMIN-URL"
 fetch caddy_password "CADDY-DB-PASSWORD"
 fetch wizelens "wizelens-otlp"
 
-secret "$ns" api-secrets DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key
-secret "$ns" worker-secrets DATABASE_URL=db_url ACS_CONNECTION_STRING=acs
+api=(DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key)
+worker=(DATABASE_URL=db_url ACS_CONNECTION_STRING=acs)
+# Dev only: mail to a made-up person goes to a real test inbox (EMAIL_TEST_INBOX, an address with {user}).
+if [ "$env" = "dev" ]; then
+  fetch dev_mail_to "DEV-MAIL-TO"
+  api+=(EMAIL_TEST_INBOX=dev_mail_to)
+  worker+=(EMAIL_TEST_INBOX=dev_mail_to)
+fi
+secret "$ns" api-secrets "${api[@]}"
+secret "$ns" worker-secrets "${worker[@]}"
 secret "$ns" migrate-secrets DATABASE_OWNER_URL=db_admin_url APP_DB_PASSWORD=app_db_password
 # Dev only: the shared password of the synthetic people (the dev-logins task in release.yml).
 if [ "$env" = "dev" ]; then

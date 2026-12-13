@@ -47,7 +47,7 @@ Requirement IDs go in commit messages, test names and PR titles, as for every ot
 
 | Environment | Data | Who signs in |
 | --- | --- | --- |
-| Dev | Synthetic, from the seed task on every dev release (`deploy/release/task.sh`, after the apps) | Every synthetic person and the synthetic operators, with the password in the vault: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-STAFF-PASSWORD --query value -o tsv`. Also the real operator |
+| Dev | Synthetic, from the seed task on every dev release (`deploy/release/task.sh`, after the apps) | Every synthetic person and the synthetic operators, with the password in the vault: `az keyvault secret show --vault-name kv-tendline-nonprod-cus -n DEV-STAFF-PASSWORD --query value -o tsv`. Also the real operator. Mail to a made-up person (a domain kept for tests: `.test`, `example.org` and the like) goes to the test inbox in the vault secret `DEV-MAIL-TO`, an address with `{user}`, the made-up address's part before the @ (`EMAIL_TEST_INBOX`, dev only). So sign-in codes, password resets and invitations for the synthetic people arrive there |
 | Staging, production | None until people enter it | The real operator, added once; then each agency's Owner, invited from the console |
 
 Add an operator (any environment, signed in to its cluster):
