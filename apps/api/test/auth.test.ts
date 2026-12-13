@@ -167,6 +167,34 @@ describe("staff sign-in (PLAT-01)", () => {
     expect((await elsewhere.call(app(), "/me/nav-counts", DEMO)).status).toBe(401);
   });
 
+  it("PLAT-01 signs a person out of the office app after 15 minutes without use, and every sign-in ends after 12 hours", async () => {
+    const sessions = () =>
+      t.owner.db.execute<{ id: string; hours: number }>(
+        sql`select s.id, extract(epoch from s.expires_at - s.created_at) / 3600 as hours from auth.session s join auth."user" u on u.id = s.user_id where u.email = 'pat.lee@example.test'`,
+      );
+    const [made] = await sessions();
+    expect(Math.round(Number(made!.hours))).toBe(12);
+    // Use keeps it open, and never stretches it past 12 hours.
+    expect((await pat.call(app(), "/me/still-here", TK, { method: "POST" })).status).toBe(204);
+    expect(Math.round(Number((await sessions())[0]!.hours))).toBe(12);
+    const idle = () => t.owner.db.execute(sql`update auth.session set last_seen_at = now() - interval '16 minutes' where id = ${made!.id}`);
+    // The consultant app locks on the phone instead, so 16 minutes there still lets the person in.
+    await idle();
+    expect((await pat.call(app(), "/me/nav-counts", "field.tk.localhost")).status).toBe(200);
+    await idle();
+    const out = await pat.call(app(), "/me/nav-counts", TK);
+    expect(out.status).toBe(401);
+    expect(((await out.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    // It stays ended: the next request gets the same answer, and the session expires within 2 minutes.
+    const again = await pat.call(app(), "/me", TK);
+    expect(((await again.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    const [ended] = await t.owner.db.execute<{ soon: boolean }>(sql`select expires_at <= now() + interval '2 minutes' as soon from auth.session where id = ${made!.id}`);
+    expect(ended!.soon).toBe(true);
+    // Signed in again for the tests that follow.
+    expect((await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } })).status).toBe(200);
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
+  });
+
   it("PLAT-01 turning someone off ends their sessions at once, and they can't sign in again", async () => {
     const off = await browser().call(admin(), `/staff/${person.id}`, TK, { method: "PATCH", body: { active: false } });
     expect(off.status).toBe(200);

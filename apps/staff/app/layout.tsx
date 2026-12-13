@@ -17,6 +17,8 @@ import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
+import { IDLE_MINUTES } from "@tendline/contracts";
+import { IdleSignOut } from "@tendline/ui/auth";
 
 const isLocal = process.env.NODE_ENV !== "production";
 
@@ -82,6 +84,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {user ? (
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <StaffSidebar branding={branding} user={user} />
+            {/* PLAT-01 automatic logoff. Support access ends with its grant, and the console that opened it has its own limit. */}
+            {!user.support && <IdleSignOut minutes={IDLE_MINUTES} lang={lang} stillHere="/api/still-here" />}
             {/* pb-24 keeps the last row clear of the phone dock. */}
             <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">
               {user.support && <SupportBanner support={user.support} />}

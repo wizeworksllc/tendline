@@ -17,6 +17,7 @@
     "./auth": "./src/components/auth/index.ts",
     "./brand-colours": "./src/tokens/brand.ts",
     "./auth-forward": "./src/components/auth/forward.ts",
+    "./lock-script": "./src/components/auth/lock-script.ts",
     "./content-body": "./src/components/content/content-body.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",

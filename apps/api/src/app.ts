@@ -3,7 +3,7 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, sessionInUse, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
@@ -71,7 +71,7 @@ import { trainingRoutes } from "./training.ts";
 import { contentRoutes, Forbidden } from "./content.ts";
 import type { Auth } from "@tendline/auth";
 import { staff } from "@tendline/db";
-import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
+import { IDLE_MINUTES, STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import { eq } from "drizzle-orm";
 
 export interface AppOptions {
@@ -215,13 +215,16 @@ export function createApp(opts: AppOptions) {
   /**
    * The staff member behind this request: a session made on this agency's
    * address (TEN-02), a staff row linked to that person, still active. "mfa"
-   * when they have not turned on a second factor yet.
+   * when they have not turned on a second factor yet. "idle" when a session on
+   * the office app went IDLE_MINUTES without use: it is ended (PLAT-01 automatic
+   * logoff). The consultant app locks on the phone instead, so it is not timed here.
    */
   type Who = { id: string; roles: readonly StaffRole[] };
-  const signedInStaff = async (c: Context, tenantId: string): Promise<Who | "mfa" | null> => {
+  const signedInStaff = async (c: Context, tenantId: string, timed: boolean): Promise<Who | "mfa" | "idle" | null> => {
     if (!auth) return null;
     const found = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId !== tenantId) return null;
+    if (timed && !(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
     const [row] = await withTenant(db, { tenantId }, (tx) =>
       tx.select({ id: staff.id, active: staff.active, roles: staff.roles }).from(staff).where(eq(staff.userId, found.user.id)),
     );
@@ -263,14 +266,15 @@ export function createApp(opts: AppOptions) {
     } else if (opts.devNoAuth) {
       // DEV and tests only: a real session when there is one, else the staff
       // member a test names in a header, else nobody (the staff app's Owner).
-      const session = await signedInStaff(c, tenant.tenantId);
+      const session = await signedInStaff(c, tenant.tenantId, tenant.domainKind === "app");
       const devStaff = c.req.header("x-tendline-dev-staff");
-      const who = session && session !== "mfa" ? session : devStaff && UUID.test(devStaff) ? await namedStaff(tenant.tenantId, devStaff) : null;
+      const who = session && session !== "mfa" && session !== "idle" ? session : devStaff && UUID.test(devStaff) ? await namedStaff(tenant.tenantId, devStaff) : null;
       c.set("userId", who?.id ?? null);
       c.set("roles", who?.roles ?? STAFF_ROLES);
     } else {
-      const who = await signedInStaff(c, tenant.tenantId);
+      const who = await signedInStaff(c, tenant.tenantId, tenant.domainKind === "app");
       if (!who) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+      if (who === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
       if (who === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
       c.set("userId", who.id);
       c.set("roles", who.roles);

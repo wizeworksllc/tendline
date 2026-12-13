@@ -12,8 +12,10 @@ import {
   PasswordInput,
   PinInput,
 } from "@wizeworks/silicaui-react";
+import { IDLE_MINUTES, IDLE_OUT, LOCK_TRIES, LOCKED_OUT } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { authCall, EMAIL } from "./auth-call";
+import { markUse } from "./last-use";
 
 type Stage = "password" | "app" | "backup";
 
@@ -25,17 +27,19 @@ export function SignInForm({
   agency,
   lang,
   next,
-  signedOut,
+  out,
   lede,
 }: {
   agency: string;
   lang: Lang;
   next: string;
-  signedOut: boolean;
+  /** The page's ?out=: "1" after signing out, IDLE_OUT after the idle limit, LOCKED_OUT after too many wrong lock codes (PLAT-01). */
+  out?: string | undefined;
   /** The line under the heading, when "Staff sign-in for ..." is not who signs in here (the operator console). */
   lede?: string;
 }) {
   const t = authWords(lang);
+  const note = out === IDLE_OUT ? t.idleNote(IDLE_MINUTES) : out === LOCKED_OUT ? t.lockedOutNote(LOCK_TRIES) : out === "1" ? t.signedOutNote : null;
   const [stage, setStage] = useState<Stage>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,7 +73,10 @@ export function SignInForm({
       setCode("");
       return;
     }
-    if (res.ok) return window.location.assign(next);
+    if (res.ok) {
+      markUse();
+      return window.location.assign(next);
+    }
     if (res.status === 401) return setFailure(t.badPassword);
     if (res.status === 403) return setFailure((res.data as { code?: string } | null)?.code === "ACCOUNT_OFF" ? t.switchedOff(agency) : t.notHere(agency));
     setFailure(failureFor(res.status));
@@ -82,7 +89,10 @@ export function SignInForm({
     setFailure(null);
     const res = await authCall(stage === "app" ? "/two-factor/verify-totp" : "/two-factor/verify-backup-code", { code: typed });
     setBusy(false);
-    if (res.ok) return window.location.assign(next);
+    if (res.ok) {
+      markUse();
+      return window.location.assign(next);
+    }
     if (res.status === 0 || res.status === 429 || res.status >= 500) return setFailure(failureFor(res.status));
     setErrors({ code: stage === "app" ? t.badCode : t.badBackup });
     setCode("");
@@ -178,10 +188,10 @@ export function SignInForm({
         <Heading level={1} size={4}>{t.signInTitle}</Heading>
         <p className="text-sm text-secondary">{lede ?? t.signInLede(agency)}</p>
       </div>
-      {signedOut && !failure && (
-        <Alert color="success" variant="soft" role="status">
+      {note && !failure && (
+        <Alert color={out === "1" ? "success" : "info"} variant="soft" role="status">
           <AlertContent>
-            <AlertTitle>{t.signedOutNote}</AlertTitle>
+            <AlertTitle>{note}</AlertTitle>
           </AlertContent>
         </Alert>
       )}

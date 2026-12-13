@@ -18,6 +18,9 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
   // PLAT-01: who is signed in, for the staff app's sidebar and its role-based navigation.
+  // PLAT-01 automatic logoff: the browser says the person is still working (typing, scrolling) between page loads. The sign-in check has already marked the session used.
+  r.post("/me/still-here", (c) => c.body(null, 204));
+
   r.get("/me", async (c) => {
     // TEN-10: a Tendline operator under support access. The staff app shows a banner from this.
     const support = c.var.support;

@@ -23,7 +23,7 @@ export type MemberRole = "staff" | "portal";
 const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
 
 // The limits live in contracts so the sign-in screens show the same numbers.
-import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SESSION_HOURS, SET_PASSWORD_HOURS } from "@tendline/contracts";
 export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
 
 export interface AuthOptions {
@@ -97,8 +97,9 @@ export function createAuth(opts: AuthOptions) {
     },
     user: { additionalFields: {} },
     session: {
-      expiresIn: 60 * 60 * 12,
-      updateAge: 60 * 60,
+      // PLAT-01 automatic logoff: a sign-in lasts SESSION_HOURS from when it was made. Use does not stretch it.
+      expiresIn: 60 * 60 * SESSION_HOURS,
+      disableSessionRefresh: true,
       additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
     },
     emailAndPassword: {

@@ -26,6 +26,7 @@ export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts
 export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
 export { releaseLeaver, endMembership, switchOffLeavers, ownersStaying, stillWorking } from "./leavers.ts";
+export { sessionInUse } from "./idle.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";
 export { seedConsole } from "./dev-seed/console.ts";

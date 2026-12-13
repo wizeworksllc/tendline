@@ -3356,6 +3356,20 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const SET_PASSWORD_HOURS = 24;
 /** PORTAL-01: a sign-in code lasts 10 minutes and allows 5 tries. */
 export const CODE_MINUTES = 10;
+/** PLAT-01 automatic logoff (hipaa-compliance.md): every sign-in ends 12 hours after it was made, used or not. */
+export const SESSION_HOURS = 12;
+/** PLAT-01 automatic logoff: the office app, the family portal and the console sign a person out after 15 minutes without use. */
+export const IDLE_MINUTES = 15;
+/** PLAT-01 automatic logoff: the consultant app locks after 5 minutes without use, and opens again with the lock code the person set on that phone. */
+export const LOCK_MINUTES = 5;
+/** The lock code is 6 digits; 5 wrong tries sign the person out. */
+export const LOCK_CODE_LENGTH = 6;
+export const LOCK_TRIES = 5;
+/** The sign-in page says why a session ended: ?out=idle after the idle limit, ?out=locked after too many wrong lock codes. */
+export const IDLE_OUT = "idle";
+export const LOCKED_OUT = "locked";
+/** The API's error code when it ended a session for being idle. */
+export const SIGNED_OUT_IDLE = "SIGNED_OUT_IDLE";
 
 /** GET /api/v1/me: the signed-in staff member (PLAT-01). */
 export interface Me {
