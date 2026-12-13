@@ -1,7 +1,7 @@
 // PLAT-10: email through Azure Communication Services (D-34). Synthetic addresses only.
 import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { acsEmail, emailFromEnv, parseAcsConnectionString, signAcs, type Fetch } from "../src/index.ts";
+import { acsEmail, emailFromEnv, isTestAddress, memoryEmail, parseAcsConnectionString, signAcs, testInbox, type Fetch } from "../src/index.ts";
 
 const KEY = Buffer.from("synthetic-test-key-not-a-real-one").toString("base64");
 const CONN = `endpoint=https://acs-test.unitedstates.communication.azure.com/;accesskey=${KEY}`;
@@ -81,5 +81,34 @@ describe("PLAT-10 email through Azure Communication Services", () => {
     expect(() => emailFromEnv({ EMAIL_DRIVER: "acs", ACS_CONNECTION_STRING: CONN, EMAIL_FROM: "a@b.c" })).not.toThrow();
     expect(() => emailFromEnv({ NODE_ENV: "production" })).toThrow(/EMAIL_DRIVER/);
     expect(() => emailFromEnv({ NODE_ENV: "development" })).not.toThrow();
+  });
+});
+
+describe("PLAT-10 dev test inbox", () => {
+  const INBOX = "tester+{user}@inbox.example.net";
+  const message = (to: string) => ({ to, fromName: "Sierra Foothill", subject: "Your sign-in code", text: "Code 204913" });
+
+  it("knows the domains kept for tests", () => {
+    for (const a of ["renata.alvarez@tk.example.org", "avery@ops.tendline.test", "family.alvarado@example.test", "x@example.com", "x@a.invalid", "x@b.localhost"]) {
+      expect(isTestAddress(a), a).toBe(true);
+    }
+    for (const a of ["hello@wize.works", "x@notexample.org", "x@example.org.uk", "x@testing.com"]) expect(isTestAddress(a), a).toBe(false);
+  });
+
+  it("sends mail for made-up people to the test inbox, named by the part before the @, and other mail as it is", async () => {
+    const inner = memoryEmail();
+    const mail = testInbox(inner, INBOX);
+    await mail.send(message("Renata.Alvarez@tk.example.org"));
+    await mail.send(message("o'brien+x@demo.example.org"));
+    await mail.send(message("hello@wize.works"));
+    expect(inner.sent.map((m) => m.to)).toEqual(["tester+renata.alvarez@inbox.example.net", "tester+o-brien-x@inbox.example.net", "hello@wize.works"]);
+    expect(inner.sent[0]).toMatchObject({ subject: "Your sign-in code", text: "Code 204913" });
+  });
+
+  it("runs only in dev, and only with {user} in an address", () => {
+    expect(() => testInbox(memoryEmail(), "tester@inbox.example.net")).toThrow(/\{user\}/);
+    expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX, TENDLINE_ENV: "dev" })).not.toThrow();
+    expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX, TENDLINE_ENV: "staging" })).toThrow(/dev only/);
+    expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX })).toThrow(/dev only/);
   });
 });
