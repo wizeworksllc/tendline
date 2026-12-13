@@ -104,7 +104,7 @@ Invoice a facility customer for its unbilled sessions, issue, email, record $410
 
 **Done when:** the period exports and locks; the CSV totals match the screen.
 
-**Outcome: blocked on a decision, #048.** Billing cannot open Payroll. Renata (Owner) exported Nov 26 – Dec 9 instead: 7 people, 125 visits, 2 facility sessions, 169.91 hours. The CSV (79 lines) adds to 169.91 hours and 127 visits and sessions, and each person's hours match the screen. Miles are 0.0 everywhere: T&K's sample data has no trips.
+**Outcome: blocked on a decision, #048; decided and fixed after the run (D-58).** Billing cannot open Payroll. Renata (Owner) exported Nov 26 – Dec 9 instead: 7 people, 125 visits, 2 facility sessions, 169.91 hours. The CSV (79 lines) adds to 169.91 hours and 127 visits and sessions, and each person's hours match the screen. Miles are 0.0 everywhere: T&K's sample data has no trips.
 
 ---
 
@@ -136,10 +136,10 @@ Month-end at real volume in tenant #1's brand, with every total checked by hand.
 
 | | Result |
 | --- | --- |
-| Acts completed | 8 of 8 (act 8 done by the Owner, blocked on #048) |
+| Acts completed | 8 of 8 (act 8 done by the Owner in the run; #048 fixed after it, and Priya then opened payroll) |
 | Issues filed | #039, #040, #041, #042, #044, #045, #046, #047, #048, #049 |
-| Issues fixed and confirmed | #039, #040, #042, #044, #045, #046, #047, #049 |
-| Issues blocked, and on what | #041 scope, #048 decision |
+| Issues fixed and confirmed | #039, #040, #042, #044, #045, #046, #047, #048 (D-58, after the run), #049 |
+| Issues blocked, and on what | #041 scope |
 | Screens scored | /billing, /billing/[centerId], /billing/payroll, /billing/payroll/[id], /billing/private-pay, /billing/private-pay/[id], /settings/regional-centers/[id] |
 | **Not checked** | a visit at 11:30 PM on Nov 30 (none exists at T&K, and no screen makes a past visit); mileage in the payroll CSV (no trips in T&K's data, all 0.0); a phone set to dark (done once for the staff app in P01) |
 
@@ -165,3 +165,4 @@ Month-end at real volume in tenant #1's brand, with every total checked by hand.
 - 3:00 — Standing checks: F5 on `?view=held&q=Moua` kept the view and search; signed out → sign-in with the same link in `next`; Sierra Foothill's and Harbor's center ids under T&K → "We couldn't find that page"; "Grigoryan" (Harbor only) → "No line matches your search"; /clients is "No access" for Billing.
 - 3:02 — Act 7: invoice 1006 (#045, #046). 360 px: worksheet wider than the phone (#049).
 - 3:10 — Act 8: No access (#048); Renata exported the period; CSV matched.
+- Dec 12, 6:07 PM — #048 decided (D-58, Billing runs payroll). Re-ran act 8 as Priya: Billing links to Payroll; the list shows "New pay period"; Nov 26 – Dec 9 offers "Download CSV".

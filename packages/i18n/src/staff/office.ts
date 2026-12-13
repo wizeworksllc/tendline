@@ -272,7 +272,6 @@ const en = {
     view: "View",
     emptyTitle: "No invoices yet",
     emptyText: "Start a draft for a customer, add the work done, then issue it. It is emailed as a PDF if you like.",
-    emptyTextRead: "Invoices show here once someone in Billing or Operations starts one. You can read them; making them is for those roles.",
     firstTitle: "Add a customer first",
     firstText: "A customer is a facility or agency that pays for consulting or training itself. Each one has its own rates.",
     goCustomers: "Go to customers",
@@ -355,9 +354,6 @@ const en = {
     onReceipt: "On receipt",
     emptyTitle: "No customers yet",
     emptyText: "Add a facility or agency that pays for consulting or training itself. Then add its rates and start an invoice.",
-    /** Said to someone who may read billing but not change it, such as an Owner without the Billing role. */
-    whoAdds: "People with the Billing or Operations role add customers and invoices. To do it yourself, add the Billing role to your own account.",
-    giveRole: "Open Users and roles",
     owes: (amount: string) => `Owes ${amount}`,
     overdueAmount: (amount: string) => ` · ${amount} overdue`,
     contact: "Contact",
@@ -879,6 +875,9 @@ const en = {
     onCallNow: "On call now",
     needsSomeone: "Needs someone",
     wasOff: (name: string) => `Was ${name}, who is deactivated`,
+    /** D-59: a shift past the holder's last day. */
+    wasLeaving: (name: string, day: string) => `Was ${name}, whose last day is ${day}`,
+    lastDayOn: (day: string) => `Last day ${day}`,
     noShifts: "No shifts this week.",
     /** CRISIS-01: the roster dialog. */
     rosterDialog: {
@@ -1441,7 +1440,6 @@ const es: Words = {
     view: "Ver",
     emptyTitle: "Aún no hay facturas",
     emptyText: "Empiece un borrador para un cliente, agregue el trabajo hecho y luego emítalo. Si quiere, se envía por correo como PDF.",
-    emptyTextRead: "Las facturas aparecen aquí cuando alguien de Facturación u Operaciones empieza una. Usted puede leerlas; hacerlas les corresponde a esos roles.",
     firstTitle: "Primero agregue un cliente",
     firstText: "Un cliente es un centro o una agencia que paga por su cuenta la consultoría o la capacitación. Cada uno tiene sus propias tarifas.",
     goCustomers: "Ir a clientes",
@@ -1522,8 +1520,6 @@ const es: Words = {
     onReceipt: "Al recibirla",
     emptyTitle: "Aún no hay clientes",
     emptyText: "Agregue un centro o una agencia que pague por su cuenta la consultoría o la capacitación. Luego agregue sus tarifas y empiece una factura.",
-    whoAdds: "Las personas con el rol de Facturación u Operaciones agregan clientes y facturas. Para hacerlo usted, agregue el rol de Facturación a su propia cuenta.",
-    giveRole: "Abrir Usuarios y roles",
     owes: (amount) => `Debe ${amount}`,
     overdueAmount: (amount) => ` · ${amount} vencido`,
     contact: "Contacto",
@@ -2030,6 +2026,8 @@ const es: Words = {
     onCallNow: "De guardia ahora",
     needsSomeone: "Falta alguien",
     wasOff: (name) => `Era de ${name}, que está desactivado`,
+    wasLeaving: (name, day) => `Era de ${name}, cuyo último día es el ${day}`,
+    lastDayOn: (day) => `Último día: ${day}`,
     noShifts: "No hay turnos esta semana.",
     rosterDialog: {
       edit: "Editar calendario",

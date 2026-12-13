@@ -237,6 +237,8 @@ export const staff = app.table("staff", {
   /** 0088: how the title reads in Spanish on the family portal. */
   titleForm: text("title_form", { enum: TITLE_FORMS }).notNull().default("neutral"),
   startDate: date("start_date"),
+  /** 0099 (D-59): the last day they work; the worker switches them off when it ends. Only while active. */
+  leavesOn: date("leaves_on"),
   /** 0024: where the person's day starts, for the first trip's miles. */
   startLat: numeric("start_lat", { precision: 9, scale: 6, mode: "number" }),
   startLng: numeric("start_lng", { precision: 9, scale: 6, mode: "number" }),

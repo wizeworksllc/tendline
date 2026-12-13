@@ -218,3 +218,33 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     expect(await due()).toHaveLength(1);
   });
 });
+
+describe("worker last days (PLAT-01, D-59)", () => {
+  it("PLAT-01 switches someone off once their last day has ended, and not before", async () => {
+    const people = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
+      const gone = await one(sql`insert into app.staff (name, email, roles, title, leaves_on) values ('Lee Leaver', 'lee@demo.example.test', '{bcba}', 'BCBA', app.viewer_today() - 1) returning id`);
+      const today = await one(sql`insert into app.staff (name, email, roles, title, leaves_on) values ('Tia Today', 'tia@demo.example.test', '{consultant}', 'Consultant', app.viewer_today()) returning id`);
+      await tx.execute(sql`update app.staff set supervisor_id = ${gone} where id = ${today}`);
+      await tx.execute(sql`update app.clients set bcba_id = ${gone} where id = ${ids.client!}`);
+      return { gone, today };
+    });
+    const result = await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    expect(result.find((r) => r.slug === "demo")).toMatchObject({ leavers: 1 });
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const rows = await tx.execute<{ id: string; active: boolean; leaves_on: string | null; supervisor_id: string | null }>(
+        sql`select id, active, leaves_on::text, supervisor_id from app.staff where id in (${people.gone}, ${people.today})`,
+      );
+      const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+      expect(by[people.gone]).toMatchObject({ active: false, leaves_on: null });
+      // Their last day is today: they work through it, and the next pass after midnight switches them off.
+      expect(by[people.today]).toMatchObject({ active: true, supervisor_id: null });
+      const [client] = await tx.execute<{ bcba_id: string | null }>(sql`select bcba_id from app.clients where id = ${ids.client!}`);
+      expect(client!.bcba_id).toBeNull();
+      const [event] = await tx.execute<{ actor_type: string; detail: { unassignedClients: number; unassignedReports: number } }>(
+        sql`select actor_type, detail from app.audit_events where entity = 'staff' and entity_id = ${people.gone}`,
+      );
+      expect(event).toMatchObject({ actor_type: "system", detail: { unassignedClients: 1, unassignedReports: 1 } });
+    });
+  });
+});

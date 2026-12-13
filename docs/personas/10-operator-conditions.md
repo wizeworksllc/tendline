@@ -78,7 +78,7 @@ As Delphine: deactivate Jamal.
 
 **Done when:** his session ends within 5 minutes; his shifts and clients say what changes.
 
-**Outcome: done after fixes #069, #070, #071, #075, #077; #076 open.** The dialog said nothing about his 3 on-call shifts (#069, fixed: it now says they ring nobody). His session ended at once (0 sessions), but his Today page still drew (#070, fixed). Signing in again told him to use another address (#071, fixed: "Your account at Sierra Foothill Behavior Partners is switched off…"). The crisis page then said he was on call (#075, fixed), and his record said "Can sign in" (#077, fixed). Delphine gave his shifts to Kwame and Rosalía. Deactivating Delphine herself, the last Owner, was refused: "The agency needs at least one active Owner. Give someone else the Owner role first". There is no way to set his last day, Dec 31 (#076, open, decision). He had no clients of his own, so no client line changed.
+**Outcome: done after fixes #069, #070, #071, #075, #077; #076 decided and fixed after the run (D-59).** The dialog said nothing about his 3 on-call shifts (#069, fixed: it now says they ring nobody). His session ended at once (0 sessions), but his Today page still drew (#070, fixed). Signing in again told him to use another address (#071, fixed: "Your account at Sierra Foothill Behavior Partners is switched off…"). The crisis page then said he was on call (#075, fixed), and his record said "Can sign in" (#077, fixed). Delphine gave his shifts to Kwame and Rosalía. Deactivating Delphine herself, the last Owner, was refused: "The agency needs at least one active Owner. Give someone else the Owner role first". There is no way to set his last day, Dec 31 (#076, open, decision). He had no clients of his own, so no client line changed.
 
 ### Act 5 — Delphine forgets her password
 
@@ -130,8 +130,8 @@ The conditions: domain, suspension, break-glass, leaving, recovery, export — o
 | --- | --- |
 | Acts completed | 7 of 7 |
 | Issues filed | #068 to #077 (10) |
-| Issues fixed and confirmed | 9: #068, #069, #070, #071, #072, #073, #074, #075, #077 |
-| Issues blocked, and on what | #076 a last day for a leaver: decision |
+| Issues fixed and confirmed | 10: #068, #069, #070, #071, #072, #073, #074, #075, #076 (D-59, after the run), #077 |
+| Issues blocked, and on what | none |
 | Screens scored | 10: console Tenants, Break-glass, Usage; staff Staff, Staff record, Data export, Record retention, Forgot password, Support, Crisis line |
 | **Not checked** | Break-glass expiry at its end time (she ended it by hand at 5:05); a 2-hour grant (not offered); "Suspend without a second operator" (there is no such button: every suspend waits for a second operator); the reset email in Spanish; Golden Hour's portal while paused |
 
@@ -147,3 +147,4 @@ The conditions: domain, suspension, break-glass, leaving, recovery, export — o
 - 5:21: act 6 export and retention.
 - 5:22: act 7 usage; #073.
 - 5:55: persona file and ratings written.
+- Dec 12, 6:05 PM: #076 decided (D-59). Re-ran act 4: Delphine reactivated Jamal and set Last day Dec 31, 2026. His record, the staff list and the Dec 28 roster say so. Time after the end of Dec 31, and his Jan 2 shift, show as "Needs someone". The 360 px roster badge no longer cuts off "Needs someone".

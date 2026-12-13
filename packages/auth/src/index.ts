@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, endMembership, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
@@ -216,13 +216,8 @@ export async function addMember(auth: Auth, db: Db, input: { tenantId: string; e
   return user.id;
 }
 
-/** Ends a person's membership of one agency and every session they hold there. */
-export async function removeMember(db: Db, input: { tenantId: string; userId: string }): Promise<void> {
-  await db.delete(authSchema.member).where(and(eq(authSchema.member.organizationId, input.tenantId), eq(authSchema.member.userId, input.userId)));
-  await db
-    .delete(authSchema.session)
-    .where(and(eq(authSchema.session.userId, input.userId), eq(authSchema.session.activeOrganizationId, input.tenantId)));
-}
+/** Ends a person's membership of one agency and every session they hold there. The worker does the same when a last day ends. */
+export const removeMember = endMembership;
 
 /** The way a person with this email signs in to one agency, or null when they have no membership there. */
 export async function memberRoleByEmail(db: Db, input: { tenantId: string; email: string }): Promise<MemberRole | null> {

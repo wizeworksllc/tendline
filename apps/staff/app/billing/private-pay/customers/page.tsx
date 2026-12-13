@@ -83,8 +83,8 @@ export default async function CustomersPage() {
             <EmptyState
               icon={<Building2 aria-hidden />}
               title={w.emptyTitle}
-              description={can.billing ? w.emptyText : `${w.emptyText} ${w.whoAdds}`}
-              actions={can.billing ? <CustomerDialog /> : <Link href="/settings/users" className="btn">{w.giveRole}</Link>}
+              description={w.emptyText}
+              actions={can.billing && <CustomerDialog />}
             />
           </CardBody>
         </Card>

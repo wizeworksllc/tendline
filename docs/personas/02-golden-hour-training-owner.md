@@ -140,7 +140,7 @@ Add a private-pay customer per facility with its rates and days to pay; add the 
 
 **Done when:** each customer shows today's rate and the upcoming one.
 
-**Outcome: done by a second person; #015 fixed, #016 open (decision).** Customers said "Add a facility…" with no button and no reason: an Owner only reads billing (#015, fixed: the page now says "People with the Billing or Operations role add customers and invoices…" with "Open Users and roles", and the Regional Centers page links to Private-pay customers). She ticked Billing on herself: "You can't change your own roles. Ask another Owner or Operations manager" (#016, open, decision). So Bea added Marisela Okafor-Lindgren (Billing) and Lwazi Dlamini-Ortiz (Consultant); both got "Set your password". Marisela added the three customers (Sequoia Pines 15 days, the other two 30) and the rates. Each shows "Training $145.00 / hour · In effect", "Consulting $165.00 / hour · In effect" and "Training $152.50 / hour · Starts Feb 1, 2027".
+**Outcome: done by a second person; #015 fixed; #016 decided and fixed after the run (D-57).** Customers said "Add a facility…" with no button and no reason: an Owner only reads billing (#015, fixed: the page now says "People with the Billing or Operations role add customers and invoices…" with "Open Users and roles", and the Regional Centers page links to Private-pay customers). She ticked Billing on herself: "You can't change your own roles. Ask another Owner or Operations manager" (#016, open, decision). So Bea added Marisela Okafor-Lindgren (Billing) and Lwazi Dlamini-Ortiz (Consultant); both got "Set your password". Marisela added the three customers (Sequoia Pines 15 days, the other two 30) and the rates. Each shows "Training $145.00 / hour · In effect", "Consulting $165.00 / hour · In effect" and "Training $152.50 / hour · Starts Feb 1, 2027".
 
 ### Act 5 — Book the sessions
 
@@ -214,8 +214,8 @@ That Tendline works for an agency that does not bill a Regional Center and has n
 | --- | --- |
 | Acts completed | 8 of 9; act 9 blocked on #017 |
 | Issues filed | 9: #012, #013, #014, #015, #016, #017, #018, #066, #067 |
-| Issues fixed and confirmed | 7: #012, #013, #014, #015, #018, #066, #067 |
-| Issues blocked, and on what | #016 an Owner alone cannot bill: decision; #017 a house manager with no client, and an agency's own course: scope |
+| Issues fixed and confirmed | 8: #012, #013, #014, #015, #016 (D-57, after the run), #018, #066, #067 |
+| Issues blocked, and on what | #017 a house manager with no client, and an agency's own course: scope |
 | Screens scored | 5 under P02: staff Customers, Customer, Settings: Facilities (list and one facility), Training. Other screens Bea opened carry P01's or P08's score |
 | **Not checked** | Wrong move 1 (delete Sequoia Pines after it is invoiced); the invoice opened signed out; Net 15 from Dec 31 (only Dec 12 → Dec 27); the facilities on a map (no geocoder in dev); a check-out after 8 PM (the 6:00–8:30 PM session was moved to 1:20–3:50 AM before it ran); the PDF's own pages (the email and its one attachment were found, the PDF was not opened); Thomas in the portal (#017); the consultant app's Today and Session at a facility were not scored, and its dark check was not done in P02 |
 
@@ -249,3 +249,4 @@ Other standing checks, done: reload (the invoice page was opened again and held 
 - 4:57: act 8, $300.00 paid, $62.50 owed; the second record did not double it.
 - 4:58–4:59: #067 fixed at 360 px.
 - (5:06–5:10, in P10: Golden Hour suspended and resumed, #068 and #074. Not a P02 act.)
+- Dec 12, 6:08 PM: #016 decided (D-57, the Owner changes billing). Re-ran act 4 as Bea: "Add customer" and "New invoice" are hers; she started a draft for Hanford Oaks and deleted it.

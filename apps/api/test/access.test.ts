@@ -19,11 +19,14 @@ describe("route access (PLAT-01)", () => {
     }
   });
 
-  it("PLAT-01 keeps billing worksheets to billing, operations and the owner", () => {
+  it("PLAT-01 keeps billing worksheets to billing, operations and the owner, who all change them (D-57)", () => {
     expect(allowed("GET", "/billing", "billing")).toBe(true);
     expect(allowed("POST", "/billing/x/2026-11/enter", "operations")).toBe(true);
     expect(allowed("GET", "/billing", "owner")).toBe(true);
-    expect(allowed("POST", "/billing/x/2026-11/enter", "owner")).toBe(false);
+    expect(allowed("POST", "/billing/x/2026-11/enter", "owner")).toBe(true);
+    // D-58: Billing runs payroll too.
+    expect(allowed("POST", "/payroll/x/export", "billing")).toBe(true);
+    expect(allowed("POST", "/payroll/x/export", "consultant")).toBe(false);
     expect(allowed("GET", "/billing", "consultant")).toBe(false);
     expect(allowed("GET", "/billing", "bcba")).toBe(false);
   });
