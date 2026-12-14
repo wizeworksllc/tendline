@@ -5,7 +5,7 @@ import { LANG_HEADER, type ApprovalInput, type ClientPlaceInput, type NoteCheck 
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import type { FormState } from "@/lib/form-state";
-import { submit } from "@/lib/submit";
+import { fieldRefused, submit } from "@/lib/submit";
 
 const BASE = "/approvals";
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -26,6 +26,8 @@ export async function approveVisit(id: string, next: string, prev: FormState, fo
 /** APPR-03: send a visit back to its consultant with what to fix. */
 export async function sendBackVisit(id: string, next: string, prev: FormState, form: FormData): Promise<FormState> {
   const body: ApprovalInput = { comment: text(form, "comment") };
+  // The consultant needs to know what to fix: an empty comment is the field's own error.
+  if (!body.comment) return fieldRefused(prev, form, { comment: (await getWords()).t.visits.approvals.commentNeeded });
   const { state } = await submit(prev, form, { path: `/visits/${id}/send-back`, method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
   redirect(after(next));
@@ -34,6 +36,7 @@ export async function sendBackVisit(id: string, next: string, prev: FormState, f
 /** APPR-04: take back an automatic approval and put the visit in the review queue. */
 export async function reopenVisit(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body: ApprovalInput = { comment: text(form, "comment") };
+  if (!body.comment) return fieldRefused(prev, form, { comment: (await getWords()).t.visits.approvals.reasonNeeded });
   const { state } = await submit(prev, form, { path: `/visits/${id}/reopen`, method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
   redirect(`${BASE}?visit=${id}`);

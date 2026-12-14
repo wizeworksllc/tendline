@@ -14,7 +14,10 @@ export const typed = (form: FormData) =>
     [...new Set(form.keys())].filter((k) => !k.startsWith("$")).map((k) => [k, form.getAll(k).map(String).join("\n")]),
   );
 
-export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form) });
+export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form), fieldErrors: undefined });
+
+/** A field left wrong: its error shows under it, and what was typed is put back. */
+export const fieldRefused = (prev: FormState, form: FormData, fieldErrors: Record<string, string>): FormState => ({ ...prev, error: null, warning: null, values: typed(form), fieldErrors });
 
 /** AUTH-05: the "I understand" box the form shows with a warning was ticked. */
 export const acknowledged = (form: FormData) => form.get("acknowledge") === "yes";
@@ -38,7 +41,7 @@ export async function submit(
   }
   if (res.status === 409) {
     const body = (await res.json()) as ApiError;
-    if (body.error.code === "NEEDS_OK") return { state: { ...prev, error: null, warning: body.error.message, values: typed(form) }, res };
+    if (body.error.code === "NEEDS_OK") return { state: { ...prev, error: null, warning: body.error.message, values: typed(form), fieldErrors: undefined }, res };
   }
   if (!res.ok) throw new Error(`${req.method} ${req.path} failed with ${res.status}`);
   revalidatePath(req.refresh, "layout");

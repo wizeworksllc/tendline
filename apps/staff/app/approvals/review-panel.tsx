@@ -3,7 +3,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Head
 import type { ApprovalView, SessionNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
 import { ChevronLeft } from "@tendline/ui/icons";
 import { UnitsBar } from "@/components/units-bar";
-import { clientInitials } from "@/lib/clients";
+import { listName } from "@/lib/clients";
 import type { StaffWords } from "@tendline/i18n";
 import { flagNote, flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
@@ -12,15 +12,15 @@ import { VisitChecks } from "@/app/visits/visit-checks";
 import { VisitCosts } from "@/app/visits/visit-costs";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
 import { NoteGaps } from "./note-gaps";
+import { daysWaiting, waitingSince } from "./waiting";
 
 /**
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, ai = false, mine = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; ai?: boolean; mine?: boolean }) {
+export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, today, ai = false, mine = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; today: string; ai?: boolean; mine?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.approvals;
-  const title = `${clientInitials(v.client)} · ${v.service.name}`;
   const from = v.checkIn ?? v.scheduledStart;
   const to = v.checkOut ?? v.scheduledEnd;
   const length = v.minutes !== null ? f.duration(v.minutes) : null;
@@ -35,14 +35,19 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
           <ChevronLeft aria-hidden className="size-4" />
           {t.back}
         </Link>
+        {/* CLIENT-01: named in full, as in the list. The service sits under the name, so the heading stays one line. */}
         <header className="flex flex-col gap-1">
-          <h2 id="review-title">{title}</h2>
+          <Heading level={2} size={4} id="review-title" className="truncate">{listName(v.client)}</Heading>
+          <span className="font-medium">{v.service.name}</span>
           <span className="text-sm text-secondary">
             {[f.shortDay(v.scheduledStart.day), f.clockRange(from.time, to.time), length, v.units != null ? f.units(v.units, v.service.unit) : null]
               .filter(Boolean)
               .join(" · ")}
           </span>
-          <span className="text-sm">{v.staff.name}</span>
+          <span className="text-sm">
+            {v.staff.name}
+            {view === "review" && <span className="text-secondary"> · {t.waitingSince(daysWaiting(waitingSince(v, v.history.at(-1)), today))}</span>}
+          </span>
           <Link href={`/visits/${v.id}`} className="link link-primary w-fit text-sm font-semibold">{t.openRecord}</Link>
         </header>
 
@@ -107,7 +112,7 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
           <Heading level={3} size={6} id="review-auth">
             {t.authEnds(v.authorization.number, f.dateShort(v.authorization.endDate))}
           </Heading>
-          <UnitsBar used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} />
+          <UnitsBar used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} sayUsed />
         </section>
 
         {v.history.length > 0 && (

@@ -8,6 +8,7 @@ import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
+import { readerToday } from "@/lib/zone";
 import { getVisit, getVisitNote, visitOptions } from "@/app/visits/data";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
 import { listApprovals, type ApprovalFilters as Filters } from "./data";
@@ -23,7 +24,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "review";
-  const [{ items, counts, ownWaiting }, options, { t: words, terms }, user] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser()]);
+  const [{ items, counts, ownWaiting }, options, { t: words, terms }, user, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser(), readerToday()]);
   // PLAT-07: the thresholds behind these flags, for those who may open them.
   const rules = roleCan(user?.roles ?? [], "settings", "read");
   const t = words.visits.approvals;
@@ -44,13 +45,11 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const after = selected ? items[items.indexOf(selected) + 1] ?? items[items.indexOf(selected) - 1] : undefined;
   const next = after ? [query({}), `visit=${after.id}`].filter(Boolean).join("&") : query({});
 
-  const summary = [
-    counts.review ? t.needReview(counts.review) : t.noneWaiting,
-    counts.sent_back ? t.backWith(counts.sent_back) : "",
-    counts.auto ? t.auto(counts.auto, AUTO_APPROVED_DAYS) : "",
-  ]
+  // One short line: "28 to review · 6 sent back · 44 approved automatically this week."
+  const summary = `${[t.toReview(counts.review), counts.sent_back ? t.sentBackCount(counts.sent_back) : "", counts.auto ? t.autoCount(counts.auto, AUTO_APPROVED_DAYS) : ""]
     .filter(Boolean)
-    .join(" ");
+    .join(" · ")}.`;
+  const rulesLink = (className: string) => (rules ? <Link href="/settings/visit-verification" className={className}>{t.rules}</Link> : null);
 
   return (
     <ApprovalSearch>
@@ -59,7 +58,8 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         <PageHeader
           title={t.title}
           description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>}
-          actions={rules ? <Link href="/settings/visit-verification" className="btn btn-ghost">{t.rules}</Link> : undefined}
+          // On a phone the rules wait under the list, so the header holds only the title and the counts.
+          actions={rules ? rulesLink("btn max-sm:hidden") : undefined}
         />
 
         <div className={chosen ? "max-xl:hidden" : "contents"}>
@@ -67,6 +67,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           label={t.status}
           tabs={APPROVAL_VIEWS.map((v) => ({
             label: terms.approvalView[v],
+            short: terms.approvalViewShort[v],
             href: href({ view: v === "review" ? undefined : v }),
             count: counts[v],
             current: v === view,
@@ -77,18 +78,20 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         </div>
 
         {items.length && selected && detail ? (
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          // The list takes the room; the panel keeps a reading width beside it.
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
             <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
-              <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} />
+              <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} today={today} />
               {view === "review" && counts.auto > 0 && (
                 <p className="text-sm text-secondary">
                   {t.autoMore(counts.auto)}{" "}
                   <Link href={href({ view: "auto" })} className="link link-primary font-semibold">{t.viewThem}</Link>
                 </p>
               )}
+              {rulesLink("btn self-start sm:hidden")}
             </div>
             <section aria-labelledby="review-title" className={`min-w-0 xl:sticky xl:top-6 ${chosen ? "" : "max-xl:hidden"}`}>
-              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} />
+              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} today={today} />
             </section>
           </div>
         ) : (

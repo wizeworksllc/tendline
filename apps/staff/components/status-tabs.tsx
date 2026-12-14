@@ -6,6 +6,8 @@ import { Badge, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 
 export interface StatusTab {
   label: string;
+  /** A shorter label for a phone, so every tab fits without scrolling. */
+  short?: string;
   href: string;
   /** Left out when a count would mean nothing, as on month tabs. */
   count?: number;
@@ -27,7 +29,14 @@ export function StatusTabs({ label, tabs, children }: { label: string; tabs: Sta
         <TabsList aria-label={label}>
           {tabs.map((t) => (
             <TabsTab key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />} className="inline-flex items-center gap-1.5">
-              {t.label}
+              {t.short ? (
+                <>
+                  <span className="sm:hidden">{t.short}</span>
+                  <span className="max-sm:hidden">{t.label}</span>
+                </>
+              ) : (
+                t.label
+              )}
               {t.count !== undefined && (
                 <Badge size="sm" variant="soft" color={t.current ? "primary" : undefined}>
                   {t.count}
