@@ -19,7 +19,10 @@ import { getMyTraining } from "./training/data";
 type Words = Awaited<ReturnType<typeof getWords>>;
 
 export async function generateMetadata() {
-  return { title: (await getWords()).t.home.title };
+  const [w, branding] = await Promise.all([getWords(), getBranding()]);
+  const title = w.t.home.title;
+  // The layout's "%s | Agency" template skips a page in its own segment, so Today writes the whole title.
+  return { title: { absolute: branding ? `${title} | ${branding.displayName}` : title } };
 }
 
 /** "Crisis visit · Home · 2.4 mi": the miles when the drive is known. */

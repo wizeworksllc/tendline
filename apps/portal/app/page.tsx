@@ -15,8 +15,9 @@ import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await words(await signedIn());
-  return { title: t.home };
+  const [{ t }, branding] = await Promise.all([words(await signedIn()), getBranding()]);
+  // The layout's "%s | Agency" template skips a page in its own segment, so the home page writes the whole title.
+  return { title: { absolute: branding ? `${t.home} | ${branding.displayName}` : t.home } };
 }
 
 /** A plan made final this many days ago or less shows "Read update" on a facility's list. */
