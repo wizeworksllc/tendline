@@ -43,6 +43,18 @@ afterAll(async () => {
   await Promise.all([shared?.drop(), own?.drop()]);
 });
 
+describe("the dev seed (PAY-01, EXP-01)", () => {
+  it("PAY-01 EXP-01 gives exported pay periods made-up miles and mileage, the way check-out makes them", async () => {
+    const [row] = await withTenant(shared.owner.db, { tenantId: demo }, (tx) =>
+      tx.execute<{ miles: string; cents: number; trips: number }>(sql`select coalesce(sum(l.miles), 0) as miles, coalesce(sum(l.mileage_cents), 0)::int as cents,
+        (select count(*)::int from app.trips) as trips from app.pay_export_lines l`),
+    );
+    expect(row!.trips).toBeGreaterThan(0);
+    expect(Number(row!.miles)).toBeGreaterThan(0);
+    expect(row!.cents).toBeGreaterThan(0);
+  });
+});
+
 describe("moving an agency to its own database (TEN-09)", () => {
   it("copies every table, row for row, and switches the route", async () => {
     const before = await count(shared.app.db, tk, "visits");

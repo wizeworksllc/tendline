@@ -19,18 +19,19 @@ export const quantityText = (q: number, unit: PrivatePayUnit, lang: Lang) =>
 export const rateText = (cents: number, unit: PrivatePayUnit, lang: Lang) => `${staffFormat(lang).money(cents)} / ${terms(lang).payUnit[unit]}`;
 
 /** Where an invoice stands, as words and a tone for StateLabel. */
-export function invoiceState(i: PrivateInvoiceSummary, lang: Lang): { text: string; tone: Tone } {
+export function invoiceState(i: PrivateInvoiceSummary, lang: Lang): { text: string; tone: Tone; note?: string } {
   const w = staffWords(lang).shared.billing;
   const f = staffFormat(lang);
   switch (i.status) {
     case "draft":
       return { text: w.draftNotIssued, tone: "muted" };
     case "issued":
-      return i.overdue ? { text: w.overdueSince(f.dateShort(i.dueOn!)), tone: "error" } : { text: w.due(f.dateShort(i.dueOn!)), tone: "waiting" };
+      // D-62: one or two words in the badge; the date beside it.
+      return i.overdue ? { text: w.overdue, tone: "error", note: w.since(f.dateShort(i.dueOn!)) } : { text: w.dueWord, tone: "waiting", note: f.dateShort(i.dueOn!) };
     case "paid": {
       const short = i.amountCents - (i.paidCents ?? 0);
-      if (short <= 0) return { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
-      return { text: w.paidPart(f.money(short)), tone: i.overdue ? "error" : "warning" };
+      if (short <= 0) return { text: terms(lang).privateInvoiceStatus.paid, tone: "ok", note: f.dateShort(i.paidOn!) };
+      return { text: w.partPaid, tone: i.overdue ? "error" : "warning", note: w.owed(f.money(short)) };
     }
     case "void":
       return { text: w.void, tone: "muted" };

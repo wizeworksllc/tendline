@@ -8,6 +8,7 @@ import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
+import { billingHolds } from "../src/billing.ts";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel, type ModelAdapter } from "@tendline/adapter-model";
 import { testPayroll, type PayrollPusher } from "@tendline/adapter-payroll";
@@ -2633,6 +2634,14 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect(overview.centers.find((c) => c.center.id === centerId)?.lines).toBe(w.lines.length);
     expect(overview.held.filter((h) => h.client.id === clientId)).toHaveLength(3);
     expect((await call(app(), "/billing?month=2999-01", host)).status).toBe(400);
+  });
+
+  it("BILL-03 NAV-06 the current month lists last month's held visits until it is entered, and the sidebar counts the same", async () => {
+    const overview = await get<BillingOverview>("/billing");
+    // Last month is not entered for Bayside yet, so its three held visits stay in the current month's list.
+    expect(overview.held.filter((h) => h.client.id === clientId).map((h) => h.day)).toEqual([day(6), day(7), day(25)]);
+    const count = await withTenant(t.app.db, { tenantId }, (tx) => billingHolds(tx));
+    expect(count).toBe(overview.held.length);
   });
 
   it("BILL-03 counts units approved in earlier months against the authorization", async () => {

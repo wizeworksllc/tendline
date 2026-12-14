@@ -101,11 +101,14 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                         </td>
                         <td data-label={w.date} className="hidden whitespace-nowrap @3xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : w.notIssued}</td>
                         <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                        <td data-label={t.office.billing.status}><StateLabel text={s.text} tone={s.tone} /></td>
+                        <td data-label={t.office.billing.status}><StateLabel {...s} /></td>
+                        {/* D-64: the row opens the invoice; a draft to finish or a payment to record keeps its action, on top of the row. */}
                         <td className="text-end">
-                          <Link href={`${BASE}/${i.id}`} className="link link-primary text-sm font-semibold whitespace-nowrap">
-                            {i.status === "draft" && can.billing ? w.finishDraft : i.owedCents > 0 && can.billing ? w.recordPayment : w.view}
-                          </Link>
+                          {can.billing && (i.status === "draft" || i.owedCents > 0) && (
+                            <Link href={`${BASE}/${i.id}`} className="link link-primary row-link-over text-sm font-semibold whitespace-nowrap">
+                              {i.status === "draft" ? w.finishDraft : w.recordPayment}
+                            </Link>
+                          )}
                         </td>
                       </tr>
                     );

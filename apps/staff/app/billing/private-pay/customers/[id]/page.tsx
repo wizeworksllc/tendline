@@ -24,7 +24,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const cu = await getCustomer(id);
   if (!cu) notFound();
   const cityLine = [cu.city, [cu.state, cu.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const rateState = (r: (typeof cu.allRates)[number]) => (r.current ? w.inEffect : r.upcoming ? w.startsOn(f.dateShort(r.effectiveFrom)) : w.replaced);
+  // D-62: every status is a badge; the start date has its own column.
+  const rateState = (r: (typeof cu.allRates)[number]) =>
+    r.current ? <StateLabel text={w.inEffect} tone="ok" /> : r.upcoming ? <StateLabel text={w.upcoming} tone="waiting" /> : <StateLabel text={w.replaced} tone="muted" />;
 
   return (
     <article aria-labelledby="customer-title" className="flex flex-col gap-5">
@@ -141,7 +143,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                     </th>
                     <td data-label={t.office.privatePay.date} className="hidden whitespace-nowrap @2xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : t.office.privatePay.notIssued}</td>
                     <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                    <td data-label={w.status}><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.status}><StateLabel {...s} /></td>
                   </tr>
                 );
               })}

@@ -122,7 +122,8 @@ function Days({ line, t, f }: { line: WorksheetLineOut; t: StaffWords; f: StaffF
       <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 tabular-nums">
         {line.days.map((d) => {
           const visit = line.visits.find((v) => v.day === d.day);
-          const label = `${dayNumber(d.day)}: ${f.number(d.units, 2)}`;
+          // "7 (8)": the day of the month, then its units, as the column heading says.
+          const label = `${dayNumber(d.day)} (${f.number(d.units, 2)})`;
           return visit ? (
             <Link key={d.day} href={`/visits/${visit.id}`} className="link link-hover whitespace-nowrap" aria-label={t.office.sheet.openVisit(f.dateShort(d.day), f.units(d.units, "15min"))}>
               {label}

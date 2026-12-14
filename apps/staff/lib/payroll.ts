@@ -18,13 +18,13 @@ export const milesText = (m: number) => milesFormat.format(m);
 /** An open period can be exported once its last day has passed. */
 export const hasEnded = (p: { endsOn: string }, today: string) => p.endsOn < today;
 
-/** Where a period stands, as words and a tone for StateLabel. */
-export function periodState(p: PayPeriodSummary, today: string, lang: Lang): { text: string; tone: Tone } {
+/** Where a period stands: a badge word and a tone for StateLabel, with its date as a note (D-62). */
+export function periodState(p: PayPeriodSummary, today: string, lang: Lang): { text: string; tone: Tone; note?: string } {
   const w = staffWords(lang).shared.payroll;
   const f = staffFormat(lang);
-  if (p.status === "exported") return { text: w.exported(f.dateShort(p.exportedOn!)), tone: "ok" };
-  if (hasEnded(p, today)) return { text: w.readyToExport, tone: "warning" };
-  return { text: w.openUntil(f.dateShort(p.endsOn)), tone: "muted" };
+  if (p.status === "exported") return { text: w.exported, tone: "ok", note: f.dateShort(p.exportedOn!) };
+  if (hasEnded(p, today)) return { text: w.ready, tone: "warning" };
+  return { text: w.open, tone: "muted", note: w.until(f.dateShort(p.endsOn)) };
 }
 
 export interface StaffTotal {

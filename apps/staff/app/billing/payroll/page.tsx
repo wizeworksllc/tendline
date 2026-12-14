@@ -71,12 +71,15 @@ export default async function PayrollPage() {
                     <td data-label={w.visits} className="text-end tabular-nums">{x.visits}</td>
                     <td data-label={w.hours} className="text-end tabular-nums">{hoursText(x.hours)}</td>
                     <td data-label={w.miles} className="hidden text-end tabular-nums @4xl:table-cell">{milesText(x.miles)}</td>
-                    <td data-label={w.mileage} className="text-end tabular-nums">{x.unratedMiles > 0 ? <span className="font-semibold">{t.office.period.noRate}</span> : dollars(x.mileageCents)}</td>
-                    <td data-label={t.office.billing.status}><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.mileage} className="text-end tabular-nums">{x.unratedMiles > 0 ? <StateLabel text={t.office.period.noRate} tone="warning" size="sm" /> : dollars(x.mileageCents)}</td>
+                    <td data-label={t.office.billing.status}><StateLabel {...s} /></td>
+                    {/* D-64: the row opens the period; only a period to export keeps its action, on top of the row. */}
                     <td className="text-end">
-                      <Link href={`/billing/payroll/${x.id}`} className="link link-primary text-sm font-semibold whitespace-nowrap">
-                        {toExport && can.payroll ? w.reviewExport : x.status === "exported" ? w.openDownload : w.open}
-                      </Link>
+                      {toExport && can.payroll && (
+                        <Link href={`/billing/payroll/${x.id}`} className="link link-primary row-link-over text-sm font-semibold whitespace-nowrap">
+                          {w.reviewExport}
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 );

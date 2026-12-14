@@ -3,37 +3,46 @@
 // reader's language (NAV-12).
 import type { BillingCenterMonth, HeldLine } from "@tendline/contracts";
 import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
-import { clientInitials } from "./clients";
+import { clientInitials, listName } from "./clients";
 import type { Tone } from "@/components/state-label";
 
 /** "2026-11" → "November" · "noviembre". */
 export const monthShort = (month: string, lang: Lang) =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString(LOCALES[lang], { month: "long", timeZone: "UTC" });
 
+/** "2026-01" → "2025-12". */
+export const previousMonthOf = (month: string) => {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+};
+
 /** The months shown as tabs, newest first. */
 export function monthTabs(current: string, count: number): string[] {
   const out = [current];
-  while (out.length < count) {
-    const [y, m] = out.at(-1)!.split("-").map(Number) as [number, number];
-    out.push(m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`);
-  }
+  while (out.length < count) out.push(previousMonthOf(out.at(-1)!));
   return out;
 }
 
-/** Where a center's month stands, as words and a tone. `brief` leaves out the entry date when it shows beside it. */
-export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): { text: string; tone: Tone } {
+/**
+ * Where a center's month stands: a badge word, a tone, and the date that goes with it as a note (D-62).
+ * `brief` leaves out the date when it shows beside it already.
+ */
+export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): { text: string; tone: Tone; note?: string } {
   const w = staffWords(lang).shared.billing;
+  const k = terms(lang).billingState;
   const f = staffFormat(lang);
   const i = c.invoice;
   if (i?.paidCents != null) {
     const short = i.amountCents - i.paidCents;
-    return short > 0 ? { text: w.paidShort(f.money(short)), tone: "warning" } : { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
+    if (short > 0) return { text: w.paidShort(f.money(short)), tone: "warning" };
+    return brief ? { text: k.paid, tone: "ok" } : { text: k.paid, tone: "ok", note: f.dateShort(i.paidOn!) };
   }
-  if (i) return { text: brief ? w.awaitingPayment : w.enteredAwaiting(f.dateShort(i.enteredOn)), tone: "muted" };
+  if (i) return brief ? { text: w.awaitingPayment, tone: "muted" } : { text: k.entered, tone: "muted", note: f.dateShort(i.enteredOn) };
   if (!c.center.layoutChecked) return { text: w.needsSample, tone: "warning" };
   if (c.state === "ready") {
     if (!c.lines) return { text: w.nothingToBill, tone: "muted" };
-    return c.held ? { text: w.readyHeld(c.held), tone: "warning" } : { text: terms(lang).billingState.ready, tone: "ok" };
+    // The count is in the Held column beside it.
+    return c.held ? { text: w.someHeld, tone: "warning" } : { text: k.ready, tone: "ok" };
   }
   return { text: w.draft, tone: "muted" };
 }
@@ -55,7 +64,8 @@ export function heldDetail(
 ): { title: string; text: string; href: string | null; action: string | null } {
   const w = staffWords(lang).shared.billing.held;
   const f = staffFormat(lang);
-  const who = withName === "full" ? `${h.client.firstName} ${h.client.lastName}` : clientInitials(h.client);
+  // The name rule (CLIENT-01): full names as "Last, First", the same as Today and Approvals.
+  const who = withName === "full" ? listName(h.client) : clientInitials(h.client);
   const title = `${who} · ${f.dateShort(h.day)} · ${f.units(h.units, "15min")}`;
   const client = `/clients/${h.client.id}`;
   switch (h.reason) {
