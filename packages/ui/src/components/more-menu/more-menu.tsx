@@ -6,6 +6,8 @@ import { Ellipsis } from "../../icons";
 export interface MoreItem {
   label: string;
   onSelect: () => void;
+  /** A destructive item (Take down…, Delete…): shown in red, as components.md asks. Put it last. */
+  danger?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ export function MoreMenu({ label, items }: { label: string; items: MoreItem[] })
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {items.map((item) => (
-          <DropdownMenuItem key={item.label} onClick={item.onSelect}>
+          <DropdownMenuItem key={item.label} onClick={item.onSelect} {...(item.danger ? { className: "text-error" } : {})}>
             {item.label}
           </DropdownMenuItem>
         ))}

@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@wizeworks/silicaui-react";
-import { ChevronDown, CircleCheck, Send } from "@tendline/ui/icons";
+import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { CircleCheck, Send } from "@tendline/ui/icons";
+import { MoreMenu } from "@tendline/ui/more-menu";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useWords } from "@/components/lang";
 import { archiveContent, confirmContent, remindContent } from "./actions";
@@ -71,31 +72,17 @@ export function RemindButton({ id, waiting }: { id: string; waiting: number }) {
 }
 
 /**
- * The item's More menu. "Take down…" is its one item for now: it is destructive, so it sits
- * in a menu, in red, and asks first. The item leaves Today, the portal and the website, and
- * stays in the list for the record.
+ * The item's More menu (layout.md, Header actions): "Take down…" is destructive, so it sits
+ * in the shared menu, in red, and asks first. The item leaves Today, the portal and the
+ * website, and stays in the list for the record.
  */
-export function MoreMenu({ id }: { id: string }) {
+export function ItemMoreMenu({ id }: { id: string }) {
   const router = useRouter();
-  const lib = useWords().t.office.library;
-  const w = lib.buttons;
+  const { t } = useWords();
+  const w = t.office.library.buttons;
   return (
     <ConfirmButton
-      trigger={(open) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Button size="sm">
-              {lib.item.more}
-              <ChevronDown aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem className="text-error" onClick={open}>
-              {w.takeDownMenu}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      trigger={(open) => <MoreMenu label={t.common.more} items={[{ label: w.takeDownMenu, onSelect: open, danger: true }]} />}
       title={w.takeDownTitle}
       lines={[
         { tone: "main", result: w.nobody, detail: w.nobodyText },

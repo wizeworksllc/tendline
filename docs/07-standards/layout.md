@@ -31,7 +31,7 @@ The same in `PageHeader`'s action slot and in a record's own header:
 
 - At most three buttons: one primary (`color="primary"`, the page's main job) and at most two plain default buttons (`btn`, `<Button>`), at the primary's size. A link that looks like a button is `className="btn"`.
 - Never bare link text, never `ghost` or `outline`, never a red button in the header.
-- A rare or destructive action (Cancel visit, Delete, Void, Take down, Make inactive, Make active) goes in the More menu: `MoreMenu` from `@tendline/ui/more-menu`, the last thing in the row, an icon button named "More" (`t.common.more`). Each item opens its confirm dialog, which the page holds with `open` and `onOpenChange`.
+- A rare or destructive action (Cancel visit, Delete, Void, Take down, Make inactive, Make active) goes in the More menu: `MoreMenu` from `@tendline/ui/more-menu`, the last thing in the row, an icon button named "More" (`t.common.more`). Each item opens its confirm dialog, which the page holds with `open` and `onOpenChange`. A destructive item takes `danger: true`, which shows it in red, last, its label ending in "…".
 - A status change with its own choices (a staff member's or a client's status) stays its own labelled menu.
 
 ## Headings
