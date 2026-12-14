@@ -122,7 +122,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P01 | Sign in with a code | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #218 | Codes were emailed to addresses with no account (fixed: sent only to real accounts, same answer either way); cursor back to the field after an error |
 | P02 | Home (family) | `/` | Family | fixing | 7 | 7 | | "Review and sign" is text, not a button; "Can't make it?" question as link; phone missing the office card; length in code font, "3h 52m"; order differs by width; tab title; family sees child as initials (Brandon: full name for family) |
 | P03 | Home (facility) | `/` | House manager | todo | | | | |
-| P04 | Documents | `/documents` | Family | todo | | | | |
+| P04 | Documents | `/documents` | Family | fixing | 8 | 8 | | News card half empty on a computer; consent status "—"; "1 KB" instead of file kind; download icon in a different place by width |
 | P05 | Plan | `/plans/[id]` | Family | todo | | | | |
 | P06 | Sign | `/plans/[id]/sign` | Family | todo | | | | |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | todo | | | | |
