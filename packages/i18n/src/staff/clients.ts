@@ -136,8 +136,12 @@ const en = {
     logCrisisCall: "Log crisis call",
     tabs: "Parts of the record",
     renewalTitle: "Time to ask for a renewal",
-    runsOut: (number: string, day: string, left: string, one: boolean, perWeek: string | null) =>
-      `Authorization ${number} ends ${day}, but its units run out first: ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
+    /** AUTH-06: no units are left, or more were used than authorized. over: "27 units", or null when exactly used up. */
+    usedUp: (number: string, over: string | null) =>
+      over ? `Units are used up: ${over} over authorization ${number}. Ask for a renewal now.` : `Units are used up on authorization ${number}. Ask for a renewal now.`,
+    /** AUTH-06: at the current pace the units run out about `out`, before the authorization ends `end`. */
+    runsOut: (number: string, out: string, end: string) =>
+      `Units run out about ${out} at the current pace, before authorization ${number} ends ${end}.`,
     endsSoon: (number: string, day: string, left: string, one: boolean, perWeek: string | null) =>
       `Authorization ${number} ends ${day}. ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
     offLineTitle: (first: string) => `The crisis line can't find ${first}`,
@@ -379,12 +383,14 @@ const en = {
     notHeld: "Not held",
     noCheckIn: "No check-in",
     andMore: (first: string, n: number) => `${first}, and ${n} more`,
-    allPassed: "Every check passed",
+    allPassed: "All passed",
     checkedIn: "Checked in",
     underWay: "Under way",
     noValue: "None",
     approvedBy: (name: string) => `Approved by ${name}`,
     approvedOnItsOwn: "Approved automatically",
+    /** APPR-01: one short status for a visit that passed every check and approved itself (D-62). */
+    autoApproved: "Auto-approved",
     export: "Export visits",
   },
   /** CLIENT-07: the Documents tab and its dialogs. */
@@ -936,8 +942,12 @@ const es: Words = {
     logCrisisCall: "Registrar llamada de crisis",
     tabs: "Partes del expediente",
     renewalTitle: "Es hora de pedir una renovación",
-    runsOut: (number, day, left, one, perWeek) =>
-      `La autorización ${number} termina el ${day}, pero sus unidades se acaban antes: ${one ? "queda" : "quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
+    usedUp: (number, over) =>
+      over
+        ? `Las unidades se acabaron: ${over} por encima de la autorización ${number}. Pida una renovación ahora.`
+        : `Las unidades de la autorización ${number} se acabaron. Pida una renovación ahora.`,
+    runsOut: (number, out, end) =>
+      `Al ritmo actual, las unidades se acaban hacia el ${out}, antes de que la autorización ${number} termine el ${end}.`,
     endsSoon: (number, day, left, one, perWeek) =>
       `La autorización ${number} termina el ${day}. ${one ? "Queda" : "Quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
     offLineTitle: (first) => `La línea de crisis no encuentra a ${first}`,
@@ -1171,12 +1181,13 @@ const es: Words = {
     notHeld: "No se realizó",
     noCheckIn: "Sin llegada",
     andMore: (first, n) => `${first}, y ${n} más`,
-    allPassed: "Pasó todos los controles",
+    allPassed: "Todo en orden",
     checkedIn: "Llegada registrada",
     underWay: "En curso",
     noValue: "Ninguna",
     approvedBy: (name) => `Aprobada por ${name}`,
     approvedOnItsOwn: "Aprobada automáticamente",
+    autoApproved: "Automática",
     export: "Exportar visitas",
   },
   documents: {

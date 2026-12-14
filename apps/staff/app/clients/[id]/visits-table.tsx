@@ -21,6 +21,9 @@ const TONE: Record<VisitStatus, Tone> = {
 /** An approved visit, or one billed or locked after it was approved. */
 const wasApproved = (s: VisitStatus) => s === "approved" || s === "billed" || s === "locked";
 
+/** An approved visit that passed every check and approved itself: nobody is named. */
+const autoApproved = (v: VisitSummary) => v.status === "approved" && !v.approvedBy;
+
 /** What the checks found, in a few words: the first failed check, or that all passed. */
 function checkText(v: VisitSummary, lang: Lang): string {
   const w = staffWords(lang).clients.visits;
@@ -41,7 +44,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
   const w = t.clients.visits;
   return (
     <Card>
-      <Table hover stack="2xl">
+      <Table hover stack="2xl" size={compact ? "sm" : undefined}>
         <thead>
           <tr>
             <th scope="col">{w.date}</th>
@@ -87,13 +90,12 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                 )}
                 <td>
                   <div className="flex flex-col items-start gap-1">
-                    <StateLabel text={terms.visitStatus[v.status]} tone={TONE[v.status]} />
-                    {/* APPR-01: who approved it, or that it passed every check and approved itself. */}
-                    {/* APPR-02: who approved it last. With nobody named, an approved visit was approved on its own. */}
-                    {v.approvedBy ? (
-                      <span className="text-sm text-secondary">{w.approvedBy(v.approvedBy.name)}</span>
-                    ) : (
-                      wasApproved(v.status) && <span className="text-sm text-secondary">{w.approvedOnItsOwn}</span>
+                    {/* APPR-01: one status, never a badge and a line that say the same: an approved visit nobody approved is "Auto-approved". */}
+                    <StateLabel text={autoApproved(v) ? w.autoApproved : terms.visitStatus[v.status]} tone={TONE[v.status]} />
+                    {/* APPR-02: who approved it last, on the full Visits tab. Overview keeps one line. */}
+                    {!compact && v.approvedBy && <span className="text-sm text-secondary">{w.approvedBy(v.approvedBy.name)}</span>}
+                    {!compact && !v.approvedBy && wasApproved(v.status) && v.status !== "approved" && (
+                      <span className="text-sm text-secondary">{w.approvedOnItsOwn}</span>
                     )}
                   </div>
                 </td>
