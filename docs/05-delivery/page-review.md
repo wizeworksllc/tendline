@@ -109,9 +109,9 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F16 | Crisis line | `/crisis` | Consultant on call | fixing | 7 | 7 | | On-call number not tappable; no shifts though news says the roster is here; off-call not stated; badge opposite to Clients (decided: "No plan" in both); 2-column zigzag on computer. |
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | fixing | 8 | 8 | | Phone "Send a consultant" is icon only; "Use 1 minute" unclear (timer knows); "Who called" typed by hand; call start in code font; caller text cut in computer call bar. |
 | F18 | Notices | `/notifications` | Consultant | fixing | 8 | 8 | | No day headings; top line names kinds not shown; "Me" lit in sidebar and dock. Opening marks read: works. |
-| F19 | My training | `/training` | Consultant | todo | | | | |
+| F19 | My training | `/training` | Consultant | done | 9 | 9 | | Empty state checked (Kayla had no course). Course list checked again after a course is given. |
 | F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
-| F21 | Library | `/library` | Consultant | todo | | | | |
+| F21 | Library | `/library` | Consultant | fixing | 8 | 8 | | Page called "News", elsewhere "News and library"; pinned item last, not first. |
 | F22 | Article | `/library/[id]` | Consultant | todo | | | | |
 | F23 | Me | `/me` | Consultant | todo | | | | |
 
