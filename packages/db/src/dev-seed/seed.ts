@@ -10,7 +10,7 @@ import { authorizations, clients, credentials, credentialTypes, regionalCenters,
 import { withTenant } from "../tenant.ts";
 import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
-import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, STAFF_NAMES, STREETS } from "./names.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, REVIEW_LOGIN, STAFF_NAMES, STREETS } from "./names.ts";
 import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
@@ -378,6 +378,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(targets ? `${t.slug}: ${targets} hour targets` : `${t.slug}: already has hour targets, left as is`);
       const day = await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug));
       if (day) lines.push(`${t.slug}: ${day} sessions and visits for ${FIELD_LOGIN}'s day`);
+      // PLAT-08: the page review consultant gets facility sessions too, without a visit under way.
+      const review = await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug, REVIEW_LOGIN, { visitNow: false, place: 2 }));
+      if (review) lines.push(`${t.slug}: ${review} facility sessions for ${REVIEW_LOGIN}`);
       // Every run: puts visits an earlier seed left wrong right, so dev agrees without a wipe.
       const repaired = await withTenant(db, { tenantId: t.id }, (tx) => repairVisits(tx, t.slug));
       if (repaired) lines.push(`${t.slug}: ${repaired} synthetic visits and notes put right`);

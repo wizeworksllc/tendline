@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
-import { TRAINING_LOGIN } from "../src/dev-seed/names.ts";
+import { REVIEW_LOGIN, TRAINING_LOGIN } from "../src/dev-seed/names.ts";
+import { seedFieldDay } from "../src/dev-seed/field.ts";
 import { seedStaffTraining } from "../src/dev-seed/training.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
@@ -48,5 +49,24 @@ describe("LMS-02 synthetic staff training", () => {
 
   it("LMS-02 gives nothing again on a second run, so progress made since is kept", async () => {
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedStaffTraining(tx))).toBe(0);
+  });
+});
+
+describe("PLAT-08 page review consultant", () => {
+  it("PLAT-08 gives the page review consultant a facility session today, ahead and not checked in", async () => {
+    const rows = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ status: string; checked_in: boolean; facility: string }>(sql`
+        select fs.status, fs.check_in_at is not null as checked_in, f.name as facility
+        from app.facility_sessions fs
+        join app.facilities f on f.id = fs.facility_id
+        join app.staff s on s.id = fs.staff_id
+        where s.name = ${REVIEW_LOGIN} and fs.scheduled_start::date = current_date`),
+    );
+    expect(rows.length).toBe(1);
+    expect({ ...rows[0] }).toMatchObject({ status: "scheduled", checked_in: false });
+  });
+
+  it("PLAT-08 adds nothing on a second run", async () => {
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFieldDay(tx, "tk", REVIEW_LOGIN, { visitNow: false, place: 2 }))).toBe(0);
   });
 });
