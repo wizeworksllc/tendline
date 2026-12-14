@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useMemo, useState } from "react";
+import { createContext, use, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -24,10 +24,23 @@ import {
   NativeSelect,
   Textarea,
 } from "@wizeworks/silicaui-react";
+import { FieldMessage } from "@tendline/ui/field-message";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { useWords } from "./lang";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
+
+/**
+ * PLAT-08: a field's own error, from the last save, under the field and tied to it
+ * (FieldMessage). It goes away as soon as the person changes that field.
+ */
+const FieldErrors = createContext<{ errors: Record<string, string>; clear: (name: string) => void }>({ errors: {}, clear: () => {} });
+
+function useFieldError(name: string) {
+  const { errors, clear } = use(FieldErrors);
+  const error = errors[name];
+  return { error, status: error ? { status: "error" as const } : {}, onInput: error ? () => clear(name) : undefined };
+}
 
 const WIDTH = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
 
@@ -88,12 +101,25 @@ function DialogForm({
 }: Pick<Props, "action" | "submitLabel" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
   const { t } = useWords();
   const [state, formAction, pending] = useActionState(action, initialFormState);
+  const form = useRef<HTMLFormElement>(null);
+  // The fields the person has changed since this answer: their errors are gone.
+  const [cleared, setCleared] = useState<{ from: FormState; names: string[] }>({ from: state, names: [] });
+  const gone = cleared.from === state ? cleared.names : [];
+  const fieldErrors = {
+    errors: Object.fromEntries(Object.entries(state.fieldErrors ?? {}).filter(([name]) => !gone.includes(name))),
+    clear: (name: string) => setCleared({ from: state, names: [...gone, name] }),
+  };
   useEffect(() => {
     if (state.saved > 0) onSaved();
   }, [state.saved, onSaved]);
+  // The first field an answer says is wrong takes the focus.
+  useEffect(() => {
+    const first = Object.keys(state.fieldErrors ?? {})[0];
+    if (first) form.current?.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`)?.focus();
+  }, [state]);
   return (
-    <form action={formAction} className="mt-2 flex flex-col gap-4">
-      {children(state.values)}
+    <form ref={form} action={formAction} className="mt-2 flex flex-col gap-4">
+      <FieldErrors value={fieldErrors}>{children(state.values)}</FieldErrors>
       {state.warning && (
         <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
           <span>{state.warning}</span>
@@ -140,12 +166,15 @@ export function TextField({
   maxLength?: number;
   inputMode?: "decimal" | "numeric";
 }) {
+  const { error, status, onInput } = useFieldError(name);
   return (
-    <Field>
+    <Field {...status}>
       <FieldLabel required={required}>{label}</FieldLabel>
       <FieldControl
         name={name}
         type={type}
+        aria-invalid={Boolean(error)}
+        onInput={onInput}
         defaultValue={defaultValue ?? ""}
         required={required}
         maxLength={maxLength}
@@ -154,6 +183,7 @@ export function TextField({
         className={mono ? "font-mono" : undefined}
       />
       {hint && <FieldDescription>{hint}</FieldDescription>}
+      <FieldMessage>{error}</FieldMessage>
     </Field>
   );
 }
@@ -263,11 +293,13 @@ export function TextAreaField({
   hint?: string;
   rows?: number;
 }) {
+  const { error, status, onInput } = useFieldError(name);
   return (
-    <Field>
+    <Field {...status}>
       <FieldLabel required={required}>{label}</FieldLabel>
-      <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} />
+      <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} aria-invalid={Boolean(error)} onInput={onInput} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
+      <FieldMessage>{error}</FieldMessage>
     </Field>
   );
 }

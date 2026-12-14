@@ -7,6 +7,8 @@ export interface FormState {
   saved: number;
   /** AUTH-05: a soft rule the save breaks. The form shows it with an "I understand" box, and the next send goes ahead. */
   warning?: string | null;
+  /** A field's own error, shown under it and read with it, by the field's name. Cleared as the person types. */
+  fieldErrors?: Record<string, string>;
 }
 
 export const initialFormState: FormState = { error: null, values: null, saved: 0 };
