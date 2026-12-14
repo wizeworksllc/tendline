@@ -52,7 +52,8 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
     e.preventDefault();
     const problem = check(via === "email" ? email : phone);
     setEmailError(problem);
-    if (problem) return;
+    // The cursor goes back to the field that needs fixing, as on the staff sign-in.
+    if (problem) return e.currentTarget.querySelector<HTMLInputElement>(via === "email" ? "input[name=email]" : "input[name=phone]")?.focus();
     if (await sendCode()) {
       setStage("code");
       setCode("");

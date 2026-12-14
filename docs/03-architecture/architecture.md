@@ -155,6 +155,7 @@ Regional Centers, vendor numbers, service codes, rates, note templates, document
 - With SSO, the platform checks the identity provider at each session renewal (at most every 12 hours), and Operations can remove access in the platform immediately. Automatic user provisioning from the identity provider (SCIM) is a later option.
 - MFA: authenticator app or passkey; SMS only as a fallback.
 - Built now (PLAT-01): staff email and password, with an authenticator app required before any client data; invites and resets by an emailed set-password link; one session cookie per agency address, refused on any other agency's address. The staff and consultant apps share the same screens (`@tendline/ui/auth`) and pass the calls through their own address. Automatic logoff (hipaa-compliance.md): a 12-hour limit on every session, 15 minutes idle on the web apps (`IdleSignOut`, and the API's own check), and a 5-minute lock with a lock code on the consultant app (`AppLock`). Still to come: SSO, passkeys and the operator organization. See [Identity package](../../packages/auth/README.md).
+- Portal sign-in codes (PORTAL-01): a code, by email or by text, goes only to a portal member of the agency, asked for on that agency's own portal address. An unknown address or number, a staff member, another agency's contact or the staff app's address gets the same answer and nothing is sent. The code is made and sent after the answer, so the answer time does not show who has access (PLAT-01).
 
 ## Hosting and ownership
 

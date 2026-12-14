@@ -91,6 +91,13 @@ async function signIn(who: ReturnType<typeof browser>, email: string, host = POR
   return who.call("/auth/sign-in/email-otp", host, { body: { email, otp: code } });
 }
 
+/** Asks for a code and says how many emails it sent: the answer is the same either way. */
+async function askCode(email: string, host: string, lang?: "en" | "es") {
+  const before = mail.sent.length;
+  const asked = await browser().call("/auth/email-otp/send-verification-otp", host, { body: { email, type: "sign-in" }, ...(lang ? { headers: { "x-tendline-lang": lang } } : {}) });
+  return { status: asked.status, body: await asked.json(), sent: mail.sent.length - before };
+}
+
 beforeAll(async () => {
   t = await createTestDatabase();
   await importTenants({
@@ -169,13 +176,54 @@ describe("portal invites (PORTAL-01)", () => {
     expect(changed.status).toBe(400);
   });
 
+  it("PORTAL-01 emails a code only to a portal member, asked on their own portal; anyone else gets the same answer and no email", async () => {
+    const same = { status: 200, body: { success: true } };
+    expect(await askCode("rosa.sample@example.test", PORTAL)).toEqual({ ...same, sent: 1 });
+    // An address with no account.
+    expect(await askCode("nobody.here@example.test", PORTAL)).toEqual({ ...same, sent: 0 });
+    // A staff member with an account, on the portal.
+    const person = await json<StaffDetail>(await staffCall("/staff", "POST", { name: "Code Staffer", email: "code.staffer@demo.example.test", roles: ["consultant"], title: "Consultant" }));
+    expect((await staffCall(`/staff/${person.id}/invite`, "POST")).status).toBe(200);
+    expect(await askCode("code.staffer@demo.example.test", PORTAL)).toEqual({ ...same, sent: 0 });
+    // A portal member, asked on the staff app's address or on another agency's portal.
+    expect(await askCode("rosa.sample@example.test", APP)).toEqual({ ...same, sent: 0 });
+    expect(await askCode("rosa.sample@example.test", TK_PORTAL)).toEqual({ ...same, sent: 0 });
+  });
+
+  it("PORTAL-01 PLAT-01 answers before any code email is sent, so the answer time does not show who has access", async () => {
+    const tasks: Promise<unknown>[] = [];
+    const later = memoryEmail();
+    const slow = createAuth({
+      db: t.app.db,
+      email: later,
+      secret: "test-only-secret-that-is-long-enough-1234",
+      allowedHosts: ["*.localhost"],
+      hostOf: (h) => h.get("host") ?? "",
+      trustProxyHeaders: false,
+      secureCookies: false,
+      rateLimit: false,
+      background: (task) => void tasks.push(task),
+    });
+    const ask = (email: string) =>
+      slow.api.sendVerificationOTP({ body: { email, type: "sign-in" }, headers: new Headers({ host: PORTAL, origin: `http://${PORTAL}` }) });
+    // A member: the answer comes first, and the email goes after it.
+    expect(await ask("rosa.sample@example.test")).toEqual({ success: true });
+    expect(later.sent).toHaveLength(0);
+    await Promise.all(tasks.splice(0));
+    expect(later.sent.map((m) => m.to)).toEqual(["rosa.sample@example.test"]);
+    // A staff member with an account: the same answer, and the check after it sends nothing.
+    expect(await ask("code.staffer@demo.example.test")).toEqual({ success: true });
+    await Promise.all(tasks.splice(0));
+    expect(later.sent).toHaveLength(1);
+  });
+
   it("PORTAL-01 signs in with an emailed code on the portal address only", async () => {
-    // The staff app's address does not let a portal member in.
-    const wrong = browser();
-    const refused = await signIn(wrong, "rosa.sample@example.test", APP);
-    expect(refused.status).toBe(403);
-    // Another agency's portal does not either.
-    expect((await signIn(browser(), "rosa.sample@example.test", TK_PORTAL)).status).toBe(403);
+    // A code from the agency's own portal does not open the staff app's address or another agency's portal.
+    for (const host of [APP, TK_PORTAL]) {
+      await askCode("rosa.sample@example.test", PORTAL, "en");
+      const code = mail.sent.at(-1)!.subject.match(/(\d{6})/)![1]!;
+      expect((await browser().call("/auth/sign-in/email-otp", host, { body: { email: "rosa.sample@example.test", otp: code } })).status).toBe(403);
+    }
 
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
     const ok = await signIn(rosa, "rosa.sample@example.test", PORTAL, "es");
@@ -777,8 +825,10 @@ describe("ending portal access (PORTAL-01)", () => {
     expect(res.status).toBe(200);
     expect((await json<ClientContacts>(res)).items.find((k) => k.id === rosaId)!.portalInvitedOn).toBeNull();
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(401);
-    // With no membership left, a code no longer signs them in.
-    expect((await signIn(browser(), "rosa.sample@example.test")).status).not.toBe(200);
+    // With no membership left, no code is sent, and an old one no longer signs them in.
+    expect(await askCode("rosa.sample@example.test", PORTAL)).toEqual({ status: 200, body: { success: true }, sent: 0 });
+    const old = mail.sent.findLast((m) => /\d{6}/.test(m.subject))!.subject.match(/(\d{6})/)![1]!;
+    expect((await browser().call("/auth/sign-in/email-otp", PORTAL, { body: { email: "rosa.sample@example.test", otp: old } })).status).not.toBe(200);
   });
 });
 
