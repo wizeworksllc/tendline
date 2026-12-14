@@ -3,11 +3,11 @@
 // Website (WEB-07), the footer details no other setting holds.
 import { Hono, type Context } from "hono";
 import { sql } from "drizzle-orm";
-import { agencySettings, auditEvents, domainsOf, forgetHome, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, domainsOf, forgetHome, getPublicBranding, withTenant, type Db, type Tx } from "@tendline/db";
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingSignIn, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
+import { CrisisLineSame, parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingSignIn, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -55,9 +55,23 @@ async function saveSettings(c: Context<Env>, tx: Tx, changes: Partial<typeof age
   await tx.insert(auditEvents).values(audit(c, "update", "agency_settings", null, null, { fields: Object.keys(changes) }));
 }
 
+/** The digits a person dials, without a leading 1: "(559) 555-0130" and "559.555.0130" are one number. */
+const dialed = (phone: string | null | undefined) => {
+  const d = (phone ?? "").replace(/\D/g, "");
+  return d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+};
+const samePhone = (a: string | null | undefined, b: string | null | undefined) => dialed(a) !== "" && dialed(a) === dialed(b);
+
 export function generalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  // PLAT-07, CLIENT-04: the crisis line reaches the person on call, so it is never the office's
+  // main or support phone. Each save that sets one of the three checks it against the other two.
+  const phones = async (c: Context<Env>) => {
+    const [brand, settings] = await Promise.all([getPublicBranding(db, c.var.host), inTenant(c, general)]);
+    return { crisis: brand?.crisisLineNumber ?? null, support: brand?.supportPhone ?? null, main: settings.profile.mainPhone };
+  };
 
   r.get("/general", async (c) => c.json(await inTenant(c, general)));
 
@@ -75,6 +89,7 @@ export function generalRoutes(db: Db) {
 
   r.patch("/branding/contact", async (c) => {
     const v = parseBrandingContact(await c.req.json().catch(() => null));
+    if (samePhone(v.supportPhone, (await phones(c)).crisis)) throw new CrisisLineSame("The support phone is the crisis line number. Use the office number");
     await db.execute(
       sql`select platform.set_agency_contact(${c.var.tenantId}::uuid, ${v.shortName}, ${v.supportEmail}, ${v.supportPhone}, ${v.privacyUrl}, ${v.termsUrl})`,
     );
@@ -108,6 +123,7 @@ export function generalRoutes(db: Db) {
 
   r.patch("/general", async (c) => {
     const changes = parseProfile(await c.req.json().catch(() => null));
+    if (changes.mainPhone && samePhone(changes.mainPhone, (await phones(c)).crisis)) throw new CrisisLineSame("The main phone is the crisis line number. Use the office number");
     const body = await inTenant(c, async (tx) => {
       await saveSettings(c, tx, changes);
       return general(tx);
@@ -120,6 +136,10 @@ export function generalRoutes(db: Db) {
   // through platform.set_agency_setup there; the audit row goes in the agency's own database.
   r.patch("/general/setup", async (c) => {
     const input = parseAgencySetup(await c.req.json().catch(() => null));
+    const now = await phones(c);
+    if (samePhone(input.crisisLine, now.main) || samePhone(input.crisisLine, now.support)) {
+      throw new CrisisLineSame("The crisis line can't be the office number. Use the number that reaches the person on call");
+    }
     await db.execute(
       sql`select platform.set_agency_setup(${c.var.tenantId}::uuid, ${input.displayName}, ${input.crisisLine}, ${input.timeZone}, ${input.defaultLanguage})`,
     );

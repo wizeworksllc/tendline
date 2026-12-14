@@ -22,18 +22,26 @@ export const fieldRefused = (prev: FormState, form: FormData, fieldErrors: Recor
 /** AUTH-05: the "I understand" box the form shows with a warning was ticked. */
 export const acknowledged = (form: FormData) => form.get("acknowledge") === "yes";
 
+/** An API error code that belongs to one field: its words show under that field (PLAT-07). */
+export type FieldCodes = Record<string, { field: string; message: string }>;
+
 /**
- * A 400 comes back as the form's error with what was typed; a 409 NEEDS_OK as
+ * A 400 comes back as the form's error with what was typed, or under one field
+ * when its code is in `fields`; a 409 NEEDS_OK as
  * a warning to acknowledge; anything else
  * unexpected throws to the error page. On success the given path is refreshed.
  */
 export async function submit(
   prev: FormState,
   form: FormData,
-  req: { path: string; method: string; body?: unknown; refresh: string },
+  req: { path: string; method: string; body?: unknown; refresh: string; fields?: FieldCodes },
 ): Promise<{ state: FormState; res: Response }> {
   const res = await api(req.path, { method: req.method, body: req.body === undefined ? undefined : JSON.stringify(req.body) });
-  if (res.status === 400) return { state: refused(prev, form, ((await res.json()) as ApiError).error.message), res };
+  if (res.status === 400) {
+    const { error } = (await res.json()) as ApiError;
+    const field = req.fields?.[error.code];
+    return { state: field ? fieldRefused(prev, form, { [field.field]: field.message }) : refused(prev, form, error.message), res };
+  }
   // TEN-10: support with read-only access sees why the change did not save.
   if (res.status === 403) {
     const body = (await res.clone().json().catch(() => null)) as ApiError | null;

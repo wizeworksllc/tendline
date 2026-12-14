@@ -145,6 +145,13 @@ export class Invalid extends Error {}
  */
 export class NeedsOk extends Error {}
 
+/**
+ * PLAT-07, CLIENT-04: a save that would make the crisis line the same number as the
+ * office (the main or support phone). Refused with 400 CRISIS_LINE_SAME, so the form
+ * can show its own words under the field it sent.
+ */
+export class CrisisLineSame extends Invalid {}
+
 /** Whether a body says the person read the NeedsOk warning and goes ahead. */
 export const acknowledges = (raw: unknown): boolean => typeof raw === "object" && raw !== null && (raw as Record<string, unknown>).acknowledge === true;
 

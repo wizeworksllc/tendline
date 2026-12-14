@@ -68,6 +68,9 @@ const en = {
     saveSetup: "Save",
     nameSeenHint: "In the app, on emails, on cards and on the website",
     crisisLineHint: "Printed on every H.E.L.P. card. Leave it blank if the agency has no crisis line.",
+    /** PLAT-07: the crisis line reaches the person on call, never the office. */
+    crisisSame: "The crisis line can't be the office number. Use the number that reaches the person on call.",
+    phoneIsCrisis: "This is the crisis line number. Use the office number here.",
     timeZoneHint: "Sets the agency's day: visits, due dates and reports",
     defaultLanguageHint: "What a person sees before they choose their own language",
     nameSeen: "Name people see",
@@ -1110,6 +1113,8 @@ const es: Words = {
     saveSetup: "Guardar",
     nameSeenHint: "En la aplicación, en los correos, en las tarjetas y en el sitio web",
     crisisLineHint: "Impresa en cada tarjeta H.E.L.P. Déjela en blanco si la agencia no tiene línea de crisis.",
+    crisisSame: "La línea de crisis no puede ser el número de la oficina. Use el número que llega a la persona de guardia.",
+    phoneIsCrisis: "Este es el número de la línea de crisis. Use aquí el número de la oficina.",
     timeZoneHint: "Fija el día de la agencia: visitas, fechas límite e informes",
     defaultLanguageHint: "Lo que ve una persona antes de elegir su propio idioma",
     nameSeen: "Nombre que ve la gente",

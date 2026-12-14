@@ -68,3 +68,29 @@ describe("agency setup on Settings: General (PLAT-07)", () => {
     expect(((await (await call("/settings/general", "app.demo.localhost")).json()) as GeneralSettings).timeZone).toBe("America/Denver");
   });
 });
+
+describe("the crisis line is never the office number (PLAT-07, CLIENT-04)", () => {
+  const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
+  const patch = (path: string, body: unknown, host = "app.tk.localhost") => call(path, host, { method: "PATCH", body: JSON.stringify(body) });
+  const tkSetup = { displayName: "T&K Innovators", crisisLine: "(559) 555-0199", timeZone: "America/Los_Angeles", defaultLanguage: "en" };
+  const contact = { shortName: "T&K", supportEmail: "office@tk.example.org", supportPhone: "(559) 555-0142", privacyUrl: "", termsUrl: "" };
+
+  it("PLAT-07 refuses a crisis line that is the main or the support phone, however it is typed", async () => {
+    expect((await patch("/settings/general", { mainPhone: "(559) 555-0130" })).status).toBe(200);
+    expect((await patch("/settings/branding/contact", contact)).status).toBe(204);
+    const main = await patch("/settings/general/setup", { ...tkSetup, crisisLine: "559.555.0130" });
+    expect(main.status).toBe(400);
+    expect(await code(main)).toBe("CRISIS_LINE_SAME");
+    const support = await patch("/settings/general/setup", { ...tkSetup, crisisLine: "1 (559) 555-0142" });
+    expect(await code(support)).toBe("CRISIS_LINE_SAME");
+    expect((await patch("/settings/general/setup", tkSetup)).status).toBe(200);
+    expect((await branding("app.tk.localhost")).crisisLineNumber).toBe("(559) 555-0199");
+  });
+
+  it("PLAT-07 refuses a main or support phone that is the crisis line", async () => {
+    expect(await code(await patch("/settings/general", { mainPhone: "(559) 555-0199" }))).toBe("CRISIS_LINE_SAME");
+    expect(await code(await patch("/settings/branding/contact", { ...contact, supportPhone: "5595550199" }))).toBe("CRISIS_LINE_SAME");
+    // Another agency's crisis line is not this one's: the demo agency may use the number.
+    expect((await patch("/settings/general", { mainPhone: "(559) 555-0199" }, "app.demo.localhost")).status).toBe(200);
+  });
+});
