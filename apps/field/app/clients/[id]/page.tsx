@@ -34,7 +34,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           <ListRow key={v.id} className="relative min-h-14 items-center gap-3 px-1 py-2.5">
             <span className="flex min-w-0 flex-1 flex-col">
               <Link href={`/visits/${v.id}`} className="font-semibold row-link">
-                {f.label(f.when(v.scheduledStart, k.today))}
+                {f.label(f.dayTime(v.scheduledStart, k.today))}
               </Link>
               <span className="text-sm text-secondary">{v.service.name}</span>
             </span>

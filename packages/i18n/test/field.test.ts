@@ -30,8 +30,15 @@ describe("consultant app words (VISIT-11)", () => {
     expect(plain(en.saved({ day: "2026-03-02", time: "08:47" }, "2026-03-02"))).toBe("Saved 8:47 AM");
     expect(en.saved({ day: "2026-03-01", time: "08:47" }, "2026-03-02")).toBe("Saved Sun, Mar 1");
     expect(es.longDay("2026-03-02")).toBe("lunes, 2 de marzo");
-    expect(plain(en.when({ day: "2026-03-03", time: "08:00" }, "2026-03-02"))).toBe("8:00 AM tomorrow");
+    expect(plain(en.when({ day: "2026-03-02", time: "08:00" }, "2026-03-02"))).toBe("8:00 AM");
+    expect(plain(en.when({ day: "2026-03-03", time: "08:00" }, "2026-03-02"))).toBe("tomorrow, 8:00 AM");
     expect(plain(es.when({ day: "2026-03-03", time: "08:00" }, "2026-03-02"))).toBe("mañana, 8:00 a. m.");
+    // F13: a list of next visits always names the day, day first, in one pattern.
+    expect(plain(en.label(en.dayTime({ day: "2026-03-02", time: "10:30" }, "2026-03-02")))).toBe("Today, 10:30 AM");
+    expect(plain(en.label(en.dayTime({ day: "2026-03-03", time: "09:00" }, "2026-03-02")))).toBe("Tomorrow, 9:00 AM");
+    expect(plain(en.label(en.dayTime({ day: "2026-03-05", time: "08:45" }, "2026-03-02")))).toBe("Thu, Mar 5, 8:45 AM");
+    expect(plain(es.label(es.dayTime({ day: "2026-03-02", time: "10:30" }, "2026-03-02")))).toBe("Hoy, 10:30 a. m.");
+    expect(plain(es.label(es.dayTime({ day: "2026-03-03", time: "09:00" }, "2026-03-02")))).toBe("Mañana, 9:00 a. m.");
     expect(es.units(5, "15min")).toBe("5 unidades");
     expect(en.units(1, "visit")).toBe("1 visit");
     expect(en.units(54, "hour")).toBe("54 hours");

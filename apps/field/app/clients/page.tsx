@@ -13,7 +13,8 @@ export async function generateMetadata() {
 /** VISIT-15: the people this consultant works with, to open their address, contacts and plan. */
 export default async function ClientsPage() {
   const [{ items, today }, { t, f }] = await Promise.all([myClients(), getWords()]);
-  const rows = items.map((c) => ({ ...c, next: c.nextVisit ? t.clients.next(f.when(c.nextVisit, today)) : t.clients.noNext }));
+  // F13: every next visit names its day, day first: "Today, 10:30 AM", "Tomorrow, 9:00 AM", "Thu, Dec 17, 8:45 AM".
+  const rows = items.map((c) => ({ ...c, next: c.nextVisit ? f.label(f.dayTime(c.nextVisit, today)) : null }));
   return (
     <>
       <AppBar title={t.clients.title} />
