@@ -155,6 +155,8 @@ export interface Terms {
   planTypePlural: Record<PlanType, string>;
   planStatus: Record<PlanStatus, string>;
   planView: Record<PlanView, string>;
+  /** The same tabs on a phone, short so all four fit. */
+  planViewShort: Record<PlanView, string>;
   /** Why a view of the plans page is empty. */
   planViewEmpty: Record<PlanView, string>;
   signerRole: Record<SignerRole, string>;
@@ -414,6 +416,7 @@ const en: Terms = {
   planTypePlural: { crisis: "Crisis plans", deescalation: "De-escalation guides", fbs: "FBS plans", assessment: "Assessments", progress_report: "Progress reports" },
   planStatus: { draft: "Draft", signing: "Signing", final: "Final", superseded: "Replaced" },
   planView: { action: "Needs action", due: "Due for review", drafts: "Drafts", all: "All plans" },
+  planViewShort: { action: "Action", due: "Due", drafts: "Drafts", all: "All" },
   planViewEmpty: {
     action: "No plan is being written or waiting for signatures.",
     due: "No final plan reaches its review date in the next 30 days.",
@@ -903,6 +906,7 @@ const es: Terms = {
   planTypePlural: { crisis: "Planes de crisis", deescalation: "Guías de desescalada", fbs: "Planes FBS", assessment: "Evaluaciones", progress_report: "Informes de progreso" },
   planStatus: { draft: "Borrador", signing: "En firma", final: "Final", superseded: "Reemplazado" },
   planView: { action: "Requieren acción", due: "Revisión pendiente", drafts: "Borradores", all: "Todos los planes" },
+  planViewShort: { action: "Acción", due: "Revisión", drafts: "Borradores", all: "Todos" },
   planViewEmpty: {
     action: "Ningún plan se está redactando ni espera firmas.",
     due: "Ningún plan final llega a su fecha de revisión en los próximos 30 días.",

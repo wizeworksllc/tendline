@@ -11,10 +11,9 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T
 export function planState(p: PlanSummary, today: string, lang: Lang): { text: string; tone: Tone } {
   const w = staffWords(lang).shared.plan;
   const status = terms(lang).planStatus;
-  const f = staffFormat(lang);
   switch (p.status) {
     case "draft":
-      if (p.reviewWaiting) return p.reviewWaiting.forMe ? { text: w.readyForYou, tone: "warning" } : { text: w.withReviewer(p.reviewWaiting.reviewer), tone: "muted" };
+      if (p.reviewWaiting) return p.reviewWaiting.forMe ? { text: w.readyForYou, tone: "warning" } : { text: w.draftReview, tone: "muted" };
       return { text: p.version > 1 ? w.draftReview : status.draft, tone: "muted" };
     case "signing":
       if (p.changeRequest) return { text: w.changesBy, tone: "warning" };
@@ -23,7 +22,7 @@ export function planState(p: PlanSummary, today: string, lang: Lang): { text: st
       if (!p.reviewDue) return { text: status.final, tone: "ok" };
       const days = daysBetween(today, p.reviewDue);
       if (days < 0) return { text: w.reviewOverdue, tone: "error" };
-      if (days <= 30) return { text: w.reviewDue(f.dateShort(p.reviewDue)), tone: "warning" };
+      if (days <= 30) return { text: w.reviewDue, tone: "warning" };
       return { text: status.final, tone: "ok" };
     }
     case "superseded":
@@ -55,6 +54,9 @@ export function planWhen(p: PlanSummary, today: string, lang: Lang): string {
   if (p.changeRequest) return w.reviewFrom(p.changeRequest.from, f.dateShort(p.changeRequest.askedOn));
   if (p.status === "signing" && p.sentOn) return w.sent(f.dateShort(p.sentOn));
   if (p.reviewWaiting?.forMe) return w.reviewFrom(p.reviewWaiting.from, f.dateShort(p.reviewWaiting.askedOn));
+  if (p.reviewWaiting) return w.withReviewer(p.reviewWaiting.reviewer, f.dateShort(p.reviewWaiting.askedOn));
+  // A final plan near or past its review date: the badge says so, this says by when.
+  if (p.status === "final" && p.reviewDue && daysBetween(today, p.reviewDue) <= 30) return w.reviewBy(f.dateShort(p.reviewDue));
   if ((p.status === "final" || p.status === "superseded") && p.finalOn) return w.finalSince(f.date(p.finalOn));
   const { day, time } = p.updatedAt;
   return day === today ? w.editedToday(f.clock(time)) : w.edited(f.dateShort(day));

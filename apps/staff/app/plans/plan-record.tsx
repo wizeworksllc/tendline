@@ -55,7 +55,7 @@ export async function PlanRecord({
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 id="plan-title">{plan.title}</h1>
-            <Badge variant="outline" className="font-mono">{w.badge(plan.version, terms.planStatus[plan.status])}</Badge>
+            <Badge variant="outline">{w.badge(plan.version, terms.planStatus[plan.status])}</Badge>
           </div>
           <p className="text-secondary">
             {fullName(plan.client)} · {plan.regionalCenter}
@@ -92,7 +92,8 @@ export async function PlanRecord({
       {plan.status === "final" && plan.reviewDue && planState(plan, today, lang).tone !== "ok" && (
         <Alert color={planState(plan, today, lang).tone === "error" ? "error" : "warning"} variant="soft">
           <AlertContent>
-            <AlertTitle>{planState(plan, today, lang).text}</AlertTitle>
+            {/* The badge words are short (D-62); the alert names the date. */}
+            <AlertTitle>{planState(plan, today, lang).tone === "error" ? planState(plan, today, lang).text : planWhen(plan, today, lang)}</AlertTitle>
             <AlertDescription>
               {latest ? w.beingWrittenNext(latest.version) : w.reviewNote}
             </AlertDescription>
@@ -113,6 +114,17 @@ export async function PlanRecord({
             ))}
           </List>
           </div>
+        </nav>
+
+        {/* Below 1280 px the section list is a row of jumps above the plan, scrolled sideways, never a long list. */}
+        <nav aria-label={w.sections} className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 md:col-span-2 lg:col-span-2 xl:hidden">
+          {plan.sections.map((s) => (
+            <a key={s.key} href={`#${s.key}`} className="btn btn-sm shrink-0 font-normal">
+              {s.title}
+              {changed(s.key, plan.content, prev?.content ?? null) && <span className="sr-only">, {w.changed}</span>}
+              {changed(s.key, plan.content, prev?.content ?? null) && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
+            </a>
+          ))}
         </nav>
 
         <div className="flex min-w-0 flex-col gap-4 md:col-span-2 lg:col-span-1">
@@ -196,7 +208,7 @@ async function SectionCard({ plan, section, editable }: { plan: PlanDetail; sect
         <CardBody className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Heading id={`${section.key}-h`} size={4}>{section.title}</Heading>
+              <Heading id={`${section.key}-h`} size={5}>{section.title}</Heading>
               {prev && changed(section.key, plan.content, prev.content) && (
                 <Badge size="sm" variant="soft" color="primary">{w.changedSince(prev.version)}</Badge>
               )}
