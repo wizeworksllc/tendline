@@ -67,8 +67,8 @@ function matches(v: ApprovalItem, q: string) {
 /**
  * APPR-02: the queue, longest waiting first. Choosing a row opens it in the panel beside the list.
  * CLIENT-01: the reader sees only visits their role may review, so a client is named in full, as on Today.
- * Each row has one link, stretched over the whole row, so the row is the target (keyboard and screen
- * reader still meet one link with the row's name).
+ * D-64: each row has one link, stretched over the whole row (row-link), so the row is the target;
+ * keyboard and screen reader still meet one link with the row's name.
  */
 export function ApprovalsTable({ items, view, selected, query, today }: { items: ApprovalItem[]; view: ApprovalView; selected: string | null; query: string; today: string }) {
   const { t: words, terms, f } = useWords();
@@ -111,14 +111,14 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
             const current = v.id === selected;
             const name = listName(v.client);
             return (
-              <tr key={v.id} aria-current={current ? "true" : undefined} className="relative cursor-pointer">
+              <tr key={v.id} aria-current={current ? "true" : undefined} className="row-link-host">
                 <th scope="row" className="max-w-56 font-normal @max-lg:max-w-none">
                   {/* Stacked on a phone, the consultant shares the line with the name, so a row is three short lines. */}
                   <div className="flex min-w-0 flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
                     <Link
                       href={href(v.id)}
                       scroll={false}
-                      className="min-w-0 truncate font-semibold outline-none after:absolute after:inset-0 after:rounded-field focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      className="row-link min-w-0 truncate font-semibold"
                       aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}
                     >
                       {name}
