@@ -117,9 +117,9 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                     {p.confirmedAt ? (
                       <StateLabel text={t.office.library.confirmed} tone="ok" note={when(p.confirmedAt)} />
                     ) : p.openedAt ? (
-                      <StateLabel text={w.opened} tone="warning" note={when(p.openedAt)} />
+                      <StateLabel text={w.opened} tone="muted" note={when(p.openedAt)} />
                     ) : (
-                      <StateLabel text={w.notOpened} tone="muted" />
+                      <StateLabel text={w.notOpened} tone="warning" />
                     )}
                   </td>
                 </tr>

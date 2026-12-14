@@ -388,6 +388,15 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
         return item.audience.some((a) => c.var.roles.includes(a as StaffRole)) && (item.regions.length === 0 || (region !== null && item.regions.includes(region)));
       };
       const authorRole = (["owner", "operations", "bcba"] as const).find((x) => author?.roles.includes(x)) ?? null;
+      // CONTENT-04: the counts behind "7 of 10 confirmed", for those who edit it, the same as the list's.
+      const [reach] =
+        canEdit && item.live_version !== null
+          ? await tx.execute<{ confirmed: number; sent_to: number }>(sql`
+              select (select count(*)::int from app.staff s join app.content_reads cr on cr.staff_id = s.id and cr.item_id = i.id
+                        where ${audienceStaffSql("i")} and cr.confirmed_version = i.live_version) as confirmed,
+                     (select count(*)::int from app.staff s where ${audienceStaffSql("i")}) as sent_to
+              from app.content_items i where i.id = ${id}`)
+          : [];
       return {
         id,
         kind: item.kind,
@@ -407,6 +416,8 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
         addressedToMe: await addressedToMe(),
         confirmedAt: split(mine?.confirmed_at ?? null),
         confirmedVersion: mine?.confirmed_version ?? null,
+        sentTo: reach ? reach.sent_to : null,
+        confirmed: reach && item.require_confirm ? reach.confirmed : null,
         updated: !!mine && item.live_version !== null && mine.read_version < item.live_version,
         related: await relatedTo(c, tx, item, lang),
       };

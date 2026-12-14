@@ -4780,6 +4780,9 @@ export interface ContentDetail {
   /** The reader's confirmation, and whether it was of an older version. */
   confirmedAt: LocalTime | null;
   confirmedVersion: number | null;
+  /** CONTENT-04: for those who edit a published item, how many staff it went to, and how many confirmed the live version (null when it asks no one). */
+  sentTo: number | null;
+  confirmed: number | null;
   /** The item changed since the reader last opened it. */
   updated: boolean;
   /** CONTENT-01: up to 3 other live items of the same kind the reader can open, those sent to the same people first, then the newest. */

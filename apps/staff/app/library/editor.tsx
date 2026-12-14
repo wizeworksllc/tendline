@@ -45,9 +45,10 @@ import {
   type ContentWarning,
   type LocalTime,
 } from "@tendline/contracts";
-import { ArrowDown, ArrowUp, Bold, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
+import { ArrowDown, ArrowUp, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { publishContent, reachOf, saveContent } from "./actions";
+import { BoldText } from "./bold-text";
 import { MediaDialog } from "./media-dialog";
 
 /** The upload an image or file block shows; the API fills in its stored facts on save. */
@@ -127,8 +128,6 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
   const [reach, setReach] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const errorRef = useRef<HTMLDivElement>(null);
-  // CONTENT-05: each text block's box, so Bold can wrap the words selected in it.
-  const areas = useRef(new Map<number, HTMLTextAreaElement>());
   // CONTENT-05: the picture or file dialog, and which of the two it adds.
   const [adding, setAdding] = useState<ContentMediaKind | null>(null);
   const [addKind, setAddKind] = useState<ContentMediaKind>("image");
@@ -231,19 +230,6 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
   const publishLabel = when === "later" ? ew.schedule : live ? ew.publishChanges : ew.publish;
   const status = savedAt ? ew.savedAt(savedAt) : draft ? (live ? (draft.unpublished ? ew.publishedPending : ew.published) : terms.contentStatus[draft.status]) : ew.notSavedYet;
   const englishOf = (n: number) => blocks.en[n];
-  /** CONTENT-05: put ** around the selected words, the way the text is stored, and keep them selected. */
-  function makeBold(key: number) {
-    const el = areas.current.get(key);
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const text = `${value.slice(0, a)}**${value.slice(a, b)}**${value.slice(b)}`;
-    if (text.length > CONTENT_LIMITS.text) return;
-    setBlock(key, { text });
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(a + 2, b + 2);
-    });
-  }
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
@@ -318,12 +304,6 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                         {terms.contentBlock[d.kind]}
                       </span>
                       <span className="flex gap-1">
-                        {d.kind === "text" && (
-                          <Button size="sm" variant="ghost" className="max-sm:size-11 max-sm:px-0" aria-label={ew.boldIn(label)} onClick={() => makeBold(d.key)}>
-                            <Bold aria-hidden />
-                            <span aria-hidden className="max-sm:hidden">{ew.boldButton}</span>
-                          </Button>
-                        )}
                         <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={ew.moveUp(label)} disabled={n === 0} onClick={() => move(n, -1)}>
                           <ArrowUp aria-hidden />
                         </Button>
@@ -349,26 +329,39 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                         {en && <FieldDescription>{ew.english(en.text)}</FieldDescription>}
                       </Field>
                     )}
-                    {(d.kind === "text" || d.kind === "list") && (
+                    {d.kind === "text" && (
+                      // CONTENT-05: bold shows as bold while writing; the words are stored with ** as before.
+                      <div className="field">
+                        <span id={`block-${d.key}-label`} className="sr-only">{label}</span>
+                        <BoldText
+                          value={d.text}
+                          onChange={(text) => setBlock(d.key, { text })}
+                          maxLength={CONTENT_LIMITS.text}
+                          lang={lang}
+                          labelId={`block-${d.key}-label`}
+                          describedBy={`block-${d.key}-hint`}
+                          boldLabel={ew.boldIn(label)}
+                          boldTitle={ew.boldButton}
+                        />
+                        <p id={`block-${d.key}-hint`} className="field-description">
+                          {ew.bold}
+                          {en && ` ${ew.english(en.text.replaceAll("**", "").replaceAll("\n", " · "))}`}
+                        </p>
+                      </div>
+                    )}
+                    {d.kind === "list" && (
                       <Field>
                         <FieldLabel className="sr-only">{label}</FieldLabel>
+                        {/* Grows with the list, from two lines. */}
                         <FieldControl
                           lang={lang}
-                          render={
-                            <Textarea
-                              rows={d.kind === "list" ? 4 : 5}
-                              ref={(el: HTMLTextAreaElement | null) => {
-                                if (el) areas.current.set(d.key, el);
-                                else areas.current.delete(d.key);
-                              }}
-                            />
-                          }
+                          render={<Textarea rows={2} className="field-sizing-content" />}
                           value={d.text}
                           maxLength={CONTENT_LIMITS.text}
                           onChange={(e) => setBlock(d.key, { text: e.currentTarget.value })}
                         />
                         <FieldDescription>
-                          {d.kind === "list" ? ew.oneLine : ew.bold}
+                          {ew.oneLine}
                           {en && ` ${ew.english(en.text.replaceAll("\n", " · "))}`}
                         </FieldDescription>
                       </Field>
@@ -564,7 +557,15 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
 
         <Card className="md:col-span-2 xl:col-span-1">
           <CardBody className="gap-4">
-            <Heading level={2} size={5}>{ew.publish}</Heading>
+            <div className="flex items-center justify-between gap-2">
+              <Heading level={2} size={5}>{ew.publish}</Heading>
+              {id && (
+                <Link href={`/library/${id}`} className="btn btn-sm">
+                  <Eye aria-hidden />
+                  {ew.preview}
+                </Link>
+              )}
+            </div>
             <Fieldset>
               <FieldsetLegend className="sr-only">{ew.publish}</FieldsetLegend>
               <RadioGroup value={when} onValueChange={(v) => setWhen(v as "now" | "later")} color="primary">
@@ -590,19 +591,14 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                 <AlertDescription>{ew.spanishNote}</AlertDescription>
               </Alert>
             )}
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {/* Publish and Save side by side, the same width. */}
+            <div className="grid grid-cols-2 gap-2">
               <Button color="primary" disabled={pending} onClick={onPublish}>
                 {pending ? ew.saving : publishLabel}
               </Button>
               <Button disabled={pending} onClick={onSave}>
-                {live ? ew.saveWithout : ew.saveDraft}
+                {ew.saveDraft}
               </Button>
-              {id && (
-                <Link href={`/library/${id}`} className="btn btn-ghost">
-                  <Eye aria-hidden />
-                  {ew.preview}
-                </Link>
-              )}
             </div>
             {/* CONTENT-07: who is told when it goes live. Texts wait for a text-message provider. */}
             <div className="flex flex-col gap-1 text-sm">
