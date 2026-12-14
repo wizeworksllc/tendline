@@ -11,6 +11,7 @@ import { api, getBranding } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
+import { flagLine } from "@/lib/visit-flag";
 import { readerToday } from "@/lib/zone";
 import { NoteForm } from "./note/note-form";
 import { BehaviorCard } from "./behavior-card";
@@ -30,20 +31,26 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
   const running = v.status === "in_progress" && !v.checkOut;
   if (v.status !== "scheduled" && !running) redirect(`/visits/${id}/note`);
   const [branding, w, note, today] = await Promise.all([getBranding(), getWords(), running ? notePage(id) : null, readerToday()]);
-  // From 1024 px the note sits on this screen while the visit runs, beside the plan (the mockup's desktop visit).
+  // From 1024 px the note sits on this screen while the visit runs (the mockup's desktop visit).
   const inline = note?.template && !note.lock ? note : null;
   const { t, terms, f } = w;
   const crisisLine = branding!.crisisLineNumber;
+  const plan = mine.plan && (
+    <div className="order-3">
+      <PlanSteps plan={mine.plan} fullHref={`/plans/${mine.plan.id}?from=/visits/${id}`} />
+    </div>
+  );
 
   return (
     <>
       <AppBar start={<BackLink href="/" label={t.visit.backToToday} />} title={running ? t.visit.titleRunning : t.visit.title} sync />
       <main className={`${PAGE} flex flex-col gap-4 pb-32 md:gap-5 lg:pb-12`}>
-        {/* A phone reads one column: the visit, its behaviors, the plan, the crisis line. From 1024 px the
-            plan steps sit beside the visit; while it runs the note joins them, and from 1280 px it is
-            plan, note and visit side by side. */}
-        <div className={`flex flex-col gap-4 ${inline && mine.plan ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]" : inline ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start lg:gap-6" : mine.plan ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl md:gap-5"}`}>
-        <div className={`contents lg:flex lg:flex-col lg:gap-5 ${inline ? `lg:col-start-1 lg:row-start-1 ${mine.plan ? "xl:col-start-3" : ""}` : ""}`}>
+        {/* A phone reads one column: the visit, its behaviors, the plan, the crisis line. From 1024 px, while
+            the visit runs with a note to write, the note takes the wide left column and the visit, behaviors,
+            plan and crisis line stack on the right; before that, the plan sits beside the visit. Nothing
+            scrolls inside its own box. */}
+        <div className={`flex flex-col gap-4 ${inline ? "lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)] lg:items-start lg:gap-6" : mine.plan ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl md:gap-5"}`}>
+        <div className={`contents lg:flex lg:flex-col lg:gap-5 ${inline ? "lg:col-start-2 lg:row-start-1" : ""}`}>
         <Card className={`order-1 ${running ? "" : "border-primary"}`}>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
@@ -65,6 +72,8 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
 
+        {inline && plan}
+
         {crisisLine && (
           // A plain link with the button look: a tel: link is not a button, and the server must draw the same tag.
           <a href={`tel:${crisisLine.replace(/[^\d+]/g, "")}`} className="btn btn-lg order-4 h-auto min-h-12 w-full justify-start py-2 text-left whitespace-normal">
@@ -77,14 +86,10 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
         )}
         </div>
 
-        {mine.plan && (
-          <div className={`order-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto ${inline ? "lg:col-start-1 lg:row-start-2 xl:row-start-1" : ""}`}>
-            <PlanSteps plan={mine.plan} fullHref={`/plans/${mine.plan.id}?from=/visits/${id}`} />
-          </div>
-        )}
+        {!inline && plan}
 
         {inline && (
-          <NoteSlot className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <NoteSlot className="lg:col-start-1 lg:row-start-1">
             <NoteForm key={`${inline.note?.version ?? 0}`} initial={inline} today={today} inVisit />
           </NoteSlot>
         )}
@@ -136,7 +141,7 @@ function Booked({ mine, w }: { mine: MyVisit; w: Words }) {
 
 /** How check-in went: passed, or what the supervisor will look at. */
 function CheckedIn({ v, w }: { v: VisitDetail; w: Words }) {
-  const { t, terms } = w;
+  const { t } = w;
   if (v.verification === "verified") {
     return (
       <p className="flex items-center gap-2 text-sm">
@@ -147,10 +152,10 @@ function CheckedIn({ v, w }: { v: VisitDetail; w: Words }) {
   }
   return (
     <div className="flex flex-col gap-1 text-sm">
-      {v.flags.map((f) => (
-        <p key={f.code} className="flex items-start gap-2">
+      {v.flags.map((flag) => (
+        <p key={flag.code} className="flex items-start gap-2">
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-          {terms.visitFlag[f.code]}
+          {flagLine(flag, v.scheduledStart, w)}
         </p>
       ))}
       <p className="pl-6 text-secondary">{t.visit.supervisorReviews}</p>

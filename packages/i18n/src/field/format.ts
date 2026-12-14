@@ -19,8 +19,8 @@ export interface FieldFormat {
   shortDay: (isoDay: string) => string;
   /** "42 min", "1 h 12 min". */
   duration: (minutes: number) => string;
-  /** "0:42": a running clock of hours and minutes. */
-  elapsed: (minutes: number) => string;
+  /** "380 m", "2.4 km": how far, in metres under a kilometre. */
+  distance: (meters: number) => string;
   /** "1.25 h", "5 units" · "5 unidades", "1 visit" · "1 visita". */
   units: (units: number, unit: ServiceUnit) => string;
   /** "$1.74" from cents. */
@@ -82,10 +82,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
       if (m < 60) return `${m} min`;
       return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
     },
-    elapsed: (minutes) => {
-      const m = Math.max(0, Math.floor(minutes));
-      return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-    },
+    distance: (meters) => (meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} km`),
     units: (units, unit) => {
       const n = units.toLocaleString(locale, { maximumFractionDigits: 2 });
       const one = units === 1;

@@ -18,15 +18,13 @@ describe("VISIT-02 card codes", () => {
   });
 });
 
-const { duration, elapsed, units } = fieldFormat("en");
+const { duration, units } = fieldFormat("en");
 
 describe("visit times", () => {
   it("writes lengths and units the way the phone shows them", () => {
     expect(duration(42)).toBe("42 min");
     expect(duration(72)).toBe("1 h 12 min");
     expect(duration(120)).toBe("2 h");
-    expect(elapsed(42)).toBe("0:42");
-    expect(elapsed(65)).toBe("1:05");
     expect(units(5, "15min")).toBe("5 units");
     expect(units(1.25, "hour")).toBe("1.25 hours");
     expect(units(1, "hour")).toBe("1 hour");

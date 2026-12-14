@@ -197,10 +197,8 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading level={2} size={6}>{t.note.title}</Heading>
-              <span className="text-sm text-secondary">
-                {template && `${template.name} v${template.version}`}
-                {of > 0 && ` · ${t.note.progress(done, of)}`}
-              </span>
+              {/* PLAT-08: the heading says what it is; the template's name and version are office words. */}
+              {of > 0 && <span className="text-sm text-secondary">{t.note.progress(done, of)}</span>}
             </div>
             <SaveState saving={saving} savedAt={note?.savedAt ?? null} idle={t.note.notStarted} today={today} locked={false} />
           </div>
@@ -250,7 +248,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           <span className="text-sm text-secondary">
             {f.label(f.shortDay(visit.scheduledStart.day))}
             {visit.checkIn && `, ${f.clock(visit.checkIn.time)}`}
-            {template && ` · ${template.name} v${template.version}`}
+            {template && ` · ${template.name}`}
             {of > 0 && !locked && ` · ${t.note.progress(done, of)}`}
           </span>
           {/* EXP-02: the miles and expenses can change until the note is signed. */}

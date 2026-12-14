@@ -10,11 +10,17 @@ const en = {
   writeNote: "Write note",
   endVisit: "End visit",
   late: (ago: string) => `Late · was due ${ago} ago`,
+  /** Checked in well before the booking; a late one reads as on Today: home.late. */
+  early: (time: string) => `Early · booked for ${time}`,
+  /** The location check, with how far: "Checked in 2.4 km from the address". */
+  away: (distance: string) => `Checked in ${distance} from the address`,
   startsIn: (wait: string) => `Starts in ${wait}`,
   atFacilityMatches: "At the facility · location matches",
   cardMatches: "Card scanned · location matches",
   supervisorReviews: "Your supervisor reviews this visit.",
-  /** The running clock's spoken label. */
+  /** The time since check-in, counting up: "Here 3 min", "Here 1 h 5 min". */
+  here: (time: string) => `Here ${time}`,
+  /** The same, read aloud. */
   sinceCheckIn: (minutes: number) => `${minutes} minutes since check-in`,
   /** VISIT-06: ending the visit with no signal, from the visit screen. */
   offline: {
@@ -61,10 +67,13 @@ const es: typeof en = {
   writeNote: "Escribir nota",
   endVisit: "Terminar visita",
   late: (ago) => `Tarde · debía empezar hace ${ago}`,
+  early: (time) => `Temprano · programada a las ${time}`,
+  away: (distance) => `Llegada a ${distance} de la dirección`,
   startsIn: (wait) => `Empieza en ${wait}`,
   atFacilityMatches: "En el centro · la ubicación coincide",
   cardMatches: "Tarjeta escaneada · la ubicación coincide",
   supervisorReviews: "Su supervisor revisa esta visita.",
+  here: (time) => `Lleva ${time} aquí`,
   sinceCheckIn: (minutes) => `${minutes} minutos desde la llegada`,
   offline: {
     endTitle: (client) => `¿Terminar la visita con ${client} sin señal?`,

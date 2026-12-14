@@ -360,7 +360,7 @@ const en: Terms = {
     MANUAL_CHECKIN: "Card not scanned: manual check-in",
     CLOCK_SKEW: "Phone clock was wrong",
     MILEAGE_EDITED: "Miles changed by hand",
-    NO_LOCATION: "No location from the phone",
+    NO_LOCATION: "No location recorded",
     NO_ADDRESS_POINT: "Address not on the map",
   },
   visitFlagShort: {
@@ -866,7 +866,7 @@ const es: Terms = {
     MANUAL_CHECKIN: "Tarjeta no escaneada: registro manual",
     CLOCK_SKEW: "El reloj del teléfono estaba mal",
     MILEAGE_EDITED: "Millas cambiadas a mano",
-    NO_LOCATION: "El teléfono no dio la ubicación",
+    NO_LOCATION: "No se registró la ubicación",
     NO_ADDRESS_POINT: "La dirección no está en el mapa",
   },
   visitFlagShort: {

@@ -60,6 +60,23 @@ describe("consultant app words (VISIT-11)", () => {
     expect(fieldWords("es").visit.plan.version(1)).toBe("Versión 1");
   });
 
+  it("VISIT-03 PLAT-08 says the time since check-in as a plain duration, never a clock that reads like minutes and seconds", () => {
+    const here = (lang: "en" | "es", minutes: number) => fieldWords(lang).visit.here(fieldFormat(lang).duration(minutes));
+    expect(here("en", 0)).toBe("Here 0 min");
+    expect(here("en", 3)).toBe("Here 3 min");
+    expect(here("en", 65)).toBe("Here 1 h 5 min");
+    expect(here("en", 120)).toBe("Here 2 h");
+    expect(here("es", 3)).toBe("Lleva 3 min aquí");
+    expect(here("es", 65)).toBe("Lleva 1 h 5 min aquí");
+    expect(here("en", 65)).not.toMatch(/\d:\d\d/);
+  });
+
+  it("VISIT-04 PLAT-08 says a distance in metres under a kilometre, else kilometres", () => {
+    expect(fieldFormat("en").distance(380)).toBe("380 m");
+    expect(fieldFormat("en").distance(2240)).toBe("2.2 km");
+    expect(fieldFormat("es").distance(1000)).toBe("1 km");
+  });
+
   it("VISIT-11 never lets a line break split a time from AM or a. m.", () => {
     expect(fieldFormat("es").clock("08:00")).toBe("8:00\u00a0a.\u00a0m.");
     expect(fieldFormat("en").clockRange("11:30", "13:00")).toBe("11:30\u00a0AM–1:00\u00a0PM");
