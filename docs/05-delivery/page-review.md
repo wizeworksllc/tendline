@@ -96,10 +96,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | F04 | Set password | `/set-password` | link from email | todo | | | | |
 | F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
-| F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | ready | 9 | 7 | #204 #207 | Round 2: real camera and location reasons, Late line as Today, shorter phone camera box, "Can’t scan the card?" line beside a plain "Check in by hand" button, one "Try again". #207: wide-screen button label centred + guard test |
-| F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | ready | 9 | 7 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
-| F08 | Visit in progress | `/visits/[id]` | Consultant | ready | 9 | 7 | #206 | Round 2: "Here 21 min" timer, "Checked in 76.4 km from the address", Late line, computer two columns (note left, client and steps right, no inner scroll), no "v1" |
-| F09 | Session note | `/visits/[id]/note` | Consultant | ready | 9 | 7 | #206 | Round 2: "End visit" with "Sign after you end the visit." while running, no orphan hint, no "v1", shared OptionalMark. Autosave works |
+| F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | done | 9 | 9 | #204 #207 | Round 2: real camera and location reasons, Late line as Today, shorter phone camera box, "Can’t scan the card?" line beside a plain "Check in by hand" button, one "Try again". #207: wide-screen button label centred + guard test |
+| F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | done | 9 | 9 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
+| F08 | Visit in progress | `/visits/[id]` | Consultant | done | 9 | 9 | #206 | Round 2: "Here 21 min" timer, "Checked in 76.4 km from the address", Late line, computer two columns (note left, client and steps right, no inner scroll), no "v1" |
+| F09 | Session note | `/visits/[id]/note` | Consultant | done | 9 | 9 | #206 | Round 2: "End visit" with "Sign after you end the visit." while running, no orphan hint, no "v1", shared OptionalMark. Autosave works |
 | F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
