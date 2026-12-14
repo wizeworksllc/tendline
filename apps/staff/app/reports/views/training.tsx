@@ -33,7 +33,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
 
       {r.rows.length ? (
         <Card className="@container">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.course}</th>
@@ -79,7 +79,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{r.course.title} ({r.people.length})</Heading>
           </CardBody>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.person}</th>
@@ -109,7 +109,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
                       )}
                     </span>
                   </th>
-                  <td data-label={w.progress}>
+                  <td>
                     {p.completedOn ? (
                       <Badge color="success" variant="soft">
                         <CircleCheck aria-hidden />

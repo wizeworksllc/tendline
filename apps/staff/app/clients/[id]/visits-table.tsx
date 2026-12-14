@@ -86,7 +86,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                     {v.checkOut ? f.clockRange(from.time, v.checkOut.time) : f.clock(from.time)}
                   </div>
                 </th>
-                <td data-label={w.consultant} className="whitespace-nowrap">{v.staff.name}</td>
+                <td className="whitespace-nowrap">{v.staff.name}</td>
                 {!compact && (
                   <td className="hidden whitespace-nowrap @4xl:table-cell">
                     {/* The short service name and where, on one line: "Crisis · Home". */}
@@ -97,7 +97,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                 <td data-label={w.length} className="whitespace-nowrap tabular-nums">
                   {length !== null ? f.duration(length) : v.status === "in_progress" ? w.underWay : <NoValue label={w.noValue} />}
                 </td>
-                <td data-label={w.checks} className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
+                <td className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
                 {!compact && (
                   <td className="hidden whitespace-nowrap text-right tabular-nums @5xl:table-cell">
                     {v.units !== null ? f.units(v.units, v.service.unit) : <NoValue label={w.noValue} />}

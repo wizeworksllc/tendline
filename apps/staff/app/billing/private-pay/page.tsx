@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { PRIVATE_INVOICE_VIEWS } from "@tendline/contracts";
 import { Building2, Receipt } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
@@ -46,7 +47,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
       <PageHeader title={w.title} description={w.text} actions={actions} />
 
       {total > 0 && (
-        <Stats className="grid w-full auto-cols-fr sm:grid-flow-col max-sm:stats-vertical">
+        <StatStrip>
           <Stat>
             <StatTitle>{w.awaiting}</StatTitle>
             <StatValue className="tabular-nums">{dollars(p.openCents)}</StatValue>
@@ -62,7 +63,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
             <StatValue className="tabular-nums">{p.drafts}</StatValue>
             <StatDesc>{p.drafts ? w.notIssuedYet : w.noneToFinish}</StatDesc>
           </Stat>
-        </Stats>
+        </StatStrip>
       )}
 
       {total > 0 ? (
@@ -101,7 +102,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                         </td>
                         <td data-label={w.date} className="hidden whitespace-nowrap @3xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : w.notIssued}</td>
                         <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                        <td data-label={t.office.billing.status}><StateLabel {...s} /></td>
+                        <td><StateLabel {...s} /></td>
                         {/* D-64: the row opens the invoice; a draft to finish or a payment to record keeps its action, on top of the row. */}
                         <td className="text-end">
                           {can.billing && (i.status === "draft" || i.owedCents > 0) && (

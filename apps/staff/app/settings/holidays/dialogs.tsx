@@ -94,7 +94,7 @@ export function CopyHolidaysDialog({ page }: { page: HolidaysPage }) {
       size="lg"
       before={
         <Card>
-          <Table size="sm" stack="sm">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{page.year}</th>

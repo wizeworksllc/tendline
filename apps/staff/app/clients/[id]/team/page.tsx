@@ -52,11 +52,11 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
             <tbody>
               <tr>
                 <th scope="row">{team.bcba?.name ?? <span className="font-normal text-secondary">{t.clients.record.noBcba}</span>}</th>
-                <td data-label={w.role}>
+                <td>
                   {t.clients.record.bcbaSupervisor}
                   <div className="text-secondary">{w.bcbaDoes}</div>
                 </td>
-                <td data-label={w.dates} className="text-secondary">{w.wholeCase}</td>
+                <td className="text-secondary">{w.wholeCase}</td>
                 <td className="text-right">{open && <TeamDialog client={client} bcbas={bcbas} />}</td>
               </tr>
               {current.map((m) => (
@@ -65,11 +65,11 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.staff.name}
                     <div className="font-normal text-secondary">{m.staff.title}</div>
                   </th>
-                  <td data-label={w.role}>
+                  <td>
                     {terms.caseRole[m.role]}
                     {m.note && <div className="text-secondary">{m.note}</div>}
                   </td>
-                  <td data-label={w.dates} className="whitespace-nowrap">{w.since(f.month(m.startedOn.slice(0, 7)))}</td>
+                  <td className="whitespace-nowrap">{w.since(f.month(m.startedOn.slice(0, 7)))}</td>
                   <td className="text-right">{open && <EndMemberButton clientId={client.id} memberId={m.id} name={m.staff.name} />}</td>
                 </tr>
               ))}
@@ -79,11 +79,11 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.staff.name}
                     <div>{m.staff.title}</div>
                   </th>
-                  <td data-label={w.role}>
+                  <td>
                     {terms.caseRole[m.role]}
                     {m.note && <div>{m.note}</div>}
                   </td>
-                  <td data-label={w.dates} className="whitespace-nowrap">{k.range(f.dateShort(m.startedOn), f.dateShort(m.endedOn!))}</td>
+                  <td className="whitespace-nowrap">{k.range(f.dateShort(m.startedOn), f.dateShort(m.endedOn!))}</td>
                   <td className="text-right"><Badge color="neutral" variant="soft">{w.past}</Badge></td>
                 </tr>
               ))}

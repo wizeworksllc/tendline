@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { CLIENT_VISIT_RANGES, roleCan } from "@tendline/contracts";
 import { CalendarDays } from "@tendline/ui/icons";
 import { Pager } from "@/components/pager";
@@ -55,7 +56,7 @@ export default async function ClientVisitsPage({
         {canExport && <ExportLink href={exportHref} label={w.export} />}
       </div>
 
-      <Stats className="grid w-full grid-cols-2 bg-base-100 md:grid-flow-col md:grid-cols-none md:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
+      <StatStrip>
         <Stat>
           <StatTitle>{w.visits(since)}</StatTitle>
           <StatValue className="tabular-nums">{list.summary.visits}</StatValue>
@@ -83,7 +84,7 @@ export default async function ClientVisitsPage({
           <StatValue className="tabular-nums">{list.summary.missed}</StatValue>
           <StatDesc>{w.andCancelled(list.summary.cancelled)}</StatDesc>
         </Stat>
-      </Stats>
+      </StatStrip>
 
       <div className="flex min-w-0 flex-col gap-3 @container">
         {list.items.length ? (

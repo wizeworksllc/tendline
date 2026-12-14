@@ -62,9 +62,28 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 
 - Every `Table` is `size="sm"`: the compact rows the reviewed pages settled on (Approvals, Referrals, Visits, Staff, Settings), on a page, beside a record, in a panel or in a dialog alike. One row height everywhere.
 - No `hover` prop. A clickable row lights from `row-link-host` (D-64); a row that opens nothing does not light.
-- `stack` at the width the table stops fitting, as a container query on the card (`@container`).
+- A list stacks into cards on a phone: see [Lists on a phone](#lists-on-a-phone).
 - The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.
 - Muted second lines in a cell: `text-sm text-secondary` (or `text-secondary` under a `th`).
+
+## Lists on a phone
+
+Every list looks the same on a phone (390 to 500 px): each row is a card, as on Clients, Referrals, Staff and the billing worksheets.
+
+- **Line 1** is the row's name, bold, from the `th scope="row"`. A state badge may sit on the same line or at the row's end.
+- **Line 2** is muted facts joined with " · " (`text-sm text-secondary`): the UCI and city, the email, "5 lessons · 1 h 20 min". A fact that has its own column on a wide screen joins this line on a phone (`@xl:hidden` in the `th`, `hidden @xl:table-cell` on the column).
+- **Line 3**, when there is one, is one key number or bar (units used, an amount). The row's action button sits at the end.
+- **Silica does the cards.** Every list `Table` in staff and console takes `stack="xl"`, or `"2xl"`/`"3xl"` for a wide list, so a row is a card below 36rem of table. Never `sm`, `md` or `lg`: those leave a squashed table on a large phone. A class that changes only while stacked uses the same width (`@max-xl:`).
+- **No label column.** A cell drops its `data-label` when the value says what it is: a state badge, a name, a role, a language, "Calmed by phone". A label stays only where a bare value would be unclear: a number, an amount, a date or time ("Finished 2 of 3", "Checked out Fri, 3:00 PM"). `tendline.css` shows that label muted, like line 2, never bold.
+- **Fixed tables stay tables:** a grid read across and down (the week, the roles) or two or three short columns that fit 360 px (mileage rates, the payroll file's columns). The layout test lists each one and why.
+
+## Number strips
+
+A row of numbers at the top of a page, a record tab or a report is `StatStrip` from `@tendline/ui/stat-strip`, holding Silica `Stat`s. It is never inside a `Card` (it has its own border).
+
+- On a phone the numbers stay side by side at a smaller size: two or three to a row, never one big box per screen and never `stats-vertical`.
+- With room (from 48rem of strip for four, 56rem for five or six), they share one row.
+- The one exception is Today's day strip, whose numbers are links to their lists.
 
 ## Row actions
 

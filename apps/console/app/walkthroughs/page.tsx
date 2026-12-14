@@ -33,7 +33,7 @@ export default async function WalkthroughsPage() {
 
       {page.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">Walkthrough requests, newest first</caption>
             <thead>
               <tr>
@@ -61,7 +61,7 @@ export default async function WalkthroughsPage() {
                     </div>
                   </td>
                   <td data-label="Message" className={`max-w-md whitespace-pre-line text-sm ${STACK_LINE}`}>{w.message ?? <span className="text-secondary">No message</span>}</td>
-                  <td data-label="State" className={STACK_LINE}>
+                  <td className={STACK_LINE}>
                     {w.answered ? (
                       <div className="flex flex-col items-start gap-1">
                         <StateLabel text="Answered" tone="ok" />

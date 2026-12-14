@@ -52,7 +52,7 @@ async function CompactAuthorizations({ authorizations, clientId, today }: { auth
   const k = t.clients.field;
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{k.service}</th>
@@ -135,7 +135,7 @@ export async function AuthorizationsTable({
               <td>
                 <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
               </td>
-              <td data-label={k.status}>
+              <td>
                 <AuthStatus a={a} replacedBy={successor.get(a.id)} today={today} />
               </td>
               {actions && (

@@ -192,3 +192,50 @@ describe("layout standard (D-65)", () => {
     expect(read("apps/staff/app/clients/[id]/layout.tsx")).toContain("<ClientMoreMenu");
   });
 });
+
+/**
+ * Fixed tables that stay tables on a phone: a grid read across and down, or two
+ * or three short columns that fit 360 px. Each names why. Everything else is a
+ * list, and a list turns into cards.
+ */
+const FIXED_TABLES: Record<string, string> = {
+  "apps/staff/app/visits/week/page.tsx": "the week grid: days across, consultants down",
+  "apps/staff/app/settings/users/page.tsx": "the roles grid, shown only from 48rem; the people list above it stacks",
+  "apps/staff/app/settings/branding/page.tsx": "the agency's words: standard, English, Spanish; the domain list stacks",
+  "apps/staff/app/settings/mileage/page.tsx": "mileage rates: start date, rate, remove",
+  "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
+  "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",
+  "apps/staff/app/settings/regional-centers/dialogs.tsx": "a service's rate history, in a dialog",
+};
+
+describe("lists on a phone (D-65)", () => {
+  const staffAndConsole = (p: string) => /^apps\/(staff|console)\//.test(p);
+
+  it("PLAT-08 the rule is written down", () => {
+    const doc = read("docs/07-standards/layout.md");
+    expect(doc).toContain("## Lists on a phone");
+    expect(doc).toContain("## Number strips");
+  });
+
+  it("PLAT-08 every staff and console list turns into cards on a phone (stack at 36rem or wider)", () => {
+    const tables = hits(/<Table\b[^>]*>/g, staffAndConsole);
+    expect(tables.length).toBeGreaterThan(60);
+    const flat = tables.filter((h) => !/\bstack="(xl|2xl|3xl)"/.test(h)).map((h) => h.split(":")[0]!);
+    expect([...new Set(flat)].sort()).toEqual(Object.keys(FIXED_TABLES).sort());
+  });
+
+  it("PLAT-08 a stacked row's few labels are muted, like the meta line", () => {
+    expect(read("packages/ui/src/tokens/tendline.css")).toMatch(/\[data-label\]::before \{\s*font-weight: 400;\s*color: var\(--color-secondary\);/);
+  });
+
+  it("PLAT-08 a status badge speaks for itself: its cell takes no label", () => {
+    expect(hits(/<td\b[^>]*data-label[^>]*>\s*<StateLabel\b[^>]*\/>\s*<\/td>/g, staffAndConsole)).toEqual([]);
+  });
+
+  it("PLAT-08 a number strip is the shared StatStrip, small and side by side on a phone", () => {
+    expect(read("packages/ui/package.json")).toContain('"./stat-strip"');
+    // Today's day strip is its own: each number is a link to its list.
+    expect(hits(/<Stats\b/g, staffAndConsole).map((h) => h.split(":")[0])).toEqual(["apps/staff/app/today/page.tsx"]);
+    expect(hits(/stats-vertical/g, staffAndConsole)).toEqual([]);
+  });
+});

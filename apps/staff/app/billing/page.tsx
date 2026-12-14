@@ -105,7 +105,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <td data-label={w.held} className={`text-end tabular-nums ${c.held ? "font-semibold text-error" : ""}`}>{c.held}</td>
                     <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(c.units, 2)}</td>
                     <td data-label={w.amount} className="text-end tabular-nums">{dollars(c.amountCents)}</td>
-                    <td data-label={w.status} className="hidden @4xl:table-cell"><StateLabel {...s} /></td>
+                    <td className="hidden @4xl:table-cell"><StateLabel {...s} /></td>
                     {setUpAny && (
                       <td className="text-end">
                         {setUp && (

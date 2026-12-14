@@ -80,7 +80,7 @@ export async function RenewalPanel({
         {earlier.length > 0 && (
           <div className="flex flex-col gap-2 @container">
             <Heading level={3} size={6}>{w.history}</Heading>
-            <Table size="sm" stack="lg">
+            <Table size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{w.written}</th>
@@ -94,7 +94,7 @@ export async function RenewalPanel({
                     <tr key={r.id}>
                       <th scope="row" className="font-normal">{w.writtenBy(f.dateShort(writtenOn(r.requestedAt)), r.requestedBy?.name ?? null)}</th>
                       <td data-label={w.askFor}>{w.askValue(f.units(r.units, auth.service.unit), f.dateShort(r.startDate), f.dateShort(r.endDate))}</td>
-                      <td data-label={w.status}>{await statusText(r)}</td>
+                      <td>{await statusText(r)}</td>
                     </tr>
                   )),
                 )}

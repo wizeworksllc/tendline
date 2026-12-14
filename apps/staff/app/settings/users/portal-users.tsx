@@ -16,6 +16,7 @@ import { LastActive } from "@/components/last-active";
 export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   const { t, terms } = await getWords();
   const w = t.settings.users.portal;
+  const kind = (p: PortalUser) => (p.clients.every((c) => c.relationship === "facility") ? w.facility : w.family);
   if (!people.length) {
     return (
       <Card>
@@ -32,9 +33,9 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
           <thead>
             <tr>
               <th scope="col">{t.settings.users.person}</th>
-              <th scope="col">{w.kind}</th>
+              <th scope="col" className="hidden @2xl:table-cell">{w.kind}</th>
               <th scope="col">{w.contactFor}</th>
-              <th scope="col">{w.language}</th>
+              <th scope="col" className="hidden @2xl:table-cell">{w.language}</th>
               <th scope="col">{t.settings.users.signIn}</th>
               <th scope="col">{t.settings.users.lastActive}</th>
             </tr>
@@ -45,8 +46,10 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                 <th scope="row" className="font-normal">
                   <span className="font-semibold">{p.name}</span>
                   {p.email && <div className="text-secondary">{p.email}</div>}
+                  {/* A phone: the kind and the language join the muted line, not columns of their own. */}
+                  <div className="text-sm text-secondary @2xl:hidden">{[kind(p), terms.language[p.language]].join(" · ")}</div>
                 </th>
-                <td data-label={w.kind}>{p.clients.every((c) => c.relationship === "facility") ? w.facility : w.family}</td>
+                <td className="hidden @2xl:table-cell">{kind(p)}</td>
                 <td data-label={w.contactFor}>
                   <ul className="flex flex-col gap-0.5">
                     {p.clients.map((c) => (
@@ -59,8 +62,8 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                     ))}
                   </ul>
                 </td>
-                <td data-label={w.language}>{terms.language[p.language]}</td>
-                <td data-label={t.settings.users.signIn}>
+                <td className="hidden @2xl:table-cell">{terms.language[p.language]}</td>
+                <td>
                   <div className="flex flex-col items-start gap-1">
                     <StateLabel text={p.lastActive ? w.signedIn : w.invited} tone={p.lastActive ? "ok" : "muted"} />
                     <span className="text-sm text-secondary">{p.lastActive ? w.codeByEmail : w.notSignedIn}</span>

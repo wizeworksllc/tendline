@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Stats, Table,
-} from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import type { CrisisCall } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -112,7 +111,7 @@ export default async function ClientCallsPage({
       <TabLede text={w.lede} />
 
       {list.items.length > 0 && (
-        <Stats className="grid w-full auto-cols-fr grid-flow-col bg-base-100 [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
+        <StatStrip>
           <Stat>
             <StatTitle>{w.calls}</StatTitle>
             <StatValue className="tabular-nums">{recent.length}</StatValue>
@@ -126,7 +125,7 @@ export default async function ClientCallsPage({
             <StatTitle>{terms.crisisOutcome.emergency}</StatTitle>
             <StatValue className="tabular-nums">{recent.filter((k) => k.outcome === "emergency").length}</StatValue>
           </Stat>
-        </Stats>
+        </StatStrip>
       )}
 
       {chosen ? (
@@ -134,7 +133,7 @@ export default async function ClientCallsPage({
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
           <div className="@container flex min-w-0 flex-col gap-3">
             <Card>
-              <Table size="sm" stack="lg" aria-label={w.calls}>
+              <Table size="sm" stack="xl" aria-label={w.calls}>
                 <thead>
                   <tr>
                     <th scope="col">{w.received}</th>
@@ -150,7 +149,7 @@ export default async function ClientCallsPage({
                     return (
                       <tr key={k.id} aria-current={current ? "true" : undefined} className="row-link-host">
                         <th scope="row" className="font-normal">
-                          <div className="flex flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                          <div className="flex flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
                             <Link href={href(k.id)} className="row-link whitespace-nowrap font-semibold">{received(k.receivedAt, now, lang)}</Link>
                             <span className="truncate text-sm text-secondary">{k.takenBy.name}</span>
                           </div>

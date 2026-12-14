@@ -78,7 +78,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 
       {log.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">Operator changes{chosen ? ` to ${chosen.name}` : ""}, newest first</caption>
             <thead>
               <tr>

@@ -49,7 +49,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
           <section aria-labelledby="templates" className="flex flex-col gap-3">
             <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
             <Card>
-              <Table size="sm" wrapperClassName="@container">
+              <Table size="sm" stack="xl">
                 <thead>
                   <tr>
                     <th scope="col">{w.template}</th>
@@ -73,7 +73,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
                             <span className="block text-sm text-secondary">{terms.planType[t.type]}</span>
                           )}
                         </th>
-                        <td className="text-right">{t.sections.length}</td>
+                        <td data-label={w.sections} className="text-right tabular-nums">{t.sections.length}</td>
                         <td className="hidden @xl:table-cell">{signers(t.signerRoles)}</td>
                         <td className="hidden whitespace-nowrap @2xl:table-cell">{review(t.reviewMonths)}</td>
                       </tr>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import type { TenantList } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { Building2 } from "@tendline/ui/icons";
@@ -32,7 +33,7 @@ export default async function TenantsPage() {
         actions={isAdmin && <NewTenantDialog />}
       />
 
-      <Stats className="grid w-full grid-cols-2 bg-base-100 @3xl:grid-cols-4">
+      <StatStrip>
         <Stat>
           <StatTitle>Live tenants</StatTitle>
           <StatValue className="font-mono tabular-nums">{num(list.live)}</StatValue>
@@ -55,11 +56,11 @@ export default async function TenantsPage() {
             <Link href="/break-glass" className="link link-hover">{list.openBreakGlass ? "Support access running now" : "No support access running"}</Link>
           </StatDesc>
         </Stat>
-      </Stats>
+      </StatStrip>
 
       {list.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">Tenants, {list.items.length} in all</caption>
             <thead>
               <tr>
@@ -86,7 +87,7 @@ export default async function TenantsPage() {
                         <span className="hidden font-mono text-sm text-secondary @4xl:inline">{x.slug}</span>
                       </span>
                     </th>
-                    <td data-label="Status" className={STACK_PAIR}><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td><StateLabel text={s.text} tone={s.tone} /></td>
                     <td data-label="Address" className="hidden @4xl:table-cell">
                       {x.host ? (
                         <span className="flex flex-col gap-0.5">

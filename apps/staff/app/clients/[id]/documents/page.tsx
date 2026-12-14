@@ -98,7 +98,7 @@ export default async function ClientDocumentsPage({
                         </a>
                       </div>
                     </th>
-                    <td data-label={w.kind}>{terms.documentKind[d.kind]}</td>
+                    <td>{terms.documentKind[d.kind]}</td>
                     <td data-label={w.added}>
                       <span className="whitespace-nowrap">{f.dateShort(d.uploadedOn)}</span>
                       {d.uploadedBy && <div className="text-secondary">{d.uploadedBy.name}</div>}
@@ -124,12 +124,12 @@ export default async function ClientDocumentsPage({
                         {p.status === "superseded" ? w.replaced(p.version) : t.clients.field.version(p.version)}
                       </div>
                     </th>
-                    <td data-label={w.kind}>{w.signedPlan}</td>
+                    <td>{w.signedPlan}</td>
                     <td data-label={w.added}>
                       <span className="whitespace-nowrap">{p.finalOn ? f.dateShort(p.finalOn) : "—"}</span>
                       {p.bcba && <div className="text-secondary">{p.bcba.name}</div>}
                     </td>
-                    <td data-label={w.family}>
+                    <td>
                       <StateLabel text={p.status === "final" ? w.sharedOnceSigned : w.noLongerShown} tone="muted" />
                     </td>
                     <td />

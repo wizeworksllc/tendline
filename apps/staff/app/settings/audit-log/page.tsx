@@ -123,7 +123,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                           who(e, lang)
                         )}
                       </td>
-                      <td data-label={w.action}>
+                      <td>
                         {e.action === "break_glass" ? <StateLabel text={terms.auditAction[e.action]} tone="error" /> : actionText(e, lang)}
                       </td>
                       <td data-label={w.what}>

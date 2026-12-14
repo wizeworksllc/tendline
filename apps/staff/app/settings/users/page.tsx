@@ -107,12 +107,12 @@ async function PeopleTable({ people }: { people: StaffList }) {
                   <Link href={`/staff/${p.id}`} className="row-link block truncate font-semibold">{p.name}</Link>
                   <div className="truncate text-sm text-secondary" title={p.email}>{p.email}</div>
                 </th>
-                <td data-label={w.roles} className="max-w-60">
+                <td className="max-w-60">
                   {/* One line each; a long list is whole in the tooltip and on the staff record. */}
                   <div className="truncate" title={p.roles.map((r) => terms.staffRole[r]).join(", ")}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</div>
                   <div className="truncate text-sm text-secondary">{w.sees(terms.clientScopeShort[clientScopeOf(p.roles)])}</div>
                 </td>
-                <td data-label={w.signIn}>
+                <td>
                   <SignInState person={p} badgeOnly />
                   <div className="whitespace-nowrap text-sm text-secondary">{w.lastActive}: <LastActive at={p.lastActive} /></div>
                 </td>

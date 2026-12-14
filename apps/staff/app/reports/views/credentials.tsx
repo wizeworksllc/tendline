@@ -31,7 +31,7 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
 
       {r.rows.length ? (
         <Card className="@container">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.credential}</th>
@@ -79,7 +79,7 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{r.type.name} ({r.people.length})</Heading>
           </CardBody>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.person}</th>
