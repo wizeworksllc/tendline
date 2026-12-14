@@ -85,6 +85,18 @@ A row of numbers at the top of a page, a record tab or a report is `StatStrip` f
 - With room (from 48rem of strip for four, 56rem for five or six), they share one row.
 - The one exception is Today's day strip, whose numbers are links to their lists.
 
+## Search on list pages
+
+Why: Brandon, page review, Dec 14, 2026: the consultant app's Clients search sat inside the list's card, while the staff lists put it above the card on the right. "These should be consistent even between apps."
+
+One place in staff, field, portal and console:
+
+- **Above the card, at the right.** The search box sits in the row above the list card: tabs, a heading or nothing at the left, the search (and any filters beside it) at the right end. Never inside the list's card.
+- **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the tabs or the heading, the children hold the search box and its filters. The staff `StatusTabs` is that row with tabs at the start, so a staff list passes its search as `StatusTabs` children.
+- **One width.** 18rem (`w-full sm:w-72`) once it shares the row, the default input size, a search icon at the left, an `sr-only` label.
+- **On a phone** the end part drops to its own line under the tabs or heading and takes the full width.
+- **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox). Those stay where their task is.
+
 ## Row actions
 
 - An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).

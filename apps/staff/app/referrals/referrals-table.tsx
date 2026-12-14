@@ -26,7 +26,7 @@ export function ReferralSearchBox() {
   return (
     <>
       <label htmlFor={id} className="sr-only">{t.clients.referrals.search}</label>
-      <div className="relative w-full sm:w-64">
+      <div className="relative w-full sm:w-72">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
         <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.clients.referrals.search} className="w-full pl-9" />
       </div>

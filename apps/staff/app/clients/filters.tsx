@@ -60,7 +60,7 @@ export function ClientFiltersBar({ centers, bcbas, mine, exportHref }: { centers
         placeholder={w.searchLabel}
         value={q}
         onValueChange={setQ}
-        className="min-w-0 flex-1 sm:w-64 sm:flex-none"
+        className="min-w-0 flex-1 sm:w-72 sm:flex-none"
       />
       <div className="contents max-sm:hidden">
         <Pickers {...pickers} />

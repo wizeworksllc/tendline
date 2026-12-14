@@ -29,6 +29,7 @@
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",
     "./lesson-view": "./src/components/training/lesson-view.tsx",
+    "./list-toolbar": "./src/components/list-toolbar/list-toolbar.tsx",
     "./icons": "./src/icons.ts",
     "./open-notice": "./src/components/notice-link/open-notice.ts",
     "./qr-image": "./src/components/qr-image/qr-image.tsx",
