@@ -111,6 +111,11 @@ export interface AppOptions {
   portalOrigin?: string | undefined;
   /** D-32: the operator console's address. Without it the platform routes answer 404 everywhere. */
   consoleHost?: string | null;
+  /**
+   * PLAT-01: runs a sign-in text after the answer is sent, so the answer takes as long for a
+   * known number as for an unknown one. Without it the request waits for the text (tests).
+   */
+  background?: (task: Promise<unknown>) => void;
   /** TEN-02: the address agency domains point their CNAME at, for the console's DNS check. */
   edgeHost?: string | undefined;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
@@ -193,7 +198,7 @@ export function createApp(opts: AppOptions) {
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;
   // PORTAL-01: a code by text, ahead of Better Auth's own routes.
-  if (auth) app.route("/auth/text", textSignInRoutes(db, { auth, sms: opts.sms ?? null, hostOf }));
+  if (auth) app.route("/auth/text", textSignInRoutes(db, { auth, sms: opts.sms ?? null, hostOf, background: opts.background }));
   if (auth) app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
 
   // D-32: the operator console. Its own address and sign-in check, before the staff one below.

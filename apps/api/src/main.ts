@@ -42,6 +42,8 @@ const auth = createAuth({
   // PLAT-01: sign-in emails go out after the answer; a failed one is counted, never shown to the asker.
   background: (task) => void task.catch((e: unknown) => recordError(e, "auth.email")),
 });
+/** PLAT-01: a sign-in text goes out after the answer, as an emailed code does. */
+const background = (task: Promise<unknown>) => void task.catch((e: unknown) => recordError(e, "auth.text"));
 const app = createApp({
   db,
   devNoAuth,
@@ -55,6 +57,7 @@ const app = createApp({
   payroll: payrollFromEnv(process.env),
   telephony: telephonyFromEnv(process.env),
   auth,
+  background,
   portalOrigin: process.env.PORTAL_ORIGIN,
   consoleHost: process.env.CONSOLE_HOST ?? null,
   edgeHost: process.env.EDGE_HOST,

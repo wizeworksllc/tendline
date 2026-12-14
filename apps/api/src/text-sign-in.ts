@@ -18,7 +18,10 @@ import { fail } from "./http.ts";
 const WAIT_MS = 60_000;
 const lastSent = new Map<string, number>();
 
-export function textSignInRoutes(db: Db, opts: { auth: Auth; sms: SmsAdapter | null; hostOf: (c: Context) => string }) {
+export function textSignInRoutes(
+  db: Db,
+  opts: { auth: Auth; sms: SmsAdapter | null; hostOf: (c: Context) => string; background?: ((task: Promise<unknown>) => void) | undefined },
+) {
   const r = new Hono();
 
   /** The agency's portal on this address, or null. */
@@ -67,13 +70,16 @@ export function textSignInRoutes(db: Db, opts: { auth: Auth; sms: SmsAdapter | n
     if (lastSent.size > 10_000) for (const [k, at] of lastSent) if (at + WAIT_MS <= now) lastSent.delete(k);
     lastSent.set(key, now);
     const who = await signInFor(portal.tenantId, e164);
-    if (who) {
+    // PLAT-01: the code is made and texted after the answer, so a known number takes no longer than an unknown one.
+    const sms = opts.sms;
+    const textCode = async () => {
+      if (!who) return;
       const otp = await opts.auth.api.createVerificationOTP({ body: { email: who.email, type: "sign-in" }, headers: c.req.raw.headers });
       const branding = await getMailBranding(db, opts.hostOf(c));
       const screen = c.req.header(LANG_HEADER);
       const lang = screen === "es" || screen === "en" ? screen : who.language === "es" ? "es" : "en";
       // A failed send is not told apart from an unknown number: the person asks again or uses email.
-      const sent = await opts.sms
+      const sent = await sms
         .send({ to: e164, body: mailWords(lang).signInText(branding?.shortName ?? branding?.displayName ?? "", otp, CODE_MINUTES) })
         .then(() => true)
         .catch(() => {
@@ -82,7 +88,9 @@ export function textSignInRoutes(db: Db, opts: { auth: Auth; sms: SmsAdapter | n
         });
       // TEN-11: counted for the console's Usage page; no number and no words kept.
       if (sent) await withTenant(db, { tenantId: portal.tenantId }, (tx) => tx.insert(textsSent).values({ kind: "sign_in_code" }));
-    }
+    };
+    if (opts.background) opts.background(textCode());
+    else await textCode();
     return c.json({ sent: true });
   });
 

@@ -186,9 +186,18 @@ export function createAuth(opts: AuthOptions) {
         // It comes from the agency whose portal asked for it (PLAT-10), in the language of the
         // screen that asked (D-40), else the contact's own; a host no agency answers on has no
         // portal, so nobody there can be signing in.
+        // PORTAL-01: a code goes only to a person who can sign in where it was asked for: a
+        // portal member of this agency, asked on this agency's portal. Anyone else (an unknown
+        // address, a staff member, another agency's contact, the staff app's address) gets the
+        // same answer and no email. The plugin already stops for an unknown address; this runs
+        // after the answer is sent (opts.background), so the check adds no time a caller can see.
         sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           if (type !== "sign-in") return;
           const headers = ctx?.headers ?? ctx?.request?.headers;
+          const place = await placeOf(headers);
+          if (!place || place.app !== "portal") return;
+          const [user] = await db.select({ id: authSchema.user.id }).from(authSchema.user).where(eq(authSchema.user.email, email.trim().toLowerCase()));
+          if (!user || !(await isMember(user.id, place.tenantId, place.role))) return;
           const branding = headers ? await getMailBranding(db, opts.hostOf(headers)) : null;
           if (!branding) return;
           const screen = headers?.get(LANG_HEADER);
