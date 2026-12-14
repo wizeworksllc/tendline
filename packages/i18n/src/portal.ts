@@ -2,7 +2,7 @@
 // PORTAL-03). Plain words for parents and house staff: short sentences, no
 // clinical terms. The agency's name and phone numbers come from its settings.
 import { possessive } from "./possessive.ts";
-import type { HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
+import type { DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 /** A plan title inside a sentence: lower case, but a short form such as FBS stays in capitals. */
@@ -159,6 +159,10 @@ export interface PortalWords {
   finalOn: (date: string) => string;
   sharedOn: (date: string) => string;
   opensFile: string;
+  /** P04: the name a screen reader hears for a file's open control. */
+  openFile: (title: string) => string;
+  /** P04: a shared file's type, as a family knows it. */
+  fileType: Record<DocumentType, string>;
   /** Column names of the documents table on a tablet or computer. */
   colDocument: string;
   colFor: string;
@@ -404,7 +408,7 @@ const en: PortalWords = {
   colDate: "Date",
   colWho: "Who",
   colLength: "Length",
-  visitLength: (minutes) => (minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`),
+  visitLength: (minutes) => (minutes < 60 ? `${minutes} min` : minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`),
   yourTeam: "Your team",
   teamRole: (role) => ({ supervisor: "BCBA supervisor", consultant: "Behavior consultant", bcba: "BCBA", crisis_backup: "Crisis line backup" })[role],
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "behavior consultant", crisis: "crisis team", staff: "team member" }[role]}`,
@@ -468,6 +472,8 @@ const en: PortalWords = {
   finalOn: (date) => `In use since ${date}`,
   sharedOn: (date) => `Shared ${date}`,
   opensFile: "Opens the file",
+  openFile: (title) => `Open ${title}`,
+  fileType: { "application/pdf": "PDF", "image/jpeg": "Photo", "image/png": "Picture", "image/heic": "Photo" },
   colDocument: "Document",
   colFor: "For",
   colDetails: "Details",
@@ -694,7 +700,7 @@ const es: PortalWords = {
   colDate: "Fecha",
   colWho: "Quién",
   colLength: "Duración",
-  visitLength: (minutes) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`),
+  visitLength: (minutes) => (minutes < 60 ? `${minutes} min` : minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`),
   yourTeam: "Su equipo",
   teamRole: (role, form) =>
     ({
@@ -765,6 +771,8 @@ const es: PortalWords = {
   finalOn: (date) => `En uso desde el ${date}`,
   sharedOn: (date) => `Compartido el ${date}`,
   opensFile: "Abre el archivo",
+  openFile: (title) => `Abrir ${title}`,
+  fileType: { "application/pdf": "PDF", "image/jpeg": "Foto", "image/png": "Imagen", "image/heic": "Foto" },
   colDocument: "Documento",
   colFor: "Para",
   colDetails: "Detalles",

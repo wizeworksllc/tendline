@@ -232,7 +232,7 @@ describe("portal invites (PORTAL-01)", () => {
     expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para entrar: \d{6}$/);
     expect(mail.sent.at(-2)!.subject).toMatch(/^Your sign-in code: \d{6}$/);
     const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
-    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian S.", relationship: "guardian" }], facility: false, training: false, houseManager: false });
+    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian Sample", relationship: "guardian" }], facility: false, training: false, houseManager: false });
     // A portal session is not a staff session.
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
@@ -299,7 +299,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
 
   it("PORTAL-02 home and documents show what waits for them, and only shared files", async () => {
     const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
-    expect(home.toSign).toEqual([expect.objectContaining({ planId, version: 1, client: expect.objectContaining({ name: "Adrian S." }), requestedBy: "Portal Test BCBA" })]);
+    expect(home.toSign).toEqual([expect.objectContaining({ planId, version: 1, client: expect.objectContaining({ name: "Adrian Sample" }), requestedBy: "Portal Test BCBA" })]);
 
     const form = (title: string) => {
       const f = new FormData();
@@ -322,6 +322,8 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
       ["plan", "Plan de seguridad", "to_sign"],
       ["file", "Progress report", "file"],
     ]);
+    // Page review P04: a file says its type (the portal shows "PDF"), and a plan has none.
+    expect(list.items.map((d) => d.contentType)).toEqual([null, "application/pdf"]);
     expect((await rosa.call(`/portal/documents/${shared.id}/file`, PORTAL)).status).toBe(200);
     expect((await rosa.call(`/portal/documents/${hidden.id}/file`, PORTAL)).status).toBe(404);
   });
@@ -341,7 +343,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
 
   it("PORTAL-03 signs with a typed name and a drawn signature; the last signature makes the plan final", async () => {
     const plan = await json<PortalPlan>(await rosa.call(`/portal/plans/${planId}`, PORTAL));
-    expect(plan).toMatchObject({ status: "signing", client: { name: "Adrian S." }, bcba: "Portal Test BCBA", changes: null });
+    expect(plan).toMatchObject({ status: "signing", client: { name: "Adrian Sample" }, bcba: "Portal Test BCBA", changes: null });
     expect(plan.mySigner).not.toBeNull();
     const signerId = plan.mySigner!.id;
 
@@ -730,6 +732,10 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
       { name: "Lia Moss", lastIn: agencyToday(), courses: [{ courseId, state: "not_started" }] },
       { name: "Max Rowe", lastIn: null, courses: [] },
     ]);
+
+    // D-67: a facility contact sees a resident as a first name and last initial, never the full name.
+    expect(home.me.clients).toEqual([{ id: coraId, name: "Cora H.", relationship: "facility" }]);
+    expect(JSON.stringify(home)).not.toContain("Cora House");
 
     const liaHome = await json<PortalHome>(await lia.call("/portal/home", PORTAL));
     expect(liaHome.me.houseManager).toBe(false);

@@ -3906,7 +3906,7 @@ export interface PrivateInvoiceVoidInput {
 /** A client as the portal names them: first name and last initial. */
 export interface PortalClient {
   id: string;
-  /** "Adrian S." */
+  /** D-67: "Adrian Sample" for a family member or guardian; "Adrian S." for a facility contact. */
   name: string;
   /** How this person is related to the client. */
   relationship: ContactRelationship;
@@ -4065,9 +4065,10 @@ export interface PortalDocument {
   /** When it was sent, made final or shared. */
   date: string;
   state: PortalDocumentState;
-  /** Files only: what it is (Consent, Report ...) and its size. */
+  /** Files only: what it is (Consent, Report ...), its size, and its file type (the portal shows "PDF", not the size). */
   fileKind: DocumentKind | null;
   sizeBytes: number | null;
+  contentType: DocumentType | null;
   /** Plans only: the version number, so two versions of one plan read apart. */
   version: number | null;
 }

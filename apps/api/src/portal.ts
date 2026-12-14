@@ -135,6 +135,13 @@ const RECENT_VISITS = 5;
 /** "Adrian S.": a first name and a last initial. */
 const shortName = (first: string, last: string) => `${first} ${last.slice(0, 1)}.`;
 
+/**
+ * D-67: how the portal names a client to this contact. A family member or guardian knows their
+ * child, so they see the full name. A facility contact gets "Adrian S." (and the page shows
+ * initials), because shift staff share the screen.
+ */
+const portalName = (relationship: string, first: string, last: string) => (relationship === "facility" ? shortName(first, last) : `${first} ${last}`);
+
 export function portalRoutes(db: Db, opts: PortalOptions) {
   const r = new Hono<PortalEnv>();
 
@@ -178,14 +185,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     detail: Record<string, unknown> = {},
   ): typeof auditEvents.$inferInsert => ({ actorType: "portal", actorId: c.var.portalUserId, action, entity, entityId, clientId, detail });
 
-  /** Their clients, named the portal's way, in the order they were added. */
+  /** Their clients, named the portal's way (D-67: full name for family, "Adrian S." for a facility), in the order they were added. */
   async function myClients(c: Context<PortalEnv>, tx: Tx): Promise<Map<string, PortalClient>> {
     const ids = [...new Set(c.var.contacts.map((k) => k.clientId))];
     const rows = await tx.select({ id: clients.id, first: clients.firstName, preferred: clients.preferredName, last: clients.lastName }).from(clients).where(inArray(clients.id, ids));
     const out = new Map<string, PortalClient>();
     for (const k of c.var.contacts) {
       const row = rows.find((x) => x.id === k.clientId);
-      if (row && !out.has(row.id)) out.set(row.id, { id: row.id, name: shortName(row.preferred ?? row.first, row.last), relationship: k.relationship });
+      if (row && !out.has(row.id)) out.set(row.id, { id: row.id, name: portalName(k.relationship, row.preferred ?? row.first, row.last), relationship: k.relationship });
     }
     return out;
   }
@@ -515,7 +522,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .from(plans)
         .where(and(inArray(plans.clientId, ids), inArray(plans.status, ["signing", "final"])));
       const fileRows = await tx
-        .select({ id: documents.id, title: documents.title, kind: documents.kind, clientId: documents.clientId, sizeBytes: documents.sizeBytes, on: day(documents.uploadedAt) })
+        .select({ id: documents.id, title: documents.title, kind: documents.kind, clientId: documents.clientId, sizeBytes: documents.sizeBytes, contentType: documents.contentType, on: day(documents.uploadedAt) })
         .from(documents)
         .where(inArray(documents.clientId, ids));
       const items: PortalDocument[] = [
@@ -531,6 +538,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
               state: p.status === "final" ? "final" : owed.has(p.id) ? "to_sign" : "waiting",
               fileKind: null,
               sizeBytes: null,
+              contentType: null,
               version: p.version,
             }),
           ),
@@ -546,6 +554,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
               state: "file",
               fileKind: f.kind,
               sizeBytes: Number(f.sizeBytes),
+              contentType: f.contentType,
               version: null,
             }),
           ),

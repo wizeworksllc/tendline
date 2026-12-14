@@ -17,9 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.documents };
 }
 
-/** "120 KB", "1.4 MB". */
-const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
-
 /** PORTAL-02: every plan sent to this person and every file staff shared, things to sign first. */
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await signedIn();
@@ -33,7 +30,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
 
   const dateLine = (d: PortalDocument) => {
     const day = longDay(d.date, lang, today);
-    if (d.kind === "file") return [terms.documentKind[d.fileKind!], t.sharedOn(day), d.sizeBytes ? size(d.sizeBytes) : null].filter(Boolean).join(" · ");
+    // A family needs what kind of file it is, not its size in bytes.
+    if (d.kind === "file") return [terms.documentKind[d.fileKind!], t.sharedOn(day), d.contentType ? t.fileType[d.contentType] : null].filter(Boolean).join(" · ");
     const when = d.state === "final" ? t.finalOn(day) : t.sentOn(day);
     return d.version && d.version > 1 ? `${when} · ${t.version(d.version)}` : when;
   };
@@ -73,6 +71,9 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                   {me.clients.length > 1 && <th scope="col">{t.colFor}</th>}
                   <th scope="col">{t.colDetails}</th>
                   <th scope="col">{t.colStatus}</th>
+                  <th scope="col">
+                    <span className="sr-only">{t.opensFile}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +148,7 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
             <Heading level={3} size={6} id={`shelf-${g.id}`}>{g.label}</Heading>
             <Card>
               <CardBody className="@container py-1">
-                <ul aria-labelledby={`shelf-${g.id}`} className="grid grid-cols-1 @3xl:grid-cols-2 @3xl:gap-x-10 @7xl:grid-cols-3">
+                <ul aria-labelledby={`shelf-${g.id}`} className={`grid grid-cols-1 ${COLUMNS[Math.min(g.items.length, 3)]}`}>
                   {g.items.map((x) => (
                     <ShelfItem key={x.id} x={x} lang={lang} today={today} t={t} />
                   ))}
@@ -160,6 +161,9 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
     </section>
   );
 }
+
+/** Columns never outnumber the items: one item takes the full width, two never leave a third column empty. */
+const COLUMNS: Record<number, string> = { 1: "", 2: "@3xl:grid-cols-2 @3xl:gap-x-10", 3: "@3xl:grid-cols-2 @3xl:gap-x-10 @7xl:grid-cols-3" };
 
 function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang"]; today: string; t: Words["t"] }) {
   const Icon = x.kind === "announcement" ? Megaphone : BookOpen;
@@ -196,22 +200,46 @@ function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang
   );
 }
 
-function DocumentRow({ d, me, line, t }: { d: PortalDocument; me: PortalMe; line: string; t: Awaited<ReturnType<typeof words>>["t"] }) {
+/**
+ * A file's open control, the same at every width: a small square button at the right of the row, named
+ * for the file. It opens in a new tab. It sits over the row's own link (row-link-over), and both go to the
+ * same place, so the row still opens on a click anywhere.
+ */
+function OpenFile({ d, t }: { d: PortalDocument; t: Words["t"] }) {
+  return (
+    <a href={`/files/${d.id}`} target="_blank" rel="noopener" aria-label={t.openFile(d.title)} title={t.opensFile} className="btn btn-ghost btn-sm btn-square row-link-over shrink-0">
+      <Download aria-hidden className="size-4.5" />
+    </a>
+  );
+}
+
+const docIcon = (toSign: boolean) => `grid size-9 shrink-0 place-items-center rounded-field ${toSign ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"}`;
+
+/** One document as a list row on a phone or tablet. The name is the link, stretched over the row. */
+function DocumentRow({ d, me, line, t }: { d: PortalDocument; me: PortalMe; line: string; t: Words["t"] }) {
   const toSign = d.state === "to_sign";
   const Icon = toSign ? PenLine : FileText;
-  const content = (
+  const name = (
     <>
-      <span
-        aria-hidden
-        className={`grid size-9 shrink-0 place-items-center rounded-field ${toSign ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"}`}
-      >
+      {d.title}
+      {me.clients.length > 1 && <span className="font-normal text-secondary"> · {d.client.name}</span>}
+    </>
+  );
+  return (
+    <div className="row-link-host -mx-2 flex min-h-16 items-center gap-3 rounded-field px-2 py-3">
+      <span aria-hidden className={docIcon(toSign)}>
         <Icon className="size-4.5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold">
-          {d.title}
-          {me.clients.length > 1 && <span className="font-normal text-secondary"> · {d.client.name}</span>}
-        </span>
+        {d.kind === "plan" ? (
+          <Link href={`/plans/${d.id}`} className="row-link font-semibold text-base-content no-underline">
+            {name}
+          </Link>
+        ) : (
+          <a href={`/files/${d.id}`} target="_blank" rel="noopener" className="row-link font-semibold text-base-content no-underline">
+            {name}
+          </a>
+        )}
         <span className="text-sm text-secondary">{line}</span>
       </span>
       {d.kind === "plan" && (
@@ -219,58 +247,47 @@ function DocumentRow({ d, me, line, t }: { d: PortalDocument; me: PortalMe; line
           {toSign ? t.toSign : d.state === "final" ? t.final : t.waiting}
         </Badge>
       )}
-      {d.kind === "file" ? <Download aria-label={t.opensFile} className="size-4.5 shrink-0 text-secondary" /> : <ChevronRight aria-hidden className="size-4.5 shrink-0" />}
-    </>
-  );
-  const row = "flex min-h-16 items-center gap-3 py-3 text-base-content no-underline";
-  return d.kind === "plan" ? (
-    <Link href={`/plans/${d.id}`} className={row}>
-      {content}
-    </Link>
-  ) : (
-    <a href={`/files/${d.id}`} target="_blank" rel="noopener" className={row}>
-      {content}
-    </a>
+      {d.kind === "file" ? <OpenFile d={d} t={t} /> : <ChevronRight aria-hidden className="size-4.5 shrink-0" />}
+    </div>
   );
 }
 
-/** One document as a table row. Its name is the link; a file opens in a new tab. */
-function DocumentLine({ d, many, line, t }: { d: PortalDocument; many: boolean; line: string; t: Awaited<ReturnType<typeof words>>["t"] }) {
+/** One document as a table row. Its name is the link, stretched over the row; a file opens in a new tab. */
+function DocumentLine({ d, many, line, t }: { d: PortalDocument; many: boolean; line: string; t: Words["t"] }) {
   const toSign = d.state === "to_sign";
   const Icon = toSign ? PenLine : FileText;
   const name = (
     <span className="inline-flex items-center gap-3">
-      <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-field ${toSign ? "bg-warning/10 text-warning" : "bg-primary/10 text-primary"}`}>
+      <span aria-hidden className={docIcon(toSign)}>
         <Icon className="size-4.5" />
       </span>
       <span className="font-semibold">{d.title}</span>
-      {d.kind === "file" && <Download aria-label={t.opensFile} className="size-4 shrink-0 text-secondary" />}
     </span>
   );
   return (
-    <tr>
+    <tr className="row-link-host">
       <th scope="row" className="font-normal">
         {d.kind === "plan" ? (
-          <Link href={`/plans/${d.id}`} className="link link-hover text-base-content">
+          <Link href={`/plans/${d.id}`} className="row-link text-base-content no-underline">
             {name}
           </Link>
         ) : (
-          <a href={`/files/${d.id}`} target="_blank" rel="noopener" className="link link-hover text-base-content">
+          <a href={`/files/${d.id}`} target="_blank" rel="noopener" className="row-link text-base-content no-underline">
             {name}
           </a>
         )}
       </th>
       {many && <td>{d.client.name}</td>}
       <td className="text-secondary">{line}</td>
+      {/* A plan's state; a shared file has none, so the cell stays empty. */}
       <td>
-        {d.kind === "plan" ? (
+        {d.kind === "plan" && (
           <Badge color={toSign ? "warning" : d.state === "final" ? "success" : "neutral"} variant="soft">
             {toSign ? t.toSign : d.state === "final" ? t.final : t.waiting}
           </Badge>
-        ) : (
-          <span className="text-secondary">—</span>
         )}
       </td>
+      <td className="w-px text-right">{d.kind === "file" ? <OpenFile d={d} t={t} /> : <ChevronRight aria-hidden className="ml-auto size-4.5" />}</td>
     </tr>
   );
 }

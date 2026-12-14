@@ -198,7 +198,7 @@ describe("taking the course in the portal (PORTAL-04)", () => {
     const home = await json<PortalHome>(await rosa.call("/portal/home"));
     expect(home.training).toHaveLength(1);
     const course = (await json<PortalTraining>(await rosa.call("/portal/training"))).items[0]!;
-    expect(course.client?.name).toBe("Adrian S.");
+    expect(course.client?.name).toBe("Adrian Sample");
     expect(course.lessons.map((l) => l.state)).toEqual(["open", "locked", "locked"]);
     expect(JSON.stringify(course)).not.toContain('"answer"');
     expect((await json<PortalTraining>(await omar.call("/portal/training"))).items).toEqual([]);
