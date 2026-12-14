@@ -12,5 +12,12 @@ export const PLACES: { href: string; key: "today" | "clients" | "crisis" | "me";
 export const isCurrent = (href: string, path: string) =>
   href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library")));
 
+/**
+ * Under 1024 px the dock shows everywhere but on task screens (a visit, a
+ * session, the outbox), which have a footer action in its place. A News and
+ * library article keeps the dock; its confirm footer sits above it.
+ */
+export const dockShows = (path: string) => !(path.startsWith("/visits/") || path.startsWith("/sessions/") || path === "/outbox");
+
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";

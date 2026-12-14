@@ -396,8 +396,14 @@
   }
 
   /* The phone dock: clear of the home indicator, with labels at the small
-     text size so five fit on a 360 px phone. */
+     text size so five fit on a 360 px phone. Its height is --dock-h, so a
+     bar that stays above it (the field app's article footer) sits right on
+     top of it. */
+  :root {
+    --dock-h: calc(4rem + env(safe-area-inset-bottom));
+  }
   :root .dock[data-app-dock] {
+    min-height: var(--dock-h);
     padding-bottom: env(safe-area-inset-bottom);
   }
   :root .dock[data-app-dock] .dock-label {

@@ -6,13 +6,13 @@ import { useWords } from "@/components/lang";
 import { ActionFooter } from "@/components/action-footer";
 import { confirmItem } from "./actions";
 
-/** CONTENT-04: the screen's one action while a confirmation is owed. */
+/** CONTENT-04: the screen's one action while a confirmation is owed. It keeps the dock and lines up with the article column. */
 export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
   const { t } = useWords();
   const [state, send, pending] = useActionState(confirmItem.bind(null, id), null);
   const [read, setRead] = useState(false);
   return (
-    <ActionFooter>
+    <ActionFooter dock prose>
       {state?.error ? (
         <Alert color="error" variant="soft" role="alert" className="py-2">
           <AlertDescription>{state.error}</AlertDescription>

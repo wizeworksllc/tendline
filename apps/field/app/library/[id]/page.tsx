@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentDetail } from "@tendline/contracts";
 import { LOCALES, type Lang } from "@tendline/i18n";
@@ -15,17 +17,22 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: s
 
 const asLang = (v: string | undefined): Lang | null => (v === "en" || v === "es" ? v : null);
 
-/** Opening the item records the read (CONTENT-04), so the page fetches it once per request. */
-async function getItem(id: string, lang: Lang): Promise<ContentDetail | null> {
+/**
+ * Opening the item records the read (CONTENT-04), so the tab title and the page
+ * share one fetch per request.
+ */
+const getItem = cache(async (id: string, lang: Lang): Promise<ContentDetail | null> => {
   const res = await api(`/content/${encodeURIComponent(id)}?lang=${lang}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GET /content/{id} failed with ${res.status}`);
   return (await res.json()) as ContentDetail;
-}
+});
 
-// The tab title is the screen's name: fetching the item here would record a second read.
-export async function generateMetadata() {
-  return { title: (await getWords()).t.library.title };
+/** The tab title is the item's title, an office announcement, never about a client. */
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ id }, query, w] = await Promise.all([params, searchParams, getWords()]);
+  const item = await getItem(id, asLang(query.lang) ?? w.lang);
+  return { title: item?.title ?? w.t.library.title };
 }
 
 /**
@@ -69,7 +76,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
   return (
     <>
       <AppBar start={back} title={<span lang={item.lang}>{item.title}</span>} />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-44 lg:pb-28" : "pb-12"}`}>
+      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-6 lg:pb-12" : "pb-28 lg:pb-12"}`}>
         <SavedCopy />
         <div className="flex max-w-prose flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
