@@ -65,6 +65,9 @@ export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label,
         cooperativeGestures: cooperative,
       });
       m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+      // MapLibre opens the compact credit on load, and on a small map it covers half of it.
+      // Start it closed: the (i) button still shows the credit, as OpenStreetMap asks.
+      m.once("load", () => box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
       map.current = m;
       lib.current = maplibre;
       setReady(true);
