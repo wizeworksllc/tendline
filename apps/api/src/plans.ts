@@ -8,7 +8,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle
 import { agencySettings, auditEvents, clientVisibleTo, cards, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
-import { planPdf, type PlanPdfBody } from "@tendline/documents";
+import { planPdf, type AgencyArt, type PlanPdfBody } from "@tendline/documents";
 import { planPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import {
   PLAN_DUE_DAYS,
@@ -286,7 +286,7 @@ function pdfBody(kind: PlanSectionKind, v: PlanSectionValue | undefined): PlanPd
  * section headings in the reader's language (D-40, when the template has them);
  * the plan's own words as written.
  */
-export function planPdfOf(d: PlanDetail, more: { agency: string; titleEs: string | null; today: string }, lang: Lang) {
+export function planPdfOf(d: PlanDetail, more: { agency: string; art: AgencyArt; titleEs: string | null; today: string }, lang: Lang) {
   return planPdfFrom(
     {
       ...d,
@@ -317,7 +317,7 @@ export interface PlanPdfSource {
   signers: Array<Pick<PlanSigner, "name" | "role" | "signedOn" | "method">>;
 }
 
-export function planPdfFrom(d: PlanPdfSource, more: { agency: string; today: string }, lang: Lang) {
+export function planPdfFrom(d: PlanPdfSource, more: { agency: string; art: AgencyArt; today: string }, lang: Lang) {
   const w = planPdfWords(lang);
   const words = terms(lang);
   const f = staffFormat(lang);
@@ -328,6 +328,7 @@ export function planPdfFrom(d: PlanPdfSource, more: { agency: string; today: str
   if (d.reviewDue) dates.push([w.reviewDue, f.date(d.reviewDue)]);
   return planPdf({
     agency: more.agency,
+    art: more.art,
     title: lang === "es" && d.titleEs ? d.titleEs : d.title,
     kind: words.planType[d.type],
     version: d.version,
@@ -351,6 +352,8 @@ export interface PlanOptions {
   email: EmailAdapter;
   /** The agency's portal address, or null when it has none; and the name its email comes from. */
   portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
+  /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
+  art: (tx: Tx) => Promise<AgencyArt>;
 }
 
 export function planRoutes(db: Db, opts: PlanOptions) {
@@ -490,7 +493,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       await tx.insert(auditEvents).values(audit(c, "export", "plan", id, d.client.id, { format: "pdf", version: d.version }));
       const agency = s?.legalName ?? (await opts.portal(c)).agency;
-      return { version: d.version, today: row!.today, bytes: await planPdfOf(d, { agency, titleEs: row!.titleEs, today: row!.today }, lang) };
+      return { version: d.version, today: row!.today, bytes: await planPdfOf(d, { agency, art: await opts.art(tx), titleEs: row!.titleEs, today: row!.today }, lang) };
     });
     if (!made) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const as = c.req.query("download") === "1" ? "attachment" : "inline";

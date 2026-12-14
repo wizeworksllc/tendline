@@ -7,7 +7,7 @@ import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { agencySettings, auditEvents, authorizations, clients, regionalCenters, renewalRequests, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import type { RenewalDraft, RenewalRequest } from "@tendline/contracts";
-import { renewalRequestPdf } from "@tendline/documents";
+import { renewalRequestPdf, type AgencyArt } from "@tendline/documents";
 import { terms } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -86,6 +86,8 @@ async function authorizationOf(tx: Tx, clientId: string, authId: string) {
 export interface RenewalOptions {
   /** The agency's name from its branding, when Settings: General has no legal name. */
   agencyName: (c: Context<Env>) => Promise<string>;
+  /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
+  art: (tx: Tx) => Promise<AgencyArt>;
 }
 
 const NO_AUTH = "No authorization with that ID";
@@ -231,6 +233,7 @@ export function renewalRoutes(db: Db, opts: RenewalOptions) {
         date,
         bytes: await renewalRequestPdf({
           agency: { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null },
+          art: await opts.art(tx),
           date,
           regionalCenter: center.name,
           coordinator: { name: client.coordinatorName, email: client.coordinatorEmail, phone: client.coordinatorPhone },

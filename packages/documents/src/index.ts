@@ -1,4 +1,5 @@
 // Generated documents: PDF output built from stored records.
+export { type AgencyArt } from "./agency-art.ts";
 export { invoicePdf, type InvoicePdfInput, type InvoicePdfLine } from "./invoice-pdf.ts";
 export { certificateCode, certificatePdf, type CertificatePdfInput } from "./certificate-pdf.ts";
 export { worksheetPdf, type WorksheetPdfInput, type WorksheetPdfLine } from "./worksheet-pdf.ts";

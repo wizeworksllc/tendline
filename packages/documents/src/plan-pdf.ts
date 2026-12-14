@@ -5,6 +5,7 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage } from "pdf-lib";
 import type { PlanPdfWords } from "@tendline/i18n";
 import { ACCENT, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 /** What a section holds, by how the template fills it; null when nothing is written yet. */
 export type PlanPdfBody =
@@ -16,6 +17,8 @@ export type PlanPdfBody =
 
 export interface PlanPdfInput {
   agency: string;
+  /** WEB-08: the agency's logo, icon and wordmark, printed at the top in place of its name. */
+  art?: AgencyArt | undefined;
   /** The template's name for the plan: "Crisis Prevention & Intervention Plan". */
   title: string;
   /** "Crisis plan". */
@@ -80,9 +83,11 @@ export async function planPdf(p: PlanPdfInput): Promise<Uint8Array> {
     page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE.width - MARGIN, y }, thickness: 0.5, color: RULE });
   };
 
-  // The agency, then the plan's name.
-  text(page, p.agency, MARGIN, y - 4, f.bold, 12, MUTED);
-  y -= 34;
+  // The agency's logo or name, then the plan's name.
+  const art = await embedArt(doc, p.art);
+  if (art) drawArt(page, art, p.agency, f, { x: MARGIN, top: y + 8 });
+  else text(page, p.agency, MARGIN, y - 4, f.bold, 12, MUTED);
+  y -= art ? 48 : 34;
   for (const line of wrap(f.bold, 19, p.title, WIDTH)) {
     text(page, line, MARGIN, y, f.bold, 19, ACCENT);
     y -= 24;

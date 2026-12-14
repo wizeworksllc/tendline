@@ -33,6 +33,7 @@ import {
   type WebsiteTeamMember,
   type SiteImageType,
 } from "@tendline/contracts";
+import type { AgencyArt } from "@tendline/documents";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { Invalid, parseWebsiteTeam } from "./parse.ts";
@@ -407,6 +408,39 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
 const NO_PERSON = "No staff member with that ID";
 
 /**
+ * A brand image's PNG copy (EMAIL_BOX), for email and PDFs. Made and kept the
+ * first time it is asked for when the image was uploaded before copies were kept.
+ */
+async function pngCopy(storage: StorageAdapter, row: { blobKey: string } & ImageFacts): Promise<{ bytes: Uint8Array } | null> {
+  const key = `${row.blobKey}/email`;
+  const kept = await storage.get(key);
+  if (kept) return kept;
+  const main = await storage.get(row.blobKey);
+  if (!main) return null;
+  const bytes = await emailPicture(main.bytes, row);
+  await storage.put(key, bytes, "image/png");
+  return { bytes };
+}
+
+/**
+ * TEN-03, WEB-08: the agency's logo, icon and wordmark for a PDF it prints or
+ * sends (the ones for light backgrounds, as paper is), as PNG bytes. None
+ * uploaded: an empty object, and the PDF prints the agency's name.
+ */
+export async function documentArt(tx: Tx, storage: StorageAdapter): Promise<AgencyArt> {
+  const rows = await tx
+    .select({ slot: siteImages.slot, blobKey: siteImages.blobKey, contentType: siteImages.contentType, width: siteImages.width, height: siteImages.height })
+    .from(siteImages)
+    .where(inArray(siteImages.slot, ["logo", "icon", "wordmark"]));
+  const art: AgencyArt = {};
+  for (const row of rows) {
+    const file = await pngCopy(storage, row);
+    if (file) art[row.slot as keyof AgencyArt] = file.bytes;
+  }
+  return art;
+}
+
+/**
  * WEB-08: an image's bytes, for the public website, at a smaller width when
  * asked (?w=) and kept. Public by design; the address changes when it is
  * replaced, so it is cached for a year. A brand image's email copy (?as=email,
@@ -424,15 +458,7 @@ export async function sendSiteImage(c: Context<Env>, db: Db, storage: StorageAda
   if (!row) return fail(c, 404, "NOT_FOUND", "No image with that ID");
   if (ask.email && !isBrand(row.slot)) return fail(c, 404, "NOT_FOUND", "Only a logo, icon or wordmark has an email copy");
   const smaller = ask.width !== null && row.width !== null && ask.width < row.width && sitePhotoWidths(row.width).includes(ask.width);
-  const key = ask.email ? `${row.blobKey}/email` : smaller ? `${row.blobKey}/${ask.width}` : row.blobKey;
-  let file = await storage.get(key);
-  if (!file && ask.email) {
-    const main = await storage.get(row.blobKey);
-    if (main) {
-      await storage.put(key, await emailPicture(main.bytes, row), "image/png");
-      file = await storage.get(key);
-    }
-  }
+  const file = ask.email ? await pngCopy(storage, row) : await storage.get(smaller ? `${row.blobKey}/${ask.width}` : row.blobKey);
   if (!file) return fail(c, 404, "NOT_FOUND", "The image is missing from storage");
   return new Response(file.bytes as Uint8Array<ArrayBuffer>, {
     headers: {

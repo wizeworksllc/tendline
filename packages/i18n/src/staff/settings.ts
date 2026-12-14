@@ -108,7 +108,7 @@ const en = {
     privacyPage: "Privacy page",
     termsPage: "Terms page",
     logo: "Logo",
-    logoUsed: "On the sign-in pages, the apps, the website and your emails.",
+    logoUsed: "On the sign-in pages, the apps, the website, your emails, and printed cards and PDFs.",
     noLogo: "No logo yet. The apps show the agency's initials and name.",
     colors: "Colors",
     primary: "Primary",
@@ -215,7 +215,7 @@ const en = {
       use: {
         logo: {
           the: "the logo",
-          where: "The top of every page, and the sign-in pages of every app.",
+          where: "The top of every page, the sign-in pages of every app, and printed cards and PDFs.",
           without: "The icon and the wordmark, or the icon and your name.",
           shape: "Wide: the mark and the name together.",
         },
@@ -1124,7 +1124,7 @@ const es: Words = {
     privacyPage: "Página de privacidad",
     termsPage: "Página de términos",
     logo: "Logotipo",
-    logoUsed: "En las páginas de inicio de sesión, las aplicaciones, el sitio web y sus correos.",
+    logoUsed: "En las páginas de inicio de sesión, las aplicaciones, el sitio web, sus correos, y las tarjetas impresas y los PDF.",
     noLogo: "Aún no hay logotipo. Las aplicaciones muestran las iniciales y el nombre de la agencia.",
     colors: "Colores",
     primary: "Principal",
@@ -1226,7 +1226,7 @@ const es: Words = {
       use: {
         logo: {
           the: "el logotipo",
-          where: "La parte de arriba de cada página y las páginas de inicio de sesión de cada aplicación.",
+          where: "La parte de arriba de cada página, las páginas de inicio de sesión de cada aplicación, y las tarjetas impresas y los PDF.",
           without: "El ícono y el nombre en letras, o el ícono y su nombre.",
           shape: "Ancho: la marca y el nombre juntos.",
         },

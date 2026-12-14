@@ -31,6 +31,7 @@ import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { getBranding } from "@/lib/api";
 import { PrintScheduleButton } from "./print-button";
 import { VisitsTable } from "@/app/visits/visits-table";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { currentUser } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
 
@@ -506,12 +507,17 @@ export default async function TodayPage() {
           )}
 
           {!day ? null : day.items.length ? (
-            // "Print schedule" prints only this, under a line naming the agency and the day.
+            // "Print schedule" prints only this, under the agency's logo (WEB-08) and a line naming the agency and the day.
             <div data-print className="print:w-full">
             <VisitsTable
               visits={day.items}
               header={
                 <CardBody className="flex-row flex-wrap items-baseline justify-between gap-2 pb-2">
+                  {branding && (
+                    <span className="hidden w-full pb-2 print:block">
+                      <AgencyLockup branding={branding} size="sm" />
+                    </span>
+                  )}
                   <Heading level={2} size={5}>
                     <span className="print:hidden">{t.visits}</span>
                     <span className="hidden print:inline">{t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}</span>

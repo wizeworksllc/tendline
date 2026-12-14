@@ -3,6 +3,7 @@
 // It names the customer and the work, never a client.
 import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";
 import { ACCENT, INK, MUTED, RULE, printable, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface InvoicePdfLine {
   day: string;
@@ -16,6 +17,8 @@ export interface InvoicePdfLine {
 
 export interface InvoicePdfInput {
   agency: { name: string; phone: string | null; email: string | null };
+  /** WEB-08: the agency's logo, icon and wordmark, printed at the top in place of its name. */
+  art?: AgencyArt | undefined;
   /** Null for a draft, which prints as a draft with no number. */
   number: number | null;
   issuedOn: string | null;
@@ -65,10 +68,12 @@ export async function invoicePdf(inv: InvoicePdfInput): Promise<Uint8Array> {
   let page = doc.addPage([PAGE.width, PAGE.height]);
   let y = PAGE.height - MARGIN;
 
-  // The agency, then what this is, its number and dates on the right.
-  text(page, inv.agency.name, MARGIN, y - 4, f.bold, 15);
+  // The agency's logo or name, then what this is, its number and dates on the right.
+  const art = await embedArt(doc, inv.art);
+  if (art) drawArt(page, art, inv.agency.name, f, { x: MARGIN, top: y + 8 });
+  else text(page, inv.agency.name, MARGIN, y - 4, f.bold, 15);
   const contact = [inv.agency.phone, inv.agency.email].filter(Boolean).join("  ·  ");
-  if (contact) text(page, contact, MARGIN, y - 22, f.regular, 9.5, MUTED);
+  if (contact) text(page, contact, MARGIN, art ? y - 36 : y - 22, f.regular, 9.5, MUTED);
   const heading = inv.void ? "Void invoice" : title;
   right(page, heading, PAGE.width - MARGIN, y - 6, f.bold, 20, inv.void ? MUTED : ACCENT);
   let ry = y - 28;

@@ -3,7 +3,7 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, sessionInUse, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, sessionInUse, withTenant, type Db, type Tx } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
@@ -20,7 +20,7 @@ import { payrollFileRoutes } from "./payroll-file.ts";
 import { holidayRoutes } from "./holidays.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { generalRoutes } from "./general.ts";
-import { siteImageRoutes } from "./site-images.ts";
+import { documentArt, siteImageRoutes } from "./site-images.ts";
 import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
 import { reportScheduleRoutes } from "./report-schedules.ts";
@@ -129,6 +129,8 @@ function routeOf(c: Context): string {
 export function createApp(opts: AppOptions) {
   const { db } = opts;
   const storage = opts.storage ?? memoryStorage();
+  /** WEB-08: the agency's logo, icon and wordmark for a PDF, read in the request's own transaction. */
+  const art = (tx: Tx) => documentArt(tx, storage);
   const geocoding = opts.geocoding ?? noGeocoder();
   const app = new Hono<Env>().basePath("/api/v1");
   const secret = replaySecret();
@@ -319,7 +321,7 @@ export function createApp(opts: AppOptions) {
     };
   };
   app.route("/", clientRoutes(db, geocoding, cardPlace));
-  app.route("/", renewalRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
+  app.route("/", renewalRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
   // The staff app's own address: the host this request came through.
@@ -338,7 +340,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", approvalRoutes(db));
-  app.route("/", planRoutes(db, { email, portal }));
+  app.route("/", planRoutes(db, { email, portal, art }));
   app.route("/", crisisRoutes(db));
   /** WEB-03: the agency's website, where its referral form is. */
   const websiteOf = async (c: Context<Env>) => {
@@ -346,7 +348,7 @@ export function createApp(opts: AppOptions) {
     return row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null;
   };
   app.route("/", referralRoutes(db, storage, websiteOf));
-  app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency" }));
+  app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db, opts.payroll ?? null));
   app.route("/", phoneCallRoutes(db, opts.telephony ?? null));
@@ -357,6 +359,7 @@ export function createApp(opts: AppOptions) {
       email,
       agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency",
       mailBrand: async (c) => (await portal(c)).brand,
+      art,
     }),
   );
 

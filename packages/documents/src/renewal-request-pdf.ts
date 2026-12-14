@@ -5,9 +5,12 @@
 // details. Written in English, the language the Regional Center works in.
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { ACCENT, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface RenewalRequestPdfInput {
   agency: { name: string; phone: string | null };
+  /** WEB-08: the agency's logo, icon and wordmark, printed at the top in place of its name. */
+  art?: AgencyArt | undefined;
   /** The day on the letter: the day it was sent, or today for a draft. YYYY-MM-DD. */
   date: string;
   regionalCenter: string;
@@ -62,9 +65,11 @@ export async function renewalRequestPdf(r: RenewalRequestPdfInput): Promise<Uint
     }
   };
 
-  // The agency and the day.
-  text(page, r.agency.name, MARGIN, y - 4, f.bold, 15);
-  if (r.agency.phone) text(page, r.agency.phone, MARGIN, y - 22, f.regular, 9.5, MUTED);
+  // The agency's logo or name, and the day.
+  const art = await embedArt(doc, r.art);
+  if (art) drawArt(page, art, r.agency.name, f, { x: MARGIN, top: y + 8 });
+  else text(page, r.agency.name, MARGIN, y - 4, f.bold, 15);
+  if (r.agency.phone) text(page, r.agency.phone, MARGIN, art ? y - 36 : y - 22, f.regular, 9.5, MUTED);
   right(page, day(r.date, true), PAGE.width - MARGIN, y - 4, f.regular, 10.5);
   y -= 64;
 
