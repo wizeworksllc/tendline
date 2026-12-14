@@ -8,9 +8,14 @@ import { upcoming } from "@/lib/visits";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 
 /**
- * CLIENT-01 list. A narrow screen stacks each client into a block with their next authorization; a wide one adds the rest.
- * The next visit shows from 56rem; services, which the units column already names, only on the widest screens.
- * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed.
+ * CLIENT-01 list, the same compact table as Approvals (size sm, each cell one or two short lines).
+ * A narrow container stacks each client into a block with their next authorization; a wide one adds the rest.
+ * The center shows from 48rem, the next visit from 56rem, the BCBA from 64rem; services, which the units
+ * column already names, only on the widest screens. Names, centers, BCBAs and dates never wrap: a short
+ * line keeps every row the same height, so more clients fit on the screen.
+ * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed,
+ * and one with no plan in use yet, still in intake (a short badge beside the name, D-62).
+ * D-64: the client link covers the row; the next-visit link sits on top of it (row-link-over).
  */
 export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientListItem[]; flagMissing: boolean; today: string; lang: Lang }) {
   const t = staffWords(lang).clients;
@@ -23,7 +28,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
         <thead>
           <tr>
             <th scope="col">{w.client}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{t.field.regionalCenter}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{w.center}</th>
             <th scope="col" className="hidden @6xl:table-cell">{t.field.services}</th>
             <th scope="col" className="hidden @5xl:table-cell">{t.field.bcba}</th>
             <th scope="col">{w.unitsUsed}</th>
@@ -35,29 +40,32 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
           {clients.map((c) => {
             const next = c.nextAuthorization;
             const state = next ? authState(next, today, lang) : null;
+            const intake = flagMissing && !c.planInUse && !c.crisisOnly;
+            const where = [c.uci && `UCI ${c.uci}`, c.city].filter(Boolean).join(" · ");
             return (
               <tr key={c.id} className="row-link-host">
-                <th scope="row">
-                  <Link href={`/clients/${c.id}`} className="link link-hover row-link">{listName(c)}</Link>
-                  <div className="font-normal text-secondary">
-                    {c.uci && <span className="font-mono">UCI {c.uci}</span>}
-                    {c.uci && c.city && ", "}
-                    {c.city}
+                <th scope="row" className="max-w-64 font-normal @max-xl:max-w-none">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Link href={`/clients/${c.id}`} className="row-link min-w-0 truncate font-semibold">{listName(c)}</Link>
+                    {intake && (
+                      <span className="flex-none">
+                        <StateLabel text={w.intakeLabel} tone="waiting" size="sm" />
+                      </span>
+                    )}
                   </div>
-                  {flagMissing && !c.planInUse && !c.crisisOnly && (
-                    <div className="mt-1">
-                      <StateLabel text={w.intakeLabel} tone="muted" size="sm" />
-                    </div>
-                  )}
+                  {where && <div className="truncate text-sm text-secondary">{where}</div>}
                 </th>
-                <td className="hidden font-mono @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
-                <td className="hidden @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
-                <td className="hidden @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">{t.field.notAssigned}</span>}</td>
+                <td className="hidden whitespace-nowrap @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
+                <td className="hidden whitespace-nowrap @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
+                <td className="hidden whitespace-nowrap @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">{t.field.notAssigned}</span>}</td>
                 <td>
                   {next ? (
                     <div className="flex flex-col gap-0.5">
-                      <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} />
-                      <span className="text-secondary">{next.serviceName}</span>
+                      <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />
+                      {/* The short name ("Crisis", "FBS"): a long service name cut off in a narrow column says nothing. */}
+                      <span className="whitespace-nowrap text-sm text-secondary" title={next.serviceName}>
+                        {next.serviceKind ? words.service[next.serviceKind] : next.serviceName}
+                      </span>
                     </div>
                   ) : c.crisisOnly ? (
                     <span className="text-secondary">{w.crisisLine}</span>
@@ -69,9 +77,9 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                 </td>
                 <td>
                   {next && state && (
-                    <div className="flex flex-col items-start gap-1">
-                      <StateLabel {...state} />
-                      <span className="text-secondary">{w.ends(f.dateShort(next.endDate))}</span>
+                    <div className="flex flex-col items-start gap-0.5">
+                      <StateLabel {...state} size="sm" />
+                      <span className="whitespace-nowrap text-sm text-secondary">{w.ends(f.dateShort(next.endDate))}</span>
                     </div>
                   )}
                 </td>

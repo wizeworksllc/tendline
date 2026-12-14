@@ -97,6 +97,7 @@ function summaryOut(row: ClientRow, center: CenterRow, bcba: { id: string; name:
           unitsUsed: next.unitsUsed,
           status: next.status,
           serviceName: next.service.name,
+          serviceKind: next.service.kind,
           unit: next.service.unit,
         }
       : null,

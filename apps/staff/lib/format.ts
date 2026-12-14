@@ -56,6 +56,12 @@ export function unitsOver(used: number, authorized: number, unit: ServiceUnit, l
   return staffWords(lang).shared.unitsOver(staffFormat(lang).number(used - authorized, 2), unit);
 }
 
+/** AUTH-03, CLIENT-01: "27 over" in a narrow column, where "123 of 96 units" already names the unit; else null. */
+export function unitsOverShort(used: number, authorized: number, lang: Lang): string | null {
+  if (used <= authorized) return null;
+  return staffWords(lang).shared.overShort(staffFormat(lang).number(used - authorized, 2));
+}
+
 /** A file's size the way people say it: "840 KB", "2.4 MB". */
 export function fileSize(bytes: number): string {
   // A file under 1 KB reads as 1 KB: nobody needs the bytes, and "723 bytes" looks like an error.

@@ -80,6 +80,7 @@ export {
   Settings2,
   Sheet,
   Siren,
+  SlidersHorizontal,
   Square,
   Timer,
   TimerOff,
