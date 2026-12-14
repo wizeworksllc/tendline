@@ -48,7 +48,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
       </Breadcrumb>
       <PageHeader
         title={w.title}
-        description={w.lede(data.title, data.liveVersion, f.date(data.versionOn))}
+        description={w.lede(data.liveVersion, f.dateShort(data.versionOn))}
         actions={
           // On a phone the export stays an icon beside the reminder, which takes the rest of the row.
           <div className="flex gap-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:whitespace-normal">
@@ -58,7 +58,8 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
         }
       />
 
-      <Stats className="grid w-full grid-cols-2 bg-base-100 md:grid-flow-col md:grid-cols-none md:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
+      {/* The tiles use the same words as the tabs: Not confirmed is everyone who opened it or not. */}
+      <Stats className="grid w-full grid-cols-3 bg-base-100 [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
         <Stat>
           <StatTitle>{w.sentTo}</StatTitle>
           <StatValue className="tabular-nums">{data.sentTo}</StatValue>
@@ -70,14 +71,9 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
           <StatDesc>{data.sentTo ? w.share(Math.round((data.confirmed / data.sentTo) * 100)) : w.noOne}</StatDesc>
         </Stat>
         <Stat>
-          <StatTitle>{w.opened}</StatTitle>
-          <StatValue className="tabular-nums">{data.opened}</StatValue>
-          <StatDesc>{w.openedText}</StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{w.notOpened}</StatTitle>
-          <StatValue className="tabular-nums">{data.notOpened}</StatValue>
-          <StatDesc>{w.notOpenedText}</StatDesc>
+          <StatTitle>{terms.contentConfirmView.not_yet}</StatTitle>
+          <StatValue className="tabular-nums">{waiting}</StatValue>
+          <StatDesc>{w.notConfirmedText(data.opened, data.notOpened)}</StatDesc>
         </Stat>
       </Stats>
 
@@ -106,7 +102,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                 <th scope="col">{w.role}</th>
                 <th scope="col">{w.region}</th>
                 <th scope="col">{w.language}</th>
-                <th scope="col">{w.confirmed}</th>
+                <th scope="col">{w.state}</th>
               </tr>
             </thead>
             <tbody>
@@ -116,11 +112,12 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                   <td data-label={w.role}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
                   <td data-label={w.region}>{p.region ?? "–"}</td>
                   <td data-label={w.language}>{terms.language[p.spanish ? "es" : "en"]}</td>
-                  <td data-label={w.confirmed}>
+                  <td data-label={w.state}>
+                    {/* D-62: a short badge, with the day and time beside it. */}
                     {p.confirmedAt ? (
-                      <StateLabel text={when(p.confirmedAt)} tone="ok" />
+                      <StateLabel text={t.office.library.confirmed} tone="ok" note={when(p.confirmedAt)} />
                     ) : p.openedAt ? (
-                      <StateLabel text={w.openedAt(when(p.openedAt))} tone="warning" />
+                      <StateLabel text={w.opened} tone="warning" note={when(p.openedAt)} />
                     ) : (
                       <StateLabel text={w.notOpened} tone="muted" />
                     )}

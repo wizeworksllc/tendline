@@ -4658,6 +4658,10 @@ export const CONTENT_AUDIENCES = ["owner", "operations", "billing", "bcba", "con
 export type ContentAudience = (typeof CONTENT_AUDIENCES)[number];
 /** The audiences who read in the portal. */
 export const PORTAL_AUDIENCES: readonly ContentAudience[] = ["family", "facility"];
+/** The audiences who read in the staff and consultant apps: every staff role. */
+export const CONTENT_STAFF_AUDIENCES: readonly ContentAudience[] = ["owner", "operations", "billing", "bcba", "consultant", "crisis"];
+/** The audiences outside the office: the portal's readers and the public website. */
+export const CONTENT_OUTSIDE_AUDIENCES: readonly ContentAudience[] = ["family", "facility", "public"];
 
 /**
  * CONTENT-05: the blocks an item is written in. No HTML is stored; text may hold **bold**.

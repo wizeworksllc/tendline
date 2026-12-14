@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Input, Table } from "@wizeworks/silicaui-react";
 import { CONTENT_AUDIENCES, CONTENT_VIEWS, type ContentAudience, type ContentRow, type ContentView } from "@tendline/contracts";
-import type { StaffFormat, StaffWords } from "@tendline/i18n";
+import type { StaffWords } from "@tendline/i18n";
 import { Newspaper, Pin, Plus, Search } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@/components/page-header";
@@ -10,22 +10,24 @@ import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { listContent } from "./data";
-import { audienceLine, kindLine } from "./lines";
+import { audienceLine, audienceShort, kindLine } from "./lines";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.library.title };
 }
 
-/** What the office sees in the Status column. */
-function officeState(r: ContentRow, t: StaffWords, f: StaffFormat) {
+/** What the office sees in the Status column: short badges (D-62). */
+function officeState(r: ContentRow, t: StaffWords) {
   const w = t.office.library;
   if (r.status === "draft") return <StateLabel text={w.draft} tone="muted" />;
   if (r.status === "archived") return <StateLabel text={w.takenDown} tone="muted" />;
   if (r.status === "ended") return <StateLabel text={w.ended} tone="muted" />;
-  if (r.status === "scheduled") return <StateLabel text={w.goesOut(f.dateShort(r.publishAt!.day), f.clock(r.publishAt!.time))} tone="waiting" />;
+  // D-62: the badge says "Scheduled"; the day and time it goes out sit in the Published column.
+  if (r.status === "scheduled") return <StateLabel text={w.scheduled} tone="waiting" />;
   const spanishMissing = !r.spanish && r.audience.some((a) => a === "family" || a === "facility" || a === "public");
+  // Each state is one short badge on its own line; the cell keeps them from wrapping.
   return (
-    <span className="flex flex-col items-start gap-1">
+    <span className="flex min-w-max flex-col items-start gap-1">
       {r.requireConfirm && r.sentTo !== null && r.confirmed !== null && (
         <StateLabel text={w.confirmedBy(r.confirmed, r.sentTo)} tone={r.confirmed === r.sentTo ? "ok" : "warning"} />
       )}
@@ -127,17 +129,34 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                       </span>
                       <span className="text-sm text-secondary">{kindLine(r, t, names, f)}</span>
                       {/* Narrower than a full table: who sees it goes under the title. */}
-                      {office && <span className="text-sm text-secondary @4xl:hidden">{w.whoSees}: {audienceLine(r.audience, r.regions, names)}</span>}
+                      {office && (
+                        <span className="text-sm text-secondary @4xl:hidden" title={audienceLine(r.audience, r.regions, names)}>
+                          {w.whoSees}: <span aria-hidden>{audienceShort(r.audience, r.regions, t, names)}</span>
+                          <span className="sr-only">{audienceLine(r.audience, r.regions, names)}</span>
+                        </span>
+                      )}
                     </span>
                   </th>
                   {office && (
-                    <td data-label={w.whoSees} className="hidden text-sm @4xl:table-cell">
-                      {audienceLine(r.audience, r.regions, names)}
+                    <td data-label={w.whoSees} className="hidden text-sm whitespace-nowrap @4xl:table-cell" title={audienceLine(r.audience, r.regions, names)}>
+                      <span aria-hidden>{audienceShort(r.audience, r.regions, t, names)}</span>
+                      <span className="sr-only">{audienceLine(r.audience, r.regions, names)}</span>
                     </td>
                   )}
-                  <td data-label={w.status} className="whitespace-nowrap">{office ? officeState(r, t, f) : readerState(r, t)}</td>
+                  <td data-label={w.status} className="whitespace-nowrap">{office ? officeState(r, t) : readerState(r, t)}</td>
                   <td data-label={w.published} className="text-end tabular-nums whitespace-nowrap">
-                    {r.publishAt && r.status !== "scheduled" ? f.dateShort(r.publishAt.day) : "–"}
+                    {r.publishAt ? (
+                      r.status === "scheduled" ? (
+                        <span className="flex flex-col items-end">
+                          {f.dateShort(r.publishAt.day)}
+                          <span className="text-sm text-secondary">{f.clock(r.publishAt.time)}</span>
+                        </span>
+                      ) : (
+                        f.dateShort(r.publishAt.day)
+                      )
+                    ) : (
+                      "–"
+                    )}
                   </td>
                 </tr>
               ))}

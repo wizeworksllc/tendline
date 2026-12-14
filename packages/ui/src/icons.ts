@@ -8,6 +8,7 @@ export {
   ArrowRight,
   ArrowUp,
   Bell,
+  Bold,
   BookOpen,
   Briefcase,
   Building2,

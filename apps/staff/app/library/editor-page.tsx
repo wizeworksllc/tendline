@@ -13,7 +13,8 @@ export async function EditorPage({ draft }: { draft: ContentDraft | null }) {
   const [today, zone, reach, { t }, branding] = await Promise.all([readerToday(), readerZone(), getReach([], []), getWords(), getBranding()]);
   const w = t.office.library.editor;
   const time = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...(zone ? { timeZone: zone } : {}) });
-  const title = draft ? w.editTitle(draft.title.en) : w.newTitle;
+  // The item's title is in the trail; the page title stays short.
+  const title = draft ? w.editTitle : w.newTitle;
   return (
     <div className="flex flex-col gap-5">
       <Breadcrumb>
