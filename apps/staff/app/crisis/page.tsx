@@ -5,7 +5,7 @@ import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts"
 import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { listStaff } from "@/app/clients/data";
-import { at, handoffs, span, weekLabel } from "@/lib/crisis";
+import { at, handoffs, rosterColumns, span, weekLabel } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { shiftDay } from "@/lib/visits";
@@ -141,7 +141,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
   const handoff = handoffs(live, lang);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (
-    <section aria-labelledby="roster">
+    <section aria-labelledby="roster" className="@container">
       <Card>
         <CardBody className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -167,8 +167,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
             </nav>
           </div>
           {slots.length ? (
-            // Every card the same width: two to a row on a phone, then as many 11rem columns as fit (auto-fill keeps a short week's cards from stretching).
-            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+            <ol className={rosterColumns(slots.length)}>
               {slots.map((x) => {
                 const current = x.kind === "shift" && week.now?.id === x.s.id;
                 return (
