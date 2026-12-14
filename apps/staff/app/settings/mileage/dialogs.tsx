@@ -2,7 +2,7 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import type { AgencyRules, MileageRate } from "@tendline/contracts";
-import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, DateTextField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { perMileDollars } from "@/lib/format";
 import { addMileageRate, removeMileageRate, updateMileageRules } from "./actions";
@@ -22,7 +22,7 @@ export function AddRateDialog({ first }: { first: boolean }) {
       {(v) => (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={w.rateLabel} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" hint={w.rateHint} />
-          <TextField label={t.settings.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
+          <DateTextField mode="pick" label={t.settings.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom} required />
         </div>
       )}
     </FormDialog>

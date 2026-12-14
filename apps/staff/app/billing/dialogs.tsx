@@ -2,7 +2,7 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import type { InvoiceSummary } from "@tendline/contracts";
-import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { FormDialog, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { markEntered, recordPayment } from "./actions";
 
@@ -19,7 +19,7 @@ export function EnterDialog({ centerId, month, label, summary, today, held }: { 
     >
       {(v) => (
         <>
-          <TextField label={w.date} name="enteredOn" type="date" defaultValue={v?.enteredOn ?? today} required />
+          <DateTextField mode="type" label={w.date} name="enteredOn" defaultValue={v?.enteredOn ?? today} required />
           {held > 0 && <p className="text-sm text-secondary">{w.heldStay(held)}</p>}
         </>
       )}
@@ -50,7 +50,7 @@ export function PaymentDialog({ centerId, month, invoice, today }: { centerId: s
               defaultValue={v?.paid ?? (invoice.paidCents !== null ? (invoice.paidCents / 100).toFixed(2) : (invoice.amountCents / 100).toFixed(2))}
               required
             />
-            <TextField label={w.date} name="paidOn" type="date" defaultValue={v?.paidOn ?? invoice.paidOn ?? today} required />
+            <DateTextField mode="type" label={w.date} name="paidOn" defaultValue={v?.paidOn ?? invoice.paidOn ?? today} required />
           </div>
           <TextAreaField label={w.note} name="note" defaultValue={v?.note ?? invoice.paymentNote} maxLength={500} rows={2} hint={w.noteHint} />
         </>

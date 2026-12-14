@@ -4,7 +4,7 @@ import { useActionState, useId, useState, useTransition } from "react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
 import { ChevronDown } from "@tendline/ui/icons";
-import { CheckboxesField, ChoiceField, FormDialog, MultiSelectField, TextField, picked } from "@/components/form-dialog";
+import { CheckboxesField, ChoiceField, FormDialog, MultiSelectField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import type { StaffWords } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
@@ -51,7 +51,7 @@ export function AddStaffDialog({ people }: { people: StaffMember[] }) {
                     <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : []} />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
-                        <TextField label={t.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} />
+                        <DateTextField mode="pick" label={t.startDate} name="startDate" defaultValue={v?.startDate ?? today()} />
                     </div>
                     <CheckboxesField legend={t.inviteLegend} name="invite" options={{ now: t.inviteNow }} checked={v ? picked(v.invite) : ["now"]} />
                 </>
@@ -79,7 +79,7 @@ export function ContactDialog({ person }: { person: StaffDetail }) {
                         <TextField label={t.phone} name="phone" type="tel" defaultValue={v?.phone ?? person.phone} maxLength={40} />
                     </div>
                     <MultiSelectField label={t.languages} name="languages" options={terms.language} defaultValue={v ? picked(v.languages) : person.languages} placeholder={t.typeLanguage} />
-                    <TextField label={t.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? person.startDate} />
+                    <DateTextField mode="pick" label={t.startDate} name="startDate" defaultValue={v?.startDate ?? person.startDate} />
                 </>
             )}
         </FormDialog>
@@ -159,9 +159,9 @@ export function CredentialDialog({
                     )}
                     <TextField label={t.number} name="number" defaultValue={v?.number} mono maxLength={40} hint={t.numberHint} />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextField label={t.issueDate} name="issuedOn" type="date" defaultValue={v?.issuedOn} />
+                        <DateTextField mode="type" label={t.issueDate} name="issuedOn" defaultValue={v?.issuedOn} />
                         {type?.expires !== false ? (
-                            <TextField label={t.expiryDate} name="expiresOn" type="date" defaultValue={v?.expiresOn} required />
+                            <DateTextField mode="pick" label={t.expiryDate} name="expiresOn" defaultValue={v?.expiresOn} required />
                         ) : (
                             <p className="self-end pb-2 text-secondary">{t.noExpiry(type.name)}</p>
                         )}
@@ -231,7 +231,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 submitLabel={t.deactivate}
                 size="sm"
             >
-                {(v) => <TextField label={t.lastDay} name="leavesOn" type="date" defaultValue={v?.leavesOn ?? person.leavesOn ?? ""} hint={t.lastDayHint} />}
+                {(v) => <DateTextField mode="pick" label={t.lastDay} name="leavesOn" defaultValue={v?.leavesOn ?? person.leavesOn ?? ""} hint={t.lastDayHint} />}
             </FormDialog>
         </>
     );

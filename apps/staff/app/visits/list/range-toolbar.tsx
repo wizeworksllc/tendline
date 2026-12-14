@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
-import { Input, Join, NativeSelect } from "@wizeworks/silicaui-react";
+import { Join, NativeSelect } from "@wizeworks/silicaui-react";
+import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
 
 const monthStart = (isoDay: string) => `${isoDay.slice(0, 7)}-01`;
@@ -19,7 +20,7 @@ const lastMonth = (isoDay: string) => {
  * period can be shared, and the export takes the same one.
  */
 export function RangeToolbar({ from, to, today, staff }: { from: string; to: string; today: string; staff: { id: string; name: string }[] }) {
-  const { t: words } = useWords();
+  const { t: words, lang } = useWords();
   const t = words.visits.list;
   const router = useRouter();
   const params = useSearchParams();
@@ -43,11 +44,11 @@ export function RangeToolbar({ from, to, today, staff }: { from: string; to: str
   return (
     <>
       <div className="flex w-full items-center gap-2 sm:w-auto">
-        <label htmlFor={fromId} className="sr-only">{t.from}</label>
-        <Input id={fromId} type="date" value={from} max={to} onChange={(e) => e.target.value && router.push(href({ from: e.target.value }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
+        <span id={`${fromId}-label`} className="sr-only">{t.from}</span>
+        <DateField mode="pick" lang={lang} labelledBy={`${fromId}-label`} value={from} max={to} onValueChange={(next) => next && router.push(href({ from: next }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
         <span className="text-secondary">{t.toBetween}</span>
-        <label htmlFor={toId} className="sr-only">{t.to}</label>
-        <Input id={toId} type="date" value={to} min={from} onChange={(e) => e.target.value && router.push(href({ to: e.target.value }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
+        <span id={`${toId}-label`} className="sr-only">{t.to}</span>
+        <DateField mode="pick" lang={lang} labelledBy={`${toId}-label`} value={to} min={from} onValueChange={(next) => next && router.push(href({ to: next }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
       </div>
       <Join aria-label={t.quick}>
         <Link href={href(thisMonth)} className={`btn join-item ${on(thisMonth) ? "btn-active" : ""}`} aria-current={on(thisMonth) ? "true" : undefined}>

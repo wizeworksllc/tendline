@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@wizeworks/silicaui-react";
 import { ChevronDown } from "@tendline/ui/icons";
 import { RENEWAL_REASON_MAX, type Authorization, type ClientDetail, type RenewalDraft, type RenewalRequest, type ServiceUnit, type StaffMember } from "@tendline/contracts";
-import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
+import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { fullName } from "@/lib/clients";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
@@ -40,7 +40,7 @@ export function AddClientDialog({ centers, bcbas }: { centers: CenterOption[]; b
             <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob} required />
+            <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
             <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
           </div>
@@ -82,7 +82,7 @@ export function EditProfileDialog({ client, centers, facilities }: { client: Cli
             <TextField label={w.goesBy} name="preferredName" defaultValue={v?.preferredName ?? client.preferredName} maxLength={80} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob ?? client.dob} required />
+            <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob ?? client.dob} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci ?? client.uci} mono maxLength={7} />
             <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? client.language} />
           </div>
@@ -198,8 +198,8 @@ export function AddAuthorizationDialog({ client, services, size }: { client: Cli
             <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={v?.unitsAuthorized} required mono inputMode="decimal" hint={w.unitsHint} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} required />
-            <TextField label={w.endDate} name="endDate" type="date" defaultValue={v?.endDate} required />
+            <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={v?.startDate ?? today()} required />
+            <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={v?.endDate} required />
           </div>
         </>
       )}
@@ -234,8 +234,8 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? auth.startDate} required />
-            <TextField label={w.endDate} name="endDate" type="date" defaultValue={v?.endDate ?? auth.endDate} required />
+            <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={v?.startDate ?? auth.startDate} required />
+            <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={v?.endDate ?? auth.endDate} required />
           </div>
         </>
       )}
@@ -289,8 +289,8 @@ export function RenewalRequestDialog({
             hint={start?.weeklyRate ? w.unitsHint(f.units(start.weeklyRate, auth.service.unit)) : undefined}
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={t.clients.dialogs.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? draft?.startDate ?? start?.startDate} required />
-            <TextField label={t.clients.dialogs.endDate} name="endDate" type="date" defaultValue={v?.endDate ?? draft?.endDate ?? start?.endDate} required />
+            <DateTextField mode="pick" label={t.clients.dialogs.startDate} name="startDate" defaultValue={v?.startDate ?? draft?.startDate ?? start?.startDate} required />
+            <DateTextField mode="pick" label={t.clients.dialogs.endDate} name="endDate" defaultValue={v?.endDate ?? draft?.endDate ?? start?.endDate} required />
           </div>
           <TextAreaField label={w.reason} name="reason" defaultValue={v?.reason ?? draft?.reason} maxLength={RENEWAL_REASON_MAX} required hint={w.reasonHint} rows={4} />
         </>
@@ -313,7 +313,7 @@ export function RenewalDayDialog({ clientId, authId, requestId, step, center }: 
       submitLabel={sent ? w.markSent : w.recordAnswer}
       size="sm"
     >
-      {(v) => <TextField label={sent ? w.sentDay : w.answerDay} name="on" type="date" defaultValue={v?.on ?? today()} required />}
+      {(v) => <DateTextField mode="type" label={sent ? w.sentDay : w.answerDay} name="on" defaultValue={v?.on ?? today()} required />}
     </FormDialog>
   );
 }

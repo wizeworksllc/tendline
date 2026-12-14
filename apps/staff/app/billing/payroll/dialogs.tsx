@@ -6,7 +6,7 @@ import { Lock, Plus, Send } from "@tendline/ui/icons";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MoreMenu } from "@tendline/ui/more-menu";
-import { FormDialog, TextField } from "@/components/form-dialog";
+import { FormDialog, DateTextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { createPeriod, deletePeriod, exportPeriod, pushPeriod } from "./actions";
 
@@ -29,8 +29,8 @@ export function NewPeriodDialog({ startsOn, endsOn, primary }: { startsOn: strin
     >
       {(v) => (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField label={w.first} name="startsOn" type="date" defaultValue={v?.startsOn ?? startsOn} required />
-          <TextField label={w.last} name="endsOn" type="date" defaultValue={v?.endsOn ?? endsOn} required />
+          <DateTextField mode="pick" label={w.first} name="startsOn" defaultValue={v?.startsOn ?? startsOn} required />
+          <DateTextField mode="pick" label={w.last} name="endsOn" defaultValue={v?.endsOn ?? endsOn} required />
         </div>
       )}
     </FormDialog>

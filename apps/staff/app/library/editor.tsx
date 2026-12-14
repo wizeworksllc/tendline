@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -46,6 +46,7 @@ import {
   type LocalTime,
 } from "@tendline/contracts";
 import { ArrowDown, ArrowUp, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
+import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
 import { publishContent, reachOf, saveContent } from "./actions";
 import { BoldText } from "./bold-text";
@@ -104,7 +105,8 @@ const OUTSIDE_AUDIENCES = CONTENT_OUTSIDE_AUDIENCES;
 /** CONTENT-02, CONTENT-05, CONTENT-06, CONTENT-07: write an item in English and Spanish, choose who sees it, and publish. */
 export function ContentEditor({ draft, regions, today, now, agency }: { draft: ContentDraft | null; regions: string[]; today: string; now: LocalTime; agency: string }) {
   const router = useRouter();
-  const { t, terms, f } = useWords();
+  const { t, terms, f, lang: screenLang } = useWords();
+  const dateIds = useId();
   const ew = t.office.library.editor;
   const [id, setId] = useState(draft?.id ?? null);
   const [kind, setKind] = useState<ContentKind>(draft?.kind ?? "announcement");
@@ -488,9 +490,9 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
             </Fieldset>
             {kind === "announcement" && (
               <Field>
-                <FieldLabel>{ew.lastDay}</FieldLabel>
-                <FieldControl type="date" min={today} value={endsOn} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEndsOn(e.target.value)} />
-                <FieldDescription>{ew.lastDayHint}</FieldDescription>
+                <FieldLabel id={`${dateIds}-last`}>{ew.lastDay}</FieldLabel>
+                <DateField mode="pick" lang={screenLang} labelledBy={`${dateIds}-last`} describedBy={`${dateIds}-last-hint`} min={today} value={endsOn} onValueChange={setEndsOn} placeholder={t.shared.form.pickDate} />
+                <FieldDescription id={`${dateIds}-last-hint`}>{ew.lastDayHint}</FieldDescription>
               </Field>
             )}
             <div className="flex flex-col gap-2">
@@ -576,8 +578,8 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
             {when === "later" && (
               <div className="grid grid-cols-2 gap-3">
                 <Field>
-                  <FieldLabel>{ew.day}</FieldLabel>
-                  <FieldControl type="date" min={today} value={at.day} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAt((x) => ({ ...x, day: e.target.value }))} />
+                  <FieldLabel id={`${dateIds}-at`}>{ew.day}</FieldLabel>
+                  <DateField mode="pick" lang={screenLang} labelledBy={`${dateIds}-at`} min={today} value={at.day} onValueChange={(day) => setAt((x) => ({ ...x, day }))} placeholder={t.shared.form.pickDate} />
                 </Field>
                 <Field>
                   <FieldLabel>{ew.time}</FieldLabel>

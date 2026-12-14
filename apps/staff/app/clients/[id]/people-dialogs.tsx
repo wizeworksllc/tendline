@@ -5,7 +5,7 @@ import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import {
   CASE_ROLES, CONTACT_METHODS, CONTACT_RELATIONSHIPS, LANGUAGES, type ClientContact, type Language, type StaffMember,
 } from "@tendline/contracts";
-import { CheckboxesField, ChoiceField, FormDialog, picked, TextField } from "@/components/form-dialog";
+import { CheckboxesField, ChoiceField, FormDialog, picked, DateTextField, TextField } from "@/components/form-dialog";
 import { RemoveButton } from "@/components/remove-button";
 import { useWords } from "@/components/lang";
 import {
@@ -82,10 +82,9 @@ export function ContactDialog({ clientId, contact, homeLanguage }: { clientId: s
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={k.language} name="language" options={named(LANGUAGES, terms.language)} defaultValue={v?.language ?? contact?.language ?? homeLanguage ?? "en"} />
-            <TextField
+            <DateTextField mode="pick"
               label={w.releaseEnds}
               name="releaseExpiresOn"
-              type="date"
               defaultValue={v?.releaseExpiresOn ?? contact?.releaseExpiresOn}
               hint={w.releaseHint}
             />

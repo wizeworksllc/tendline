@@ -218,6 +218,8 @@ const en = {
   /** Components. */
   form: {
     understand: "I understand. Save it anyway.",
+    /** An empty calendar date field. */
+    pickDate: "Pick a date",
   },
   uci: { show: "Show UCI", hide: "Hide UCI" },
   pager: {
@@ -454,6 +456,7 @@ const es: Words = {
   },
   form: {
     understand: "Entiendo. Guardar de todos modos.",
+    pickDate: "Elija una fecha",
   },
   uci: { show: "Mostrar UCI", hide: "Ocultar UCI" },
   pager: {

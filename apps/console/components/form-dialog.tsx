@@ -20,6 +20,7 @@ import {
   NativeSelect,
   Textarea,
 } from "@wizeworks/silicaui-react";
+import { DateField } from "@tendline/ui/date-field";
 import { initialFormState, type FormState } from "@/lib/form-state";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
@@ -79,6 +80,27 @@ function DialogForm({ action, submitLabel, onSaved, children }: Pick<Props, "act
   );
 }
 
+/** A labelled date the person types (PLAT-08). The console is in English. The form sends yyyy-mm-dd under `name`. */
+export function DateTextField({ label, name, mode, defaultValue, hint, required }: { label: string; name: string; mode: "type" | "pick"; defaultValue?: string | null; hint?: string; required?: boolean }) {
+  const id = useId();
+  return (
+    <Field>
+      <FieldLabel id={`${id}-label`}>{label}</FieldLabel>
+      <DateField
+        mode={mode}
+        lang="en"
+        name={name}
+        defaultValue={defaultValue}
+        required={required}
+        placeholder="Pick a date"
+        labelledBy={`${id}-label`}
+        describedBy={hint ? `${id}-hint` : undefined}
+      />
+      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
+    </Field>
+  );
+}
+
 /** A labelled text input. */
 export function TextField({
   label,
@@ -102,7 +124,7 @@ export function TextField({
   hint?: string;
   required?: boolean;
   mono?: boolean;
-  type?: "text" | "email" | "date";
+  type?: "text" | "email";
   maxLength?: number;
   /** Adds "(optional)" to the label (components.md: Forms). */
   optional?: boolean;

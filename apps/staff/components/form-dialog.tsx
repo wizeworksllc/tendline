@@ -25,6 +25,7 @@ import {
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { FieldMessage } from "@tendline/ui/field-message";
+import { DateField } from "@tendline/ui/date-field";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { useWords } from "./lang";
 
@@ -162,7 +163,7 @@ export function TextField({
   hint?: string;
   required?: boolean;
   mono?: boolean;
-  type?: "text" | "date" | "time" | "tel" | "email";
+  type?: "text" | "time" | "tel" | "email";
   maxLength?: number;
   inputMode?: "decimal" | "numeric";
 }) {
@@ -184,6 +185,56 @@ export function TextField({
       />
       {hint && <FieldDescription>{hint}</FieldDescription>}
       <FieldMessage>{error}</FieldMessage>
+    </Field>
+  );
+}
+
+/**
+ * A labelled date (PLAT-08). `type` for a day the person knows and types (a birthday,
+ * the day a paper came in); `pick` for a day chosen from a calendar (a start, a last day).
+ * The form sends it as yyyy-mm-dd under `name`.
+ */
+export function DateTextField({
+  label,
+  name,
+  mode,
+  defaultValue,
+  hint,
+  required,
+  min,
+  max,
+}: {
+  label: string;
+  name: string;
+  mode: "type" | "pick";
+  defaultValue?: string | null;
+  hint?: string;
+  required?: boolean;
+  min?: string;
+  max?: string;
+}) {
+  const { lang, t } = useWords();
+  const { error, status, onInput } = useFieldError(name);
+  const id = useId();
+  return (
+    <Field {...status}>
+      <FieldLabel id={`${id}-label`} required={required}>{label}</FieldLabel>
+      <DateField
+        mode={mode}
+        lang={lang}
+        name={name}
+        defaultValue={defaultValue}
+        min={min}
+        max={max}
+        required={required}
+        invalid={Boolean(error)}
+        placeholder={t.shared.form.pickDate}
+        labelledBy={`${id}-label`}
+        describedBy={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
+        onValueChange={onInput}
+      />
+      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
+      <FieldMessage id={`${id}-error`}>{error}</FieldMessage>
     </Field>
   );
 }

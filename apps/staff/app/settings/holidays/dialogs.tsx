@@ -2,7 +2,7 @@
 
 import { Button, Card, Table } from "@wizeworks/silicaui-react";
 import { HOLIDAY_POLICIES, type Holiday, type HolidayPolicy, type HolidaysPage } from "@tendline/contracts";
-import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, DateTextField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { addHoliday, copyHolidays, removeHoliday, updateHoliday } from "./actions";
 
@@ -11,7 +11,7 @@ function HolidayFields({ v, day, name, policy, year }: { v: Record<string, strin
   const s = t.settings;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
-      <TextField label={s.holidays.date} name="day" type="date" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : s.holidays.inYearOrLater(year)} />
+      <DateTextField mode="pick" label={s.holidays.date} name="day" defaultValue={v?.day ?? day ?? ""} required hint={day ? undefined : s.holidays.inYearOrLater(year)} />
       <TextField label={s.name} name="name" defaultValue={v?.name ?? name} required maxLength={80} />
       {/* PLAT-07: what may be booked that day. */}
       <div className="sm:col-span-2">

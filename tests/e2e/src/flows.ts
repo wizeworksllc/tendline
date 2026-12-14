@@ -71,6 +71,30 @@ export function dayFrom(today: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * PLAT-08: sets a date field (DateField, found by its label) to a YYYY-MM-DD day
+ * the way a person does: types it into a typed date, or opens the calendar and
+ * walks to the month. The flows read English, so the typed order is month, day, year.
+ */
+export async function fillDate(field: Locator, day: string): Promise<void> {
+  const page = field.page();
+  const [y, m, d] = day.split("-");
+  if ((await field.getAttribute("data-date-field")) === "type") {
+    await field.getByRole("spinbutton").first().click();
+    await page.keyboard.type(`${m}${d}${y}`);
+    await expect(field.locator("input")).toHaveValue(day);
+    return;
+  }
+  await field.getByRole("button").click();
+  const target = page.locator(`[data-date="${day}"][data-in-month]`);
+  for (let step = 0; step < 36 && !(await target.isVisible()); step++) {
+    const shown = (await page.locator("[data-date][data-in-month]").first().getAttribute("data-date")) ?? day;
+    await page.getByRole("button", { name: shown.slice(0, 7) < day.slice(0, 7) ? "Next month" : "Previous month" }).click();
+  }
+  await target.click();
+  await expect(field.locator("input")).toHaveValue(day);
+}
+
 /** The browser's clock. The API reads "today" and shows times on the reader's zone (D-26, TIME_ZONE_HEADER). */
 export const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 

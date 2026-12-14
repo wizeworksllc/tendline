@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, FieldsetLegend, Input, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { OnCallWeek } from "@tendline/contracts";
 import { Plus, Trash2 } from "@tendline/ui/icons";
+import { DateField } from "@tendline/ui/date-field";
 import { FormDialog } from "@/components/form-dialog";
 import { shiftDay } from "@/lib/visits";
 import { span, weekLabel } from "@/lib/crisis";
@@ -112,15 +113,17 @@ export function RosterDialog({ week, staff }: { week: OnCallWeek; staff: Array<{
               </Button>
               {(["start", "end"] as const).map((edge) => (
                 <div key={edge} className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
-                  <Label htmlFor={`${edge}-${r.key}`}>{edge === "start" ? w.from : w.to}</Label>
+                  <Label id={`${edge}-${r.key}-label`}>{edge === "start" ? w.from : w.to}</Label>
                   <div className="flex gap-1.5">
-                    <Input
-                      id={`${edge}-${r.key}`}
+                    <DateField
+                      mode="pick"
+                      lang={lang}
+                      labelledBy={`${edge}-${r.key}-label`}
                       className="min-w-0 flex-1 lg:w-40 lg:flex-none"
-                      type="date"
                       name={`${edge}Day`}
                       value={r[`${edge}Day`]}
-                      onChange={(e) => set(r.key, { [`${edge}Day`]: e.target.value })}
+                      onValueChange={(day) => set(r.key, { [`${edge}Day`]: day })}
+                      placeholder={t.shared.form.pickDate}
                       required
                     />
                     <Input
