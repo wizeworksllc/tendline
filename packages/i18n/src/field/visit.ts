@@ -46,7 +46,7 @@ const en = {
     oneMore: (behavior: string) => `One more ${behavior}`,
   },
   plan: {
-    version: (n: number) => `Plan v${n}`,
+    version: (n: number) => `Version ${n}`,
     say: (words: string) => `Say: “${words}”`,
     full: "Full plan",
   },
@@ -94,7 +94,7 @@ const es: typeof en = {
     oneMore: (behavior) => `Uno más: ${behavior}`,
   },
   plan: {
-    version: (n) => `Plan v${n}`,
+    version: (n) => `Versión ${n}`,
     say: (words) => `Diga: “${words}”`,
     full: "Plan completo",
   },

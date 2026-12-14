@@ -3563,7 +3563,7 @@ export interface MyClient {
   plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
   /** Units left on each open authorization (the consultant's own_units_left scope). */
   units: Array<{ service: string; unit: ServiceUnit; left: number; endDate: string }>;
-  /** Visits with this person: the next ones and the last ones, at most 5 each. */
+  /** Visits with this person: the next ones and the last ones, at most 5 each. A visit today that is not done yet counts as a next one, even after its booked end. */
   upcoming: VisitSummary[];
   recent: VisitSummary[];
 }

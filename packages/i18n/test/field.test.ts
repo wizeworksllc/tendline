@@ -47,6 +47,19 @@ describe("consultant app words (VISIT-11)", () => {
     expect(en.duration(72)).toBe("1 h 12 min");
   });
 
+  it("VISIT-15 PLAT-08 says units left in plain words on the client page, not '1 unit = Hour'", () => {
+    const en = fieldWords("en").clients;
+    const es = fieldWords("es").clients;
+    const fe = fieldFormat("en");
+    const fs = fieldFormat("es");
+    expect([en.unitsLeft(fe.units(33.5, "hour")), en.until("Tue, Jan 26")].join(" · ")).toBe("33.5 hours left · until Tue, Jan 26");
+    expect(en.unitsLeft(fe.units(90, "15min"), fe.units(90 / 4, "hour"))).toBe("90 units left (22.5 hours)");
+    expect(es.unitsLeft(fs.units(33.5, "hour"))).toBe("Quedan 33.5 horas");
+    expect(es.unitsLeft(fs.units(90, "15min"), fs.units(90 / 4, "hour"))).toBe("Quedan 90 unidades (22.5 horas)");
+    expect(fieldWords("en").visit.plan.version(1)).toBe("Version 1");
+    expect(fieldWords("es").visit.plan.version(1)).toBe("Versión 1");
+  });
+
   it("VISIT-11 never lets a line break split a time from AM or a. m.", () => {
     expect(fieldFormat("es").clock("08:00")).toBe("8:00\u00a0a.\u00a0m.");
     expect(fieldFormat("en").clockRange("11:30", "13:00")).toBe("11:30\u00a0AM–1:00\u00a0PM");

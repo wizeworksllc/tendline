@@ -1599,6 +1599,15 @@ describe("visits (VISIT-01)", () => {
     await send(`/visits/${visit.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 
+  it("VISIT-15 PLAT-08 keeps a visit today that is not done yet under the next visits, even after its booked end", async () => {
+    // Booked for the first minutes of today: it has ended (or is about to), and nobody checked in.
+    const today = await json<VisitDetail>(await book({ day: inDays(0), start: "00:01", end: "00:02" }));
+    const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
+    expect(one.upcoming[0]?.id).toBe(today.id);
+    expect(one.recent.map((v) => v.id)).not.toContain(today.id);
+    await send(`/visits/${today.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
+  });
+
   it("VISIT-07 does not show or change another agency's note", async () => {
     const { id } = await finished({ status: "in_progress", flagged: false });
     const tk = "app.tk.localhost";

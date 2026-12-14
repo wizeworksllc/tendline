@@ -29,14 +29,16 @@ const en = {
   steps: "Plan steps",
   noPlan: "No final plan with steps yet",
   units: "Units left",
-  unitsLeft: (n: string) => `${n} units left`,
-  unitIs: (unit: string) => `1 unit = ${unit}`,
-  until: (day: string) => `Until ${day}`,
+  /** "33.5 hours left", or "90 units left (22.5 hours)" for 15-minute units. */
+  unitsLeft: (units: string, hours?: string) => `${units} left${hours ? ` (${hours})` : ""}`,
+  until: (day: string) => `until ${day}`,
   noUnits: "No open authorization",
   upcoming: "Your next visits",
   recent: "Your last visits",
   noUpcoming: "No visits booked with you",
   noRecent: "No visits with you yet",
+  /** A visit not checked into 15 minutes after its start. Badge, 1–2 words (D-62). */
+  late: "Late",
 };
 
 const es: typeof en = {
@@ -65,14 +67,14 @@ const es: typeof en = {
   steps: "Pasos del plan",
   noPlan: "Aún no hay un plan final con pasos",
   units: "Unidades restantes",
-  unitsLeft: (n: string) => `Quedan ${n} unidades`,
-  unitIs: (unit: string) => `1 unidad = ${unit}`,
-  until: (day: string) => `Hasta ${day}`,
+  unitsLeft: (units, hours) => `Quedan ${units}${hours ? ` (${hours})` : ""}`,
+  until: (day: string) => `hasta ${day}`,
   noUnits: "Sin autorización abierta",
   upcoming: "Sus próximas visitas",
   recent: "Sus últimas visitas",
   noUpcoming: "No hay visitas programadas con usted",
   noRecent: "Aún no hay visitas con usted",
+  late: "Tarde",
 };
 
 export const clients = { en, es };

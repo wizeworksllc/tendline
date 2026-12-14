@@ -17,7 +17,7 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
           <Heading level={2} size={6}>
             {plan.title}
           </Heading>
-          <Badge variant="outline" className="font-mono">{t.visit.plan.version(plan.version)}</Badge>
+          <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">{t.visit.plan.version(plan.version)}</Badge>
         </div>
         <List className="-mx-1">
           {plan.steps.map((s, i) => (

@@ -3,7 +3,7 @@ import type { VisitSummary } from "@tendline/contracts";
 import type { FieldWords } from "@tendline/i18n";
 import { AlertTriangle, CircleCheck, Clock } from "@tendline/ui/icons";
 
-type Tone = "ok" | "warning" | "error" | "muted";
+export type Tone = "ok" | "warning" | "error" | "muted";
 
 /**
  * Where a visit stands, in the six fixed status words (components.md):
@@ -24,11 +24,30 @@ export function visitState(v: Pick<VisitSummary, "status" | "checkOut">, state: 
   }
 }
 
+/**
+ * The tone for a visit's own status word (terms().visitStatus), in the same colours as Today
+ * and the office app: done and paid are green, sent back is red, missed is amber, the rest grey.
+ */
+export function statusTone(status: VisitSummary["status"]): Tone {
+  switch (status) {
+    case "approved":
+    case "billed":
+    case "locked":
+      return "ok";
+    case "sent_back":
+      return "error";
+    case "missed":
+      return "warning";
+    default:
+      return "muted";
+  }
+}
+
 /** A state as an icon plus words, never colour alone. */
 export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
   if (tone === "muted") {
     return (
-      <Badge color="neutral" variant="soft">
+      <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">
         <Clock aria-hidden />
         {text}
       </Badge>
