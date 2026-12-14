@@ -224,7 +224,7 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | --- | --- | --- | --- |
 | TEN-01 | M | Tenant isolation | Every tenant-owned table has `tenant_id` and row-level security; automated tests prove no role can read or write across tenants |
 | TEN-02 | M | Tenant from domain | Each request is matched to its tenant by custom domain or platform subdomain; unknown domains return 404; sessions don't carry across tenants |
-| TEN-03 | M | Branding | Per tenant: name, logos, colors, fonts, PWA name and icons, email sender domain, SMS sender, card templates, legal pages, support contact |
+| TEN-03 | M | Branding | Per tenant: name, logos, colors (also the phone browser bar and the PWA theme colour), fonts, PWA name and icons, email sender domain, SMS sender, card templates, legal pages, support contact |
 | TEN-04 | M | Terminology | Per-tenant labels for key terms (for example "consultant") in English and Spanish |
 | TEN-05 | M | Tenant website | Each tenant's public site, referral form and card page served from its own domain using the website module |
 | TEN-06 | M | Platform console | Platform admins create, configure and suspend tenants; set domains, branding, plans and add-on flags; see usage; never see client data. Every change an operator makes is recorded in the console's own audit log, which every operator can read and nobody can change |

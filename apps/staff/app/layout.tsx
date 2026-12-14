@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { ToastProvider } from "@wizeworks/silicaui-react";
 import { LangProvider } from "@/components/lang";
@@ -12,7 +12,7 @@ import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
 import { staffLang, visitorLang } from "@/lib/lang";
 import { staffWords } from "@tendline/i18n";
-import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
@@ -30,6 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
       : staffWords(await visitorLang()).shared.unknownHost.pageTitle,
     icons: agencyIcons(branding),
   };
+}
+
+/** TEN-03: a phone's browser bar takes the agency's colour. */
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: agencyThemeColor(await getBranding()) };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

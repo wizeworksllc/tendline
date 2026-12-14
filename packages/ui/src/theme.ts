@@ -20,6 +20,16 @@ export function primaryContentFor(tokens: Record<string, string>): string {
 }
 
 /**
+ * TEN-03: the colour a phone's browser bar takes (the theme-color meta tag and
+ * an install file's theme_color): the agency's primary colour, or Tendline's
+ * when the agency has none or set one that is not hex.
+ */
+export function agencyThemeColor(branding: Pick<Branding, "theme"> | null): string {
+  const primary = branding?.theme.tokens?.["--color-primary"];
+  return typeof primary === "string" && contrastRatio(primary, "#FFFFFF") !== null ? primary.trim() : TENDLINE_COLORS.primary;
+}
+
+/**
  * The agency's theme as CSS for [data-theme="tenant"]. Tokens the agency did
  * not set fall through to the Tendline default (@tendline/ui/tendline.css),
  * except the text on the primary colour, which is always one that reads.

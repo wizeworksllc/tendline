@@ -15,7 +15,7 @@ import { initials } from "@tendline/ui";
 import { navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
-import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
@@ -34,7 +34,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+/** TEN-03: a phone's browser bar takes the agency's colour. */
+export async function generateViewport(): Promise<Viewport> {
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: agencyThemeColor(await getBranding()) };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const branding = await getBranding();

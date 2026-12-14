@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, ON_PRIMARY_TEXT, TEXT_CONTRAST_MIN } from "@tendline/contracts";
-import { primaryContentFor, tenantCss } from "../src/theme";
+import { agencyThemeColor, primaryContentFor, tenantCss } from "../src/theme";
+import { TENDLINE_COLORS } from "../src/index";
 
 // TEN-03, PLAT-01 (D-60): the text on the agency's primary colour always reads, whatever the theme set.
 
@@ -27,5 +28,14 @@ describe("PLAT-01 TEN-03 text on the agency's primary colour", () => {
   it("TEN-03 writes the readable content colour into the agency's theme CSS", () => {
     const css = tenantCss({ theme: { name: "tenant", tokens: { "--color-primary": "#18a4bd" } } });
     expect(css).toMatch(/--color-primary-content:\s*#111111/);
+  });
+});
+
+describe("the phone browser bar's colour (TEN-03)", () => {
+  it("TEN-03 a phone's browser bar takes the agency's primary colour, and Tendline's when it has none or one that is not hex", () => {
+    expect(agencyThemeColor({ theme: { name: "tenant", tokens: { "--color-primary": " #0f766e " } } })).toBe("#0f766e");
+    expect(agencyThemeColor({ theme: { name: "tenant", tokens: { "--color-primary": "oklch(50% 0.1 200)" } } })).toBe(TENDLINE_COLORS.primary);
+    expect(agencyThemeColor({ theme: { name: "tenant", tokens: {} } })).toBe(TENDLINE_COLORS.primary);
+    expect(agencyThemeColor(null)).toBe(TENDLINE_COLORS.primary);
   });
 });
