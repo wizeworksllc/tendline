@@ -19,7 +19,7 @@ import { seedCrisis } from "./crisis.ts";
 import { seedReferrals } from "./referrals.ts";
 import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
-import { seedVisits } from "./visits.ts";
+import { repairVisits, seedVisits } from "./visits.ts";
 import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
@@ -376,6 +376,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(targets ? `${t.slug}: ${targets} hour targets` : `${t.slug}: already has hour targets, left as is`);
       const day = await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug));
       if (day) lines.push(`${t.slug}: ${day} sessions and visits for ${FIELD_LOGIN}'s day`);
+      // Every run: puts visits an earlier seed left wrong right, so dev agrees without a wipe.
+      const repaired = await withTenant(db, { tenantId: t.id }, (tx) => repairVisits(tx, t.slug));
+      if (repaired) lines.push(`${t.slug}: ${repaired} synthetic visits and notes put right`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
       // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.

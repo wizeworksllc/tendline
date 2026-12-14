@@ -4,7 +4,7 @@
 // cancelled, one late today. Deterministic per agency.
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { VisitFlag } from "@tendline/contracts";
-import { minutesBetween, unitsFor } from "@tendline/domain";
+import { metersBetween, minutesBetween, unitsFor } from "@tendline/domain";
 import type { Tx } from "../client.ts";
 import { authorizations, cards, clients, staff, vendorServices, visits } from "../schema.ts";
 import { random, type Random } from "./random.ts";
@@ -12,7 +12,7 @@ import { random, type Random } from "./random.ts";
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const DAYS_AHEAD = 7;
 /** Visit start times, in minutes after local midnight. */
-const SLOTS = [8 * 60 + 30, 10 * 60 + 30, 13 * 60, 15 * 60 + 30, 17 * 60 + 30];
+export const SLOTS = [8 * 60 + 30, 10 * 60 + 30, 13 * 60, 15 * 60 + 30, 17 * 60 + 30];
 const CANCEL_REASONS = ["Family cancelled the visit", "Client was sick", "Consultant was sick", "Moved to another day"];
 /** Why a seeded check-in was manual: a code, and sometimes the consultant's own words. */
 const MANUAL_WHY = [
@@ -234,3 +234,111 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
   }
   return rows.length;
 }
+
+/** VISIT-01: the made-up day runs from 7:30 AM to 7 PM local; nothing starts outside it. */
+export const DAY_OPENS = "07:30";
+export const DAY_CLOSES = "19:00";
+
+/**
+ * Local development only, every seed run: puts the synthetic visits right where
+ * an earlier seed left them wrong, so dev agrees without a wipe.
+ * - A visit that starts outside the made-up day (DAY_OPENS to DAY_CLOSES) moves
+ *   to 10 AM. Only a seed run at night made one.
+ * - A booked visit on an earlier day nobody checked into is missed (D-55).
+ * - A check-in or check-out point lands where the visit's checks say: near its
+ *   place, or as far out as its OUTSIDE_RADIUS flag (VISIT-02).
+ * - A visit's place is the place its session note gives (VISIT-07).
+ * Returns how many rows it changed.
+ */
+export async function repairVisits(tx: Tx, slug: string): Promise<number> {
+  const r = random(`${slug}:visits-repair`);
+  let changed = 0;
+
+  // Off hours: the visit moves to 10 AM the same day, its check-in and check-out with it. One that would then
+  // have checked in later than now goes back to booked. The seed's role may change visits but not delete them.
+  const moved = await tx.execute<{ id: string }>(sql`
+    update app.visits v
+    set scheduled_start = v.scheduled_start + m.shift,
+        scheduled_end = v.scheduled_end + m.shift,
+        check_in_at = case when v.check_in_at + m.shift > now() then null else v.check_in_at + m.shift end,
+        check_out_at = case when v.check_in_at + m.shift > now() then null else v.check_out_at + m.shift end
+    from (select id, (scheduled_start::date + time '10:00')::timestamptz - scheduled_start as shift from app.visits
+          where invoice_line_id is null and (scheduled_start::time < ${DAY_OPENS}::time or scheduled_start::time >= ${DAY_CLOSES}::time)) m
+    where v.id = m.id
+    returning v.id`);
+  await tx.execute(sql`
+    update app.visits set status = 'scheduled', check_in_lat = null, check_in_lng = null, check_in_accuracy_m = null,
+      check_in_card_id = null, check_in_method = null, verification = null, flags = '[]'::jsonb
+    where check_in_at is null and check_in_lat is not null and status = 'in_progress'`);
+  changed += moved.length;
+
+  // D-55: due on an earlier day, never checked into: missed, with a made-up reason.
+  const due = await tx.execute<{ id: string }>(sql`select id from app.visits where status = 'scheduled' and check_in_at is null and scheduled_start::date < current_date order by id`);
+  const why = MISSED_REASONS_SEEDED;
+  for (const v of due) {
+    const [reason, note] = r.pick(why);
+    await tx.update(visits).set({ status: "missed", missedReason: reason, missedNote: note }).where(eq(visits.id, v.id));
+  }
+  changed += due.length;
+
+  // VISIT-07: the visit's place is the one its note gives. A signed note never changes, so the visit follows it:
+  // a note at home makes a home visit, one in the community or at school a community visit. Facility visits stay.
+  const placed = await tx.execute<{ id: string }>(sql`
+    update app.visits v
+    set location_type = case lower(n.answers->>'location') when 'home' then 'home' else 'community' end
+    from app.session_notes n
+    where n.visit_id = v.id and v.facility_id is null
+      and lower(n.answers->>'location') in ('home', 'community', 'school')
+      and v.location_type <> case lower(n.answers->>'location') when 'home' then 'home' else 'community' end
+    returning v.id`);
+  changed += placed.length;
+
+  // VISIT-02: points where the checks say.
+  const rows = await tx.execute<{
+    id: string;
+    flags: VisitFlag[];
+    in_lat: number | null; in_lng: number | null; out_lat: number | null; out_lng: number | null;
+    lat: number | null; lng: number | null; radius: number; accuracy: number;
+  }>(sql`
+    select v.id, v.flags,
+           v.check_in_lat::float8 as in_lat, v.check_in_lng::float8 as in_lng,
+           v.check_out_lat::float8 as out_lat, v.check_out_lng::float8 as out_lng,
+           coalesce(f.address_lat, c.address_lat)::float8 as lat, coalesce(f.address_lng, c.address_lng)::float8 as lng,
+           coalesce(f.address_radius_m, c.address_radius_m, 150) as radius, coalesce(v.check_in_accuracy_m, 0) as accuracy
+    from app.visits v
+    join app.clients c on c.id = v.client_id
+    left join app.facilities f on f.id = v.facility_id
+    where v.check_in_lat is not null or v.check_out_lat is not null`);
+  const moves: { id: string; in_lat: number | null; in_lng: number | null; out_lat: number | null; out_lng: number | null }[] = [];
+  for (const v of rows) {
+    if (v.lat === null || v.lng === null) continue;
+    const place = { lat: v.lat, lng: v.lng };
+    const flag = v.flags.find((f) => f.code === "OUTSIDE_RADIUS") ?? null;
+    const into = v.in_lat !== null && v.in_lng !== null ? { lat: v.in_lat, lng: v.in_lng } : null;
+    const out = v.out_lat !== null && v.out_lng !== null ? { lat: v.out_lat, lng: v.out_lng } : null;
+    const inside = (p: { lat: number; lng: number }) => metersBetween(p, place) - v.accuracy <= v.radius;
+    const inWrong = into && (flag ? Math.abs(metersBetween(into, place) - flag.meters!) > 25 : !inside(into));
+    const outWrong = out && metersBetween(out, place) > v.radius;
+    if (!inWrong && !outWrong) continue;
+    const newIn = inWrong ? pointNear(r, place, seededMeters(r, flag)) : into;
+    const newOut = outWrong ? pointNear(r, place, r.int(5, 60)) : out;
+    moves.push({ id: v.id, in_lat: newIn?.lat ?? null, in_lng: newIn?.lng ?? null, out_lat: newOut?.lat ?? null, out_lng: newOut?.lng ?? null });
+  }
+  for (let i = 0; i < moves.length; i += 500) {
+    await tx.execute(sql`
+      update app.visits v set check_in_lat = m.in_lat, check_in_lng = m.in_lng, check_out_lat = m.out_lat, check_out_lng = m.out_lng
+      from jsonb_to_recordset(${JSON.stringify(moves.slice(i, i + 500))}::jsonb) as m(id uuid, in_lat float8, in_lng float8, out_lat float8, out_lng float8)
+      where v.id = m.id`);
+  }
+  changed += moves.length;
+
+  return changed;
+}
+
+/** D-55: why a made-up visit was missed. */
+const MISSED_REASONS_SEEDED = [
+  ["not_home", "Nobody answered the door."],
+  ["client_ill", null],
+  ["late_cancel", "Family called after the consultant left."],
+  ["staff_unable", null],
+] as const;

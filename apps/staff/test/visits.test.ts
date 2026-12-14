@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
 import { clientLabel, seesAllNames } from "../lib/clients";
-import { distance, showsState, timelineHours } from "../lib/visits";
+import { distance, labelLanes, showsState, timelineHours } from "../lib/visits";
 
 const isaiah = { firstName: "Isaiah", lastName: "Bhatia" };
 const at = (h: number, m = 0) => h * 60 + m;
@@ -46,5 +46,25 @@ describe("Visits pages (VISIT-01, VISIT-02, CLIENT-01)", () => {
     expect(showsState({ status: "scheduled", late: false })).toBe(false);
     expect(showsState({ status: "scheduled", late: true })).toBe(true);
     expect(showsState({ status: "approved", late: false })).toBe(true);
+  });
+});
+
+describe("Day timeline labels (VISIT-01)", () => {
+  const hours = { first: 7, last: 20 };
+  const block = (id: string, h: number, m: number, minutes: number) => ({ id, start: at(h, m), end: at(h, m) + minutes, name: "Zepeda, N.", time: "9:00 AM" });
+
+  it("VISIT-01 a block wide enough keeps its words inside", () => {
+    expect(labelLanes([block("a", 9, 0, 180)], hours).size).toBe(0);
+  });
+
+  it("VISIT-01 a narrow block's words go under the row", () => {
+    expect(labelLanes([block("a", 9, 0, 60)], hours)).toEqual(new Map([["a", 0]]));
+  });
+
+  it("VISIT-01 labels that would overlap take the next line; ones far apart share a line", () => {
+    const lanes = labelLanes([block("a", 9, 0, 30), block("b", 9, 45, 30), block("c", 13, 0, 30)], hours);
+    expect(lanes.get("a")).toBe(0);
+    expect(lanes.get("b")).toBe(1);
+    expect(lanes.get("c")).toBe(0);
   });
 });

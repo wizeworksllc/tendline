@@ -389,6 +389,8 @@ const en = {
     units: "Units",
     notHeld: "Not held",
     noCheckIn: "No check-in",
+    /** VISIT-01, D-62: a booked visit whose time has passed with no check-in. Never "Scheduled" for a past time. */
+    late: "Late",
     andMore: (first: string, n: number) => `${first}, and ${n} more`,
     allPassed: "All passed",
     checkedIn: "Checked in",
@@ -1195,6 +1197,7 @@ const es: Words = {
     units: "Unidades",
     notHeld: "No se realizó",
     noCheckIn: "Sin llegada",
+    late: "Atrasada",
     andMore: (first, n) => `${first}, y ${n} más`,
     allPassed: "Todo en orden",
     checkedIn: "Llegada registrada",
