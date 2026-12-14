@@ -104,7 +104,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
 | F13 | Clients | `/clients` | Consultant | fixing | 8 | 8 | | Next-visit dates mixed ("10:30 AM", "9:00 AM tomorrow"); 2-column zigzag on computer; no clear button on search. |
-| F14 | Client | `/clients/[id]` | Consultant | todo | | | | |
+| F14 | Client | `/clients/[id]` | Consultant | fixing | 8 | 8 | | Today's late visit under "last visits" with no date; units in jargon ("1 unit = Hour"); grey Sent back and Approved badges; "Plan v1" in code font. |
 | F15 | Full plan | `/plans/[id]` | Consultant | todo | | | | |
 | F16 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
