@@ -3393,6 +3393,11 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const SET_PASSWORD_HOURS = 24;
 /** PLAT-01: after a reset link is sent, "Send it again" waits this long before it can be pressed again. */
 export const RESEND_WAIT_SECONDS = 30;
+/**
+ * POST /api/v1/auth/set-password-link { token }: whether a set-password link still works, checked
+ * when the page opens without using it up, and the account it sets the password for.
+ */
+export type SetPasswordLink = { valid: true; email: string } | { valid: false };
 /** PORTAL-01: a sign-in code lasts 10 minutes and allows 5 tries. */
 export const CODE_MINUTES = 10;
 /** PLAT-01 automatic logoff (hipaa-compliance.md): every sign-in ends 12 hours after it was made, used or not. */

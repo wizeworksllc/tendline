@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { authWords } from "@tendline/i18n";
-import { AuthFrame, SetPasswordForm } from "@tendline/ui/auth";
+import { AuthFrame, checkSetPasswordLink, SetPasswordForm } from "@tendline/ui/auth";
+import { API, requestHost } from "@/lib/api";
 import { TENDLINE } from "@/lib/brand";
 
 const LANG = "en";
@@ -11,9 +13,10 @@ export const metadata: Metadata = { title: authWords(LANG).setTitle, robots: { i
 /** D-32: set a password from a reset link. */
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
+  const link = await checkSetPasswordLink({ api: API, host: await requestHost(), from: (await headers()).get("x-forwarded-for"), token });
   return (
     <AuthFrame branding={TENDLINE} lang={LANG} help={false} credit={false}>
-      <SetPasswordForm lang={LANG} token={token ?? null} />
+      <SetPasswordForm lang={LANG} token={token ?? null} link={link} />
     </AuthFrame>
   );
 }

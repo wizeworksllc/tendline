@@ -2,23 +2,33 @@
 import { useState, type FormEvent } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Heading, PasswordInput } from "@wizeworks/silicaui-react";
 import { MIN_PASSWORD_LENGTH } from "@tendline/contracts";
-import { authWords, type Lang } from "@tendline/i18n";
+import { authWords, type AuthWords, type Lang } from "@tendline/i18n";
 import { CircleAlert, CircleCheck } from "../../icons";
 import { authCall } from "./auth-call";
 import { FieldMessage } from "../field-message/field-message";
+import type { LinkCheck } from "./set-password-link";
 
-/** PLAT-01: the page an invite or a reset email links to. Sets the password, then sends the person to sign in. */
-export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | null }) {
+/** PLAT-01: what the second box says: nothing when it matches, else why not. */
+export function againProblem(again: string, first: string, t: Pick<AuthWords, "againMissing" | "mismatch">): string | undefined {
+  if (!again) return t.againMissing;
+  return again === first ? undefined : t.mismatch;
+}
+
+/**
+ * PLAT-01: the page an invite or a reset email links to. Sets the password, then sends the person to sign in.
+ * The page checks the link first (`link`): a dead one shows "expired" at once, a good one names the account.
+ */
+export function SetPasswordForm({ lang, token, link }: { lang: Lang; token: string | null; link: LinkCheck }) {
   const t = authWords(lang);
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [errors, setErrors] = useState<{ password?: string | undefined; again?: string | undefined }>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [state, setState] = useState<"form" | "done" | "expired">(token ? "form" : "expired");
+  const [state, setState] = useState<"form" | "done" | "expired">(token && link.valid !== false ? "form" : "expired");
   const [busy, setBusy] = useState(false);
 
   const checkPassword = (v: string) => (v.length >= MIN_PASSWORD_LENGTH ? undefined : t.tooShort(MIN_PASSWORD_LENGTH));
-  const checkAgain = (v: string, first = password) => (v === first ? undefined : t.mismatch);
+  const checkAgain = (v: string, first = password) => againProblem(v, first, t);
   const toggle = { show: t.showPassword, hide: t.hidePassword };
 
   const save = async (e: FormEvent) => {
@@ -56,7 +66,8 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
     <form method="post" className="flex flex-col gap-5" noValidate onSubmit={save}>
       <div className="flex flex-col gap-1.5">
         <Heading level={1} size={4}>{t.setTitle}</Heading>
-        <p className="text-sm text-secondary">{t.setLede(MIN_PASSWORD_LENGTH)}</p>
+        {link.valid === true && <p className="text-sm font-medium break-all">{t.setFor(link.email)}</p>}
+        <p className="text-sm text-secondary">{t.setLede}</p>
       </div>
       {failure && (
         <Alert color="error" variant="soft" role="alert">
@@ -66,7 +77,7 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
         </Alert>
       )}
       {/* Lets a password manager save the new password against the right account. */}
-      <input type="text" name="username" autoComplete="username" hidden readOnly />
+      <input type="text" name="username" autoComplete="username" hidden readOnly value={link.valid === true ? link.email : ""} />
       <Field {...(errors.password ? { status: "error" as const } : {})}>
         <FieldLabel>{t.newPassword}</FieldLabel>
         <FieldControl
