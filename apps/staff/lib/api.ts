@@ -2,12 +2,13 @@
 // directly from this app: every request carries the agency's host forward as
 // X-Forwarded-Host, so the API resolves the same tenant the browser asked for
 // (TEN-02), and carries the browser's sign-in cookie (PLAT-01).
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
-import { TIME_ZONE_HEADER, type AiStatus, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
+import { SUPPORT_COOKIE_NAME } from "@/lib/support-cookie";
+import { IDLE_OUT, SIGNED_OUT_IDLE, TIME_ZONE_HEADER, type AiStatus, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
 
@@ -15,6 +16,8 @@ export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1
 export const SIGN_IN_PATH = "/sign-in";
 export const TWO_STEP_PATH = "/two-step";
 export const NO_ACCESS_PATH = "/no-access";
+/** TEN-10: where support access goes when it has ended. */
+export const SUPPORT_PATH = "/support";
 
 /**
  * The address the browser asked for. Prefer X-Forwarded-Host: the ingress sets
@@ -29,8 +32,19 @@ export async function requestHost(): Promise<string> {
 /** A sign-in or two-step address that comes back to the page asked for once done. */
 export async function returning(to: string): Promise<string> {
   const from = (await headers()).get(PATH_HEADER);
-  return from && from !== "/" ? `${to}?next=${encodeURIComponent(from)}` : to;
+  const q = new URLSearchParams();
+  // PLAT-01: after the idle limit, the sign-in page says why.
+  if (to === SIGN_IN_PATH && idleEnded().seen) {
+    // TEN-10: support access that ended goes to the support page, which says to open the agency again from the console.
+    if ((await cookies()).has(SUPPORT_COOKIE_NAME)) return `${SUPPORT_PATH}?out=${IDLE_OUT}`;
+    q.set("out", IDLE_OUT);
+  }
+  if (from && from !== "/") q.set("next", from);
+  return q.size ? `${to}?${q}` : to;
 }
+
+/** PLAT-01: set when an API call in this request answered SIGNED_OUT_IDLE. */
+const idleEnded = cache(() => ({ seen: false }));
 
 /** The headers every call to the API carries from the browser's request. */
 export async function forwardedHeaders(): Promise<Record<string, string>> {
@@ -50,11 +64,16 @@ export async function forwardedHeaders(): Promise<Record<string, string>> {
 
 /** One API call, as it came back: no redirects. For the pages that work signed out. */
 export async function apiRaw(path: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(`${API}${path}`, {
+  const res = await fetch(`${API}${path}`, {
     ...init,
     cache: "no-store",
     headers: { "content-type": "application/json", ...(await forwardedHeaders()), ...init.headers },
   });
+  if (res.status === 401) {
+    const body = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === SIGNED_OUT_IDLE) idleEnded().seen = true;
+  }
+  return res;
 }
 
 /**
@@ -82,9 +101,16 @@ export const getAiAvailable = cache(async (): Promise<boolean> => {
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {
   const res = await apiRaw("/branding");
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 423) return null;
   if (!res.ok) throw new Error(`GET /branding failed with ${res.status}`);
   return (await res.json()) as Branding;
+});
+
+/** TEN-06: the agency at this address when it is suspended: its name and language only. */
+export const getPaused = cache(async (): Promise<{ displayName: string; defaultLanguage: string } | null> => {
+  const res = await apiRaw("/branding");
+  if (res.status !== 423) return null;
+  return ((await res.json()) as { paused: { displayName: string; defaultLanguage: string } }).paused;
 });
 
 /** The sidebar badges. A failure shows no badges rather than breaking every page. */

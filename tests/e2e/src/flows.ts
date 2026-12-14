@@ -8,6 +8,7 @@ import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { encode } from "uqr";
 import { LOGINS, MAILPIT, ORIGINS, originOf, stateFile, type LoginName } from "./places.ts";
+import { keepUnlocked } from "./lock.ts";
 import { totp } from "./totp.ts";
 
 /** The API the dev servers use. Node reaches it by its IP; the agency comes from the forwarded host (TEN-02). */
@@ -400,17 +401,19 @@ export async function standAt(context: BrowserContext, origin: string, point = {
   await context.setGeolocation({ ...point, accuracy: 10 });
 }
 
-/** Someone at a desk: the office apps on a 1440 px screen, signed in and in English, whatever device the project emulates. */
+/** Someone at a desk: the office apps on a 1440 px screen, signed in, in English and past the consultant app lock (PLAT-01), whatever device the project emulates. */
 export async function atDesk(browser: Browser, name: LoginName): Promise<BrowserContext> {
   const context = await browser.newContext({ storageState: stateFile(name), viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
   await inEnglish(context, originOf(LOGINS[name]));
+  await keepUnlocked(context);
   return context;
 }
 
-/** Someone on the device the project emulates (a phone in the phone project), signed in and in English. */
+/** Someone on the device the project emulates (a phone in the phone project), signed in, in English and past the consultant app lock (PLAT-01). */
 export async function onDevice(browser: Browser, name: LoginName): Promise<BrowserContext> {
   const context = await browser.newContext({ storageState: stateFile(name) });
   await inEnglish(context, originOf(LOGINS[name]));
+  await keepUnlocked(context);
   return context;
 }
 

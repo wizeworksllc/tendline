@@ -4,7 +4,7 @@ import { addMember, removeMember, type Auth } from "@tendline/auth";
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { billingHolds } from "./billing.ts";
-import { auditEvents, clients, courseEnrollments, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   STAFF_ROLES,
@@ -21,7 +21,7 @@ import {
 } from "@tendline/contracts";
 import { can } from "./access.ts";
 import { local, split } from "./time.ts";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { hoursThisMonth } from "./reports.ts";
@@ -266,6 +266,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       region: person.region,
       email: person.email,
       active: person.active,
+      leavesOn: person.leavesOn,
       supervisor: person.supervisorId && supervisorName ? { id: person.supervisorId, name: supervisorName } : null,
       credentials: summarize(person, types, creds.filter((c) => c.staffId === person.id), day),
       caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
@@ -306,6 +307,10 @@ export function staffRoutes(db: Db, auth?: Auth) {
       .from(staff)
       .where(and(eq(staff.supervisorId, id), eq(staff.active, true)))
       .orderBy(asc(staff.name));
+    // Flow 10: booked work that stays on their name if they are deactivated.
+    const [booked] = await tx.execute<{ visits: number; shifts: number }>(sql`
+      select (select count(*)::int from app.visits v where v.staff_id = ${id} and v.status = 'scheduled' and v.scheduled_start > now()) as visits,
+             (select count(*)::int from app.on_call_shifts s where s.staff_id = ${id} and s.ends_at > now()) as shifts`);
     const targets = await tx
       .select({ startsOn: hourTargets.startsOn, hours: hourTargets.hours })
       .from(hourTargets)
@@ -316,6 +321,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       ...summary!,
       phone: p.phone,
       payrollId: p.payrollId,
+      commuteMiles: p.commuteMiles,
       languages: p.languages,
       startDate: p.startDate,
       required: required(p, types, creds, day).map((x) => ({
@@ -328,6 +334,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       reports,
       hourTargets: targets.map((t) => ({ startsOn: t.startsOn.slice(0, 7), hours: t.hours })),
       titleForm: p.titleForm,
+      upcoming: { visits: booked?.visits ?? 0, onCallShifts: booked?.shifts ?? 0 },
     };
   }
 
@@ -441,14 +448,22 @@ export function staffRoutes(db: Db, auth?: Auth) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const input = parseStaff(await c.req.json().catch(() => null), false);
     if (input.supervisorId === id) throw new Invalid("Someone can't be their own supervisor");
-    // PLAT-01: nobody grants themselves a role.
-    if (input.roles && c.var.userId === id) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
     const updated = await inTenant(c, async (tx) => {
-      const [before] = await tx.select({ owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
+      const [before] = await tx.select({ row: staff, owner: sql<boolean>`${staff.active} and 'owner' = any(${staff.roles})` }).from(staff).where(eq(staff.id, id));
+      // PLAT-01: nobody grants themselves a role. The same dialog saves their job title, so roles sent back unchanged are fine.
+      const sameRoles = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+      if (input.roles && c.var.userId === id && !sameRoles(input.roles, before?.row.roles ?? [])) throw new Invalid("You can't change your own roles. Ask another Owner or Operations manager");
       // PLAT-01: Operations manages every role but Owner. Only an Owner adds, removes or deactivates an Owner.
       const wasOwner = before?.owner ?? false;
       const willBeOwner = input.roles ? input.roles.includes("owner") : wasOwner;
-      if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && input.active === false))) throw new Invalid(OWNERS_ONLY);
+      if (!c.var.roles.includes("owner") && (wasOwner !== willBeOwner || (wasOwner && (input.active === false || input.leavesOn)))) throw new Invalid(OWNERS_ONLY);
+      // D-59: a last day is for someone still working, from today on.
+      if (input.leavesOn) {
+        if (!before?.row.active) throw new Invalid(`${before?.row.name ?? "This person"} is already inactive`);
+        const [t] = await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`);
+        if (input.leavesOn < t!.today) throw new Invalid("The last day can't be in the past. To switch them off now, leave it empty");
+        if (wasOwner && willBeOwner && (await ownersStaying(tx, id)) === 0) throw new Invalid("The agency needs an Owner who stays. Give someone else the Owner role first");
+      }
       await payrollIdFree(tx, input.payrollId, id);
       const [row] = await tx
         .update(staff)
@@ -461,13 +476,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
         const [owners] = await tx.select({ n: sql<number>`count(*)::int` }).from(staff).where(and(eq(staff.active, true), sql`'owner' = any(${staff.roles})`));
         if (owners!.n === 0) throw new Invalid("The agency needs at least one active Owner. Give someone else the Owner role first");
       }
-      const detail: Record<string, unknown> = { fields: Object.keys(input) };
-      if (input.active === false) {
-        const freed = await tx.update(clients).set({ bcbaId: null }).where(eq(clients.bcbaId, id)).returning({ id: clients.id });
-        const unled = await tx.update(staff).set({ supervisorId: null }).where(eq(staff.supervisorId, id)).returning({ id: staff.id });
-        detail.unassignedClients = freed.length;
-        detail.unassignedReports = unled.length;
-      }
+      const detail: Record<string, unknown> = { fields: changedFields(before?.row ?? {}, input) };
+      if (input.active === false) Object.assign(detail, await releaseLeaver(tx, id));
       await tx.insert(auditEvents).values(audit(c, "update", "staff", id, null, detail));
       const [after] = await tx.select({ userId: staff.userId }).from(staff).where(eq(staff.id, id));
       return { detail: await loadDetail(tx, id), userId: after?.userId ?? null };
@@ -487,7 +497,11 @@ export function staffRoutes(db: Db, auth?: Auth) {
     const counts: NavCounts = await inTenant(c, async (tx) => {
       const out: NavCounts = {};
       if (can(roles, "approve_visits", "approve")) {
-        const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(eq(visits.status, "submitted"));
+        // Their own visits wait for someone else (APPR-02).
+        const [waiting] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(visits)
+          .where(and(eq(visits.status, "submitted"), c.var.userId ? ne(visits.staffId, c.var.userId) : undefined));
         out.approvals = waiting!.n;
       }
       if (can(roles, "referrals", "write")) {

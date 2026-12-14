@@ -30,7 +30,7 @@ import {
 import { NOTE_ANSWER_LIMITS, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteField, type SessionNotePage } from "@tendline/contracts";
 import { needsAnswer, sentenceCount, tooShort } from "@tendline/domain";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
+import { Car, ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
@@ -193,7 +193,8 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     return (
       <Card>
         <CardBody className="gap-5">
-          <div className="flex items-start justify-between gap-3">
+          {/* The save state takes the row below the title when both don't fit, as on a phone. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading level={2} size={6}>{t.note.title}</Heading>
               <span className="text-sm text-base-content/70">
@@ -252,6 +253,13 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
             {template && ` · ${template.name} v${template.version}`}
             {of > 0 && !locked && ` · ${t.note.progress(done, of)}`}
           </span>
+          {/* EXP-02: the miles and expenses can change until the note is signed. */}
+          {visit.status === "in_progress" && visit.checkOut && !note?.signedAt && (
+            <Link href={`/visits/${visit.id}/check-out`} className="btn btn-sm mt-2 self-start">
+              <Car aria-hidden />
+              {t.note.milesAndExpenses}
+            </Link>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:order-1">
@@ -276,7 +284,9 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
                 <AlertTitle>
                   {lock === "signed" && note?.signedAt
                     ? t.note.signed(note.signedAt.day === today ? f.clock(note.signedAt.time) : f.shortDay(note.signedAt.day), note.signedBy?.name ?? null)
-                    : t.note.cantChange}
+                    : lock === "no_kind" || lock === "no_template" || lock === "not_started"
+                      ? t.note.notYet
+                      : t.note.cantChange}
                 </AlertTitle>
                 <AlertDescription>{terms.noteLock[lock]}</AlertDescription>
               </AlertContent>
@@ -411,7 +421,7 @@ function ReadOnlyNote({ fields, answers }: { fields: NoteField[]; answers: NoteA
                 {!answered(a)
                   ? t.note.noAnswer
                   : Array.isArray(a)
-                    ? a.join(", ")
+                    ? a.length ? a.join(", ") : f.kind === "plan_steps" ? t.note.noneUsed : t.note.noneSeen
                     : typeof a === "boolean"
                       ? a ? t.note.yes : t.note.no
                       : typeof a === "number"
@@ -523,13 +533,29 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
       {options.length === 0 ? (
         <p className="text-sm text-base-content/70">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
-        <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
-          {options.map((o) => (
-            <CheckboxOption key={o} value={o} className="min-h-11">
-              {o}
-            </CheckboxOption>
-          ))}
-        </CheckboxGroup>
+        <>
+          <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
+            {options.map((o) => (
+              <CheckboxOption key={o} value={o} className="min-h-11">
+                {o}
+              </CheckboxOption>
+            ))}
+          </CheckboxGroup>
+          {/* A plan list must be answerable when nothing on it happened: an empty list is that answer. */}
+          {fromPlan && (
+            <CheckboxGroup
+              value={Array.isArray(value) && value.length === 0 ? ["none"] : []}
+              onValueChange={(v) => onChange(v.length ? [] : undefined)}
+              disabled={disabled}
+              color="primary"
+              className="gap-0 border-t border-base-300 pt-1"
+            >
+              <CheckboxOption value="none" className="min-h-11">
+                {f.kind === "plan_steps" ? t.note.noneUsed : t.note.noneSeen}
+              </CheckboxOption>
+            </CheckboxGroup>
+          )}
+        </>
       )}
       {(f.hint || fromPlan) && (
         <p className="text-sm text-base-content/70">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>

@@ -19,7 +19,7 @@ export async function LayoutSwitch({
   mapHref?: string;
 }) {
   const t = (await getWords()).t.visits.visits.layout;
-  const item = (on: boolean) => `btn join-item max-sm:flex-1 ${on ? "btn-active" : ""}`;
+  const item = (on: boolean) => `btn join-item max-sm:flex-auto max-sm:px-2 ${on ? "btn-active" : ""}`;
   const links: [Layout, string, string][] = [
     ["week", t.week, weekHref],
     ["day", t.day, dayHref],

@@ -20,6 +20,8 @@ export interface Rights {
   staff: boolean;
   /** Worksheets, private-pay customers and invoices: Billing and Operations. The Owner reads them. */
   billing: boolean;
+  /** Rates, Regional Centers and the other agency settings: Owner and Operations. Billing reads them. */
+  settings: boolean;
   /** Opening, exporting and deleting pay periods: Owner and Operations. */
   payroll: boolean;
   /** Giving training courses to a client's contacts, and taking them back. */
@@ -47,6 +49,7 @@ export const rights = cache(async (): Promise<Rights> => {
     crisisLog: w("crisis_log"),
     staff: w("staff_records"),
     billing: w("billing_worksheets"),
+    settings: w("settings"),
     payroll: w("payroll_export"),
     training: w("training"),
     dataExport: roleCan(roles, "data_export", "read"),

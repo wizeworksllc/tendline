@@ -38,8 +38,21 @@ export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): {
   return { text: w.draft, tone: "muted" };
 }
 
-/** BILL-03: a held visit, why, and the link that fixes it. */
-export function heldDetail(h: HeldLine, lang: Lang, withName: "initials" | "full" = "initials") {
+/** What the reader may open, so a held visit links only to a page that lets them fix it. */
+export interface HeldMay {
+  approve: boolean;
+  visits: boolean;
+  authorizations: boolean;
+  settings: boolean;
+}
+
+/** BILL-03: a held visit, why, and the link that fixes it (none when the reader's role can't open that page). */
+export function heldDetail(
+  h: HeldLine,
+  lang: Lang,
+  withName: "initials" | "full" = "initials",
+  may: HeldMay = { approve: true, visits: true, authorizations: true, settings: true },
+): { title: string; text: string; href: string | null; action: string | null } {
   const w = staffWords(lang).shared.billing.held;
   const f = staffFormat(lang);
   const who = withName === "full" ? `${h.client.firstName} ${h.client.lastName}` : clientInitials(h.client);
@@ -47,19 +60,21 @@ export function heldDetail(h: HeldLine, lang: Lang, withName: "initials" | "full
   const client = `/clients/${h.client.id}`;
   switch (h.reason) {
     case "not_approved":
+      if (!may.approve) return { title, text: h.visitStatus === "sent_back" ? w.sentBack : `${w.waiting} ${w.reviewerFixes}`, href: null, action: null };
       return h.visitStatus === "sent_back"
         ? { title, text: w.sentBack, href: `/approvals?view=sent_back&visit=${h.visitId}`, action: w.openVisit }
         : { title, text: w.waiting, href: `/approvals?visit=${h.visitId}`, action: w.reviewVisit };
     case "outside_dates":
       return h.day > h.authorization.endDate
-        ? { title, text: w.authEnded(h.authorization.number, f.dateShort(h.authorization.endDate)), href: client, action: w.fixAuthorization }
-        : { title, text: w.authStarts(h.authorization.number, f.dateShort(h.authorization.startDate)), href: client, action: w.fixAuthorization };
+        ? { title, text: w.authEnded(h.authorization.number, f.dateShort(h.authorization.endDate)), href: client, action: may.authorizations ? w.fixAuthorization : w.openClient }
+        : { title, text: w.authStarts(h.authorization.number, f.dateShort(h.authorization.startDate)), href: client, action: may.authorizations ? w.fixAuthorization : w.openClient };
     case "over_units":
       return { title, text: w.overUnits(h.authorization.number), href: client, action: w.openClient };
     case "no_rate":
+      if (!may.settings) return { title, text: `${w.noRate(f.dateShort(h.day))}. ${w.officeSetsRates}`, href: null, action: null };
       return { title, text: w.noRate(f.dateShort(h.day)), href: `/settings/regional-centers/${h.center.id}`, action: w.setRate };
     case "after_entry":
-      return { title, text: w.afterEntry, href: `/visits/${h.visitId}`, action: w.openVisit };
+      return may.visits ? { title, text: w.afterEntry, href: `/visits/${h.visitId}`, action: w.openVisit } : { title, text: w.afterEntry, href: null, action: null };
   }
 }
 

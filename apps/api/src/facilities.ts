@@ -8,7 +8,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { auditEvents, clients, customers, facilities, withTenant, type Db, type Tx } from "@tendline/db";
 import type { Facility, FacilityList } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseFacility } from "./parse.ts";
 
@@ -116,7 +116,7 @@ export function facilityRoutes(db: Db, geocoding: GeocodingAdapter) {
             updatedBy: c.var.userId,
           })
           .where(eq(facilities.id, id));
-        await tx.insert(auditEvents).values(audit(c, "update", "facility", id, null, { fields: Object.keys(input) }));
+        await tx.insert(auditEvents).values(audit(c, "update", "facility", id, null, { fields: changedFields({ ...was, radiusMeters: was.addressRadiusM }, input) }));
         return listFacilities(tx);
       });
       return items ? c.json({ items } satisfies FacilityList) : fail(c, 404, "NOT_FOUND", NOT_FOUND);

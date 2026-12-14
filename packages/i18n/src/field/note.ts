@@ -15,6 +15,10 @@ const en = {
   /** `when` is a time today, or a day. */
   signed: (when: string, by: string | null) => `Signed ${when}${by ? ` by ${by}` : ""}`,
   cantChange: "This note can't change now",
+  /** The heading over a note that can't be written yet; the reason is under it. */
+  notYet: "No note to write yet",
+  /** On the note after check-out, until it is signed: back to the miles and expenses. */
+  milesAndExpenses: "Miles and expenses",
   sentBackBy: (name: string) => `${name} sent this visit back`,
   sentBackOffice: "The office sent this visit back",
   sentBackText: "Fix the note, then sign it again. The signed version stays on file.",
@@ -42,6 +46,10 @@ const en = {
   signing: "Signing…",
   keepEditing: "Keep editing",
   noAnswer: "No answer",
+  /** A behaviors field's answer when nothing in the plan happened (VISIT-07). */
+  noneSeen: "None of these happened",
+  /** A plan_steps field's answer when no step was used. */
+  noneUsed: "No step was used",
   yes: "Yes",
   no: "No",
   saving: "Saving…",
@@ -71,6 +79,8 @@ const es: typeof en = {
   signedSentText: "La oficina revisa la visita ahora. Si se la devuelven, la verá aquí.",
   signed: (when, by) => `Firmada ${when}${by ? ` por ${by}` : ""}`,
   cantChange: "Esta nota ya no se puede cambiar",
+  notYet: "Aún no hay nota que escribir",
+  milesAndExpenses: "Millas y gastos",
   sentBackBy: (name) => `${name} devolvió esta visita`,
   sentBackOffice: "La oficina devolvió esta visita",
   sentBackText: "Corrija la nota y fírmela de nuevo. La versión firmada queda archivada.",
@@ -80,7 +90,7 @@ const es: typeof en = {
   stop: "Parar y llenar la nota",
   recording: (time) => `Grabando · ${time}`,
   sendingVoice: "Llenando la nota con sus palabras…",
-  voiceFilled: (n) => `Se llenaron ${n} ${n === 1 ? "campo" : "campos"} con sus palabras. Lea cada uno antes de firmar.`,
+  voiceFilled: (n) => `${n === 1 ? "Se llenó 1 campo" : `Se llenaron ${n} campos`} con sus palabras. Lea cada uno antes de firmar.`,
   voiceNothing: "No hay nada nuevo que llenar: cada campo que se escuchó ya tiene respuesta.",
   voiceNoMic: "Permita el micrófono para dictar, o escriba la nota.",
   voiceOffline: "Para dictar se necesita conexión. Escriba la nota o inténtelo con señal.",
@@ -96,6 +106,8 @@ const es: typeof en = {
   signing: "Firmando…",
   keepEditing: "Seguir editando",
   noAnswer: "Sin respuesta",
+  noneSeen: "No pasó ninguna",
+  noneUsed: "No se usó ningún paso",
   yes: "Sí",
   no: "No",
   saving: "Guardando…",

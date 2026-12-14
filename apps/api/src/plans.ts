@@ -67,6 +67,8 @@ function summaryQuery(tx: Tx) {
       // CLIENT-02: a draft out for a supervisor review.
       review: {
         waiting: sql<boolean>`(${plans.status} = 'draft' and ${plans.reviewAskedAt} is not null and ${plans.reviewedAt} is null)`,
+        // Send back clears the ask and keeps the note (see the review answer below).
+        sentBack: sql<boolean>`(${plans.status} = 'draft' and ${plans.reviewAskedAt} is null and ${plans.reviewNote} is not null)`,
         forMe: sql<boolean>`coalesce(${plans.reviewerId} = app.current_staff_id(), false)`,
         reviewer: sql<string | null>`(select r.name from app.staff r where r.id = ${plans.reviewerId})`,
         from: sql<string | null>`(select a.name from app.staff a where a.id = ${plans.reviewAskedBy})`,
@@ -98,6 +100,7 @@ function summaryOut(r: SummaryRow): PlanSummary {
       r.review.waiting && r.review.reviewer && r.review.askedOn
         ? { forMe: r.review.forMe, reviewer: r.review.reviewer, from: r.review.from, askedOn: r.review.askedOn }
         : null,
+    sentBack: r.review.sentBack && r.review.reviewer ? { reviewer: r.review.reviewer } : null,
     changeRequest: r.change ?? null,
   };
 }
@@ -389,7 +392,8 @@ export function planRoutes(db: Db, opts: PlanOptions) {
   r.get("/plans", async (c) => {
     const view = PLAN_VIEWS.find((v) => v === c.req.query("view")) ?? "action";
     const type = PLAN_TYPES.find((t) => t === c.req.query("type")) ?? null;
-    const bcba = c.req.query("bcba");
+    // CLIENT-02: "me" is the reader's own caseload as BCBA, as on the clients list.
+    const bcba = c.req.query("bcba") === "me" ? c.var.userId : c.req.query("bcba");
     const body = await inTenant(c, async (tx): Promise<PlanList> => {
       const now = await today(tx);
       const rows = await summaryQuery(tx).where(
@@ -802,6 +806,8 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       if (p.status !== "signing") throw new Invalid("Signatures are recorded only while the plan waits for them");
       if (s.signedOn) throw new Invalid(`${s.name} has already signed`);
       if (input.method === "in_app" && !s.staffId) throw new Invalid("Only a staff member signs in the app. Record a paper signature for others");
+      // CLIENT-02: without signatures write, a staff member records only their own signature, in the app.
+      if (!roleCan(c.var.roles, "signatures", "write") && (s.staffId !== c.var.userId || input.method !== "in_app")) return "forbidden" as const;
       // A date the reader typed: not past the latest today, theirs or the agency's, and not before the day it was sent on their clock (D-26).
       const [w] = await tx.execute<{ now: string; sent: string }>(
         sql`select greatest(current_date, app.viewer_today())::text as now, ${dayOf(sql`${p.sentAt!.toISOString()}::timestamptz`)} as sent`,
@@ -818,6 +824,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       await finalizeIfSigned(tx, p, (detail) => audit(c, "update", "plan", id, p.clientId, detail));
       return loadDetail(tx, id);
     });
+    if (detail === "forbidden") return fail(c, 403, "FORBIDDEN", "Only your own signature can be recorded here");
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 

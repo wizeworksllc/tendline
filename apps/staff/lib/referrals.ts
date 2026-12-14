@@ -30,6 +30,13 @@ export const shortName = (r: { firstName: string; lastName: string }) => `${r.fi
 export function dueText(t: LocalTime, today: string, lang: Lang): string {
   const w = staffWords(lang).shared.when;
   const f = staffFormat(lang);
+  // Exactly midnight is the end of the day before: "Tue, Dec 15, 12:00 AM" reads as Tuesday.
+  if (t.time === "00:00") {
+    const before = shiftDay(t.day, -1);
+    if (before === today) return w.endOfToday;
+    if (before === shiftDay(today, 1)) return w.endOfTomorrow;
+    return w.endOf(f.shortDay(before));
+  }
   if (t.day === today) return w.timeToday(f.clock(t.time));
   if (t.day === shiftDay(today, 1)) return w.timeTomorrow(f.clock(t.time));
   return `${f.shortDay(t.day)}, ${f.clock(t.time)}`;

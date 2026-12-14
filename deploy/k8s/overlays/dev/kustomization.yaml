@@ -5,8 +5,12 @@
 #                   BETTER_AUTH_SECRET = DEV-BETTER-AUTH-SECRET
 #                   ACS_CONNECTION_STRING = ACS-CONNECTION-STRING
 #                   AZURE_STORAGE_KEY = AZURE-STORAGE-KEY
+#                   EMAIL_TEST_INBOX = DEV-MAIL-TO
 #   worker-secrets  DATABASE_URL = DEV-DATABASE-URL
 #                   ACS_CONNECTION_STRING = ACS-CONNECTION-STRING
+#                   EMAIL_TEST_INBOX = DEV-MAIL-TO
+# EMAIL_TEST_INBOX: mail to a made-up person (a domain kept for tests, such as
+# example.org or .test) goes to this real inbox, with {user} the part before the @.
 #   hud-secrets     TENDLINE_HUD_TOKEN = DEV-HUD-TOKEN (the dev HUD, D-37)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

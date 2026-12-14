@@ -15,14 +15,21 @@ export const consoleWords = {
   product: "Operator console",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
   noClientData: "No client data is shown here.",
+  missing: { title: "We couldn't find that page", text: "The link may be old, or the agency's short name changed.", home: "Go to Tenants" },
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
-    ai_pack: { label: "AI pack", about: "Note drafting help and visit summaries. A paid add-on." },
+    ai_pack: { label: "AI pack", about: "Consultants dictate session notes, reviewers check a note for gaps, and a referral PDF fills the referral form. A paid add-on." },
     phone_integration: { label: "Phone integration", about: "Crisis line calls logged from the phone system." },
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
     nfc_cards: { label: "NFC check-in", about: "Phase 4. Consultants tap a card instead of scanning a code." },
     facility_portal: { label: "Facility portal", about: "Group homes and day programs sign in to the portal. Off: facility contacts can't sign in or be invited." },
   } satisfies Record<TenantFlag, { label: string; about: string }>,
+  /** TEN-08: under an add-on this server has no provider for. */
+  noProvider: {
+    ai_pack: "No AI model is set up on this server. On, the agency sees nothing new until one is.",
+    phone_integration: "No phone system is set up on this server. On, no calls come in until one is.",
+    payroll_direct: "No payroll service is set up on this server. On, the agency sees nothing new until one is.",
+  } satisfies Partial<Record<TenantFlag, string>>,
   operatorRole: { platform_admin: "Platform admin", platform_support: "Support" } satisfies Record<OperatorRole, string>,
   requestKind: { suspend: "Suspend", resume: "Resume", break_glass: "Support access" } satisfies Record<OperatorRequestKind, string>,
   requestState: {

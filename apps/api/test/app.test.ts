@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -367,6 +367,26 @@ describe("branding (TEN-03)", () => {
     expect(tk.theme.tokens?.["--color-primary"]).not.toBe(demo.theme.tokens?.["--color-primary"]);
   });
 
+  it("TEN-06 says a suspended agency is paused, with its name only, and an unknown host stays unknown", async () => {
+    const app = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false });
+    const setStatus = (status: string) => t.owner.db.execute(sql`update platform.tenants set status = ${status} where slug = 'tk'`);
+    await setStatus("suspended");
+    try {
+      const res = await call(app, "/branding", "app.tk.localhost:3000");
+      expect(res.status).toBe(423);
+      const body = await json<{ error: { code: string }; paused: Record<string, string> }>(res);
+      expect(body.error.code).toBe("AGENCY_PAUSED");
+      expect(body.paused).toEqual({ displayName: "T&K Innovators", defaultLanguage: expect.any(String) });
+      // Nothing else answers for it.
+      expect((await call(app, "/settings/regional-centers", "app.tk.localhost:3000")).status).toBe(404);
+      await setStatus("closed");
+      expect((await call(app, "/branding", "app.tk.localhost:3000")).status).toBe(404);
+    } finally {
+      await setStatus("active");
+    }
+    expect((await call(app, "/branding", "app.tk.localhost:3000")).status).toBe(200);
+  });
+
   it("answers 404 for an unknown host", async () => {
     const app = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
     expect((await call(app, "/branding", "evil.example")).status).toBe(404);
@@ -459,6 +479,8 @@ describe("vendored services and rates (PLAT-07)", () => {
     const bay = await centerNamed("Bayside Regional Center (fictional)");
     expect(bay.counties).toEqual(["Fresno", "Kings", "Madera", "Tulare"]);
     expect(bay.serviceCount).toBe(3);
+    // VISIT-07: the kinds its services need a note template for.
+    expect(bay.serviceKinds.length).toBeGreaterThan(0);
     expect(bay.layoutCheckedOn).toBe("2026-11-18");
     expect((await centerNamed("Eastside Regional Center (fictional)")).invoiceMethod).toBe("paper");
   });
@@ -511,7 +533,7 @@ describe("vendored services and rates (PLAT-07)", () => {
     expect((await json<{ error: { code: string } }>(dup)).error.code).toBe("DUPLICATE");
   });
 
-  it("PLAT-07 removes a rate that has not started, and keeps one that has", async () => {
+  it("PLAT-07 removes a rate no month was invoiced at, started or not", async () => {
     const bay = await centerNamed("Bayside Regional Center (fictional)");
     const svc = (await detail(bay.id)).services.find((s) => s.name === "Parent and caregiver training")!;
     const added = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
@@ -524,11 +546,26 @@ describe("vendored services and rates (PLAT-07)", () => {
 
     const removeFuture = await call(app(), `/settings/vendor-services/${svc.id}/rates/${future.id}`, host, { method: "DELETE" });
     expect(removeFuture.status).toBe(200);
+    // Same start date twice: says what to do, not "already exists".
+    const again = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
+      method: "POST",
+      body: JSON.stringify({ rateCents: 9100, effectiveFrom: svc.currentRate!.effectiveFrom }),
+    });
+    expect(again.status).toBe(400);
+    expect((await json<{ error: { message: string } }>(again)).error.message).toMatch(/already has a rate that starts on that date/);
+    // A started rate nothing was invoiced at is a typing mistake that can still be fixed.
+    expect(svc.currentRate!.invoiced).toBe(false);
     const removeStarted = await call(app(), `/settings/vendor-services/${svc.id}/rates/${svc.currentRate!.id}`, host, {
       method: "DELETE",
     });
-    expect(removeStarted.status).toBe(400);
-    expect((await json<{ error: { code: string } }>(removeStarted)).error.code).toBe("RATE_STARTED");
+    expect(removeStarted.status).toBe(200);
+    expect((await json<RegionalCenterDetail>(removeStarted)).services.find((s) => s.id === svc.id)!.rates).toEqual([]);
+    // Put it back as it was, for the billing tests.
+    const back = await call(app(), `/settings/vendor-services/${svc.id}/rates`, host, {
+      method: "POST",
+      body: JSON.stringify({ rateCents: svc.currentRate!.rateCents, effectiveFrom: svc.currentRate!.effectiveFrom }),
+    });
+    expect(back.status).toBe(201);
   });
 
   it("PLAT-07 does not add services or rates to another agency's records", async () => {
@@ -859,6 +896,14 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     expect((await as(owner.id, "/me/preferences", "PATCH", { titleForm: "female" })).status).toBe(400);
     expect((await get<StaffDetail>(`/staff/${owner.id}`)).titleForm).toBe("feminine");
     expect((await json<{ titleForm: string }>(await as(other.id, "/me/preferences"))).titleForm).toBe("neutral");
+    // PLAT-01 STAFF-01: the Role and team dialog sends the roles with the job title. The only Owner can change their title; never their own roles.
+    expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña y directora clínica", roles: ["owner"] })).status).toBe(200);
+    expect((await get<StaffDetail>(`/staff/${owner.id}`)).title).toBe("Dueña y directora clínica");
+    expect((await as(owner.id, `/staff/${owner.id}`, "PATCH", { title: "Dueña", roles: ["owner", "billing"] })).status).toBe(400);
+    // EXP-01: the usual commute is set on the record, as the form sends it.
+    expect((await as(owner.id, `/staff/${other.id}`, "PATCH", { commuteMiles: "12" })).status).toBe(200);
+    expect((await get<StaffDetail>(`/staff/${other.id}`)).commuteMiles).toBe(12);
+    expect((await as(owner.id, `/staff/${other.id}`, "PATCH", { commuteMiles: "300" })).status).toBe(400);
 
     const center = (await get<{ items: { id: string }[] }>("/settings/regional-centers")).items[0]!;
     const ids: string[] = [];
@@ -997,6 +1042,9 @@ describe("visits (VISIT-01)", () => {
   it("VISIT-01 CLIENT-01 books a visit, lists it on its day and week, and shows it as the client's next visit", async () => {
     const options = await get<VisitOptions>("/visits/options");
     expect(options.clients.find((c) => c.id === clientId)?.authorizations.map((a) => a.id)).toEqual([authorizationId]);
+    // VISIT-04: the booking dialog warns when the service has no note template.
+    const crisisForm = (await withTenant(t.app.db, { tenantId: (await resolveTenant(t.app.db, host))!.tenantId }, (tx) => tx.execute<{ e: boolean }>(sql`select exists (select 1 from app.note_templates where service = 'crisis') as e`)))[0]!.e;
+    expect(options.clients.find((c) => c.id === clientId)?.authorizations[0]).toMatchObject({ serviceName: "Crisis behavior consultation", noteForm: crisisForm });
     expect(options.staff.map((s) => s.id)).toContain(consultant);
     expect(options.staff.map((s) => s.id)).not.toContain(biller);
 
@@ -1182,6 +1230,24 @@ describe("visits (VISIT-01)", () => {
     expect((await get<ApprovalList>("/approvals")).items.find((v) => v.id === id)?.last?.decision).toBe("reopened");
   });
 
+  it("APPR-02 a BCBA's own visit waits in someone else's list, not theirs, and saying no names who approves", async () => {
+    const bcba = (await json<StaffDetail>(await send("/staff", "POST", { title: "BCBA", name: "Visit Bcba", email: "visits5@demo.example.test", roles: ["bcba"] }))).id;
+    await send(`/clients/${clientId}/team`, "POST", { staffId: bcba, role: "bcba" });
+    const visit = await json<VisitDetail>(await book({ staffId: bcba, day: inDays(8), start: "07:00", end: "07:30" }));
+    await finish(visit.id);
+    const as = { headers: { "x-tendline-dev-staff": bcba } };
+    const theirs = await json<ApprovalList>(await call(app(), "/approvals", host, as));
+    expect(theirs.items.map((v) => v.id)).not.toContain(visit.id);
+    expect(theirs.counts.review).toBe(theirs.items.length);
+    expect(theirs.ownWaiting).toBe(1);
+    expect((await json<{ approvals: number }>(await call(app(), "/me/nav-counts", host, as))).approvals).toBe(theirs.counts.review);
+    expect(await error(await call(app(), `/visits/${visit.id}/approve`, host, { method: "POST", body: "{}", ...as }))).toBe(
+      "You cannot approve your own visit. Another BCBA or an Owner approves it.",
+    );
+    // The Owner's list has it.
+    expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).toContain(visit.id);
+  });
+
   it("APPR-05 the database refuses an approval by the person who did the visit", async () => {
     const { id, tenantId } = await finished();
     const own = withTenant(t.app.db, { tenantId }, (tx) =>
@@ -1298,7 +1364,7 @@ describe("visits (VISIT-01)", () => {
       form.set("audio", new File([new Uint8Array([1, 2, 3])], "note.webm", { type: opts.type ?? "audio/webm" }));
       form.set("language", "en");
       const a = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, model: opts.m === undefined ? model : opts.m });
-      return a.request(`http://x/api/v1/visits/${id}/note/voice`, { method: "POST", body: form, headers: { host, ...asStaff(opts.who ?? consultant) } });
+      return a.request(`http://x/api/v1/visits/${id}/note/voice`, { method: "POST", body: form, headers: { host, cookie: "tl_lang=en", ...asStaff(opts.who ?? consultant) } });
     };
     const was = (await t.owner.db.execute<{ on: boolean | null }>(sql`select (feature_flags->>'ai_pack')::boolean as on from platform.tenants where id = ${tenantId}`))[0]!.on;
     await t.owner.db.execute(sql`update platform.tenants set feature_flags = feature_flags || '{"ai_pack": true}'::jsonb where id = ${tenantId}`);
@@ -1329,7 +1395,8 @@ describe("visits (VISIT-01)", () => {
     }
   });
 
-  const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) });
+  // The demo agency reads Spanish by default; this device chose English.
+  const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: { cookie: "tl_lang=en", ...asStaff(consultant) } });
 
   it("VISIT-09 signs only a finished note on a checked-out visit, then locks it", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
@@ -1348,6 +1415,9 @@ describe("visits (VISIT-01)", () => {
     // Before signing, the server says what signing changes: first the lock, last what stays.
     const { lines } = await json<Impact>(await impactOf(id));
     expect(lines[0]).toMatchObject({ tone: "main", result: "The note locks" });
+    // VISIT-09: with no choice on the device, the agency's Spanish.
+    const spanish = await json<{ lines: { result: string }[] }>(await call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) }));
+    expect(spanish.lines[0]!.result).toBe("La nota se bloquea");
     expect(lines.map((l) => l.result)).toContain("The visit goes to the office for review");
     expect(lines.find((l) => l.tone === "resolve")?.result).toMatch(/flagged/);
     expect(lines.at(-1)).toMatchObject({ tone: "none", result: "Nothing else changes" });
@@ -1622,6 +1692,18 @@ describe("visits (VISIT-01)", () => {
     expect(out.status).toBe("in_progress");
     expect(out.verification).toBe("verified");
     expect(out.units).toBe(unitsFor(50, out.service.unit));
+
+    // EXP-01: with no road distance (no start point on the map), the miles typed for the first trip from home are the whole drive: the usual commute comes off them.
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.trips set road_miles = null, calculated_miles = null, commute_miles = 0, claimed_miles = 0 where visit_id = ${id}`));
+    const typed = (body: object) => call(app(), `/visits/${id}/mileage`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
+    const less = await json<VisitDetail>(await typed({ claimedMiles: 26, reason: "Trip meter, home to the visit" }));
+    expect(less.trip).toMatchObject({ roadMiles: null, commuteMiles: 1, claimedMiles: 25 });
+    expect(less.flags).toContainEqual({ code: "MILEAGE_EDITED", workedOutMiles: null, claimedMiles: 25 });
+    // Never below zero, and nothing comes off when the agency's rule is off.
+    expect((await json<VisitDetail>(await typed({ claimedMiles: 0.5, reason: "Next door" }))).trip).toMatchObject({ commuteMiles: 0.5, claimedMiles: 0 });
+    await send("/settings/rules", "PATCH", { mileageDeductCommute: false });
+    expect((await json<VisitDetail>(await typed({ claimedMiles: 26, reason: "Trip meter, home to the visit" }))).trip).toMatchObject({ commuteMiles: 0, claimedMiles: 26 });
+    await send("/settings/rules", "PATCH", { mileageDeductCommute: true });
   });
 
   it("VISIT-01 puts the day's check-in points on the map with initials only (D-47)", async () => {
@@ -2063,6 +2145,62 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await send("/on-call", "PUT", { week: addDays(week, 1), shifts: [] })).status).toBe(400);
   });
 
+  it("CRISIS-01 PLAT-01 a deactivated person's shift covers nobody, and deactivating says so first", async () => {
+    const week = nextMonday();
+    await send("/on-call", "PUT", {
+      week,
+      shifts: [
+        { staffId: a, start: { day: week, time: "08:00" }, end: { day: addDays(week, 1), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 1), time: "08:00" }, end: { day: addDays(week, 7), time: "00:00" } },
+      ],
+    });
+    expect((await get<StaffDetail>(`/staff/${a}`)).upcoming).toEqual({ visits: 0, onCallShifts: 1 });
+    expect((await send(`/staff/${a}`, "PATCH", { active: false })).status).toBe(200);
+    try {
+      const roster = await get<OnCallWeek>(`/on-call?week=${week}`);
+      expect(roster.shifts.map((s) => [s.staff.name, s.active])).toEqual([["Oncall One", false], ["Oncall Two", true]]);
+      // Its time is a gap: the line rings only active staff.
+      expect(roster.gaps).toContainEqual({ start: { day: week, time: "00:00" }, end: { day: addDays(week, 1), time: "08:00" } });
+    } finally {
+      expect((await send(`/staff/${a}`, "PATCH", { active: true })).status).toBe(200);
+    }
+    expect((await get<OnCallWeek>(`/on-call?week=${week}`)).shifts.every((s) => s.active)).toBe(true);
+  });
+
+  it("CRISIS-01 PLAT-01 a leaver covers shifts up to the end of their last day, and works until then (D-59)", async () => {
+    const week = nextMonday();
+    await send("/on-call", "PUT", {
+      week,
+      shifts: [
+        { staffId: a, start: { day: week, time: "08:00" }, end: { day: addDays(week, 1), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 1), time: "08:00" }, end: { day: addDays(week, 2), time: "08:00" } },
+        { staffId: a, start: { day: addDays(week, 2), time: "08:00" }, end: { day: addDays(week, 3), time: "08:00" } },
+        { staffId: b, start: { day: addDays(week, 3), time: "08:00" }, end: { day: addDays(week, 7), time: "00:00" } },
+      ],
+    });
+    const error = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
+    expect(await error(await send(`/staff/${a}`, "PATCH", { leavesOn: "2020-01-01" }))).toBe("The last day can't be in the past. To switch them off now, leave it empty");
+    expect(await error(await send(`/staff/${a}`, "PATCH", { leavesOn: week, active: false }))).toBe("Send a last day or a status, not both");
+    const set = await json<StaffDetail>(await send(`/staff/${a}`, "PATCH", { leavesOn: week }));
+    expect(set).toMatchObject({ active: true, leavesOn: week });
+    try {
+      const roster = await get<OnCallWeek>(`/on-call?week=${week}`);
+      expect(roster.shifts.map((s) => [s.staff.name, s.active, s.leavesOn])).toEqual([
+        ["Oncall One", true, week],
+        ["Oncall Two", true, null],
+        ["Oncall One", false, week],
+        ["Oncall Two", true, null],
+      ]);
+      // The night after their last day, and the shift after it, ring nobody.
+      expect(roster.gaps).toContainEqual({ start: { day: addDays(week, 1), time: "00:00" }, end: { day: addDays(week, 1), time: "08:00" } });
+      expect(roster.gaps).toContainEqual({ start: { day: addDays(week, 2), time: "08:00" }, end: { day: addDays(week, 3), time: "08:00" } });
+    } finally {
+      // Taking the last day back makes every shift theirs again.
+      expect(await json<StaffDetail>(await send(`/staff/${a}`, "PATCH", { leavesOn: null }))).toMatchObject({ active: true, leavesOn: null });
+    }
+    expect((await get<OnCallWeek>(`/on-call?week=${week}`)).shifts.every((s) => s.active)).toBe(true);
+  });
+
   it("CRISIS-02 logs a call to the client in one step, and CRISIS-04 tracks its follow-up", async () => {
     const res = await send("/crisis-calls", "POST", {
       clientId,
@@ -2317,13 +2455,18 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
   });
 
   it("REF-06 accepting creates the client from the referral, or adds the service to one already on file", async () => {
-    const r = await json<ReferralDetail>(await refer({ firstName: "Nueva", lastName: "Cliente", uci: "7700001" }));
+    const r = await json<ReferralDetail>(
+      await refer({ firstName: "Nueva", lastName: "Cliente", uci: "7700001", guardianName: "Paloma Cliente", guardianRole: "parent", guardianPhone: "(559) 555-0142" }),
+    );
     const accepted = await json<ReferralDetail>(await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis", "fbs"], bcbaId: null, note: "" }));
     expect(accepted.status).toBe("accepted");
     expect(accepted.clientId).not.toBeNull();
     const client = await get<ClientDetail>(`/clients/${accepted.clientId}`);
     expect([client.firstName, client.lastName, client.dob, client.uci, client.language]).toEqual(["Nueva", "Cliente", r.dob, "7700001", "es"]);
     expect(client.services).toEqual(["crisis", "fbs"]);
+    // The parent the coordinator named is the first contact, in the home language, so nobody types them again.
+    const contacts = await get<ClientContacts>(`/clients/${accepted.clientId}/contacts`);
+    expect(contacts.items.map((x) => [x.name, x.relationship, x.phone, x.language])).toEqual([["Paloma Cliente", "parent", "(559) 555-0142", "es"]]);
     expect([client.coordinatorName, client.coordinatorEmail]).toEqual(["Fixture Coordinator", "coordinator@rc.example.test"]);
     expect((await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] })).status).toBe(400);
 
@@ -2362,6 +2505,15 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     expect((await json<ReferralDraft>(await read(pdf(`First name: Ana\nDOB: ${new Date().getFullYear() + 1}-01-01`)))).dob).toBeNull();
     // Only a PDF; only with a model and the agency's switch (T&K has it off); a reply of the wrong shape is an error.
     expect((await read(new TextEncoder().encode("hello"))).status).toBe(400);
+    // The refusal is in the language the person reads the app in: here this device chose Spanish (the tl_lang cookie the apps forward).
+    const spanish = new FormData();
+    spanish.set("file", new File([new TextEncoder().encode("hello")], "foto.jpg", { type: "image/jpeg" }));
+    const refused = await ai().request("http://x/api/v1/ai/referral-extract", { method: "POST", body: spanish, headers: { host, cookie: "tl_lang=es" } });
+    expect((await json<{ error: { message: string } }>(refused)).error.message).toBe("Elija un PDF");
+    const english = new FormData();
+    english.set("file", new File([new TextEncoder().encode("hello")], "photo.jpg", { type: "image/jpeg" }));
+    const refusedEn = await ai().request("http://x/api/v1/ai/referral-extract", { method: "POST", body: english, headers: { host, cookie: "tl_lang=en" } });
+    expect((await json<{ error: { message: string } }>(refusedEn)).error.message).toBe("Choose a PDF");
     expect((await read(pdf("x"), host, ai(null))).status).toBe(404);
     expect((await read(pdf("x"), tk)).status).toBe(404);
     expect((await read(pdf("x"), host, ai(testModel({ json: async () => "[]" })))).status).toBe(503);
@@ -2438,6 +2590,33 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect((await call(app(), "/billing?month=2999-01", host)).status).toBe(400);
   });
 
+  it("BILL-03 counts units approved in earlier months against the authorization", async () => {
+    const [y, m] = lastMonth().split("-").map(Number) as [number, number];
+    const twoAgo = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    const bay = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items.find((c) => c.name === "Bayside Regional Center (fictional)")!;
+    const svc = (await get<RegionalCenterDetail>(`/settings/regional-centers/${bay.id}`)).services[0]!;
+    const client = await json<ClientDetail>(
+      await send("/clients", "POST", { firstName: "Unidades", lastName: "Previas", dob: "2011-05-09", regionalCenterId: bay.id, services: ["fbs"] }),
+    );
+    const auth = (
+      await json<ClientDetail>(
+        await send(`/clients/${client.id}/authorizations`, "POST", { vendorServiceId: svc.id, number: "55500123", startDate: `${twoAgo}-01`, endDate: day(28), unitsAuthorized: 10 }),
+      )
+    ).authorizations[0]!;
+    const staffId = (await json<StaffDetail>(await send("/staff", "POST", { title: "Staff", name: "Billing Consultant Two", email: "billing2@demo.example.test", roles: ["consultant"] }))).id;
+    // 8 of the 10 units were approved the month before, so only 2 of this month's 4 bill.
+    for (const [d, units] of [[`${twoAgo}-10`, 8], [day(10), 4]] as const) {
+      await withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, check_in_method, verification, units, status)
+          values (${client.id}, ${staffId}, ${auth.id}, (${d}::date + time '10:00')::timestamp::timestamptz, (${d}::date + time '11:00')::timestamp::timestamptz,
+            (${d}::date + time '10:00')::timestamp::timestamptz, (${d}::date + time '11:00')::timestamp::timestamptz, 'qr', 'verified', ${units}, 'approved')`),
+      );
+    }
+    const w = await get<Worksheet>(`/billing/${bay.id}?month=${lastMonth()}`);
+    expect(w.lines.find((l) => l.client.id === client.id)?.units).toBe(2);
+    expect(w.held.filter((h) => h.client.id === client.id).map((h) => [h.day, h.reason, h.units])).toEqual([[day(10), "over_units", 2]]);
+  });
+
   it("BILL-08 downloads the worksheet as Excel and as PDF, privately, and audits it as an export", async () => {
     const exports = async () => {
       const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
@@ -2484,6 +2663,11 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     // A billed visit no longer changes.
     const change = withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set units = 1 where id = ${visitIds[0]!}`));
     await expect(change).rejects.toThrow();
+    // PLAT-07: and the rate the month was billed at is kept.
+    const billed = (await get<RegionalCenterDetail>(`/settings/regional-centers/${centerId}`)).services.find((s) => s.rates.some((r) => r.invoiced))!;
+    const kept = await call(app(), `/settings/vendor-services/${billed.id}/rates/${billed.rates.find((r) => r.invoiced)!.id}`, host, { method: "DELETE" });
+    expect(kept.status).toBe(400);
+    expect((await json<{ error: { code: string } }>(kept)).error.code).toBe("RATE_INVOICED");
   });
 
   it("BILL-06 records what the center paid, and shows it short", async () => {
@@ -2760,7 +2944,7 @@ describe("payroll (PAY-01, PAY-02)", () => {
     const period = await json<PayPeriodDetail>(made);
     expect(period.status).toBe("open");
     expect(linesFor(period, staffId)).toEqual([
-      { staff: { id: staffId, name: "Pay Consultant" }, day: "2026-01-05", payCode: expect.any(String), visits: 2, hours: 3.5, miles: 12.5, mileageCents: 875, expensesCents: 0, late: false },
+      { staff: { id: staffId, name: "Pay Consultant" }, day: "2026-01-05", payCode: expect.any(String), visits: 2, hours: 3.5, miles: 12.5, mileageCents: 875, unratedMiles: 0, expensesCents: 0, late: false },
     ]);
     expect(period.waiting).toBeGreaterThanOrEqual(1);
     expect((await send("/payroll", "POST", { startsOn: "2026-01-10", endsOn: "2026-01-20" })).status).toBe(400);
@@ -2863,9 +3047,11 @@ describe("payroll (PAY-01, PAY-02)", () => {
     }
   });
 
-  it("PAY-01 keeps payroll to Owner and Operations", async () => {
+  it("PAY-01 keeps payroll to Owner, Operations and Billing (D-58)", async () => {
     const consultant = await call(app(), "/payroll", host, { headers: { "x-tendline-dev-staff": staffId } });
     expect(consultant.status).toBe(403);
+    const billing = (await json<StaffDetail>(await send("/staff", "POST", { title: "Billing specialist", name: "Pay Billing", email: "paybill@demo.example.test", roles: ["billing"], region: "PB" }))).id;
+    expect((await call(app(), "/payroll", host, { headers: { "x-tendline-dev-staff": billing } })).status).toBe(200);
   });
 });
 
@@ -2948,6 +3134,19 @@ describe("private-pay invoices (BILL-07)", () => {
     expect(paid.invoices.map((i) => i.id)).toContain(draft.id);
     expect(paid.counts.void).toBeGreaterThanOrEqual(1);
 
+    // Paid in part: the rest is still owed, so the invoice stays open and counts in the balance until paid in full.
+    const part = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: "March consulting" }));
+    await send(`/private-pay/invoices/${part.id}/lines`, "POST", { day: "2026-03-02", service: "consulting", description: "Program review", quantity: 2.5 });
+    await send(`/private-pay/invoices/${part.id}/issue`, "POST", { issuedOn: today, email: false });
+    const before = await get<PrivatePayOverview>("/private-pay?view=open");
+    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 30000, paidOn: today })).status).toBe(200);
+    const after = await get<PrivatePayOverview>("/private-pay?view=open");
+    expect(after.invoices.find((i) => i.id === part.id)).toMatchObject({ status: "paid", amountCents: 37500, owedCents: 7500 });
+    expect(before.openCents - after.openCents).toBe(30000);
+    expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.some((i) => i.id === part.id)).toBe(false);
+    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 37500, paidOn: today })).status).toBe(200);
+    expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.find((i) => i.id === part.id)?.owedCents).toBe(0);
+
     // A draft made by mistake is deleted, with its lines.
     const third = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: null }));
     await send(`/private-pay/invoices/${third.id}/lines`, "POST", { day: "2026-02-03", service: "consulting", description: "Wrong customer", quantity: 1 });
@@ -2955,12 +3154,12 @@ describe("private-pay invoices (BILL-07)", () => {
     expect((await call(app(), `/private-pay/invoices/${third.id}`, host)).status).toBe(404);
   });
 
-  it("BILL-07 keeps private pay to Billing, Operations and the Owner, who only reads", async () => {
+  it("BILL-07 keeps private pay to Billing, Operations and the Owner, who may add an invoice herself (D-57)", async () => {
     const consultant = (await json<StaffDetail>(await send("/staff", "POST", { title: "Consultant", name: "PP Consultant", email: "pp1@demo.example.test", roles: ["consultant"], region: "PP" }))).id;
     const owner = (await json<StaffDetail>(await send("/staff", "POST", { title: "Owner", name: "PP Owner", email: "pp2@demo.example.test", roles: ["owner"], region: "PP" }))).id;
     expect((await call(app(), "/private-pay", host, { headers: { "x-tendline-dev-staff": consultant } })).status).toBe(403);
     expect((await call(app(), "/private-pay", host, { headers: { "x-tendline-dev-staff": owner } })).status).toBe(200);
-    expect((await call(app(), "/private-pay/invoices", host, { method: "POST", body: JSON.stringify({ customerId, memo: null }), headers: { "x-tendline-dev-staff": owner } })).status).toBe(403);
+    expect((await call(app(), "/private-pay/invoices", host, { method: "POST", body: JSON.stringify({ customerId, memo: null }), headers: { "x-tendline-dev-staff": owner } })).status).toBe(201);
   });
 });
 

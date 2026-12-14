@@ -8,6 +8,7 @@
 // the phone the CPU also runs 4 times slower, as on a mid-range phone.
 import { expect, test, type Page } from "@playwright/test";
 import { stateFile, type LoginName } from "../src/places.ts";
+import { keepUnlocked } from "../src/lock.ts";
 
 const BUDGET_MS = 2_000;
 
@@ -53,6 +54,8 @@ async function measure(page: Page, url: string): Promise<Timing> {
 for (const { app, origin: ORIGIN, login, screens } of GROUPS) test.describe(`PLAT-09 ${app} speed on 4G`, () => {
   test.skip(!ORIGIN, `set SPEED_${app.toUpperCase()}_ORIGIN to a production build`);
   test.use({ storageState: stateFile(login) });
+  // PLAT-01: the consultant app opens unlocked, as on a phone in use.
+  if (app === "field") test.beforeEach(({ context }) => keepUnlocked(context));
 
   for (const path of screens) {
     test(`PLAT-09 ${app} ${path} shows its content in under 2 s`, async ({ page, isMobile }) => {

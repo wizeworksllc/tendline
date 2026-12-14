@@ -42,7 +42,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
   return (
     <div className="flex flex-col gap-4">
       <TabLede text={w.lede}>
-        {open && <ContactDialog clientId={client.id} />}
+        {open && <ContactDialog clientId={client.id} homeLanguage={client.language} />}
       </TabLede>
 
       {list.items.length ? (

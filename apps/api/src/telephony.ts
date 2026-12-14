@@ -8,7 +8,7 @@
 // phoneCallId). The caller's number is client data: database only.
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, onCallShifts, phoneCalls, resolveTenant, staff, tenantFlags, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, onCallShifts, phoneCalls, resolveTenant, staff, stillWorking, tenantFlags, withTenant, type Db, type Tx } from "@tendline/db";
 import type { TelephonyAdapter } from "@tendline/adapter-telephony";
 import { tenantFlagOn, type PhoneCall, type PhoneCallList } from "@tendline/contracts";
 import { audit } from "./audit.ts";
@@ -47,7 +47,7 @@ export function telephonyWebhooks(db: Db, opts: { telephony: TelephonyAdapter | 
         .select({ id: staff.id, phone: staff.phone })
         .from(onCallShifts)
         .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
-        .where(and(lte(onCallShifts.startsAt, sql`now()`), gt(onCallShifts.endsAt, sql`now()`), eq(staff.active, true), isNotNull(staff.phone)))
+        .where(and(lte(onCallShifts.startsAt, sql`now()`), gt(onCallShifts.endsAt, sql`now()`), stillWorking, isNotNull(staff.phone)))
         .orderBy(desc(onCallShifts.startsAt));
       // The provider may ask twice about one call; it is kept once.
       await tx

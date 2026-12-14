@@ -3,7 +3,7 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
-import { getMailBranding, getPublicBranding, resolveTenant, domainsOf, withTenant, type Db } from "@tendline/db";
+import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, sessionInUse, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
@@ -50,7 +50,7 @@ import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
 import { checkInRoutes } from "./check-in.ts";
 import { replayedAt, replaySecret, syncRoutes } from "./sync.ts";
-import { supportOf, supportRoutes, supportToken } from "./support.ts";
+import { supportInUse, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
@@ -71,7 +71,7 @@ import { trainingRoutes } from "./training.ts";
 import { contentRoutes, Forbidden } from "./content.ts";
 import type { Auth } from "@tendline/auth";
 import { staff } from "@tendline/db";
-import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
+import { IDLE_MINUTES, STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import { eq } from "drizzle-orm";
 
 export interface AppOptions {
@@ -112,6 +112,8 @@ export interface AppOptions {
   edgeHost?: string | undefined;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
+  /** How a link to an agency's consultant app is written, with {host}. Default https://{host}. */
+  fieldOrigin?: string | undefined;
   /** CLIENT-04: how a card's QR code address is written, with {host} for the agency's card or website address. Default https://{host}. */
   siteOrigin?: string | undefined;
   /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
@@ -145,7 +147,12 @@ export function createApp(opts: AppOptions) {
   // Public: what a front end needs to paint itself. No client data.
   app.get("/branding", async (c) => {
     const branding = await getPublicBranding(db, hostOf(c));
-    if (!branding) return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    if (!branding) {
+      // TEN-06: a suspended agency's address says so, with its name only.
+      const paused = await getPausedAgency(db, hostOf(c));
+      if (paused) return c.json({ error: { code: "AGENCY_PAUSED", message: "This agency is paused" }, paused }, 423);
+      return fail(c, 404, "UNKNOWN_HOST", "Not found");
+    }
     c.header("Cache-Control", "public, max-age=60");
     return c.json(branding);
   });
@@ -188,6 +195,7 @@ export function createApp(opts: AppOptions) {
     email: opts.email ?? memoryEmail(),
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
+    providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll) },
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
@@ -207,13 +215,16 @@ export function createApp(opts: AppOptions) {
   /**
    * The staff member behind this request: a session made on this agency's
    * address (TEN-02), a staff row linked to that person, still active. "mfa"
-   * when they have not turned on a second factor yet.
+   * when they have not turned on a second factor yet. "idle" when a session on
+   * the office app went IDLE_MINUTES without use: it is ended (PLAT-01 automatic
+   * logoff). The consultant app locks on the phone instead, so it is not timed here.
    */
   type Who = { id: string; roles: readonly StaffRole[] };
-  const signedInStaff = async (c: Context, tenantId: string): Promise<Who | "mfa" | null> => {
+  const signedInStaff = async (c: Context, tenantId: string, timed: boolean): Promise<Who | "mfa" | "idle" | null> => {
     if (!auth) return null;
     const found = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId !== tenantId) return null;
+    if (timed && !(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
     const [row] = await withTenant(db, { tenantId }, (tx) =>
       tx.select({ id: staff.id, active: staff.active, roles: staff.roles }).from(staff).where(eq(staff.userId, found.user.id)),
     );
@@ -240,28 +251,34 @@ export function createApp(opts: AppOptions) {
     // PORTAL-01: the portal address serves only /portal. Staff data never answers there, even in local development.
     if (tenant.domainKind === "portal") return fail(c, 404, "NOT_FOUND", "Not found");
     c.set("tenantId", tenant.tenantId);
+    c.set("host", hostOf(c));
     c.set("support", null);
     // TEN-10: a Tendline operator under a running support grant, on the staff app's address only.
+    // PLAT-01: it ends after IDLE_MINUTES without use, like a staff sign-in.
     const supportCookie = tenant.domainKind === "app" ? supportToken(c) : null;
-    const support = supportCookie ? await supportOf(db, supportCookie, tenant.tenantId) : null;
+    const support = supportCookie ? await supportInUse(db, supportCookie, tenant.tenantId, IDLE_MINUTES) : null;
+    if (support === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Support access ended after ${IDLE_MINUTES} minutes without use. Open the agency again from the console`);
     if (support) {
       c.set("support", support);
       c.set("userId", null);
       c.set("roles", STAFF_ROLES);
-      if (support.access === "read" && c.req.method !== "GET" && c.req.method !== "HEAD") {
+      // Saying "still here" changes nothing, so read-only support may say it.
+      const stillHere = c.req.method === "POST" && c.req.path.replace(/^\/api\/v1/, "") === "/me/still-here";
+      if (support.access === "read" && c.req.method !== "GET" && c.req.method !== "HEAD" && !stillHere) {
         return fail(c, 403, "SUPPORT_READ_ONLY", "Your support access to this agency is read only. Ask for read and change access in the console");
       }
     } else if (opts.devNoAuth) {
       // DEV and tests only: a real session when there is one, else the staff
       // member a test names in a header, else nobody (the staff app's Owner).
-      const session = await signedInStaff(c, tenant.tenantId);
+      const session = await signedInStaff(c, tenant.tenantId, tenant.domainKind === "app");
       const devStaff = c.req.header("x-tendline-dev-staff");
-      const who = session && session !== "mfa" ? session : devStaff && UUID.test(devStaff) ? await namedStaff(tenant.tenantId, devStaff) : null;
+      const who = session && session !== "mfa" && session !== "idle" ? session : devStaff && UUID.test(devStaff) ? await namedStaff(tenant.tenantId, devStaff) : null;
       c.set("userId", who?.id ?? null);
       c.set("roles", who?.roles ?? STAFF_ROLES);
     } else {
-      const who = await signedInStaff(c, tenant.tenantId);
+      const who = await signedInStaff(c, tenant.tenantId, tenant.domainKind === "app");
       if (!who) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
+      if (who === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
       if (who === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
       c.set("userId", who.id);
       c.set("roles", who.roles);
@@ -316,7 +333,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));
   app.route("/", aiRoutes(db, opts.model ?? null));
   app.route("/", behaviorRoutes(db));
-  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate()));
+  app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate(), opts.fieldOrigin));
   app.route("/", myClientRoutes(db));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));

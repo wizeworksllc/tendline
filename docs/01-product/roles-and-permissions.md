@@ -61,8 +61,8 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Client plans and documents | R W | R | — | R W own | R own | R crisis | R shared | R shared |
 | E-signatures | R | R W | — | R W | — | — | W shared | W shared |
 | Crisis call log | R | R | — | R W own | R W own | R W | — | — |
-| Billing worksheets | R | R W | R W | — | — | — | — | — |
-| Payroll export | R W | R W | — | — | — | — | — | — |
+| Billing worksheets | R W | R W | R W | — | — | — | — | — |
+| Payroll export | R W | R W | R W | — | — | — | — | — |
 | Dashboards | Owner | Ops | Ops | Supervisor | — | — | — | — |
 | Staff records and compliance | R W | R W | — | R own team | R self | R self | — | — |
 | User and role management | W | W (non-owner roles) | — | — | — | — | — | — |
@@ -82,4 +82,5 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Portal access for families and facilities is per client and per document. Sharing a document is an explicit action with its own audit entry.
 - Training courses are assigned to one person at a time: a portal contact, or a staff member. A family member or facility contact sees only the courses assigned to them, and lessons open in order. Staff with Training W own assign courses to contacts of their own clients. Only the office (Training W with no client limit: Owner, Ops) gives courses to staff, and sees staff assignments. Every staff member, whatever their roles, takes their own courses under My training.
 - News and library (CONTENT-02, CONTENT-08): everyone reads the items addressed to their role (and region, when the item names regions). Owner and Ops write, publish and see every item and who confirmed. An agency can let BCBAs write and publish too (Settings > General, off by default); a BCBA then sees every item as well. Families and facility contacts read in the portal only what is addressed to them.
+- The Owner reads and changes billing (D-57): a small agency is often run by its Owner alone, and nobody can grant themselves a role. Billing also reads and exports payroll (D-58).
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

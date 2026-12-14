@@ -147,12 +147,44 @@ export function acsEmail(o: AcsOptions): EmailAdapter {
   };
 }
 
+/** A domain kept for tests, which can never get mail (RFC 2606, RFC 6761). */
+export function isTestAddress(address: string): boolean {
+  const domain = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
+  return /(^|\.)(test|example|invalid|localhost)$/.test(domain) || /(^|\.)example\.(com|net|org)$/.test(domain);
+}
+
+/**
+ * Dev only: mail to a made-up person, at a domain kept for tests, goes to a
+ * real test inbox instead, so a person trying dev gets the sign-in codes and
+ * links. `pattern` holds {user}: the made-up address's part before the @
+ * (renata.alvarez@tk.example.org gives renata.alvarez). Mail to any other
+ * address is sent as it is.
+ */
+export function testInbox(inner: EmailAdapter, pattern: string): EmailAdapter {
+  if (!/^[^@\s]*\{user\}[^@\s]*@[^@\s]+\.[^@\s]+$/.test(pattern)) throw new Error("EMAIL_TEST_INBOX must be an address with {user} before the @");
+  return {
+    async send(message) {
+      if (!isTestAddress(message.to)) return inner.send(message);
+      const user = message.to.slice(0, message.to.lastIndexOf("@")).toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+      return inner.send({ ...message, to: pattern.replace("{user}", user) });
+    },
+  };
+}
+
 /**
  * EMAIL_DRIVER=acs with ACS_CONNECTION_STRING and EMAIL_FROM (Azure), or
  * EMAIL_DRIVER=smtp with SMTP_URL and EMAIL_FROM (Mailpit locally). Without a
  * driver, production refuses to start; development and tests keep mail in memory.
+ * EMAIL_TEST_INBOX (dev only, TENDLINE_ENV=dev) sends mail for made-up people to a real inbox.
  */
 export function emailFromEnv(env: Record<string, string | undefined>): EmailAdapter {
+  const driver = emailDriverFromEnv(env);
+  if (!env.EMAIL_TEST_INBOX) return driver;
+  if (env.TENDLINE_ENV !== "dev") throw new Error("EMAIL_TEST_INBOX is for dev only (TENDLINE_ENV=dev)");
+  return testInbox(driver, env.EMAIL_TEST_INBOX);
+}
+
+function emailDriverFromEnv(env: Record<string, string | undefined>): EmailAdapter {
   const need = (k: string) => {
     const v = env[k];
     if (!v) throw new Error(`EMAIL_DRIVER=${env.EMAIL_DRIVER} needs ${k}`);

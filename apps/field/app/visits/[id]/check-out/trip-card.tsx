@@ -52,8 +52,11 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
   const typed = Number(claimed);
   const backToWorked = claimed !== "" && Number.isFinite(typed) && Math.round(typed * 10) / 10 === (worked ?? 0);
 
+  // Miles typed for a trip whose road distance is unknown are the whole drive; the commute came off after.
+  const typedTotal = trip.roadMiles === null ? Math.round((trip.claimedMiles + trip.commuteMiles) * 10) / 10 : trip.claimedMiles;
+
   function open() {
-    setClaimed(String(trip.claimedMiles));
+    setClaimed(String(typedTotal));
     setReason(trip.editReason ?? "");
     setError(null);
     setEditing(true);
@@ -65,7 +68,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
       return;
     }
     if (!backToWorked && !reason.trim()) {
-      setError(w.sayWhy);
+      setError(worked === null ? w.sayHow : w.sayWhy);
       return;
     }
     setSaving(true);
@@ -101,7 +104,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
           // The route name wraps; the miles never break.
           <MetadataList className="grid-cols-[minmax(0,1fr)_auto]">
             <MetadataItem label={<span className="flex items-start gap-2"><Car aria-hidden className="mt-1 size-4 shrink-0" />{route}</span>} className="whitespace-nowrap tabular-nums">
-              {trip.roadMiles === null ? w.notKnown : f.miles(trip.roadMiles)}
+              {trip.roadMiles !== null ? f.miles(trip.roadMiles) : trip.claimedMiles > 0 ? f.miles(typedTotal) : w.notKnown}
             </MetadataItem>
             {trip.commuteMiles > 0 && (
               <MetadataItem label={w.lessCommute} className="whitespace-nowrap tabular-nums">
@@ -129,7 +132,8 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
           </p>
         )}
 
-        {!editing && (
+        {/* Once miles are typed in, "type your miles with Change" is done. */}
+        {!editing && !(trip.roadMiles === null && trip.from !== "none" && typedTotal > 0) && (
           <p className="text-sm text-base-content/70">
             {trip.roadMiles === null && trip.from !== "none"
               ? w.noRoad
@@ -153,14 +157,14 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
             </Field>
             {!backToWorked && (
               <Field>
-                <FieldLabel className="font-semibold">{w.whyDifferent}</FieldLabel>
+                <FieldLabel className="font-semibold">{worked === null ? w.howCounted : w.whyDifferent}</FieldLabel>
                 <FieldControl
                   render={<Textarea rows={2} />}
                   value={reason}
                   maxLength={500}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
                 />
-                <FieldDescription>{w.whyExample}</FieldDescription>
+                <FieldDescription>{worked === null ? w.howExample : w.whyExample}</FieldDescription>
               </Field>
             )}
             {error && (

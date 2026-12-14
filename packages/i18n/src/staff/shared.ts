@@ -13,6 +13,10 @@ const en = {
     yesterday: (time: string) => `Yesterday, ${time}`,
     timeToday: (time: string) => `${time} today`,
     timeTomorrow: (time: string) => `${time} tomorrow`,
+    /** A deadline at exactly midnight: the end of the day before. */
+    endOfToday: "the end of today",
+    endOfTomorrow: "the end of tomorrow",
+    endOf: (day: string) => `the end of ${day}`,
   },
   /** VISIT-01, VISIT-04: where a visit stands and why it was flagged. */
   visit: {
@@ -73,6 +77,8 @@ const en = {
   billing: {
     paid: (day: string) => `Paid ${day}`,
     paidShort: (day: string, short: string) => `Paid ${day}, ${short} short`,
+    /** BILL-07: a private-pay invoice paid in part; the rest is still owed. */
+    paidPart: (day: string, owed: string) => `Paid in part ${day}, ${owed} still owed`,
     awaitingPayment: "Awaiting payment",
     enteredAwaiting: (day: string) => `Entered ${day}, awaiting payment`,
     needsSample: "Needs a sample invoice",
@@ -82,6 +88,8 @@ const en = {
     held: {
       sentBack: "Sent back to the consultant. It bills once it is approved.",
       waiting: "Waiting for review. It bills once it is approved.",
+      reviewerFixes: "The consultant's supervisor reviews it.",
+      officeSetsRates: "An Owner or Operations manager sets rates.",
       authEnded: (auth: string, day: string) => `Authorization ${auth} ended ${day}`,
       authStarts: (auth: string, day: string) => `Authorization ${auth} starts ${day}`,
       overUnits: (auth: string) => `Over the units on authorization ${auth}. Ask the Regional Center for more units.`,
@@ -156,6 +164,8 @@ const en = {
   /** AUTH-03: "26.5 of 40 h", "48 of 120 units". */
   unitsOf: (used: string, authorized: string, unit: ServiceUnit) =>
     `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]}`,
+  /** AUTH-03: units used past the authorization, which are not billable under it. */
+  unitsOver: (over: string, unit: ServiceUnit) => `${over} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} over`,
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
   /** PLAT-07: the settings sub-menu. */
@@ -207,6 +217,7 @@ const en = {
   },
   signIn: {
     noPassword: "Has not set a password yet",
+    switchedOff: "Can't sign in: deactivated",
     twoStepOn: "Two-step sign-in on",
     twoStepNext: "Turns on two-step sign-in at next sign-in",
   },
@@ -228,6 +239,12 @@ const en = {
   },
   /** Local development with sign-in off, after the role in the sidebar. */
   signInOff: "sign-in off",
+  /** An address with nothing behind it, or a record of another agency: the same answer, so nothing leaks. */
+  missing: {
+    title: "We couldn't find that page",
+    text: "The link may be old, or the record is not in this agency.",
+    home: "Go to Today",
+  },
 };
 
 type Words = typeof en;
@@ -240,6 +257,9 @@ const es: Words = {
     yesterday: (time) => `Ayer, ${time}`,
     timeToday: (time) => `hoy, ${time}`,
     timeTomorrow: (time) => `mañana, ${time}`,
+    endOfToday: "el final de hoy",
+    endOfTomorrow: "el final de mañana",
+    endOf: (day) => `el final del ${day}`,
   },
   visit: {
     notCheckedIn: "Sin llegada",
@@ -296,6 +316,7 @@ const es: Words = {
   billing: {
     paid: (day) => `Pagado el ${day}`,
     paidShort: (day, short) => `Pagado el ${day}, faltan ${short}`,
+    paidPart: (day, owed) => `Pagada en parte el ${day}, se deben ${owed}`,
     awaitingPayment: "En espera de pago",
     enteredAwaiting: (day) => `Registrado el ${day}, en espera de pago`,
     needsSample: "Falta una factura de muestra",
@@ -305,6 +326,8 @@ const es: Words = {
     held: {
       sentBack: "Devuelta al consultor. Se factura cuando se apruebe.",
       waiting: "En espera de revisión. Se factura cuando se apruebe.",
+      reviewerFixes: "Lo revisa el supervisor del consultor.",
+      officeSetsRates: "Las tarifas las fija un Dueño o un gerente de Operaciones.",
       authEnded: (auth, day) => `La autorización ${auth} terminó el ${day}`,
       authStarts: (auth, day) => `La autorización ${auth} empieza el ${day}`,
       overUnits: (auth) => `Supera las unidades de la autorización ${auth}. Pida más unidades al Centro Regional.`,
@@ -369,6 +392,7 @@ const es: Words = {
   },
   unitsOf: (used, authorized, unit) =>
     `${used} de ${authorized} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]}`,
+  unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
   agencyTime: "hora de la agencia",
   settingsNav: {
     title: "Configuración",
@@ -423,6 +447,7 @@ const es: Words = {
   },
   signIn: {
     noPassword: "Aún no ha creado una contraseña",
+    switchedOff: "No puede entrar: desactivado",
     twoStepOn: "Acceso en dos pasos activado",
     twoStepNext: "Activará el acceso en dos pasos la próxima vez que entre",
   },
@@ -441,6 +466,11 @@ const es: Words = {
     localSlug: ", donde el slug está en su",
   },
   signInOff: "sin inicio de sesión",
+  missing: {
+    title: "No encontramos esa página",
+    text: "El enlace puede ser antiguo, o el expediente no está en esta agencia.",
+    home: "Ir a Hoy",
+  },
 };
 
 export const shared = { en, es };

@@ -15,3 +15,9 @@
 /* The platform default theme. Each agency's own tokens are injected at runtime
    by app/layout.tsx under [data-theme="tenant"]. */
 @import "@tendline/ui/tendline.css";
+
+/* PLAT-01 app lock: a locked app shows only the lock. The head script sets
+   data-locked before the page draws; AppLock clears it once the code is right. */
+html[data-locked] body > :not([data-app-lock]) {
+  visibility: hidden;
+}

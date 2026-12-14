@@ -3,6 +3,7 @@
 // arrive already formatted (days, amounts, units), so each language only
 // orders the words around them.
 
+import { possessive } from "../possessive.ts";
 import type { StaffRole } from "@tendline/contracts";
 
 const en = {
@@ -41,7 +42,7 @@ const en = {
     enter: {
       button: "Mark entered",
       title: (label: string) => `Mark ${label} entered`,
-      text: (summary: string) => `${summary}. The visits on these lines lock, so the invoice keeps matching them.`,
+      text: (summary: string) => `${summary}. The visits on these lines lock, so the invoice keeps matching them. This can't be undone: check the Regional Center and the month first.`,
       date: "Date entered in eBilling",
       heldStay: (n: number) =>
         n === 1
@@ -203,6 +204,11 @@ const en = {
     lockedText: "Its lines and visits can't change. A visit from these dates approved later goes in the next period as a late line.",
     openUntil: (day: string) => `Open until ${day}`,
     openUntilText: "The totals change as visits are approved. Export the period once it ends.",
+    /** EXP-01: miles on a day with no mileage rate. */
+    unratedTitle: (miles: string) => `${miles} miles have no mileage rate`,
+    unratedText: "Nothing would pay them, so the period can't be exported yet. Set the agency's rate and its first day; it applies to these miles.",
+    setRate: "Set the mileage rate",
+    noRate: "No rate",
     openSessions: (n: number) =>
       n === 1
         ? " 1 facility session was checked into and never ended: it is paid once ended."
@@ -310,13 +316,13 @@ const en = {
     emailedTo: (to: string, day: string) => `To ${to} on ${day}`,
     notEmailed: "Not emailed",
     paid: "Paid",
-    paidOn: (amount: string, day: string, short: string | null) => `${amount} on ${day}${short ? `, ${short} short` : ""}`,
+    paidOn: (amount: string, day: string, short: string | null) => `${amount} on ${day}${short ? `, ${short} still owed` : ""}`,
     paymentNote: "Payment note",
     draftFor: (customer: string) => `Draft for ${customer}`,
     lineCount: (n: number) => `${n} ${n === 1 ? "line" : "lines"}`,
     previewPdf: "Preview PDF",
     sessionsWaiting: (n: number) => (n === 1 ? "1 facility session is done and not billed" : `${n} facility sessions are done and not billed`),
-    sessionsText: (customer: string) => `Training or consulting at ${customer}'s facilities, checked out on the consultant app.`,
+    sessionsText: (customer: string) => `Training or consulting at ${possessive(customer)} facilities, checked out on the consultant app.`,
     lines: "Lines",
     linesCaption: (name: string, customer: string) => `Lines of ${name} for ${customer}`,
     description: "Description",
@@ -325,7 +331,7 @@ const en = {
     lineFrom: (day: string) => `the line from ${day}`,
     total: "Total",
     paidDay: (day: string) => `Paid ${day}`,
-    short: "Short",
+    short: "Still owed",
     noLines: "No lines yet",
     addWork: "Add each piece of work: its date, what was done and how many hours or sessions.",
     rateFirst: "Add a rate to the customer first.",
@@ -439,7 +445,7 @@ const en = {
     memoHint: "Printed under the number. Never a client's name.",
     addLine: "Add line",
     addLineTitle: "Add a line",
-    pricedAt: (customer: string) => `Priced at ${customer}'s rate on the date of the work.`,
+    pricedAt: (customer: string) => `Priced at ${possessive(customer)} rate on the date of the work.`,
     workDate: "Date of the work",
     description: "Description",
     descriptionHint: "What was done, for example: Positive behavior support training, 8 staff. Never a client's name.",
@@ -448,7 +454,7 @@ const en = {
     addSessions: (n: number) => (n === 1 ? "Add the session" : `Add ${n} sessions`),
     sessionsTitle: "Bill facility sessions",
     sessionsText: (customer: string) =>
-      `Done sessions at ${customer}'s facilities. Each becomes a line at the customer's rate on its day. A session billed by the hour uses the time from check-in to check-out.`,
+      `Done sessions at ${possessive(customer)} facilities. Each becomes a line at the customer's rate on its day. A session billed by the hour uses the time from check-in to check-out.`,
     addToInvoice: "Add to invoice",
     sessionsLegend: "Sessions to bill",
     removeLabel: (what: string) => `Remove ${what}`,
@@ -477,6 +483,10 @@ const en = {
     sending: "Sending…",
     dontSend: "Don't send",
     paymentText: (name: string, amount: string) => `${name} is for ${amount}.`,
+    /** BILL-07: more of a part-paid invoice arrives. */
+    restTitle: "Record the rest of the payment",
+    paidSoFar: (name: string, amount: string, paid: string, owed: string) => `${name} is for ${amount}. ${paid} is paid so far and ${owed} is still owed.`,
+    totalPaid: "Total paid, all payments together",
     paymentHint: "For example, the check number, or why it is short.",
     void: "Void",
     voidTitle: (name: string) => `Void ${name}?`,
@@ -864,6 +874,10 @@ const en = {
     nobodyOnCall: "Nobody on call",
     onCallNow: "On call now",
     needsSomeone: "Needs someone",
+    wasOff: (name: string) => `Was ${name}, who is deactivated`,
+    /** D-59: a shift past the holder's last day. */
+    wasLeaving: (name: string, day: string) => `Was ${name}, whose last day is ${day}`,
+    lastDayOn: (day: string) => `Last day ${day}`,
     noShifts: "No shifts this week.",
     /** CRISIS-01: the roster dialog. */
     rosterDialog: {
@@ -1207,7 +1221,7 @@ const es: Words = {
     enter: {
       button: "Marcar registrada",
       title: (label) => `Marcar ${label} como registrada`,
-      text: (summary) => `${summary}. Las visitas de estas líneas se bloquean, para que la factura siga coincidiendo con ellas.`,
+      text: (summary) => `${summary}. Las visitas de estas líneas se bloquean, para que la factura siga coincidiendo con ellas. No se puede deshacer: revise primero el Regional Center y el mes.`,
       date: "Fecha de registro en eBilling",
       heldStay: (n) =>
         n === 1
@@ -1360,6 +1374,10 @@ const es: Words = {
     lockedText: "Sus líneas y visitas no pueden cambiar. Una visita de estas fechas aprobada después pasa al siguiente período como línea tardía.",
     openUntil: (day) => `Abierto hasta el ${day}`,
     openUntilText: "Los totales cambian al aprobarse las visitas. Exporte el período cuando termine.",
+    unratedTitle: (miles) => `${miles} millas no tienen tarifa por milla`,
+    unratedText: "Nada las pagaría, así que el período aún no se puede exportar. Fije la tarifa de la agencia y su primer día; se aplica a estas millas.",
+    setRate: "Fijar la tarifa por milla",
+    noRate: "Sin tarifa",
     openSessions: (n) =>
       n === 1
         ? " 1 sesión en centro se inició y nunca terminó: se paga cuando termine."
@@ -1464,7 +1482,7 @@ const es: Words = {
     emailedTo: (to, day) => `A ${to} el ${day}`,
     notEmailed: "No enviada",
     paid: "Pagada",
-    paidOn: (amount, day, short) => `${amount} el ${day}${short ? `, faltan ${short}` : ""}`,
+    paidOn: (amount, day, short) => `${amount} el ${day}${short ? `, se deben ${short}` : ""}`,
     paymentNote: "Nota del pago",
     draftFor: (customer) => `Borrador para ${customer}`,
     lineCount: (n) => `${n} ${n === 1 ? "línea" : "líneas"}`,
@@ -1480,7 +1498,7 @@ const es: Words = {
     lineFrom: (day) => `la línea del ${day}`,
     total: "Total",
     paidDay: (day) => `Pagada el ${day}`,
-    short: "Falta",
+    short: "Se debe",
     noLines: "Aún no hay líneas",
     addWork: "Agregue cada trabajo: su fecha, lo que se hizo y cuántas horas o sesiones.",
     rateFirst: "Primero agregue una tarifa al cliente.",
@@ -1630,6 +1648,9 @@ const es: Words = {
     sending: "Enviando…",
     dontSend: "No enviar",
     paymentText: (name, amount) => `${name} es por ${amount}.`,
+    restTitle: "Anotar el resto del pago",
+    paidSoFar: (name, amount, paid, owed) => `${name} es por ${amount}. Se han pagado ${paid} y se deben ${owed}.`,
+    totalPaid: "Total pagado, todos los pagos juntos",
     paymentHint: "Por ejemplo, el número del cheque, o por qué es menor.",
     void: "Anular",
     voidTitle: (name) => `¿Anular ${name}?`,
@@ -2004,6 +2025,9 @@ const es: Words = {
     nobodyOnCall: "Nadie de guardia",
     onCallNow: "De guardia ahora",
     needsSomeone: "Falta alguien",
+    wasOff: (name) => `Era de ${name}, que está desactivado`,
+    wasLeaving: (name, day) => `Era de ${name}, cuyo último día es el ${day}`,
+    lastDayOn: (day) => `Último día: ${day}`,
     noShifts: "No hay turnos esta semana.",
     rosterDialog: {
       edit: "Editar calendario",

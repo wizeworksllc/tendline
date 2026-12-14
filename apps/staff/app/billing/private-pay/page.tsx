@@ -104,7 +104,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                         <td data-label={t.office.billing.status}><StateLabel text={s.text} tone={s.tone} /></td>
                         <td className="text-end">
                           <Link href={`${BASE}/${i.id}`} className="link link-primary text-sm font-semibold whitespace-nowrap">
-                            {i.status === "draft" && can.billing ? w.finishDraft : i.status === "issued" && can.billing ? w.recordPayment : w.view}
+                            {i.status === "draft" && can.billing ? w.finishDraft : i.owedCents > 0 && can.billing ? w.recordPayment : w.view}
                           </Link>
                         </td>
                       </tr>

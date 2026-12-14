@@ -7,7 +7,10 @@
 // nothing records what went in or came out.
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { auditEvents, tenantFlags, withTenant, type Db } from "@tendline/db";
+import { getCookie } from "hono/cookie";
+import { eq } from "drizzle-orm";
+import { auditEvents, getPublicBranding, tenantFlags, userPreferences, withTenant, type Db } from "@tendline/db";
+import { aiPackWords, type Lang } from "@tendline/i18n";
 import { withSpan } from "@tendline/telemetry";
 import type { ModelAdapter, ModelTask } from "@tendline/adapter-model";
 import {
@@ -57,6 +60,23 @@ const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)
 
 /** The reader's language for the model's words: Spanish only when the screen is in Spanish. */
 export const langOf = (c: Context): "en" | "es" => (c.req.header(LANG_HEADER) === "es" ? "es" : "en");
+
+/**
+ * The language a staff member reads the app in, as the staff and consultant apps
+ * work it out (NAV-12, VISIT-11): the screen's, else this device's choice (the
+ * tl_lang cookie the apps forward), else their saved choice, else the agency's.
+ * The AI pack answers and refuses in it.
+ */
+export async function readerLang(db: Db, c: Context<Env>): Promise<Lang> {
+  const said = c.req.header(LANG_HEADER) ?? getCookie(c, "tl_lang");
+  if (said === "en" || said === "es") return said;
+  return withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles }, async (tx) => {
+    const me = c.var.userId;
+    const [saved] = me ? await tx.select({ language: userPreferences.language }).from(userPreferences).where(eq(userPreferences.staffId, me)) : [];
+    if (saved?.language === "en" || saved?.language === "es") return saved.language as Lang;
+    return null;
+  }).then(async (saved) => saved ?? (c.var.host ? ((await getPublicBranding(db, c.var.host))?.defaultLanguage ?? "en") : "en"));
+}
 
 const NOTE_CHECK_SYSTEM = (lang: "en" | "es") => `You review one session note from a behavior services visit before it is billed.
 Find documentation gaps a reviewer would send back: answers too short to show what was done, no measurable data where the field asks for behavior or progress, no client response, no plan for next time, or answers that contradict each other.
@@ -192,20 +212,21 @@ export function aiRoutes(db: Db, model: ModelAdapter | null) {
   // saved and the PDF is not kept: staff check each field and save the form.
   r.post(
     "/ai/referral-extract",
-    bodyLimit({ maxSize: DOCUMENT_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "The file must be 20 MB or smaller") }),
+    bodyLimit({ maxSize: DOCUMENT_MAX_BYTES + 64 * 1024, onError: async (c) => fail(c, 400, "TOO_LARGE", aiPackWords(await readerLang(db, c)).tooLarge) }),
     async (c) => {
       const ai = await modelFor(db, c.var.tenantId, model);
       if (!ai) return fail(c, 404, "NOT_FOUND", "Not found");
+      const w = aiPackWords(await readerLang(db, c));
       const form = await c.req.parseBody().catch(() => null);
       const file = form?.file;
-      if (!(file instanceof File)) throw new Invalid("Choose a PDF");
+      if (!(file instanceof File)) throw new Invalid(w.choosePdf);
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (sniff(bytes) !== "application/pdf") throw new Invalid("Choose a PDF");
+      if (sniff(bytes) !== "application/pdf") throw new Invalid(w.choosePdf);
       try {
         const text = await withSpan("ai document_text", () => ai.documentText({ bytes })).catch(() => {
           throw new AiFailed("document_text");
         });
-        if (!text.trim()) throw new Invalid("No words were found in this PDF. Type the referral in.");
+        if (!text.trim()) throw new Invalid(w.pdfNoWords);
         const draft = await extractReferral(ai, text);
         // The PDF names a person: reading it is recorded, with no referral yet.
         await withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles }, (tx) =>
@@ -213,7 +234,7 @@ export function aiRoutes(db: Db, model: ModelAdapter | null) {
         );
         return c.json(draft);
       } catch (e) {
-        if (e instanceof AiFailed) return fail(c, 503, "AI_FAILED", "The PDF could not be read. Try again, or type the referral in.");
+        if (e instanceof AiFailed) return fail(c, 503, "AI_FAILED", w.pdfFailed);
         throw e;
       }
     },
@@ -223,4 +244,4 @@ export function aiRoutes(db: Db, model: ModelAdapter | null) {
 }
 
 /** The answer when the model's reply could not be used. */
-export const aiFailed = (c: Context) => fail(c, 503, "AI_FAILED", "The AI check did not work. Try again.");
+export const aiFailed = (c: Context, lang: Lang) => fail(c, 503, "AI_FAILED", aiPackWords(lang).checkFailed);

@@ -4,15 +4,22 @@
 
 const en = {
   common: {
+    /** A session note's behaviors answer when none happened, and its plan-steps answer when none was used. */
+    noneSeen: "None of these happened",
+    noneUsed: "No step was used",
     save: "Save",
     saveChanges: "Save changes",
     cancel: "Cancel",
     close: "Close",
     back: "Back",
     edit: "Edit",
+    /** For a screen reader, when a page has several Edit buttons. */
+    editNamed: (what: string) => `Edit ${what}`,
     remove: "Remove",
     search: "Search",
     clearSearch: "Clear search",
+    /** Under a type-to-pick list when nothing matches what was typed. */
+    noOptionMatch: "Nothing matches. Check the spelling.",
     export: "Export",
     show: "Show",
     hide: "Hide",
@@ -45,15 +52,19 @@ type Words = typeof en;
 
 const es: Words = {
   common: {
+    noneSeen: "No pasó ninguna",
+    noneUsed: "No se usó ningún paso",
     save: "Guardar",
     saveChanges: "Guardar cambios",
     cancel: "Cancelar",
     close: "Cerrar",
     back: "Volver",
     edit: "Editar",
+    editNamed: (what: string) => `Editar ${what}`,
     remove: "Quitar",
     search: "Buscar",
     clearSearch: "Borrar la búsqueda",
+    noOptionMatch: "Nada coincide. Revise cómo lo escribió.",
     export: "Exportar",
     show: "Mostrar",
     hide: "Ocultar",

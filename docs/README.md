@@ -53,6 +53,7 @@ Everything here is **Draft** until the discovery session.
 | --- | --- |
 | [Project plan](05-delivery/project-plan.md) | Sprints, milestones, gates and payments through March 1 |
 | [Testing and acceptance](05-delivery/testing-and-acceptance.md) | How T&K tests each sprint and how releases are accepted |
+| [Persona testing](personas/README.md) | Ten people, set up from nothing, driving the real screens; every defect filed, fixed and re-proved; every screen scored |
 | [Data migration](05-delivery/data-migration.md) | Moving off SharePoint without retyping |
 | [Release](05-delivery/release.md) | Release requirements (REL-), pipelines, gates, and what must exist before the first release and the pilot |
 | [Operations](05-delivery/operations.md) | Environments, deployment, monitoring, backups, support |

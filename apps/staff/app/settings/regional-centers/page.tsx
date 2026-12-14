@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { Landmark } from "@tendline/ui/icons";
@@ -22,6 +23,7 @@ export default async function RegionalCentersIndex() {
         icon={<Landmark aria-hidden />}
         title={t.settings.centers.none}
         description={t.settings.centers.noneText}
+        actions={<Link href="/billing/private-pay/customers" className="btn">{t.settings.centers.privatePay}</Link>}
       />
         </CardBody>
       </Card>

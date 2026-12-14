@@ -31,7 +31,7 @@ export function AgencyLockup({
   const wordmark = tone === "dark" ? src("wordmark_dark") : src("wordmark");
   const box = size === "lg" ? "size-11" : "size-9";
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex max-w-full min-w-0 items-center gap-2.5">
       {icon ? (
         <img src={icon} alt="" className={`${box} shrink-0 rounded-lg object-contain`} />
       ) : (
@@ -42,7 +42,8 @@ export function AgencyLockup({
       {wordmark ? (
         <img src={wordmark} alt={name} className={`w-auto max-w-[min(13rem,50vw)] object-contain object-left ${size === "lg" ? "h-8" : "h-7"}`} />
       ) : (
-        <span className={`truncate font-semibold ${size === "lg" ? "text-xl" : "text-lg"}`}>{name}</span>
+        // The header keeps one line; the footer has room, so a long name wraps there.
+        <span className={`font-semibold ${size === "lg" ? "text-xl text-balance" : "truncate text-lg"}`}>{name}</span>
       )}
     </span>
   );

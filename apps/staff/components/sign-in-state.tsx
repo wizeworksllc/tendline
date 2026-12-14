@@ -8,6 +8,8 @@ import { useWords } from "./lang";
 export function SignInState({ person }: { person: StaffSummary }) {
   const { t, terms } = useWords();
   const label = terms.signInState[person.signIn];
+  // PLAT-01: a deactivated person's password and two-step stay, but they can't sign in.
+  if (!person.active && person.signIn !== "none") return <StateLabel text={t.shared.signIn.switchedOff} tone="muted" />;
   if (person.signIn === "none") return <StateLabel text={label} tone="muted" />;
   if (person.signIn === "invited") {
     return (

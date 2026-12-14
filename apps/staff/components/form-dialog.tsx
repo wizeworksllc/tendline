@@ -233,13 +233,14 @@ export function MultiSelectField({
   defaultValue: string[];
   placeholder?: string;
 }) {
+  const { t } = useWords();
   const id = useId();
   const items = useMemo(() => Object.entries(options).map(([value, text]) => ({ value, label: text })), [options]);
   const [initial] = useState(() => items.filter((i) => defaultValue.includes(i.value)));
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <MultiSelect id={id} name={name} items={items} defaultValue={initial} color="primary" {...(placeholder ? { placeholder } : {})} />
+      <MultiSelect id={id} name={name} items={items} defaultValue={initial} color="primary" emptyMessage={t.common.noOptionMatch} {...(placeholder ? { placeholder } : {})} />
     </div>
   );
 }

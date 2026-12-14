@@ -10,7 +10,7 @@ import type { StaffWords } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { monthTabs } from "@/lib/billing";
-import { addCredential, createStaff, setHourTarget, updateStaff } from "./actions";
+import { addCredential, createStaff, deactivateStaff, setHourTarget, updateStaff } from "./actions";
 
 
 /** Who can supervise: active BCBAs, Operations and Owners, never the person themself. */
@@ -47,11 +47,13 @@ export function AddStaffDialog({ people }: { people: StaffMember[] }) {
                         <TextField label={t.jobTitle} name="title" defaultValue={v?.title} required maxLength={80} hint={t.jobHint} />
                         <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people)} defaultValue={v?.supervisorId ?? ""} />
                     </div>
-                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : ["consultant"]} />
+                    {/* PLAT-01: no role is assumed; each one gives access, so each is chosen. */}
+                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : []} />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
                         <TextField label={t.startDate} name="startDate" type="date" defaultValue={v?.startDate ?? today()} />
                     </div>
+                    <CheckboxesField legend={t.inviteLegend} name="invite" options={{ now: t.inviteNow }} checked={v ? picked(v.invite) : ["now"]} />
                 </>
             )}
         </FormDialog>
@@ -105,6 +107,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
                         <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
                     </div>
                     <TextField label={t.payrollId} name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint={t.payrollHint} />
+                    <TextField label={t.commute} name="commuteMiles" inputMode="decimal" maxLength={5} defaultValue={v?.commuteMiles ?? String(person.commuteMiles)} hint={t.commuteHint} />
                     <ChoiceField label={words.language.titleForm} name="titleForm" options={words.language.titleForms} defaultValue={v?.titleForm ?? person.titleForm} hint={words.language.titleFormLede} />
                 </>
             )}
@@ -176,6 +179,7 @@ export function CredentialDialog({
 export function StaffStatusMenu({ person }: { person: StaffDetail }) {
     const t = useWords().t.visits.staff;
     const set = updateStaff.bind(null, person.id);
+    const leave = deactivateStaff.bind(null, person.id);
     const [state, formAction, pending] = useActionState(set, initialFormState);
     const [, startTransition] = useTransition();
     const [confirming, setConfirming] = useState(false);
@@ -184,9 +188,20 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
         form.set("active", "true");
         startTransition(() => formAction(form));
     };
+    // D-59: they stay on as now, with no last day.
+    const stay = () => {
+        const form = new FormData();
+        form.set("leavesOn", "");
+        startTransition(() => formAction(form));
+    };
     const loose = [
         person.clients.length ? t.looseClients(person.clients.length) : "",
         person.reports.length ? t.looseReports(person.reports.length) : "",
+    ].filter(Boolean);
+    // Booked work is not moved for them: say so, and what it means for the crisis line.
+    const booked = [
+        person.upcoming.visits ? t.bookedVisits(person.upcoming.visits) : "",
+        person.upcoming.onCallShifts ? t.bookedShifts(person.upcoming.onCallShifts) : "",
     ].filter(Boolean);
     return (
         <>
@@ -198,6 +213,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                    {person.leavesOn && <DropdownMenuItem onClick={stay}>{t.takeBack}</DropdownMenuItem>}
                     {person.active ? (
                         <DropdownMenuItem onClick={() => setConfirming(true)}>{t.deactivateMenu}</DropdownMenuItem>
                     ) : (
@@ -210,16 +226,12 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 open={confirming}
                 onOpenChange={setConfirming}
                 title={t.deactivateTitle(person.name)}
-                description={
-                    loose.length
-                        ? t.unassigned(loose)
-                        : t.noLoose
-                }
-                action={set}
+                description={[loose.length ? t.unassigned(loose) : t.noLoose, booked.length ? t.stayBooked(booked, person.upcoming.onCallShifts > 0) : ""].filter(Boolean).join(" ")}
+                action={leave}
                 submitLabel={t.deactivate}
                 size="sm"
             >
-                {() => <input type="hidden" name="active" value="false" />}
+                {(v) => <TextField label={t.lastDay} name="leavesOn" type="date" defaultValue={v?.leavesOn ?? person.leavesOn ?? ""} hint={t.lastDayHint} />}
             </FormDialog>
         </>
     );

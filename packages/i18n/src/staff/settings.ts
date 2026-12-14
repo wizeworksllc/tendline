@@ -1,3 +1,4 @@
+import { possessive } from "../possessive.ts";
 // The staff app's settings words, English and Spanish (NAV-12): every
 // settings page but Language, which lives with the frame. Page titles come
 // from shared.settingsNav, value lists from terms(), and dates, times and
@@ -441,7 +442,8 @@ const en = {
   centers: {
     lede: "The Regional Centers this agency is vendored with, the services and rates on each vendor number, and whether its billing worksheet is ready.",
     none: "No Regional Centers yet",
-    noneText: "Add each center the agency is vendored with. Billing worksheets need at least one.",
+    noneText: "Add each center the agency is vendored with. Billing worksheets need at least one. An agency that bills homes or programs itself adds them as private-pay customers instead.",
+    privatePay: "Private-pay customers",
     loading: "Loading Regional Center",
     confirmed: "Confirmed",
     /** "Monthly invoice through DDS eBilling for Fresno, Kings and Tulare counties". */
@@ -456,7 +458,7 @@ const en = {
     noServices: "No services yet",
     noServicesText: (center: string) => `Add each service ${center} authorizes, with its vendor number, codes and rate.`,
     rateNote:
-      "Visits bill at the rate in effect on the visit date. A new rate is added with its start date; past rates are kept for corrections and audits.",
+      "Visits bill at the rate in effect on the visit date. To add a new rate, open the service by its name and give the date the rate starts. A rate a month was invoiced at is kept for corrections and audits.",
     ebillingWorksheet: "eBilling worksheet",
     invoiceWorksheet: "Invoice worksheet",
     openWorksheet: "Open worksheet",
@@ -530,7 +532,7 @@ const en = {
     codeSub: (c: string) => `sub-code ${c}`,
     addRate: "Add rate",
     addARate: "Add a rate",
-    addRateText: "Add a rate with the date it starts. Visits before that date keep the earlier rate.",
+    addRateText: "Add a rate with the date it starts. Visits before that date keep the earlier rate. A wrong rate can be removed until a month is invoiced at it.",
     newRate: "New rate ($)",
     editNotes: "Edit notes for billing",
     notesText: (center: string) => `Shown to billing staff on the ${center} worksheet. No client details.`,
@@ -595,7 +597,7 @@ const en = {
     noRateText: "Set the rate before the field app counts miles. Mileage is not paid without one.",
     firstTrip: "The first trip starts at",
     commute: "Take off the usual commute",
-    commuteText: "The first and last trips of the day subtract the person's usual commute.",
+    commuteText: "The day's first trip from home takes off the person's usual commute, set on their staff record.",
     facility: "Pay the drive to facility sessions",
     facilityText:
       "The drive to a training or consulting session at a facility is paid as mileage, and the next trip of the day starts at the facility. Off, sessions pay hours only.",
@@ -729,6 +731,8 @@ const en = {
     kindText: { text: "A paragraph or more", list: "Short items, one a line", steps: "Numbered steps, each with what to do and what to say", rows: "Rows, each with a label and details" },
     onCard: (n: number): string => (n === 1 ? "The first step prints on the H.E.L.P. card" : `The first ${n} steps print on the H.E.L.P. card`),
     targets: "Holds the client's target behaviors, which session notes count",
+    noTargets: "Visits have no behavior counters yet",
+    noTargetsText: "Consultants count and time behaviors from a plan table that holds the client's target behaviors. Edit a template, make a section a Table, and tick \"This table holds the client's target behaviors\". Plans started after that use it.",
     spanish: (title: string): string => `Spanish: ${title}`,
     editTemplate: "Edit template",
     editText: "Plans already started keep their sections. New plans and reviews use the changed template.",
@@ -917,7 +921,7 @@ const en = {
     },
     what: "What",
     from: "From",
-    onlyEntries: (name: string) => `Only ${name}'s entries`,
+    onlyEntries: (name: string) => `Only ${possessive(name)} entries`,
     noEntries: "No entries",
     noEntriesText: (days: number) => `Nothing matches in the last ${days} days. Try a longer period or another action.`,
     breakGlass: (count: number, days: number) =>
@@ -1007,13 +1011,13 @@ const en = {
     yearsHint: (range: string) => `Title 17 asks for 5 or more. ${range}`,
     minorAge: "Minor's records kept until age",
     hold: "Hold",
-    holdTitle: (name: string) => `Hold ${name}'s records`,
+    holdTitle: (name: string) => `Hold ${possessive(name)} records`,
     holdText: (day: string) => `The records stay past ${day} until you release the hold.`,
     holdRecords: "Hold records",
     why: "Why keep them",
     whyHint: "For example: a lawsuit, an audit or a records request. Write no health information here.",
     release: "Release",
-    releaseTitle: (name: string) => `Release the hold on ${name}'s records`,
+    releaseTitle: (name: string) => `Release the hold on ${possessive(name)} records`,
     releaseText: (day: string) => `The records follow the agency's rules again. Their date is ${day}.`,
     releaseHold: "Release hold",
     rulesError: "Enter each rule as a whole number",
@@ -1442,7 +1446,8 @@ const es: Words = {
   centers: {
     lede: "Los Centros Regionales con los que la agencia tiene contrato, los servicios y tarifas de cada número de proveedor, y si su hoja de facturación está lista.",
     none: "Aún no hay Centros Regionales",
-    noneText: "Agregue cada centro con el que la agencia tiene contrato. Las hojas de facturación necesitan al menos uno.",
+    noneText: "Agregue cada centro con el que la agencia tiene contrato. Las hojas de facturación necesitan al menos uno. Una agencia que factura directamente a hogares o programas los agrega como clientes de pago privado.",
+    privatePay: "Clientes de pago privado",
     loading: "Cargando el Centro Regional",
     confirmed: "Confirmada",
     invoiceFor: (method, counties, one) => `${method} para ${one ? "el condado de" : "los condados de"} ${counties}`,
@@ -1456,7 +1461,7 @@ const es: Words = {
     noServices: "Aún no hay servicios",
     noServicesText: (center) => `Agregue cada servicio que autoriza ${center}, con su número de proveedor, códigos y tarifa.`,
     rateNote:
-      "Las visitas se facturan a la tarifa vigente en la fecha de la visita. Una tarifa nueva se agrega con su fecha de inicio; las tarifas anteriores se guardan para correcciones y auditorías.",
+      "Las visitas se facturan a la tarifa vigente en la fecha de la visita. Para agregar una tarifa nueva, abra el servicio por su nombre y dé la fecha en que empieza. Una tarifa con la que se facturó un mes se guarda para correcciones y auditorías.",
     ebillingWorksheet: "Hoja de eBilling",
     invoiceWorksheet: "Hoja de factura",
     openWorksheet: "Abrir hoja",
@@ -1530,7 +1535,7 @@ const es: Words = {
     codeSub: (c) => `subcódigo ${c}`,
     addRate: "Agregar tarifa",
     addARate: "Agregar una tarifa",
-    addRateText: "Agregue una tarifa con la fecha en que empieza. Las visitas antes de esa fecha conservan la tarifa anterior.",
+    addRateText: "Agregue una tarifa con la fecha en que empieza. Las visitas antes de esa fecha conservan la tarifa anterior. Una tarifa equivocada se puede quitar hasta que se facture un mes con ella.",
     newRate: "Tarifa nueva ($)",
     editNotes: "Editar notas para facturación",
     notesText: (center) => `Las ve el personal de facturación en la hoja de ${center}. Sin datos de clientes.`,
@@ -1592,7 +1597,7 @@ const es: Words = {
     noRateText: "Fije la tarifa antes de que la app de campo cuente millas. Sin tarifa no se paga millaje.",
     firstTrip: "El primer viaje empieza en",
     commute: "Descontar el trayecto habitual",
-    commuteText: "El primer y el último viaje del día restan el trayecto habitual de la persona.",
+    commuteText: "El primer viaje del día desde su casa resta el trayecto habitual de la persona, que se pone en su registro de personal.",
     facility: "Pagar el viaje a las sesiones en centros",
     facilityText:
       "El viaje a una sesión de capacitación o consultoría en un centro se paga como millaje, y el siguiente viaje del día empieza en el centro. Desactivado, las sesiones pagan solo horas.",
@@ -1719,6 +1724,8 @@ const es: Words = {
     kindText: { text: "Uno o más párrafos", list: "Puntos cortos, uno por línea", steps: "Pasos numerados, cada uno con qué hacer y qué decir", rows: "Filas, cada una con un nombre y detalles" },
     onCard: (n) => (n === 1 ? "El primer paso se imprime en la tarjeta H.E.L.P." : `Los primeros ${n} pasos se imprimen en la tarjeta H.E.L.P.`),
     targets: "Contiene las conductas objetivo del cliente, que las notas de sesión cuentan",
+    noTargets: "Las visitas aún no tienen contadores de conductas",
+    noTargetsText: "Los consultores cuentan y miden conductas desde una tabla del plan que contiene las conductas objetivo del cliente. Edite una plantilla, haga una sección Tabla y marque \"Esta tabla contiene las conductas objetivo del cliente\". Los planes que empiecen después la usan.",
     spanish: (title) => `En español: ${title}`,
     editTemplate: "Editar plantilla",
     editText: "Los planes ya empezados conservan sus secciones. Los planes nuevos y las revisiones usan la plantilla cambiada.",

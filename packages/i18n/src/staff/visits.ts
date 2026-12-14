@@ -1,3 +1,4 @@
+import { possessive } from "../possessive.ts";
 // The staff app's visits words, English and Spanish (NAV-12): visits and the
 // review queue, staff and their credentials, training, Today, notices, and the
 // sign-in, support and error pages. Value lists come from terms(); dates,
@@ -123,6 +124,8 @@ const en = {
     facility: "Facility",
     chooseFacility: "Choose the facility",
     facilityHint: "Checked in by the facility's address. No card needed.",
+    noHome: "No home address is on file, so the location check cannot run. Add it on the client's Overview, under Profile.",
+    noNoteForm: (service: string) => `${service} has no note template yet, so the consultant can't write this visit's note. Add one in Settings, under Note templates.`,
     client: "Client",
     clientPlaceholder: "Last name or UCI",
     clientEmpty: "No active client with an open authorization matches",
@@ -170,8 +173,10 @@ const en = {
     review: "Review",
     /** "Sent back Dec 3 by Ana Ruiz". */
     decided: (decision: string, day: string, by: string | null) => `${decision} ${day}${by ? ` by ${by}` : ""}`,
-    explanation: (staff: string) => `${staff}'s explanation`,
+    explanation: (staff: string) => `${possessive(staff)} explanation`,
     noExplanation: (staff: string) => `${staff} did not add one.`,
+    /** Flagged with no note, but a manual check-in or a miles change came with a reason. */
+    reasonsUnderChecks: (staff: string) => `${staff} added no other note. The reasons given are under Checks.`,
     checks: "Checks",
     checkInOut: "Check-in and check-out",
     checkedIn: "Checked in",
@@ -198,6 +203,7 @@ const en = {
     milesClaimed: "Miles claimed",
     changedFrom: (from: string, reason: string) => `Changed from ${from}: “${reason}”`,
     noDistance: "no worked-out distance",
+    lessCommute: (typed: string | null, commute: string) => (typed ? `Typed ${typed}, less the ${commute} usual commute` : `Less the ${commute} usual commute`),
     receipt: "Receipt",
     noReceipt: "No receipt",
     firstVisit: (staff: string) => `The first visit of ${staff}’s day. No miles are paid for it.`,
@@ -266,7 +272,7 @@ const en = {
     title: "Approvals",
     rules: "Approval rules",
     needReview: (n: number) => `${n} ${n === 1 ? "visit needs" : "visits need"} your review.`,
-    noneWaiting: "No visit is waiting for review.",
+    noneWaiting: "No visit is waiting for your review.",
     backWith: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} back with the consultant.`,
     auto: (n: number, days: number) =>
       `${n} ${n === 1 ? "visit passed every check and was" : "visits passed every check and were"} approved automatically in the last ${days} days.`,
@@ -276,6 +282,8 @@ const en = {
     viewThem: "View them",
     nothingForConsultant: "Nothing here for this consultant",
     caughtUp: "All caught up",
+    /** The reader's own visits still wait for someone else. */
+    ownWaiting: (n: number) => `Nothing waits for you. Your own ${n === 1 ? "visit waits" : `${n} visits wait`} for another BCBA or an Owner.`,
     showAllConsultants: "Show all consultants",
     spotCheck: "Spot-check automatic approvals",
     search: "Search client or consultant",
@@ -297,6 +305,8 @@ const en = {
     authEnds: (number: string, day: string) => `Authorization ${number}, ends ${day}`,
     history: "History",
     waitingFor: (staff: string) => `Waiting for ${staff} to fix the visit and send it again.`,
+    /** APPR-02: the reviewer delivered this visit, so they can't decide on it. */
+    ownVisit: "This is your own visit, so someone else approves it: another BCBA or an Owner.",
     context: (card: string | null, accuracy: number | null) =>
       `${[card ? `The scanned card was the client's own (${card})` : null, accuracy !== null ? `GPS accuracy was ${accuracy} m` : null]
         .filter(Boolean)
@@ -365,6 +375,8 @@ const en = {
     add: "Add staff",
     addTitle: "Add a staff member",
     addText: "Credentials are added on their page after this.",
+    inviteLegend: "Sign-in",
+    inviteNow: "Email them an invitation to set a password now",
     fullName: "Full name",
     email: "Work email",
     jobTitle: "Job title",
@@ -382,6 +394,8 @@ const en = {
     roleText: "Roles decide what this person can open, and which credentials they must keep current.",
     payrollId: "Payroll ID",
     payrollHint: "The ID your payroll system knows this person by. It goes on each row of the payroll file",
+    commute: "Usual commute, miles",
+    commuteHint: "From home to where they would usually work. When Settings › Mileage takes off the usual commute, this comes off the day's first trip from home.",
     addCredential: "Add credential",
     addCredentialTitle: "Add a credential",
     renew: "Renew",
@@ -404,8 +418,17 @@ const en = {
     looseClients: (n: number) => `${n} ${n === 1 ? "client" : "clients"}`,
     looseReports: (n: number) => `${n} ${n === 1 ? "person who reports" : "people who report"} to them`,
     unassigned: (parts: string[]) => `Their ${parts.join(" and ")} become unassigned until you reassign them. Their records and notes are kept.`,
-    noLoose: "They can no longer sign in. Their records and notes are kept, and they can be reactivated.",
+    noLoose: "Once switched off, they can't sign in. Their records and notes are kept, and they can be reactivated.",
+    bookedVisits: (n: number) => `${n} upcoming ${n === 1 ? "visit" : "visits"}`,
+    bookedShifts: (n: number) => `${n} on-call ${n === 1 ? "shift" : "shifts"}`,
+    stayBooked: (parts: string[], onCall: boolean) =>
+      `Their ${parts.join(" and ")} stay on their name, and nobody covers them until you give them to someone else.${onCall ? " During those shifts the crisis line rings nobody." : ""}`,
     deactivate: "Deactivate",
+    /** D-59: deactivate at the end of a day the office picks. */
+    lastDay: "Last day",
+    lastDayHint: "Leave it empty to switch them off now. With a date, they work and sign in as usual through that day.",
+    takeBack: "Take back last day",
+    lastDayOn: (day: string) => `Last day ${day}`,
     setTarget: "Set",
     changeTarget: "Change",
     setTargetLabel: "Set hour target",
@@ -423,6 +446,8 @@ const en = {
     active: "Active",
     inactive: "Inactive",
     started: (day: string) => ` Started ${day}.`,
+    /** D-59: said under the name while a last day is set. */
+    leaving: (day: string) => ` Switched off when ${day} ends.`,
     credentials: "Credentials",
     inactiveNote: "Kept on file. Expiry is not tracked while this person is inactive.",
     noneRequired: "No credential is required for these roles.",
@@ -444,6 +469,7 @@ const en = {
     nobody: "Nobody",
     region: "Region",
     payrollId: "Payroll ID",
+    commute: "Usual commute",
     signIn: "Sign-in",
     hourTarget: "Hour target",
     clients: "Clients",
@@ -582,6 +608,10 @@ const en = {
       title: (n: number) => `${n} ${n === 1 ? "referral needs" : "referrals need"} an answer within a day`,
       text: "The 24-hour clock counts working days only.",
     },
+    referralsNew: {
+      title: (n: number) => `${n} new ${n === 1 ? "referral" : "referrals"} to answer`,
+      text: (due: string) => `The first is due by ${due}. The 24-hour clock counts working days only.`,
+    },
     monthEnd: {
       title: (n: number, month: string) => `${n} ${n === 1 ? "worksheet" : "worksheets"} for ${month} ${n === 1 ? "is" : "are"} not entered`,
       text: "Enter each in the Regional Center's eBilling portal, then mark it entered.",
@@ -590,7 +620,7 @@ const en = {
     notes: {
       title: (n: number) => `${n} ${n === 1 ? "note is" : "notes are"} overdue`,
       text: (hours: number, staff: string, day: string) =>
-        `Not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out. The oldest is ${staff}'s, from ${day}.`,
+        `Not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out. The oldest is ${possessive(staff)}, from ${day}.`,
     },
     crisis: {
       title: (n: number) => `${n} ${n === 1 ? "crisis call" : "crisis calls"} for your clients since yesterday`,
@@ -599,6 +629,28 @@ const en = {
     },
     seeVisits: "See visits",
     seeClients: "See clients",
+    noPlan: {
+      one: (client: string): string => `${client} has no plan yet`,
+      many: (n: number): string => `${n} of your clients have no plan yet`,
+      text: "The plan guides every visit and puts its steps on the client's card.",
+      start: "Start a plan",
+    },
+    changeAsked: {
+      title: (client: string, who: string): string => `${client}: ${who} asked for a change to the plan`,
+      text: "Read what they asked, call them back or send a new version, then mark it answered.",
+      action: "Read the request",
+    },
+    visitApp: {
+      title: "Check in to your visits on your phone",
+      text: "Open the visit app on your phone and add it to your home screen. Your visits, notes and mileage are there:",
+    },
+    myDraft: {
+      title: (client: string, plan: string): string => `${client}: ${plan} is still a draft`,
+      text: "Finish it, then send it for signature.",
+      sentBack: (client: string, plan: string, reviewer: string): string => `${client}: ${reviewer} sent ${plan} back`,
+      sentBackText: "Read the note on the plan, change the draft, then ask again or send it for signature.",
+      action: "Open draft",
+    },
     toReview: {
       title: (client: string, plan: string): string => `${client}: ${plan} is waiting for your review`,
       text: "Read the draft, then mark it reviewed or send it back.",
@@ -610,6 +662,16 @@ const en = {
       more: (n: number) => `${n} more ${n === 1 ? "plan waits" : "plans wait"} for your signature`,
       moreText: "Open each one from Plans, Needs action.",
       action: "Sign",
+    },
+    setup: {
+      title: (agency: string, done: number, all: number) => `Finish setting up ${agency}: ${done} of ${all} done`,
+      next: (step: string) => `Next: ${step}.`,
+      details: "the agency's legal name, main phone and mailing address, for invoices and emails",
+      billing: "a Regional Center with a service, or a private-pay customer, so visits have something to bill",
+      notes: "a session note template for each kind of service you offer, so consultants can write their notes",
+      targets: "a plan table that holds the client's target behaviors, so consultants can count them on a visit",
+      people: "invite your staff",
+      action: "Continue",
     },
     seeStaff: "See staff",
     answer: "Answer",
@@ -688,6 +750,10 @@ const en = {
     title: "Support access",
     left: (agency: string) => `You left ${agency}`,
     leftText: "Your support access from this browser has ended. To come back while the grant runs, open the agency again from the console.",
+    /** PLAT-01: support access that went unused for the idle limit. */
+    idle: (agency: string) => `Your support access to ${agency} ended`,
+    idleText: (minutes: number) =>
+      `For privacy, support access ends after ${minutes} minutes without use. To come back while the grant runs, open the agency again from the console.`,
     unusable: "This link did not work. Open the agency again from the console",
     noLink: "This address has no support link in it. Open the agency from the console",
     notIn: (agency: string) => `You are not in ${agency}`,
@@ -697,7 +763,7 @@ const en = {
   noAccess: {
     title: "No access",
     heading: "Your role can't open this page",
-    text: "Each role sees only the work it does. If you need this page, ask an Owner or Operations manager to change your roles.",
+    text: "Each role sees only the work it does. If you need this page, ask another Owner or an Operations manager to change your roles. Nobody changes their own roles.",
     goToday: "Go to Today",
   },
   /** A page that could not reach the API. */
@@ -822,6 +888,8 @@ const es: Words = {
     facility: "Centro",
     chooseFacility: "Elija el centro",
     facilityHint: "La llegada se mide con la dirección del centro. No se necesita tarjeta.",
+    noHome: "No hay dirección de casa registrada, así que no se puede comprobar la ubicación. Agréguela en el Resumen del cliente, en Perfil.",
+    noNoteForm: (service) => `${service} aún no tiene plantilla de nota, así que el consultor no podrá escribir la nota de esta visita. Agréguela en Configuración, en Plantillas de notas.`,
     client: "Cliente",
     clientPlaceholder: "Apellido o UCI",
     clientEmpty: "Ningún cliente activo con autorización abierta coincide",
@@ -868,6 +936,7 @@ const es: Words = {
     decided: (decision, day, by) => `${decision} el ${day}${by ? ` por ${by}` : ""}`,
     explanation: (staff) => `Explicación de ${staff}`,
     noExplanation: (staff) => `${staff} no agregó ninguna.`,
+    reasonsUnderChecks: (staff) => `${staff} no agregó otra nota. Las razones que dio están en Verificaciones.`,
     checks: "Verificaciones",
     checkInOut: "Llegada y salida",
     checkedIn: "Llegada",
@@ -893,6 +962,7 @@ const es: Words = {
     milesClaimed: "Millas reclamadas",
     changedFrom: (from, reason) => `Cambiado de ${from}: “${reason}”`,
     noDistance: "sin distancia calculada",
+    lessCommute: (typed, commute) => (typed ? `Escribió ${typed}, menos ${commute} de trayecto habitual` : `Menos ${commute} de trayecto habitual`),
     receipt: "Recibo",
     noReceipt: "Sin recibo",
     firstVisit: (staff) => `La primera visita del día de ${staff}. No se pagan millas por ella.`,
@@ -955,7 +1025,7 @@ const es: Words = {
     title: "Aprobaciones",
     rules: "Reglas de aprobación",
     needReview: (n) => `${n} ${n === 1 ? "visita necesita" : "visitas necesitan"} su revisión.`,
-    noneWaiting: "Ninguna visita espera revisión.",
+    noneWaiting: "Ninguna visita espera su revisión.",
     backWith: (n) => `${n} ${n === 1 ? "visita está" : "visitas están"} de vuelta con el consultor.`,
     auto: (n, days) =>
       `${n} ${n === 1 ? "visita pasó todas las verificaciones y se aprobó" : "visitas pasaron todas las verificaciones y se aprobaron"} automáticamente en los últimos ${days} días.`,
@@ -965,6 +1035,7 @@ const es: Words = {
     viewThem: "Verlas",
     nothingForConsultant: "Nada aquí para este consultor",
     caughtUp: "Todo al día",
+    ownWaiting: (n) => `Nada espera por usted. ${n === 1 ? "Su propia visita espera" : `Sus propias ${n} visitas esperan`} a otro BCBA o a un Dueño.`,
     showAllConsultants: "Mostrar todos los consultores",
     spotCheck: "Revisar aprobaciones automáticas",
     search: "Buscar cliente o consultor",
@@ -986,6 +1057,7 @@ const es: Words = {
     authEnds: (number, day) => `Autorización ${number}, termina el ${day}`,
     history: "Historial",
     waitingFor: (staff) => `Esperando a que ${staff} corrija la visita y la envíe de nuevo.`,
+    ownVisit: "Esta visita es suya, así que la aprueba otra persona: otro BCBA o un Dueño.",
     context: (card, accuracy) => {
       const said = [card ? `la tarjeta escaneada era la del cliente (${card})` : null, accuracy !== null ? `la precisión del GPS fue de ${accuracy} m` : null]
         .filter(Boolean)
@@ -1054,6 +1126,8 @@ const es: Words = {
     add: "Agregar personal",
     addTitle: "Agregar un miembro del personal",
     addText: "Las credenciales se agregan después en su página.",
+    inviteLegend: "Inicio de sesión",
+    inviteNow: "Enviarle ahora una invitación por correo para crear su contraseña",
     fullName: "Nombre completo",
     email: "Correo de trabajo",
     jobTitle: "Puesto",
@@ -1071,6 +1145,8 @@ const es: Words = {
     roleText: "Los roles deciden qué puede abrir esta persona y qué credenciales debe mantener vigentes.",
     payrollId: "ID de nómina",
     payrollHint: "El ID con que su sistema de nómina conoce a esta persona. Va en cada fila del archivo de nómina",
+    commute: "Trayecto habitual, millas",
+    commuteHint: "De su casa a donde trabajaría normalmente. Si Ajustes › Millaje descuenta el trayecto habitual, se resta del primer viaje del día desde su casa.",
     addCredential: "Agregar credencial",
     addCredentialTitle: "Agregar una credencial",
     renew: "Renovar",
@@ -1092,8 +1168,16 @@ const es: Words = {
     looseClients: (n) => `${n} ${n === 1 ? "cliente" : "clientes"}`,
     looseReports: (n) => `${n} ${n === 1 ? "persona que le reporta" : "personas que le reportan"}`,
     unassigned: (parts) => `Sus ${parts.join(" y ")} quedan sin asignar hasta que los reasigne. Sus expedientes y notas se conservan.`,
-    noLoose: "Ya no podrá iniciar sesión. Sus expedientes y notas se conservan, y se puede reactivar.",
+    noLoose: "Una vez desactivada la cuenta, no se puede iniciar sesión. Sus expedientes y notas se conservan, y se puede reactivar.",
+    bookedVisits: (n) => `${n} ${n === 1 ? "visita próxima" : "visitas próximas"}`,
+    bookedShifts: (n) => `${n} ${n === 1 ? "turno de guardia" : "turnos de guardia"}`,
+    stayBooked: (parts, onCall) =>
+      `Sus ${parts.join(" y ")} siguen a su nombre, y nadie las cubre hasta que se las asigne a otra persona.${onCall ? " Durante esos turnos la línea de crisis no le suena a nadie." : ""}`,
     deactivate: "Desactivar",
+    lastDay: "Último día",
+    lastDayHint: "Déjelo vacío para desactivar ahora. Con una fecha, trabaja e inicia sesión como siempre hasta ese día.",
+    takeBack: "Quitar el último día",
+    lastDayOn: (day) => `Último día: ${day}`,
     setTarget: "Fijar",
     changeTarget: "Cambiar",
     setTargetLabel: "Fijar la meta de horas",
@@ -1110,6 +1194,7 @@ const es: Words = {
     active: "Activo",
     inactive: "Inactivo",
     started: (day) => ` Empezó el ${day}.`,
+    leaving: (day) => ` Se desactiva al terminar el ${day}.`,
     credentials: "Credenciales",
     inactiveNote: "Se conservan en el archivo. El vencimiento no se sigue mientras esta persona esté inactiva.",
     noneRequired: "Estos roles no requieren credenciales.",
@@ -1131,6 +1216,7 @@ const es: Words = {
     nobody: "Nadie",
     region: "Región",
     payrollId: "ID de nómina",
+    commute: "Trayecto habitual",
     signIn: "Inicio de sesión",
     hourTarget: "Meta de horas",
     clients: "Clientes",
@@ -1262,6 +1348,10 @@ const es: Words = {
       title: (n) => `${n} ${n === 1 ? "referido pasó" : "referidos pasaron"} la hora de respuesta`,
       text: "Llame o escriba al Coordinador de Servicios con una decisión o una fecha de lista de espera.",
     },
+    referralsNew: {
+      title: (n) => `${n} ${n === 1 ? "referido nuevo" : "referidos nuevos"} por responder`,
+      text: (due) => `El primero vence: ${due}. El reloj de 24 horas cuenta solo días hábiles.`,
+    },
     referralsDue: {
       title: (n) => `${n} ${n === 1 ? "referido necesita" : "referidos necesitan"} respuesta en menos de un día`,
       text: "El reloj de 24 horas cuenta solo días hábiles.",
@@ -1282,6 +1372,28 @@ const es: Words = {
     },
     seeVisits: "Ver visitas",
     seeClients: "Ver clientes",
+    noPlan: {
+      one: (client) => `${client} aún no tiene plan`,
+      many: (n) => `${n} de sus clientes aún no tienen plan`,
+      text: "El plan guía cada visita y pone sus pasos en la tarjeta del cliente.",
+      start: "Empezar un plan",
+    },
+    changeAsked: {
+      title: (client, who) => `${client}: ${who} pidió un cambio en el plan`,
+      text: "Lea lo que pidió, llámele o envíe una nueva versión y márquelo respondido.",
+      action: "Leer el pedido",
+    },
+    visitApp: {
+      title: "Registre sus visitas en el teléfono",
+      text: "Abra la aplicación de visitas en su teléfono y agréguela a la pantalla de inicio. Allí están sus visitas, notas y millas:",
+    },
+    myDraft: {
+      title: (client, plan) => `${client}: ${plan} sigue en borrador`,
+      text: "Termínelo y envíelo para firma.",
+      sentBack: (client, plan, reviewer) => `${client}: ${reviewer} devolvió ${plan}`,
+      sentBackText: "Lea la nota en el plan, cambie el borrador y vuelva a pedir la revisión o envíelo para firma.",
+      action: "Abrir borrador",
+    },
     toReview: {
       title: (client, plan) => `${client}: ${plan} espera su revisión`,
       text: "Lea el borrador y márquelo revisado o devuélvalo.",
@@ -1294,6 +1406,16 @@ const es: Words = {
       moreText: "Abra cada uno desde Planes, Requieren acción.",
       action: "Firmar",
     },
+    setup: {
+      title: (agency, done, all) => `Termine de configurar ${agency}: ${done} de ${all} listos`,
+      next: (step) => `Sigue: ${step}.`,
+      details: "el nombre legal, el teléfono principal y la dirección postal de la agencia, para facturas y correos",
+      billing: "un centro regional con un servicio, o un cliente de pago privado, para que las visitas tengan qué facturar",
+      notes: "una plantilla de nota de sesión para cada tipo de servicio que ofrece, para que los consultores puedan escribir sus notas",
+      targets: "una tabla del plan con las conductas objetivo del cliente, para que los consultores las cuenten en la visita",
+      people: "invite a su personal",
+      action: "Continuar",
+    },
     seeStaff: "Ver personal",
     answer: "Responder",
     openBilling: "Abrir facturación",
@@ -1303,10 +1425,10 @@ const es: Words = {
     visitsToday: (n, done, late) =>
       `${n} ${n === 1 ? "visita" : "visitas"} hoy${done ? `, ${done} ${done === 1 ? "terminada" : "terminadas"}` : ""}${late ? `, ${late} sin llegada` : ""}.`,
     noVisits: "No hay visitas programadas hoy.",
-    needYou: (n) => `${n} ${n === 1 ? "cosa lo necesita" : "cosas lo necesitan"}.`,
-    nothing: "Nada lo necesita.",
-    needsYou: "Lo necesitan",
-    nothingNow: "Nada lo necesita ahora",
+    needYou: (n) => `${n} ${n === 1 ? "cosa necesita su atención" : "cosas necesitan su atención"}.`,
+    nothing: "Nada necesita su atención.",
+    needsYou: "Necesitan su atención",
+    nothingNow: "Nada necesita su atención ahora",
     nothingNowText:
       "Las llegadas tarde, los referidos en el reloj, las visitas por revisar, las notas vencidas, las hojas por registrar y las autorizaciones y credenciales por renovar aparecen aquí cuando su rol se encarga de ellas.",
     office: "De la oficina",
@@ -1355,7 +1477,7 @@ const es: Words = {
   notices: {
     title: "Avisos",
     loading: "Cargando los avisos",
-    nothingUnread: "Nada sin leer. Aquí aparecen las autorizaciones, credenciales, referidos, visitas y escaneos de tarjetas que lo necesitan.",
+    nothingUnread: "Nada sin leer. Aquí aparecen las autorizaciones, credenciales, referidos, visitas y escaneos de tarjetas que necesitan su atención.",
     unread: (n) => `${n} sin leer. Abra un aviso para ir al expediente de que trata.`,
     markAll: "Marcar todo como leído",
     gone: "El expediente ya no está en el archivo",
@@ -1369,6 +1491,9 @@ const es: Words = {
     title: "Acceso de soporte",
     left: (agency) => `Salió de ${agency}`,
     leftText: "Su acceso de soporte desde este navegador terminó. Para volver mientras dure el permiso, abra la agencia de nuevo desde la consola.",
+    idle: (agency) => `Su acceso de soporte a ${agency} terminó`,
+    idleText: (minutes) =>
+      `Por privacidad, el acceso de soporte termina después de ${minutes} minutos sin uso. Para volver mientras dure el permiso, abra la agencia de nuevo desde la consola.`,
     unusable: "Este enlace no funcionó. Abra la agencia de nuevo desde la consola",
     noLink: "Esta dirección no tiene enlace de soporte. Abra la agencia desde la consola",
     notIn: (agency) => `No está en ${agency}`,
@@ -1377,7 +1502,7 @@ const es: Words = {
   noAccess: {
     title: "Sin acceso",
     heading: "Su rol no puede abrir esta página",
-    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a un Dueño o a un gerente de Operaciones que cambie sus roles.",
+    text: "Cada rol ve solo el trabajo que hace. Si necesita esta página, pida a otro Dueño o a un gerente de Operaciones que cambie sus roles. Nadie cambia sus propios roles.",
     goToday: "Ir a Hoy",
   },
   error: {

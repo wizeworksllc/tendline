@@ -3,12 +3,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { importTenants } from "@tendline/db";
+import { importTenants, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { createAuth, type Auth } from "@tendline/auth";
 import type { Me, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
+import { sql } from "drizzle-orm";
 
 let t: TestDatabase;
 let auth: Auth;
@@ -130,8 +131,17 @@ describe("staff sign-in (PLAT-01)", () => {
     // GET /me: who is signed in, for the sidebar and its role-based places.
     const me = await json<Me>(await pat.call(app(), "/me", TK));
     expect(me).toMatchObject({ id: person.id, name: "Pat Lee", email: "pat.lee@example.test", roles: ["operations"] });
+    // VISIT-11: where a consultant checks in, for the link on Today.
+    expect(me.visitApp).toMatch(/^https:\/\/field\.tk\./);
     expect((await json<StaffDetail>(await browser().call(admin(), `/staff/${person.id}`, TK))).twoStep).toBe(true);
 
+    // PLAT-03: each sign-in is one row in the agency's audit log, made by the step that really signs in.
+    const [tk] = await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants where slug = 'tk'`);
+    const signIns = () =>
+      withTenant(t.app.db, { tenantId: tk!.id }, async (tx) =>
+        (await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where action = 'sign_in' and actor_id = ${person.id}`))[0]!.n);
+    const before = await signIns();
+    expect(before).toBeGreaterThan(0);
     await pat.call(app(), "/auth/sign-out", TK, { body: {} });
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
     const first = await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
@@ -141,6 +151,7 @@ describe("staff sign-in (PLAT-01)", () => {
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: "000000" === totp(secret) ? "111111" : "000000" } })).status).toBe(401);
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
+    expect(await signIns()).toBe(before + 1);
   });
 
   it("TEN-02 a session made on one agency's address does nothing on another's, and a non-member can't sign in there", async () => {
@@ -156,14 +167,54 @@ describe("staff sign-in (PLAT-01)", () => {
     expect((await elsewhere.call(app(), "/me/nav-counts", DEMO)).status).toBe(401);
   });
 
+  it("PLAT-01 signs a person out of the office app after 15 minutes without use, and every sign-in ends after 12 hours", async () => {
+    const sessions = () =>
+      t.owner.db.execute<{ id: string; hours: number }>(
+        sql`select s.id, extract(epoch from s.expires_at - s.created_at) / 3600 as hours from auth.session s join auth."user" u on u.id = s.user_id where u.email = 'pat.lee@example.test'`,
+      );
+    const [made] = await sessions();
+    expect(Math.round(Number(made!.hours))).toBe(12);
+    // Use keeps it open, and never stretches it past 12 hours.
+    expect((await pat.call(app(), "/me/still-here", TK, { method: "POST" })).status).toBe(204);
+    expect(Math.round(Number((await sessions())[0]!.hours))).toBe(12);
+    const idle = () => t.owner.db.execute(sql`update auth.session set last_seen_at = now() - interval '16 minutes' where id = ${made!.id}`);
+    // The consultant app locks on the phone instead, so 16 minutes there still lets the person in.
+    await idle();
+    expect((await pat.call(app(), "/me/nav-counts", "field.tk.localhost")).status).toBe(200);
+    await idle();
+    const out = await pat.call(app(), "/me/nav-counts", TK);
+    expect(out.status).toBe(401);
+    expect(((await out.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    // It stays ended: the next request gets the same answer, and the session expires within 2 minutes.
+    const again = await pat.call(app(), "/me", TK);
+    expect(((await again.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    const [ended] = await t.owner.db.execute<{ soon: boolean }>(sql`select expires_at <= now() + interval '2 minutes' as soon from auth.session where id = ${made!.id}`);
+    expect(ended!.soon).toBe(true);
+    // Signed in again for the tests that follow.
+    expect((await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } })).status).toBe(200);
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
+  });
+
   it("PLAT-01 turning someone off ends their sessions at once, and they can't sign in again", async () => {
     const off = await browser().call(admin(), `/staff/${person.id}`, TK, { method: "PATCH", body: { active: false } });
     expect(off.status).toBe(200);
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
     const again = browser();
-    await again.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
-    const verify = await again.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } });
-    expect([401, 403]).toContain(verify.status);
+    const first = await again.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+    // Their password matched, so they are told their account is switched off, not to find another address (#071).
+    const refused = first.status === 200 ? await again.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } }) : first;
+    expect(refused.status).toBe(403);
+    expect((await json<{ code?: string }>(refused)).code).toBe("ACCOUNT_OFF");
     expect((await again.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+  });
+
+  it("PLAT-01 a forgotten password gets a reset email, not an invitation (#072)", async () => {
+    const before = mail.sent.length;
+    expect((await browser().call(app(), "/auth/request-password-reset", TK, { body: { email: "pat.lee@example.test" } })).status).toBe(200);
+    const letter = mail.sent.at(-1)!;
+    expect(mail.sent.length).toBe(before + 1);
+    expect(letter.subject).toBe("Reset your password");
+    expect(letter.text).toContain("Someone asked to reset your password");
+    expect(letter.text).not.toContain("gave you an account");
   });
 });

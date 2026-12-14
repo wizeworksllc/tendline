@@ -83,6 +83,8 @@ export interface RegionalCenter {
 /** GET /api/v1/settings/regional-centers */
 export interface RegionalCenterSummary extends RegionalCenter {
   serviceCount: number;
+  /** The kinds of its active services: each needs a session note template (VISIT-07). */
+  serviceKinds: ClientService[];
   /** Clients with status active whose Regional Center this is. */
   activeClients: number;
 }
@@ -91,6 +93,8 @@ export interface VendorRate {
   id: string;
   rateCents: number;
   effectiveFrom: string;
+  /** A month entered on or after its start billed this service at it: kept for corrections and audits. Until then it can be removed, typing mistakes included. */
+  invoiced: boolean;
 }
 
 export interface VendorService {
@@ -223,6 +227,8 @@ export interface CredentialSummary {
 export interface StaffSummary extends StaffMember {
   email: string;
   active: boolean;
+  /** D-59: their last day, YYYY-MM-DD, while one is set. They work as usual through it; the worker switches them off when it ends. */
+  leavesOn: string | null;
   supervisor: { id: string; name: string } | null;
   credentials: CredentialSummary;
   /** Clients with this person as BCBA. */
@@ -281,6 +287,8 @@ export interface StaffDetail extends StaffSummary {
   phone: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId: string | null;
+  /** EXP-01: miles of the usual drive to work, taken off the day's first trip from home when the agency's rule says so. */
+  commuteMiles: number;
   startDate: string | null;
   /** Each credential type this person's roles require, with where it stands. */
   required: { type: CredentialType; state: CredentialState; credential: Credential | null }[];
@@ -293,6 +301,8 @@ export interface StaffDetail extends StaffSummary {
   hourTargets: HourTarget[];
   /** How their title reads in Spanish on the family portal. */
   titleForm: TitleForm;
+  /** PLAT-01 flow 10: work still booked to them, which deactivating leaves with nobody. */
+  upcoming: { visits: number; onCallShifts: number };
 }
 
 /** POST and PATCH /api/v1/staff. PATCH changes only the fields sent. */
@@ -306,9 +316,13 @@ export interface StaffInput {
   supervisorId?: string | null;
   languages?: Language[];
   startDate?: string | null;
+  /** Sending it ends any last day: true or false takes effect now. */
   active?: boolean;
+  /** D-59: the last day of an active person, today or later; null takes it back. */
+  leavesOn?: string | null;
   /** PAY-01: the ID the payroll system knows this person by. */
   payrollId?: string | null;
+  commuteMiles?: number;
   titleForm?: TitleForm;
 }
 
@@ -351,8 +365,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   plans: { owner: grant("read", "write"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read"), crisis: only("crisis", "read") },
   signatures: { owner: grant("read"), operations: grant("read", "write"), bcba: grant("read", "write") },
   crisis_log: { owner: grant("read"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write"), crisis: grant("read", "write") },
-  billing_worksheets: { owner: grant("read"), operations: grant("read", "write"), billing: grant("read", "write") },
-  payroll_export: { owner: grant("read", "write"), operations: grant("read", "write") },
+  billing_worksheets: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read", "write") },
+  payroll_export: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read", "write") },
   dashboards: { owner: only("owner_dashboard", "read"), operations: only("operations_dashboard", "read"), billing: only("operations_dashboard", "read"), bcba: only("supervisor_dashboard", "read") },
   staff_records: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read"), consultant: only("self", "read"), crisis: only("self", "read") },
   user_management: { owner: grant("write"), operations: only("non_owner_roles", "write") },
@@ -1394,6 +1408,8 @@ export interface ApprovalItem extends VisitSummary {
 export interface ApprovalList {
   items: ApprovalItem[];
   counts: Record<ApprovalView, number>;
+  /** The reader's own visits waiting for someone else's review: they are not in `items` or `counts` (APPR-02). */
+  ownWaiting: number;
 }
 
 /** POST /api/v1/visits/:id/approve, /send-back and /reopen. */
@@ -1427,7 +1443,10 @@ export interface VisitOptions {
     uci: string | null;
     /** The client's own facility, offered first for a visit there. */
     facilityId: string | null;
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number }>;
+    /** Whether a home address is on file: without one, a visit at home has nothing to check the phone's location against. */
+    homeOnFile: boolean;
+    /** noteForm: whether the service has a note template, so the consultant can write the visit's note (VISIT-04). */
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; noteForm: boolean }>;
   }>;
   staff: Array<{ id: string; name: string; title: string }>;
   /** VISIT-10: the agency's active facilities. */
@@ -1448,16 +1467,17 @@ export type PlanStatus = (typeof PLAN_STATUSES)[number];
 export const PLAN_VIEWS = ["action", "due", "drafts", "all"] as const;
 export type PlanView = (typeof PLAN_VIEWS)[number];
 /** The query keys GET /api/v1/plans reads, also the plans page's URL. Never a client name. */
+/** bcba is a staff id, or "me" for the signed-in person's own caseload. */
 export const PLAN_LIST_QUERY = ["view", "type", "bcba"] as const;
 export type PlanListQuery = Partial<Record<(typeof PLAN_LIST_QUERY)[number], string>>;
 /** How a template section is filled: a paragraph, a list of lines, numbered steps (title, do, say), or labelled rows. */
 export const PLAN_SECTION_KINDS = ["text", "list", "steps", "rows"] as const;
 export type PlanSectionKind = (typeof PLAN_SECTION_KINDS)[number];
 /** Who signs a plan. */
-export const SIGNER_ROLES = ["bcba", "guardian", "facility", "consultant", "other"] as const;
+export const SIGNER_ROLES = ["bcba", "supervisor", "guardian", "facility", "consultant", "other"] as const;
 export type SignerRole = (typeof SIGNER_ROLES)[number];
 /** Roles held by staff. They sign in the app; the others sign in the portal (PORTAL-03) or on paper. */
-export const STAFF_SIGNER_ROLES: readonly SignerRole[] = ["bcba", "consultant"];
+export const STAFF_SIGNER_ROLES: readonly SignerRole[] = ["bcba", "supervisor", "consultant"];
 /** in_app: signed here by the staff member named. paper: signed on paper; staff record the date. portal: signed in the portal by the contact named (PORTAL-03); staff never record it. */
 export const SIGN_METHODS = ["in_app", "paper", "portal"] as const;
 export type SignMethod = (typeof SIGN_METHODS)[number];
@@ -1579,6 +1599,8 @@ export interface PlanSummary {
    * from: who asked; askedOn: the agency's day they asked.
    */
   reviewWaiting: { forMe: boolean; reviewer: string; from: string | null; askedOn: string } | null;
+  /** CLIENT-02: a draft the supervisor sent back, not yet asked again: who sent it back. Else null. */
+  sentBack: { reviewer: string } | null;
   /** CLIENT-02: the newest open change request from a portal signer, else null. */
   changeRequest: { from: string; role: SignerRole; askedOn: string } | null;
 }
@@ -1720,6 +1742,10 @@ export interface OnCallShift {
   end: LocalTime;
   /** It has ended, so it stays as it was. */
   past: boolean;
+  /** CRISIS-01: the person can take calls. A deactivated person's shift covers nobody: the line does not ring them. Nor does a shift that starts after their last day. */
+  active: boolean;
+  /** D-59: the person's last day, YYYY-MM-DD, while one is set. */
+  leavesOn: string | null;
 }
 
 /** One week of the roster, Monday to Monday in the agency's time zone. */
@@ -3330,6 +3356,20 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const SET_PASSWORD_HOURS = 24;
 /** PORTAL-01: a sign-in code lasts 10 minutes and allows 5 tries. */
 export const CODE_MINUTES = 10;
+/** PLAT-01 automatic logoff (hipaa-compliance.md): every sign-in ends 12 hours after it was made, used or not. */
+export const SESSION_HOURS = 12;
+/** PLAT-01 automatic logoff: the office app, the family portal and the console sign a person out after 15 minutes without use. */
+export const IDLE_MINUTES = 15;
+/** PLAT-01 automatic logoff: the consultant app locks after 5 minutes without use, and opens again with the lock code the person set on that phone. */
+export const LOCK_MINUTES = 5;
+/** The lock code is 6 digits; 5 wrong tries sign the person out. */
+export const LOCK_CODE_LENGTH = 6;
+export const LOCK_TRIES = 5;
+/** The sign-in page says why a session ended: ?out=idle after the idle limit, ?out=locked after too many wrong lock codes. */
+export const IDLE_OUT = "idle";
+export const LOCKED_OUT = "locked";
+/** The API's error code when it ended a session for being idle. */
+export const SIGNED_OUT_IDLE = "SIGNED_OUT_IDLE";
 
 /** GET /api/v1/me: the signed-in staff member (PLAT-01). */
 export interface Me {
@@ -3338,6 +3378,8 @@ export interface Me {
   email: string;
   title: string;
   roles: StaffRole[];
+  /** VISIT-11: the address of this agency's consultant app, where visits are checked in on a phone. Null when it has none. */
+  visitApp?: string | null;
   /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */
   support?: SupportAccess;
 }
@@ -3501,6 +3543,8 @@ export interface PayPeriodSummary {
   hours: number;
   miles: number;
   mileageCents: number;
+  /** EXP-01: miles with no mileage rate on their day. The period can't be exported until there is one. */
+  unratedMiles: number;
   expensesCents: number;
 }
 
@@ -3522,6 +3566,8 @@ export interface PayLine {
   hours: number;
   miles: number;
   mileageCents: number;
+  /** EXP-01: miles with no mileage rate on their day, so nothing pays them yet. Never in an exported line. */
+  unratedMiles: number;
   expensesCents: number;
   /** Dated before the period: approved after its own period was exported (PAY-02). */
   late: boolean;
@@ -3596,7 +3642,7 @@ export interface CustomerSummary extends CustomerOption {
   active: boolean;
   /** The rates in effect today, one per service at most. */
   rates: CustomerRateOut[];
-  /** Issued and not paid, and the part of it past due. */
+  /** Still owed on issued and part-paid invoices, and the part of it past due. */
   openCents: number;
   overdueCents: number;
 }
@@ -3654,7 +3700,9 @@ export interface PrivateInvoiceSummary {
   paidOn: string | null;
   emailedTo: string | null;
   emailedOn: string | null;
-  /** Issued, not paid, and past its due date. */
+  /** What is still owed: all of it while issued, the rest when paid in part, 0 for a draft, a void invoice or one paid in full. */
+  owedCents: number;
+  /** Something is still owed and the due date has passed. */
   overdue: boolean;
   lineCount: number;
 }
@@ -4213,6 +4261,25 @@ export const RESERVED_TENANT_SLUGS = [
   "app", "field", "portal", "api", "mail", "status",
 ] as const;
 export const isReservedSlug = (slug: string): boolean => (RESERVED_TENANT_SLUGS as readonly string[]).includes(slug.toLowerCase());
+/** TEN-07: the longest short name. */
+export const TENANT_SLUG_MAX = 31;
+/**
+ * TEN-07: a short name to offer for an agency's name, so the operator does not
+ * type it: "Sierra Foothill Behavior Partners" gives "sierra-foothill-behavior".
+ * Accents are dropped, anything else becomes a dash, and a name longer than 31
+ * is cut at the last whole word. Empty when nothing usable is left.
+ */
+export function suggestTenantSlug(name: string): string {
+  const words = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(Boolean);
+  let slug = "";
+  for (const w of words) {
+    const next = slug ? `${slug}-${w}` : w;
+    if (next.length > TENANT_SLUG_MAX) break;
+    slug = next;
+  }
+  if (!slug && words[0]) slug = words[0].slice(0, TENANT_SLUG_MAX);
+  return slug.length >= 2 && !isReservedSlug(slug) ? slug : "";
+}
 
 /**
  * MKT-07: an agency asks for a walkthrough on Tendline's own website. Contact
@@ -4330,6 +4397,8 @@ export interface TenantDetail extends TenantRow {
   timeZone: string;
   createdAt: string;
   flags: Record<TenantFlag, boolean>;
+  /** TEN-08: add-ons this server has no provider for. Switched on, they change nothing until one is set up. */
+  noProvider: TenantFlag[];
   domains: TenantDomainRow[];
   branding: { displayName: string; shortName: string | null; primary: string | null; mark: string | null };
   /** Active staff with the Owner role. Going live needs one. */

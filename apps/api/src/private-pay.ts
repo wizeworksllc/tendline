@@ -21,7 +21,7 @@ import {
   type PrivatePayOverview,
 } from "@tendline/contracts";
 import { terms } from "@tendline/i18n";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayOf } from "./time.ts";
 import { billSessions, sessionsToBill } from "./facility-sessions.ts";
@@ -106,6 +106,8 @@ type InvoiceRow = Awaited<ReturnType<ReturnType<typeof invoiceQuery>["execute"]>
 
 function summaryOut(r: InvoiceRow, today: string): PrivateInvoiceSummary {
   const i = r.i;
+  // A payment short of the amount leaves the rest owed: the invoice stays open until it is paid in full.
+  const owedCents = i.status === "issued" ? r.amountCents : i.status === "paid" ? Math.max(0, r.amountCents - (i.paidCents ?? 0)) : 0;
   return {
     id: i.id,
     number: i.number,
@@ -119,27 +121,28 @@ function summaryOut(r: InvoiceRow, today: string): PrivateInvoiceSummary {
     paidOn: i.paidOn,
     emailedTo: i.emailedTo,
     emailedOn: r.emailedOn,
-    overdue: i.status === "issued" && i.dueOn !== null && i.dueOn < today,
+    owedCents,
+    overdue: owedCents > 0 && i.dueOn !== null && i.dueOn < today,
     lineCount: r.lineCount,
   };
 }
 
-/** Issued and not paid, and the part past due. */
+/** Still owed on issued and part-paid invoices, and the part past due. */
 function balances(rows: PrivateInvoiceSummary[]): { openCents: number; overdueCents: number } {
-  const open = rows.filter((r) => r.status === "issued");
   return {
-    openCents: open.reduce((s, r) => s + r.amountCents, 0),
-    overdueCents: open.filter((r) => r.overdue).reduce((s, r) => s + r.amountCents, 0),
+    openCents: rows.reduce((s, r) => s + r.owedCents, 0),
+    overdueCents: rows.filter((r) => r.overdue).reduce((s, r) => s + r.owedCents, 0),
   };
 }
 
+/** Open holds drafts and anything still owed; Paid holds invoices paid in full. */
 const inView = (view: PrivateInvoiceView) => (r: PrivateInvoiceSummary) =>
-  view === "open" ? r.status === "draft" || r.status === "issued" : r.status === view;
+  view === "open" ? r.status === "draft" || r.owedCents > 0 : view === "paid" ? r.status === "paid" && r.owedCents === 0 : r.status === view;
 
 /** Drafts first, then what is due soonest; paid and void newest first. */
 function ordered(rows: PrivateInvoiceSummary[]): PrivateInvoiceSummary[] {
   const key = (r: PrivateInvoiceSummary) =>
-    r.status === "draft" ? `0` : r.status === "issued" ? `1${r.dueOn}` : `2${String(99999999 - Number((r.paidOn ?? r.issuedOn ?? "").replaceAll("-", "")))}`;
+    r.status === "draft" ? `0` : r.owedCents > 0 ? `1${r.dueOn}` : `2${String(99999999 - Number((r.paidOn ?? r.issuedOn ?? "").replaceAll("-", "")))}`;
   return [...rows].sort((a, b) => key(a).localeCompare(key(b)) || (b.number ?? 0) - (a.number ?? 0));
 }
 
@@ -333,9 +336,10 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     if (!Object.keys(input).length) return fail(c, 400, "VALIDATION", "Nothing to change");
     try {
       const ok = await inTenant(c, async (tx) => {
-        const done = await tx.update(customers).set(input).where(eq(customers.id, id)).returning({ id: customers.id });
-        if (!done.length) return false;
-        await tx.insert(auditEvents).values(audit(c, "update", "customer", id, null, { fields: Object.keys(input) }));
+        const [was] = await tx.select().from(customers).where(eq(customers.id, id));
+        if (!was) return false;
+        await tx.update(customers).set(input).where(eq(customers.id, id));
+        await tx.insert(auditEvents).values(audit(c, "update", "customer", id, null, { fields: changedFields(was, input) }));
         return true;
       });
       return ok ? c.json({ ok }) : noCustomer(c);

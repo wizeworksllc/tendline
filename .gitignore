@@ -33,3 +33,8 @@ deploy/k8s/releases/
 
 # Email previews written by pnpm --filter @tendline/mail preview.
 packages/mail/.preview/
+
+# persona testing stack logs
+.persona-logs/
+.persona-shots/
+.persona-profiles/

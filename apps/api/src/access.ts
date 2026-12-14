@@ -75,7 +75,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // Plans and their signatures.
   [READ, p("/plan-templates"), need("plans", "read")],
-  [WRITE, p("/plans/:id/(signers|signers/:id/sign|send|draft)"), need("signatures", "write")],
+  // CLIENT-02: a staff signer signs for themselves with plans read; the handler refuses anyone else's line without signatures write.
+  [["POST"], p("/plans/:id/signers/:id/sign"), need("plans", "read")],
+  [WRITE, p("/plans/:id/(signers|send|draft)"), need("signatures", "write")],
   [READ, p("/plans(/.*)?"), need("plans", "read")],
   [WRITE, p("/plans(/.*)?"), need("plans", "write")],
 

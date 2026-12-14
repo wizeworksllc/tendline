@@ -4,6 +4,11 @@ import { LOCALES, type Lang } from "@tendline/i18n";
 /** "Friday, December 11 at 12:12 PM", in the agency's own clock (the API sends local times). */
 export function dueText(t: LocalTime, lang: Lang): string {
   const d = new Date(`${t.day}T${t.time}:00Z`);
+  // Exactly midnight is the end of the day before: "Tuesday at 12:00 AM" reads as Tuesday.
+  if (t.time === "00:00") {
+    const before = new Date(d.getTime() - 60_000).toLocaleDateString(LOCALES[lang], { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    return lang === "es" ? `final del ${before}` : `the end of ${before}`;
+  }
   const day = d.toLocaleDateString(LOCALES[lang], { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
   const time = d.toLocaleTimeString(LOCALES[lang], { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   return lang === "es" ? `${day} a las ${time}` : `${day} at ${time}`;

@@ -1,12 +1,13 @@
 // TEN-06 to TEN-11 (D-32): the operator console's API. Synthetic agencies and
 // operators only. Every answer is checked for client data it must not carry.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
+import { testModel } from "@tendline/adapter-model";
 import type { BreakGlassPage, Me, PlatformHealth, SupportEntered, SupportLink, TenantDetail, TenantList, UsagePage, WalkthroughList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
@@ -76,12 +77,21 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await call("/platform/tenants", ops.support, { method: "POST", body })).status).toBe(403);
     expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body: { ...body, slug: "Bad Slug" } }))).toMatch(/short name/);
     const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body }));
-    expect(made).toMatchObject({ slug: "riverbend", status: "onboarding", owners: 0, domains: [] });
+    expect(made).toMatchObject({ slug: "riverbend", status: "onboarding", owners: 0 });
+    // TEN-02: it answers on Tendline's names from the start, as seeded agencies do.
+    expect(made.domains.map((d) => [d.host, d.kind, d.isPrimary, !!d.verifiedAt]).sort()).toEqual([
+      ["app.riverbend.localhost", "app", true, true],
+      ["field.riverbend.localhost", "field", true, true],
+      ["portal.riverbend.localhost", "portal", true, true],
+      ["riverbend.localhost", "website", true, true],
+    ]);
     expect(await message(await call("/platform/tenants", ops.admin, { method: "POST", body }))).toMatch(/already uses/);
 
+    // Without a staff app address it can't go live.
+    await call(`/platform/domains/${made.domains.find((d) => d.kind === "app")!.id}`, ops.admin, { method: "DELETE" });
     expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active" } }))).toMatch(/staff app address/);
     const withHost = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.riverbend.localhost", kind: "app" } }));
-    expect(withHost.domains).toEqual([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]);
+    expect(withHost.domains).toEqual(expect.arrayContaining([expect.objectContaining({ host: "app.riverbend.localhost", kind: "app", isPrimary: true, verifiedAt: expect.any(String) })]));
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.demo.localhost", kind: "app" } }))).toMatch(/already uses/);
     expect(await message(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "https://x", kind: "app" } }))).toMatch(/without https/);
     // TEN-02, MKT-01: Tendline's own names, from any environment, are never an agency's.
@@ -108,7 +118,6 @@ describe("operator console (TEN-06, D-32)", () => {
     const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "lakeside", name: "Lakeside Family Supports", defaultLanguage: "en", timeZone: "America/Los_Angeles" } }));
     expect(made).toMatchObject({ wentLiveAt: null, customDomain: false });
     // Under the console's own name (localhost here, tendline.app in production): not the agency's own domain.
-    await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "app.lakeside.localhost", kind: "app" } });
     const row = async () => (await json<TenantList>(await call("/platform/tenants", ops.support))).items.find((x) => x.id === made.id)!;
     expect((await row()).customDomain).toBe(false);
     const own = await json<TenantDetail>(await call(`/platform/tenants/${made.id}/domains`, ops.admin, { method: "POST", body: { host: "www.lakesidesupports.example.org", kind: "website" } }));
@@ -125,9 +134,22 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(renamed.wentLiveAt).toBe(live.wentLiveAt);
   });
 
+  it("TEN-07 the first Owner's job title is in the agency's language", async () => {
+    const made = await json<TenantDetail>(await call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "puentes-prueba", name: "Puentes Prueba", defaultLanguage: "es", timeZone: "America/Los_Angeles" } }));
+    const res = await call(`/platform/tenants/${made.id}/owner`, ops.admin, { method: "POST", body: { name: "Eva Prueba", email: "eva@puentes-prueba.example.test" } });
+    expect(res.status).toBe(201);
+    const [row] = await withTenant(t.app.db, { tenantId: made.id }, (tx) => tx.execute<{ title: string }>(sql`select title from app.staff where email = 'eva@puentes-prueba.example.test'`));
+    expect(row!.title).toBe("Dueño");
+  });
+
   it("TEN-08 the facility portal switch is on until an operator turns it off, and the change is logged", async () => {
     const demo = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.support));
     expect(demo.flags).toMatchObject({ facility_portal: true, nfc_cards: false });
+    // No model, phone system or payroll service here: the console warns that those add-ons do nothing yet.
+    expect(demo.noProvider).toEqual(["ai_pack", "phone_integration", "payroll_direct"]);
+    const withModel = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email, model: testModel() });
+    const seen = await withModel.request(`http://x/api/v1/platform/tenants/${demoId}`, { headers: { host: CONSOLE, "x-tendline-dev-operator": ops.support } });
+    expect((await json<TenantDetail>(seen)).noProvider).toEqual(["phone_integration", "payroll_direct"]);
     const off = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: false } } }));
     expect(off.flags.facility_portal).toBe(false);
     const on = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: true } } }));
@@ -258,6 +280,51 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(events.map((e) => e.event)).toEqual(["opened", "opened", "opened", "left"]);
   });
 
+  it("PLAT-01 TEN-10 ends support access after 15 minutes without use, and read-only support may still say it is there", async () => {
+    const agency = (path: string, token: string, method = "GET") =>
+      app().request(`http://x/api/v1${path}`, { method, headers: { host: "app.demo.localhost", "content-type": "application/json", cookie: `tendline.support=${token}` } });
+    const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Visit times show an hour off for one consultant", access: "read", hours: 1 };
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const grant = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting" && x.tenant.id === demoId)!;
+    expect((await call(`/platform/requests/${grant.id}/approve`, ops.admin, { method: "POST" })).status).toBe(200);
+    const { url } = await json<SupportLink>(await call(`/platform/requests/${grant.id}/open`, ops.support, { method: "POST" }));
+    const enter = await app().request("http://x/api/v1/support/enter", {
+      method: "POST",
+      headers: { host: "app.demo.localhost", "content-type": "application/json" },
+      body: JSON.stringify({ ticket: url.split("#")[1] }),
+    });
+    const { token } = await json<SupportEntered>(enter);
+    const hash = createHash("sha256").update(token).digest("hex");
+    const lastUse = (minutesAgo: number) =>
+      t.owner.db.execute(sql`update platform.support_sessions set last_seen_at = now() - make_interval(mins => ${minutesAgo}) where token_hash = ${hash}`);
+    const seen = async () =>
+      (await t.owner.db.execute<{ ago: number }>(sql`select extract(epoch from now() - last_seen_at)::int as ago from platform.support_sessions where token_hash = ${hash}`))[0]!.ago;
+
+    // Read-only support can say it is still there; it changes nothing.
+    expect((await agency("/me/still-here", token, "POST")).status).toBe(204);
+    // Used 14 minutes ago: still in, and the use counts now.
+    await lastUse(14);
+    expect((await agency("/me", token)).status).toBe(200);
+    expect(await seen()).toBeLessThan(5);
+    // 16 minutes without use: ended, and every screen asking says why.
+    await lastUse(16);
+    const idle = await agency("/me", token);
+    expect(idle.status).toBe(401);
+    expect(await code(idle)).toBe("SIGNED_OUT_IDLE");
+    expect(await code(await agency("/clients", token))).toBe("SIGNED_OUT_IDLE");
+    expect(await code(await agency("/me/still-here", token, "POST"))).toBe("SIGNED_OUT_IDLE");
+    // An ended session is never used again, and leaving it is recorded.
+    expect(await seen()).toBeGreaterThan(15 * 60);
+    expect((await agency("/support/leave", token, "POST")).status).toBe(200);
+    expect(await code(await agency("/me", token))).toBe("AUTH_REQUIRED");
+    const events = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute<{ event: string }>(sql`select detail->>'event' as event from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
+    );
+    expect(events.map((e) => e.event)).toEqual(["opened", "left"]);
+    expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
+  });
+
   it("TEN-11 counts use per agency for a month, with totals", async () => {
     const usage = await json<UsagePage>(await call("/platform/usage", ops.support));
     expect(usage.months).toHaveLength(12);
@@ -265,6 +332,15 @@ describe("operator console (TEN-06, D-32)", () => {
     const demo = usage.items.find((x) => x.tenant.slug === "demo")!;
     expect(demo).toMatchObject({ visits: expect.any(Number), notesSigned: expect.any(Number), fileBytes: expect.any(Number), routeLookups: expect.any(Number), textsSent: expect.any(Number) });
     expect(usage.totals.visits).toBe(usage.items.reduce((n, x) => n + x.visits, 0));
+    // Active staff counts sign-ins the audit log keeps, so a person whose session has ended still counts (#073).
+    // Olga was added straight to the table and has never signed in; one recorded sign-in adds her.
+    const before = demo.activeStaff;
+    await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute(sql`insert into app.audit_events (actor_type, actor_id, action, entity)
+        select 'staff', id, 'sign_in', 'session' from app.staff where email = 'olga@demo.example.test'`),
+    );
+    const after = (await json<UsagePage>(await call("/platform/usage", ops.support))).items.find((x) => x.tenant.slug === "demo")!;
+    expect(after.activeStaff).toBe(before + 1);
     // A suspended agency is still counted; a month not offered falls back to this one.
     expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");
     expect((await json<UsagePage>(await call("/platform/usage?month=1999-01", ops.support))).month).toBe(usage.months[0]);

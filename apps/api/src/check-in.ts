@@ -5,7 +5,7 @@
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
 import { eq, sql } from "drizzle-orm";
-import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { MyVisit, VisitDetail } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
@@ -270,6 +270,13 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
       if (!trip) throw new Invalid("Check in before you change the miles");
       if (l.v.status !== "in_progress") throw new Invalid("Miles can change only until the note is signed");
       const claim = parseMileageClaim(raw, trip.calculatedMiles);
+      // EXP-01: miles typed for a first trip from home whose road distance is unknown are the whole drive, so the usual commute comes off them as it would off a worked-out distance.
+      let commuteOff = trip.commuteMiles;
+      if (trip.fromKind === "home" && trip.roadMiles === null) {
+        const [person] = await tx.select({ commute: staff.commuteMiles }).from(staff).where(eq(staff.id, l.v.staffId));
+        commuteOff = l.rules.mileageDeductCommute ? Math.min(person?.commute ?? 0, claim.claimedMiles) : 0;
+        claim.claimedMiles = Math.round((claim.claimedMiles - commuteOff) * 10) / 10;
+      }
       const edited = mileageEdited(trip.calculatedMiles, claim.claimedMiles, l.rules);
       const flags = [
         ...l.v.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
@@ -278,7 +285,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
       const now = new Date();
       await tx
         .update(trips)
-        .set({ claimedMiles: claim.claimedMiles, editReason: claim.reason, updatedAt: now, updatedBy: c.var.userId })
+        .set({ claimedMiles: claim.claimedMiles, commuteMiles: commuteOff, editReason: claim.reason, updatedAt: now, updatedBy: c.var.userId })
         .where(eq(trips.id, trip.id));
       await tx
         .update(visits)

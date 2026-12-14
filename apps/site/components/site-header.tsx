@@ -21,6 +21,7 @@ export function SiteHeader({
   hasServices,
   hasTeam,
   hasResources,
+  takesReferrals,
 }: {
   branding: Branding;
   images: SiteImage[];
@@ -29,6 +30,7 @@ export function SiteHeader({
   hasServices: boolean;
   hasTeam: boolean;
   hasResources: boolean;
+  takesReferrals: boolean;
 }) {
   return (
     <header id="top" className="border-b border-base-300 bg-base-100">
@@ -44,7 +46,7 @@ export function SiteHeader({
           {hasResources && <Link href="/resources" className={`${NAV_LINK} max-sm:hidden`}>{t.resources}</Link>}
           <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className={NAV_LINK} />
         </nav>
-        <Link href="/referral" className="btn btn-primary max-sm:hidden">{t.makeReferral}</Link>
+        {takesReferrals && <Link href="/referral" className="btn btn-primary max-sm:hidden">{t.makeReferral}</Link>}
       </div>
     </header>
   );

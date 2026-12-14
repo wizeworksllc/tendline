@@ -106,6 +106,15 @@ export async function ClientRecord({
           </AlertContent>
         </Alert>
       )}
+      {/* The card prints the crisis line, but on-call staff only see crisis-service clients (packages/db/src/tenant.ts). */}
+      {overview.card && client.status !== "discharged" && !client.services.includes("crisis") && !crisisOnly && (
+        <Alert color="warning" variant="soft">
+          <AlertContent>
+            <AlertTitle>{w.offLineTitle(client.firstName)}</AlertTitle>
+            <AlertDescription>{w.offLineText(terms.serviceLong.crisis)}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
       {can.authorizations && <RenewalAlert client={client} pace={overview.pace} today={today} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

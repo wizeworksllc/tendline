@@ -5,14 +5,11 @@
 // on every request; these actions only move the cookie.
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SUPPORT_COOKIE, type ApiError, type SupportEntered } from "@tendline/contracts";
+import type { ApiError, SupportEntered } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { apiRaw } from "@/lib/api";
 import { staffLang } from "@/lib/lang";
-
-const secure = process.env.NODE_ENV === "production";
-/** Production cookies carry the __Secure- prefix, like the sign-in cookie. */
-const NAME = secure ? `__Secure-${SUPPORT_COOKIE}` : SUPPORT_COOKIE;
+import { SUPPORT_COOKIE_NAME as NAME, SUPPORT_SECURE as secure } from "@/lib/support-cookie";
 
 /** Trade the ticket for a support cookie. Returns why it was refused; on success it goes to Today. */
 export async function enterSupport(ticket: string): Promise<string> {

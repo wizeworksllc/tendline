@@ -8,3 +8,6 @@ export { SetPasswordForm } from "./set-password-form";
 export { SignInForm } from "./sign-in-form";
 export { SignOutLink } from "./sign-out-link";
 export { TwoStepSetup } from "./two-step-setup";
+export { lastUse, markUse } from "./last-use";
+export { IdleSignOut } from "./idle-sign-out";
+export { AppLock } from "./app-lock";

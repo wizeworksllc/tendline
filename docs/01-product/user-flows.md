@@ -50,6 +50,8 @@ flowchart LR
 
 **Card missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to reprint the card.
 
+**Phone put down:** the app locks after 5 minutes without use (PLAT-01). The consultant types the 6-digit lock code they chose the first time they signed in on that phone; it works with no signal. Five wrong codes sign them out, and they choose a new code at the next sign-in.
+
 ## 3. Supervisor review
 
 1. BCBA opens Approvals and sees only flagged visits, each with its reason (APPR-02).
@@ -110,6 +112,7 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 
 ## 10. Staff member leaves
 
-1. Operations deactivates the staff account.
-2. Sessions end and cached data on their phone is wiped at next contact.
-3. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.
+1. Operations deactivates the staff account. Before it is done, the dialog says how many booked visits and on-call shifts they still hold, and that those shifts will ring nobody. The dialog takes a last day (D-59): empty switches them off now; with a date they work and sign in as usual through that day, their record and the staff list say "Last day Dec 31", and the worker switches them off when the day ends. Change status > Take back last day keeps them on.
+2. Sessions end and cached data on their phone is wiped at next contact. Signing in again says their account at the agency is switched off.
+3. The crisis roster keeps their shifts, marked as theirs and deactivated, and shows that time as a gap until someone else takes it. With a last day set, their shifts show it, and time after the end of that day is already a gap.
+4. Their clients appear as unassigned until reassigned; open notes stay visible to their supervisor.

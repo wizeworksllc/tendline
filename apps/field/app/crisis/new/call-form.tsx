@@ -47,6 +47,8 @@ interface Draft {
   doer: string;
   followUpNote: string;
   tried: TriedSteps;
+  /** When the call clock started (ms), so a reopened log keeps counting from the real start. Older drafts have none. */
+  openedAt?: number;
 }
 
 const typed = (d: Draft) =>
@@ -93,7 +95,7 @@ export function CallForm({
   const cw = crisisFrameWords(lang);
   const [when, setWhen] = useState<LocalTime>(phoneCall?.receivedAt ?? now);
   const [changingTime, setChangingTime] = useState(false);
-  const [caller, setCaller] = useState(phoneCall?.from ?? "");
+  const [caller, setCaller] = useState(phoneCall ? f.phone(phoneCall.from) : "");
   const [concerns, setConcerns] = useState<CrisisConcern[]>([]);
   const [situation, setSituation] = useState("");
   const [actions, setActions] = useState("");
@@ -107,7 +109,7 @@ export function CallForm({
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   // A clock from when the form opened: the call is usually still going, so this is its length so far.
-  const [opened] = useState(() => Date.now());
+  const [opened, setOpened] = useState(() => Date.now());
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const tick = setInterval(() => setSeconds(Math.floor((Date.now() - opened) / 1000)), 1000);
@@ -129,7 +131,7 @@ export function CallForm({
   const ready = useRef(false);
   const ended = useRef(false);
   const lastKept = useRef("");
-  const draft: Draft = { when, caller, concerns, situation, actions, minutes, outcome: outcome ?? null, followUp, doer, followUpNote, tried };
+  const draft: Draft = { when, caller, concerns, situation, actions, minutes, outcome: outcome ?? null, followUp, doer, followUpNote, tried, openedAt: opened };
   const latest = useRef(draft);
   latest.current = draft;
 
@@ -145,6 +147,7 @@ export function CallForm({
     setDoer(d.doer);
     setFollowUpNote(d.followUpNote);
     setTried(d.tried);
+    setOpened(d.openedAt ?? Date.now());
   }
 
   // Storage turned off or full: the band says the call is only on this screen.
@@ -247,6 +250,7 @@ export function CallForm({
     <CrisisFrame
       lang={lang}
       startedAt={opened}
+      endedSeconds={phoneCall?.seconds ?? null}
       initials={initials}
       caller={caller}
       keep={keep}
@@ -395,7 +399,7 @@ export function CallForm({
           </FieldLabel>
           <div className="flex flex-wrap items-center gap-2">
             <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
-            <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>
+            {!phoneCall?.seconds && <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>}
           </div>
         </Field>
 

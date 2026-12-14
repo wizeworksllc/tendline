@@ -4,6 +4,7 @@
 // counts. Platform tables are read with withOperator; each agency's counts are
 // made in that agency's own scope (withTenant), one agency at a time.
 import { resolveCname, resolve4 } from "node:dns/promises";
+import { terms } from "@tendline/i18n";
 import { Hono, type Context } from "hono";
 import { and, desc, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
@@ -22,6 +23,8 @@ import {
   withTenant,
   type Db,
   type Tx,
+  suffixDomains,
+  sessionInUse,
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -63,6 +66,7 @@ import {
   cleanZone,
   isReservedSlug,
   tenantFlagOn,
+  IDLE_MINUTES,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -83,6 +87,8 @@ export interface PlatformOptions {
   staffOrigin?: string | undefined;
   /** TEN-02: the address agency domains point their CNAME at. Without it only .localhost addresses verify. */
   edgeHost?: string | undefined;
+  /** TEN-08: which paid add-ons have a provider on this server (a model, a phone system, a payroll service). */
+  providers?: Partial<Record<TenantFlag, boolean>>;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}$/;
@@ -137,14 +143,22 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   })();
   const isPlatformHost = (host: string) =>
     !!apex && (host === apex || (host.endsWith(`.${apex}`) && host.slice(0, -apex.length - 1).split(".").every(isReservedSlug)));
+  /**
+   * TEN-02: the names every agency gets under Tendline's: the console's name
+   * without `console.` (console.dev.tendline.app gives dev.tendline.app, and
+   * console.localhost gives localhost). Null when the console has no such name.
+   */
+  const agencySuffix = consoleHost?.startsWith("console.") ? consoleHost.slice("console.".length) : null;
   /** TEN-02: an address under Tendline's own name (app.tk.tendline.app), which every agency gets. Any other is the agency's own domain. */
   const underTendline = (host: string) => !!apex && (host === apex || host.endsWith(`.${apex}`));
 
   /** The operator behind a console session, or "mfa" when they have no second factor yet. */
-  const signedInOperator = async (c: Context): Promise<Operator | "mfa" | null> => {
+  const signedInOperator = async (c: Context): Promise<Operator | "mfa" | "idle" | null> => {
     if (!opts.auth) return null;
     const found = await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId) return null;
+    // PLAT-01 automatic logoff, as on the office app.
+    if (!(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
     const op = await operatorForUser(db, found.user.id);
     if (!op) return null;
     if (opts.requireMfa && !found.user.twoFactorEnabled) return "mfa";
@@ -163,6 +177,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!consoleHost || normalizeHost(opts.hostOf(c)) !== consoleHost) return fail(c, 404, "NOT_FOUND", "Not found");
     const session = await signedInOperator(c);
     if (session === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
+    if (session === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
     let who = session;
     if (!who && opts.devNoAuth) {
       const named = c.req.header("x-tendline-dev-operator");
@@ -183,16 +198,23 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   // ---------------------------------------------------------------------------
   // Counts, made in each agency's own scope.
 
-  /** Last sign-in activity per agency, and who was active in a window: staff memberships only. */
-  const sessionActivity = async (since: Date, until: Date = new Date(Date.now() + DAY_MS)) => {
-    const rows = await db.execute<{ tenant_id: string; last: string | null; people: number }>(sql`
-      select s.active_organization_id as tenant_id, max(s.updated_at) as last,
-             count(distinct s.user_id) filter (where s.updated_at >= ${since.toISOString()}::timestamptz and s.updated_at < ${until.toISOString()}::timestamptz)::int as people
-      from auth.session s
-      join auth.member m on m.user_id = s.user_id and m.organization_id = s.active_organization_id and m.role = 'staff'
-      where s.active_organization_id is not null
-      group by s.active_organization_id`);
-    return new Map(rows.map((x) => [x.tenant_id, { last: x.last, people: x.people }]));
+  /**
+   * Last staff sign-in per agency, and how many staff signed in during a window. Read from each
+   * agency's audit log, which keeps every sign-in: sessions end on sign-out, suspension,
+   * deactivation and password reset, so counting sessions loses people who really signed in.
+   */
+  const sessionActivity = async (tenantIds: string[], since: Date, until: Date = new Date(Date.now() + DAY_MS)) => {
+    const out = new Map<string, { last: string | null; people: number }>();
+    for (const tenantId of tenantIds) {
+      const [row] = await withTenant(db, { tenantId }, (tx) =>
+        tx.execute<{ last: string | null; people: number }>(sql`
+          select max(at) as last,
+                 count(distinct actor_id) filter (where at >= ${since.toISOString()}::timestamptz and at < ${until.toISOString()}::timestamptz)::int as people
+          from app.audit_events where action = 'sign_in' and actor_type = 'staff' and actor_id is not null`),
+      );
+      out.set(tenantId, { last: row?.last ?? null, people: row?.people ?? 0 });
+    }
+    return out;
   };
 
   const agencyCounts = (tenantId: string) =>
@@ -276,7 +298,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       list: await tx.select().from(tenants).orderBy(tenants.name),
       domains: await tx.select().from(tenantDomains).orderBy(desc(tenantDomains.isPrimary), tenantDomains.host),
     }));
-    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const activity = await sessionActivity(list.filter((t) => t.status !== "closed").map((t) => t.id), new Date(Date.now() - 7 * DAY_MS));
     const items: TenantRow[] = [];
     for (const t of list) {
       const mine = domains.filter((d) => d.tenantId === t.id);
@@ -309,7 +331,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     });
     if (!found) return null;
     const { t, domains, b, requests } = found;
-    const activity = await sessionActivity(new Date(Date.now() - 7 * DAY_MS));
+    const activity = await sessionActivity([id], new Date(Date.now() - 7 * DAY_MS));
     const counts = await agencyCounts(id);
     const [owners] = await withTenant(db, { tenantId: id }, (tx) =>
       tx.execute<{ n: number }>(sql`select count(*)::int as n from app.staff where active and 'owner' = any(roles)`),
@@ -334,6 +356,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       timeZone: t.timeZone,
       createdAt: iso(t.createdAt)!,
       flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, tenantFlagOn(t.featureFlags, f)])) as Record<TenantFlag, boolean>,
+      noProvider: TENANT_FLAGS.filter((f) => opts.providers?.[f] === false),
       domains: domains.map((d) => ({ id: d.id, host: d.host, kind: d.kind, isPrimary: d.isPrimary, verifiedAt: iso(d.verifiedAt) })),
       branding: { displayName: b?.displayName ?? t.name, shortName: b?.shortName ?? null, primary: tokens["--color-primary"] ?? tokens.primary ?? null, mark: b?.mark ?? null },
       owners: owners!.n,
@@ -343,6 +366,9 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 
   // ---------------------------------------------------------------------------
   // Routes.
+
+  // PLAT-01 automatic logoff: the browser says the person is still working (typing, scrolling) between page loads. The sign-in check has already marked the session used.
+  r.post("/still-here", (c) => c.body(null, 204));
 
   r.get("/me", (c) => c.json(c.var.operator));
 
@@ -381,6 +407,16 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         await tx.insert(authSchema.organization).values({ id: t!.id, name, slug });
         await tx.update(tenants).set({ authOrgId: t!.id }).where(eq(tenants.id, t!.id));
         await logEvent(tx, c, "tenant_created", t!.id);
+        // TEN-02: the staff app, consultant app, portal and website answer on
+        // Tendline's own names from the start, as the import gives seeded
+        // agencies. Tendline's wildcard covers them, so no DNS check is needed.
+        // The agency's own domains are added later, one by one. They come
+        // with the agency, so "Added the agency" is their row in the log.
+        if (agencySuffix) {
+          for (const d of suffixDomains(slug, agencySuffix)) {
+            await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date() });
+          }
+        }
         return t!.id;
       });
       return c.json(await detailOf(c, id), 201);
@@ -558,7 +594,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         if (!found.roles.includes("owner")) await tx.update(staff).set({ roles: [...found.roles, "owner"], active: true }).where(eq(staff.id, found.id));
         return found.id;
       }
-      const [made] = await tx.insert(staff).values({ name, email, roles: ["owner"], title: "Owner" }).returning({ id: staff.id });
+      const [made] = await tx.insert(staff).values({ name, email, roles: ["owner"], title: terms(detail.defaultLanguage).staffRole.owner }).returning({ id: staff.id });
       return made!.id;
     });
     if (auth) {
@@ -626,7 +662,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const month = asked && months.includes(asked) ? asked : months[0]!;
     const { from, to } = monthRange(month);
     const list = await asOperator(c, (tx) => tx.select().from(tenants).where(sql`${tenants.status} <> 'closed'`).orderBy(tenants.name));
-    const activity = await sessionActivity(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+    const activity = await sessionActivity(list.map((t) => t.id), new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
     const items: UsageRow[] = [];
     for (const t of list) items.push({ tenant: tenantRef(t), activeStaff: activity.get(t.id)?.people ?? 0, ...(await usageOf(t.id, month)) });
     const sum = (k: keyof Omit<UsageRow, "tenant">) => items.reduce((n, x) => n + x[k], 0);

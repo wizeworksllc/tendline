@@ -38,7 +38,7 @@ import {
   type ClientSummary,
   type RenewalRequest,
 } from "@tendline/contracts";
-import { audit } from "./audit.ts";
+import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
 import { renewalRequestsFor } from "./renewal-requests.ts";
@@ -574,7 +574,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         const card = await issueCard(tx, id, prefix, c.var.userId);
         await tx.insert(auditEvents).values(audit(c, "create", "card", card.id, id, { card: card.shortCode }));
       }
-      await tx.insert(auditEvents).values(audit(c, "update", "client", id, id, { fields: Object.keys(input) }));
+      await tx.insert(auditEvents).values(audit(c, "update", "client", id, id, { fields: changedFields(was, input) }));
       return loadDetail(tx, id);
     });
     return updated ? c.json(updated) : fail(c, 404, "NOT_FOUND", NOT_FOUND);

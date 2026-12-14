@@ -3,7 +3,8 @@
 // operator who holds the grant; the staff app trades it here for a support
 // session and keeps that in a cookie on the agency's address. Every request
 // under it checks that the grant still runs (0048_support_sessions.sql), and
-// everything done is audited as the operator (audit.ts).
+// everything done is audited as the operator (audit.ts). A support session
+// unused for 15 minutes ends, like a staff sign-in (PLAT-01, 0101).
 import { createHash, randomBytes } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
@@ -48,6 +49,19 @@ const grantOf = (r: GrantRow): SupportGrant => ({
 export async function supportOf(db: Db, token: string, tenantId: string): Promise<SupportGrant | null> {
   const [row] = await db.execute<GrantRow>(sql`select * from platform.support_session(${tokenHash(token)}, ${tenantId}::uuid)`);
   return row ? grantOf(row) : null;
+}
+
+/**
+ * The running grant behind a support cookie on this agency, and marks the
+ * session used now. "idle" when it went idleMinutes without use: it is ended
+ * (PLAT-01 automatic logoff). Null when there is no running grant.
+ */
+export async function supportInUse(db: Db, token: string, tenantId: string, idleMinutes: number): Promise<SupportGrant | "idle" | null> {
+  const [row] = await db.execute<GrantRow & { idle: boolean }>(
+    sql`select * from platform.use_support_session(${tokenHash(token)}, ${tenantId}::uuid, ${idleMinutes}::integer)`,
+  );
+  if (!row) return null;
+  return row.idle ? "idle" : grantOf(row);
 }
 
 /** One line in the agency's audit log, as the operator. Names no client. */

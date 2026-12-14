@@ -12,6 +12,7 @@ import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { encode } from "uqr";
 import { LOGINS, stateFile } from "../src/places.ts";
+import { keepUnlocked } from "../src/lock.ts";
 
 const ORIGIN = process.env.SPEED_FIELD_ORIGIN ?? "";
 const BUDGET_MS = 3_000;
@@ -73,6 +74,8 @@ async function putBack(visitId: string): Promise<void> {
 test.describe("PLAT-09 scan to check-in", () => {
   test.skip(!ORIGIN, "set SPEED_FIELD_ORIGIN to a production build of the field app");
   test.use({ storageState: stateFile("consultant") });
+  // PLAT-01: the consultant app opens unlocked, as on a phone in use.
+  test.beforeEach(({ context }) => keepUnlocked(context));
 
   let booked: Booked | null = null;
   test.beforeAll(async () => {

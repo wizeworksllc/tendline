@@ -1,8 +1,9 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PinInput } from "@wizeworks/silicaui-react";
-import { portalWords, type Lang } from "@tendline/i18n";
-import { authCall, EMAIL } from "@tendline/ui/auth";
+import { authWords, portalWords, type Lang } from "@tendline/i18n";
+import { IDLE_MINUTES } from "@tendline/contracts";
+import { authCall, EMAIL, markUse } from "@tendline/ui/auth";
 
 /** A US mobile number: 10 digits, with an optional leading 1. The API checks it again. */
 const PHONE = /^1?[2-9]\d{2}[2-9]\d{6}$/;
@@ -13,7 +14,7 @@ const PHONE = /^1?[2-9]\d{2}[2-9]\d{6}$/;
  * no password. Both forms say method="post": a press before the page script
  * starts must never put an email or number in the address.
  */
-export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | null; textOn?: boolean }) {
+export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | "idle" | null; textOn?: boolean }) {
   const t = portalWords(lang);
   const [stage, setStage] = useState<"email" | "code">("email");
   const [via, setVia] = useState<"email" | "text">("email");
@@ -66,7 +67,10 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
     setFailure(null);
     const res = via === "email" ? await authCall("/sign-in/email-otp", { email: email.trim(), otp: value }) : await authCall("/text/sign-in", { phone: phone.trim(), code: value });
     setBusy(false);
-    if (res.ok) return window.location.assign(next);
+    if (res.ok) {
+      markUse();
+      return window.location.assign(next);
+    }
     if (res.status === 403) return setFailure(t.notHere(agency));
     if (res.status === 0 || res.status === 429 || res.status >= 500) return setFailure(failureFor(res.status));
     setCodeError(t.badCode);
@@ -162,9 +166,9 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
         <p className="text-sm text-secondary">{via === "email" ? t.signInLede(agency) : t.textLede(agency)}</p>
       </div>
       {note && !failure && (
-        <Alert color={note === "ended" ? "warning" : "success"} variant="soft" role="status">
+        <Alert color={note === "ended" ? "warning" : note === "idle" ? "info" : "success"} variant="soft" role="status">
           <AlertContent>
-            <AlertTitle>{note === "ended" ? t.ended(agency) : t.signedOut}</AlertTitle>
+            <AlertTitle>{note === "ended" ? t.ended(agency) : note === "idle" ? authWords(lang).idleNote(IDLE_MINUTES) : t.signedOut}</AlertTitle>
           </AlertContent>
         </Alert>
       )}

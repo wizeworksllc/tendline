@@ -55,6 +55,7 @@ const app = createApp({
   consoleHost: process.env.CONSOLE_HOST ?? null,
   edgeHost: process.env.EDGE_HOST,
   staffOrigin: process.env.STAFF_APP_ORIGIN,
+  fieldOrigin: process.env.FIELD_APP_ORIGIN,
   siteOrigin: process.env.SITE_ORIGIN,
   walkthroughEmail: process.env.WALKTHROUGH_EMAIL ?? null,
   requireMfa: process.env.AUTH_REQUIRE_MFA !== "0" || process.env.NODE_ENV === "production",

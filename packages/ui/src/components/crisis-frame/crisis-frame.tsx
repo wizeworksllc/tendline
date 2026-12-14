@@ -48,11 +48,15 @@ export function useOnline(): boolean {
 }
 
 /** A moment on the reader's device clock, as "3:42 PM" (D-26). */
-export const clockTime = (at: number, lang: Lang) => new Intl.DateTimeFormat(LOCALES[lang], { hour: "numeric", minute: "2-digit" }).format(at);
+/** Spanish reads "4:05 a. m." as the rest of the app writes it, never "a.m.", with no break inside. */
+export const clockTime = (at: number, lang: Lang) =>
+  new Intl.DateTimeFormat(LOCALES[lang], { hour: "numeric", minute: "2-digit" }).format(at).replace(/([ap])\.\s?m\./, "$1.\u00a0m.");
 
 export interface CrisisBandProps {
   w: CrisisFrameWords;
   seconds: number;
+  /** The phone line says the call is over: the clock is its length, and stands still. */
+  ended?: boolean;
   initials: string;
   caller: string;
   /** What the band says about where the typing is kept. */
@@ -84,11 +88,12 @@ export function CrisisBand(p: CrisisBandProps) {
       data-crisis-band=""
       className={`sticky top-14 z-10 flex flex-col gap-1 bg-neutral py-2.5 text-neutral-content lg:top-0 @4xl:flex-row @4xl:items-center @4xl:gap-4 ${p.bleed ?? "px-4"}`}
     >
-      <div className="flex min-w-0 items-center gap-2.5 @md:gap-4 @4xl:contents">
+      {/* A 360 px phone: tighter gaps, a square icon button and narrower padding, so the initials keep their room. */}
+      <div className="flex min-w-0 items-center gap-2 @sm:gap-2.5 @md:gap-4 @4xl:contents">
         {/* The live dot and label; a still dot, no ping (do-not-do §4). */}
         <span className="flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap">
-          <Status color="error" aria-hidden />
-          <span className="@max-lg:sr-only">{w.live}</span>
+          {!p.ended && <Status color="error" aria-hidden />}
+          <span className="@max-lg:sr-only">{p.ended ? w.ended : w.live}</span>
         </span>
         <span className="sr-only">{w.callTime}</span>
         <time dateTime={callDuration(p.seconds)} className="font-mono text-[1.25rem] font-medium tabular-nums">
@@ -110,7 +115,7 @@ export function CrisisBand(p: CrisisBandProps) {
           {/* The quieter action: an outline in the band's own light ink (Silica's --btn-* variables, theme tokens). */}
           <Button
             variant="outline"
-            className="min-h-11 [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
+            className="min-h-11 @max-2xl:w-11 @max-2xl:px-0 [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
             onClick={p.onSendConsultant}
             aria-label={w.sendConsultant}
             data-send-consultant=""
@@ -119,7 +124,7 @@ export function CrisisBand(p: CrisisBandProps) {
             <span className="@max-2xl:sr-only">{w.sendConsultant}</span>
           </Button>
           {/* Ending the call saves it: the normal way to finish, so the light default button, not red. */}
-          <Button className="min-h-11" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
+          <Button className="min-h-11 @max-md:px-3" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
             {/* The words fit a 390 px phone in Spanish only without the icon. */}
             <PhoneOff aria-hidden className="@max-md:hidden" />
             {p.ending ? w.ending : w.endCall}
@@ -205,6 +210,8 @@ export interface CrisisFrameProps {
   lang: Lang;
   /** When the call screen opened (device clock): the timer runs from here. */
   startedAt: number;
+  /** How long the call lasted, when the phone line already says it is over: no timer runs. */
+  endedSeconds?: number | null;
   initials: string;
   /** "Who called", once it is filled. */
   caller: string;
@@ -248,7 +255,8 @@ export function CrisisFrame(p: CrisisFrameProps) {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
-  const seconds = Math.floor((now - p.startedAt) / 1000);
+  const ended = p.endedSeconds != null;
+  const seconds = ended ? p.endedSeconds! : Math.floor((now - p.startedAt) / 1000);
 
   const leaving = useRef(false);
   const [asking, setAsking] = useState<string | null>(null);
@@ -299,6 +307,7 @@ export function CrisisFrame(p: CrisisFrameProps) {
       <CrisisBand
         w={w}
         seconds={seconds}
+        ended={ended}
         initials={p.initials}
         caller={p.caller.trim()}
         status={status}
@@ -306,7 +315,7 @@ export function CrisisFrame(p: CrisisFrameProps) {
         ending={p.ending}
         onEndCall={p.onEndCall}
         onSendConsultant={p.onSendConsultant}
-        summary={w.running(Math.floor(seconds / 60))}
+        summary={ended ? w.lasted(Math.ceil(seconds / 60)) : w.running(Math.floor(seconds / 60))}
         {...(p.bleed ? { bleed: p.bleed } : {})}
       />
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-6">

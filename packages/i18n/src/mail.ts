@@ -80,6 +80,10 @@ export interface MailWords {
     preheader: (hours: number) => string;
     heading: string;
     lede: (agency: string) => string;
+    /** PLAT-01: the same link for someone who already has a password and asked for a new one. */
+    resetSubject: string;
+    resetHeading: string;
+    resetLede: (agency: string) => string;
     button: string;
     note: (hours: number) => string;
     why: string;
@@ -147,8 +151,14 @@ export interface MailWords {
   };
 }
 
-const when = (locale: string, joiner: string) => (at: Date, zone: string) =>
-  `${at.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone })} ${joiner} ${at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" })}`;
+/** A time in the agency's zone. Exactly midnight is "the end of" the day before: "Tuesday at 12:00 AM" reads as Tuesday. */
+const when = (locale: string, joiner: string, endOf: (day: string, zone: string) => string) => (at: Date, zone: string) => {
+  const date = (d: Date) => d.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone });
+  const hm = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone });
+  const tz = at.toLocaleTimeString(locale, { timeZone: zone, timeZoneName: "short" }).split(" ").pop()!;
+  if (hm === "00:00") return endOf(date(new Date(at.getTime() - 60_000)), tz);
+  return `${date(at)} ${joiner} ${at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" })}`;
+};
 const day = (locale: string) => (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const money = (locale: string) => (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(cents / 100);
 
@@ -157,7 +167,7 @@ const en: MailWords = {
     crisis: "Need help right now? Our crisis line is open day and night.",
     poweredBy: "Powered by Tendline",
   },
-  when: when("en-US", "at"),
+  when: when("en-US", "at", (d, tz) => `the end of ${d} (${tz})`),
   day: day("en-US"),
   money: money("en-US"),
   signInText: (agency, code, minutes) => `${code} is your ${agency} portal sign-in code. It works for ${minutes} minutes. Never share it, even with our staff.`,
@@ -224,6 +234,9 @@ const en: MailWords = {
     preheader: (hours) => `The link works for ${hours} hours.`,
     heading: "Set your password to sign in",
     lede: (agency) => `${agency} gave you an account. Choose a password to sign in.`,
+    resetSubject: "Reset your password",
+    resetHeading: "Choose a new password",
+    resetLede: (agency) => `Someone asked to reset your password for ${agency}. Choose a new one to sign in. If you did not ask, ignore this email: your password stays the same.`,
     button: "Set your password",
     note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
     why: "Sent because your agency added you, or someone asked to reset your password.",
@@ -296,7 +309,7 @@ const es: MailWords = {
     crisis: "¿Necesita ayuda ahora? Nuestra línea de crisis atiende día y noche.",
     poweredBy: "Con tecnología de Tendline",
   },
-  when: when("es-US", "a las"),
+  when: when("es-US", "a las", (d, tz) => `final del ${d} (${tz})`),
   day: day("es-US"),
   money: money("es-US"),
   signInText: (agency, code, minutes) => `${code} es su código para entrar al portal de ${agency}. Sirve por ${minutes} minutos. No lo comparta, ni con nuestro personal.`,
@@ -328,7 +341,7 @@ const es: MailWords = {
   },
   referralReceived: {
     subject: (reference) => `Referencia recibida: ${reference}`,
-    preheader: (due) => `Responderemos antes de ${due}.`,
+    preheader: (due) => `Responderemos a más tardar el ${due}.`,
     heading: "Recibimos su referencia",
     note: "Su número de referencia. Menciónelo si necesita agregar algo.",
     received: "Recibida",
@@ -350,7 +363,7 @@ const es: MailWords = {
   },
   newReferral: {
     subject: (reference) => `Nueva referencia del sitio web: ${reference}`,
-    preheader: (due) => `La respuesta vence ${due}.`,
+    preheader: (due) => `La respuesta vence el ${due}.`,
     heading: "Llegó una referencia del sitio web",
     lede: "Léala en Referidos. Este correo no dice para quién es.",
     note: "El número que tiene el coordinador.",
@@ -363,6 +376,9 @@ const es: MailWords = {
     preheader: (hours) => `El enlace sirve por ${hours} horas.`,
     heading: "Elija una contraseña para entrar",
     lede: (agency) => `${agency} le creó una cuenta. Elija una contraseña para entrar.`,
+    resetSubject: "Cambie su contraseña",
+    resetHeading: "Elija una contraseña nueva",
+    resetLede: (agency) => `Alguien pidió cambiar su contraseña de ${agency}. Elija una nueva para entrar. Si no lo pidió, ignore este correo: su contraseña no cambia.`,
     button: "Elegir contraseña",
     note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
     why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",

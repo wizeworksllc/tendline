@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import {
-  CASE_ROLES, CONTACT_METHODS, CONTACT_RELATIONSHIPS, LANGUAGES, type ClientContact, type StaffMember,
+  CASE_ROLES, CONTACT_METHODS, CONTACT_RELATIONSHIPS, LANGUAGES, type ClientContact, type Language, type StaffMember,
 } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, picked, TextField } from "@/components/form-dialog";
 import { RemoveButton } from "@/components/remove-button";
@@ -55,8 +55,11 @@ export function EndMemberButton({ clientId, memberId, name }: { clientId: string
   );
 }
 
-/** CLIENT-01: add a contact, or change one. A release date is asked for only from someone who does not speak for the client. */
-export function ContactDialog({ clientId, contact }: { clientId: string; contact?: ClientContact }) {
+/**
+ * CLIENT-01: add a contact, or change one. A release date is asked for only from someone who does not speak for the client.
+ * A new contact starts in the client's home language: the family most often shares it.
+ */
+export function ContactDialog({ clientId, contact, homeLanguage }: { clientId: string; contact?: ClientContact; homeLanguage?: Language }) {
   const { t, terms } = useWords();
   const w = t.clients.contacts;
   const k = t.clients.field;
@@ -78,7 +81,7 @@ export function ContactDialog({ clientId, contact }: { clientId: string; contact
             <TextField label={k.email} name="email" type="email" defaultValue={v?.email ?? contact?.email} maxLength={254} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ChoiceField label={k.language} name="language" options={named(LANGUAGES, terms.language)} defaultValue={v?.language ?? contact?.language ?? "en"} />
+            <ChoiceField label={k.language} name="language" options={named(LANGUAGES, terms.language)} defaultValue={v?.language ?? contact?.language ?? homeLanguage ?? "en"} />
             <TextField
               label={w.releaseEnds}
               name="releaseExpiresOn"

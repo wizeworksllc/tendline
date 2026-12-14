@@ -24,6 +24,8 @@ export async function POST(req: Request) {
     maxAge: 15 * 60,
     httpOnly: true,
     sameSite: "lax",
+    // It holds the coordinator's email: never sent over plain HTTP outside local development.
+    secure: process.env.NODE_ENV === "production",
   });
   return out;
 }

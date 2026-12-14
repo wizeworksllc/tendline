@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
-import { LANG_HEADER, TIME_ZONE_HEADER, type Branding } from "@tendline/contracts";
+import { IDLE_OUT, SIGNED_OUT_IDLE, LANG_HEADER, TIME_ZONE_HEADER, type Branding } from "@tendline/contracts";
 import { LANG_COOKIE } from "./lang-cookie";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
@@ -24,8 +24,15 @@ export async function requestHost(): Promise<string> {
 /** Sign-in that comes back to the page asked for once done. */
 export async function returning(to: string): Promise<string> {
   const from = (await headers()).get(PATH_HEADER);
-  return from && from !== "/" ? `${to}?next=${encodeURIComponent(from)}` : to;
+  const q = new URLSearchParams();
+  // PLAT-01: after the idle limit, the sign-in page says why.
+  if (to === SIGN_IN_PATH && idleEnded().seen) q.set("out", IDLE_OUT);
+  if (from && from !== "/") q.set("next", from);
+  return q.size ? `${to}?${q}` : to;
 }
+
+/** PLAT-01: set when an API call in this request answered SIGNED_OUT_IDLE. */
+const idleEnded = cache(() => ({ seen: false }));
 
 /** The headers every call to the API carries from the browser's request. */
 async function forwardedHeaders(): Promise<Record<string, string>> {
@@ -48,11 +55,16 @@ async function forwardedHeaders(): Promise<Record<string, string>> {
 
 /** One API call, as it came back: no redirects. */
 export async function apiRaw(path: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(`${API}${path}`, {
+  const res = await fetch(`${API}${path}`, {
     ...init,
     cache: "no-store",
     headers: { "content-type": "application/json", ...(await forwardedHeaders()), ...init.headers },
   });
+  if (res.status === 401) {
+    const body = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === SIGNED_OUT_IDLE) idleEnded().seen = true;
+  }
+  return res;
 }
 
 /**
@@ -80,7 +92,14 @@ export async function apiJson<T>(path: string): Promise<T | null> {
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {
   const res = await apiRaw("/branding");
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 423) return null;
   if (!res.ok) throw new Error(`GET /branding failed with ${res.status}`);
   return (await res.json()) as Branding;
+});
+
+/** TEN-06: the agency at this address when it is suspended: its name and language only. */
+export const getPaused = cache(async (): Promise<{ displayName: string; defaultLanguage: string } | null> => {
+  const res = await apiRaw("/branding");
+  if (res.status !== 423) return null;
+  return ((await res.json()) as { paused: { displayName: string; defaultLanguage: string } }).paused;
 });

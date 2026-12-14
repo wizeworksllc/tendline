@@ -13,7 +13,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, getMailBranding, mirrorUser, normalizeHost, operatorForUser, portalContactLanguage, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, endMembership, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
 
@@ -23,7 +23,7 @@ export type MemberRole = "staff" | "portal";
 const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
 
 // The limits live in contracts so the sign-in screens show the same numbers.
-import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS } from "@tendline/contracts";
+import { CODE_MINUTES, LANG_HEADER, MIN_PASSWORD_LENGTH, SESSION_HOURS, SET_PASSWORD_HOURS } from "@tendline/contracts";
 export { CODE_MINUTES, MIN_PASSWORD_LENGTH, SET_PASSWORD_HOURS };
 
 export interface AuthOptions {
@@ -59,7 +59,12 @@ export function createAuth(opts: AuthOptions) {
     const tenant = await resolveTenant(db, opts.hostOf(headers));
     if (!tenant || !["onboarding", "active"].includes(tenant.tenantStatus)) return null;
     const role = ROLE_FOR_APP[tenant.domainKind];
-    return role ? { tenantId: tenant.tenantId, role } : null;
+    return role ? { tenantId: tenant.tenantId, role, app: tenant.domainKind as "app" | "field" | "portal" } : null;
+  };
+
+  const twoStepOn = async (userId: string) => {
+    const [row] = await db.select({ on: authSchema.user.twoFactorEnabled }).from(authSchema.user).where(eq(authSchema.user.id, userId));
+    return row?.on ?? false;
   };
 
   const isMember = async (userId: string, tenantId: string, role: MemberRole) => {
@@ -92,8 +97,9 @@ export function createAuth(opts: AuthOptions) {
     },
     user: { additionalFields: {} },
     session: {
-      expiresIn: 60 * 60 * 12,
-      updateAge: 60 * 60,
+      // PLAT-01 automatic logoff: a sign-in lasts SESSION_HOURS from when it was made. Use does not stretch it.
+      expiresIn: 60 * 60 * SESSION_HOURS,
+      disableSessionRefresh: true,
       additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
     },
     emailAndPassword: {
@@ -111,7 +117,12 @@ export function createAuth(opts: AuthOptions) {
         const link = `${opts.secureCookies ? "https" : "http"}://${host}/set-password?token=${encodeURIComponent(token)}`;
         // An agency's staff app sends it as the agency; the operator console, where no agency answers, as Tendline (PLAT-10).
         const branding = await getMailBranding(db, host);
-        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS }, {
+        // An invited person has no password yet; someone who has one asked to reset it.
+        const [hasPassword] = await db
+          .select({ id: authSchema.account.id })
+          .from(authSchema.account)
+          .where(and(eq(authSchema.account.userId, user.id), eq(authSchema.account.providerId, "credential")));
+        await sendMail(opts.email, setPassword, { link, hours: SET_PASSWORD_HOURS, reset: Boolean(hasPassword) }, {
           to: user.email,
           brand: branding ? mailBrand(branding) : TENDLINE_BRAND,
           language: branding ? await staffLanguage(db, branding.tenantId, user.email) : "en",
@@ -132,9 +143,24 @@ export function createAuth(opts: AuthOptions) {
             }
             const place = await placeOf(headers);
             if (!place || !(await isMember(session.userId, place.tenantId, place.role))) {
+              // PLAT-01: their password matched, so a deactivated person is told why, not sent to another address.
+              if (place && place.role === "staff" && (await staffSwitchedOff(db, session.userId, place.tenantId))) {
+                throw new APIError("FORBIDDEN", { message: "This account is switched off", code: "ACCOUNT_OFF" });
+              }
               throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
             }
             return { data: { ...session, activeOrganizationId: place.tenantId } };
+          },
+          // PLAT-03: the sign-in goes in the agency's audit log. A console session belongs to no agency.
+          // With two-step on, the password step's session is deleted at once by the two-factor plugin
+          // (this app never offers "trust this device"): only the code step's session is a sign-in.
+          after: async (session, ctx) => {
+            const headers = ctx?.headers ?? ctx?.request?.headers;
+            if (onConsole(headers)) return;
+            if (ctx?.path === "/sign-in/email" && (await twoStepOn(session.userId))) return;
+            const place = await placeOf(headers);
+            if (!place) return;
+            await recordSignIn(db, { tenantId: place.tenantId, userId: session.userId, app: place.app === "app" ? "staff" : place.app });
           },
         },
       },
@@ -191,13 +217,8 @@ export async function addMember(auth: Auth, db: Db, input: { tenantId: string; e
   return user.id;
 }
 
-/** Ends a person's membership of one agency and every session they hold there. */
-export async function removeMember(db: Db, input: { tenantId: string; userId: string }): Promise<void> {
-  await db.delete(authSchema.member).where(and(eq(authSchema.member.organizationId, input.tenantId), eq(authSchema.member.userId, input.userId)));
-  await db
-    .delete(authSchema.session)
-    .where(and(eq(authSchema.session.userId, input.userId), eq(authSchema.session.activeOrganizationId, input.tenantId)));
-}
+/** Ends a person's membership of one agency and every session they hold there. The worker does the same when a last day ends. */
+export const removeMember = endMembership;
 
 /** The way a person with this email signs in to one agency, or null when they have no membership there. */
 export async function memberRoleByEmail(db: Db, input: { tenantId: string; email: string }): Promise<MemberRole | null> {

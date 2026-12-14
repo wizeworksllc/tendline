@@ -1,6 +1,7 @@
 // WEB-10: the home page sections, in the agency's order. Each section uses the
 // agency's own words where it wrote some, and the default words where it did
 // not. A section with nothing to show leaves itself off the page.
+import { takesReferrals } from "@/lib/referral";
 import Link from "next/link";
 import { Heading } from "@wizeworks/silicaui-react";
 import {
@@ -80,10 +81,10 @@ function Hero({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
       <div className={`${SHELL} grid items-center gap-8 sm:gap-10 ${hero ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]" : ""}`}>
         <div className={`flex flex-wrap items-end gap-8 sm:gap-10 ${hero ? "lg:flex-col lg:items-stretch" : ""}`}>
           <div className={`flex max-w-3xl flex-[999_1_32rem] flex-col gap-5 ${hero ? "lg:flex-none" : ""}`}>
-            <Heading level={1} size="display-3" className="text-balance">{own(block.title, lang) ?? t.heroTitle}</Heading>
+            <Heading level={1} size="display-3" className="text-balance">{own(block.title, lang) ?? (takesReferrals(site) ? t.heroTitle : t.heroTitleNoCenters)}</Heading>
             <p className="text-lg text-secondary sm:text-xl">{own(block.body, lang) ?? t.heroBody}</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/referral" className="btn btn-primary btn-lg">{t.makeReferral}</Link>
+              {takesReferrals(site) && <Link href="/referral" className="btn btn-primary btn-lg">{t.makeReferral}</Link>}
               {site.services.length > 0 && site.website.blocks.some((b) => b.kind === "services" && b.enabled) && (
                 <Link href="#services" className="btn btn-lg">{t.whatWeDo}</Link>
               )}
@@ -130,7 +131,10 @@ function Facts({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
 
 /** WEB-10: one view for each kind of visitor. Each view has its own address (?for=), so it works with no script. */
 function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
-  const { t, terms, lang, site, audience } = ctx;
+  const { t, terms, lang, site } = ctx;
+  // An agency that takes no referral has no coordinator or family view: only programs.
+  const shown: readonly Audience[] = takesReferrals(site) ? AUDIENCES : AUDIENCES.filter((a) => a === "program");
+  const audience = shown.includes(ctx.audience) ? ctx.audience : shown[0]!;
   const view = t.audienceView[audience];
   const mine = block.audiences.find((a) => a.audience === audience);
   const action =
@@ -143,9 +147,9 @@ function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
     <section id="who" aria-labelledby="who-title" className="scroll-mt-4 bg-primary py-14 text-primary-content sm:py-20">
       <div className={`${SHELL} flex flex-col gap-8`}>
         <Heading level={2} id="who-title" className="max-w-3xl text-balance">{own(block.title, lang) ?? t.whoTitle}</Heading>
-        <nav aria-label={own(block.title, lang) ?? t.whoTitle}>
+        {shown.length > 1 && <nav aria-label={own(block.title, lang) ?? t.whoTitle}>
           <div className="flex flex-wrap gap-2.5">
-            {AUDIENCES.map((a) => (
+            {shown.map((a) => (
               <Link
                 key={a}
                 href={a === "coordinator" ? "/#who" : `/?for=${a}#who`}
@@ -157,7 +161,7 @@ function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
               </Link>
             ))}
           </div>
-        </nav>
+        </nav>}
         <div className="flex flex-wrap gap-x-14 gap-y-10 rounded-box bg-base-100 p-6 text-base-content sm:p-11">
           <div className="flex flex-[1_1_22rem] flex-col items-start gap-4">
             <Heading level={3} size={2} className="text-balance">{own(mine?.title ?? null, lang) ?? view.title}</Heading>
@@ -167,7 +171,7 @@ function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
             )}
           </div>
           <ol className="flex flex-[1_1_24rem] flex-col gap-5">
-            {view.steps.map((s, i) => (
+            {view.steps.filter((s) => !s.crisis || ctx.branding.crisisLineNumber).map((s, i) => (
               <li key={s.title} className="flex gap-4">
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">{i + 1}</span>
                 <span className="flex flex-col gap-0.5">
@@ -250,6 +254,7 @@ function Team({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
 /** WEB-01: the three steps of a referral. */
 function How({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, lang } = ctx;
+  if (!takesReferrals(ctx.site)) return null;
   return (
     <section aria-labelledby="how-title" className="border-y border-base-300 bg-base-100 py-14 sm:py-16">
       <div className={`${SHELL} flex flex-wrap gap-10`}>

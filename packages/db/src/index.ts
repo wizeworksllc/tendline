@@ -1,7 +1,7 @@
 export * from "./schema.ts";
 export * as authSchema from "./auth-schema.ts";
 export { connect, type Db, type Tx, type Connection } from "./client.ts";
-export { clientVisibleTo, withTenant, withOperator, operatorForUser, resolveTenant, tenantFlags, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
+export { clientVisibleTo, withTenant, withOperator, operatorForUser, staffSwitchedOff, resolveTenant, tenantFlags, normalizeHost, type TenantContext, type ResolvedTenant } from "./tenant.ts";
 export {
   Placement,
   placementFromEnv,
@@ -18,12 +18,15 @@ export {
   type PlacementOptions,
 } from "./placement.ts";
 export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "./move-tenant.ts";
-export { getPublicBranding, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
+export { recordSignIn } from "./sign-in-audit.ts";
+export { getPublicBranding, getPausedAgency, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";
 export { syntheticDataAllowed, SYNTHETIC_CLUSTER_DATABASE } from "./synthetic.ts";
 export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
+export { releaseLeaver, endMembership, switchOffLeavers, ownersStaying, stillWorking } from "./leavers.ts";
+export { sessionInUse } from "./idle.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";
 export { seedConsole } from "./dev-seed/console.ts";

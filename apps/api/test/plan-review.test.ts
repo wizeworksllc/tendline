@@ -100,3 +100,36 @@ describe("supervisor review of a plan draft (CLIENT-02)", () => {
     expect(row!.n).toBe(5);
   });
 });
+
+describe("a BCBA's own plan work and staff signing their own line (CLIENT-02)", () => {
+  it("CLIENT-02 a sent-back draft names who sent it back, and bcba=me reads the reader's caseload", async () => {
+    await send(`/plans/${planId}/review`, "POST", { reviewerId: reviewer }, as(writer));
+    await send(`/plans/${planId}/review/answer`, "POST", { reviewed: false, note: "Add the bus stop." }, as(reviewer));
+    const mine = await get<PlanList>("/plans?view=drafts&bcba=me", as(writer));
+    expect(mine.items.find((p) => p.id === planId)?.sentBack).toEqual({ reviewer: "Review Supervisor" });
+    expect((await get<PlanList>("/plans?view=drafts&bcba=me", as(otherBcba))).items.find((p) => p.id === planId)).toBeUndefined();
+    await send(`/plans/${planId}/review`, "POST", { reviewerId: reviewer }, as(writer));
+    expect((await get<PlanList>("/plans?view=drafts&bcba=me", as(writer))).items.find((p) => p.id === planId)?.sentBack).toBeNull();
+    await send(`/plans/${planId}/review`, "DELETE", undefined, as(writer));
+  });
+
+  it("CLIENT-02 an Owner named as clinical supervisor signs their own line in the app, and no one else's", async () => {
+    const plan = await get<PlanDetail>(`/plans/${planId}`);
+    for (const s of plan.sections.filter((x) => x.required)) {
+      const value = s.kind === "text" ? "Calm voice." : s.kind === "steps" ? [{ title: "Give space", do: "Step back.", say: "" }] : s.kind === "rows" ? [{ label: "Elopement", detail: "Leaves the room" }] : ["The bus is late"];
+      await send(`/plans/${planId}`, "PATCH", { key: s.key, value }, as(writer));
+    }
+    const signers = await send(`/plans/${planId}/signers`, "PUT", { signers: [{ role: "bcba", name: "Review Writer", staffId: writer }, { role: "supervisor", name: "Review Supervisor", staffId: reviewer }] }, as(writer));
+    expect(((await signers.json()) as PlanDetail).signers.map((s) => s.role)).toEqual(["bcba", "supervisor"]);
+    const sent = (await (await send(`/plans/${planId}/send`, "POST", {}, as(writer))).json()) as PlanDetail;
+    expect(sent.status).toBe("signing");
+    const [bcbaLine, ownerLine] = sent.signers;
+    const today = sent.sentOn!;
+    // The Owner has no right to record signatures: someone else's line is refused, and so is paper on their own.
+    expect((await send(`/plans/${planId}/signers/${bcbaLine!.id}/sign`, "POST", { method: "in_app", signedOn: today }, as(reviewer))).status).toBe(403);
+    expect((await send(`/plans/${planId}/signers/${ownerLine!.id}/sign`, "POST", { method: "paper", signedOn: today }, as(reviewer))).status).toBe(403);
+    expect((await get<{ items: { id: string }[] }>("/plans/to-sign", as(reviewer))).items.map((p) => p.id)).toContain(planId);
+    const signed = (await (await send(`/plans/${planId}/signers/${ownerLine!.id}/sign`, "POST", { method: "in_app", signedOn: today }, as(reviewer))).json()) as PlanDetail;
+    expect(signed.signers.find((s) => s.id === ownerLine!.id)).toMatchObject({ signedOn: today, method: "in_app" });
+  });
+});

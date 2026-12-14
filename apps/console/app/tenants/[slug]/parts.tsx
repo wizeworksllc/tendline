@@ -103,7 +103,7 @@ export function AskDialog({ tenant, kind }: { tenant: TenantDetail; kind: "suspe
 }
 
 /** TEN-08: one add-on, saved as soon as it changes (components.md: Switch). */
-export function FlagSwitch({ tenantId, flag, on, disabled }: { tenantId: string; flag: TenantFlag; on: boolean; disabled: boolean }) {
+export function FlagSwitch({ tenantId, flag, on, disabled, noProvider }: { tenantId: string; flag: TenantFlag; on: boolean; disabled: boolean; noProvider: boolean }) {
   const [state, action, pending] = useActionState(setFlag.bind(null, tenantId, flag), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
@@ -133,6 +133,9 @@ export function FlagSwitch({ tenantId, flag, on, disabled }: { tenantId: string;
           }}
         />
       </label>
+      {noProvider && (
+        <Alert color="warning" variant="soft">{consoleWords.noProvider[flag as keyof typeof consoleWords.noProvider]}</Alert>
+      )}
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
     </form>
   );
@@ -179,7 +182,7 @@ export function GoLiveButton({ tenant, ready }: { tenant: TenantDetail; ready: b
       title={`Take ${tenant.name} live?`}
       lines={[
         { tone: "main", result: "Staff can sign in", detail: "On the agency's own addresses, with two-step sign-in." },
-        ...(ready ? [] : [{ tone: "resolve" as const, result: "Setup is not finished", detail: "It needs a staff app address and an Owner first. The steps above say which is missing." }]),
+        ...(ready ? [] : [{ tone: "resolve" as const, result: "Setup is not finished", detail: "It needs a staff app address and a first Owner. The steps above say which is missing." }]),
         { tone: "none", result: "Suspending later needs a second operator", detail: "Going live is the last step you can take alone." },
       ]}
       confirmLabel="Go live"

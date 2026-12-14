@@ -167,3 +167,11 @@ export async function operatorForUser(db: Db, userId: string): Promise<{ id: str
   const [row] = await db.execute<{ id: string; roles: string[] }>(sql`select id, roles from platform.operator_for_user(${userId}::uuid)`);
   return row ?? null;
 }
+
+/** PLAT-01: whether this person is on the agency's staff and deactivated. Asked only after their password matched. */
+export async function staffSwitchedOff(db: Db, userId: string, tenantId: string): Promise<boolean> {
+  return withTenant(db, { tenantId }, async (tx) => {
+    const [row] = await tx.execute<{ off: boolean }>(sql`select exists (select 1 from app.staff where user_id = ${userId}::uuid and not active) as off`);
+    return row?.off ?? false;
+  });
+}

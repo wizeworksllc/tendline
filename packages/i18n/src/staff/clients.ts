@@ -3,6 +3,8 @@
 // formatted (days, times, units), so each language only orders the words
 // around them.
 
+import { possessive } from "../possessive.ts";
+
 const en = {
   /** Field labels that many client, referral and plan forms share. */
   field: {
@@ -93,7 +95,7 @@ const en = {
     goesBy: "Goes by",
     facilityHint: "Where they live or spend the day, if it is a group home, day program or supported living site.",
     editCoordinator: "Edit Service Coordinator",
-    coordinatorText: (name: string, center: string) => `${name}'s coordinator at ${center}.`,
+    coordinatorText: (name: string, center: string) => `${possessive(name)} coordinator at ${center}.`,
     saveCoordinator: "Save coordinator",
     editTeam: "Edit care team",
     teamText: "Team changes are kept in the audit log.",
@@ -138,6 +140,9 @@ const en = {
       `Authorization ${number} ends ${day}, but its units run out first: ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
     endsSoon: (number: string, day: string, left: string, one: boolean, perWeek: string | null) =>
       `Authorization ${number} ends ${day}. ${left} left${perWeek ? ` at the current pace of about ${perWeek} a week` : ""}.`,
+    offLineTitle: (first: string) => `The crisis line can't find ${first}`,
+    offLineText: (service: string) =>
+      `Their card gives the family the crisis line number, but the person on call only sees clients with the ${service} service. Add it in Edit profile, under Services.`,
     crisisOnlyTitle: "You see this client from the crisis line",
     crisisOnlyText:
       "Their plans, crisis calls and contacts are here while you are on call. Visits, authorizations and documents stay with their team.",
@@ -297,7 +302,7 @@ const en = {
     past: "Past",
     whoSees: "Who sees the client's full name",
     whoSeesText:
-      "The people on the team now, operations, the owner and billing. Everyone else sees initials. This takes effect when sign-in is turned on; a change to the team counts from their next page.",
+      "The people on the team now, operations, the owner and billing. Everyone else sees initials. A change to the team counts from their next page.",
     add: "Add to team",
     addTitle: "Add someone to the team",
     addText: "They are on the case from today. Taking them off later keeps the record of when they worked on it.",
@@ -323,6 +328,7 @@ const en = {
     followUp: "Follow-up",
     doneOn: (day: string) => `Done ${day}`,
     noneNeeded: "None needed",
+    notEntered: "Not entered",
     lede: "Every call about this client to the crisis line. Open one to see what was done and its follow-up.",
     calls: "Calls",
     lastDays: (n: number) => `Last ${n} days`,
@@ -931,6 +937,9 @@ const es: Words = {
       `La autorización ${number} termina el ${day}, pero sus unidades se acaban antes: ${one ? "queda" : "quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
     endsSoon: (number, day, left, one, perWeek) =>
       `La autorización ${number} termina el ${day}. ${one ? "Queda" : "Quedan"} ${left}${perWeek ? ` al ritmo actual de unas ${perWeek} por semana` : ""}.`,
+    offLineTitle: (first) => `La línea de crisis no encuentra a ${first}`,
+    offLineText: (service) =>
+      `Su tarjeta da a la familia el número de la línea de crisis, pero la persona de guardia solo ve a los clientes con el servicio ${service}. Agréguelo en Editar perfil, en Servicios.`,
     crisisOnlyTitle: "Usted ve a este cliente desde la línea de crisis",
     crisisOnlyText:
       "Sus planes, llamadas de crisis y contactos están aquí mientras usted está de guardia. Las visitas, autorizaciones y documentos quedan con su equipo.",
@@ -1085,7 +1094,7 @@ const es: Words = {
     past: "Anterior",
     whoSees: "Quién ve el nombre completo del cliente",
     whoSeesText:
-      "Las personas del equipo actual, operaciones, el dueño y facturación. Los demás ven las iniciales. Esto se aplica cuando se activa el inicio de sesión; un cambio en el equipo cuenta desde su próxima página.",
+      "Las personas del equipo actual, operaciones, el dueño y facturación. Los demás ven las iniciales. Un cambio en el equipo cuenta desde su próxima página.",
     add: "Agregar al equipo",
     addTitle: "Agregar a alguien al equipo",
     addText: "Está en el caso desde hoy. Si después se le quita, se guarda cuándo trabajó en él.",
@@ -1110,6 +1119,7 @@ const es: Words = {
     followUp: "Seguimiento",
     doneOn: (day) => `Hecho el ${day}`,
     noneNeeded: "No hace falta",
+    notEntered: "No se anotó",
     lede: "Cada llamada a la línea de crisis sobre este cliente. Abra una para ver qué se hizo y su seguimiento.",
     calls: "Llamadas",
     lastDays: (n) => `Últimos ${n} días`,
@@ -1283,7 +1293,7 @@ const es: Words = {
     readPdf: "Llenar el formulario con el PDF del referido",
     readPdfHint: "PDF de hasta 20 MB. El paquete de IA lo lee; el PDF no se guarda.",
     reading: (file) => `Leyendo ${file}…`,
-    readDone: (n) => `Se llenaron ${n} ${n === 1 ? "campo" : "campos"} con el PDF. Revise cada uno antes de agregar el referido.`,
+    readDone: (n) => `${n === 1 ? "Se llenó 1 campo" : `Se llenaron ${n} campos`} con el PDF. Revise cada uno antes de agregar el referido.`,
     readNone: "Nada del PDF coincidió con el formulario. Escriba el referido.",
     readFailed: "No se pudo leer el PDF. Inténtelo otra vez o escriba el referido.",
     cameBy: "Llegó por",

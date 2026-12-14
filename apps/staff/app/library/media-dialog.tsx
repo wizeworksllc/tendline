@@ -15,9 +15,9 @@ import {
   FieldControl,
   FieldDescription,
   FieldLabel,
-  FileUpload,
   Progress,
 } from "@wizeworks/silicaui-react";
+import { FileDrop } from "@tendline/ui/file-drop";
 import { CONTENT_LIMITS, CONTENT_MEDIA_LIMITS, type ApiError, type ContentLanguage, type ContentMedia, type ContentMediaKind } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
 
@@ -47,7 +47,7 @@ export function MediaDialog({
   itemId: () => Promise<string | null>;
   onAdded: (media: ContentMedia, words: string) => void;
 }) {
-  const { t } = useWords();
+  const { lang: reader, t } = useWords();
   const ew = t.office.library.editor;
   const image = kind === "image";
   const [files, setFiles] = useState<File[]>([]);
@@ -124,7 +124,7 @@ export function MediaDialog({
           {uploading ? (
             <Progress color="primary" value={progress} showValue label={ew.uploadingName(file?.name ?? "")} />
           ) : (
-            <FileUpload
+            <FileDrop lang={reader}
               accept={ACCEPT[kind]}
               multiple={false}
               maxSize={image ? CONTENT_MEDIA_LIMITS.imageBytes : CONTENT_MEDIA_LIMITS.fileBytes}

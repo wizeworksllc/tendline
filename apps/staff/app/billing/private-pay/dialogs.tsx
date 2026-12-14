@@ -383,11 +383,14 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   const w = t.office.ppDialog;
   const pay = t.office.billing.payment;
   const corrected = invoice.paidCents !== null;
+  // Paid in part: the usual next step is the rest arriving, so the form asks for the total paid and starts at the full amount.
+  const rest = corrected && invoice.owedCents > 0;
+  const name = invoiceName(invoice, lang);
   return (
     <FormDialog
-      trigger={<Button color={corrected ? undefined : "primary"}>{corrected ? pay.correct : pay.record}</Button>}
-      title={corrected ? pay.correctTitle : pay.recordTitle}
-      description={w.paymentText(invoiceName(invoice, lang), dollars(invoice.amountCents))}
+      trigger={<Button color={corrected && !rest ? undefined : "primary"}>{rest ? pay.record : corrected ? pay.correct : pay.record}</Button>}
+      title={rest ? w.restTitle : corrected ? pay.correctTitle : pay.recordTitle}
+      description={rest ? w.paidSoFar(name, dollars(invoice.amountCents), dollars(invoice.paidCents!), dollars(invoice.owedCents)) : w.paymentText(name, dollars(invoice.amountCents))}
       action={recordPayment.bind(null, invoice.id)}
       submitLabel={pay.save}
       size="sm"
@@ -395,8 +398,8 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
       {(v) => (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((invoice.paidCents ?? invoice.amountCents) / 100).toFixed(2)} required />
-            <TextField label={pay.date} name="paidOn" type="date" defaultValue={v?.paidOn ?? invoice.paidOn ?? invoice.today} required />
+            <TextField label={rest ? w.totalPaid : pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((rest ? invoice.amountCents : (invoice.paidCents ?? invoice.amountCents)) / 100).toFixed(2)} required />
+            <TextField label={pay.date} name="paidOn" type="date" defaultValue={v?.paidOn ?? (rest ? invoice.today : (invoice.paidOn ?? invoice.today))} required />
           </div>
           <TextAreaField label={pay.note} name="note" defaultValue={v?.note ?? invoice.paymentNote} maxLength={500} rows={2} hint={w.paymentHint} />
         </>

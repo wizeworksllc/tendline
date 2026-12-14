@@ -4,7 +4,7 @@ import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { PortalDock } from "@/components/portal-dock";
 import { PortalSidebar, type PortalSidebarData } from "@/components/portal-sidebar";
 import { TimeZone } from "@/components/time-zone";
-import { getBranding, requestHost } from "@/lib/api";
+import { getBranding, getPaused, requestHost } from "@/lib/api";
 import { SIDEBAR_COOKIE } from "@/lib/places";
 import { BARE_HEADER } from "@/lib/bare";
 import { words } from "@/lib/lang";
@@ -15,7 +15,10 @@ import type { Branding, PortalMe } from "@tendline/contracts";
 import { fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
+import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
+import { IDLE_MINUTES } from "@tendline/contracts";
+import { IdleSignOut } from "@tendline/ui/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
@@ -35,6 +38,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const bare = (await headers()).get(BARE_HEADER) === "1";
 
   if (!branding || branding.domainKind !== "portal") {
+    const paused = await getPaused();
+    if (paused) {
+      const pausedLang = paused.defaultLanguage === "es" ? "es" : "en";
+      return (
+        <html lang={pausedLang}>
+          <body className="font-sans text-base-content antialiased">
+            <PausedAgency agency={paused.displayName} lang={pausedLang} />
+          </body>
+        </html>
+      );
+    }
     const host = await requestHost();
     return (
       <html lang="en">
@@ -80,6 +94,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
+              {/* PLAT-01 automatic logoff. */}
+              {me && <IdleSignOut minutes={IDLE_MINUTES} lang={lang} stillHere="/api/still-here" />}
             </>
           )}
           <TimeZone />

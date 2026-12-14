@@ -46,11 +46,12 @@ export function PhoneNav(props: SidebarProps) {
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <Navbar data-app-bar className="sticky top-0 z-20 lg:hidden">
-        <NavbarStart>
+        {/* A long agency name shrinks and ends in "…", so search stays on the screen at 360 px. */}
+        <NavbarStart className="min-w-0">
           <Tenant {...props} isRail={false} />
         </NavbarStart>
         {props.onSearch && (
-          <NavbarEnd>
+          <NavbarEnd className="flex-none">
             <Button variant="ghost" shape="square" aria-label={labels.search} onClick={props.onSearch}>
               <Search aria-hidden />
             </Button>

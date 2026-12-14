@@ -150,7 +150,8 @@ export function RatesDialog({ service }: { service: VendorService }) {
   return (
     <FormDialog
       trigger={
-        <button type="button" className="link link-hover text-left">
+        // A link at rest, not only on hover: on a phone there is no hover to find it by.
+        <button type="button" className="link text-left">
           {service.name}
         </button>
       }
@@ -199,7 +200,8 @@ function RateHistory({ service }: { service: VendorService }) {
                 <td className="text-right font-mono">{dollars(r.rateCents)}</td>
                 <td className="text-secondary">{states[state]}</td>
                 <td className="text-right">
-                  {state === "notStarted" && <RemoveRate serviceId={service.id} rateId={r.id} />}
+                  {/* Until a month is invoiced at it, a rate is a typing mistake waiting to be fixed. */}
+                  {!r.invoiced && <RemoveRate serviceId={service.id} rateId={r.id} />}
                 </td>
               </tr>
             );
