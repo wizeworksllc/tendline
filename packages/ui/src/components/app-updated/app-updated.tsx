@@ -30,8 +30,9 @@ const KEPT = "tendline:kept:";
 export function keepDraft(name: string, value: string): void {
   try {
     if (value.trim()) sessionStorage.setItem(`${KEPT}${location.pathname}:${name}`, value);
-  } catch {
-    // Storage turned off: the words are lost, as before.
+  } catch (e) {
+    // Storage turned off or full (a DOMException): the words are lost, as before.
+    if (!(e instanceof DOMException)) throw e;
   }
 }
 
@@ -42,7 +43,9 @@ export function takeDraft(name: string): string | null {
     const value = sessionStorage.getItem(key);
     sessionStorage.removeItem(key);
     return value;
-  } catch {
+  } catch (e) {
+    // Storage turned off (a DOMException): nothing was kept.
+    if (!(e instanceof DOMException)) throw e;
     return null;
   }
 }
