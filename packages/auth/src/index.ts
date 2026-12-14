@@ -45,6 +45,13 @@ export interface AuthOptions {
   issuer?: string;
   /** D-32: the operator console's address ("console.tendline.app"). Without it nobody signs in to the console. */
   consoleHost?: string | null;
+  /**
+   * PLAT-01: runs each sign-in email (a reset link, a portal code) after the answer is sent, so
+   * the answer takes as long for an address with an account as for one without. Only the
+   * long-running API sets it; without it the request waits for the email (the CLIs, which
+   * exit when they finish, and tests that read the email next).
+   */
+  background?: (task: Promise<unknown>) => void;
 }
 
 export function createAuth(opts: AuthOptions) {
@@ -94,6 +101,7 @@ export function createAuth(opts: AuthOptions) {
       useSecureCookies: opts.secureCookies,
       cookiePrefix: "tendline",
       trustedProxyHeaders: opts.trustProxyHeaders,
+      ...(opts.background ? { backgroundTasks: { handler: opts.background } } : {}),
     },
     user: { additionalFields: {} },
     session: {

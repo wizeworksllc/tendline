@@ -3391,6 +3391,8 @@ export interface SessionNoteInput {
 export const MIN_PASSWORD_LENGTH = 12;
 /** PLAT-01: a set-password link from an invite or a reset lasts a day. */
 export const SET_PASSWORD_HOURS = 24;
+/** PLAT-01: after a reset link is sent, "Send it again" waits this long before it can be pressed again. */
+export const RESEND_WAIT_SECONDS = 30;
 /** PORTAL-01: a sign-in code lasts 10 minutes and allows 5 tries. */
 export const CODE_MINUTES = 10;
 /** PLAT-01 automatic logoff (hipaa-compliance.md): every sign-in ends 12 hours after it was made, used or not. */

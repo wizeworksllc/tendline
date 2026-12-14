@@ -73,6 +73,11 @@ export interface AuthWords {
   sendLink: string;
   forgotSentTitle: string;
   forgotSent: (email: string, hours: number) => string;
+  forgotNotGot: string;
+  sendAgain: string;
+  sendAgainIn: (seconds: number) => string;
+  sentAgain: string;
+  useOtherEmail: string;
 
   /** Set password (invite and reset) */
   setTitle: string;
@@ -182,6 +187,11 @@ const en: AuthWords = {
   sendLink: "Send link",
   forgotSentTitle: "Check your email",
   forgotSent: (email, hours) => `If ${email} has an account here, a link is on its way. It works for ${hours} hours.`,
+  forgotNotGot: "Didn't get it? Check your spam folder, or send it again.",
+  sendAgain: "Send it again",
+  sendAgainIn: (seconds) => `Send it again in ${seconds} s`,
+  sentAgain: "We sent another link.",
+  useOtherEmail: "Use a different email",
 
   setTitle: "Set your password",
   setLede: (min) => `Use at least ${min} characters. A short sentence is easy to remember and hard to guess.`,
@@ -291,6 +301,11 @@ const es: AuthWords = {
   sendLink: "Enviar enlace",
   forgotSentTitle: "Revise su correo",
   forgotSent: (email, hours) => `Si ${email} tiene una cuenta aquí, le enviamos un enlace. Funciona durante ${hours} horas.`,
+  forgotNotGot: "¿No le llegó? Revise la carpeta de correo no deseado, o envíelo otra vez.",
+  sendAgain: "Enviar otra vez",
+  sendAgainIn: (seconds) => `Enviar otra vez en ${seconds} s`,
+  sentAgain: "Le enviamos otro enlace.",
+  useOtherEmail: "Usar otro correo",
 
   setTitle: "Cree su contraseña",
   setLede: (min) => `Use al menos ${min} caracteres. Una frase corta es fácil de recordar y difícil de adivinar.`,
