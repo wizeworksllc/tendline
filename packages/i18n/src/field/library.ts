@@ -2,12 +2,12 @@
 // (CONTENT-03, CONTENT-04, CONTENT-06). Kinds come from terms().contentKind.
 
 const en = {
-  title: "News",
-  backToNews: "Back to News",
+  title: "News and library",
+  backToNews: "Back to News and library",
   fromAgency: (agency: string) => `From ${agency}`,
-  more: (n: number) => `${n} more in News`,
-  openNews: "Open News",
-  lede: "Announcements and library articles the office sent you, newest first.",
+  more: (n: number) => `${n} more in News and library`,
+  openNews: "Open News and library",
+  lede: "Announcements and library articles the office sent you. Pinned first, then newest.",
   announcements: "Announcements",
   library: "Library",
   noAnnouncements: "No announcements now",
@@ -50,12 +50,12 @@ const en = {
 };
 
 const es: typeof en = {
-  title: "Noticias",
-  backToNews: "Volver a Noticias",
+  title: "Noticias y biblioteca",
+  backToNews: "Volver a Noticias y biblioteca",
   fromAgency: (agency) => `De ${agency}`,
-  more: (n) => `${n} más en Noticias`,
-  openNews: "Abrir Noticias",
-  lede: "Anuncios y artículos de la biblioteca que la oficina le envió, los más nuevos primero.",
+  more: (n) => `${n} más en Noticias y biblioteca`,
+  openNews: "Abrir Noticias y biblioteca",
+  lede: "Anuncios y artículos de la biblioteca que la oficina le envió. Primero los fijados, luego los más nuevos.",
   announcements: "Anuncios",
   library: "Biblioteca",
   noAnnouncements: "No hay anuncios ahora",

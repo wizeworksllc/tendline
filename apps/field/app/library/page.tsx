@@ -7,6 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
+import { pinnedFirst } from "./order";
 import { KindIcon, MarkBadge, rowMark } from "./marks";
 
 type Words = Awaited<ReturnType<typeof getWords>>;
@@ -17,7 +18,7 @@ export async function generateMetadata() {
 
 /**
  * CONTENT-02, CONTENT-03: the announcements and library articles addressed to
- * this person, newest first, each marked when it is new, changed or waits for
+ * this person, pinned first, then newest first (F21), each marked when it is new, changed or waits for
  * a confirmation. A phone reads one column; from 1024 px the two kinds sit side by side.
  */
 export default async function LibraryPage() {
@@ -25,7 +26,7 @@ export default async function LibraryPage() {
   const { t } = w;
   // Someone who also publishes gets drafts and ended items in this list; a reader sees only what is out.
   const live = list.items.filter((x) => x.status === "live");
-  const of = (kind: ContentKind) => live.filter((x) => x.kind === kind);
+  const of = (kind: ContentKind) => pinnedFirst(live.filter((x) => x.kind === kind));
 
   return (
     <>
