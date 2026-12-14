@@ -22,6 +22,7 @@ import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCrisisCall, parseOnCallWeek } from "./parse.ts";
 import { seesAllNames } from "./notifications.ts";
 import { loadDetail } from "./plans.ts";
+import { contactsOf, shareableContacts } from "./client-people.ts";
 import { addDays, atTime, dayOf, local, split, stamp, viewerNow, viewerToday } from "./time.ts";
 
 const PAGE_SIZE = 50;
@@ -331,8 +332,11 @@ export function crisisRoutes(db: Db) {
         .where(and(eq(cards.clientId, id), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)))
         .limit(1);
       const calls = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.clientId, id)).orderBy(desc(crisisCalls.receivedAt)).limit(5);
+      // CRISIS-02: who the caller may be, for "Who called". Names and roles only, of the people this reader may see.
+      const people = await contactsOf(tx, id);
+      const contacts = (people ? shareableContacts(people, c.var.roles).items : []).map(({ id: cid, name, relationship, detail }) => ({ id: cid, name, relationship, detail }));
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "crisis", plan: plan?.id ?? null }));
-      return { client, plan, card: card ?? null, calls: calls.map(callOut) };
+      return { client, plan, card: card ?? null, calls: calls.map(callOut), contacts };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No client with that ID");
   });

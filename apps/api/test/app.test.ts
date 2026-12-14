@@ -2408,6 +2408,9 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect(screen.client.id).toBe(clientId);
     expect(screen.plan).toBeNull();
     expect(screen.calls.length).toBeGreaterThan(0);
+    // CRISIS-02: "Who called" choices carry a name and a role, never a phone or an address.
+    expect(Array.isArray(screen.contacts)).toBe(true);
+    for (const k of screen.contacts) expect(Object.keys(k).sort()).toEqual(["detail", "id", "name", "relationship"]);
     const picker = (await get<{ items: Array<{ id: string; plan: boolean }> }>("/crisis-clients")).items;
     expect(picker.find((x) => x.id === clientId)?.plan).toBe(false);
     expect((await call(app(), `/crisis-clients/${clientId}`, tk)).status).toBe(404);

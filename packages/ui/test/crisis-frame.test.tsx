@@ -69,6 +69,21 @@ describe("CrisisFrame band", () => {
     expect(out).not.toContain("btn-error");
   });
 
+  it("CRISIS-02 PLAT-08 shows both actions in words on a phone, the clock in the body font, and the caller in full", () => {
+    const out = renderToStaticMarkup(<CrisisBand {...band()} />);
+    // No action is an icon alone, at any width (F17).
+    expect(out).not.toContain("sr-only\">Send a consultant");
+    expect(out).not.toContain("@max-2xl:w-11");
+    // Under 42 rem the actions take their own row, two across, and their words may wrap.
+    expect(out).toContain("grid w-full grid-cols-2");
+    expect(out).toContain("@max-2xl:whitespace-normal");
+    // The clock reads in the body font with even digits, not the code font.
+    expect(out).not.toMatch(/<time[^>]*font-mono/);
+    expect(out).toMatch(/<time[^>]*tabular-nums/);
+    // The caller is never cut short.
+    expect(out).not.toContain("truncate");
+  });
+
   it("CRISIS-02 keeps the live summary apart from the ticking clock", () => {
     const out = renderToStaticMarkup(<CrisisBand {...band()} />);
     expect(out).toMatch(/aria-live="polite">Call running for 4 minutes</);

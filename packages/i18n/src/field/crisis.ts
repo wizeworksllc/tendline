@@ -76,6 +76,10 @@ const en = {
   yourTime: "Your time",
   whoCalled: "Who called",
   whoCalledHint: "For example: mother, group home staff.",
+  /** CRISIS-02: the client's known contacts as tap choices, then "Someone else". */
+  whoCalledPick: "Tap who is calling, or Someone else.",
+  someoneElse: "Someone else",
+  someoneElseLabel: "Their name or role",
   whatHappened: "What happened",
   /** CRISIS-02: the kinds of thing happening, one or more. */
   whatsHappening: "What’s happening",
@@ -89,7 +93,9 @@ const en = {
   howEnded: "How it ended",
   clearHowEnded: "Clear how it ended",
   lengthMinutes: "Length in minutes",
-  useTimer: (n: number) => (n === 1 ? "Use 1 minute" : `Use ${n} minutes`),
+  /** The length starts from the call timer, or the phone line when it knows; the person can change it. */
+  fromTimer: "From the call timer. Change it if it is wrong.",
+  fromPhoneLine: "From the phone line. Change it if it is wrong.",
   /** On the crisis line's top bar when this person is on call now. */
   onCallChip: "On call",
   followUp: "Follow-up",
@@ -173,6 +179,9 @@ const es: typeof en = {
   yourTime: "Su hora",
   whoCalled: "Quién llamó",
   whoCalledHint: "Por ejemplo: la madre, personal del hogar grupal.",
+  whoCalledPick: "Toque quién llama, o Otra persona.",
+  someoneElse: "Otra persona",
+  someoneElseLabel: "Su nombre o función",
   whatHappened: "Qué pasó",
   whatsHappening: "Qué está pasando",
   whatsHappeningHint: "Marque todo lo que aplique.",
@@ -184,7 +193,8 @@ const es: typeof en = {
   howEnded: "Cómo terminó",
   clearHowEnded: "Borrar cómo terminó",
   lengthMinutes: "Duración en minutos",
-  useTimer: (n) => (n === 1 ? "Usar 1 minuto" : `Usar ${n} minutos`),
+  fromTimer: "Del cronómetro de la llamada. Cámbielo si no es correcto.",
+  fromPhoneLine: "De la línea telefónica. Cámbielo si no es correcto.",
   onCallChip: "De guardia",
   followUp: "Seguimiento",
   whoVisits: "Quién visita",

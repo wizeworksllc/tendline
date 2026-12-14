@@ -76,7 +76,9 @@ export interface CrisisBandProps {
  * in the product, never reused. Full-bleed, no radius. Initials only, never
  * the name: the band can be read across a room. Until the band is 56 rem wide
  * it has two lines: the dot, clock, initials and the two actions; then the
- * caller and the status. It goes by its own width, not the screen's.
+ * caller and the status. Under 42 rem (a phone) the two actions take a row of
+ * their own, both with their words: nobody guesses an icon during a crisis.
+ * It goes by its own width, not the screen's.
  */
 export function CrisisBand(p: CrisisBandProps) {
   const { w } = p;
@@ -89,14 +91,14 @@ export function CrisisBand(p: CrisisBandProps) {
       className={`sticky top-14 z-10 flex flex-col gap-1 bg-neutral py-2.5 text-neutral-content lg:top-0 @4xl:flex-row @4xl:items-center @4xl:gap-4 ${p.bleed ?? "px-4"}`}
     >
       {/* A 360 px phone: tighter gaps, a square icon button and narrower padding, so the initials keep their room. */}
-      <div className="flex min-w-0 items-center gap-2 @sm:gap-2.5 @md:gap-4 @4xl:contents">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 @sm:gap-x-2.5 @md:gap-x-4 @2xl:flex-nowrap @4xl:contents">
         {/* The live dot and label; a still dot, no ping (do-not-do §4). */}
         <span className="flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap">
           {!p.ended && <Status color="error" aria-hidden />}
           <span className="@max-lg:sr-only">{p.ended ? w.ended : w.live}</span>
         </span>
         <span className="sr-only">{w.callTime}</span>
-        <time dateTime={callDuration(p.seconds)} className="font-mono text-lg font-medium tabular-nums">
+        <time dateTime={callDuration(p.seconds)} className="text-lg font-semibold tabular-nums">
           {callClock(p.seconds)}
         </time>
         <span className="sr-only" aria-live="polite">
@@ -105,28 +107,28 @@ export function CrisisBand(p: CrisisBandProps) {
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-neutral-content/80">
           <span className="sr-only">{w.client}</span>
           <span className="font-semibold text-neutral-content">{p.initials}</span>
-          <span className="hidden truncate @lg:inline">· {caller}</span>
+          {/* Beside the initials only when the band is one line; it wraps there, never cut off. */}
+          <span className="hidden min-w-0 [overflow-wrap:anywhere] @4xl:inline">· {caller}</span>
         </span>
         <span className="hidden min-w-0 shrink items-center gap-1.5 text-sm @4xl:flex @4xl:max-w-72" data-crisis-status="">
           {p.offline && <WifiOff aria-hidden className="size-4 shrink-0" />}
           <span>{p.status}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 @md:gap-2">
+        <span className="order-last grid w-full grid-cols-2 gap-2 @2xl:order-none @2xl:flex @2xl:w-auto @2xl:shrink-0 @2xl:items-center">
           {/* The quieter action: an outline in the band's own light ink (Silica's --btn-* variables, theme tokens). */}
           <Button
             variant="outline"
-            className="min-h-11 @max-2xl:w-11 @max-2xl:px-0 [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
+            className="min-h-11 @max-2xl:h-auto @max-2xl:px-2 @max-2xl:py-1.5 @max-2xl:leading-tight @max-2xl:whitespace-normal [--btn-accent-content:var(--color-neutral)] [--btn-accent:var(--color-neutral-content)] [--btn-ink:var(--color-neutral-content)]"
             onClick={p.onSendConsultant}
-            aria-label={w.sendConsultant}
             data-send-consultant=""
           >
-            <UserPlus aria-hidden />
-            <span className="@max-2xl:sr-only">{w.sendConsultant}</span>
+            <UserPlus aria-hidden className="@max-sm:hidden" />
+            {w.sendConsultant}
           </Button>
           {/* Ending the call saves it: the normal way to finish, so the light default button, not red. */}
-          <Button className="min-h-11 @max-md:px-3" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
-            {/* The words fit a 390 px phone in Spanish only without the icon. */}
-            <PhoneOff aria-hidden className="@max-md:hidden" />
+          <Button className="min-h-11 @max-2xl:h-auto @max-2xl:px-2 @max-2xl:py-1.5 @max-2xl:leading-tight @max-2xl:whitespace-normal" onClick={p.onEndCall} disabled={p.ending} data-end-call="">
+            {/* Half a 360 px phone holds the words in Spanish only without the icon. */}
+            <PhoneOff aria-hidden className="@max-sm:hidden" />
             {p.ending ? w.ending : w.endCall}
           </Button>
         </span>
@@ -135,7 +137,7 @@ export function CrisisBand(p: CrisisBandProps) {
       <p className="flex min-w-0 items-start gap-1.5 text-xs @4xl:hidden">
         {p.offline && <WifiOff aria-hidden className="mt-px size-3.5 shrink-0" />}
         <span className="block first-letter:uppercase">
-          <span className="font-semibold @lg:hidden">{caller} · </span>
+          <span className="font-semibold">{caller} · </span>
           {p.status}
         </span>
       </p>
