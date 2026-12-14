@@ -35,6 +35,7 @@ const ROWS: [string, string][] = [
   ["VISIT-10 facilities", "apps/staff/app/settings/facilities/facilities-table.tsx"],
   ["TEN-06 console tenants", "apps/console/app/tenants/page.tsx"],
   ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
+  ["APPR-01 approvals queue", "apps/staff/app/approvals/approvals-table.tsx"],
 ];
 
 describe("rows with one destination (D-64)", () => {

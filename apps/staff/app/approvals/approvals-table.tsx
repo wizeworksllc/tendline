@@ -111,14 +111,14 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
             const current = v.id === selected;
             const name = listName(v.client);
             return (
-              <tr key={v.id} aria-current={current ? "true" : undefined} className="relative cursor-pointer">
+              <tr key={v.id} aria-current={current ? "true" : undefined} className="row-link-host cursor-pointer">
                 <th scope="row" className="max-w-56 font-normal @max-lg:max-w-none">
                   {/* Stacked on a phone, the consultant shares the line with the name, so a row is three short lines. */}
                   <div className="flex min-w-0 flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
                     <Link
                       href={href(v.id)}
                       scroll={false}
-                      className="min-w-0 truncate font-semibold outline-none after:absolute after:inset-0 after:rounded-field focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      className="row-link min-w-0 truncate font-semibold outline-none after:rounded-field focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                       aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}
                     >
                       {name}
