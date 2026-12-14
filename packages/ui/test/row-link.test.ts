@@ -25,6 +25,7 @@ const apps = sources(join(repo, "apps"));
 
 /** Tables whose rows have one destination, by page. */
 const ROWS: [string, string][] = [
+  ["APPR-02 approvals queue", "apps/staff/app/approvals/approvals-table.tsx"],
   ["STAFF-01 staff list", "apps/staff/app/staff/staff-table.tsx"],
   ["CLIENT-02 plans list", "apps/staff/app/plans/plans-table.tsx"],
   ["REF-03 referrals list", "apps/staff/app/referrals/referrals-table.tsx"],
