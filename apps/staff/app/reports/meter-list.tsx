@@ -25,8 +25,8 @@ export function MeterList({ meters, label, compact = false }: { meters: Meter[];
   return (
     <ul aria-label={label} className="@container flex flex-col gap-3.5">
       {meters.map((m) => (
-        <li key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 ${wide ? "@lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_8rem] @3xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_8rem]" : ""}`}>
-          <Link href={m.href} className="link link-hover truncate font-medium" title={m.label}>{m.label}</Link>
+        <li key={m.key} className={`row-link-host -mx-2 grid rounded-field px-2 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 ${wide ? "@lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_8rem] @3xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_8rem]" : ""}`}>
+          <Link href={m.href} className="link link-hover truncate font-medium row-link" title={m.label}>{m.label}</Link>
           <span className={`text-end tabular-nums ${wide ? "@lg:order-last" : ""}`}>{m.figure}</span>
           {m.max !== null && m.max > 0 ? (
             <Progress

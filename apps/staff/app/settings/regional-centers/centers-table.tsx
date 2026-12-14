@@ -28,12 +28,12 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
           {centers.map((c) => {
             const open = c.id === selected;
             return (
-              <tr key={c.id}>
+              <tr key={c.id} className="row-link-host">
                 <th scope="row">
                   <Link
                     href={`/settings/regional-centers/${c.id}`}
                     aria-current={open ? "true" : undefined}
-                    className={open ? "link link-primary" : "link link-hover"}
+                    className={`row-link ${open ? "link link-primary" : "link link-hover"}`}
                   >
                     {c.name}
                   </Link>

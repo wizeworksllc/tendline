@@ -50,7 +50,7 @@ export function PickClient({ clients, call }: { clients: PickableClient[]; /** C
             {shown.map((c) => (
               <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="font-semibold after:absolute after:inset-0">
+                  <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="font-semibold row-link">
                     {clientName(c)}
                   </Link>
                   {c.uci && <span className="text-sm text-base-content/70">{t.crisis.uci(c.uci)}</span>}

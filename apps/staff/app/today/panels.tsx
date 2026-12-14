@@ -87,7 +87,7 @@ export async function ReferralsOnClock({ items, late }: { items: ReferralSummary
         {items.slice(0, SHORT_LIST).map((r) => (
           <ListRow key={r.id} className={PANEL_ROW}>
             <ListColGrow className={PANEL_ROW_TEXT}>
-              <Link href={`/referrals?referral=${r.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
+              <Link href={`/referrals?referral=${r.id}`} className="link link-hover font-semibold row-link">
                 {listName(r)}
               </Link>
               <span className="text-sm text-secondary">
@@ -150,7 +150,7 @@ export async function NotesOverdue({ items }: { items: OverdueNote[] }) {
         {items.slice(0, SHORT_LIST).map((n) => (
           <ListRow key={n.visitId} className={PANEL_ROW}>
             <ListColGrow className={PANEL_ROW_TEXT}>
-              <Link href={`/visits/${n.visitId}`} className="link link-hover font-semibold after:absolute after:inset-0">
+              <Link href={`/visits/${n.visitId}`} className="link link-hover font-semibold row-link">
                 {n.staff.name}
               </Link>
               <span className="text-sm text-secondary">
@@ -183,7 +183,7 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
         {items.slice(0, SHORT_LIST).map((v) => (
           <ListRow key={v.id} className={TODAY_CLASS.badgeRow}>
             <ListColGrow className={TODAY_CLASS.badgeText}>
-              <Link href={`/approvals?visit=${v.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
+              <Link href={`/approvals?visit=${v.id}`} className="link link-hover font-semibold row-link">
                 {listName(v.client)}
               </Link>
               <span className="text-sm text-secondary">
@@ -221,7 +221,7 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
           return (
             <ListRow key={c.id} className="relative flex-col items-stretch gap-1.5 px-0 py-2.5">
               <span className="flex flex-col gap-0.5">
-                <Link href={`/clients/${c.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
+                <Link href={`/clients/${c.id}`} className="link link-hover font-semibold row-link">
                   {listName(c)}
                 </Link>
                 <span className="text-sm text-secondary">

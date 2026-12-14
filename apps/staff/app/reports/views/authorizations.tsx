@@ -52,10 +52,10 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
               {r.items.map((a) => {
                 const s = renewal(a, w, f);
                 return (
-                  <tr key={a.id}>
+                  <tr key={a.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold">{listName(a.client)}</Link>
+                        <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold row-link">{listName(a.client)}</Link>
                         <span className="text-sm text-secondary">{a.bcba ? w.bcba(a.bcba.name) : w.noBcba}</span>
                         {/* Narrower than a full table: the renewal sits under the client instead of squeezing every column. */}
                         <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>

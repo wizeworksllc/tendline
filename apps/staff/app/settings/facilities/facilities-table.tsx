@@ -35,12 +35,12 @@ export function FacilitiesTable({ items, radius }: { items: Facility[]; radius: 
           {items.map((f) => {
             const open = f.id === selected;
             return (
-              <tr key={f.id} className={open ? "bg-primary/5" : f.active ? undefined : "text-secondary"}>
+              <tr key={f.id} className={`row-link-host ${open ? "bg-primary/5" : f.active ? "" : "text-secondary"}`}>
                 <th scope="row" className="font-normal @max-2xl:w-full">
                   <Link
                     href={`/settings/facilities/${f.id}`}
                     aria-current={open ? "true" : undefined}
-                    className={`font-semibold ${open ? "link link-primary" : "link link-hover"}`}
+                    className={`row-link font-semibold ${open ? "link link-primary" : "link link-hover"}`}
                   >
                     {f.name}
                   </Link>

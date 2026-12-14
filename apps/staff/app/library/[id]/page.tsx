@@ -125,8 +125,8 @@ export default async function ContentPage({ params, searchParams }: Props) {
                 <Heading level={2} className="text-lg">{w.related}</Heading>
                 <List>
                   {item.related.map((r) => (
-                    <ListRow key={r.id} className="flex-col items-start gap-0.5 px-0 py-2.5">
-                      <Link href={`/library/${r.id}`} className="link link-hover font-semibold">{r.title}</Link>
+                    <ListRow key={r.id} className="row-link-host flex-col items-start gap-0.5 -mx-2 rounded-field px-2 py-2.5">
+                      <Link href={`/library/${r.id}`} className="link link-hover font-semibold row-link">{r.title}</Link>
                       {r.publishAt && <span className="text-sm text-secondary">{f.dateShort(r.publishAt.day)}</span>}
                     </ListRow>
                   ))}

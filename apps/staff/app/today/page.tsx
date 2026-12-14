@@ -549,7 +549,7 @@ export default async function TodayPage() {
                 {panels.map((p) => (
                   <ListRow key={p.key} className="relative items-center gap-3 px-0 py-3">
                     <ListColGrow>
-                      <Link href={p.href} aria-label={t.counted(p.title, p.count)} className="font-semibold after:absolute after:inset-0">
+                      <Link href={p.href} aria-label={t.counted(p.title, p.count)} className="font-semibold row-link">
                         {p.title}
                       </Link>
                     </ListColGrow>
@@ -596,7 +596,7 @@ async function TaskList({ tasks, headed }: { tasks: Task[]; headed?: Set<"urgent
                   </ListColGrow>
                   <Link
                     href={x.href}
-                    className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold after:absolute after:inset-0 sm:min-h-0"
+                    className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold row-link sm:min-h-0"
                   >
                     <span className="sr-only sm:not-sr-only">{x.action}</span>
                     <ChevronRight aria-hidden className="size-5 sm:hidden" />

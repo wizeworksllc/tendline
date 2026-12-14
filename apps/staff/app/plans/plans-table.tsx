@@ -96,10 +96,10 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
         </thead>
         <tbody>
           {shown.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} className="row-link-host">
               <th scope="row" title={fullName(p.client)}>{clientInitials(p.client)}</th>
               <td data-label={w.plan}>
-                <Link href={`/plans/${p.id}`} className="link link-hover font-semibold">{p.title}</Link>
+                <Link href={`/plans/${p.id}`} className="link link-hover font-semibold row-link">{p.title}</Link>
               </td>
               <td data-label={w.version}><span className="font-mono">v{p.version}</span></td>
               <td data-label={t.clients.field.status}>

@@ -52,6 +52,7 @@ Claude does all of this before asking Brandon anything.
 7. **Look under the page:** console errors, failed requests, slow requests (more than 1 s).
 8. **Compare with the mockup** linked from [screens](../07-standards/screens.md). The docs win when the docs and the mockup disagree.
 9. **Components:** each table, dialog, toast, alert, field, chip and tab is the Silica component [components](../07-standards/components.md) names.
+10. **Rows with one destination are clickable as a whole** (D-64).
 
 ## Scoring
 

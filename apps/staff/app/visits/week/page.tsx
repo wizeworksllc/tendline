@@ -189,7 +189,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                         .map((v) => (
                           <ListRow key={v.id} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
                             <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                              <Link href={`/visits/${v.id}`} className="link link-hover font-semibold tabular-nums after:absolute after:inset-0">
+                              <Link href={`/visits/${v.id}`} className="link link-hover font-semibold tabular-nums row-link">
                                 {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
                               </Link>
                               <span className="text-sm text-secondary">{v.staff.name}</span>

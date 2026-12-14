@@ -108,9 +108,9 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
                 {r.invoices.map((i) => {
                   const short = i.paidCents !== null ? i.amountCents - i.paidCents : 0;
                   return (
-                    <tr key={i.month}>
+                    <tr key={i.month} className="row-link-host">
                       <th scope="row">
-                        <Link href={`/billing/${r.center!.id}?month=${i.month}`} className="link link-hover font-semibold">{f.label(f.month(i.month))}</Link>
+                        <Link href={`/billing/${r.center!.id}?month=${i.month}`} className="link link-hover font-semibold row-link">{f.label(f.month(i.month))}</Link>
                       </th>
                       <td data-label={w.billed} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
                       <td data-label={w.entered} className="tabular-nums">{f.dateShort(i.enteredOn)}</td>

@@ -194,9 +194,9 @@ export async function StaffRecord({
               <Card className="max-h-[22rem] overflow-y-auto">
                 <List hover>
                   {person.clients.map((c) => (
-                    <ListRow key={c.id}>
+                    <ListRow key={c.id} className="row-link-host">
                       <ListColGrow>
-                        <Link href={`/clients/${c.id}`} className="link link-primary" aria-label={fullName(c)}>{listName(c)}</Link>
+                        <Link href={`/clients/${c.id}`} className="link link-primary row-link" aria-label={fullName(c)}>{listName(c)}</Link>
                       </ListColGrow>
                       {c.status !== "active" && <Badge variant="ghost">{terms.clientStatus[c.status]}</Badge>}
                     </ListRow>

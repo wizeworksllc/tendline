@@ -58,10 +58,10 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
                 </thead>
                 <tbody>
                   {r.rows.map((row) => (
-                    <tr key={row.staff.id}>
+                    <tr key={row.staff.id} className="row-link-host">
                       <th scope="row" className="font-normal">
                         <span className="flex flex-col gap-0.5">
-                          <Link href={visits(row.staff.id)} className="link link-hover font-semibold">{row.staff.name}</Link>
+                          <Link href={visits(row.staff.id)} className="link link-hover font-semibold row-link">{row.staff.name}</Link>
                           {row.staff.region && <span className="text-sm text-secondary">{row.staff.region}</span>}
                         </span>
                       </th>

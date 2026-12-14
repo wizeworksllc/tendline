@@ -164,10 +164,10 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
               </thead>
               <tbody>
                 {people.map((s) => (
-                  <tr key={s.staff.id}>
+                  <tr key={s.staff.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/staff/${s.staff.id}`} className="link link-hover font-semibold">{s.staff.name}</Link>
+                        <Link href={`/staff/${s.staff.id}`} className="link link-hover font-semibold row-link">{s.staff.name}</Link>
                         {s.late > 0 && <span className="text-sm text-secondary">{w.lateFrom(s.late)}</span>}
                       </span>
                     </th>

@@ -132,10 +132,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               {cu.invoices.map((i) => {
                 const s = invoiceState(i, lang);
                 return (
-                  <tr key={i.id}>
+                  <tr key={i.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i, lang)}</Link>
+                        <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
                         {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                       </span>
                     </th>

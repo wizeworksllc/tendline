@@ -44,10 +44,10 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
             </thead>
             <tbody>
               {r.rows.map((x) => (
-                <tr key={x.type.id} aria-current={x.type.id === r.type?.id ? "true" : undefined} className={x.type.id === r.type?.id ? "bg-base-200" : undefined}>
+                <tr key={x.type.id} aria-current={x.type.id === r.type?.id ? "true" : undefined} className={`row-link-host ${x.type.id === r.type?.id ? "bg-base-200" : ""}`}>
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={typeHref(x.type.id)} className="link link-hover font-semibold">{x.type.name}</Link>
+                      <Link href={typeHref(x.type.id)} className="link link-hover font-semibold row-link">{x.type.name}</Link>
                       {!x.type.expires && <span className="text-sm text-secondary">{w.noExpiry}</span>}
                     </span>
                   </th>
@@ -89,10 +89,10 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
             </thead>
             <tbody>
               {r.people.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/staff/${p.id}`} className="link link-hover font-semibold">{p.name}</Link>
+                      <Link href={`/staff/${p.id}`} className="link link-hover font-semibold row-link">{p.name}</Link>
                       <span className="text-sm text-secondary">{p.title}</span>
                     </span>
                   </th>

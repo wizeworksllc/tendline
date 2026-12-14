@@ -102,14 +102,14 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
               <Heading id="by-type" size={6} className="text-secondary">{w.byType}</Heading>
               <List hover>
                 <ListRow className="relative justify-between py-2">
-                  <Link href={href({ type: undefined })} aria-current={!type ? "page" : undefined} className={`after:absolute after:inset-0 ${!type ? "font-semibold" : ""}`}>
+                  <Link href={href({ type: undefined })} aria-current={!type ? "page" : undefined} className={`row-link ${!type ? "font-semibold" : ""}`}>
                     {w.everyType}
                   </Link>
                   <span className="text-secondary tabular-nums">{total}</span>
                 </ListRow>
                 {usedTypes.map((pt) => (
                   <ListRow key={pt} className="relative justify-between py-2">
-                    <Link href={href({ type: pt })} aria-current={type === pt ? "page" : undefined} className={`after:absolute after:inset-0 ${type === pt ? "font-semibold" : ""}`}>
+                    <Link href={href({ type: pt })} aria-current={type === pt ? "page" : undefined} className={`row-link ${type === pt ? "font-semibold" : ""}`}>
                       {terms.planTypePlural[pt]}
                     </Link>
                     <span className="text-secondary tabular-nums">{byType[pt]}</span>

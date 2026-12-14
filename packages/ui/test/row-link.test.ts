@@ -1,0 +1,65 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * D-64: a row with one destination opens on a click anywhere in it. The row's
+ * one link is stretched over the row (`row-link` on the link, `row-link-host`
+ * on the row), never an onClick on the row.
+ */
+const here = fileURLToPath(new URL(".", import.meta.url));
+const repo = join(here, "../../..");
+const read = (path: string) => readFileSync(join(repo, path), "utf8");
+
+function sources(dir: string, out: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === "node_modules" || e.name === ".next" || e.name === "test") continue;
+    const path = join(dir, e.name);
+    if (e.isDirectory()) sources(path, out);
+    else if (e.name.endsWith(".tsx")) out.push(path);
+  }
+  return out;
+}
+const apps = sources(join(repo, "apps"));
+
+/** Tables whose rows have one destination, by page. */
+const ROWS: [string, string][] = [
+  ["STAFF-01 staff list", "apps/staff/app/staff/staff-table.tsx"],
+  ["CLIENT-02 plans list", "apps/staff/app/plans/plans-table.tsx"],
+  ["REF-03 referrals list", "apps/staff/app/referrals/referrals-table.tsx"],
+  ["CONTENT-01 library", "apps/staff/app/library/page.tsx"],
+  ["LMS-01 courses", "apps/staff/app/training/page.tsx"],
+  ["BILL-01 billing centers", "apps/staff/app/billing/page.tsx"],
+  ["CLIENT-01 a client's visits", "apps/staff/app/clients/[id]/visits-table.tsx"],
+  ["VISIT-10 facilities", "apps/staff/app/settings/facilities/facilities-table.tsx"],
+  ["TEN-06 console tenants", "apps/console/app/tenants/page.tsx"],
+  ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
+];
+
+describe("rows with one destination (D-64)", () => {
+  it("PLAT-08 the shared CSS defines the row and link classes", () => {
+    const css = read("packages/ui/src/tokens/tendline.css");
+    expect(css).toMatch(/@utility row-link-host \{[^}]*position: relative/);
+    expect(css).toMatch(/@utility row-link \{\s*&::after \{[^}]*position: absolute;[^}]*inset: 0;/);
+  });
+
+  it.each(ROWS)("PLAT-08 %s: the row is clickable as a whole", (_page, file) => {
+    const src = read(file);
+    expect(src).toContain("row-link-host");
+    expect(src).toMatch(/className=\{?[`"][^`"]*\brow-link\b(?!-)/);
+  });
+
+  it("PLAT-08 no row takes an onClick: the link is the control", () => {
+    const offenders = apps.filter((f) => /<(tr|ListRow)\b[^>]*\bonClick=/.test(readFileSync(f, "utf8"))).map((f) => relative(repo, f));
+    expect(offenders).toEqual([]);
+  });
+
+  it("PLAT-08 every stretched link uses the shared class, not its own pseudo-element", () => {
+    const offenders = apps
+      .filter((f) => !f.includes(join("staff", "app", "notifications")))
+      .filter((f) => /after:absolute\s+[\w:@-]*after:inset-0/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(repo, f));
+    expect(offenders).toEqual([]);
+  });
+});

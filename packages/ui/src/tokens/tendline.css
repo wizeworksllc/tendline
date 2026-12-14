@@ -448,6 +448,31 @@
 /* The shared components in this package carry Tailwind classes too. */
 @source "../components";
 
+/* D-64: a row with one destination opens on a click anywhere in it. The row's
+   one real link stays the only control: `row-link` stretches it over the row
+   with a pseudo-element, so focus, the screen-reader name, middle-click and
+   Ctrl-click are the link's own. `row-link-host` goes on the row (a `tr`, a
+   `ListRow`, an `li`): the box the link stretches over, lit on hover and while
+   the link has focus. Never an onClick on a row, and never a link around
+   buttons or fields. A row with two or more destinations keeps separate
+   controls. Utilities, so a variant works: `@max-xl:row-link`. */
+@utility row-link-host {
+  position: relative;
+
+  &:hover,
+  &:focus-within {
+    background-color: var(--color-base-200);
+  }
+}
+
+@utility row-link {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
 /* Type scale: ratio 1.2 from 16 px (do-not-do §2). Replaces Tailwind's default. */
 @theme {
   --text-xs: 0.8125rem;
