@@ -140,7 +140,7 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
                     <li key={risk}>
                       <Badge color="warning" variant="soft" className="h-auto min-h-5 whitespace-normal py-0.5">
                         <AlertTriangle aria-hidden />
-                        {terms.referralRisk[risk]}
+                        {terms.referralRiskShort[risk]}
                       </Badge>
                     </li>
                   ))}

@@ -5,10 +5,10 @@ import { Progress } from "@wizeworks/silicaui-react";
 import { unitsOf, unitsOver } from "@/lib/format";
 import { useWords } from "./lang";
 
-/** AUTH-03 burn-down: units used against units authorized, in words and as a bar. */
-export function UnitsBar({ used, authorized, unit, end }: { used: number; authorized: number; unit: ServiceUnit; end?: boolean }) {
+/** AUTH-03 burn-down: units used against units authorized, in words and as a bar. sayUsed: no column heading says "used". */
+export function UnitsBar({ used, authorized, unit, end, sayUsed }: { used: number; authorized: number; unit: ServiceUnit; end?: boolean; sayUsed?: boolean }) {
   const { lang } = useWords();
-  const words = unitsOf(used, authorized, unit, lang);
+  const words = unitsOf(used, authorized, unit, lang, sayUsed);
   const over = unitsOver(used, authorized, unit, lang);
   return (
     <div className={`flex min-w-32 flex-col gap-1${end ? " items-end" : ""}`}>

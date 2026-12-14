@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { fieldWords, portalWords, staffWords, terms, type Lang } from "../src/index.ts";
+
+/**
+ * D-62: a badge says a state in one word, two at most. A count, a date, an
+ * amount or a version ("v3") may ride along; it is not counted. The reason in
+ * full goes in the row or on the record, never in the badge.
+ */
+const words = (text: string) => text.split(/\s+/).filter((w) => w && !/\d/.test(w) && w !== "·");
+
+/** The badge word lists, read fresh in each language. */
+function badges(lang: Lang): Record<string, string> {
+  const k = terms(lang);
+  const s = staffWords(lang);
+  const out: Record<string, string> = {};
+  const add = (name: string, list: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(list)) if (typeof value === "string") out[`${name}.${key}`] = value;
+  };
+  add("visitFlagShort", k.visitFlagShort);
+  add("visitStatus", k.visitStatus);
+  add("visitPinState", k.visitPinState);
+  add("clientStatus", k.clientStatus);
+  add("planStatus", k.planStatus);
+  add("referralStatus", k.referralStatus);
+  add("referralRiskShort", k.referralRiskShort);
+  add("billingState", k.billingState);
+  add("renewalRequestStatus", k.renewalRequestStatus);
+  add("signInState", k.signInState);
+  add("contentStatus", k.contentStatus);
+  add("credential", s.shared.credential);
+  add("authorization", s.shared.authorization);
+  add("plan", { draftReview: s.shared.plan.draftReview, readyForYou: s.shared.plan.readyForYou, changesBy: s.shared.plan.changesBy, reviewOverdue: s.shared.plan.reviewOverdue });
+  add("billing", {
+    awaitingPayment: s.shared.billing.awaitingPayment,
+    needsSample: s.shared.billing.needsSample,
+    nothingToBill: s.shared.billing.nothingToBill,
+    draft: s.shared.billing.draft,
+    draftNotIssued: s.shared.billing.draftNotIssued,
+    void: s.shared.billing.void,
+  });
+  add("signIn", { switchedOff: s.shared.signIn.switchedOff });
+  add("visit", { notCheckedIn: s.shared.visit.notCheckedIn });
+  add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });
+  add("field.state", fieldWords(lang).state);
+  const p = portalWords(lang);
+  add("portal", { toSign: p.toSign, waiting: p.waiting, final: p.final, readUpdate: p.readUpdate, toConfirm: p.toConfirm, itemFallback: p.itemFallback });
+  return out;
+}
+
+describe("badges are short (D-62)", () => {
+  for (const lang of ["en", "es"] as Lang[]) {
+    it(`DASH-01 D-62 every badge word in ${lang} is one word, two at most`, () => {
+      const long = Object.entries(badges(lang)).filter(([, text]) => words(text).length > 2);
+      expect(long).toEqual([]);
+    });
+  }
+
+  it("VISIT-04 D-62 a flag's badge is short; its full reason stays", () => {
+    expect(terms("en").visitFlagShort.MANUAL_CHECKIN).toBe("Manual check-in");
+    expect(terms("en").visitFlagShort.UNITS_EXCEEDED).toBe("Over units");
+    expect(terms("en").visitFlagShort.OFF_SCHEDULE).toBe("Off schedule");
+    expect(terms("en").visitFlagShort.DURATION_UNUSUAL).toBe("Odd length");
+    expect(terms("en").visitFlag.MANUAL_CHECKIN).toBe("Card not scanned: manual check-in");
+  });
+});

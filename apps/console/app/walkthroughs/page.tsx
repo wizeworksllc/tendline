@@ -63,10 +63,13 @@ export default async function WalkthroughsPage() {
                   <td data-label="Message" className={`max-w-md whitespace-pre-line text-sm ${STACK_LINE}`}>{w.message ?? <span className="text-secondary">No message</span>}</td>
                   <td data-label="State" className={STACK_LINE}>
                     {w.answered ? (
-                      <StateLabel text={`Answered by ${w.answered.by}, ${time.day(w.answered.at)}`} tone="ok" />
+                      <div className="flex flex-col items-start gap-1">
+                        <StateLabel text="Answered" tone="ok" />
+                        <span className="text-sm text-secondary">{`${w.answered.by}, ${time.day(w.answered.at)}`}</span>
+                      </div>
                     ) : (
                       <div className="flex flex-col items-start gap-2">
-                        <StateLabel text="Not answered yet" tone="warning" />
+                        <StateLabel text="Not answered" tone="warning" />
                         <AnswerButton id={w.id} name={w.name} agency={w.agency} />
                       </div>
                     )}

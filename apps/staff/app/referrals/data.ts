@@ -2,9 +2,10 @@ import type { ReferralDetail, ReferralList, ReferralView } from "@tendline/contr
 import { api } from "@/lib/api";
 
 /** One view of the referral queue (REF-04, REF-05). The API audits the read. */
-export async function listReferrals(view: ReferralView, page?: string): Promise<ReferralList> {
+export async function listReferrals(view: ReferralView, page?: string, due?: "late"): Promise<ReferralList> {
   const params = new URLSearchParams({ view });
   if (page) params.set("page", page);
+  if (due) params.set("due", due);
   const res = await api(`/referrals?${params}`);
   if (!res.ok) throw new Error(`GET /referrals failed with ${res.status}`);
   return (await res.json()) as ReferralList;

@@ -59,9 +59,9 @@ export function ApprovalsCard({ rows = APPROVALS, title = "Approvals" }: { rows?
               <ListColGrow className="flex min-w-0 flex-col items-start gap-1">
                 <span className="text-sm text-secondary">{r.consultant}</span>
                 <CheckStrip results={r.results} note={r.note} />
-                <span className="sm:hidden">{r.approved ? <StateLabel text="Approved on its own" tone="ok" /> : <span className="text-sm font-semibold text-primary">Review</span>}</span>
+                <span className="sm:hidden">{r.approved ? <StateLabel text="Auto-approved" tone="ok" /> : <span className="text-sm font-semibold text-primary">Review</span>}</span>
               </ListColGrow>
-              <span className="hidden sm:inline">{r.approved ? <StateLabel text="Approved on its own" tone="ok" /> : <span className="text-sm font-semibold text-primary">Review</span>}</span>
+              <span className="hidden sm:inline">{r.approved ? <StateLabel text="Auto-approved" tone="ok" /> : <span className="text-sm font-semibold text-primary">Review</span>}</span>
             </ListRow>
           ))}
         </List>
@@ -203,7 +203,7 @@ export function VisitResult() {
           <span className="font-mono text-sm text-secondary">8:04 to 9:16</span>
         </div>
         <CheckStrip results={{}} />
-        <StateLabel text="All four checks passed: approved on its own" tone="ok" />
+        <StateLabel text="Auto-approved" tone="ok" />
         <span className="text-sm text-secondary">Card scanned, location matched, on time, within the authorization. Note signed.</span>
       </CardBody>
     </Card>

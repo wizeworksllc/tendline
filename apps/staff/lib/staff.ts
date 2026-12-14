@@ -16,13 +16,13 @@ export function credentialState(state: CredentialState, days: number | null, lan
   return { text: w.current, tone: "ok" };
 }
 
-/** A person's worst required credential, for list rows: "Safety-Care expires in 15 days". */
-export function credentialLine(c: CredentialSummary, lang: Lang): { text: string; tone: Tone; more: number } {
+/**
+ * A person's worst required credential, for list rows. D-62: the badge holds
+ * the state ("Expires in 15 days"); the credential's name reads beside it.
+ */
+export function credentialLine(c: CredentialSummary, lang: Lang): { text: string; tone: Tone; name: string | null; more: number } {
   const w = staffWords(lang).shared.credential;
-  if (c.state === "current") return { text: w.allCurrent, tone: "ok", more: 0 };
-  const name = c.typeName ?? w.someCredential;
-  const more = c.problems - 1;
-  if (c.state === "missing") return { text: w.nameNotOnFile(name), tone: "error", more };
+  if (c.state === "current") return { text: w.allCurrent, tone: "ok", name: null, more: 0 };
   const { text, tone } = credentialState(c.state, c.days, lang);
-  return { text: w.named(name, text), tone, more };
+  return { text, tone, name: c.typeName ?? w.someCredential, more: c.problems - 1 };
 }

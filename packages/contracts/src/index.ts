@@ -2018,6 +2018,8 @@ export interface ReferralList {
   now: LocalTime;
   /** WEB-03: the agency's public referral form, to send to coordinators. Null while the agency has no website address. */
   formUrl: string | null;
+  /** DASH-02 ?due=late: only new referrals past their answer time are listed, and this is how many. Null when the list is not filtered. */
+  late: number | null;
 }
 
 /** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
@@ -2260,8 +2262,8 @@ export const NOTE_OVERDUE_HOURS = 24;
 export interface OverdueNote {
   visitId: string;
   staff: { id: string; name: string };
-  /** "A.S.": no full name on a dashboard list. */
-  client: string;
+  /** CLIENT-01: "Sánchez, Ana" for an Owner, Operations or someone on the client's team; "A.S." for anyone else. */
+  client: { id: string; name: string };
   checkedOut: LocalTime;
   /** Sent back notes wait on their consultant too. */
   sentBack: boolean;

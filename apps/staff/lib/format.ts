@@ -43,10 +43,11 @@ export function ageOn(dob: string, on: string): number {
   return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 }
 
-/** "26.5 of 40 h", "48 of 120 units": units in the words billing staff use. */
-export function unitsOf(used: number, authorized: number, unit: ServiceUnit, lang: Lang): string {
+/** "26.5 of 40 h", "48 of 120 units": units in the words billing staff use. sayUsed adds "used" where no heading says it. */
+export function unitsOf(used: number, authorized: number, unit: ServiceUnit, lang: Lang, sayUsed = false): string {
   const f = staffFormat(lang);
-  return staffWords(lang).shared.unitsOf(f.number(used, 2), f.number(authorized, 2), unit);
+  const w = staffWords(lang).shared;
+  return (sayUsed ? w.unitsUsedOf : w.unitsOf)(f.number(used, 2), f.number(authorized, 2), unit);
 }
 
 /** AUTH-03: "66 units over" when more was used than authorized, else null. */

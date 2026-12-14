@@ -4,8 +4,16 @@ import { REFERRAL_WARN_HOURS, type LocalTime, type ReferralSummary } from "@tend
 import { staffFormat, staffWords, type Lang } from "@tendline/i18n";
 import { duration, shiftDay } from "./visits";
 
-/** "22 h" from three hours up, "2 h 15 min" below, so the last hours read exactly. The same in both languages. */
-export const left = (minutes: number) => (minutes >= 180 ? `${Math.floor(minutes / 60)}\u00a0h` : duration(Math.max(1, minutes)));
+/** Hours past which a span reads in days: "Overdue by 5 days", not "120 h" (DASH-02). */
+export const DAYS_FROM_HOURS = 48;
+
+/** "5 days" from two days up, "22 h" from three hours, "2 h 15 min" below, so the last hours read exactly. */
+export const left = (minutes: number, lang: Lang) =>
+  minutes >= DAYS_FROM_HOURS * 60
+    ? staffFormat(lang).days(Math.floor(minutes / (24 * 60)))
+    : minutes >= 180
+      ? `${Math.floor(minutes / 60)}\u00a0h`
+      : duration(Math.max(1, minutes));
 
 export type ClockTone = "overdue" | "soon" | "running" | "answered" | "late";
 export type ClockFields = Pick<ReferralSummary, "status" | "minutesLeft" | "receivedAt" | "respondBy" | "respondedAt" | "answeredInMinutes" | "answeredLateMinutes">;
@@ -16,11 +24,11 @@ export function clockState(r: ClockFields, lang: Lang): { text: string; tone: Cl
   if (r.respondedAt) {
     const took = r.answeredInMinutes ?? 0;
     const late = r.answeredLateMinutes ?? 0;
-    return late > 0 ? { text: w.answeredLate(left(took), left(late)), tone: "late" } : { text: w.answered(left(took)), tone: "answered" };
+    return late > 0 ? { text: w.answeredLate(left(took, lang), left(late, lang)), tone: "late" } : { text: w.answered(left(took, lang)), tone: "answered" };
   }
   const m = r.minutesLeft ?? 0;
-  if (m < 0) return { text: w.overdue(left(-m)), tone: "overdue" };
-  return { text: w.left(left(m)), tone: m < REFERRAL_WARN_HOURS * 60 ? "soon" : "running" };
+  if (m < 0) return { text: w.overdue(left(-m, lang)), tone: "overdue" };
+  return { text: w.left(left(m, lang)), tone: m < REFERRAL_WARN_HOURS * 60 ? "soon" : "running" };
 }
 
 /** "Adrian M.": the table's short form of a name. */

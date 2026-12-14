@@ -6,6 +6,8 @@ import type { LucideIcon } from "lucide-react";
 export type SidebarItem = {
   id: string;
   label: string;
+  /** The phone dock's label when the full one would not fit on one line; the More sheet and sidebar keep label. */
+  dockLabel?: string;
   href: string;
   icon: LucideIcon;
   current: boolean;

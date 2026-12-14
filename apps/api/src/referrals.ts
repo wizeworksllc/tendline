@@ -186,10 +186,11 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=open|waitlisted|accepted|declined  ?page=
+  // ?view=open|waitlisted|accepted|declined  ?page=  ?due=late (open only: new referrals past their answer time, DASH-02)
   // Open referrals come soonest-due first; the rest newest first.
   r.get("/referrals", async (c) => {
     const view = REFERRAL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
+    const late = view === "open" && c.req.query("due") === "late";
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
     const website = await websiteOf(c);
     const body = await inTenant(c, async (tx): Promise<ReferralList> => {
@@ -197,8 +198,11 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
       const counts = Object.fromEntries(
         REFERRAL_VIEWS.map((v) => [v, grouped.filter((g) => VIEW_STATUSES[v].includes(g.status)).reduce((sum, g) => sum + g.n, 0)]),
       ) as Record<ReferralView, number>;
-      const pages = Math.max(1, Math.ceil(counts[view] / REFERRAL_PAGE_SIZE));
-      const where: SQL = inArray(referrals.status, VIEW_STATUSES[view]);
+      const where: SQL = late
+        ? sql`${referrals.status} = 'new' and ${referrals.respondBy} < now()`
+        : inArray(referrals.status, VIEW_STATUSES[view]);
+      const total = late ? (await tx.select({ n: sql<number>`count(*)::int` }).from(referrals).where(where))[0]!.n : counts[view];
+      const pages = Math.max(1, Math.ceil(total / REFERRAL_PAGE_SIZE));
       const order =
         view === "open"
           ? [sql`(${referrals.status} = 'new') desc`, asc(referrals.respondBy)]
@@ -228,6 +232,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
         month: { answered: m!.answered, averageMinutes: m!.average, late: m!.late },
         now: split(m!.now)!,
         formUrl: website ? `${website}/referral` : null,
+        late: late ? total : null,
       };
     });
     return c.json(body);

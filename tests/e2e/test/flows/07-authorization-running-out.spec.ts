@@ -50,7 +50,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   await dialog.getByLabel("End date").fill(dayFrom(endDate, 182));
   await dialog.getByLabel("Why the client still needs the service").fill("Synthetic reason: crises continue at home and the family is still learning the plan.");
   await save(page, "Save draft");
-  await expect(panel).toContainText("Draft, not sent");
+  await expect(panel).toContainText("Draft");
 
   // Download it: a PDF that staff send themselves (D-54).
   const download = page.waitForEvent("download");
@@ -79,7 +79,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   // The old version stays as it was: its units and its end date. The new one carries the new terms.
   const versions = page.getByRole("row").filter({ hasText: number });
   await expect(versions).toHaveCount(2);
-  const old = versions.filter({ hasText: "Replaced by version 2" });
+  const old = versions.filter({ hasText: "Replaced by v2" });
   await expect(old).toHaveCount(1);
   await expect(old).toContainText("of 80 units");
   await expect(old).toContainText(monthDay(endDate));

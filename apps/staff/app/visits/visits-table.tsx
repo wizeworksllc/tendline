@@ -3,7 +3,7 @@ import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
-import { clientInitials } from "@/lib/clients";
+import { clientInitials, listName } from "@/lib/clients";
 import { visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 
@@ -12,8 +12,10 @@ import { getWords } from "@/lib/lang";
  * block; wider ones add the consultant, the check-in times and the units.
  * withDate puts the day above the time, for a list longer than one day. Clients
  * show as initials, as on the week board and the map; the link opens the record.
+ * fullNames: on Today, where the reader sees only visits their role may open,
+ * the client is named in full, as on the Clients list (CLIENT-01).
  */
-export async function VisitsTable({ visits, header, withDate = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean }) {
+export async function VisitsTable({ visits, header, withDate = false, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean; fullNames?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.table;
   return (
@@ -45,7 +47,7 @@ export async function VisitsTable({ visits, header, withDate = false }: { visits
                   <span className="text-secondary @3xl:hidden"> · {v.staff.name}</span>
                 </td>
                 <th scope="row">
-                  <Link href={`/clients/${v.client.id}`} className="link link-hover">{clientInitials(v.client)}</Link>
+                  <Link href={`/clients/${v.client.id}`} className="link link-hover">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
                 </th>
                 <td className="hidden @3xl:table-cell">
                   <div className="flex flex-col gap-0.5">

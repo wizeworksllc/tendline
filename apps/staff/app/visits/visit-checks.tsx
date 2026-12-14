@@ -15,7 +15,7 @@ function checkState(
   terms: Terms,
 ): { text: string; tone: Tone; failed: VisitFlag[] } {
   const failed = v.flags.filter((f) => VISIT_CHECK_FLAGS[check].includes(f.code));
-  if (failed[0]) return { text: terms.visitFlag[failed[0].code], tone: "warning", failed };
+  if (failed[0]) return { text: terms.visitFlagShort[failed[0].code], tone: "warning", failed };
   if (v.status === "cancelled" || v.status === "missed") return { text: t.notRun, tone: "muted", failed };
   if (!v.checkIn) return { text: t.atCheckIn, tone: "muted", failed };
   if (check === "time" && !v.checkOut) return { text: t.onTimeSoFar, tone: "ok", failed };
@@ -42,10 +42,10 @@ export async function VisitChecks({ visit: v, brief = false }: { visit: VisitDet
                 <StateLabel text={s.text} tone={s.tone} />
               </div>
               {!brief && <span className="text-sm text-secondary">{terms.visitCheckAsks[check]}</span>}
-              {!brief && s.failed.map((f) => {
-                const detail = flagDetail(f, lang);
-                return detail ? <span key={f.code} className="text-sm">{detail}</span> : null;
-              })}
+              {/* D-62: the badge is short; the full reason reads here. */}
+              {!brief && s.failed.map((f) => (
+                <span key={f.code} className="text-sm">{flagDetail(f, lang) ?? terms.visitFlag[f.code]}</span>
+              ))}
               {check === "card" && v.manualReasonCode && (
                 <span className="text-sm">
                   {t.reasonGiven} {terms.manualReason[v.manualReasonCode]}

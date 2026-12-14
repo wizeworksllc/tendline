@@ -19,6 +19,8 @@ export interface StaffFormat extends FieldFormat {
   label: (text: string) => string;
   /** "Dec 1, 2026, 9:40 AM" from an ISO instant, in the reader's zone. */
   stamp: (iso: string, timeZone?: string) => string;
+  /** "5 days" · "5 días": a whole number of days. */
+  days: (n: number) => string;
 }
 
 const made = new Map<Lang, StaffFormat>();
@@ -31,6 +33,7 @@ export function staffFormat(lang: Lang): StaffFormat {
   const short = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" });
   const month = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const monthShort = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  const days = new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" });
   const otherYear = (isoDay: string) => Number(isoDay.slice(0, 4)) !== new Date().getFullYear();
   const f: StaffFormat = {
     ...fieldFormat(lang),
@@ -40,6 +43,7 @@ export function staffFormat(lang: Lang): StaffFormat {
     monthShort: (ym) => monthShort.format(utc(`${ym}-01`)).replace(".", ""),
     label: (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1),
     stamp: (iso, timeZone) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso)),
+    days: (n) => days.format(n),
   };
   made.set(lang, f);
   return f;

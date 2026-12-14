@@ -20,7 +20,7 @@ const en = {
   },
   /** VISIT-01, VISIT-04: where a visit stands and why it was flagged. */
   visit: {
-    notCheckedIn: "Not checked in",
+    notCheckedIn: "No check-in",
     detail: {
       outsideRadius: (meters: number, radius: number) =>
         `Checked in ${meters} m from the address on file. The radius for this address is ${radius} m.`,
@@ -51,16 +51,16 @@ const en = {
   },
   /** CLIENT-02: plans. */
   plan: {
-    draftReview: "Draft: review in progress",
-    readyForYou: "Ready for your review",
-    withReviewer: (name: string) => `With ${name} for review`,
+    draftReview: "In review",
+    readyForYou: "Your review",
+    withReviewer: (name: string) => `With ${name}`,
     reviewFrom: (name: string | null, day: string) => (name ? `From ${name}, ${day}` : `Asked ${day}`),
     review: "Review",
     /** CLIENT-02, PORTAL-03: a portal signer asked for a change. */
-    changesBy: (role: string) => `Changes requested by ${role.toLowerCase()}`,
+    changesBy: "Changes asked",
     seeComment: "See comment",
-    waiting: (n: number) => `Waiting for ${n} ${n === 1 ? "signature" : "signatures"}`,
-    reviewOverdue: (day: string) => `Review overdue since ${day}`,
+    waiting: (n: number) => `${n} to sign`,
+    reviewOverdue: "Review overdue",
     reviewDue: (day: string) => `Review due ${day}`,
     continue: "Continue",
     recordSignatures: "Record signatures",
@@ -76,15 +76,15 @@ const en = {
   /** BILL-01 to BILL-07: a center's month, held visits and private-pay invoices. */
   billing: {
     paid: (day: string) => `Paid ${day}`,
-    paidShort: (day: string, short: string) => `Paid ${day}, ${short} short`,
+    paidShort: (short: string) => `${short} short`,
     /** BILL-07: a private-pay invoice paid in part; the rest is still owed. */
-    paidPart: (day: string, owed: string) => `Paid in part ${day}, ${owed} still owed`,
+    paidPart: (owed: string) => `${owed} owed`,
     awaitingPayment: "Awaiting payment",
-    enteredAwaiting: (day: string) => `Entered ${day}, awaiting payment`,
-    needsSample: "Needs a sample invoice",
-    nothingToBill: "Nothing to bill",
+    enteredAwaiting: (day: string) => `Entered ${day}`,
+    needsSample: "Needs sample",
+    nothingToBill: "Nothing billable",
     readyHeld: (held: number) => `Ready, ${held} held`,
-    draft: "Draft, updates as visits are approved",
+    draft: "Draft",
     held: {
       sentBack: "Sent back to the consultant. It bills once it is approved.",
       waiting: "Waiting for review. It bills once it is approved.",
@@ -105,14 +105,14 @@ const en = {
     invoiceDraft: "Draft",
     quantity: (n: string, unit: PrivatePayUnit, one: boolean) =>
       `${n} ${{ hour: one ? "hour" : "hours", session: one ? "session" : "sessions" }[unit]}`,
-    draftNotIssued: "Draft, not issued",
+    draftNotIssued: "Draft",
     overdueSince: (day: string) => `Overdue since ${day}`,
     due: (day: string) => `Due ${day}`,
     void: "Void",
   },
   /** STAFF-02: credentials. */
   credential: {
-    notOnFile: "Not on file",
+    notOnFile: "Missing",
     expired: "Expired",
     expiredAgo: (days: number) => (days === 1 ? "Expired yesterday" : `Expired ${days} days ago`),
     expiresSoon: "Expires soon",
@@ -120,9 +120,6 @@ const en = {
     current: "Current",
     allCurrent: "All current",
     someCredential: "A credential",
-    nameNotOnFile: (name: string) => `${name} not on file`,
-    /** "Safety-Care expires in 15 days", from the name and its state. */
-    named: (name: string, state: string) => `${name} ${state.toLowerCase()}`,
   },
   /** AUTH-01: an authorization today. */
   authorization: {
@@ -164,6 +161,9 @@ const en = {
   /** AUTH-03: "26.5 of 40 h", "48 of 120 units". */
   unitsOf: (used: string, authorized: string, unit: ServiceUnit) =>
     `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]}`,
+  /** AUTH-03: the same with "used", where no column heading says so: "32 of 160 units used" (DASH-01). */
+  unitsUsedOf: (used: string, authorized: string, unit: ServiceUnit) =>
+    `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} used`,
   /** AUTH-03: units used past the authorization, which are not billable under it. */
   unitsOver: (over: string, unit: ServiceUnit) => `${over} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} over`,
   /** D-26: a spreadsheet's clock when the device sent none. */
@@ -217,7 +217,7 @@ const en = {
   },
   signIn: {
     noPassword: "Has not set a password yet",
-    switchedOff: "Can't sign in: deactivated",
+    switchedOff: "Deactivated",
     twoStepOn: "Two-step sign-in on",
     twoStepNext: "Turns on two-step sign-in at next sign-in",
   },
@@ -292,15 +292,15 @@ const es: Words = {
     },
   },
   plan: {
-    draftReview: "Borrador: revisión en curso",
-    readyForYou: "Listo para su revisión",
-    withReviewer: (name) => `Con ${name} para revisión`,
+    draftReview: "En revisión",
+    readyForYou: "Su revisión",
+    withReviewer: (name) => `Con ${name}`,
     reviewFrom: (name, day) => (name ? `De ${name}, ${day}` : `Pedido el ${day}`),
     review: "Revisar",
-    changesBy: (role) => `Cambios pedidos: ${role.toLowerCase()}`,
+    changesBy: "Cambios pedidos",
     seeComment: "Ver comentario",
-    waiting: (n) => `Esperando ${n} ${n === 1 ? "firma" : "firmas"}`,
-    reviewOverdue: (day) => `Revisión vencida desde el ${day}`,
+    waiting: (n) => `Faltan ${n}`,
+    reviewOverdue: "Revisión vencida",
     reviewDue: (day) => `Revisión el ${day}`,
     continue: "Continuar",
     recordSignatures: "Registrar firmas",
@@ -315,14 +315,14 @@ const es: Words = {
   },
   billing: {
     paid: (day) => `Pagado el ${day}`,
-    paidShort: (day, short) => `Pagado el ${day}, faltan ${short}`,
-    paidPart: (day, owed) => `Pagada en parte el ${day}, se deben ${owed}`,
-    awaitingPayment: "En espera de pago",
-    enteredAwaiting: (day) => `Registrado el ${day}, en espera de pago`,
-    needsSample: "Falta una factura de muestra",
-    nothingToBill: "Nada que facturar",
+    paidShort: (short) => `Faltan ${short}`,
+    paidPart: (owed) => `Se deben ${owed}`,
+    awaitingPayment: "Pago pendiente",
+    enteredAwaiting: (day) => `Registrado ${day}`,
+    needsSample: "Falta muestra",
+    nothingToBill: "Nada facturable",
     readyHeld: (held) => `Listo, ${held} ${held === 1 ? "retenida" : "retenidas"}`,
-    draft: "Borrador, cambia al aprobarse las visitas",
+    draft: "Borrador",
     held: {
       sentBack: "Devuelta al consultor. Se factura cuando se apruebe.",
       waiting: "En espera de revisión. Se factura cuando se apruebe.",
@@ -342,13 +342,13 @@ const es: Words = {
     invoice: (n) => `Factura ${n}`,
     invoiceDraft: "Borrador",
     quantity: (n, unit, one) => `${n} ${{ hour: one ? "hora" : "horas", session: one ? "sesión" : "sesiones" }[unit]}`,
-    draftNotIssued: "Borrador, sin emitir",
+    draftNotIssued: "Borrador",
     overdueSince: (day) => `Vencida desde el ${day}`,
     due: (day) => `Vence el ${day}`,
     void: "Anulada",
   },
   credential: {
-    notOnFile: "No está en el archivo",
+    notOnFile: "Falta",
     expired: "Vencida",
     expiredAgo: (days) => (days === 1 ? "Venció ayer" : `Venció hace ${days} días`),
     expiresSoon: "Vence pronto",
@@ -356,8 +356,6 @@ const es: Words = {
     current: "Vigente",
     allCurrent: "Todas vigentes",
     someCredential: "Una credencial",
-    nameNotOnFile: (name) => `${name} no está en el archivo`,
-    named: (name, state) => `${name} ${state.toLowerCase()}`,
   },
   authorization: {
     ended: "Terminada",
@@ -392,6 +390,8 @@ const es: Words = {
   },
   unitsOf: (used, authorized, unit) =>
     `${used} de ${authorized} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]}`,
+  unitsUsedOf: (used, authorized, unit) =>
+    `${used} de ${authorized} ${{ "15min": "unidades usadas", hour: "h usadas", day: "días usados", visit: "visitas usadas" }[unit]}`,
   unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
   agencyTime: "hora de la agencia",
   settingsNav: {
@@ -447,7 +447,7 @@ const es: Words = {
   },
   signIn: {
     noPassword: "Aún no ha creado una contraseña",
-    switchedOff: "No puede entrar: desactivado",
+    switchedOff: "Desactivado",
     twoStepOn: "Acceso en dos pasos activado",
     twoStepNext: "Activará el acceso en dos pasos la próxima vez que entre",
   },

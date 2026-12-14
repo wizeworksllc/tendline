@@ -2393,7 +2393,7 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     centerId = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items[0]!.id;
   });
 
-  it("REF-03 REF-04 logs an emailed referral and starts a clock that skips weekends and holidays", async () => {
+  it("REF-03 REF-04 DASH-02 logs an emailed referral and starts a clock that skips weekends and holidays", async () => {
     const res = await refer();
     expect(res.status).toBe(201);
     const r = await json<ReferralDetail>(res);
@@ -2408,6 +2408,12 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     // on a Friday is due Monday, so the badge uses one that is overdue on any day.
     expect((await refer({ receivedAt: agencyNow(10 * 24 * 60) })).status).toBe(201);
     expect((await get<NavCounts>("/me/nav-counts")).referrals).toBeGreaterThan(0);
+    // DASH-02: Today opens the list of only those past their answer time.
+    const late = await get<ReferralList>("/referrals?due=late");
+    expect(late.late).toBe(late.items.length);
+    expect(late.items.length).toBeGreaterThan(0);
+    expect(late.items.every((x) => x.status === "new" && x.minutesLeft !== null && x.minutesLeft < 0)).toBe(true);
+    expect((await get<ReferralList>("/referrals")).late).toBeNull();
 
     const future = agencyNow(-120);
     expect((await refer({ receivedAt: future })).status).toBe(400);
@@ -2765,7 +2771,7 @@ describe("reports (DASH-01, DASH-04)", () => {
     expect((await get<HoursReport>("/reports/hours?month=1999-01")).month).toBe(month());
   });
 
-  it("DASH-03 gives a supervisor their own people's hours and overdue notes, with clients as initials", async () => {
+  it("DASH-03 CLIENT-01 gives a supervisor their own people's hours and overdue notes, clients as initials unless the reader is on their team", async () => {
     const bcba = (await json<StaffDetail>(await send("/staff", "POST", { title: "BCBA", name: "Report Supervisor", email: "report3@demo.example.test", roles: ["bcba"] }))).id;
     const other = (await json<StaffDetail>(await send("/staff", "POST", { title: "BCBA", name: "Report Other", email: "report4@demo.example.test", roles: ["bcba"] }))).id;
     expect((await send(`/staff/${staffId}`, "PATCH", { supervisorId: bcba })).status).toBe(200);
@@ -2787,8 +2793,16 @@ describe("reports (DASH-01, DASH-04)", () => {
     );
     const notes = await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me");
     expect(notes.items).toHaveLength(1);
-    expect(notes.items[0]).toMatchObject({ staff: { id: staffId, name: "Report Consultant" }, client: "I.F.", sentBack: false });
+    expect(notes.items[0]).toMatchObject({ staff: { id: staffId, name: "Report Consultant" }, client: { id: clientId, name: "I.F." }, sentBack: false });
     expect(JSON.stringify(notes)).not.toMatch(/Informe|Fixture/);
+    // CLIENT-01: the Owner, and the client's own BCBA, read the full name.
+    const owned = (await get<NotesOverdueReport>("/reports/notes-overdue")).items.find((n) => n.client.id === clientId)!;
+    expect(owned.client.name).not.toBe("I.F.");
+    expect(owned.client.name).toMatch(/^\S.*, \S/);
+    const [before] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ bcba_id: string | null }>(sql`select bcba_id from app.clients where id = ${clientId}`));
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.clients set bcba_id = ${bcba} where id = ${clientId}`));
+    expect((await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me")).items[0]!.client.name).toBe(owned.client.name);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.clients set bcba_id = ${before!.bcba_id} where id = ${clientId}`));
     expect((await as<NotesOverdueReport>(other, "/reports/notes-overdue?team=me")).items).toEqual([]);
     // Without team, everyone the reader may see.
     expect((await get<NotesOverdueReport>("/reports/notes-overdue")).items.map((n) => n.staff.id)).toContain(staffId);
