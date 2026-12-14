@@ -103,15 +103,15 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
-| F13 | Clients | `/clients` | Consultant | fixing | 8 | 8 | | Next-visit dates mixed ("10:30 AM", "9:00 AM tomorrow"); 2-column zigzag on computer; no clear button on search. |
-| F14 | Client | `/clients/[id]` | Consultant | fixing | 8 | 8 | | Today's late visit under "last visits" with no date; units in jargon ("1 unit = Hour"); grey Sent back and Approved badges; "Plan v1" in code font. |
-| F15 | Full plan | `/plans/[id]` | Consultant | fixing | 7 | 7 | | Crisis line and 911 not tappable; Contacts show only a role, no name or number; step circles differ from the client page. |
-| F16 | Crisis line | `/crisis` | Consultant on call | fixing | 7 | 7 | | On-call number not tappable; no shifts though news says the roster is here; off-call not stated; badge opposite to Clients (decided: "No plan" in both); 2-column zigzag on computer. |
-| F17 | Log a crisis call | `/crisis/new` | Consultant on call | fixing | 8 | 8 | | Phone "Send a consultant" is icon only; "Use 1 minute" unclear (timer knows); "Who called" typed by hand; call start in code font; caller text cut in computer call bar. |
-| F18 | Notices | `/notifications` | Consultant | fixing | 8 | 8 | | No day headings; top line names kinds not shown; "Me" lit in sidebar and dock. Opening marks read: works. |
+| F13 | Clients | `/clients` | Consultant | done | 9 | 9 | #192 #194 #200 | Round 2: day-first dates, one list, clear button, No plan badge, search above card |
+| F14 | Client | `/clients/[id]` | Consultant | done | 9 | 9 | #193 | Round 2: today's late visit first, units in hours, status colours, Version 1 badge |
+| F15 | Full plan | `/plans/[id]` | Consultant | done | 9 | 9 | #195 | Round 2: Call for help card (crisis line, 911), named contacts with call buttons, pale step circles |
+| F16 | Crisis line | `/crisis` | Consultant on call | done | 9 | 9 | #196 #200 | Round 2: Call Lena button, your shifts and week roster, off-call line, one list, search above card |
+| F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
+| F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
 | F19 | My training | `/training` | Consultant | done | 9 | 9 | | Empty state checked (Kayla had no course). Course list checked again after a course is given. |
 | F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
-| F21 | Library | `/library` | Consultant | fixing | 8 | 8 | | Page called "News", elsewhere "News and library"; pinned item last, not first. |
+| F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
 | F22 | Article | `/library/[id]` | Consultant | todo | | | | |
 | F23 | Me | `/me` | Consultant | todo | | | | |
 
