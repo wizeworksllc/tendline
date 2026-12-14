@@ -327,6 +327,7 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         minutesSoFar: l.s.checkInAt ? minutesBetween(l.s.checkInAt, l.s.checkOutAt ?? now) : null,
         addressOnMap: l.address !== null,
         place: l.place,
+        point: l.address ? { lat: l.address.lat, lng: l.address.lng } : null,
       };
     });
     return body ? c.json(body) : none(c);

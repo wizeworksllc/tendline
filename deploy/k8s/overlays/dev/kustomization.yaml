@@ -87,6 +87,9 @@ configMapGenerator:
   - name: field-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1
+      # PLAT-10, D-47: the small maps on the client and session screens. Dev holds
+      # made-up data only, so it uses the same public tiles as the staff map.
+      - MAP_STYLE_URL=https://tiles.openfreemap.org/styles/positron
   - name: portal-settings
     literals:
       - TENDLINE_API_URL=http://api/api/v1

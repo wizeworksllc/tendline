@@ -7,6 +7,7 @@
 | | |
 | --- | --- |
 | Requirements | VISIT-01 (Visits: Map), PLAT-10 |
+| Used by | Staff: Visits: Map. Consultant app: the small map on a client and on a facility session (`cooperative`, so a scrolling page is not trapped) |
 | Decision | D-47 |
 | Specified in | [Integrations](../../../docs/03-architecture/integrations.md) |
 | Touches client data | No. Pins are drawn in the browser; tile requests carry only the map area shown |

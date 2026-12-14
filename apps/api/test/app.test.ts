@@ -1588,6 +1588,10 @@ describe("visits (VISIT-01)", () => {
     expect(row!.nextVisit).not.toBeNull();
     const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
     expect(one.client.id).toBe(clientId);
+    // PLAT-10: the address as a map point for the small map, as numbers; null only when the address is not geocoded.
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const [g] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ lat: number | null; lng: number | null }>(sql`select address_lat::float8 as lat, address_lng::float8 as lng from app.clients where id = ${clientId}`));
+    expect(one.client.point).toEqual(!g || g.lat === null || g.lng === null ? null : { lat: g.lat, lng: g.lng });
     expect(one.upcoming.map((v) => v.id)).toContain(visit.id);
     expect(one.upcoming.every((v) => v.staff.id === consultant)).toBe(true);
     // Minimum necessary: no birth date and no authorization numbers.

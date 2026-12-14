@@ -13,7 +13,7 @@ const config: NextConfig = {
   // Next's floating dev badge covers the sidebar credit and panel buttons.
   // Build errors still open Next's error overlay without it.
   devIndicators: false,
-  transpilePackages: ["@tendline/adapter-hud", "@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/ui", "@tendline/domain"],
+  transpilePackages: ["@tendline/adapter-hud", "@tendline/adapter-map", "@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/ui", "@tendline/domain"],
   // A verification build must never overwrite a running dev server's output.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // The container image runs .next/standalone: the server and only the files it

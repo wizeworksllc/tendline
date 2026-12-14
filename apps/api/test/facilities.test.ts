@@ -196,6 +196,9 @@ describe("facility sessions (VISIT-10)", () => {
 
     const mine = await json<MySession>(await call(`/me/facility-sessions/${sessionId}`, { staff: consultant }));
     expect(mine).toMatchObject({ addressOnMap: true, minutesSoFar: null, place: { addressLine: "10 Fake Lane", city: "Fresno", zip: "93721", phone: null } });
+    // PLAT-10: the facility as a map point, for the small map on the session screen.
+    expect(mine.point!.lat).toBeCloseTo(PLACE.lat, 5);
+    expect(mine.point!.lng).toBeCloseTo(PLACE.lng, 5);
     const day = await json<MyDay>(await call("/me/day", { staff: consultant }));
     expect(day.sessions.map((x) => x.id)).toContain(sessionId);
 
