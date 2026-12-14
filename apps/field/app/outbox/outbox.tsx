@@ -11,17 +11,9 @@ import { CircleCheck, CloudOff, Inbox, Lock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { useSync } from "@/components/outbox-sync";
+import { at } from "@/components/sync-status";
 import { locate } from "@/lib/geo";
 import { isOffline, queue, removeFromOutbox, sendOutbox, whyRefused, type OutboxEntry } from "@/lib/outbox";
-
-const at = (iso: string, f: FieldFormat) => {
-  const d = new Date(iso);
-  const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const today = new Date();
-  const same = d.toDateString() === today.toDateString();
-  return same ? f.clock(hhmm) : `${f.shortDay(day)}, ${f.clock(hhmm)}`;
-};
 
 /**
  * What an item is, in the reader's words, from its kind (VISIT-11). An item of a
@@ -105,7 +97,7 @@ export function Outbox() {
   const visits = underWay(entries);
   // From a laptop, what needs the consultant (no signal, a visit to end, refused items) sits beside the list waiting to send.
   const side = !online || visits.length > 0 || refused.length > 0;
-  const since = sync.offlineSince !== null ? t.outbox.sync.offlineSince(at(new Date(sync.offlineSince).toISOString(), f)) : null;
+  const since = sync.offlineSince !== null ? t.outbox.sync.offlineSince(at(sync.offlineSince, f)) : null;
 
   return (
     <>
@@ -167,7 +159,7 @@ export function Outbox() {
             <Card>
               <CardBody className="gap-1 pb-2">
                 <Heading level={2} size={6}>{t.outbox.title}</Heading>
-                {sync.lastSent !== null && <p className="text-sm text-secondary">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                {sync.lastSent !== null && <p className="text-sm text-secondary">{t.outbox.sync.lastSent(at(sync.lastSent, f))}</p>}
                 <List className="-mx-1">
                   {waiting.map((e) => (
                     <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
@@ -191,7 +183,7 @@ export function Outbox() {
                     description={t.outbox.allSentText}
                     actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
                   />
-                  {sync.lastSent !== null && <p className="text-center text-sm text-secondary">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                  {sync.lastSent !== null && <p className="text-center text-sm text-secondary">{t.outbox.sync.lastSent(at(sync.lastSent, f))}</p>}
                 </CardBody>
               </Card>
             )

@@ -1,5 +1,6 @@
 import type { ElementType } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { SyncStatus } from "../sync-card/sync-card";
 
 // Props for AppSidebar (docs/07-standards/navigation.md §2).
 
@@ -32,10 +33,13 @@ export type SidebarProps = {
   onSignOut?: () => void;
   poweredBy: boolean;
   /**
-   * A live line above "you" in the footer, such as the consultant app's
-   * sync state ("Everything sent", "3 waiting to send"). A link when href is given.
+   * The consultant app's sync card above "you" in the footer (`SyncCard`,
+   * D-66): its state, title ("All sent", "2 waiting to send"), second line
+   * ("Last sent 11:42 AM"), the icon's accessible name, the count saved on
+   * the device and the outbox link. In the rail only the icon shows, with
+   * the label as its name and tooltip. Other apps leave it out.
    */
-  status?: { text: string; tone: "success" | "warning" | "error"; href?: string } | undefined;
+  status?: SyncStatus | undefined;
   /**
    * False when the app draws its own phone navigation (the consultant app's
    * dock steps aside on task screens). Default true.

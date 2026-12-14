@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Status, useToast } from "@wizeworks/silicaui-react";
-import { CloudOff } from "@tendline/ui/icons";
+import { useToast } from "@wizeworks/silicaui-react";
+import { SyncButton, SyncNotice, type SyncStatus } from "@tendline/ui/sync-card";
 import { useWords } from "@/components/lang";
 import { isOffline, listOutbox, markOffline, OUTBOX_EVENT, sendOutbox, syncTimes, type OutboxEntry } from "@/lib/outbox";
+import { syncStatus } from "./sync-status";
 
 const RETRY_MS = 60_000;
 
@@ -65,12 +66,6 @@ export function useOutbox(): OutboxEntry[] | null {
   return entries;
 }
 
-/** "08:04" from a moment, for f.clock. */
-export const clockOf = (ms: number) => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
-
 export interface Sync {
   /** Null until the outbox is read. */
   entries: OutboxEntry[] | null;
@@ -98,56 +93,20 @@ export function useSync(): Sync {
   return { entries, ...state };
 }
 
-/** The one line that says how sending stands: words, a tone, and the outbox when something waits. */
-export function syncLine(s: Sync, w: ReturnType<typeof useWords>["t"]["outbox"]["sync"], short = false) {
-  const refused = s.entries?.filter((e) => e.refused).length ?? 0;
-  const waiting = (s.entries?.length ?? 0) - refused;
-  if (refused) return { text: w.refused(refused), tone: "error" as const, href: "/outbox" };
-  if (waiting) return { text: w.waiting(waiting), tone: "warning" as const, href: "/outbox" };
-  if (!s.online) return { text: w.offline, tone: "warning" as const };
-  return { text: short ? w.synced : w.sent, tone: "success" as const };
-}
-
-/** The phone's top-bar sync state, under 1024 px. From there the sidebar's footer says it. */
-export function SyncState() {
-  const { t } = useWords();
+/** The sync card's words for this device, or null until the outbox is read. */
+export function useSyncStatus(): SyncStatus | null {
+  const { t, f } = useWords();
   const sync = useSync();
-  if (!sync.entries) return null;
-  const line = syncLine(sync, t.outbox.sync, true);
-  const inner = (
-    <>
-      <Status color={line.tone} size="sm" aria-hidden />
-      {line.text}
-    </>
-  );
-  const look = "flex min-h-11 shrink-0 items-center gap-1.5 text-sm lg:hidden";
-  return line.href ? (
-    <Link href={line.href} className={`${look} font-semibold text-base-content no-underline`}>
-      {inner}
-    </Link>
-  ) : (
-    <span role="status" className={`${look} text-secondary`}>
-      {inner}
-    </span>
-  );
+  return sync.entries ? syncStatus({ ...sync, entries: sync.entries }, t.outbox.sync, f) : null;
 }
 
-/** On a main screen: what waits to send, with a link to it. Nothing when the outbox is empty. */
+/** The phone's top bar on a main screen, under 1024 px: the sync icon alone, opening the outbox. From there the sidebar's card says it. */
+export function SyncState() {
+  const status = useSyncStatus();
+  return status && <SyncButton status={status} linkAs={Link} className="lg:hidden" />;
+}
+
+/** On a main screen under 1024 px: the sync card right under the top bar while something waits or was refused. */
 export function OutboxNotice() {
-  const { t } = useWords();
-  const entries = useOutbox();
-  if (!entries?.length) return null;
-  const refused = entries.filter((e) => e.refused).length;
-  return (
-    <Alert color={refused ? "error" : "warning"} variant="soft">
-      <CloudOff aria-hidden />
-      <AlertContent>
-        <AlertTitle>{refused ? t.outbox.refused(refused) : t.outbox.waits(entries.length)}</AlertTitle>
-        <AlertDescription>
-          {refused ? t.outbox.noticeRefused : t.outbox.noticeWaiting}{" "}
-          <Link href="/outbox" className="link font-semibold">{t.outbox.open}</Link>
-        </AlertDescription>
-      </AlertContent>
-    </Alert>
-  );
+  return <SyncNotice status={useSyncStatus()} linkAs={Link} className="lg:hidden" />;
 }
