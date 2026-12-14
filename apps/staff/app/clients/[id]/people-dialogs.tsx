@@ -65,7 +65,7 @@ export function ContactDialog({ clientId, contact, homeLanguage }: { clientId: s
   const k = t.clients.field;
   return (
     <FormDialog
-      trigger={contact ? <Button size="sm" variant="ghost">{t.common.edit}</Button> : <Button>{w.add}</Button>}
+      trigger={contact ? <Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button> : <Button>{w.add}</Button>}
       title={contact ? w.editTitle(contact.name) : w.addTitle}
       description={w.dialogText}
       action={saveContact.bind(null, clientId, contact?.id ?? null)}
@@ -151,6 +151,7 @@ export function PortalInviteButton({ clientId, contact }: { clientId: string; co
     <span className="inline-flex flex-col items-start gap-1">
       <Button
         size="sm"
+        className="max-sm:min-h-11"
         loading={pending}
         onClick={() => {
           setError(null);

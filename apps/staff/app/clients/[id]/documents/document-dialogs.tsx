@@ -189,7 +189,7 @@ export function EditDocumentDialog({ clientId, document: d }: { clientId: string
   const w = t.clients.documents;
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost">{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editTitle(d.title)}
       description={w.editText}
       action={saveDocument.bind(null, clientId, d.id)}

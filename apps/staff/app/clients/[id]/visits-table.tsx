@@ -39,6 +39,15 @@ function checkText(v: VisitSummary, lang: Lang): string {
  * checked in and out; a visit with no check-in shows its booked time. The
  * table stacks into blocks on a narrow screen.
  */
+/** No length or units yet: a dash, as in every other table; a screen reader hears the word. */
+function NoValue({ label }: { label: string }) {
+  return (
+    <span className="text-secondary">
+      <span aria-hidden>—</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
 export async function ClientVisitsTable({ visits, today, compact = false }: { visits: VisitSummary[]; today: string; compact?: boolean }) {
   const { lang, t, terms, f } = await getWords();
   const w = t.clients.visits;
@@ -80,12 +89,12 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                   </td>
                 )}
                 <td data-label={w.length} className="whitespace-nowrap tabular-nums">
-                  {length !== null ? f.duration(length) : v.status === "in_progress" ? w.underWay : <span className="text-secondary">{w.noValue}</span>}
+                  {length !== null ? f.duration(length) : v.status === "in_progress" ? w.underWay : <NoValue label={w.noValue} />}
                 </td>
                 <td data-label={w.checks} className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
                 {!compact && (
                   <td className="hidden whitespace-nowrap text-right tabular-nums @5xl:table-cell">
-                    {v.units !== null ? f.units(v.units, v.service.unit) : <span className="text-secondary">{w.noValue}</span>}
+                    {v.units !== null ? f.units(v.units, v.service.unit) : <NoValue label={w.noValue} />}
                   </td>
                 )}
                 <td>
