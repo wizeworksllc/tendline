@@ -132,7 +132,7 @@ export interface Terms {
   /** The checks on a visit record: "Card", "Location". */
   visitCheck: Record<VisitCheck, string>;
   checkInMethod: Record<CheckInMethod, string>;
-  /** Why a consultant checked in by hand, as a choice: "The card isn't here". */
+  /** Why a consultant checked in by hand, as a choice: "The card isn’t here". */
   manualReason: Record<ManualReason, string>;
   /** VISIT-01 (D-55): why a visit was missed, as a choice: "Client not home". */
   missedReason: Record<MissedReason, string>;
@@ -382,9 +382,9 @@ const en: Terms = {
   checkInMethod: { qr: "Card scan", manual: "Manual", nfc: "Card tap", site: "At the facility" },
   expenseCategory: { parking: "Parking", tolls: "Tolls", supplies: "Supplies", meal: "Meal", other: "Other" },
   manualReason: {
-    card_missing: "The card isn't here",
-    code_unreadable: "The code won't scan",
-    camera_broken: "My camera isn't working",
+    card_missing: "The card isn’t here",
+    code_unreadable: "The code won’t scan",
+    camera_broken: "My camera isn’t working",
     other: "Something else",
   },
   missedReason: {

@@ -137,9 +137,9 @@ test.describe("flow 2: a field visit", () => {
 
     await page.goto(`${ORIGINS.field}/visits/${visitId}/check-in`);
     // A button that opens the form beside the camera on a wide screen, a link to its own page on a phone.
-    const byHand = "Can’t scan? Check in by hand";
+    const byHand = "Check in by hand";
     await page.getByRole("button", { name: byHand }).or(page.getByRole("link", { name: byHand })).click();
-    await page.getByRole("radio", { name: "The card isn't here" }).check();
+    await page.getByRole("radio", { name: "The card isn’t here" }).check();
     await page.getByRole("textbox", { name: "Anything your supervisor should know (optional)" }).fill("The family moved and the card is packed in a box.");
     await expect(page.getByText("A check-in by hand always goes to your supervisor to approve.")).toBeVisible();
     await page.getByRole("button", { name: "Check in", exact: true }).click();
