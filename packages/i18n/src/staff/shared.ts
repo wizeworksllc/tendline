@@ -118,11 +118,12 @@ const en = {
   credential: {
     notOnFile: "Missing",
     expired: "Expired",
-    expiredAgo: (days: number) => (days === 1 ? "Expired yesterday" : `Expired ${days} days ago`),
-    expiresSoon: "Expires soon",
-    expiresIn: (days: number) => (days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`),
+    /** D-62: the badge is one word; when it happens reads beside it. */
+    expiring: "Expiring",
+    ago: (days: number) => (days === 1 ? "yesterday" : `${days} days ago`),
+    inDays: (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`),
     current: "Current",
-    allCurrent: "All current",
+    allCurrent: "Current",
     someCredential: "A credential",
   },
   /** AUTH-01: an authorization today. */
@@ -358,11 +359,11 @@ const es: Words = {
   credential: {
     notOnFile: "Falta",
     expired: "Vencida",
-    expiredAgo: (days) => (days === 1 ? "Venció ayer" : `Venció hace ${days} días`),
-    expiresSoon: "Vence pronto",
-    expiresIn: (days) => (days === 0 ? "Vence hoy" : days === 1 ? "Vence mañana" : `Vence en ${days} días`),
+    expiring: "Por vencer",
+    ago: (days) => (days === 1 ? "ayer" : `hace ${days} días`),
+    inDays: (days) => (days === 0 ? "hoy" : days === 1 ? "mañana" : `en ${days} días`),
     current: "Vigente",
-    allCurrent: "Todas vigentes",
+    allCurrent: "Vigentes",
     someCredential: "Una credencial",
   },
   authorization: {

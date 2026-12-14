@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Badge, Breadcrumb, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, List, ListColGrow, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Badge, Breadcrumb, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Table } from "@wizeworks/silicaui-react";
 import type { Credential, CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { SignInState } from "@/components/sign-in-state";
 import { InviteDialog } from "@/app/settings/users/dialogs";
 import { StateLabel } from "@/components/state-label";
 import { fullName, listName } from "@/lib/clients";
-import { credentialState, languageList, roleList } from "@/lib/staff";
+import { credentialState, credentialWhen, languageList, roleList } from "@/lib/staff";
 import { getWords } from "@/lib/lang";
 import { BOOKABLE_ROLES } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
@@ -26,7 +26,8 @@ export async function StaffRecord({
   const replaced = person.history.filter((c) => !c.latest);
   const optional = types.filter((t) => !person.required.some((r) => r.type.id === t.id));
   const problems = person.required.filter((r) => r.state !== "current").length;
-  const showClients = (person.active && person.roles.includes("bcba")) || person.clients.length > 0;
+  // STAFF-01: anyone who works with clients (BCBA or a visit role) has a Clients panel, even when it is empty.
+  const showClients = (person.active && (person.roles.includes("bcba") || delivers)) || person.clients.length > 0;
 
   return (
     <article aria-labelledby="staff-name" className="flex flex-col gap-6">
@@ -57,7 +58,7 @@ export async function StaffRecord({
       <section aria-labelledby="creds" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <h2 id="creds">{t.credentials}</h2>
+            <Heading level={2} size={5} id="creds">{t.credentials}</Heading>
             <p className="text-secondary">
               {!person.active
                 ? t.inactiveNote
@@ -79,7 +80,8 @@ export async function StaffRecord({
               key: r.type.id,
               name: r.type.name,
               credential: r.credential,
-              state: credentialState(r.state, days(r.credential), lang),
+              state: credentialState(r.state, lang),
+              when: credentialWhen(r.state, days(r.credential), lang),
               // A credential that never expires is added once; there is nothing to renew.
               action:
                 edit && person.active && (!r.credential || r.type.expires) ? (
@@ -91,13 +93,13 @@ export async function StaffRecord({
 
         {person.history.some((c) => c.latest && optional.some((t) => t.id === c.type.id)) && (
           <>
-            <h3 className="pt-2">{t.alsoOnFile}</h3>
+            <Heading level={3} size={6} className="pt-2">{t.alsoOnFile}</Heading>
             <CredentialRows
               t={t}
               f={f}
               rows={person.history
                 .filter((c) => c.latest && optional.some((t) => t.id === c.type.id))
-                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, days(c), lang), action: null }))}
+                .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, lang), when: credentialWhen(c.state, days(c), lang), action: null }))}
             />
           </>
         )}
@@ -109,7 +111,7 @@ export async function StaffRecord({
               <CredentialRows
                 t={t}
                 f={f}
-                rows={replaced.map((c) => ({ key: c.id, name: c.type.name, credential: c, state: { text: t.replaced, tone: "muted" as const }, action: null }))}
+                rows={replaced.map((c) => ({ key: c.id, name: c.type.name, credential: c, state: { text: t.replaced, tone: "muted" as const }, when: null, action: null }))}
               />
             </CollapseContent>
           </Collapse>
@@ -119,7 +121,7 @@ export async function StaffRecord({
       <div className={`grid grid-cols-1 gap-6 md:grid-cols-2 ${showClients ? "xl:grid-cols-3" : ""}`}>
         <section aria-labelledby="contact" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h2 id="contact">{t.contact}</h2>
+            <Heading level={2} size={5} id="contact">{t.contact}</Heading>
             {edit && <ContactDialog person={person} />}
           </div>
           <Definitions
@@ -141,7 +143,7 @@ export async function StaffRecord({
 
         <section aria-labelledby="role" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h2 id="role">{t.roleAndTeam}</h2>
+            <Heading level={2} size={5} id="role">{t.roleAndTeam}</Heading>
             {edit && <RoleDialog person={person} people={people} />}
           </div>
           <Definitions
@@ -187,7 +189,7 @@ export async function StaffRecord({
         {showClients && (
           <section aria-labelledby="caseload" className="flex flex-col gap-3">
             <div className="flex min-h-9 items-baseline justify-between gap-3">
-              <h2 id="caseload">{t.clients}</h2>
+              <Heading level={2} size={5} id="caseload">{t.clients}</Heading>
               {person.clients.length > 0 && <Badge variant="soft">{person.clients.length}</Badge>}
             </div>
             {person.clients.length ? (
@@ -224,6 +226,8 @@ interface Row {
   name: string;
   credential: Credential | null;
   state: ReturnType<typeof credentialState> | { text: string; tone: "muted" };
+  /** "in 11 days", "16 days ago": beside the one-word badge (D-62). */
+  when: string | null;
   action: React.ReactNode;
 }
 
@@ -251,7 +255,12 @@ function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat
               <td data-label={t.expires} className="whitespace-nowrap">
                 {r.credential && (r.credential.expiresOn ? f.date(r.credential.expiresOn) : <Muted>{t.noExpiry}</Muted>)}
               </td>
-              <td><StateLabel {...r.state} /></td>
+              <td data-label={t.status}>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <StateLabel {...r.state} />
+                  {r.when && <span className="text-sm text-secondary">{r.when}</span>}
+                </span>
+              </td>
               <td className="text-right">{r.action}</td>
             </tr>
           ))}

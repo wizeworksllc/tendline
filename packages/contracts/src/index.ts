@@ -266,7 +266,7 @@ export interface StaffSummary extends StaffMember {
   leavesOn: string | null;
   supervisor: { id: string; name: string } | null;
   credentials: CredentialSummary;
-  /** Clients with this person as BCBA. */
+  /** STAFF-01: clients (not discharged) this person works on, as their BCBA or on the client's team. */
   caseload: number;
   /** PLAT-01: their sign-in, and whether two-step sign-in is on. */
   signIn: SignInState;

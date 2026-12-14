@@ -151,7 +151,7 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], c: Ctx) => { file: string; 
     return r.type
       ? {
           file: `${csv.file.credentials}-${r.type.name}`,
-          rows: [[w.person, csv.title, w.state, w.expires], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, null, lang).text, p.expiresOn])],
+          rows: [[w.person, csv.title, w.state, w.expires], ...r.people.map((p) => [p.name, p.title, credentialState(p.state, lang).text, p.expiresOn])],
         }
       : {
           file: csv.file.credentials,

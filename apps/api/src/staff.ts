@@ -1,7 +1,7 @@
 // Staff records and credentials (STAFF-01, STAFF-02, STAFF-03).
 import { Hono, type Context } from "hono";
 import { addMember, removeMember, type Auth } from "@tendline/auth";
-import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { billingHolds } from "./billing.ts";
 import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
@@ -166,6 +166,27 @@ export async function requiredCredentials(tx: Tx) {
   };
 }
 
+/** STAFF-01: the ids of the clients one person works on: as their BCBA, or on the client's team today. */
+const workingOn = (person: SQL) => sql`
+  select c.id from app.clients c where c.bcba_id = ${person}
+  union
+  select t.client_id from app.client_team t where t.staff_id = ${person} and t.ended_on is null`;
+
+/** STAFF-01: how many clients (not discharged) each person works on, as BCBA or on the team. */
+async function clientLoads(tx: Tx, ids: string[]): Promise<Map<string, number>> {
+  const rows = await tx.execute<{ staff_id: string; n: number }>(sql`
+    select w.staff_id, count(distinct w.client_id)::int as n
+    from (
+      select c.bcba_id as staff_id, c.id as client_id from app.clients c where c.bcba_id is not null
+      union
+      select t.staff_id, t.client_id from app.client_team t where t.ended_on is null
+    ) w
+    join app.clients c on c.id = w.client_id and c.status <> 'discharged'
+    where w.staff_id in (${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)})
+    group by w.staff_id`);
+  return new Map(rows.map((r) => [r.staff_id, r.n]));
+}
+
 /** PLAT-01: a staff member's sign-in, from their user row. */
 function signInOf(userId: string | null, logins: { id: string; two_step: boolean; has_password: boolean }[]): { signIn: SignInState; twoStep: boolean } {
   const login = userId ? logins.find((l) => l.id === userId) : undefined;
@@ -253,11 +274,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
         .map((t) => new Date(t).getTime());
       return times.length ? new Date(Math.max(...times)).toISOString() : null;
     };
-    const loads = await tx
-      .select({ bcbaId: clients.bcbaId, n: sql<number>`count(*)::int` })
-      .from(clients)
-      .where(and(inArray(clients.bcbaId, ids), ne(clients.status, "discharged")))
-      .groupBy(clients.bcbaId);
+    // STAFF-01: the clients each person works on now: as their BCBA, or on their team (CLIENT-01).
+    const loads = await clientLoads(tx, ids);
     return rows.map(({ person, supervisorName }) => ({
       id: person.id,
       name: person.name,
@@ -269,7 +287,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       leavesOn: person.leavesOn,
       supervisor: person.supervisorId && supervisorName ? { id: person.supervisorId, name: supervisorName } : null,
       credentials: summarize(person, types, creds.filter((c) => c.staffId === person.id), day),
-      caseload: loads.find((l) => l.bcbaId === person.id)?.n ?? 0,
+      caseload: loads.get(person.id) ?? 0,
       ...signInOf(person.userId, logins),
       month: delivers(person) ? (hours.byPerson.get(person.id) ?? { hours: 0, target: null }) : null,
       lastActive: lastActive(person),
@@ -297,10 +315,11 @@ export function staffRoutes(db: Db, auth?: Auth) {
       .orderBy(desc(credentials.expiresOn), desc(credentials.createdAt));
     const latest = latestByType(creds);
     const typeOf = (c: CredRow) => types.find((t) => t.id === c.credentialTypeId)!;
+    // STAFF-01: the clients they work on, as BCBA or on the client's team; the same set the list counts.
     const caseload = await tx
       .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, status: clients.status })
       .from(clients)
-      .where(and(eq(clients.bcbaId, id), ne(clients.status, "discharged")))
+      .where(and(sql`${clients.id} in (${workingOn(sql`${id}::uuid`)})`, ne(clients.status, "discharged")))
       .orderBy(asc(clients.lastName), asc(clients.firstName));
     const reports = await tx
       .select({ id: staff.id, name: staff.name, title: staff.title })

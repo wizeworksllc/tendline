@@ -79,7 +79,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
         </p>
       </CardBody>
       {course.enrollments.length ? (
-        <Table stack="lg">
+        <Table size="sm" stack="lg">
           <caption className="sr-only">{t.peopleWith(localize(course.title, lang))}</caption>
           <thead>
             <tr>
@@ -113,8 +113,9 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
                     <span className="flex flex-col items-start gap-1">
                       <Badge color="success" variant="soft">
                         <CircleCheck aria-hidden />
-                        {t.finishedOn(f.dateShort(e.completedOn))}
+                        {t.finishedBadge}
                       </Badge>
+                      <span className="text-sm text-secondary">{f.dateShort(e.completedOn)}</span>
                       <a href={`/training/${course.id}/certificate/${e.id}`} target="_blank" rel="noopener" className="link link-hover inline-flex items-center gap-1.5 text-sm">
                         <Download aria-hidden className="size-3.5" />
                         {t.certificate}
@@ -164,7 +165,7 @@ function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
         <ol className="flex flex-col">
           {course.lessons.map((l) => (
             <li key={l.id} className="flex gap-3 border-t border-base-300 py-3 first:border-t-0">
-              <span aria-hidden className="grid grid-cols-1 size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-[13px] font-bold text-primary">
+              <span aria-hidden className="grid grid-cols-1 size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                 {l.kind === "document" ? <FileText className="size-3.5" /> : l.position}
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
