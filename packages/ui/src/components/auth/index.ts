@@ -5,6 +5,7 @@ export { authCall, EMAIL, safeNext, signOut, type AuthResult } from "./auth-call
 export { AuthFrame } from "./auth-frame";
 export { ForgotForm } from "./forgot-form";
 export { SetPasswordForm } from "./set-password-form";
+export { checkSetPasswordLink, type LinkCheck } from "./set-password-link";
 export { SignInForm } from "./sign-in-form";
 export { SignOutLink } from "./sign-out-link";
 export { TwoStepSetup } from "./two-step-setup";

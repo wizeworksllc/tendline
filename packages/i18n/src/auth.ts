@@ -81,12 +81,16 @@ export interface AuthWords {
 
   /** Set password (invite and reset) */
   setTitle: string;
-  setLede: (min: number) => string;
+  setLede: string;
+  /** Under the heading when the link is good: whose password this sets. */
+  setFor: (email: string) => string;
   newPassword: string;
   confirmPassword: string;
   setButton: string;
   tooShort: (min: number) => string;
   mismatch: string;
+  /** The second box is empty. */
+  againMissing: string;
   badLink: string;
   askAgain: string;
   setDoneTitle: string;
@@ -194,12 +198,14 @@ const en: AuthWords = {
   useOtherEmail: "Use a different email",
 
   setTitle: "Set your password",
-  setLede: (min) => `Use at least ${min} characters. A short sentence is easy to remember and hard to guess.`,
+  setLede: "A short sentence is easy to remember and hard to guess.",
+  setFor: (email) => `For ${email}`,
   newPassword: "New password",
   confirmPassword: "Type it again",
   setButton: "Set password",
   tooShort: (min) => `Use at least ${min} characters.`,
   mismatch: "The two passwords don't match.",
+  againMissing: "Type the password again.",
   badLink: "This link has expired or was already used.",
   askAgain: "Get a new link",
   setDoneTitle: "Password set",
@@ -308,12 +314,14 @@ const es: AuthWords = {
   useOtherEmail: "Usar otro correo",
 
   setTitle: "Cree su contraseña",
-  setLede: (min) => `Use al menos ${min} caracteres. Una frase corta es fácil de recordar y difícil de adivinar.`,
+  setLede: "Una frase corta es fácil de recordar y difícil de adivinar.",
+  setFor: (email) => `Para ${email}`,
   newPassword: "Contraseña nueva",
   confirmPassword: "Escríbala otra vez",
   setButton: "Guardar contraseña",
   tooShort: (min) => `Use al menos ${min} caracteres.`,
   mismatch: "Las dos contraseñas no coinciden.",
+  againMissing: "Escriba la contraseña otra vez.",
   badLink: "Este enlace venció o ya se usó.",
   askAgain: "Pedir un enlace nuevo",
   setDoneTitle: "Contraseña guardada",

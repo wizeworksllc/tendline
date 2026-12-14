@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm";
 import { authSchema, endMembership, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
+import { setPasswordLink } from "./set-password-link.ts";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
 export type MemberRole = "staff" | "portal";
@@ -174,6 +175,7 @@ export function createAuth(opts: AuthOptions) {
       },
     },
     plugins: [
+      setPasswordLink(),
       twoFactor({ issuer: opts.issuer ?? "Tendline" }),
       emailOTP({
         otpLength: 6,
