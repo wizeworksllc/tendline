@@ -2,17 +2,20 @@
 
 import type { ServiceUnit } from "@tendline/contracts";
 import { Progress } from "@wizeworks/silicaui-react";
-import { unitsOf, unitsOver } from "@/lib/format";
+import { unitsOf, unitsOver, unitsOverShort } from "@/lib/format";
 import { useWords } from "./lang";
 
-/** AUTH-03 burn-down: units used against units authorized, in words and as a bar. sayUsed: no column heading says "used". */
-export function UnitsBar({ used, authorized, unit, end, sayUsed }: { used: number; authorized: number; unit: ServiceUnit; end?: boolean; sayUsed?: boolean }) {
+/**
+ * AUTH-03 burn-down: units used against units authorized, in words and as a bar. sayUsed: no column heading says "used".
+ * short: a narrow column, so the overage reads "27 over" and the line never wraps.
+ */
+export function UnitsBar({ used, authorized, unit, end, sayUsed, short }: { used: number; authorized: number; unit: ServiceUnit; end?: boolean; sayUsed?: boolean; short?: boolean }) {
   const { lang } = useWords();
   const words = unitsOf(used, authorized, unit, lang, sayUsed);
-  const over = unitsOver(used, authorized, unit, lang);
+  const over = short ? unitsOverShort(used, authorized, lang) : unitsOver(used, authorized, unit, lang);
   return (
     <div className={`flex min-w-32 flex-col gap-1${end ? " items-end" : ""}`}>
-      <span className="tabular-nums">
+      <span className={short ? "whitespace-nowrap tabular-nums" : "tabular-nums"}>
         {words}
         {over && <span className="font-semibold text-error"> · {over}</span>}
       </span>

@@ -49,10 +49,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   };
   const filtering = Boolean(f.rc || f.bcba);
   const exportQuery = new URLSearchParams(CLIENT_EXPORT_QUERY.flatMap((k) => (k === "status" ? (status === "active" ? [] : [[k, status]]) : f[k] ? [[k, f[k]!]] : [])));
+  const exportHref = `/clients/export${exportQuery.size ? `?${exportQuery}` : ""}`;
   const open = status !== "discharged";
   // Every client in this tab, with search and Regional Center applied.
   const allInStatus = counts[status];
 
+  // The counts only, as on Approvals ("49 active · 3 ending soon · 9 can't be billed · 8 without a plan"):
+  // the filter chips under the tabs carry the rest.
   const summary =
     status === "active"
       ? [
@@ -62,7 +65,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           attention.intake ? w.intakeCount(attention.intake) : "",
         ]
           .filter(Boolean)
-          .join(" ")
+          .join(" · ")
       : status === "on_hold"
         ? w.onHold(counts.on_hold)
         : w.discharged(counts.discharged);
@@ -78,7 +81,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             <>
               {total > 0 && (
                 // The filters on screen, never search words: a name in a URL is PHI.
-                <a href={`/clients/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
+                // On a phone Export sits in the Filters panel, so Add client keeps the row.
+                <a href={exportHref} className="btn max-sm:hidden" download>
                   <Download aria-hidden />
                   {w.exportClients}
                 </a>
@@ -98,7 +102,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           current: s === status,
         }))}
       >
-        <ClientFiltersBar centers={centerOptions} bcbas={everyone ? bcbas.map((b) => ({ id: b.id, name: b.name })) : []} mine={mine} />
+        <ClientFiltersBar
+          centers={centerOptions}
+          bcbas={everyone ? bcbas.map((b) => ({ id: b.id, name: b.name })) : []}
+          mine={mine}
+          exportHref={total > 0 ? exportHref : null}
+        />
       </StatusTabs>
 
       {open && allInStatus > 0 && (

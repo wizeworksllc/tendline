@@ -173,6 +173,10 @@ const en = {
     `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} used`,
   /** AUTH-03: units used past the authorization, which are not billable under it. */
   unitsOver: (over: string, unit: ServiceUnit) => `${over} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} over`,
+  /** In a narrow column, after "123 of 96 units", which already names the unit. */
+  overShort: (over: string) => `${over} over`,
+  /** What a scrolling row of filter pills holds; it names its scroll buttons ("Scroll filters forward"). */
+  filterPills: "filters",
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
   /** PLAT-07: the settings sub-menu. */
@@ -403,6 +407,8 @@ const es: Words = {
   unitsUsedOf: (used, authorized, unit) =>
     `${used} de ${authorized} ${{ "15min": "unidades usadas", hour: "h usadas", day: "días usados", visit: "visitas usadas" }[unit]}`,
   unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
+  overShort: (over) => `${over} de más`,
+  filterPills: "filtros",
   agencyTime: "hora de la agencia",
   settingsNav: {
     title: "Configuración",

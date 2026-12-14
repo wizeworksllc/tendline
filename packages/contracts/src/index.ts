@@ -534,6 +534,8 @@ export interface ClientSummary {
   /** The open authorization that ends first, for the list's burn-down column. */
   nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status"> & {
     serviceName: string;
+    /** The kind of service, for its short name in a narrow column ("Crisis", "FBS"). Null until the service is set up. */
+    serviceKind: ClientService | null;
     unit: ServiceUnit;
   } | null;
   /** The first booked visit from today on that has not been checked into, or null. */

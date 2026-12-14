@@ -657,6 +657,9 @@ describe("clients and authorizations (CLIENT-01, AUTH-01)", () => {
     expect(detail.authorizations[0]!.unitsUsed).toBe(0);
     const ending = await list("?attention=ending&sort=ending");
     expect(ending.items.find((c) => c.id === client.id)?.nextAuthorization?.endDate).toBe(inDays(20));
+    // CLIENT-01: the kind of service travels with it, so the list can show its short name ("Crisis", "FBS").
+    const kind = ending.items.find((c) => c.id === client.id)?.nextAuthorization?.serviceKind;
+    expect(kind === null || ["crisis", "fbs", "consulting", "training"].includes(kind!)).toBe(true);
     expect(ending.attention.ending).toBe(ending.total);
     const dates = ending.items.map((c) => c.nextAuthorization!.endDate);
     expect(dates).toEqual([...dates].sort());
