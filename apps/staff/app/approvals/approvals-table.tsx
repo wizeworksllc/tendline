@@ -134,11 +134,13 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
                 </td>
                 <td className="hidden @3xl:table-cell">
                   <div className="flex flex-col">
-                    <span className="line-clamp-1">{v.service.name}</span>
+                    {/* The short name ("Crisis", "FBS"): a cut-off long name says nothing. */}
+                    <span className="whitespace-nowrap">{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
                     {v.minutes !== null && <span className="text-sm text-secondary">{f.duration(v.minutes)}</span>}
                   </div>
                 </td>
-                <td className="w-full max-w-0 min-w-44 @max-lg:max-w-none">
+                {/* Stacked on a phone, the reason always takes its own line under the day and time (the waiting time stays beside them). */}
+                <td className="w-full max-w-0 min-w-44 @max-lg:order-last @max-lg:basis-full">
                   <Reason v={v} view={view} />
                 </td>
                 {waiting && (

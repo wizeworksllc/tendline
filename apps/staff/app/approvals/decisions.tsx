@@ -23,13 +23,14 @@ export function ApproveButton({ id, next }: { id: string; next: string }) {
 }
 
 /** APPR-03: the consultant sees the comment, fixes the visit and sends it again. */
-export function SendBackDialog({ id, next, consultant }: { id: string; next: string; consultant: string }) {
+/** fit "container": the button says "to consultant" only where its @container has room (the review panel); else only from sm. */
+export function SendBackDialog({ id, next, consultant, fit = "screen" }: { id: string; next: string; consultant: string; fit?: "screen" | "container" }) {
   const t = useWords().t.visits.approvals;
   return (
     <FormDialog
       trigger={
         <Button>
-          {t.sendBack}<span className="max-sm:hidden">{t.toConsultant}</span>
+          {t.sendBack}<span className={fit === "container" ? "hidden @sm:inline" : "max-sm:hidden"}>{t.toConsultant}</span>
         </Button>
       }
       title={t.sendBackTitle}
