@@ -95,7 +95,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
 | F03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | F04 | Set password | `/set-password` | link from email | todo | | | | |
-| F05 | Today | `/` | Consultant | fixing | 7 | 7 | | Later today low on phone; 0 units not flagged; "54 h left"; Sent back not a badge; notes below news on computer; mono times, no row arrows. |
+| F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
 | F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | todo | | | | |
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | todo | | | | |
 | F08 | Visit in progress | `/visits/[id]` | Consultant | todo | | | | |
