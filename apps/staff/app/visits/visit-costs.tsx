@@ -19,7 +19,7 @@ export async function VisitCosts({ visit: v, headingLevel = 2 }: { visit: VisitD
   return (
     <section aria-labelledby="costs" className={headingLevel === 2 ? "flex flex-col gap-3" : "flex flex-col gap-1.5"}>
       {headingLevel === 2 ? (
-        <h2 id="costs" className="flex min-h-9 items-center">{t.costs}</h2>
+        <Heading level={2} size={5} id="costs" className="flex min-h-9 items-center">{t.costs}</Heading>
       ) : (
         <Heading level={3} size={6} id="costs">{t.costs}</Heading>
       )}

@@ -3,10 +3,20 @@ import { Card } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
 import { LOCALES } from "@tendline/i18n";
-import { clientInitials } from "@/lib/clients";
+import { clientLabel, listName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { visitState } from "@/lib/visits";
+import { timelineHours, visitState } from "@/lib/visits";
 import { readerZone } from "@/lib/zone";
+import type { Tone } from "@/components/state-label";
+
+/** The block's left edge carries its state's colour; the words are in its label, its title and the table below. */
+export const EDGE: Record<Tone, string> = { // slop-ok: colour classes, not words
+  ok: "border-s-success",
+  waiting: "border-s-info",
+  warning: "border-s-warning",
+  error: "border-s-error",
+  muted: "border-s-base-300",
+};
 
 const minutesOf = (time: string) => {
   const [h, m] = time.split(":").map(Number);
@@ -14,12 +24,14 @@ const minutesOf = (time: string) => {
 };
 
 /**
- * VISIT-01: one day as a timeline, one row per consultant from 7 AM to 6 PM (wider
- * when a visit falls outside), each visit a block as long as it is booked for.
- * On today a line marks the time now. Shown from 1280 px; the table below it
- * stays, with what each check found. Below 1280 px the table is the whole view, as on the week board.
+ * VISIT-01: one day as a timeline, one row per consultant, each visit a block as
+ * long as it is booked for. The hours run from one before the first visit to one
+ * after the last, never under 8 (timelineHours), so each block can show its time
+ * and client. On today a line marks the time now. Shown from 1280 px; the table
+ * below it stays, with what each check found. Below 1280 px the table is the
+ * whole view, as on the week board. fullNames: CLIENT-01, as on the table.
  */
-export async function DayTimeline({ visits, day, today }: { visits: VisitSummary[]; day: string; today: string }) {
+export async function DayTimeline({ visits, day, today, fullNames = false }: { visits: VisitSummary[]; day: string; today: string; fullNames?: boolean }) {
   const { lang, t: words, f } = await getWords();
   const t = words.visits.visits.timeline;
   const onDay = visits.filter((v) => v.scheduledStart.day === day);
@@ -28,8 +40,7 @@ export async function DayTimeline({ visits, day, today }: { visits: VisitSummary
   const start = (v: VisitSummary) => minutesOf(v.scheduledStart.time);
   // A visit that runs past midnight ends on the timeline's right edge.
   const end = (v: VisitSummary) => (v.scheduledEnd.day === day ? minutesOf(v.scheduledEnd.time) : 24 * 60);
-  const first = Math.min(7, ...onDay.map((v) => Math.floor(start(v) / 60)));
-  const last = Math.max(18, ...onDay.map((v) => Math.ceil(end(v) / 60)));
+  const { first, last } = timelineHours(onDay.map((v) => ({ start: start(v), end: end(v) })));
   const span = (last - first) * 60;
   const at = (m: number) => `${(((m - first * 60) / span) * 100).toFixed(3)}%`;
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
@@ -70,19 +81,19 @@ export async function DayTimeline({ visits, day, today }: { visits: VisitSummary
                   .filter((v) => v.staff.id === id)
                   .map((v) => {
                     const state = visitState(v, lang);
-                    const initials = clientInitials(v.client);
+                    const name = clientLabel(v.client, fullNames, true);
+                    const range = f.clockRange(v.scheduledStart.time, v.scheduledEnd.time);
                     return (
                       <Link
                         key={v.id}
                         href={`/visits/${v.id}`}
-                        aria-label={t.block(initials, state.text, f.clock(v.scheduledStart.time), f.clock(v.scheduledEnd.time))}
-                        title={`${f.clock(v.scheduledStart.time)}–${f.clock(v.scheduledEnd.time)} · ${initials} · ${state.text}`}
-                        className={clickableCardClasses({ className: "absolute inset-y-1.5 flex-row items-center gap-1.5 overflow-hidden px-2 text-sm no-underline" })}
+                        aria-label={t.block(fullNames ? listName(v.client) : name, state.text, f.clock(v.scheduledStart.time), f.clock(v.scheduledEnd.time))}
+                        title={`${range} · ${fullNames ? listName(v.client) : name} · ${v.staff.name} · ${state.text}`}
+                        className={clickableCardClasses({ className: `absolute inset-y-1 justify-center gap-0 overflow-hidden border-s-4 px-2 py-0.5 leading-tight no-underline ${EDGE[state.tone]}` })}
                         style={{ left: at(start(v)), width: `max(calc(${at(end(v))} - ${at(start(v))} - 4px), 2.5rem)` }}
                       >
-                        <span className="truncate">
-                          <span className="font-semibold">{initials}</span> · {state.text}
-                        </span>
+                        <span className="truncate text-sm font-semibold">{name}</span>
+                        <span className="truncate text-xs tabular-nums text-secondary">{f.clock(v.scheduledStart.time)}</span>
                       </Link>
                     );
                   })}

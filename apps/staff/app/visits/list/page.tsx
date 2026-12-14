@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
+import { seesAllNames } from "@/lib/clients";
+import { currentUser } from "@/lib/session";
 import { rangeVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
 import { LayoutSwitch } from "../layout-switch";
@@ -24,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VisitsListPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitRangeQuery = Object.fromEntries(VISIT_RANGE_QUERY.map((k) => [k, raw[k] || undefined]));
-  const [result, options, { t: words, terms, f: format }] = await Promise.all([rangeVisits(f), visitOptions(), getWords()]);
+  const [result, options, { t: words, terms, f: format }, me] = await Promise.all([rangeVisits(f), visitOptions(), getWords(), currentUser()]);
   const t = words.visits.list;
   const day = words.visits.visits;
 
@@ -85,7 +87,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
 
       {items.length ? (
         <div className="@container flex flex-col gap-3">
-          <VisitsTable visits={items} withDate />
+          <VisitsTable visits={items} withDate fullNames={seesAllNames(me?.roles ?? [])} />
           <p className="flex flex-wrap justify-end gap-x-4 text-sm" aria-label={t.totals}>
             <span><span className="text-secondary">{t.visits}</span> <span className="font-semibold tabular-nums">{format.number(total)}</span></span>
             {totals.units > 0 && <span><span className="text-secondary">{t.units}</span> <span className="font-semibold tabular-nums">{format.number(totals.units, 2)}</span></span>}

@@ -3,7 +3,7 @@
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, cards, clients, facilities, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { approvals, auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   VISIT_DONE_STATUSES,
@@ -201,11 +201,15 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
         .from(facilities)
         .where(eq(facilities.id, row.v.facilityId))
     : [];
-  // VISIT-02: the same place the location check measured from.
+  // VISIT-02: the same places the location check measured from: the facility, or the client's address.
+  // VISIT-03: a visit also passes near a place saved for the client (check-in.ts), so it is measured from the nearest.
   const [home] = place ? [] : await tx.select({ lat: sql<number | null>`${clients.addressLat}::float8`, lng: sql<number | null>`${clients.addressLng}::float8` }).from(clients).where(eq(clients.id, row.v.clientId));
-  const point = place ?? home;
+  const saved = !place
+    ? await tx.select({ lat: sql<number | null>`${clientPlaces.lat}::float8`, lng: sql<number | null>`${clientPlaces.lng}::float8` }).from(clientPlaces).where(eq(clientPlaces.clientId, row.v.clientId))
+    : [];
+  const points = [place ?? home, ...saved].filter((p): p is { lat: number; lng: number } => !!p && p.lat !== null && p.lng !== null);
   const from = (lat: number | null, lng: number | null) =>
-    point && point.lat !== null && point.lng !== null && lat !== null && lng !== null ? metersBetween({ lat, lng }, { lat: point.lat, lng: point.lng }) : null;
+    points.length && lat !== null && lng !== null ? Math.min(...points.map((p) => metersBetween({ lat, lng }, p))) : null;
   return {
     ...summaryOut(row),
     facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,

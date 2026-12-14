@@ -6,9 +6,11 @@ import type { VisitSummary } from "@tendline/contracts";
 import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
-import { clientInitials } from "@/lib/clients";
+import { clientLabel, listName, seesAllNames } from "@/lib/clients";
+import { currentUser } from "@/lib/session";
 import { weekLabel } from "@/lib/crisis";
-import { shiftDay, visitState, weekdayShort } from "@/lib/visits";
+import { showsState, shiftDay, visitState, weekdayShort } from "@/lib/visits";
+import { EDGE } from "../day-timeline";
 import { getWords } from "@/lib/lang";
 import { visitOptions, weekVisits } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";
@@ -22,16 +24,29 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.week.title };
 }
 
-/** One visit on the board: when, whose (initials), and its state as a Silica state badge. The whole card opens the visit. */
-async function Chip({ v }: { v: VisitSummary }) {
-  const { lang, f } = await getWords();
+/**
+ * One visit on the board: when and whose, on one line (CLIENT-01: "Zepeda, N." for
+ * an Owner or Operations, initials for others). Its state colours the left edge;
+ * a word shows only when it is not plain booked. The whole card opens the visit.
+ */
+async function Chip({ v, fullNames }: { v: VisitSummary; fullNames: boolean }) {
+  const { lang, t, f } = await getWords();
+  const state = visitState(v, lang);
+  const name = clientLabel(v.client, fullNames, true);
+  const time = f.clock(v.scheduledStart.time);
   return (
-    <Link href={`/visits/${v.id}`} className={clickableCardClasses({ className: "no-underline" })}>
-      <CardBody className="items-start gap-1 p-2 text-sm">
-        <span className="font-semibold tabular-nums">
-          {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
+    <Link
+      href={`/visits/${v.id}`}
+      aria-label={t.visits.visits.timeline.block(fullNames ? listName(v.client) : name, state.text, time, f.clock(v.scheduledEnd.time))}
+      title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${fullNames ? listName(v.client) : name} · ${state.text}`}
+      className={clickableCardClasses({ className: `border-s-4 no-underline ${EDGE[state.tone]}` })}
+    >
+      <CardBody className="items-start gap-1 px-2 py-1.5 text-sm">
+        <span className="flex w-full min-w-0 gap-1">
+          <span className="shrink-0 tabular-nums text-secondary">{time}</span>
+          <span className="truncate font-semibold">{name}</span>
         </span>
-        <StateLabel {...visitState(v, lang)} size="sm" />
+        {showsState(v) && <StateLabel {...state} size="sm" />}
       </CardBody>
     </Link>
   );
@@ -47,7 +62,8 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const { lang, t: words, f } = await getWords();
   const t = words.visits.week;
   const day = words.visits.visits;
-  const [w, options] = await Promise.all([weekVisits({ week: asked, region }), visitOptions()]);
+  const [w, options, me] = await Promise.all([weekVisits({ week: asked, region }), visitOptions(), currentUser()]);
+  const fullNames = seesAllNames(me?.roles ?? []);
   const { week, today, items, counts } = w;
   const thisWeek = shiftDay(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
   /** The address keeps the region chosen (VISIT-01). */
@@ -160,7 +176,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                       <td key={d} className="align-top">
                         <div className="flex flex-col gap-1.5">
                           {at(p.id, d).map((v) => (
-                            <Chip key={v.id} v={v} />
+                            <Chip key={v.id} v={v} fullNames={fullNames} />
                           ))}
                         </div>
                       </td>
@@ -189,12 +205,12 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
                         .map((v) => (
                           <ListRow key={v.id} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
                             <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                              <Link href={`/visits/${v.id}`} className="link link-hover font-semibold tabular-nums row-link">
-                                {f.clock(v.scheduledStart.time)} · {clientInitials(v.client)}
+                              <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">
+                                <span className="tabular-nums">{f.clock(v.scheduledStart.time)}</span> · {clientLabel(v.client, fullNames)}
                               </Link>
                               <span className="text-sm text-secondary">{v.staff.name}</span>
                             </span>
-                            <StateLabel {...visitState(v, lang)} />
+                            {showsState(v) && <StateLabel {...visitState(v, lang)} />}
                           </ListRow>
                         ))}
                     </List>
@@ -204,7 +220,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
           </div>
           </div>
 
-          <p className="text-sm text-secondary">{t.initials}</p>
+          <p className="text-sm text-secondary">{fullNames ? t.key : t.initials}</p>
         </>
       )}
     </div>

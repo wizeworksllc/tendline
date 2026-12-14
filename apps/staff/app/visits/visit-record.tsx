@@ -1,19 +1,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card, CardBody } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { SessionNotePage, VisitDetail, VisitOptions } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { MaskedUci } from "@/components/masked-uci";
-import { StateLabel } from "@/components/state-label";
+import { StateLabel, type Tone } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
-import { lasted, visitState } from "@/lib/visits";
+import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { CancelVisitDialog, MarkMissedDialog, MoveVisitDialog } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
 import { VisitCosts } from "./visit-costs";
+
+/** The review state beside the check result, in the same badge with its own tone: waiting or sent back asks for action. */
+const STATUS_TONE: Partial<Record<VisitDetail["status"], Tone>> = { submitted: "warning", sent_back: "warning" };
 
 /** VISIT-01, VISIT-04: one visit, what each check found, and what it uses of the authorization. */
 export async function VisitRecord({
@@ -58,7 +61,7 @@ export async function VisitRecord({
             <h1 id="visit-title">{t.heading(name)}</h1>
             <StateLabel text={state.text} tone={state.tone} />
             {!["scheduled", "in_progress", "cancelled", "missed"].includes(v.status) && (
-              <Badge variant="outline">{terms.visitStatus[v.status]}</Badge>
+              <StateLabel text={terms.visitStatus[v.status]} tone={STATUS_TONE[v.status] ?? "ok"} />
             )}
           </div>
           <p className="text-secondary">
@@ -124,7 +127,7 @@ export async function VisitRecord({
 
       {waiting && canApprove && (
         <section aria-labelledby="review" className="flex flex-col gap-3">
-          <h2 id="review" className="flex min-h-9 items-center">{t.review}</h2>
+          <Heading level={2} size={5} id="review" className="flex min-h-9 items-center">{t.review}</Heading>
           <Card>
             <CardBody className="gap-4">
               {lastAsk && (
@@ -150,14 +153,14 @@ export async function VisitRecord({
 
       <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
         <section aria-labelledby="checks" className="flex flex-col gap-3">
-          <h2 id="checks" className="flex min-h-9 items-center">{t.checks}</h2>
+          <Heading level={2} size={5} id="checks" className="flex min-h-9 items-center">{t.checks}</Heading>
           <Card>
             <VisitChecks visit={v} />
           </Card>
         </section>
 
         <section aria-labelledby="record" className="flex flex-col gap-3">
-          <h2 id="record" className="flex min-h-9 items-center">{t.checkInOut}</h2>
+          <Heading level={2} size={5} id="record" className="flex min-h-9 items-center">{t.checkInOut}</Heading>
           <Definitions
             rows={[
               [
@@ -195,10 +198,10 @@ export async function VisitRecord({
               ],
               ...(v.checkInMeters !== null || v.checkOutMeters !== null
                 ? ([[
-                    t.distance(v.facility !== null),
+                    t.distance(v.facility ? "facility" : v.location === "community" ? "community" : "address"),
                     t.distanceText(
-                      v.checkInMeters !== null ? f.number(v.checkInMeters) : null,
-                      v.checkOutMeters !== null ? f.number(v.checkOutMeters) : null,
+                      v.checkInMeters !== null ? distance(v.checkInMeters, lang) : null,
+                      v.checkOutMeters !== null ? distance(v.checkOutMeters, lang) : null,
                     ),
                   ]] as [string, string][])
                 : []),
@@ -211,7 +214,7 @@ export async function VisitRecord({
 
         {v.behaviors.length > 0 && (
           <section aria-labelledby="behaviors" className="flex flex-col gap-3">
-            <h2 id="behaviors" className="flex min-h-9 items-center">{t.behaviors}</h2>
+            <Heading level={2} size={5} id="behaviors" className="flex min-h-9 items-center">{t.behaviors}</Heading>
             <Definitions
               rows={v.behaviors.map((b): [string, ReactNode] => [
                 b.behavior,
@@ -232,7 +235,7 @@ export async function VisitRecord({
         <VisitCosts visit={v} />
 
         <section aria-labelledby="client" className="flex flex-col gap-3">
-          <h2 id="client" className="flex min-h-9 items-center">{t.clientAndConsultant}</h2>
+          <Heading level={2} size={5} id="client" className="flex min-h-9 items-center">{t.clientAndConsultant}</Heading>
           <Definitions
             rows={[
               [t.client, <Link key="c" href={`/clients/${v.client.id}`} className="link link-primary">{name}</Link>],
@@ -244,7 +247,7 @@ export async function VisitRecord({
         </section>
 
         <section aria-labelledby="auth" className="flex flex-col gap-3">
-          <h2 id="auth" className="flex min-h-9 items-center">{t.authorization}</h2>
+          <Heading level={2} size={5} id="auth" className="flex min-h-9 items-center">{t.authorization}</Heading>
           <Definitions
             rows={[
               [t.number, <span key="n" className="font-mono">{v.authorization.number}</span>],
@@ -268,7 +271,7 @@ export async function VisitRecord({
 
         {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
           <section aria-labelledby="history" className="flex flex-col gap-3 @2xl:col-span-2">
-            <h2 id="history" className="flex min-h-9 items-center">{t.history}</h2>
+            <Heading level={2} size={5} id="history" className="flex min-h-9 items-center">{t.history}</Heading>
             <Card>
               <CardBody className="gap-3">
                 {v.explanation && !(waiting && canApprove) && (
