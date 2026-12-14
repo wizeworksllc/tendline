@@ -69,6 +69,8 @@ export default async function SignPage({ params }: Params) {
         signerId={plan.mySigner.id}
         heading={plan.title}
         sub={`${plan.client.name} · ${t.version(plan.version)}`}
+        // P06: version 1 has nothing that changed. From version 2, the titles of the sections that did.
+        changed={plan.version > 1 && plan.changes ? plan.changes.sections.map((c) => c.title) : null}
         agree={agree}
         ask={ask}
         aside={aside}

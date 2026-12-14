@@ -4125,7 +4125,7 @@ export interface PortalSignInput {
   name: string;
   /**
    * The signature as drawn: SVG path data in a 300 × 120 box. Null when they
-   * chose "Type my name instead": the typed name is then the signature (PORTAL-03).
+   * chose "Type instead": the typed name is then the signature (PORTAL-03).
    */
   signature: string | null;
   /** They ticked "I have read the plan". */
