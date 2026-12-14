@@ -139,7 +139,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | W01 | Home | `/` | none | ready | 7 → 9 | | #155 | Real crisis number, service cards, phone dock with Refer at the top. 1440 and 390 checked. |
 | W02 | Make a referral | `/referral` | none | ready | 8 → 9 | | #155 | Interpreter box on its own row. |
-| W03 | Referral sent | `/referral/sent` | none | todo | | | | Needs one test referral sent; waiting for Brandon OK. |
+| W03 | Referral sent | `/referral/sent` | none | ready | 9 | | | Test referral R-C604-E6DD sent 2026-12-14 (made-up). Reference, reply-by time and reply email shown; reload keeps the page; Spanish reads well; phone fine. Referral shows in staff Referrals with 23 h left. |
 | W04 | Card page | `/c/[token]` | none | todo | | | | |
 | W05 | Resources | `/resources` | none | ready | 7 → 9 | | #155 | Full-width rows; whole row opens. |
 | W06 | Resource | `/resources/[id]` | none | ready | 9 | | | Checked at 1440. |
