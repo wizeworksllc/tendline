@@ -26,6 +26,7 @@ import { MANUAL_REASONS, type ManualReason, type MyVisit } from "@tendline/contr
 import { CircleAlert, Clock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
+import { OptionalMark } from "@/components/optional-mark";
 import { clientName } from "@/lib/format";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
@@ -84,7 +85,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
     const body = { method: "manual" as const, reason, note: note.trim() || undefined, point: where.point, deviceTime: new Date().toISOString() };
     const sent = await sendOrQueue(() => checkIn(v.id, body), "check_in", v.id, body, { client: clientName(v.client), what: m.outboxWhat });
     if (sent.queued) return openOutbox();
-    const result = sent.result;
+    const result = sent.result ?? { error: t.outbox.failed };
     if (result.error !== null) {
       setError(result.error);
       setStep("idle");
@@ -142,7 +143,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
 
         <Field>
           <FieldLabel>
-            {m.noteLabel} <span className="font-normal text-secondary">{m.optional}</span>
+            {m.noteLabel} <OptionalMark />
           </FieldLabel>
           <FieldControl render={<Textarea rows={3} maxLength={NOTE_MAX} />} value={note} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)} />
           {note.length > NOTE_MAX - 50 ? (

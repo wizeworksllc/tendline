@@ -71,8 +71,9 @@ export function RunningActions({ visitId, client, noteHere, className }: { visit
     // The signal may be back by now: then it sends at once, as from the check-out screen.
     const sent = await sendOrQueue(() => checkOut(visitId, body), "check_out", visitId, body, { client });
     if (sent.queued) return openOutbox();
-    if (sent.result.error !== null) {
-      setError(sent.result.error);
+    const result = sent.result ?? { error: t.checkout.failed };
+    if (result.error !== null) {
+      setError(result.error);
       setPending(false);
       return;
     }

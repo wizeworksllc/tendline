@@ -23,6 +23,8 @@ export interface FieldFormat {
   distance: (meters: number) => string;
   /** "1.25 h", "5 units" · "5 unidades", "1 visit" · "1 visita". */
   units: (units: number, unit: ServiceUnit) => string;
+  /** What a visit bills, as time where the unit is time: "30 min", "1 h 15 min"; "1 day", "1 visit" otherwise. */
+  billed: (units: number, unit: ServiceUnit) => string;
   /** "$1.74" from cents. */
   money: (cents: number) => string;
   /** "2.4 mi". */
@@ -91,6 +93,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
       if (unit === "day") return `${n} ${es ? (one ? "día" : "días") : one ? "day" : "days"}`;
       return `${n} ${es ? (one ? "visita" : "visitas") : one ? "visit" : "visits"}`;
     },
+    billed: (units, unit) => (unit === "15min" ? f.duration(units * 15) : unit === "hour" ? f.duration(units * 60) : f.units(units, unit)),
     money: (cents) => money.format(cents / 100),
     miles: (n) => `${tenths.format(n)} mi`,
     phone: (raw) => {

@@ -39,6 +39,7 @@ import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
 import { sendOrQueue } from "@/lib/send-or-queue";
+import { failedWords, withDeadline } from "@/lib/settle";
 import { noteImpact, saveNote, signNote } from "./actions";
 import { Dictate } from "./dictate";
 
@@ -94,7 +95,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
       if (mine === run.current) setSaving({ state: "queued" });
       return true;
     }
-    const result = sent.result;
+    const result = sent.result ?? { page: null, error: t.outbox.failed };
     if (mine !== run.current) return result.error === null; // a newer save is on its way
     if (result.page === null) {
       setSaving({ state: "failed", error: result.error });
@@ -103,7 +104,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     setPage(result.page);
     setSaving({ state: "saved" });
     return true;
-  }, [visit.id, t.note.what]);
+  }, [visit.id, t.note.what, t.outbox.failed]);
 
   function change(key: string, value: NoteAnswer | undefined) {
     const next = { ...latest.current };
@@ -176,7 +177,11 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     startSigning(async () => {
       if (timer.current) clearTimeout(timer.current);
       run.current++;
-      const result = await signNote(visit.id, compact(latest.current));
+      // PLAT-08: a sign that never answers, or a release mid-sign, still comes back with a message.
+      const result = await withDeadline(signNote(visit.id, compact(latest.current))).catch((e: unknown) => ({
+        page: null,
+        error: failedWords(e, t.outbox),
+      }));
       if (result.page === null) {
         setConfirmError(result.error);
         return;
