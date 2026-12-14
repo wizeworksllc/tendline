@@ -54,6 +54,13 @@ export interface AuthWords {
   lockOpen: string;
   lockWrong: (left: number) => string;
   lockForgot: string;
+  /** PLAT-01: changing the lock code from Me. */
+  lockChange: string;
+  lockChangeLede: string;
+  lockCurrent: string;
+  lockNewCode: string;
+  lockKeep: string;
+  lockChanged: string;
 
   /** The second step at sign-in */
   codeTitle: string;
@@ -174,6 +181,12 @@ const en: AuthWords = {
   lockOpen: "Open app",
   lockWrong: (left) => (left === 1 ? "That code is wrong. 1 try left, then you are signed out." : `That code is wrong. ${left} tries left.`),
   lockForgot: "Forgot your code? Sign out",
+  lockChange: "Change lock code",
+  lockChangeLede: "Type the code you use now, then the new one twice. Wrong codes here count toward the same tries as the lock.",
+  lockCurrent: "Lock code now",
+  lockNewCode: "New lock code",
+  lockKeep: "Keep my code",
+  lockChanged: "Lock code changed",
 
   codeTitle: "Enter your code",
   codeLede: (agency) => `Open your authenticator app and type the 6-digit code for ${ending(agency)}`,
@@ -290,6 +303,12 @@ const es: AuthWords = {
   lockOpen: "Abrir la aplicación",
   lockWrong: (left) => (left === 1 ? "Ese código no es correcto. Le queda 1 intento; después se cierra la sesión." : `Ese código no es correcto. Le quedan ${left} intentos.`),
   lockForgot: "¿Olvidó el código? Cerrar sesión",
+  lockChange: "Cambiar código de bloqueo",
+  lockChangeLede: "Escriba el código que usa ahora y luego el nuevo dos veces. Los códigos incorrectos aquí cuentan para los mismos intentos que el bloqueo.",
+  lockCurrent: "Código actual",
+  lockNewCode: "Código nuevo",
+  lockKeep: "Conservar mi código",
+  lockChanged: "Código de bloqueo cambiado",
 
   codeTitle: "Escriba su código",
   codeLede: (agency) => `Abra su aplicación de autenticación y escriba el código de 6 dígitos de ${ending(agency)}`,

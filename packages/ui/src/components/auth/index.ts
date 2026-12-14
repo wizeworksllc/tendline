@@ -12,3 +12,4 @@ export { TwoStepSetup } from "./two-step-setup";
 export { lastUse, markUse } from "./last-use";
 export { IdleSignOut } from "./idle-sign-out";
 export { AppLock } from "./app-lock";
+export { ChangeLockCode } from "./change-lock-code";

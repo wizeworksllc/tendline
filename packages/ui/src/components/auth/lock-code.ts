@@ -2,6 +2,7 @@
 // phone. Only a salted PBKDF2 hash is kept, in this browser's localStorage,
 // one per person, and it never leaves the phone. Wrong tries are counted there
 // too, so reloading the page does not reset them. Nothing here names a client.
+import { LOCK_TRIES } from "@tendline/contracts";
 
 const ITERATIONS = 210_000;
 const codeKey = (userId: string) => `tendline.lock.${userId}`;
@@ -64,6 +65,25 @@ export function wrongTries(userId: string): number {
   } catch {
     return 0;
   }
+}
+
+/** What changing the code came to. `out`: that was the last wrong try, so the person must be signed out. */
+export type LockChange = { ok: true } | { ok: false; fault: "wrong"; left: number } | { ok: false; fault: "out" | "tooEasy" | "mismatch" };
+
+/**
+ * PLAT-01: change the code from Me. The current code is checked first, through
+ * checkLockCode, so a wrong one counts against the same LOCK_TRIES as the lock
+ * screen and this can't be used to guess past them.
+ */
+export async function changeLockCode(userId: string, current: string, next: string, again: string): Promise<LockChange> {
+  if (!(await checkLockCode(userId, current))) {
+    const left = LOCK_TRIES - wrongTries(userId);
+    return left > 0 ? { ok: false, fault: "wrong", left } : { ok: false, fault: "out" };
+  }
+  if (tooEasy(next)) return { ok: false, fault: "tooEasy" };
+  if (next !== again) return { ok: false, fault: "mismatch" };
+  await saveLockCode(userId, next);
+  return { ok: true };
 }
 
 /** After too many wrong tries, or "Forgot your code?": the code goes, and the person signs in and chooses a new one. */

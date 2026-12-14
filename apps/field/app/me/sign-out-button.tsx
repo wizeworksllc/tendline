@@ -19,7 +19,7 @@ export function SignOutButton({ label }: { label: string }) {
       <Button
         type="button"
         size="lg"
-        block
+        className="w-full sm:w-auto sm:self-start"
         loading={busy}
         onClick={() => {
           setBusy(true);
@@ -30,7 +30,7 @@ export function SignOutButton({ label }: { label: string }) {
         {label}
       </Button>
       {waiting > 0 && (
-        <p className="text-center text-sm text-secondary">
+        <p className="text-sm text-secondary">
           {t.me.waitingToSend(waiting)}
         </p>
       )}

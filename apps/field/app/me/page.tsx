@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Avatar, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { authWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
-import { Bell, ChevronRight, GraduationCap, Newspaper, ShieldCheck } from "@tendline/ui/icons";
+import { ChangeLockCode } from "@tendline/ui/auth";
+import { Bell, ChevronRight, GraduationCap, Lock, Newspaper, ShieldCheck } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -18,111 +19,108 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.me.title };
 }
 
-/** PLAT-01 VISIT-11: who is signed in on this phone, their language, and the way out (always last). */
+/** One place on Me: the whole row opens it (D-64). The count is said once, in words. */
+function PlaceRow({ href, icon, title, line }: { href: string; icon: React.ReactNode; title: string; line: string }) {
+  return (
+    <ListRow className="row-link-host min-h-16 items-center gap-3 px-4 py-3 md:px-5">
+      {icon}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Link href={href} className="row-link font-semibold text-base-content no-underline">{title}</Link>
+        <span className="text-sm text-secondary">{line}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+    </ListRow>
+  );
+}
+
+/** A group on Me, under its own heading. */
+function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <Heading level={2} size={5} id={id}>{title}</Heading>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * PLAT-01 VISIT-11 LMS-02: who is signed in on this phone, their lists, their
+ * settings, and the way out (always last). One column at every width, as on
+ * Notices, so nothing runs past the others on a wide screen.
+ */
 export default async function MePage() {
   const [me, training, notices, news, { lang, t, terms }, titleForm] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm()]);
   const auth = authWords(lang);
   const toFinish = training.items.filter((c) => !c.completedOn).length;
   const newsWaiting = news ? news.cards.length + news.more : 0;
+  const icon = "size-5 shrink-0 text-primary";
 
   return (
     <>
       <AppBar title={t.me.title} sync />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
         <OutboxNotice />
-        {/* A phone reads one column. On a tablet the person and the places are on the left and the settings on the right;
-            on a wide screen the person, the places and the settings are three columns. */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
-        <div className="flex flex-col gap-4 md:gap-5 xl:contents">
-        <Card className="xl:col-start-1 xl:row-start-1">
+        <Card>
           <CardBody className="flex-row items-center gap-3">
             <Avatar color="primary" size="lg" aria-hidden>{initials(null, me.name)}</Avatar>
             <div className="flex min-w-0 flex-col">
-              <Heading level={1} size={5} className="truncate" title={me.name}>{me.name}</Heading>
+              <Heading level={2} size={5} className="truncate" title={me.name}>{me.name}</Heading>
               <span className="truncate text-sm text-secondary">{me.title || me.roles.map((r) => terms.staffRole[r]).join(", ")}</span>
               <span className="truncate text-sm text-secondary" title={me.email}>{me.email}</span>
             </div>
           </CardBody>
         </Card>
 
-        <div className="flex flex-col gap-4 md:gap-5 xl:col-start-2 xl:row-start-1">
-        {/* PLAT-04: visits sent back and credentials to renew. */}
-        <Card>
-          <CardBody className="p-0">
-            <Link href="/notifications" className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
-              <Bell aria-hidden className="size-5 shrink-0 text-primary" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold">{t.notices.title}</span>
-                <span className="text-sm text-secondary">{notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread}</span>
-              </span>
-              {notices.unread > 0 && (
-                <Badge color="primary" aria-hidden>
-                  {notices.unread}
-                </Badge>
-              )}
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-            </Link>
-          </CardBody>
-        </Card>
-
-        {/* CONTENT-02: announcements and library articles from the office. */}
-        <Card>
-          <CardBody className="p-0">
-            <Link href="/library" className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
-              <Newspaper aria-hidden className="size-5 shrink-0 text-primary" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold">{t.library.title}</span>
-                <span className="text-sm text-secondary">{newsWaiting ? t.library.waiting(newsWaiting) : t.library.meText}</span>
-              </span>
-              {newsWaiting > 0 && (
-                <Badge color="primary" aria-hidden>
-                  {newsWaiting}
-                </Badge>
-              )}
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-            </Link>
-          </CardBody>
-        </Card>
-
-        {training.items.length > 0 && (
-          // LMS-02: the courses the office gave this person.
-          <Card>
+        <Group id="me-lists" title={t.me.yourLists}>
+          <Card className="overflow-hidden">
             <CardBody className="p-0">
-              <Link href="/training" className="flex min-h-16 items-center gap-3 rounded-box px-5 py-4 text-base-content no-underline hover:bg-base-200">
-                <GraduationCap aria-hidden className="size-5 shrink-0 text-primary" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-semibold">{t.me.myTraining}</span>
-                  <span className="text-sm text-secondary">
-                    {toFinish ? t.me.coursesToFinish(toFinish) : t.me.allFinished}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-              </Link>
+              <List aria-labelledby="me-lists">
+                {/* PLAT-04: visits sent back and credentials to renew. */}
+                <PlaceRow href="/notifications" icon={<Bell aria-hidden className={icon} />} title={t.notices.title} line={notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread} />
+                {/* CONTENT-02: announcements and library articles from the office. */}
+                <PlaceRow href="/library" icon={<Newspaper aria-hidden className={icon} />} title={t.library.title} line={newsWaiting ? t.library.waiting(newsWaiting) : t.library.meText} />
+                {/* LMS-02: the courses the office gave this person; always here, so the page is never hard to find. */}
+                <PlaceRow
+                  href="/training"
+                  icon={<GraduationCap aria-hidden className={icon} />}
+                  title={t.me.myTraining}
+                  line={training.items.length === 0 ? t.training.noCourses : toFinish ? t.me.coursesToFinish(toFinish) : t.me.allFinished}
+                />
+              </List>
             </CardBody>
           </Card>
-        )}
+        </Group>
 
-        </div>
-        </div>
+        <Group id="me-settings" title={t.me.settings}>
+          <LanguageSetting />
+          <TitleFormSetting saved={titleForm} />
+          {/* PLAT-01: the app lock code, kept only on this phone. */}
+          <Card>
+            <CardBody className="gap-3">
+              <div className="flex items-start gap-3">
+                <Lock aria-hidden className={`mt-0.5 ${icon}`} />
+                <div className="flex flex-col gap-0.5">
+                  <Heading level={3} size={6}>{t.me.lockCode}</Heading>
+                  <span className="text-sm text-secondary">{t.me.lockCodeText}</span>
+                </div>
+              </div>
+              <ChangeLockCode lang={lang} userId={me.id} />
+            </CardBody>
+          </Card>
+        </Group>
 
-        <div className="flex flex-col gap-4 md:gap-5 xl:col-start-3 xl:row-start-1">
-        <LanguageSetting />
-        <TitleFormSetting saved={titleForm} />
-
-        <Card>
-          <CardBody className="gap-4">
-            <div className="flex items-start gap-3">
+        <Group id="me-account" title={t.me.account}>
+          <Card>
+            <CardBody className="flex-row items-start gap-3">
               <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
               <div className="flex flex-col gap-0.5">
                 <span className="font-semibold">{t.me.twoStepOn}</span>
                 <span className="text-sm text-secondary">{t.me.twoStepText}</span>
               </div>
-            </div>
-            <SignOutButton label={auth.signOut} />
-          </CardBody>
-        </Card>
-        </div>
-        </div>
+            </CardBody>
+          </Card>
+          <SignOutButton label={auth.signOut} />
+        </Group>
       </main>
     </>
   );
