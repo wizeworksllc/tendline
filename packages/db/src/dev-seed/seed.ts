@@ -29,7 +29,7 @@ import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
 import { seedPrivatePay } from "./private-pay.ts";
-import { seedStaffTraining } from "./training.ts";
+import { DEV_COURSES, seedStaffTraining } from "./training.ts";
 import { fileURLToPath } from "node:url";
 import { loadCourse } from "../courses.ts";
 
@@ -358,11 +358,13 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
         lines.push(files ? `${t.slug}: ${files} documents in storage` : `${t.slug}: already has documents, left as is`);
       } else lines.push(`${t.slug}: no storage set, so no documents`);
       if (put) {
-        // The synthetic course goes through the same loader an agency's course does.
-        const course = await withTenant(db, { tenantId: t.id }, (tx) => loadCourse(tx, t.id, "parent-training", fileURLToPath(new URL("./course/", import.meta.url)), put));
-        lines.push(`${t.slug}: course "parent-training" with ${course.lessons} lessons`);
-        const learners = await withTenant(db, { tenantId: t.id }, (tx) => seedStaffTraining(tx, "parent-training"));
-        if (learners) lines.push(`${t.slug}: course given to ${learners} staff for My training`);
+        // The synthetic courses go through the same loader an agency's course does.
+        for (const key of DEV_COURSES) {
+          const course = await withTenant(db, { tenantId: t.id }, (tx) => loadCourse(tx, t.id, key, fileURLToPath(new URL(`./courses/${key}/`, import.meta.url)), put));
+          lines.push(`${t.slug}: course "${key}" with ${course.lessons} lessons`);
+        }
+        const given = await withTenant(db, { tenantId: t.id }, (tx) => seedStaffTraining(tx));
+        if (given) lines.push(`${t.slug}: ${given} courses given to staff for My training`);
       }
       const referred = await withTenant(db, { tenantId: t.id }, (tx) => seedReferrals(tx, t.slug));
       lines.push(referred ? `${t.slug}: ${referred} referrals` : `${t.slug}: already has referrals, left as is`);

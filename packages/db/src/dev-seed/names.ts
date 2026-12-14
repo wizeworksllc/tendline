@@ -55,6 +55,8 @@ export const STREETS = [
 export const OWNER_LOGIN = STAFF_NAMES[0]!;
 /** The consultant the browser tests sign in as in the consultant app. */
 export const FIELD_LOGIN = STAFF_NAMES[7]!;
+/** A consultant whose My training has a course in each state: not started, part done and finished. */
+export const TRAINING_LOGIN = STAFF_NAMES[6]!;
 
 /**
  * The made-up contacts dev-logins lets into the portal: a parent (the browser
