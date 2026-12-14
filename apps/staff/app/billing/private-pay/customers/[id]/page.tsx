@@ -126,8 +126,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <tr>
                 <th scope="col">{t.office.privatePay.invoice}</th>
                 <th scope="col" className="hidden @2xl:table-cell">{t.office.privatePay.date}</th>
-                <th scope="col" className="text-end">{t.office.billing.amount}</th>
-                <th scope="col">{w.status}</th>
+                <th scope="col" className="hidden text-end @xl:table-cell">{t.office.billing.amount}</th>
+                <th scope="col" className="hidden @xl:table-cell">{w.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -137,13 +137,20 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <tr key={i.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
+                        {/* A phone: the badge beside the name, and the date and amount on the muted line under it. */}
+                        <span className="flex min-w-0 items-center justify-between gap-2">
+                          <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
+                          <span className="flex-none @xl:hidden"><StateLabel {...s} /></span>
+                        </span>
+                        <span className="text-sm text-secondary tabular-nums @xl:hidden">
+                          {[i.issuedOn ? f.dateShort(i.issuedOn) : t.office.privatePay.notIssued, dollars(i.amountCents)].join(" · ")}
+                        </span>
                         {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                       </span>
                     </th>
                     <td data-label={t.office.privatePay.date} className="hidden whitespace-nowrap @2xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : t.office.privatePay.notIssued}</td>
-                    <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                    <td><StateLabel {...s} /></td>
+                    <td className="hidden text-end tabular-nums @xl:table-cell">{dollars(i.amountCents)}</td>
+                    <td className="hidden @xl:table-cell"><StateLabel {...s} /></td>
                   </tr>
                 );
               })}

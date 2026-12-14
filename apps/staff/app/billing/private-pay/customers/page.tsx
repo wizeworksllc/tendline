@@ -56,7 +56,7 @@ export default async function CustomersPage() {
                       <span className="text-sm text-secondary">{[cu.contactName, cu.city].filter(Boolean).join(" · ") || w.noContact}</span>
                     </span>
                   </th>
-                  <td data-label={w.ratesToday}>
+                  <td>
                     {cu.rates.length ? (
                       <span className="flex flex-col gap-0.5">
                         {cu.rates.map((r) => (

@@ -199,14 +199,14 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
                 {i.lines.map((l) => (
                   <tr key={l.id}>
                     <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(l.day)}</th>
-                    <td data-label={w.description}>
+                    <td>
                       <span className="flex flex-col gap-0.5">
                         <span>{l.description}</span>
                         <span className="text-sm text-secondary">{terms.service[l.service]} · {rateText(l.rateCents, l.unit, lang)}</span>
                       </span>
                     </td>
-                    <td data-label={w.quantity} className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
-                    <td data-label={t.office.billing.amount} className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
+                    <td className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
+                    <td className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
                     {draft && edit && (
                       <td className="text-end">
                         <RemoveLineButton invoiceId={i.id} lineId={l.id} label={w.lineFrom(f.dateShort(l.day))} />

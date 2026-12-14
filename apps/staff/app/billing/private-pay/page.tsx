@@ -79,10 +79,10 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                 <thead>
                   <tr>
                     <th scope="col">{w.invoice}</th>
-                    <th scope="col">{w.customer}</th>
+                    <th scope="col" className="hidden @xl:table-cell">{w.customer}</th>
                     <th scope="col" className="hidden @3xl:table-cell">{w.date}</th>
-                    <th scope="col" className="text-end">{t.office.billing.amount}</th>
-                    <th scope="col">{t.office.billing.status}</th>
+                    <th scope="col" className="hidden text-end @xl:table-cell">{t.office.billing.amount}</th>
+                    <th scope="col" className="hidden @xl:table-cell">{t.office.billing.status}</th>
                     <th scope="col"><span className="sr-only">{t.office.billing.actions}</span></th>
                   </tr>
                 </thead>
@@ -93,16 +93,25 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                       <tr key={i.id} className="row-link-host">
                         <th scope="row" className="font-normal">
                           <span className="flex flex-col gap-0.5">
-                            <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
+                            {/* A phone: the badge beside the name, and the customer and amount on the muted line under it. */}
+                            <span className="flex min-w-0 items-center justify-between gap-2">
+                              <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
+                              <span className="flex-none @xl:hidden"><StateLabel {...s} /></span>
+                            </span>
+                            <span className="text-sm text-secondary @xl:hidden">
+                              <Link href={`${BASE}/customers/${i.customer.id}`} className="link link-hover row-link-over">{i.customer.name}</Link>
+                              {" · "}
+                              <span className="tabular-nums">{dollars(i.amountCents)}</span>
+                            </span>
                             {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                           </span>
                         </th>
-                        <td data-label={w.customer}>
+                        <td className="hidden @xl:table-cell">
                           <Link href={`${BASE}/customers/${i.customer.id}`} className="link link-hover row-link-over">{i.customer.name}</Link>
                         </td>
                         <td data-label={w.date} className="hidden whitespace-nowrap @3xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : w.notIssued}</td>
-                        <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                        <td><StateLabel {...s} /></td>
+                        <td className="hidden text-end tabular-nums @xl:table-cell">{dollars(i.amountCents)}</td>
+                        <td className="hidden @xl:table-cell"><StateLabel {...s} /></td>
                         {/* D-64: the row opens the invoice; a draft to finish or a payment to record keeps its action, on top of the row. */}
                         <td className="text-end">
                           {can.billing && (i.status === "draft" || i.owedCents > 0) && (
