@@ -4,11 +4,11 @@ Status: **Living**. Every page in every app, reviewed one at a time by Claude an
 
 **Done: 5 of 140 pages, 0 of 8 emails.** Update this line when a row is done.
 
-Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
+Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
 ## Now
 
-The page under review: Staff, Approvals.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in.
 
 ## Staff web app (`apps/staff`)
 
@@ -20,78 +20,78 @@ The page under review: Staff, Approvals.
 | S04 | Set password | `/set-password` | link from email | done 2026-12-13 | 7 → 9 | 7 → 9 | #125 | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
 | S05 | Today | `/today` | Owner, BCBA, Ops, Billing | done 2026-12-14 | 7 → 8 → 8 → 9 | 5 → 8 → 8 → 9 | #127 #128 #129 #130 | Round 4: visits card rows at top, narrow badges stack, on-call name wraps, tiles look clickable. Round 3: layout A from the design study (D-63): day strip, Needs you beside Today's visits, panels in even rows, one row per panel on a phone. Round 2: badge places, one referral link, See all on authorizations; layout after the design study. Round 1: Badges were sentences; Today ran 3 screens on a phone; "See notes" only scrolled to "And 16 more"; Needs you repeated the side panels; hours past 48 read "120 h"; units said neither used nor left; clients as initials on some panels. Fix (D-62): short badges app-wide, every panel 3 rows + count + See all to a real page (new Notes overdue page, late-referral filter), Needs you drops lines a panel shows and folds past 5, full names, days past 48 h, "units used", two columns from 1280 px, one-line dock label |
 | S06 | Approvals | `/approvals` | BCBA | fixing | 7 → 8 | 7 → 8 | #132 #135 #139 | Initials only; cramped rows (5 at 1440); heading wrapped; no waiting time; rules looked like text; phone tabs cut off; empty send-back comment stayed as a pink box. Fixed: full names (CLIENT-01), compact rows with the whole row as the link, a Waiting column (longest first) and "Waiting N days" in the panel, "units used", one-line counts, plain rules button (under the list on a phone), short phone tabs, comment error under the field. Round 2 (8): the Service column cut every name to "Crisis…" at 1024; on a phone the reason sat beside the time on some rows; at 1440 the two decision buttons took two lines. Fixed: short service names (terms.service), the reason always on its own line when stacked, "Send back" without "to consultant" when the panel is narrow (container query). |
-| S07 | Referrals | `/referrals` | Operations | todo | | | | |
-| S08 | Clients | `/clients` | Operations | todo | | | | |
-| S09 | Client: Overview | `/clients/[id]` | Operations | todo | | | | |
-| S10 | Client: Visits | `/clients/[id]/visits` | BCBA | todo | | | | |
-| S11 | Client: Plans | `/clients/[id]/plans` | BCBA | todo | | | | |
-| S12 | Client: Authorizations | `/clients/[id]/authorizations` | Operations | todo | | | | |
-| S13 | Client: Documents | `/clients/[id]/documents` | Operations | todo | | | | |
-| S14 | Client: Crisis calls | `/clients/[id]/crisis-calls` | BCBA | todo | | | | |
-| S15 | Client: Team | `/clients/[id]/team` | Operations | todo | | | | |
-| S16 | Client: Contacts | `/clients/[id]/contacts` | Operations | todo | | | | |
-| S17 | Client card | `/clients/[id]/card` | Operations | todo | | | | |
-| S18 | Plans | `/plans` | BCBA | todo | | | | |
-| S19 | Plan editor | `/plans/[id]` | BCBA | todo | | | | |
-| S20 | Visits: Week | `/visits/week` | Operations | todo | | | | |
-| S21 | Visits: Day | `/visits` | Operations | todo | | | | |
-| S22 | Visits: List | `/visits/list` | Operations | todo | | | | |
-| S23 | Visits: Map | `/visits/map` | Operations | todo | | | | |
-| S24 | Visit detail | `/visits/[id]` | BCBA | todo | | | | |
-| S25 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
-| S26 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
-| S27 | Crisis calls | `/crisis/calls` | BCBA | todo | | | | |
-| S28 | Billing | `/billing` | Billing | todo | | | | |
-| S29 | Billing worksheet | `/billing/[centerId]` | Billing | todo | | | | |
-| S30 | Private pay | `/billing/private-pay` | Billing | todo | | | | |
-| S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | todo | | | | |
-| S32 | Customers | `/billing/private-pay/customers` | Billing | todo | | | | |
-| S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | todo | | | | |
-| S34 | Payroll | `/billing/payroll` | Billing | todo | | | | |
-| S35 | Pay period | `/billing/payroll/[id]` | Billing | todo | | | | |
-| S36 | Staff | `/staff` | Operations | todo | | | | |
-| S37 | Staff member | `/staff/[id]` | Operations | todo | | | | |
-| S38 | Training | `/training` | Operations | todo | | | | |
-| S39 | Course | `/training/[id]` | Operations | todo | | | | |
-| S40 | My training | `/my-training` | Consultant | todo | | | | |
-| S41 | Lesson player | `/my-training/[id]` | Consultant | todo | | | | |
+| S07 | Referrals | `/referrals` | Operations | fixing | 6 | | #144 | Phone cards broken, tabs cut, initials, status mixed badge/bold, summary at the bottom. Not like the Approvals list+panel. |
+| S08 | Clients | `/clients` | Operations | fixing | 7 | | #143 | Tall rows, wrapping headers, long summary, phone filters push the first client below the fold. |
+| S09 | Client: Overview | `/clients/[id]` | Operations | fixing | 6 | | #142 | Lopsided columns, authorizations table scrolls sideways at 1440, huge section headings, wrong renewal words. |
+| S10 | Client: Visits | `/clients/[id]/visits` | BCBA | fixing | 7 | | #146 | Client tabs reviewed together. |
+| S11 | Client: Plans | `/clients/[id]/plans` | BCBA | fixing | 8 | | #146 | Mixed badge styles. |
+| S12 | Client: Authorizations | `/clients/[id]/authorizations` | Operations | fixing | 8 | | #146 |  |
+| S13 | Client: Documents | `/clients/[id]/documents` | Operations | fixing | 6 | | #146 | Tab count 4 vs chips All 6; "723 bytes"; Remove had no confirm. |
+| S14 | Client: Crisis calls | `/clients/[id]/crisis-calls` | BCBA | fixing | 8 | | #146 |  |
+| S15 | Client: Team | `/clients/[id]/team` | Operations | fixing | 7 | | #146 | Mixed button styles. |
+| S16 | Client: Contacts | `/clients/[id]/contacts` | Operations | fixing | 6 | | #146 | Wrapping headers, sentence badges, long paragraph. |
+| S17 | Client card | `/clients/[id]/card` | Operations | fixing | 6 | | #146 | Crisis line placeholder on the card, small buttons, Overview tab shown selected. |
+| S18 | Plans | `/plans` | BCBA | fixing | 7 | | #145 | Initials, status as text, a redundant Continue link, long summary. |
+| S19 | Plan editor | `/plans/[id]` | BCBA | fixing | 8 | | #145 | "v3 draft" badge in mono, phone sections nav. |
+| S20 | Visits: Week | `/visits/week` | Operations | fixing | 7 | | helper | Every chip says "Scheduled"; initials; tall chips. |
+| S21 | Visits: Day | `/visits` | Operations | fixing | 5 | | helper | Timeline 12 AM to 7 PM, blocks squeezed to "N.Z. · …". Unreadable. |
+| S22 | Visits: List | `/visits/list` | Operations | fixing | 8 | | helper | Initials; not the compact table. |
+| S23 | Visits: Map | `/visits/map` | Operations | fixing | 8 | | helper | Fine; side list checked with the name rule. |
+| S24 | Visit detail | `/visits/[id]` | BCBA | fixing | 6 | | helper | Location check "Passed" next to "13,122 m from the address"; note says Home, visit says community. Huge section headings; two badge styles. |
+| S25 | Crisis line | `/crisis` | Consultant on call | fixing | 7 | | helper | Initials; follow-up badges are sentences that wrap; "Needs someone" wraps in the roster card. |
+| S26 | Log a crisis call | `/crisis/new` | Consultant on call | later |  | |  | Needs a consultant on call to sign in. Owner sees No access (correct). |
+| S27 | Crisis calls | `/crisis/calls` | BCBA | fixing | 7 | | helper | Initials; tall rows; follow-up badges wrap; long line under the title. |
+| S28 | Billing | `/billing` | Billing | fixing | 7 | | helper | Sidebar says 40 held, page says 29. Status mixes bold "Draft" with badges. Two links per row. |
+| S29 | Billing worksheet | `/billing/[centerId]` | Billing | fixing | 8 | | helper | "Day: units" shows "7: 8". |
+| S30 | Private pay | `/billing/private-pay` | Billing | fixing | 8 | | helper | Badges of 3 words ("Overdue since Nov 10"). |
+| S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S32 | Customers | `/billing/private-pay/customers` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S34 | Payroll | `/billing/payroll` | Billing | fixing | 8 | | helper | Every period shows 0 miles: the seed has no mileage. "Exported Nov 26" badge. |
+| S35 | Pay period | `/billing/payroll/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S36 | Staff | `/staff` | Operations | fixing | 6 | | helper | Tall rows; credential badges are sentences; Clients column "–" for everyone; long summary. |
+| S37 | Staff member | `/staff/[id]` | Operations | fixing | 7 | | helper | Huge section headings; mixed button styles; seed: a crisis consultant missing 4 of 5 credentials. |
+| S38 | Training | `/training` | Operations | fixing | 7 | | helper | Long paragraph under the title. |
+| S39 | Course | `/training/[id]` | Operations | fixing |  | | helper | Standards check in the staff PR. |
+| S40 | My training | `/my-training` | Consultant | fixing | 8 | | helper | Opens the only course player straight away; fine. |
+| S41 | Lesson player | `/my-training/[id]` | Consultant | fixing | 8 | | helper |  |
 | S42 | Notices | `/notifications` | BCBA | done 2026-12-14 | 4 → 9 | 1 → 9 | #131 | Opening a notice showed "The Tendline API did not answer": the firewall refused every server action called with plain values (text/plain, rule 920420), so marking the notice read failed and blocked the page. Fix: firewall rule 900230 lets server actions through as JSON (tested in CI), and opening a notice no longer waits on the read mark. Clients by initials only; old warnings stayed unread; every row a full date. Fix: names by the CLIENT-01 rule, kind word on the second line, day headings, replaced warnings marked read, empty state and row skeleton |
-| S43 | Reports | `/reports` | Owner | todo | | | | |
-| S44 | Report | `/reports/[report]` | Owner | todo | | | | |
-| S45 | News and library | `/library` | Owner | todo | | | | |
-| S46 | Article | `/library/[id]` | Consultant | todo | | | | |
-| S47 | Editor: new | `/library/new` | Owner | todo | | | | |
-| S48 | Editor: edit | `/library/[id]/edit` | Owner | todo | | | | |
-| S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | todo | | | | |
-| S50 | Settings (index) | `/settings` | Owner | todo | | | | |
-| S51 | Settings: General | `/settings/general` | Owner | todo | | | | |
-| S52 | Settings: Branding | `/settings/branding` | Owner | todo | | | | |
-| S53 | Settings: Website | `/settings/website` | Owner | todo | | | | |
-| S54 | Settings: Users and roles | `/settings/users` | Owner | todo | | | | |
-| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | todo | | | | |
-| S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | todo | | | | |
-| S57 | Settings: Holidays | `/settings/holidays` | Owner | todo | | | | |
-| S58 | Settings: Mileage | `/settings/mileage` | Owner | todo | | | | |
-| S59 | Settings: Payroll file | `/settings/payroll-file` | Owner | todo | | | | |
-| S60 | Settings: Note templates | `/settings/note-templates` | Owner | todo | | | | |
-| S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | todo | | | | |
-| S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | todo | | | | |
-| S63 | Settings: Facilities | `/settings/facilities` | Owner | todo | | | | |
-| S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | todo | | | | |
-| S65 | Settings: Audit log | `/settings/audit-log` | Owner | todo | | | | |
-| S66 | Settings: Data export | `/settings/data-export` | Owner | todo | | | | |
-| S67 | Settings: Record retention | `/settings/record-retention` | Owner | todo | | | | |
-| S68 | Settings: Sidebar | `/settings/sidebar` | any staff | todo | | | | |
-| S69 | Settings: Language | `/settings/language` | any staff | todo | | | | |
+| S43 | Reports | `/reports` | Owner | fixing | 7 | | helper | Reports reviewed together. |
+| S44 | Report | `/reports/[report]` | Owner | fixing | 7 | | helper | Tables squeezed by the report list: sideways scroll, wrapped names and headers; empty months; sentence badges. |
+| S45 | News and library | `/library` | Owner | fixing | 7 | | helper | "Who sees it" lists every audience; status mixes text and badges; "7/10 confirmed" wraps. |
+| S46 | Article | `/library/[id]` | Consultant | fixing | 8 | | helper | "Take down" needs a confirm. |
+| S47 | Editor: new | `/library/new` | Owner | fixing | 7 | | helper | Text blocks edited as raw ** markdown. |
+| S48 | Editor: edit | `/library/[id]/edit` | Owner | fixing | 7 | | helper | Long title "Edit: …". |
+| S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | fixing | 8 | | helper | Badges "Opened Dec 9, 4:08 AM"; tiles and tabs disagree in words. |
+| S50 | Settings (index) | `/settings` | Owner | fixing | 7 | | helper | Settings reviewed together: frame shifts per page, huge section headings, wrapping badges, mixed status and link styles. |
+| S51 | Settings: General | `/settings/general` | Owner | fixing | 7 | | helper | Crisis line placeholder "(000) 000-0000". |
+| S52 | Settings: Branding | `/settings/branding` | Owner | fixing | 7 | | helper |  |
+| S53 | Settings: Website | `/settings/website` | Owner | fixing | 7 | | helper |  |
+| S54 | Settings: Users and roles | `/settings/users` | Owner | fixing | 7 | | helper |  |
+| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | fixing | 7 | | helper |  |
+| S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | fixing | 7 | | helper |  |
+| S57 | Settings: Holidays | `/settings/holidays` | Owner | fixing | 7 | | helper |  |
+| S58 | Settings: Mileage | `/settings/mileage` | Owner | fixing | 7 | | helper |  |
+| S59 | Settings: Payroll file | `/settings/payroll-file` | Owner | fixing | 7 | | helper |  |
+| S60 | Settings: Note templates | `/settings/note-templates` | Owner | fixing | 7 | | helper |  |
+| S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | fixing | 7 | | helper |  |
+| S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | fixing | 7 | | helper |  |
+| S63 | Settings: Facilities | `/settings/facilities` | Owner | fixing | 7 | | helper |  |
+| S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | fixing | 7 | | helper |  |
+| S65 | Settings: Audit log | `/settings/audit-log` | Owner | fixing | 7 | | helper |  |
+| S66 | Settings: Data export | `/settings/data-export` | Owner | fixing | 7 | | helper |  |
+| S67 | Settings: Record retention | `/settings/record-retention` | Owner | fixing | 7 | | helper |  |
+| S68 | Settings: Sidebar | `/settings/sidebar` | any staff | fixing | 7 | | helper |  |
+| S69 | Settings: Language | `/settings/language` | any staff | fixing | 7 | | helper |  |
 | S70 | Settings: other pages | `/settings/[page]` | Owner | todo | | | | Find what this route serves |
-| S71 | Support access | `/support` | operator ticket | todo | | | | |
-| S72 | No access | `/no-access` | Consultant | todo | | | | |
+| S71 | Support access | `/support` | operator ticket | later |  | |  | Needs an operator ticket. |
+| S72 | No access | `/no-access` | Consultant | review | 8 | |  | Clear words and a way back. Fine. |
 
 ## Consultant app (`apps/field`)
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F01 | Sign in | `/sign-in` | none | todo | | | | |
+| F01 | Sign in | `/sign-in` | none | review | 9 | |  | Same frame as S01. Fine. |
 | F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
 | F03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | F04 | Set password | `/set-password` | link from email | todo | | | | |
@@ -137,11 +137,11 @@ The page under review: Staff, Approvals.
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W01 | Home | `/` | none | todo | | | | |
-| W02 | Make a referral | `/referral` | none | todo | | | | |
+| W01 | Home | `/` | none | fixing | 7 | | helper | Crisis number placeholder; phone header has no Refer or menu; services as bare text; one lonely article card. |
+| W02 | Make a referral | `/referral` | none | fixing | 8 | | helper | Interpreter checkbox misaligned. |
 | W03 | Referral sent | `/referral/sent` | none | todo | | | | |
 | W04 | Card page | `/c/[token]` | none | todo | | | | |
-| W05 | Resources | `/resources` | none | todo | | | | |
+| W05 | Resources | `/resources` | none | fixing | 7 | | helper | Single row card leaves half the width empty. |
 | W06 | Resource | `/resources/[id]` | none | todo | | | | |
 | W07 | Careers | `/careers` | none | todo | | | | |
 | W08 | Job | `/careers/[id]` | none | todo | | | | |
@@ -154,13 +154,13 @@ The page under review: Staff, Approvals.
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T01 | Home | `/` | none | todo | | | | |
-| T02 | How it works | `/how-it-works` | none | todo | | | | |
-| T03 | For your agency | `/for-agencies` | none | todo | | | | |
-| T04 | Apps | `/apps` | none | todo | | | | |
-| T05 | Security | `/security` | none | todo | | | | |
-| T06 | Questions | `/questions` | none | todo | | | | |
-| T07 | Contact | `/contact` | none | todo | | | | |
+| T01 | Home | `/` | none | fixing | 8 | | #148 | Picture of authorization pace used sentence badges. Otherwise strong at 1440 and 390. |
+| T02 | How it works | `/how-it-works` | none | review | 8 | |  | Looked fine at 1440. |
+| T03 | For your agency | `/for-agencies` | none | review | 8 | |  | Looked fine at 1440. |
+| T04 | Apps | `/apps` | none | review | 8 | |  | Looked fine at 1440. |
+| T05 | Security | `/security` | none | review | 8 | |  | Looked fine at 1440. |
+| T06 | Questions | `/questions` | none | review | 8 | |  | Looked fine at 1440. |
+| T07 | Contact | `/contact` | none | review | 8 | |  | Looked fine at 1440. |
 | T08 | Privacy | `/privacy` | none | todo | | | | |
 | T09 | Accessibility | `/accessibility` | none | todo | | | | |
 | T10 | Photo credits | `/photo-credits` | none | todo | | | | |
@@ -169,7 +169,7 @@ The page under review: Staff, Approvals.
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | Sign in | `/sign-in` | none | todo | | | | |
+| C01 | Sign in | `/sign-in` | none | review | 9 | |  | Tendline logo above the form, no panel. Fine. |
 | C02 | Two-step setup | `/two-step` | Platform admin | todo | | | | |
 | C03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | C04 | Set password | `/set-password` | link from email | todo | | | | |
