@@ -90,7 +90,7 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
               <Heading level={3} size={5}>{listTitle} ({r.list.length})</Heading>
             </CardBody>
             {r.list.length ? (
-              <Table stack="lg">
+              <Table size="sm" stack="lg">
                 <thead>
                   <tr>
                     <th scope="col">{w.received}</th>

@@ -40,7 +40,7 @@ export default async function NotesOverduePage() {
       {report.items.length ? (
         <div className="@container flex flex-col gap-3">
           <Card>
-            <Table stack="xl">
+            <Table size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{k.consultant}</th>

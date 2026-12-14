@@ -73,7 +73,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
       {b.centers.length ? (
         <Card className="@container">
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.center}</th>

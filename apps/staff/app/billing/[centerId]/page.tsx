@@ -302,7 +302,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
       ) : view === "codes" ? (
         lines.length ? (
           <Card className="@container">
-            <Table stack="md">
+            <Table size="sm" stack="md">
               <caption className="sr-only">{s.views.codes}</caption>
               <thead>
                 <tr>
@@ -342,7 +342,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
         ) : null
       ) : lines.length ? (
         <Card className="@container">
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <caption className="sr-only">{s.caption(month, state.text)}</caption>
             <thead>
               <tr>

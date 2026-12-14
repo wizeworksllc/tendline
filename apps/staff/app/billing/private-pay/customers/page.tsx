@@ -33,7 +33,7 @@ export default async function CustomersPage() {
       />
       {customers.length ? (
         <Card className="@container">
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.listTitle}</caption>
             <thead>
               <tr>

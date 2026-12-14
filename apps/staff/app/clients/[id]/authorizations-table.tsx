@@ -102,7 +102,7 @@ export async function AuthorizationsTable({
   const successor = new Map(authorizations.filter((a) => a.supersedesId).map((a) => [a.supersedesId!, a]));
   return (
     <Card>
-      <Table stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{k.service}</th>

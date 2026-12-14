@@ -270,7 +270,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
         {home.recentVisits.length === 0 ? (
           <p className="text-secondary">{t.noRecentVisits}</p>
         ) : (
-          <Table stack="md">
+          <Table size="sm" stack="md">
             <caption className="sr-only">{t.recentVisits}</caption>
             <thead>
               <tr>
@@ -375,7 +375,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
             );
           })}
         </ul>
-        <Table wrapperClassName="hidden lg:block">
+        <Table size="sm" wrapperClassName="hidden lg:block">
           <caption className="sr-only">{t.residents(agency)}</caption>
           <thead>
             <tr>
@@ -513,7 +513,7 @@ function HouseTraining({ training, lang, today, t }: { training: PortalHouseTrai
                 </ul>
               </CollapseContent>
             </Collapse>
-            <Table wrapperClassName="hidden lg:block">
+            <Table size="sm" wrapperClassName="hidden lg:block">
               <caption className="sr-only">{t.staffTraining}</caption>
               <thead>
                 <tr>

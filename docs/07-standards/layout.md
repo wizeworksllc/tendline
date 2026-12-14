@@ -2,7 +2,7 @@
 
 Status: **Locked** (D-65). Every page in staff, field, portal and console is built to these numbers, so a table, a card or a heading looks the same wherever it is. Read with [Components](components.md), which says which Silica component to use; this file says how big, how far apart and in what colour. `packages/ui/test/layout-consistency.test.ts` fails the build on the rules a grep can check.
 
-Why: Brandon, page review, Dec 14, 2026: "tables, padding, margin, font size, etc... all need to be the same throughout so all pages feel consistent." An audit of the four apps found five page gaps, four table sizes, three muted text colours and section headings at page-title size.
+Why: Brandon, page review, Dec 14, 2026: "tables, padding, margin, font size, etc... all need to be the same throughout so all pages feel consistent." An audit of the four apps found five page gaps, two table sizes, three muted text colours and section headings at page-title size.
 
 ## Page shell
 
@@ -47,7 +47,7 @@ Exceptions: the Approvals review panel title (`size={4}`, the record open beside
 
 ## Tables
 
-- `Table` at the default size. `size="sm"` only where space is the point: a list beside an open record (`ListAndPanel`: Approvals, Referrals), a record's compact side panel (the client Overview's authorizations and visits, the renewal panel), a dialog, or the week grid.
+- Every `Table` is `size="sm"`: the compact rows the reviewed pages settled on (Approvals, Referrals, Visits, Staff, Settings), on a page, beside a record, in a panel or in a dialog alike. One row height everywhere.
 - No `hover` prop. A clickable row lights from `row-link-host` (D-64); a row that opens nothing does not light.
 - `stack` at the width the table stops fitting, as a container query on the card (`@container`).
 - The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.

@@ -98,7 +98,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
 
       <Card className="@container">
         {data.people.length ? (
-          <Table stack="md">
+          <Table size="sm" stack="md">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>

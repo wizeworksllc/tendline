@@ -100,7 +100,7 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
       </Card>
 
       <Card className="@container">
-        <Table stack="lg">
+        <Table size="sm" stack="lg">
           <thead>
             <tr>
               <th scope="col">{people ? h.person : h.region}</th>
@@ -206,7 +206,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
           <Heading level={3} size={5}>{h.visitsHead(r.visits.length)}</Heading>
         </CardBody>
         {r.visits.length ? (
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <thead>
               <tr>
                 <th scope="col">{h.day}</th>
@@ -262,7 +262,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
             <Heading level={3} size={5}>{h.sessionsHead(r.sessions.length)}</Heading>
             <p className="text-sm text-secondary">{h.sessionsText}</p>
           </CardBody>
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <thead>
               <tr>
                 <th scope="col">{h.day}</th>

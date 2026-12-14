@@ -41,7 +41,7 @@ export default async function PayrollPage() {
       {p.periods.length ? (
         <Card className="@container">
           {/* Below 56rem the staff count and miles are left out so the open link stays in view; the period page has both. */}
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>

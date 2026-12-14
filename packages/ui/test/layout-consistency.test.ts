@@ -38,18 +38,6 @@ function hits(pattern: RegExp, only: (path: string) => boolean = () => true): st
   return out;
 }
 
-/** Tables that may be small: beside an open record (Approvals, Referrals), a record's compact side panel, a dialog, the week grid. */
-const SMALL_TABLES = [
-  "apps/staff/app/approvals/approvals-table.tsx",
-  "apps/staff/app/referrals/referrals-table.tsx",
-  "apps/staff/app/clients/[id]/authorizations-table.tsx",
-  "apps/staff/app/clients/[id]/visits-table.tsx",
-  "apps/staff/app/clients/[id]/renewal-panel.tsx",
-  "apps/staff/app/settings/holidays/dialogs.tsx",
-  "apps/staff/app/settings/regional-centers/dialogs.tsx",
-  "apps/staff/app/visits/week/page.tsx",
-];
-
 describe("layout standard (D-65)", () => {
   it("PLAT-08 the standard is written down and linked", () => {
     const doc = read("docs/07-standards/layout.md");
@@ -79,8 +67,10 @@ describe("layout standard (D-65)", () => {
     expect(hits(/<Table\b[^>]*\bhover\b[^>]*>/g)).toEqual([]);
   });
 
-  it("PLAT-08 a page table is the default size; small only beside a record, in a panel, a dialog or the week grid", () => {
-    expect(hits(/<Table\b[^>]*\bsize=/g, (p) => !SMALL_TABLES.includes(p))).toEqual([]);
+  it("PLAT-08 every table is the one compact size, as on Approvals", () => {
+    const tables = hits(/<Table\b[^>]*>/g);
+    expect(tables.length).toBeGreaterThan(50);
+    expect(tables.filter((h) => !h.includes('size="sm"'))).toEqual([]);
   });
 
   it("PLAT-08 a state is a soft badge: no ghost badge, which reads as bold text beside a soft one", () => {

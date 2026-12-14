@@ -64,7 +64,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           </Card>
           {/* A computer: a table with room for each detail. */}
           <Card className="hidden lg:flex">
-            <Table>
+            <Table size="sm">
               <caption className="sr-only">{t.documents}</caption>
               <thead>
                 <tr>

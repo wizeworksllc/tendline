@@ -49,7 +49,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
           <section aria-labelledby="templates" className="flex flex-col gap-3">
             <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
             <Card>
-              <Table size="sm" hover wrapperClassName="@container">
+              <Table size="sm" wrapperClassName="@container">
                 <thead>
                   <tr>
                     <th scope="col">{w.template}</th>

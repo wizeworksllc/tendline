@@ -134,7 +134,7 @@ export default async function ClientCallsPage({
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
           <div className="@container flex min-w-0 flex-col gap-3">
             <Card>
-              <Table hover size="sm" stack="lg" aria-label={w.calls}>
+              <Table size="sm" stack="lg" aria-label={w.calls}>
                 <thead>
                   <tr>
                     <th scope="col">{w.received}</th>

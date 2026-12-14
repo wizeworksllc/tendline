@@ -105,7 +105,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                 <Heading level={2} size={5}>Last 30 days</Heading>
               </div>
               {page.recent.length ? (
-                <Table stack="lg">
+                <Table size="sm" stack="lg">
                   <caption className="sr-only">Ended and declined support access, last 30 days</caption>
                   <thead>
                     <tr>

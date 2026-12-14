@@ -84,7 +84,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {can.billing && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.allRates.length > 0} />}
           </CardBody>
           {cu.allRates.length ? (
-            <Table stack="lg">
+            <Table size="sm" stack="lg">
               <caption className="sr-only">{w.ratesCaption(cu.name)}</caption>
               <thead>
                 <tr>
@@ -120,7 +120,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <Heading level={2} size={5}>{w.invoices(cu.invoices.length)}</Heading>
         </CardBody>
         {cu.invoices.length ? (
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.invoicesCaption(cu.name)}</caption>
             <thead>
               <tr>

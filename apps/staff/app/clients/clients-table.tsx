@@ -19,7 +19,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
   const f = staffFormat(lang);
   return (
     <Card>
-      <Table stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.client}</th>

@@ -185,7 +185,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
             {draft && edit && i.rates.length > 0 && i.lines.length > 0 && <LineDialog invoice={i} primary={false} />}
           </CardBody>
           {i.lines.length ? (
-            <Table stack="xl">
+            <Table size="sm" stack="xl">
               <caption className="sr-only">{w.linesCaption(name.toLowerCase(), c.name)}</caption>
               <thead>
                 <tr>

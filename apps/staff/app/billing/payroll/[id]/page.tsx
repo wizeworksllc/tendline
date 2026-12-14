@@ -148,7 +148,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
             <CardBody className="gap-3 pb-0">
               <Heading level={2} size={5}>{w.byPerson}</Heading>
             </CardBody>
-            <Table stack="md">
+            <Table size="sm" stack="md">
               <caption className="sr-only">{w.byPersonCaption(label)}</caption>
               <thead>
                 <tr>
@@ -204,7 +204,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 {late > 0 && w.lateText(late)}
               </p>
             </CardBody>
-            <Table stack="lg">
+            <Table size="sm" stack="lg">
               <caption className="sr-only">{w.linesCaption(label)}</caption>
               <thead>
                 <tr>

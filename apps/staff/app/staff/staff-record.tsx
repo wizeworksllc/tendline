@@ -235,7 +235,7 @@ interface Row {
 function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat }) {
   return (
     <Card>
-      <Table stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{t.credential}</th>

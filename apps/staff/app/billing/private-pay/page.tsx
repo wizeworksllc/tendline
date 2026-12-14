@@ -73,7 +73,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
           />
           {p.invoices.length ? (
             <Card className="@container">
-              <Table stack="xl">
+              <Table size="sm" stack="xl">
                 <caption className="sr-only">{w.caption(terms.privateInvoiceView[p.view], overdue)}</caption>
                 <thead>
                   <tr>

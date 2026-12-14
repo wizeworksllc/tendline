@@ -38,7 +38,7 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
 
       <Card className="@container">
         {r.items.length ? (
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <thead>
               <tr>
                 <th scope="col">{w.client}</th>
