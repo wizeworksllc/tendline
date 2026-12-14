@@ -8,7 +8,7 @@ Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open),
 
 ## Now
 
-Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`.
 
 ## Staff web app (`apps/staff`)
 
@@ -31,27 +31,27 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S15 | Client: Team | `/clients/[id]/team` | Operations | fixing | 7 | | #146 | Mixed button styles. |
 | S16 | Client: Contacts | `/clients/[id]/contacts` | Operations | fixing | 6 | | #146 | Wrapping headers, sentence badges, long paragraph. |
 | S17 | Client card | `/clients/[id]/card` | Operations | fixing | 6 | | #146 | Crisis line placeholder on the card, small buttons, Overview tab shown selected. |
-| S18 | Plans | `/plans` | BCBA | fixing | 7 | | #145 | Initials, status as text, a redundant Continue link, long summary. |
-| S19 | Plan editor | `/plans/[id]` | BCBA | fixing | 8 | | #145 | "v3 draft" badge in mono, phone sections nav. |
-| S20 | Visits: Week | `/visits/week` | Operations | fixing | 7 | | helper | Every chip says "Scheduled"; initials; tall chips. |
-| S21 | Visits: Day | `/visits` | Operations | fixing | 5 | | helper | Timeline 12 AM to 7 PM, blocks squeezed to "N.Z. · …". Unreadable. |
-| S22 | Visits: List | `/visits/list` | Operations | fixing | 8 | | helper | Initials; not the compact table. |
-| S23 | Visits: Map | `/visits/map` | Operations | fixing | 8 | | helper | Fine; side list checked with the name rule. |
-| S24 | Visit detail | `/visits/[id]` | BCBA | fixing | 6 | | helper | Location check "Passed" next to "13,122 m from the address"; note says Home, visit says community. Huge section headings; two badge styles. |
+| S18 | Plans | `/plans` | BCBA | ready | 7 → 9 | | #145 | Full names, short badges, outline Draft and In review, no Continue column. |
+| S19 | Plan editor | `/plans/[id]` | BCBA | ready | 8 → 9 | | #145 | Stepper and sections nav clean. |
+| S20 | Visits: Week | `/visits/week` | Operations | ready | 7 → 9 | | #149 | One line per visit: time and name. Full names for the Owner. |
+| S21 | Visits: Day | `/visits` | Operations | fixing | 5 → 6 | | #149 + round 2 | Still starts at 12 AM: the seed has a visit at 12:01 AM. Blocks still cut ("Zep…"). Round 2: seed hours, labels that fit. |
+| S22 | Visits: List | `/visits/list` | Operations | ready | 8 → 9 | | #149 | Compact rows; whole row opens the visit. |
+| S23 | Visits: Map | `/visits/map` | Operations | ready | 8 → 9 | | #149 | Side list count in the heading. |
+| S24 | Visit detail | `/visits/[id]` | BCBA | fixing | 6 → 7 | | #149 + round 2 | Old dev visits still say Location Passed at 13.1 km, note place Home for a community visit. Round 2 repairs dev data. Also a past visit still says Scheduled. |
 | S25 | Crisis line | `/crisis` | Consultant on call | fixing | 7 | | helper | Initials; follow-up badges are sentences that wrap; "Needs someone" wraps in the roster card. |
 | S26 | Log a crisis call | `/crisis/new` | Consultant on call | later |  | |  | Needs a consultant on call to sign in. Owner sees No access (correct). |
 | S27 | Crisis calls | `/crisis/calls` | BCBA | fixing | 7 | | helper | Initials; tall rows; follow-up badges wrap; long line under the title. |
-| S28 | Billing | `/billing` | Billing | fixing | 7 | | helper | Sidebar says 40 held, page says 29. Status mixes bold "Draft" with badges. Two links per row. |
+| S28 | Billing | `/billing` | Billing | ready | 7 → 9 | | #152 | Sidebar and page both say 40 held. Short badges, one link per row. |
 | S29 | Billing worksheet | `/billing/[centerId]` | Billing | fixing | 8 | | helper | "Day: units" shows "7: 8". |
-| S30 | Private pay | `/billing/private-pay` | Billing | fixing | 8 | | helper | Badges of 3 words ("Overdue since Nov 10"). |
+| S30 | Private pay | `/billing/private-pay` | Billing | ready | 8 → 9 | | #152 | Badges 1–2 words with a small date or amount beside them. |
 | S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
 | S32 | Customers | `/billing/private-pay/customers` | Billing | fixing |  | | helper | Standards check in the billing PR. |
 | S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
-| S34 | Payroll | `/billing/payroll` | Billing | fixing | 8 | | helper | Every period shows 0 miles: the seed has no mileage. "Exported Nov 26" badge. |
+| S34 | Payroll | `/billing/payroll` | Billing | fixing | 8 | | #152 + round 2 | Still 0 miles: old dev visits have no trips. Round 2 repairs dev data. |
 | S35 | Pay period | `/billing/payroll/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
-| S36 | Staff | `/staff` | Operations | fixing | 6 | | helper | Tall rows; credential badges are sentences; Clients column "–" for everyone; long summary. |
-| S37 | Staff member | `/staff/[id]` | Operations | fixing | 7 | | helper | Huge section headings; mixed button styles; seed: a crisis consultant missing 4 of 5 credentials. |
-| S38 | Training | `/training` | Operations | fixing | 7 | | helper | Long paragraph under the title. |
+| S36 | Staff | `/staff` | Operations | fixing | 6 → 8 | | #153 + round 2 | Clients column fixed. Rows still 1 to 3 lines tall (title, roles, languages, credential note wrap). |
+| S37 | Staff member | `/staff/[id]` | Operations | fixing | 7 → 8 | | #153 + round 2 | Good. "All 1 required credentials are current." needs plural words. |
+| S38 | Training | `/training` | Operations | ready | 7 → 9 | | #153 | One short line; compact table. |
 | S39 | Course | `/training/[id]` | Operations | fixing |  | | helper | Standards check in the staff PR. |
 | S40 | My training | `/my-training` | Consultant | fixing | 8 | | helper | Opens the only course player straight away; fine. |
 | S41 | Lesson player | `/my-training/[id]` | Consultant | fixing | 8 | | helper |  |
@@ -64,10 +64,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S48 | Editor: edit | `/library/[id]/edit` | Owner | fixing | 7 | | helper | Long title "Edit: …". |
 | S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | fixing | 8 | | helper | Badges "Opened Dec 9, 4:08 AM"; tiles and tabs disagree in words. |
 | S50 | Settings (index) | `/settings` | Owner | fixing | 7 | | helper | Settings reviewed together: frame shifts per page, huge section headings, wrapping badges, mixed status and link styles. |
-| S51 | Settings: General | `/settings/general` | Owner | fixing | 7 | | helper | Crisis line placeholder "(000) 000-0000". |
+| S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
 | S52 | Settings: Branding | `/settings/branding` | Owner | fixing | 7 | | helper |  |
 | S53 | Settings: Website | `/settings/website` | Owner | fixing | 7 | | helper |  |
-| S54 | Settings: Users and roles | `/settings/users` | Owner | fixing | 7 | | helper |  |
+| S54 | Settings: Users and roles | `/settings/users` | Owner | fixing | 7 → 8 | | #156 + round 2 | Sign-in note wraps to 3 lines; "Last active" header wraps. |
 | S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | fixing | 7 | | helper |  |
 | S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | fixing | 7 | | helper |  |
 | S57 | Settings: Holidays | `/settings/holidays` | Owner | fixing | 7 | | helper |  |
@@ -76,7 +76,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S60 | Settings: Note templates | `/settings/note-templates` | Owner | fixing | 7 | | helper |  |
 | S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | fixing | 7 | | helper |  |
 | S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | fixing | 7 | | helper |  |
-| S63 | Settings: Facilities | `/settings/facilities` | Owner | fixing | 7 | | helper |  |
+| S63 | Settings: Facilities | `/settings/facilities` | Owner | ready | 7 → 9 | | #156 | Compact rows, one badge, panel below. |
 | S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | fixing | 7 | | helper |  |
 | S65 | Settings: Audit log | `/settings/audit-log` | Owner | fixing | 7 | | helper |  |
 | S66 | Settings: Data export | `/settings/data-export` | Owner | fixing | 7 | | helper |  |
@@ -137,11 +137,11 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W01 | Home | `/` | none | fixing | 7 | | helper | Crisis number placeholder; phone header has no Refer or menu; services as bare text; one lonely article card. |
-| W02 | Make a referral | `/referral` | none | fixing | 8 | | helper | Interpreter checkbox misaligned. |
+| W01 | Home | `/` | none | ready | 7 → 9 | | #155 | Real crisis number, service cards, phone dock with Refer at the top. 1440 and 390 checked. |
+| W02 | Make a referral | `/referral` | none | ready | 8 → 9 | | #155 | Interpreter box on its own row. |
 | W03 | Referral sent | `/referral/sent` | none | todo | | | | |
 | W04 | Card page | `/c/[token]` | none | todo | | | | |
-| W05 | Resources | `/resources` | none | fixing | 7 | | helper | Single row card leaves half the width empty. |
+| W05 | Resources | `/resources` | none | ready | 7 → 9 | | #155 | Full-width rows; whole row opens. |
 | W06 | Resource | `/resources/[id]` | none | todo | | | | |
 | W07 | Careers | `/careers` | none | todo | | | | |
 | W08 | Job | `/careers/[id]` | none | todo | | | | |
