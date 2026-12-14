@@ -1055,7 +1055,6 @@ const en = {
       /** CONTENT-04: the header button and the side line, for those who edit it. */
       confirmedOf: (confirmed: number, sentTo: number) => `${confirmed} of ${sentTo} confirmed`,
       requiredCount: (confirmed: number, sentTo: number) => `Required · ${confirmed} of ${sentTo}`,
-      more: "More",
     },
     /** CONTENT-04: the buttons. */
     buttons: {
@@ -2216,7 +2215,6 @@ const es: Words = {
       whoRead: "Quién lo leyó",
       confirmedOf: (confirmed, sentTo) => `${confirmed} de ${sentTo} confirmaron`,
       requiredCount: (confirmed, sentTo) => `Obligatorio · ${confirmed} de ${sentTo}`,
-      more: "Más",
     },
     buttons: {
       confirming: "Confirmando…",
