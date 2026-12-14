@@ -131,13 +131,14 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
         )}
       </CardBody>
       {/* Below xl the panel is the page: the decision sticks above the dock (lg and up has no dock). */}
-      <CardBody className="sticky bottom-16 z-10 shrink-0 rounded-b-box border-t border-base-300 bg-base-100 py-3 lg:bottom-0 xl:static">
+      {/* A container, so "Send back" drops "to consultant" when the panel is too narrow for both buttons on one row. */}
+      <CardBody className="@container sticky bottom-16 z-10 shrink-0 rounded-b-box border-t border-base-300 bg-base-100 py-3 lg:bottom-0 xl:static">
         <div className="flex flex-wrap items-center gap-2.5">
           {view === "review" && mine && <p className="basis-full text-sm">{t.ownVisit}</p>}
           {view === "review" && !mine && (
             <>
               <ApproveButton id={v.id} next={next} />
-              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} />
+              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} fit="container" />
             </>
           )}
           {view === "auto" && <ReopenDialog id={v.id} />}
