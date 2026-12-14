@@ -42,7 +42,11 @@ interface Draft {
   concerns: CrisisConcern[];
   situation: string;
   actions: string;
+  /** Typed by the person. Until then the length is the call timer's (or the phone line's). */
   minutes: string;
+  minutesTyped?: boolean;
+  /** The contact tapped for "Who called", or "other" for typed words. Older drafts have none. */
+  callerPick?: string;
   outcome: CrisisOutcome | null;
   followUp: FollowUpKind;
   doer: string;
@@ -53,7 +57,12 @@ interface Draft {
 }
 
 const typed = (d: Draft) =>
-  Boolean(d.caller.trim() || d.concerns.length || d.situation.trim() || d.actions.trim() || d.minutes || d.outcome || d.followUp !== "none" || Object.keys(d.tried).length);
+  Boolean(d.caller.trim() || d.concerns.length || d.situation.trim() || d.actions.trim() || (d.minutesTyped && d.minutes) || d.outcome || d.followUp !== "none" || Object.keys(d.tried).length);
+
+/** "Who called" on a draft or a phone call: the contact whose words it is, else typed words. */
+const OTHER = "other";
+const pickOf = (caller: string, contacts: ReadonlyArray<{ id: string; label: string }>) =>
+  contacts.find((k) => k.label === caller)?.id ?? (caller.trim() ? OTHER : undefined);
 
 /**
  * CRISIS-02: log the call in under a minute, in crisis mode (components.md,
@@ -73,7 +82,10 @@ export function CallForm({
   aside,
   more,
   phoneCall,
+  contacts,
 }: {
+  /** CRISIS-02: the client's contacts this reader may see, as "Arman Gill · Mother", for "Who called". */
+  contacts: Array<{ id: string; label: string }>;
   /** CRISIS-06: the call from the crisis number this log is for. Its time, number and length start the form. */
   phoneCall?: PhoneCall;
   clientId: string;
@@ -97,10 +109,14 @@ export function CallForm({
   const [when, setWhen] = useState<LocalTime>(phoneCall?.receivedAt ?? now);
   const [changingTime, setChangingTime] = useState(false);
   const [caller, setCaller] = useState(phoneCall ? f.phone(phoneCall.from) : "");
+  const [callerPick, setCallerPick] = useState<string | undefined>(() => pickOf(phoneCall ? f.phone(phoneCall.from) : "", contacts));
+  const typing = useRef<HTMLInputElement>(null);
+  const [typeNow, setTypeNow] = useState(false);
   const [concerns, setConcerns] = useState<CrisisConcern[]>([]);
   const [situation, setSituation] = useState("");
   const [actions, setActions] = useState("");
-  const [minutes, setMinutes] = useState(phoneCall?.seconds ? String(Math.max(1, Math.ceil(phoneCall.seconds / 60))) : "");
+  const [minutes, setMinutes] = useState("");
+  const [minutesTyped, setMinutesTyped] = useState(false);
   const [outcome, setOutcome] = useState<CrisisOutcome | undefined>();
   const [followUp, setFollowUp] = useState<FollowUpKind>("none");
   const [doer, setDoer] = useState(me);
@@ -116,7 +132,9 @@ export function CallForm({
     const tick = setInterval(() => setSeconds(Math.floor((Date.now() - opened) / 1000)), 1000);
     return () => clearInterval(tick);
   }, [opened]);
-  const timerMinutes = Math.max(1, Math.ceil(seconds / 60));
+  // The length the call has: the phone line's when it knows, else the call timer's, rounded up, at least 1.
+  const autoMinutes = Math.max(1, Math.ceil((phoneCall?.seconds ?? seconds) / 60));
+  const length = minutesTyped ? minutes : String(autoMinutes);
   const [tried, setTried] = useState<TriedSteps>({});
   const online = useOnline();
   const [unreachable, setUnreachable] = useState(false);
@@ -132,17 +150,19 @@ export function CallForm({
   const ready = useRef(false);
   const ended = useRef(false);
   const lastKept = useRef("");
-  const draft: Draft = { when, caller, concerns, situation, actions, minutes, outcome: outcome ?? null, followUp, doer, followUpNote, tried, openedAt: opened };
+  const draft: Draft = { when, caller, callerPick, concerns, situation, actions, minutes, minutesTyped, outcome: outcome ?? null, followUp, doer, followUpNote, tried, openedAt: opened };
   const latest = useRef(draft);
   latest.current = draft;
 
   function fill(d: Draft) {
     setWhen(d.when);
     setCaller(d.caller);
+    setCallerPick(d.callerPick ?? pickOf(d.caller, contacts));
     setConcerns(d.concerns);
     setSituation(d.situation);
     setActions(d.actions);
     setMinutes(d.minutes);
+    setMinutesTyped(d.minutesTyped ?? Boolean(d.minutes));
     setOutcome(d.outcome ?? undefined);
     setFollowUp(d.followUp);
     setDoer(d.doer);
@@ -183,7 +203,7 @@ export function CallForm({
     lastKept.current = "";
     setRestoredAt(null);
     setSavedAt(null);
-    fill({ when: now, caller: "", concerns: [], situation: "", actions: "", minutes: "", outcome: null, followUp: "none", doer: me, followUpNote: "", tried: {} });
+    fill({ when: now, caller: "", concerns: [], situation: "", actions: "", minutes: "", minutesTyped: false, outcome: null, followUp: "none", doer: me, followUpNote: "", tried: {} });
   }
 
   // "Send a consultant": the follow-up, set to a visit, with who visits to choose.
@@ -195,6 +215,13 @@ export function CallForm({
     setSending(false);
   }, [sending]);
 
+  // "Someone else": the words box opens, ready to type.
+  useEffect(() => {
+    if (!typeNow) return;
+    typing.current?.focus();
+    setTypeNow(false);
+  }, [typeNow]);
+
   const clear = (k: Missing) => setMissing((m) => (m.has(k) ? new Set([...m].filter((x) => x !== k)) : m));
 
   async function save() {
@@ -204,7 +231,7 @@ export function CallForm({
     if (!situation.trim()) empty.add("situation");
     if (!outcome) empty.add("outcome");
     if (followUp !== "none" && !doer) empty.add("followUpStaffId");
-    if (minutes && !/^\d{1,3}$/.test(minutes)) {
+    if (length && !/^\d{1,3}$/.test(length)) {
       setError(t.wholeMinutes);
       return;
     }
@@ -222,7 +249,7 @@ export function CallForm({
           clientId,
           takenBy: me,
           receivedAt: when,
-          minutes: minutes ? Number(minutes) : null,
+          minutes: length ? Number(length) : null,
           caller: caller.trim(),
           concerns: CRISIS_CONCERNS.filter((k) => concerns.includes(k)),
           stepsUsed: steps.map((s) => s.title).filter((x) => x in tried),
@@ -292,7 +319,7 @@ export function CallForm({
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-secondary">{t.callStarted}</span>
-                <span className="font-mono text-lg tabular-nums">
+                <span className="text-lg font-medium tabular-nums">
                   {when.day === now.day ? f.clock(when.time) : `${f.label(f.shortDay(when.day))}, ${f.clock(when.time)}`}
                 </span>
               </div>
@@ -316,19 +343,65 @@ export function CallForm({
           </CardBody>
         </Card>
 
-        <Field id="call-caller" className="scroll-mt-20">
-          <FieldLabel className="font-semibold">{t.whoCalled}</FieldLabel>
-          <FieldControl
-            render={<Input maxLength={120} autoComplete="off" />}
-            value={caller}
-            aria-invalid={missing.has("caller") || undefined}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              setCaller(e.target.value);
-              clear("caller");
-            }}
-          />
-          {missing.has("caller") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <FieldDescription>{t.whoCalledHint}</FieldDescription>}
-        </Field>
+        {contacts.length > 0 ? (
+          // CRISIS-02: one tap for a known contact; "Someone else" opens a box to type.
+          <Fieldset id="call-caller" className="scroll-mt-20 gap-2">
+            <FieldsetLegend>{t.whoCalled}</FieldsetLegend>
+            <Filter
+              color="primary"
+              value={callerPick}
+              showReset={false}
+              aria-invalid={missing.has("caller") || undefined}
+              onValueChange={(v) => {
+                const pick = v as string | undefined;
+                setCallerPick(pick);
+                setCaller(pick && pick !== OTHER ? (contacts.find((k) => k.id === pick)?.label ?? "") : "");
+                if (pick === OTHER) setTypeNow(true);
+                clear("caller");
+              }}
+              className="flex-wrap"
+            >
+              {contacts.map((k) => (
+                <FilterItem key={k.id} value={k.id} className="min-h-11 px-4">
+                  {k.label}
+                </FilterItem>
+              ))}
+              <FilterItem value={OTHER} className="min-h-11 px-4">
+                {t.someoneElse}
+              </FilterItem>
+            </Filter>
+            {callerPick === OTHER && (
+              <Field className="mt-1">
+                <FieldLabel>{t.someoneElseLabel}</FieldLabel>
+                <FieldControl
+                  render={<Input ref={typing} maxLength={120} autoComplete="off" />}
+                  value={caller}
+                  aria-invalid={missing.has("caller") || undefined}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    setCaller(e.target.value);
+                    clear("caller");
+                  }}
+                />
+                <FieldDescription>{t.whoCalledHint}</FieldDescription>
+              </Field>
+            )}
+            {missing.has("caller") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : callerPick !== OTHER && <p className="text-sm text-secondary">{t.whoCalledPick}</p>}
+          </Fieldset>
+        ) : (
+          <Field id="call-caller" className="scroll-mt-20">
+            <FieldLabel className="font-semibold">{t.whoCalled}</FieldLabel>
+            <FieldControl
+              render={<Input maxLength={120} autoComplete="off" />}
+              value={caller}
+              aria-invalid={missing.has("caller") || undefined}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                setCaller(e.target.value);
+                clear("caller");
+              }}
+            />
+            {missing.has("caller") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <FieldDescription>{t.whoCalledHint}</FieldDescription>}
+          </Field>
+        )}
 
         <Fieldset id="call-concerns" className="scroll-mt-20 gap-1">
           <FieldsetLegend>{t.whatsHappening}</FieldsetLegend>
@@ -395,13 +468,16 @@ export function CallForm({
         </Fieldset>
 
         <Field>
-          <FieldLabel className="font-semibold">
-            {t.lengthMinutes} <span className="font-normal text-secondary">{t.optional}</span>
-          </FieldLabel>
-          <div className="flex flex-wrap items-center gap-2">
-            <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
-            {!phoneCall?.seconds && <Button className="min-h-11" onClick={() => setMinutes(String(timerMinutes))}>{t.useTimer(timerMinutes)}</Button>}
-          </div>
+          <FieldLabel className="font-semibold">{t.lengthMinutes}</FieldLabel>
+          <FieldControl
+            render={<Input inputMode="numeric" maxLength={3} className="w-28 tabular-nums" />}
+            value={length}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              setMinutes(e.target.value);
+              setMinutesTyped(true);
+            }}
+          />
+          {!minutesTyped && <FieldDescription>{phoneCall?.seconds ? t.fromPhoneLine : t.fromTimer}</FieldDescription>}
         </Field>
 
         <Fieldset className="gap-2">

@@ -45,6 +45,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
           phoneCall={line ?? undefined}
           steps={steps}
           stepsTitle={section?.title ?? null}
+          contacts={screen.contacts.map((k) => ({ id: k.id, label: `${k.name} · ${k.detail || terms.contactRelationship[k.relationship]}` }))}
           intro={
             <Card>
               <CardBody className="gap-0.5">

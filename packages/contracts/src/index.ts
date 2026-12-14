@@ -1888,6 +1888,11 @@ export interface CrisisClient {
   card: { shortCode: string } | null;
   /** The last calls for this client, newest first. */
   calls: CrisisCall[];
+  /**
+   * CRISIS-02: the people the caller may be, as tap choices for "Who called".
+   * Only those the reader may see (shareableContacts): no phone or address.
+   */
+  contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail">>;
 }
 
 // Referral intake (REF-03 to REF-07, docs/01-product/user-flows.md #1).
