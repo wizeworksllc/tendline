@@ -43,7 +43,6 @@ import type { EmailAdapter } from "@tendline/adapter-email";
 import { courseFamily, courseStaff, mailLanguage, sendMail, type MailBrand } from "@tendline/mail";
 import type { StorageAdapter } from "@tendline/adapter-storage";
 import { certificateCode, certificatePdf, type AgencyArt } from "@tendline/documents";
-import { documentArt } from "./site-images.ts";
 import { certificateWords, LOCALES, localize, type Lang } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -66,6 +65,8 @@ export interface TrainingOptions {
   portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
   /** The staff app's address this request came through, for a staff member's course email. */
   staffApp: (c: Context<Env>) => string;
+  /** TEN-03, WEB-08: the agency's images and colour for its PDFs. */
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 /** The live lessons of these courses, in order. */
@@ -610,7 +611,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!who || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
     const { agency } = await opts.portal(c);
     const made = await inTenant(c, async (tx) => {
-      const m = await certificateOf(tx, id, { agency, art: await documentArt(tx, opts.storage), who });
+      const m = await certificateOf(tx, id, { agency, art: await opts.art(c, tx), who });
       if (m) await tx.insert(auditEvents).values(audit(c, "export", "enrollment", id, null, { course: m.courseId, certificate: true }));
       return m;
     });
@@ -623,7 +624,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!UUID.test(id) || !UUID.test(enrollmentId)) return fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
     const { agency } = await opts.portal(c);
     const made = await inTenant(c, async (tx) => {
-      const m = await certificateOf(tx, enrollmentId, { agency, art: await documentArt(tx, opts.storage) });
+      const m = await certificateOf(tx, enrollmentId, { agency, art: await opts.art(c, tx) });
       if (!m || m.courseId !== id) return null;
       await tx.insert(auditEvents).values(audit(c, "export", "enrollment", enrollmentId, m.clientId, { course: id, certificate: true }));
       return m;

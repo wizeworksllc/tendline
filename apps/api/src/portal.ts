@@ -7,6 +7,7 @@
 // (0035_portal.sql). Reads and signatures write audit rows as the portal user.
 // Training (PORTAL-04) is the courses staff assigned to this person.
 import { Hono, type Context } from "hono";
+import type { AgencyArt } from "@tendline/documents";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
@@ -76,7 +77,6 @@ import { portalLastActive } from "./portal-users.ts";
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
 import { addDays, atTime, dayOf, dayStart, local, split, viewerToday } from "./time.ts";
-import { documentArt } from "./site-images.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
 
 /** One contact row that lets this person in. */
@@ -106,6 +106,8 @@ export interface PortalOptions {
   hostOf: (c: Context) => string;
   /** PLAT-01 automatic logoff: minutes without use before a portal session ends. */
   idleMinutes: number;
+  /** TEN-03, WEB-08: the agency's images and colour for its PDFs. */
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 const day = dayOf;
@@ -727,7 +729,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
           content: r!.p.content as PlanContent,
           signers,
         },
-        { agency, art: await documentArt(tx, opts.storage), today: r!.today },
+        { agency, art: await opts.art(c, tx), today: r!.today },
         lang,
       );
       return { version: r!.p.version, today: r!.today, bytes };
@@ -822,7 +824,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const asked = c.req.query("lang");
     const agency = (await getPublicBranding(db, opts.hostOf(c)))?.displayName ?? "";
     const made = await asPortal(c, async (tx) => {
-      const m = await certificateOf(tx, id, { agency, art: await documentArt(tx, opts.storage), who: { contactIds: myContactIds(c), clients: new Map() }, ...(asked === "en" || asked === "es" ? { lang: asked } : {}) });
+      const m = await certificateOf(tx, id, { agency, art: await opts.art(c, tx), who: { contactIds: myContactIds(c), clients: new Map() }, ...(asked === "en" || asked === "es" ? { lang: asked } : {}) });
       if (m) await tx.insert(auditEvents).values(auditRow(c, "export", "enrollment", id, m.clientId, { course: m.courseId, certificate: true }));
       return m;
     });

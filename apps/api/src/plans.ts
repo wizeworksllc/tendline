@@ -353,7 +353,7 @@ export interface PlanOptions {
   /** The agency's portal address, or null when it has none; and the name its email comes from. */
   portal: (c: Context<Env>) => Promise<{ link: string | null; agency: string; brand: MailBrand }>;
   /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
-  art: (tx: Tx) => Promise<AgencyArt>;
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 export function planRoutes(db: Db, opts: PlanOptions) {
@@ -493,7 +493,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       await tx.insert(auditEvents).values(audit(c, "export", "plan", id, d.client.id, { format: "pdf", version: d.version }));
       const agency = s?.legalName ?? (await opts.portal(c)).agency;
-      return { version: d.version, today: row!.today, bytes: await planPdfOf(d, { agency, art: await opts.art(tx), titleEs: row!.titleEs, today: row!.today }, lang) };
+      return { version: d.version, today: row!.today, bytes: await planPdfOf(d, { agency, art: await opts.art(c, tx), titleEs: row!.titleEs, today: row!.today }, lang) };
     });
     if (!made) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const as = c.req.query("download") === "1" ? "attachment" : "inline";

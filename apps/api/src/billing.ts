@@ -149,7 +149,7 @@ export interface BillingOptions {
   /** The agency's name for a file's heading, when its legal name is not set. */
   agencyName: (c: Context<Env>) => Promise<string>;
   /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
-  art: (tx: Tx) => Promise<AgencyArt>;
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -328,7 +328,7 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       const agency = s?.legalName ?? (await opts.agencyName(c));
       await tx.insert(auditEvents).values(audit(c, "export", "invoice", w.invoice?.id ?? null, null, { center: w.center.id, month: w.month, lines: w.lines.length, format }));
-      return { w, agency, art: format === "pdf" ? await opts.art(tx) : undefined };
+      return { w, agency, art: format === "pdf" ? await opts.art(c, tx) : undefined };
     });
     if (!out) return fail(c, 404, "NOT_FOUND", "No Regional Center with that ID");
     const { w, agency, art } = out;

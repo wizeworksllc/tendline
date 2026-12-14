@@ -87,7 +87,7 @@ export interface RenewalOptions {
   /** The agency's name from its branding, when Settings: General has no legal name. */
   agencyName: (c: Context<Env>) => Promise<string>;
   /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
-  art: (tx: Tx) => Promise<AgencyArt>;
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 const NO_AUTH = "No authorization with that ID";
@@ -233,7 +233,7 @@ export function renewalRoutes(db: Db, opts: RenewalOptions) {
         date,
         bytes: await renewalRequestPdf({
           agency: { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null },
-          art: await opts.art(tx),
+          art: await opts.art(c, tx),
           date,
           regionalCenter: center.name,
           coordinator: { name: client.coordinatorName, email: client.coordinatorEmail, phone: client.coordinatorPhone },

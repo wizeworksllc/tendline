@@ -2,9 +2,11 @@
 // at the top when it has uploaded one, and its name in text when it has not.
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, rgb } from "pdf-lib";
 import { certificateWords, LOCALES, planPdfWords } from "@tendline/i18n";
-import { certificatePdf, crc32, invoicePdf, monthlyReportPdf, planPdf, renewalRequestPdf, worksheetPdf, type AgencyArt } from "../src/index.ts";
+import { accentOf, stripeOf } from "../src/agency-art.ts";
+import { ACCENT, INK } from "../src/pdf-text.ts";
+import { certificatePdf, crc32, themePrimary, invoicePdf, monthlyReportPdf, planPdf, renewalRequestPdf, worksheetPdf, type AgencyArt } from "../src/index.ts";
 
 /** A plain PNG of one colour, as the API's PNG copy of a brand image is. */
 function png(width: number, height: number): Uint8Array {
@@ -115,4 +117,33 @@ describe("the agency's logo on its PDFs (TEN-03, WEB-08)", () => {
       expect(await pictures(await make({}))).toBe(0);
     });
   }
+});
+
+describe("the agency's colour on its PDFs (TEN-03)", () => {
+  it("TEN-03 a PDF's title takes the agency's primary colour when it reads on white, near-black when too light, and Tendline's blue when unset", () => {
+    expect(accentOf({ primary: "#0F766E" })).toEqual(rgb(15 / 255, 118 / 255, 110 / 255));
+    expect(accentOf({ primary: "#036" })).toEqual(rgb(0, 0x33 / 255, 0x66 / 255));
+    // A pale yellow is 1.1:1 on white: unreadable as a title.
+    expect(accentOf({ primary: "#FFF59D" })).toEqual(INK);
+    expect(accentOf({ primary: "not a colour" })).toEqual(ACCENT);
+    expect(accentOf({})).toEqual(ACCENT);
+    expect(accentOf(undefined)).toEqual(ACCENT);
+  });
+
+  it("TEN-03 the certificate's stripe has no words on it, so it takes the agency's colour even when light", () => {
+    expect(stripeOf({ primary: "#FFF59D" })).toEqual(rgb(1, 0xf5 / 255, 0x9d / 255));
+    expect(stripeOf({})).toEqual(ACCENT);
+  });
+
+  it("TEN-03 the primary colour is read from the stored theme's tokens, and only when it is a hex colour", () => {
+    expect(themePrimary({ tokens: { "--color-primary": " #0F766E " } })).toBe("#0F766E");
+    expect(themePrimary({ tokens: { "--color-primary": "oklch(50% 0.1 200)" } })).toBeUndefined();
+    expect(themePrimary({ tokens: {} })).toBeUndefined();
+    expect(themePrimary({})).toBeUndefined();
+    expect(themePrimary(undefined)).toBeUndefined();
+  });
+
+  it("TEN-03 every PDF still renders with a colour and no images", async () => {
+    for (const make of Object.values(PDFS)) expect(await pictures(await make({ primary: "#0F766E" }))).toBe(0);
+  });
 });

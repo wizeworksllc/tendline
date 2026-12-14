@@ -4,8 +4,8 @@
 // does not, because a browser shows it in the tab and keeps it in history.
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage } from "pdf-lib";
 import type { PlanPdfWords } from "@tendline/i18n";
-import { ACCENT, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
-import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
+import { MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 /** What a section holds, by how the template fills it; null when nothing is written yet. */
 export type PlanPdfBody =
@@ -89,7 +89,7 @@ export async function planPdf(p: PlanPdfInput): Promise<Uint8Array> {
   else text(page, p.agency, MARGIN, y - 4, f.bold, 12, MUTED);
   y -= art ? 48 : 34;
   for (const line of wrap(f.bold, 19, p.title, WIDTH)) {
-    text(page, line, MARGIN, y, f.bold, 19, ACCENT);
+    text(page, line, MARGIN, y, f.bold, 19, accentOf(p.art));
     y -= 24;
   }
   if (p.draft) {

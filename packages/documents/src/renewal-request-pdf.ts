@@ -4,8 +4,8 @@
 // it: staff download it and send it the way the Regional Center takes client
 // details. Written in English, the language the Regional Center works in.
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { ACCENT, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
-import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
+import { MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface RenewalRequestPdfInput {
   agency: { name: string; phone: string | null };
@@ -81,7 +81,7 @@ export async function renewalRequestPdf(r: RenewalRequestPdfInput): Promise<Uint
   }
   y -= 16;
 
-  text(page, title, MARGIN, y, f.bold, 16, ACCENT);
+  text(page, title, MARGIN, y, f.bold, 16, accentOf(r.art));
   y -= 28;
   paragraph(
     `We ask ${r.regionalCenter} to renew authorization ${r.authorization.number} for ${r.client.name}${r.client.uci ? `, UCI ${r.client.uci}` : ""}, for the period and units below.`,
