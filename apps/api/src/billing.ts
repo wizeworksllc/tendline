@@ -25,7 +25,7 @@ import {
 } from "@tendline/db";
 import { monthStart, nextMonth, previousMonth, type HeldVisit } from "@tendline/domain";
 import type { BillingCenterMonth, BillingOverview, BillingState, HeldLine, InvoiceSummary, RegionalCenterBilling, Worksheet, WorksheetLineOut } from "@tendline/contracts";
-import { worksheetPdf, xlsx, type XlsxCell } from "@tendline/documents";
+import { worksheetPdf, xlsx, type XlsxCell, type AgencyArt } from "@tendline/documents";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseInvoiceEnter, parsePayment } from "./parse.ts";
@@ -148,6 +148,8 @@ export async function centerBillingNow(tx: Tx, center: Center): Promise<Regional
 export interface BillingOptions {
   /** The agency's name for a file's heading, when its legal name is not set. */
   agencyName: (c: Context<Env>) => Promise<string>;
+  /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
+  art: (tx: Tx) => Promise<AgencyArt>;
 }
 
 const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -326,16 +328,17 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       const agency = s?.legalName ?? (await opts.agencyName(c));
       await tx.insert(auditEvents).values(audit(c, "export", "invoice", w.invoice?.id ?? null, null, { center: w.center.id, month: w.month, lines: w.lines.length, format }));
-      return { w, agency };
+      return { w, agency, art: format === "pdf" ? await opts.art(tx) : undefined };
     });
     if (!out) return fail(c, 404, "NOT_FOUND", "No Regional Center with that ID");
-    const { w, agency } = out;
+    const { w, agency, art } = out;
     const name = `worksheet-${(w.center.shortName ?? w.center.name).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase()}-${w.month}`;
     const bytes =
       format === "xlsx"
         ? worksheetSheet(w, agency)
         : await worksheetPdf({
             agency,
+            art,
             center: w.center.name,
             month: monthName(w.month),
             status: w.invoice ? `Entered in eBilling ${shortDate(w.invoice.enteredOn)}` : w.monthOver ? "Ready to enter in eBilling" : "Month still open: lines can change",

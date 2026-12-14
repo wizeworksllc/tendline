@@ -2,9 +2,12 @@
 // stored enrollment each time it is asked for. It names the person, the course
 // and the agency, never a client.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface CertificatePdfInput {
   agency: string;
+  /** WEB-08: the agency's logo, icon and wordmark, printed at the top in place of its name. */
+  art?: AgencyArt | undefined;
   person: string;
   course: string;
   lessons: number;
@@ -90,8 +93,11 @@ export async function certificatePdf(c: CertificatePdfInput): Promise<Uint8Array
   page.drawRectangle({ x: FRAME, y: FRAME, width: PAGE.width - 2 * FRAME, height: PAGE.height - 2 * FRAME, borderColor: RULE, borderWidth: 1 });
   page.drawRectangle({ x: FRAME, y: PAGE.height - FRAME - 6, width: PAGE.width - 2 * FRAME, height: 6, color: ACCENT });
 
+  // The agency's logo, centred above the heading; else its name.
+  const art = await embedArt(doc, c.art);
   const agency = printable(bold, c.agency);
-  centred(page, agency, 458, bold, fit(bold, agency, 13, 9), ACCENT);
+  if (art) drawArt(page, art, c.agency, { regular, bold }, { x: PAGE.width / 2, top: 492, centre: true, height: 36 });
+  else centred(page, agency, 458, bold, fit(bold, agency, 13, 9), ACCENT);
   centred(page, printable(bold, c.words.heading), 402, bold, 30);
   centred(page, printable(regular, c.words.certifies), 354, regular, 13, MUTED);
 

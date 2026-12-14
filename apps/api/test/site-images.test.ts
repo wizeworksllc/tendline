@@ -10,7 +10,7 @@ import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage, siteImageKey } from "@tendline/adapter-storage";
 import type { Branding, PublicSite, SiteImage, StaffDetail, WebsiteTeamMember } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
-import { readImage, slotProblem } from "../src/site-images.ts";
+import { documentArt, readImage, slotProblem } from "../src/site-images.ts";
 import { Invalid } from "../src/parse.ts";
 
 let t: TestDatabase;
@@ -218,6 +218,25 @@ describe("uploading website images (WEB-08)", () => {
     await call("/settings/website/images/hero", staff, { method: "DELETE" });
     await call("/settings/website/images/logo_dark", staff, { method: "DELETE" });
     await call("/settings/website/images/wordmark_dark", staff, { method: "DELETE" });
+  });
+
+  it("TEN-03 WEB-08 a PDF gets the agency's logo, icon and wordmark for light backgrounds as PNGs, and nothing when none is uploaded", async () => {
+    const art = () => withTenant(t.app.db, { tenantId }, (tx) => documentArt(tx, storage));
+    const before = await art();
+    expect(before.logo).toBeUndefined();
+    expect(before.wordmark).toBeUndefined();
+
+    await put("logo", svg("<rect width='200' height='50'/>", 'viewBox="0 0 200 50"'));
+    await put("logo_dark", await picture(800, 200, "png"));
+    const after = await art();
+    const facts = await sharp(after.logo!).metadata();
+    expect([facts.format, facts.height]).toEqual(["png", 128]);
+    // Paper is light: the dark-background logo stays off it.
+    expect(Object.keys(after).sort()).toEqual(before.icon ? ["icon", "logo"] : ["logo"]);
+
+    await call("/settings/website/images/logo", staff, { method: "DELETE" });
+    await call("/settings/website/images/logo_dark", staff, { method: "DELETE" });
+    expect((await art()).logo).toBeUndefined();
   });
 
   it("WEB-08 asks for a photo's description in both languages and the client consent check", async () => {

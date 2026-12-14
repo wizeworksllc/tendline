@@ -42,7 +42,8 @@ import { clientScopeOf } from "@tendline/contracts";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { courseFamily, courseStaff, mailLanguage, sendMail, type MailBrand } from "@tendline/mail";
 import type { StorageAdapter } from "@tendline/adapter-storage";
-import { certificateCode, certificatePdf } from "@tendline/documents";
+import { certificateCode, certificatePdf, type AgencyArt } from "@tendline/documents";
+import { documentArt } from "./site-images.ts";
 import { certificateWords, LOCALES, localize, type Lang } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -116,7 +117,7 @@ function ownedBy(who: Learner) {
 export async function certificateOf(
   tx: Tx,
   enrollmentId: string,
-  opts: { agency: string; lang?: Lang; who?: Learner },
+  opts: { agency: string; art?: AgencyArt; lang?: Lang; who?: Learner },
 ): Promise<{ bytes: Uint8Array; courseId: string; clientId: string | null; fileName: string } | null> {
   const mine = opts.who ? ownedBy(opts.who) : undefined;
   if (mine === null) return null;
@@ -141,6 +142,7 @@ export async function certificateOf(
   const code = certificateCode(row.e.id);
   const bytes = await certificatePdf({
     agency: opts.agency,
+    art: opts.art,
     person,
     course: localize(row.title, lang),
     lessons: n?.n ?? 0,
@@ -608,7 +610,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!who || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
     const { agency } = await opts.portal(c);
     const made = await inTenant(c, async (tx) => {
-      const m = await certificateOf(tx, id, { agency, who });
+      const m = await certificateOf(tx, id, { agency, art: await documentArt(tx, opts.storage), who });
       if (m) await tx.insert(auditEvents).values(audit(c, "export", "enrollment", id, null, { course: m.courseId, certificate: true }));
       return m;
     });
@@ -621,7 +623,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!UUID.test(id) || !UUID.test(enrollmentId)) return fail(c, 404, "NOT_FOUND", NO_CERTIFICATE);
     const { agency } = await opts.portal(c);
     const made = await inTenant(c, async (tx) => {
-      const m = await certificateOf(tx, enrollmentId, { agency });
+      const m = await certificateOf(tx, enrollmentId, { agency, art: await documentArt(tx, opts.storage) });
       if (!m || m.courseId !== id) return null;
       await tx.insert(auditEvents).values(audit(c, "export", "enrollment", enrollmentId, m.clientId, { course: id, certificate: true }));
       return m;

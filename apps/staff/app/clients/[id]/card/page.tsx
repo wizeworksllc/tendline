@@ -27,12 +27,32 @@ function Side({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+/**
+ * TEN-03, WEB-08: the agency on the card, sized for paper: its logo; else its
+ * icon with its wordmark or name; else its name.
+ */
+function CardAgency({ branding }: { branding: Branding }) {
+  if (branding.logoLight) {
+    return <img src={branding.logoLight} alt={branding.displayName} className="h-[6mm] w-auto max-w-[55mm] self-start object-contain object-left" />;
+  }
+  return (
+    <span className="flex min-w-0 items-center gap-[1.5mm]">
+      {branding.mark && <img src={branding.mark} alt="" className="size-[6mm] shrink-0 object-contain" />}
+      {branding.wordmarkLight ? (
+        <img src={branding.wordmarkLight} alt={branding.displayName} className="h-[4mm] w-auto max-w-[45mm] object-contain object-left" />
+      ) : (
+        <span className="truncate font-semibold">{branding.displayName}</span>
+      )}
+    </span>
+  );
+}
+
 /** CLIENT-04: the H.E.L.P. steps (or a plain card), the agency, and the crisis line. No name: the card is lost sometimes. */
 async function Front({ sheet, branding }: { sheet: ClientCardSheet; branding: Branding }) {
   const w = (await getWords()).t.clients.card;
   return (
     <Side label={w.front}>
-      <span className="font-semibold">{branding.displayName}</span>
+      <CardAgency branding={branding} />
       {sheet.help && sheet.help.steps.length ? (
         <>
           <span className="mt-[1.5mm] text-[3.2mm] font-bold">{w.helpTitle}</span>

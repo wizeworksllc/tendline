@@ -6,7 +6,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { agencySettings, auditEvents, customerRates, customers, privateInvoiceLines, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
-import { invoicePdf } from "@tendline/documents";
+import { invoicePdf, type AgencyArt } from "@tendline/documents";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { invoice, sendMail, type MailBrand } from "@tendline/mail";
 import {
@@ -56,6 +56,8 @@ export interface PrivatePayOptions {
   agencyName: (c: Context<Env>) => Promise<string>;
   /** How the agency's email looks (PLAT-10). */
   mailBrand: (c: Context<Env>) => Promise<MailBrand>;
+  /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
+  art: (tx: Tx) => Promise<AgencyArt>;
 }
 
 /** The agency's today (D-26): invoice dates are on the agency's calendar. */
@@ -170,11 +172,12 @@ async function detailOf(tx: Tx, id: string): Promise<PrivateInvoiceDetail | null
 }
 
 /** The invoice as a PDF, from what is stored. */
-async function pdfOf(d: PrivateInvoiceDetail, agency: { name: string; phone: string | null; email: string | null }): Promise<Uint8Array> {
+async function pdfOf(d: PrivateInvoiceDetail, from: { name: string; phone: string | null; email: string | null; art: AgencyArt }): Promise<Uint8Array> {
   const c = d.customer;
   const cityLine = [c.city, [c.state, c.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null;
   return invoicePdf({
-    agency,
+    agency: { name: from.name, phone: from.phone, email: from.email },
+    art: from.art,
     number: d.number,
     issuedOn: d.issuedOn,
     dueOn: d.dueOn,
@@ -215,7 +218,7 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
   async function agencyOf(c: Context<Env>, tx: Tx) {
     const [s] = await tx.select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone }).from(agencySettings);
     const [me] = c.var.userId ? await tx.select({ email: staff.email }).from(staff).where(eq(staff.id, c.var.userId)) : [];
-    return { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null, email: me?.email ?? null };
+    return { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null, email: me?.email ?? null, art: await opts.art(tx) };
   }
 
   /** Sends the PDF to the customer's invoice email and records it. Returns why it failed, or null. */

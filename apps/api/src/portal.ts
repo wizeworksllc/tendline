@@ -77,6 +77,7 @@ import { portalLastActive } from "./portal-users.ts";
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
 import { addDays, atTime, dayOf, dayStart, local, split, viewerToday } from "./time.ts";
+import { documentArt } from "./site-images.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
 
 /** One contact row that lets this person in. */
@@ -725,7 +726,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
           content: r!.p.content as PlanContent,
           signers,
         },
-        { agency, today: r!.today },
+        { agency, art: await documentArt(tx, opts.storage), today: r!.today },
         lang,
       );
       return { version: r!.p.version, today: r!.today, bytes };
@@ -820,7 +821,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const asked = c.req.query("lang");
     const agency = (await getPublicBranding(db, opts.hostOf(c)))?.displayName ?? "";
     const made = await asPortal(c, async (tx) => {
-      const m = await certificateOf(tx, id, { agency, who: { contactIds: myContactIds(c), clients: new Map() }, ...(asked === "en" || asked === "es" ? { lang: asked } : {}) });
+      const m = await certificateOf(tx, id, { agency, art: await documentArt(tx, opts.storage), who: { contactIds: myContactIds(c), clients: new Map() }, ...(asked === "en" || asked === "es" ? { lang: asked } : {}) });
       if (m) await tx.insert(auditEvents).values(auditRow(c, "export", "enrollment", id, m.clientId, { course: m.courseId, certificate: true }));
       return m;
     });

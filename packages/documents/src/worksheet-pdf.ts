@@ -3,6 +3,7 @@
 // It names clients: the staff app sends it as a private download only.
 import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";
 import { ACCENT, INK, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface WorksheetPdfLine {
   /** "Kang, Deja". */
@@ -21,6 +22,8 @@ export interface WorksheetPdfLine {
 
 export interface WorksheetPdfInput {
   agency: string;
+  /** WEB-08: the agency's logo, icon and wordmark, printed at the top in place of its name. */
+  art?: AgencyArt | undefined;
   center: string;
   /** "December 2026". */
   month: string;
@@ -78,9 +81,12 @@ export async function worksheetPdf(w: WorksheetPdfInput): Promise<Uint8Array> {
 
   let page = doc.addPage([PAGE.width, PAGE.height]);
   let y = PAGE.height - MARGIN;
-  text(page, w.agency, MARGIN, y - 4, f.bold, 13);
+  const art = await embedArt(doc, w.art);
+  if (art) drawArt(page, art, w.agency, f, { x: MARGIN, top: y + 8 });
+  else text(page, w.agency, MARGIN, y - 4, f.bold, 13);
   right(page, "Billing worksheet", PAGE.width - MARGIN, y - 4, f.bold, 17, ACCENT);
-  y -= 24;
+  // The logo stands taller than the name, so the month starts lower.
+  y -= art ? 44 : 24;
   text(page, title, MARGIN, y, f.bold, 11);
   right(page, w.status, PAGE.width - MARGIN, y, f.regular, 9.5, MUTED);
   y -= 30;

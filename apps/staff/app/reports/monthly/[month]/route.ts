@@ -3,6 +3,7 @@
 // an export (PLAT-03). It holds counts and totals only: no client names.
 import { monthlyReportPdf, type MonthlyReportSection } from "@tendline/documents";
 import { getBranding } from "@/lib/api";
+import { agencyArt } from "@/lib/agency-art";
 import { dollars, today } from "@/lib/format";
 import { monthShort } from "@/lib/billing";
 import { hours, minutesText, percent } from "@/lib/reports";
@@ -99,6 +100,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ month: 
 
   const pdf = await monthlyReportPdf({
     agency: branding?.displayName ?? w.agency,
+    art: await agencyArt(branding),
     month: f.month(month),
     status: hoursReport.monthOver ? w.wholeMonth : w.toDate(f.dateShort(hoursReport.today)),
     printedOn: f.dateShort(today()),
