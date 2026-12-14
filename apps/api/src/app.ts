@@ -13,7 +13,7 @@ import { documentRoutes } from "./documents.ts";
 import { behaviorRoutes } from "./behavior.ts";
 import { refusal } from "./access.ts";
 import { fail, pgCode, UUID, type Env } from "./http.ts";
-import { Invalid, NeedsOk } from "./parse.ts";
+import { CrisisLineSame, Invalid, NeedsOk } from "./parse.ts";
 import { searchRoutes } from "./search.ts";
 import { settingsRoutes } from "./settings.ts";
 import { retentionRoutes } from "./retention.ts";
@@ -375,6 +375,7 @@ export function createApp(opts: AppOptions) {
 
   // A bad body, or a database rule the body broke, is the caller's mistake: 400 with a plain message.
   app.onError((e, c) => {
+    if (e instanceof CrisisLineSame) return fail(c, 400, "CRISIS_LINE_SAME", e.message);
     if (e instanceof Invalid) return fail(c, 400, "VALIDATION", e.message);
     if (e instanceof NeedsOk) return fail(c, 409, "NEEDS_OK", e.message);
     if (e instanceof Forbidden) return fail(c, 403, "FORBIDDEN", "Only the people who publish news and library items can do this");

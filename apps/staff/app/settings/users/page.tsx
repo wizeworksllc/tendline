@@ -84,14 +84,17 @@ async function PeopleTable({ people }: { people: StaffList }) {
   return (
     <>
       <Card>
-        {/* Compact like Approvals: a person is two short lines; the whole row opens their staff record (D-64), and Invite and Change roles sit on top of it. */}
-        <Table size="sm" stack="2xl">
+        {/*
+          Compact like Approvals: every row is two short lines at most, and no header wraps. The whole row opens
+          the staff record (D-64); Invite and Change roles sit on top of it. The sign-in badge carries its
+          two-step note as a tooltip (the record shows it in full), and the last activity goes under it.
+        */}
+        <Table size="sm" stack="2xl" className="[&_thead_th]:whitespace-nowrap">
           <thead>
             <tr>
               <th scope="col">{w.person}</th>
               <th scope="col">{w.roles}</th>
               <th scope="col">{w.signIn}</th>
-              <th scope="col" className="hidden @3xl:table-cell">{w.lastActive}</th>
               <th scope="col">
                 <span className="sr-only">{t.settings.actions}</span>
               </th>
@@ -100,21 +103,18 @@ async function PeopleTable({ people }: { people: StaffList }) {
           <tbody>
             {people.items.map((p) => (
               <tr key={p.id} className="row-link-host">
-                <th scope="row" className="font-normal">
-                  <Link href={`/staff/${p.id}`} className="row-link font-semibold">{p.name}</Link>
-                  <div className="text-sm text-secondary">{p.email}</div>
+                <th scope="row" className="max-w-64 font-normal">
+                  <Link href={`/staff/${p.id}`} className="row-link block truncate font-semibold">{p.name}</Link>
+                  <div className="truncate text-sm text-secondary" title={p.email}>{p.email}</div>
                 </th>
-                <td data-label={w.roles}>
-                  {p.roles.map((r) => terms.staffRole[r]).join(", ")}
-                  <div className="text-sm text-secondary">{w.sees(terms.clientScopeShort[clientScopeOf(p.roles)])}</div>
+                <td data-label={w.roles} className="max-w-60">
+                  {/* One line each; a long list is whole in the tooltip and on the staff record. */}
+                  <div className="truncate" title={p.roles.map((r) => terms.staffRole[r]).join(", ")}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</div>
+                  <div className="truncate text-sm text-secondary">{w.sees(terms.clientScopeShort[clientScopeOf(p.roles)])}</div>
                 </td>
                 <td data-label={w.signIn}>
-                  <SignInState person={p} />
-                  {/* Narrower than a full table: the last activity goes under the sign-in state. */}
-                  <div className="text-sm text-secondary @3xl:hidden">{w.lastActive}: <LastActive at={p.lastActive} /></div>
-                </td>
-                <td data-label={w.lastActive} className="hidden whitespace-nowrap @3xl:table-cell">
-                  <LastActive at={p.lastActive} />
+                  <SignInState person={p} badgeOnly />
+                  <div className="whitespace-nowrap text-sm text-secondary">{w.lastActive}: <LastActive at={p.lastActive} /></div>
                 </td>
                 <td className="whitespace-nowrap text-right">
                   <div className="row-link-over flex justify-end gap-2">

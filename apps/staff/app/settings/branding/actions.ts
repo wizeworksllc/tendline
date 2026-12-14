@@ -2,6 +2,7 @@
 
 import { TERM_KEYS } from "@tendline/i18n";
 import type { FormState } from "@/lib/form-state";
+import { getWords } from "@/lib/lang";
 import { submit } from "@/lib/submit";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -15,7 +16,8 @@ export async function updateContact(prev: FormState, form: FormData): Promise<Fo
     privacyUrl: text(form, "privacyUrl"),
     termsUrl: text(form, "termsUrl"),
   };
-  return (await submit(prev, form, { path: "/settings/branding/contact", method: "PATCH", body, refresh: "/settings/branding" })).state;
+  const fields = { CRISIS_LINE_SAME: { field: "supportPhone", message: (await getWords()).t.settings.general.phoneIsCrisis } };
+  return (await submit(prev, form, { path: "/settings/branding/contact", method: "PATCH", body, refresh: "/settings/branding", fields })).state;
 }
 
 /** TEN-03: the primary and accent colours. */
