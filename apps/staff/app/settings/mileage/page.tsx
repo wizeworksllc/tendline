@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { MileagePage, MileageRate } from "@tendline/contracts";
 import { Car } from "@tendline/ui/icons";
 import { RuleSwitch } from "@/components/settings/rule-switch";
@@ -26,7 +26,7 @@ export default async function MileageSettingsPage() {
     <SettingsPage title={t.shared.settingsNav.pages.mileage.label} description={w.lede}>
       <section aria-labelledby="mileage-rates" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <h2 id="mileage-rates">{w.rate}</h2>
+          <Heading level={2} size={5} id="mileage-rates">{w.rate}</Heading>
           {page.rates.length > 0 && <AddRateDialog first={false} />}
         </div>
         {page.rates.length ? (
@@ -45,7 +45,7 @@ export default async function MileageSettingsPage() {
 
       <section aria-labelledby="mileage-rules" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <h2 id="mileage-rules">{t.settings.rules}</h2>
+          <Heading level={2} size={5} id="mileage-rules">{t.settings.rules}</Heading>
           <EditRulesDialog rules={rules} />
         </div>
         <Card>
@@ -63,7 +63,7 @@ export default async function MileageSettingsPage() {
       </section>
 
       <section aria-labelledby="mileage-how" className="flex flex-col gap-3">
-        <h2 id="mileage-how" className="flex min-h-10 items-center">{w.how}</h2>
+        <Heading level={2} size={5} id="mileage-how" className="flex min-h-10 items-center">{w.how}</Heading>
         <Card>
           <CardBody>
             <ol className="flex list-decimal flex-col gap-2 pl-5">
@@ -91,11 +91,11 @@ function Rule({ label, description, value }: { label: string; description: strin
   );
 }
 
-/** Where a rate stands, in the words an authorization uses: in effect, not started or ended. */
+/** Where a rate stands, in the words an authorization uses: in effect, not started or ended. Always a badge (D-62). */
 function status(rate: MileageRate, page: MileagePage, states: { inEffect: string; notStarted: string; ended: string }) {
   if (rate.id === page.currentRateId) return <StateLabel tone="ok" text={states.inEffect} />;
-  if (rate.effectiveFrom > page.today) return <StateLabel tone="muted" text={states.notStarted} />;
-  return <span className="text-secondary">{states.ended}</span>;
+  if (rate.effectiveFrom > page.today) return <StateLabel tone="waiting" text={states.notStarted} />;
+  return <StateLabel tone="muted" text={states.ended} />;
 }
 
 async function Rates({ page }: { page: MileagePage }) {
@@ -104,7 +104,7 @@ async function Rates({ page }: { page: MileagePage }) {
   const states = t.shared.authorization;
   return (
     <Card>
-      <Table wrapperClassName="@container">
+      <Table size="sm" wrapperClassName="@container">
         <thead>
           <tr>
             <th scope="col">{s.starts}</th>
@@ -122,7 +122,7 @@ async function Rates({ page }: { page: MileagePage }) {
                 <span className="mt-1 flex @md:hidden">{status(r, page, states)}</span>
               </td>
               <td className="text-right font-mono">{perMileDollars(r.rateMills)}</td>
-              <td className="hidden @md:table-cell">{status(r, page, states)}</td>
+              <td className="hidden whitespace-nowrap @md:table-cell">{status(r, page, states)}</td>
               <td className="whitespace-nowrap text-right">{r.effectiveFrom > page.today && <RemoveRateDialog rate={r} />}</td>
             </tr>
           ))}

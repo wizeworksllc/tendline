@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Alert, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Alert, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { DATA_EXPORT_HISTORY, type DataExportRecord } from "@tendline/contracts";
 import { Download, Files, FileText, Lock, Sheet } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -39,7 +39,7 @@ export default async function DataExportPage() {
       }
     >
       <section aria-labelledby="holds" className="flex flex-col gap-3">
-        <h2 id="holds">{w.holds}</h2>
+        <Heading level={2} size={5} id="holds">{w.holds}</Heading>
         <Card>
           <CardBody className="gap-5">
             <ul className="flex flex-col gap-4">
@@ -69,12 +69,12 @@ export default async function DataExportPage() {
 
       <section aria-labelledby="past" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id="past">{w.past}</h2>
+          <Heading level={2} size={5} id="past">{w.past}</Heading>
           <p className="text-secondary">{w.pastText(DATA_EXPORT_HISTORY)}</p>
         </div>
         <Card>
           {history.length ? (
-            <Table stack="sm">
+            <Table size="sm" stack="sm">
               <thead>
                 <tr>
                   <th scope="col">{s.when}</th>

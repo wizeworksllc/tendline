@@ -58,7 +58,7 @@ function EditBlockDialog({ block, agencyName }: { block: WebsiteBlock; agencyNam
   const name = terms.websiteBlock[block.kind];
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editTitle(name)}
       description={w.editText}
       action={saveBlock.bind(null, block.kind)}

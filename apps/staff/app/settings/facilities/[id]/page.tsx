@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { FacilitySession } from "@tendline/contracts";
 import type { StaffWords, Terms } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
@@ -58,7 +58,7 @@ export default async function FacilityPage({ params }: Props) {
     <article aria-labelledby="facility-title" className="flex flex-col gap-6 pt-1">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="facility-title">{facility.name}</h2>
+          <Heading level={2} size={5} id="facility-title">{facility.name}</Heading>
           <span className="text-secondary">
             {terms.facilityType[facility.type]} · {facility.addressLine}, {facility.city} {facility.zip}
           </span>
@@ -77,7 +77,7 @@ export default async function FacilityPage({ params }: Props) {
 
       <section aria-labelledby="sessions-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h3 id="sessions-title">{w.sessions}</h3>
+          <Heading level={3} size={6} id="sessions-title">{w.sessions}</Heading>
           {facility.active && <ScheduleSessionDialog facility={facility} staff={options.staff} today={today} />}
         </div>
         <p className="text-secondary">{w.sessionsText}</p>
@@ -104,7 +104,7 @@ async function SessionTable({ caption, sessions, staff, today }: { caption: stri
   const w = s.facilities;
   return (
     <Card>
-      <Table stack="xl">
+      <Table size="sm" stack="xl">
         <caption className="px-4 pt-3 text-left font-semibold">{caption}</caption>
         <thead>
           <tr>

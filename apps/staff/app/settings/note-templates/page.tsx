@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { CLIENT_SERVICES, type NoteField } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -48,9 +48,9 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
       ) : (
         <>
           <section aria-labelledby="templates" className="flex flex-col gap-3">
-            <h2 id="templates" className="sr-only">{w.templates}</h2>
+            <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
             <Card>
-              <Table wrapperClassName="@container">
+              <Table size="sm" hover wrapperClassName="@container">
                 <thead>
                   <tr>
                     <th scope="col">{w.template}</th>
@@ -64,16 +64,13 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
                   {templates.map((t) => {
                     const current = t.id === open.id;
                     return (
-                      <tr key={t.id} className={`row-link-host ${current ? "bg-base-200" : ""}`}>
+                      // D-64: the whole row opens the template; the open one is marked by the row, not the link.
+                      <tr key={t.id} aria-current={current ? "true" : undefined} className="row-link-host">
                         <th scope="row" className="font-normal">
-                          <Link
-                            href={`/settings/note-templates?service=${t.service}`}
-                            aria-current={current ? "true" : undefined}
-                            className={`row-link link ${current ? "font-semibold" : "link-primary"}`}
-                          >
+                          <Link href={`/settings/note-templates?service=${t.service}`} className="row-link font-semibold">
                             {t.name}
                           </Link>
-                          <span className="block text-secondary @xl:hidden">{terms.serviceLong[t.service]}</span>
+                          <span className="block text-sm text-secondary @xl:hidden">{terms.serviceLong[t.service]}</span>
                         </th>
                         <td className="hidden @xl:table-cell">{terms.serviceLong[t.service]}</td>
                         <td className="text-right">{t.fields.length}</td>
@@ -92,9 +89,9 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
           <section aria-labelledby="template-fields" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <h2 id="template-fields">
+                <Heading level={2} size={5} id="template-fields">
                   {open.name} <span className="font-normal text-secondary">· v{open.version}</span>
-                </h2>
+                </Heading>
                 <span className="text-secondary">
                   {w.savedLine(terms.serviceLong[open.service], format.date(open.savedOn), open.savedBy?.name ?? null)}
                 </span>

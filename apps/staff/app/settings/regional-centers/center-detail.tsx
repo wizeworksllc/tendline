@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatDesc, Stats, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import type { RegionalCenterDetail, VendorService } from "@tendline/contracts";
 import { AddServiceDialog, ContactsDialog, CoordinatorsDialog, EditDetailsDialog, NotesDialog, RatesDialog } from "./dialogs";
 import { Definitions, Muted } from "@/components/definitions";
@@ -22,7 +22,7 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 id="rc-title">{center.name}</h2>
+            <Heading level={2} size={5} id="rc-title">{center.name}</Heading>
             {center.shortName && (
               <Badge variant="outline" className="font-mono">{center.shortName}</Badge>
             )}
@@ -36,7 +36,7 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
 
       <section aria-labelledby="rc-services" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 id="rc-services">{w.vendored}</h3>
+          <Heading level={3} size={6} id="rc-services">{w.vendored}</Heading>
           <AddServiceDialog center={center} />
         </div>
         {center.services.length ? (
@@ -54,9 +54,9 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="rc-worksheet" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h3 id="rc-worksheet">
+            <Heading level={3} size={6} id="rc-worksheet">
               {center.invoiceMethod === "ebilling" ? w.ebillingWorksheet : w.invoiceWorksheet}
-            </h3>
+            </Heading>
             <Link href={`/billing/${center.id}`} className="link link-primary shrink-0 whitespace-nowrap">{w.openWorksheet}</Link>
           </div>
           <Definitions
@@ -79,7 +79,7 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
 
         <section aria-labelledby="rc-contacts" className="flex flex-col gap-3">
           <div className="flex min-h-9 items-baseline justify-between gap-3">
-            <h3 id="rc-contacts">{w.contacts}</h3>
+            <Heading level={3} size={6} id="rc-contacts">{w.contacts}</Heading>
             <ContactsDialog center={center} />
           </div>
           <Definitions
@@ -110,7 +110,7 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
 
       <section aria-labelledby="rc-notes" className="flex flex-col gap-3">
         <div className="flex min-h-9 items-baseline justify-between gap-3">
-          <h3 id="rc-notes">{w.notes}</h3>
+          <Heading level={3} size={6} id="rc-notes">{w.notes}</Heading>
           <NotesDialog center={center} />
         </div>
         {center.ebillingNotes ? (
@@ -203,7 +203,7 @@ async function ServicesTable({ services }: { services: VendorService[] }) {
   const w = s.centers;
   return (
     <Card>
-      <Table stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{s.service}</th>

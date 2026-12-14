@@ -403,6 +403,18 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
             referral_email = coalesce(agency_settings.referral_email, excluded.referral_email),
             mailing_address = coalesce(agency_settings.mailing_address, excluded.mailing_address)`),
       );
+      // Made-up contact lines for the sign-in help, the emails and the printed card. The files under
+      // tenants/ keep their placeholders, because they also load in staging and production; here, in
+      // dev only, a placeholder becomes a made-up 555 number. A crisis line is never the office line.
+      await owner.db.execute(sql`update platform.tenant_branding set
+          support_phone = case when support_phone is null or support_phone like '(000)%' then '(559) 555-0142' else support_phone end,
+          support_email = case when support_email is null or support_email like '%example.invalid' then ${`office@${t.slug}.example.org`} else support_email end,
+          crisis_line_number = case
+            when crisis_line_number is null or crisis_line_number like '(000)%' or crisis_line_number = support_phone
+              or (support_phone like '(000)%' and crisis_line_number = '(559) 555-0142') then '(559) 555-0199'
+            else crisis_line_number end,
+          updated_at = now()
+        where tenant_id = ${t.id}`);
       // Made-up mileage rates: one in effect this year, one that starts next year.
       await withTenant(db, { tenantId: t.id }, (tx) =>
         tx.execute(sql`insert into app.mileage_rates (rate_mills, effective_from)

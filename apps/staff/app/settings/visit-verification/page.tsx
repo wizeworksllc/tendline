@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { VerificationPage } from "@tendline/contracts";
 import { LOCALES, type Lang, type StaffFormat, type StaffWords } from "@tendline/i18n";
 import { RuleSwitch } from "@/components/settings/rule-switch";
@@ -51,11 +50,11 @@ export default async function VisitVerificationPage() {
     <SettingsPage title={t.shared.settingsNav.pages["visit-verification"].label} description={w.lede}>
       <section aria-labelledby="checks" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <h2 id="checks">{w.checks}</h2>
+          <Heading level={2} size={5} id="checks">{w.checks}</Heading>
           <EditChecksDialog rules={rules} />
         </div>
         <Card>
-          <Table wrapperClassName="@container">
+          <Table size="sm" wrapperClassName="@container">
             <thead>
               <tr>
                 <th scope="col">{w.check}</th>
@@ -68,11 +67,8 @@ export default async function VisitVerificationPage() {
               <Check name={w.gps} passes={w.gpsText} setting={`${rules.gpsAccuracyMeters} m`} />
               <Check name={w.schedule} passes={w.scheduleText} setting={`± ${rules.scheduleWindowMinutes} min`} />
               <Check name={w.clock} passes={w.clockText} setting={`${rules.clockSkewMinutes} min`} />
-              <Check
-                name={w.mileage}
-                passes={w.mileageText}
-                setting={<Link href="/settings/mileage" className="link link-primary">{rules.mileageFlagPercent}%</Link>}
-              />
+              {/* Every limit is a plain value; this one is set on Mileage, and its words say so. */}
+              <Check name={w.mileage} passes={w.mileageText} setting={`${rules.mileageFlagPercent}%`} />
               <Check name={w.card} passes={w.cardText} setting={w.alwaysOn} />
               <Check name={w.manual} passes={w.manualText} setting={w.alwaysFlagged} />
             </tbody>
@@ -82,7 +78,7 @@ export default async function VisitVerificationPage() {
       </section>
 
       <section aria-labelledby="approval" className="flex flex-col gap-3">
-        <h2 id="approval">{w.approval}</h2>
+        <Heading level={2} size={5} id="approval">{w.approval}</Heading>
         <Card>
           <CardBody className="divide-y divide-base-300 py-1">
             <div className="py-4">

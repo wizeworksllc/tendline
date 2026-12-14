@@ -98,7 +98,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 
         {log.items.length ? (
           <Card>
-            <Table stack="2xl">
+            <Table size="sm" stack="2xl">
               <thead>
                 <tr>
                   <th scope="col">{s.when}</th>

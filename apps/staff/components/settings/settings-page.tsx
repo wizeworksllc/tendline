@@ -7,7 +7,9 @@ import { SettingsNav } from "./settings-nav";
 
 /**
  * Every settings page: the breadcrumb and title row across the top, then the
- * settings sub-menu beside the page's content.
+ * settings sub-menu beside the page's content. One frame for every settings page
+ * (page review): the line under the title is one short line, so the menu and the
+ * content start at the same height on each page, and the menu stays in view.
  */
 export async function SettingsPage({
   title,
@@ -29,7 +31,7 @@ export async function SettingsPage({
           <li><span aria-current="page">{title}</span></li>
         </Breadcrumb>
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 max-w-[680px] flex-col gap-1.5">
+          <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-1.5">
             <h1>{title}</h1>
             {description && <p className="text-secondary">{description}</p>}
           </div>

@@ -1,3 +1,4 @@
+import { Heading } from "@wizeworks/silicaui-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND_IMAGE_SLOTS, SITE_PHOTO_SLOTS, type LocalText, type SiteImageSlot } from "@tendline/contracts";
@@ -79,7 +80,7 @@ export default async function WebsitePage() {
     >
       <section aria-labelledby="brand-images" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="brand-images">{w.brandImages}</h2>
+          <Heading level={2} size={5} id="brand-images">{w.brandImages}</Heading>
           <p className="text-secondary">{w.brandImagesText}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -91,7 +92,7 @@ export default async function WebsitePage() {
 
       <section aria-labelledby="site-photos" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="site-photos">{w.photos}</h2>
+          <Heading level={2} size={5} id="site-photos">{w.photos}</Heading>
           <p className="text-secondary">{w.photosText}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -103,7 +104,7 @@ export default async function WebsitePage() {
 
       <section aria-labelledby="home-sections" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="home-sections">{w.sections}</h2>
+          <Heading level={2} size={5} id="home-sections">{w.sections}</Heading>
           <p className="text-secondary">{w.sectionsText}</p>
         </div>
         <HomeSections blocks={website.blocks} agencyName={agencyName} />
@@ -112,7 +113,7 @@ export default async function WebsitePage() {
       <section aria-labelledby="website-team" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 id="website-team">{w.team}</h2>
+            <Heading level={2} size={5} id="website-team">{w.team}</Heading>
             <p className="text-secondary">{w.teamText}</p>
           </div>
           <AddTeamMemberDialog candidates={candidates} />
@@ -141,7 +142,7 @@ export default async function WebsitePage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section aria-labelledby="footer-details" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center justify-between gap-3">
-            <h2 id="footer-details">{w.footer}</h2>
+            <Heading level={2} size={5} id="footer-details">{w.footer}</Heading>
             <EditWebsiteDialog website={website} />
           </div>
           <Definitions
@@ -157,7 +158,7 @@ export default async function WebsitePage() {
 
         <section aria-labelledby="footer-elsewhere" className="flex flex-col gap-3">
           <div className="flex min-h-10 items-center">
-            <h2 id="footer-elsewhere">{w.elsewhere}</h2>
+            <Heading level={2} size={5} id="footer-elsewhere">{w.elsewhere}</Heading>
           </div>
           <Definitions
             rows={[

@@ -28,7 +28,7 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   return (
     <>
       <Card>
-        <Table stack="2xl">
+        <Table size="sm" stack="2xl">
           <thead>
             <tr>
               <th scope="col">{t.settings.users.person}</th>

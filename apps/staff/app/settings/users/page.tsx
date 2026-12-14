@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Input, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, Input, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
 import { Search, Users } from "@tendline/ui/icons";
 import { RangeSelect } from "@/components/range-select";
@@ -84,14 +84,14 @@ async function PeopleTable({ people }: { people: StaffList }) {
   return (
     <>
       <Card>
-        <Table stack="2xl">
+        {/* Compact like Approvals: a person is two short lines; the whole row opens their staff record (D-64), and Invite and Change roles sit on top of it. */}
+        <Table size="sm" stack="2xl">
           <thead>
             <tr>
               <th scope="col">{w.person}</th>
               <th scope="col">{w.roles}</th>
-              <th scope="col" className="hidden @5xl:table-cell">{w.clientsSeen}</th>
-              <th scope="col" className="min-w-40">{w.signIn}</th>
-              <th scope="col" className="hidden @5xl:table-cell">{w.lastActive}</th>
+              <th scope="col">{w.signIn}</th>
+              <th scope="col" className="hidden @3xl:table-cell">{w.lastActive}</th>
               <th scope="col">
                 <span className="sr-only">{t.settings.actions}</span>
               </th>
@@ -101,21 +101,19 @@ async function PeopleTable({ people }: { people: StaffList }) {
             {people.items.map((p) => (
               <tr key={p.id} className="row-link-host">
                 <th scope="row" className="font-normal">
-                  <Link href={`/staff/${p.id}`} className="link link-hover font-semibold row-link">{p.name}</Link>
-                  <div className="text-secondary">{p.email}</div>
+                  <Link href={`/staff/${p.id}`} className="row-link font-semibold">{p.name}</Link>
+                  <div className="text-sm text-secondary">{p.email}</div>
                 </th>
                 <td data-label={w.roles}>
                   {p.roles.map((r) => terms.staffRole[r]).join(", ")}
-                  {/* Narrower than a full table: who they see goes under their roles. */}
-                  <div className="text-sm text-secondary @5xl:hidden">{w.clientsSeen}: {terms.clientScope[clientScopeOf(p.roles)]}</div>
+                  <div className="text-sm text-secondary">{w.sees(terms.clientScopeShort[clientScopeOf(p.roles)])}</div>
                 </td>
-                <td data-label={w.clientsSeen} className="hidden @5xl:table-cell">{terms.clientScope[clientScopeOf(p.roles)]}</td>
                 <td data-label={w.signIn}>
                   <SignInState person={p} />
                   {/* Narrower than a full table: the last activity goes under the sign-in state. */}
-                  <div className="mt-1 text-sm text-secondary @5xl:hidden">{w.lastActive}: <LastActive at={p.lastActive} /></div>
+                  <div className="text-sm text-secondary @3xl:hidden">{w.lastActive}: <LastActive at={p.lastActive} /></div>
                 </td>
-                <td data-label={w.lastActive} className="hidden @5xl:table-cell">
+                <td data-label={w.lastActive} className="hidden whitespace-nowrap @3xl:table-cell">
                   <LastActive at={p.lastActive} />
                 </td>
                 <td className="whitespace-nowrap text-right">
@@ -203,7 +201,7 @@ async function RolesTable() {
   const w = t.settings.users;
   return (
     <Card>
-      <Table>
+      <Table size="sm">
         <thead>
           <tr>
             <th scope="col">{w.can}</th>
@@ -241,7 +239,7 @@ async function Rules() {
   const w = t.settings.users;
   return (
     <section aria-labelledby="rules" className="flex flex-col gap-3">
-      <h2 id="rules">{w.rulesTitle}</h2>
+      <Heading level={2} size={5} id="rules">{w.rulesTitle}</Heading>
       <Card>
         <List>
           <ListRow>{w.rule.everything}</ListRow>

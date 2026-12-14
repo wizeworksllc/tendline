@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSectionTemplate } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -47,9 +47,9 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
             </Alert>
           )}
           <section aria-labelledby="templates" className="flex flex-col gap-3">
-            <h2 id="templates" className="sr-only">{w.templates}</h2>
+            <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
             <Card>
-              <Table wrapperClassName="@container">
+              <Table size="sm" hover wrapperClassName="@container">
                 <thead>
                   <tr>
                     <th scope="col">{w.template}</th>
@@ -62,16 +62,16 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
                   {templates.map((t) => {
                     const current = t.id === open.id;
                     return (
-                      <tr key={t.id} className={`row-link-host ${current ? "bg-base-200" : ""}`}>
+                      // D-64: the whole row opens the template; the open one is marked by the row, not the link.
+                      <tr key={t.id} aria-current={current ? "true" : undefined} className="row-link-host">
                         <th scope="row" className="font-normal">
-                          <Link
-                            href={`/settings/plan-templates?type=${t.type}`}
-                            aria-current={current ? "true" : undefined}
-                            className={`row-link link ${current ? "font-semibold" : "link-primary"}`}
-                          >
+                          <Link href={`/settings/plan-templates?type=${t.type}`} className="row-link font-semibold">
                             {t.name}
                           </Link>
-                          <span className="block text-secondary">{terms.planType[t.type]}</span>
+                          {/* The kind, unless the name already says it ("De-escalation guide"). */}
+                          {t.name.trim().toLowerCase() !== terms.planType[t.type].trim().toLowerCase() && (
+                            <span className="block text-sm text-secondary">{terms.planType[t.type]}</span>
+                          )}
                         </th>
                         <td className="text-right">{t.sections.length}</td>
                         <td className="hidden @xl:table-cell">{signers(t.signerRoles)}</td>
@@ -87,7 +87,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
           <section aria-labelledby="template-sections" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <h2 id="template-sections">{open.name}</h2>
+                <Heading level={2} size={5} id="template-sections">{open.name}</Heading>
                 <span className="text-secondary">{w.savedLine(terms.planType[open.type], format.date(open.savedOn), open.savedBy?.name ?? null)}</span>
                 <span className="text-secondary">{w.inUse(open.plans)}</span>
               </div>

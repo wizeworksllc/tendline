@@ -64,7 +64,7 @@ export function RemoveHolidayDialog({ holiday }: { holiday: Holiday }) {
   const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" variant="ghost" aria-label={s.removeField(holiday.name)}>{t.common.remove}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={s.removeField(holiday.name)}>{t.common.remove}</Button>}
       title={s.removeNamed(holiday.name)}
       description={s.holidays.removeText(f.date(holiday.day))}
       action={removeHoliday.bind(null, holiday.id)}

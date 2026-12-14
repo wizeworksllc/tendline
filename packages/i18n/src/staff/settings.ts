@@ -31,7 +31,7 @@ const en = {
 
   /** NAV-05, NAV-08: the person's own sidebar. */
   sidebar: {
-    lede: "Your own sidebar. These choices follow you to every computer you sign in on.",
+    lede: "Your own sidebar. Your choices follow you to every computer.",
     pinned: "Pinned clients",
     pinnedText: (max: number) =>
       `Up to ${max} clients you open often. The sidebar shows their initials and services, never their names. Pin a client from their record.`,
@@ -84,7 +84,7 @@ const en = {
 
   /** TEN-03, TEN-04: how the agency looks. */
   branding: {
-    lede: "How the apps, portal, emails and printed cards look for this agency. A change shows everywhere within a minute.",
+    lede: "How the apps, portal, emails and cards look. A change shows within a minute.",
     edit: "Edit",
     editContact: "Edit name and contact",
     editColors: "Edit colors",
@@ -391,11 +391,13 @@ const en = {
 
   /** PLAT-01: staff accounts and roles. */
   users: {
-    lede: "Who has a staff account, which roles they hold and what each role can do. Roles decide what a person can open and whose clients they see.",
+    lede: "Who has a staff account, and what each role can open.",
     show: "Show",
     people: "People",
     roles: "Roles",
     searchPeople: "Search people",
+    /** Under a person's roles: whose clients they see, short. */
+    sees: (scope: string) => `Sees ${scope}`,
     noMatch: "No one by that name or email",
     noMatchText: "Try part of a name, or clear the search.",
     none: "No staff accounts yet",
@@ -459,7 +461,7 @@ const en = {
 
   /** PLAT-07, BILL-01: Regional Centers, their services and rates. */
   centers: {
-    lede: "The Regional Centers this agency is vendored with, the services and rates on each vendor number, and whether its billing worksheet is ready.",
+    lede: "The Regional Centers you are vendored with, their rates and billing worksheets.",
     none: "No Regional Centers yet",
     noneText: "Add each center the agency is vendored with. Billing worksheets need at least one. An agency that bills homes or programs itself adds them as private-pay customers instead.",
     privatePay: "Private-pay customers",
@@ -471,6 +473,8 @@ const en = {
     counties: "Counties served",
     services: "Services",
     activeClients: "Active clients",
+    /** The table column: short, so the header keeps one line. */
+    clientsCol: "Clients",
     worksheet: "Worksheet",
     inactive: " (inactive)",
     vendored: "Vendored services",
@@ -566,7 +570,7 @@ const en = {
 
   /** PLAT-07: the days the agency is closed. */
   holidays: {
-    lede: "Days the agency is closed. The referral clock skips them, and hour targets can drop for them.",
+    lede: "Days the agency is closed. The referral clock skips them.",
     yearHolidays: (year: number) => `${year} holidays`,
     year: "Year",
     date: "Date",
@@ -609,7 +613,7 @@ const en = {
 
   /** EXP-01, EXP-02, EXP-04: mileage. */
   mileage: {
-    lede: "How mileage is paid. The field app counts the miles from each check-out to the next check-in.",
+    lede: "How mileage is paid: the miles from each check-out to the next check-in.",
     rate: "Rate per mile",
     pastKeep: "Past visits keep the rate on their date. A rate that has started can't be changed or removed.",
     noRate: "No rate per mile yet",
@@ -649,7 +653,7 @@ const en = {
 
   /** PAY-01 (Q-09): the payroll file. */
   payrollFile: {
-    lede: "How the file from each pay period is laid out, so your payroll system can import it.",
+    lede: "How each pay period's file is laid out for your payroll system.",
     layout: "Layout",
     mileageCode: "Mileage earning code",
     mileageCodeText: "The code for mileage paid on top of wages.",
@@ -688,7 +692,7 @@ const en = {
 
   /** VISIT-07: session note templates. */
   noteTemplates: {
-    lede: "The forms consultants fill in after each visit, one for each service. Changing a template makes a new version; notes already written keep theirs.",
+    lede: "The note form for each service. Notes already written keep their version.",
     none: "No note templates yet",
     noneText: "Add a template for each service. Consultants can't write a session note for a service without one.",
     /** VISIT-07: what a field that picks from the plan lists. */
@@ -731,7 +735,7 @@ const en = {
 
   /** CLIENT-03, PLAT-07: Settings: Plan templates. */
   planTemplates: {
-    lede: "The plans BCBAs write, one template for each kind of plan. A change reaches plans started or reviewed after it. Plans already written keep their sections.",
+    lede: "One template for each kind of plan. Plans already written keep their sections.",
     none: "No plan templates yet",
     noneText: "Add a template for each kind of plan the agency writes. A plan of that kind can't be started without one.",
     templates: "Templates",
@@ -788,7 +792,7 @@ const en = {
 
   /** VISIT-10: facilities and their sessions. */
   facilities: {
-    lede: "Group homes, day programs and supported living sites. A visit or a session at one checks in with no client card: the phone's location is checked against the facility's address.",
+    lede: "Group homes, day programs and living sites. Check-in uses the facility's address.",
     unmapped: (n: number) => `${n} ${n === 1 ? "address" : "addresses"} not found on the map`,
     unmappedText: "Check-ins there are flagged, because the location can't be checked. Correct the street, city or ZIP code.",
     none: "No facilities yet",
@@ -797,9 +801,10 @@ const en = {
     facility: "Facility",
     address: "Address",
     clients: "Clients",
-    checkIn: "Check-in",
+    checkIn: "Check-in radius",
     inactive: "Inactive",
-    within: (meters: number) => `Within ${meters} m`,
+    /** D-62: the badge is the distance alone; the column says what it is. */
+    within: (meters: number) => `${meters} m`,
     notFound: "Not mapped",
     billedAs: (name: string) => ` · billed as ${name}`,
     clientsN: (n: number) => `${n} ${n === 1 ? "client" : "clients"}`,
@@ -853,7 +858,7 @@ const en = {
 
   /** VISIT-02, APPR-01, DASH-03: visit verification. */
   verification: {
-    lede: "When a visit passes on its own and when a supervisor has to look. Tighter limits mean more reviews.",
+    lede: "When a visit passes on its own, and when a supervisor must look.",
     checks: "Checks",
     editChecks: "Edit checks",
     editChecksText: "A visit outside a limit is flagged for a supervisor. Tighter limits mean more reviews.",
@@ -870,7 +875,7 @@ const en = {
     clock: "Clock",
     clockText: "The phone's clock is this close to the server's",
     mileage: "Mileage",
-    mileageText: "Edited miles stay this close to the worked-out miles",
+    mileageText: "Edited miles stay this close to the worked-out miles. Set on Mileage",
     card: "Card",
     cardText: "The scanned card is active and belongs to the client",
     manual: "Manual check-in",
@@ -908,7 +913,7 @@ const en = {
 
   /** PLAT-03: the audit log. */
   audit: {
-    lede: "Every view and change of client data, and every sign-in and export, kept for at least 6 years. Entries can't be changed or removed.",
+    lede: "Every view, change, sign-in and export, kept 6 years. Nothing can be changed.",
     exportCsv: "Export CSV",
     entries: "Entries",
     action: "Action",
@@ -975,7 +980,7 @@ const en = {
 
   /** PLAT-06: every record and file, as one download. */
   dataExport: {
-    lede: "Download every record and file the agency holds, as one ZIP file. Keep your own copy, or take it to another system.",
+    lede: "Download every record and file the agency holds, as one ZIP file.",
     download: "Download all data",
     holds: "What the download holds",
     records: "Every record",
@@ -1001,7 +1006,7 @@ const en = {
 
   /** Q-14, CLIENT-06: record retention. */
   retention: {
-    lede: "How long a discharged client's records are kept. Nothing is deleted on its own: when a record's date passes, you get a notice and decide with your counsel.",
+    lede: "How long a discharged client's records are kept. Nothing is deleted on its own.",
     years: "Years after discharge",
     yearsText: "Records are kept this long after the client is discharged. Title 17 asks for 5 years or more.",
     yearsValue: (n: number) => `${n} years`,
@@ -1070,7 +1075,7 @@ const es: Words = {
   removeField: (name) => `Quitar ${name}`,
 
   sidebar: {
-    lede: "Su propia barra lateral. Estas opciones le siguen a cada computadora donde inicie sesión.",
+    lede: "Su propia barra lateral. Sus opciones le siguen a cada computadora.",
     pinned: "Clientes fijados",
     pinnedText: (max) =>
       `Hasta ${max} clientes que abre con frecuencia. La barra lateral muestra sus iniciales y servicios, nunca sus nombres. Fije un cliente desde su expediente.`,
@@ -1120,7 +1125,7 @@ const es: Words = {
   },
 
   branding: {
-    lede: "Cómo se ven las aplicaciones, el portal, los correos y las tarjetas impresas de esta agencia. Un cambio se ve en todas partes en menos de un minuto.",
+    lede: "Cómo se ven las apps, el portal, los correos y las tarjetas. Un cambio se ve en un minuto.",
     edit: "Editar",
     editContact: "Editar nombre y contacto",
     editColors: "Editar colores",
@@ -1419,11 +1424,12 @@ const es: Words = {
   },
 
   users: {
-    lede: "Quién tiene cuenta del personal, qué roles tiene y lo que puede hacer cada rol. Los roles deciden lo que una persona puede abrir y qué clientes ve.",
+    lede: "Quién tiene cuenta del personal, y lo que puede abrir cada rol.",
     show: "Mostrar",
     people: "Personas",
     roles: "Roles",
     searchPeople: "Buscar personas",
+    sees: (scope) => `Ve ${scope}`,
     noMatch: "Nadie con ese nombre o correo",
     noMatchText: "Pruebe con parte de un nombre, o borre la búsqueda.",
     none: "Aún no hay cuentas del personal",
@@ -1482,7 +1488,7 @@ const es: Words = {
   },
 
   centers: {
-    lede: "Los Centros Regionales con los que la agencia tiene contrato, los servicios y tarifas de cada número de proveedor, y si su hoja de facturación está lista.",
+    lede: "Los Centros Regionales con los que tiene contrato, sus tarifas y hojas de facturación.",
     none: "Aún no hay Centros Regionales",
     noneText: "Agregue cada centro con el que la agencia tiene contrato. Las hojas de facturación necesitan al menos uno. Una agencia que factura directamente a hogares o programas los agrega como clientes de pago privado.",
     privatePay: "Clientes de pago privado",
@@ -1493,6 +1499,7 @@ const es: Words = {
     counties: "Condados",
     services: "Servicios",
     activeClients: "Clientes activos",
+    clientsCol: "Clientes",
     worksheet: "Hoja",
     inactive: " (inactivo)",
     vendored: "Servicios contratados",
@@ -1587,7 +1594,7 @@ const es: Words = {
   },
 
   holidays: {
-    lede: "Días en que la agencia cierra. El reloj de referidos no los cuenta, y las metas de horas pueden bajar por ellos.",
+    lede: "Días en que la agencia cierra. El reloj de referidos no los cuenta.",
     yearHolidays: (year) => `Días festivos de ${year}`,
     year: "Año",
     date: "Fecha",
@@ -1628,7 +1635,7 @@ const es: Words = {
   },
 
   mileage: {
-    lede: "Cómo se paga el millaje. La app de campo cuenta las millas desde cada salida hasta la siguiente llegada.",
+    lede: "Cómo se paga el millaje: las millas de cada salida a la siguiente llegada.",
     rate: "Tarifa por milla",
     pastKeep: "Las visitas anteriores conservan la tarifa de su fecha. Una tarifa que ya empezó no se puede cambiar ni quitar.",
     noRate: "Aún no hay tarifa por milla",
@@ -1667,7 +1674,7 @@ const es: Words = {
   },
 
   payrollFile: {
-    lede: "Cómo se organiza el archivo de cada período de pago, para que su sistema de nómina pueda importarlo.",
+    lede: "Cómo se organiza el archivo de cada período para su sistema de nómina.",
     layout: "Formato",
     mileageCode: "Código de ingreso por millaje",
     mileageCodeText: "El código para el millaje pagado además del sueldo.",
@@ -1704,7 +1711,7 @@ const es: Words = {
   },
 
   noteTemplates: {
-    lede: "Los formularios que los consultores llenan después de cada visita, uno por servicio. Cambiar una plantilla crea una versión nueva; las notas ya escritas conservan la suya.",
+    lede: "El formulario de nota de cada servicio. Las notas ya escritas conservan su versión.",
     none: "Aún no hay plantillas de notas",
     noneText: "Agregue una plantilla para cada servicio. Los consultores no pueden escribir una nota de sesión de un servicio sin plantilla.",
     planStepsText: "Muestra los pasos del plan firmado del cliente para el servicio de la visita, como los pasos para calmar la situación de un plan de crisis.",
@@ -1743,7 +1750,7 @@ const es: Words = {
   },
 
   planTemplates: {
-    lede: "Los planes que escriben los BCBA, una plantilla para cada tipo de plan. Un cambio llega a los planes que se empiezan o se revisan después. Los planes ya escritos conservan sus secciones.",
+    lede: "Una plantilla para cada tipo de plan. Los planes ya escritos conservan sus secciones.",
     none: "Aún no hay plantillas de planes",
     noneText: "Agregue una plantilla para cada tipo de plan que escribe la agencia. Sin ella no se puede empezar un plan de ese tipo.",
     templates: "Plantillas",
@@ -1798,7 +1805,7 @@ const es: Words = {
   },
 
   facilities: {
-    lede: "Hogares grupales, programas de día y sitios de vida con apoyo. Una visita o sesión en uno registra la llegada sin tarjeta del cliente: la ubicación del teléfono se compara con la dirección del centro.",
+    lede: "Hogares grupales, programas de día y sitios de vida. La llegada usa la dirección del centro.",
     unmapped: (n) => `${n} ${n === 1 ? "dirección no encontrada" : "direcciones no encontradas"} en el mapa`,
     unmappedText: "Las llegadas allí se marcan, porque no se puede revisar la ubicación. Corrija la calle, la ciudad o el código postal.",
     none: "Aún no hay centros",
@@ -1807,9 +1814,9 @@ const es: Words = {
     facility: "Centro",
     address: "Dirección",
     clients: "Clientes",
-    checkIn: "Llegada",
+    checkIn: "Radio de llegada",
     inactive: "Inactivo",
-    within: (meters) => `A menos de ${meters} m`,
+    within: (meters) => `${meters} m`,
     notFound: "Sin mapa",
     billedAs: (name) => ` · se factura como ${name}`,
     clientsN: (n) => `${n} ${n === 1 ? "cliente" : "clientes"}`,
@@ -1861,7 +1868,7 @@ const es: Words = {
   },
 
   verification: {
-    lede: "Cuándo una visita pasa sola y cuándo tiene que revisarla un supervisor. Límites más estrictos significan más revisiones.",
+    lede: "Cuándo una visita pasa sola, y cuándo debe revisarla un supervisor.",
     checks: "Controles",
     editChecks: "Editar controles",
     editChecksText: "Una visita fuera de un límite se marca para un supervisor. Límites más estrictos significan más revisiones.",
@@ -1878,7 +1885,7 @@ const es: Words = {
     clock: "Reloj",
     clockText: "El reloj del teléfono está así de cerca del reloj del servidor",
     mileage: "Millaje",
-    mileageText: "Las millas editadas quedan así de cerca de las millas calculadas",
+    mileageText: "Las millas editadas quedan así de cerca de las millas calculadas. Se fija en Millaje",
     card: "Tarjeta",
     cardText: "La tarjeta escaneada está activa y es del cliente",
     manual: "Llegada a mano",
@@ -1915,7 +1922,7 @@ const es: Words = {
   },
 
   audit: {
-    lede: "Cada vista y cambio de datos de clientes, y cada inicio de sesión y exportación, guardados al menos 6 años. Las entradas no se pueden cambiar ni quitar.",
+    lede: "Cada vista, cambio, inicio de sesión y exportación, guardados 6 años. Nada se puede cambiar.",
     exportCsv: "Exportar CSV",
     entries: "Entradas",
     action: "Acción",
@@ -1980,7 +1987,7 @@ const es: Words = {
   },
 
   dataExport: {
-    lede: "Descargue cada expediente y archivo de la agencia en un solo archivo ZIP. Guarde su propia copia, o llévela a otro sistema.",
+    lede: "Descargue cada expediente y archivo de la agencia en un solo archivo ZIP.",
     download: "Descargar todos los datos",
     holds: "Qué contiene la descarga",
     records: "Cada registro",
@@ -2005,7 +2012,7 @@ const es: Words = {
   },
 
   retention: {
-    lede: "Cuánto tiempo se guardan los expedientes de un cliente dado de alta. Nada se borra solo: cuando pasa la fecha de un expediente, recibe un aviso y decide con su asesor legal.",
+    lede: "Cuánto se guardan los expedientes de un cliente dado de alta. Nada se borra solo.",
     years: "Años después del alta",
     yearsText: "Los expedientes se guardan este tiempo después del alta del cliente. El Título 17 pide 5 años o más.",
     yearsValue: (n) => `${n} años`,

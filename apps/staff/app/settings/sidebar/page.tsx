@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Avatar, Card, CardBody, EmptyState, Kbd, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Avatar, Card, CardBody, EmptyState, Heading, Kbd, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { MAX_PINS } from "@tendline/contracts";
 import { Pin } from "@tendline/ui/icons";
 import { PinButton } from "@/components/pin-button";
@@ -23,7 +23,7 @@ export default async function SidebarSettingsPage() {
     <SettingsPage title={t.shared.settingsNav.pages.sidebar.label} description={w.lede}>
       <section aria-labelledby="pins" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id="pins">{w.pinned}</h2>
+          <Heading level={2} size={5} id="pins">{w.pinned}</Heading>
           <p className="text-secondary">{w.pinnedText(MAX_PINS)}</p>
         </div>
         <Card>
@@ -57,7 +57,7 @@ export default async function SidebarSettingsPage() {
       </section>
 
       <section aria-labelledby="collapse" className="flex flex-col gap-1">
-        <h2 id="collapse">{w.collapse}</h2>
+        <Heading level={2} size={5} id="collapse">{w.collapse}</Heading>
         <p className="text-secondary">
           {w.collapseText} <Kbd size="sm">Ctrl</Kbd> + <Kbd size="sm">[</Kbd>. {w.collapseKept}
         </p>

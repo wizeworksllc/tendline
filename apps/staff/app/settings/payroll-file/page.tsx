@@ -88,7 +88,7 @@ export default async function PayrollFileSettingsPage() {
       <section aria-labelledby="columns" className="flex flex-col gap-3">
         <Heading level={2} size={4} id="columns">{w.columns}</Heading>
         <Card>
-          <Table wrapperClassName="@container">
+          <Table size="sm" wrapperClassName="@container">
             <thead>
               <tr>
                 <th scope="col">{w.column}</th>

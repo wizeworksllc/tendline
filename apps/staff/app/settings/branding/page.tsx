@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import { SIGN_IN_LOGO_HEIGHT, SIGN_IN_PHOTO_SLOT, type Branding, type SiteImage } from "@tendline/contracts";
 import Link from "next/link";
 import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
@@ -78,7 +78,7 @@ export default async function BrandingPage() {
         <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
           <section aria-labelledby="brand-name" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="brand-name">{w.nameContact}</h2>
+              <Heading level={2} size={5} id="brand-name">{w.nameContact}</Heading>
               <EditContactDialog branding={branding} />
             </div>
             <Definitions
@@ -100,7 +100,7 @@ export default async function BrandingPage() {
           </section>
 
           <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
-            <h2 id="brand-logo">{w.logo}</h2>
+            <Heading level={2} size={5} id="brand-logo">{w.logo}</Heading>
             <Card>
               <CardBody className="gap-4 @md:flex-row @md:items-center">
                 {/* What the sign-in pages show above the form (WEB-08, D-60), drawn by the same part at the same height. */}
@@ -117,7 +117,7 @@ export default async function BrandingPage() {
 
           <section aria-labelledby="brand-sign-in" className="flex flex-col gap-3 @2xl:col-span-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="brand-sign-in">{w.signIn}</h2>
+              <Heading level={2} size={5} id="brand-sign-in">{w.signIn}</Heading>
               <EditSignInDialog branding={branding} />
             </div>
             <p className="text-secondary">{w.signInUsed}</p>
@@ -144,7 +144,7 @@ export default async function BrandingPage() {
 
           <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="brand-colors">{w.colors}</h2>
+              <Heading level={2} size={5} id="brand-colors">{w.colors}</Heading>
               <EditColorsDialog primary={primary.value} accent={accent.value} ownAccent={accent.own} />
             </div>
             <Card>
@@ -161,12 +161,12 @@ export default async function BrandingPage() {
 
           <section aria-labelledby="brand-words" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="brand-words">{w.words}</h2>
+              <Heading level={2} size={5} id="brand-words">{w.words}</Heading>
               <EditWordsDialog terminology={branding.terminology} />
             </div>
             {changed.length ? (
               <Card>
-                <Table>
+                <Table size="sm">
                   <thead>
                     <tr>
                       <th scope="col">{w.standard}</th>
@@ -197,9 +197,9 @@ export default async function BrandingPage() {
       </div>
 
       <section aria-labelledby="brand-domains" className="flex flex-col gap-3">
-        <h2 id="brand-domains">{w.domains}</h2>
+        <Heading level={2} size={5} id="brand-domains">{w.domains}</Heading>
         <Card>
-          <Table wrapperClassName="@container">
+          <Table size="sm" wrapperClassName="@container">
             <thead>
               <tr>
                 <th scope="col">{w.address}</th>
