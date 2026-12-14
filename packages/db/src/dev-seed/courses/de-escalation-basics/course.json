@@ -10,7 +10,7 @@
       "key": "noticing-escalation",
       "title": { "en": "Noticing escalation early", "es": "Notar la escalada a tiempo" },
       "summary": { "en": "The small changes that come before a crisis.", "es": "Los pequeños cambios que llegan antes de una crisis." },
-      "minutes": 5,
+      "minutes": 1,
       "file": "lesson.mp4",
       "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
       "quiz": [
@@ -29,7 +29,7 @@
       "key": "voice-and-space",
       "title": { "en": "Your voice and your space", "es": "Su voz y su espacio" },
       "summary": { "en": "How to speak, where to stand and what to offer.", "es": "Cómo hablar, dónde pararse y qué ofrecer." },
-      "minutes": 4,
+      "minutes": 1,
       "file": "voice-and-space.pdf",
       "quiz": [
         {
@@ -46,7 +46,7 @@
       "key": "after-the-moment",
       "title": { "en": "After the moment passes", "es": "Cuando pasa el momento" },
       "summary": { "en": "What to do and write down once everyone is calm.", "es": "Qué hacer y anotar cuando todos están tranquilos." },
-      "minutes": 3,
+      "minutes": 1,
       "file": "after-the-moment.pdf"
     }
   ]

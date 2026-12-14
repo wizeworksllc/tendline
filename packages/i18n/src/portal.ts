@@ -268,9 +268,9 @@ export interface PortalWords {
   questionsLede: string;
   questionN: (n: number, total: number) => string;
   pickAnswer: string;
-  checkAnswers: string;
+  checkAnswers: (questions: number) => string;
   notQuite: (wrong: number) => string;
-  tryWrong: string;
+  tryWrong: (questions: number) => string;
   markRead: string;
   finishLesson: string;
   wrongAnswer: string;
@@ -533,7 +533,7 @@ const en: PortalWords = {
   sign: "Sign",
 
   training: "Training",
-  trainingLede: "Short lessons from your care team. Watch each one, then answer a few questions.",
+  trainingLede: "Short lessons from your care team. Watch or read each one, then answer a few questions.",
   noTraining: "No training yet",
   noTrainingBody: "When your care team gives you a course, it shows here.",
   forClient: (name) => `For ${name}`,
@@ -562,9 +562,12 @@ const en: PortalWords = {
   questionsLede: "Pick one answer for each question.",
   questionN: (n, total) => `Question ${n} of ${total}`,
   pickAnswer: "Pick an answer.",
-  checkAnswers: "Check answers",
+  checkAnswers: (questions) => (questions === 1 ? "Check answer" : "Check answers"),
   notQuite: (wrong) => (wrong === 1 ? "1 answer is not right yet." : `${wrong} answers are not right yet.`),
-  tryWrong: "Look at the marked questions and try again. You can watch the video again first.",
+  tryWrong: (questions) =>
+    questions === 1
+      ? "Look at the marked question and try again. You can watch the video again first."
+      : "Look at the marked questions and try again. You can watch the video again first.",
   markRead: "I read it",
   finishLesson: "Finish the lesson",
   wrongAnswer: "Not right yet. Try another answer.",
@@ -825,7 +828,7 @@ const es: PortalWords = {
   sign: "Firmar",
 
   training: "Capacitación",
-  trainingLede: "Lecciones cortas de su equipo de atención. Vea cada una y luego conteste unas preguntas.",
+  trainingLede: "Lecciones cortas de su equipo de atención. Vea o lea cada una y luego conteste unas preguntas.",
   noTraining: "Todavía no hay capacitación",
   noTrainingBody: "Cuando su equipo de atención le asigne un curso, aparecerá aquí.",
   forClient: (name) => `Para ${name}`,
@@ -854,9 +857,12 @@ const es: PortalWords = {
   questionsLede: "Elija una respuesta para cada pregunta.",
   questionN: (n, total) => `Pregunta ${n} de ${total}`,
   pickAnswer: "Elija una respuesta.",
-  checkAnswers: "Revisar respuestas",
+  checkAnswers: (questions) => (questions === 1 ? "Revisar respuesta" : "Revisar respuestas"),
   notQuite: (wrong) => (wrong === 1 ? "1 respuesta todavía no es correcta." : `${wrong} respuestas todavía no son correctas.`),
-  tryWrong: "Revise las preguntas marcadas e intente de nuevo. Si quiere, vea el video otra vez primero.",
+  tryWrong: (questions) =>
+    questions === 1
+      ? "Revise la pregunta marcada e intente de nuevo. Si quiere, vea el video otra vez primero."
+      : "Revise las preguntas marcadas e intente de nuevo. Si quiere, vea el video otra vez primero.",
   markRead: "Ya lo leí",
   finishLesson: "Terminar la lección",
   wrongAnswer: "Todavía no es correcta. Pruebe otra respuesta.",
