@@ -52,10 +52,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
                       <span className="text-sm text-secondary">{w.lessons(x.lessons)}</span>
                     </span>
                   </th>
-                  <td data-label={w.givenTo} className="text-end tabular-nums">
-                    {w.people(x.assigned)}
-                    {x.staff > 0 && <span className="text-secondary">{w.staff(x.staff)}</span>}
-                  </td>
+                  <td data-label={w.givenTo} className="text-end whitespace-nowrap tabular-nums">{w.givenToCount(x.assigned, x.staff)}</td>
                   <td data-label={w.finished} className="text-end tabular-nums">{percent(x.finished, x.assigned)}</td>
                   <td data-label={w.started} className="text-end tabular-nums">{x.started}</td>
                   <td data-label={w.notStarted} className={`text-end tabular-nums ${x.notStarted ? "font-semibold" : ""}`}>{x.notStarted}</td>
@@ -93,12 +90,12 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
             </thead>
             <tbody>
               {r.people.map((p) => (
-                <tr key={p.enrollmentId}>
+                <tr key={p.enrollmentId} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       {p.person.kind === "staff" ? (
                         <>
-                          <Link href={`/staff/${p.person.id}`} className="link link-hover font-semibold">{p.person.name}</Link>
+                          <Link href={`/staff/${p.person.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{p.person.name}</Link>
                           <span className="text-sm text-secondary">{p.person.title ?? w.staffTitle}</span>
                         </>
                       ) : (
@@ -106,7 +103,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
                           <span className="font-semibold">{p.person.name}</span>
                           <span className="text-sm text-secondary">
                             {terms.contactRelationship[p.person.relationship]} ·{" "}
-                            <Link href={`/clients/${p.person.clientId}`} className="link link-hover">{p.person.client}</Link>
+                            <Link href={`/clients/${p.person.clientId}`} className="link link-hover row-link">{p.person.client}</Link>
                           </span>
                         </>
                       )}

@@ -46,6 +46,10 @@ function badges(lang: Lang): Record<string, string> {
   add("payroll", { exported: s.shared.payroll.exported, ready: s.shared.payroll.ready, open: s.shared.payroll.open });
   add("signIn", { switchedOff: s.shared.signIn.switchedOff });
   add("visit", { notCheckedIn: s.shared.visit.notCheckedIn });
+  const auth = s.office.reports.auth;
+  add("reports.auth", { renewed: auth.stateRenewed, asked: auth.stateAsked, none: auth.stateNone });
+  add("reports.referrals", { late: s.office.reports.referrals.late, notAnswered: s.office.reports.referrals.notAnswered, running: s.office.reports.referrals.running });
+  add("reports.billing", { awaitingPayment: s.office.reports.billing.awaitingPayment });
   add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });
   add("field.state", fieldWords(lang).state);
   const p = portalWords(lang);

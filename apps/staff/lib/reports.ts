@@ -54,3 +54,32 @@ export function minutesText(m: number, lang: Lang): string {
 export function toCsv(rows: (string | number | null)[][]): string {
   return rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n") + "\r\n";
 }
+
+/**
+ * REF-05: a month table's rows, with each run of empty months folded into one
+ * row. A month is kept on its own when it has something in it, when it is the
+ * month under way, or when it is the month open below the table.
+ */
+export type MonthRun<T> = { kind: "month"; row: T } | { kind: "empty"; from: string; to: string };
+
+export function foldEmptyMonths<T extends { month: string }>(rows: T[], empty: (row: T) => boolean, keep: readonly (string | null)[] = []): MonthRun<T>[] {
+  const out: MonthRun<T>[] = [];
+  for (const row of rows) {
+    const last = out.at(-1);
+    if (!empty(row) || keep.includes(row.month)) out.push({ kind: "month", row });
+    else if (last?.kind === "empty") {
+      // The table may run either way; a run always reads oldest to newest.
+      if (row.month < last.from) last.from = row.month;
+      else last.to = row.month;
+    } else out.push({ kind: "empty", from: row.month, to: row.month });
+  }
+  return out;
+}
+
+/** "Jul–Oct 2026", "Nov 2025 – Feb 2026", or "Oct 2026" for one month. */
+export function monthRange(from: string, to: string, lang: Lang): string {
+  const f = staffFormat(lang);
+  if (from === to) return f.monthYear(from);
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${f.monthShort(from)}–${f.monthYear(to)}`;
+  return `${f.monthYear(from)} – ${f.monthYear(to)}`;
+}

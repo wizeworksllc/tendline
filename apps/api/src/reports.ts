@@ -2,7 +2,9 @@
 // owner or operations, and every number on it has a list behind it: a region
 // opens its people, a person opens their visits, a month opens its referrals.
 // Lists carry client names only where the staff app already shows them; the
-// referral and crisis lists carry initials, so an export holds no full names.
+// referral and crisis lists carry initials for the export, so an export holds no
+// full names, and a name for the screen (CLIENT-01: in full for an Owner or
+// Operations, or for the client's own BCBA or team member; initials otherwise).
 // Every read is audited with the report's name and the filter, never a name.
 // The training report names family contacts on screen; its export does not.
 import { Hono, type Context } from "hono";
@@ -440,6 +442,8 @@ export function reportRoutes(db: Db) {
   // REF-05 ?month=YYYY-MM lists that month's referrals.
   r.get("/reports/referrals", async (c) => {
     const monthParam = c.req.query("month");
+    // A referral is no one's client yet: only an Owner or Operations reads the name.
+    const office = c.var.roles.includes("owner") || c.var.roles.includes("operations");
     const body = await inTenant(c, async (tx): Promise<ReferralsReport> => {
       const today = await localToday(tx);
       const months = [today.slice(0, 7)];
@@ -501,6 +505,7 @@ export function reportRoutes(db: Db) {
         referrals: list.map((x) => ({
           id: x.id,
           initials: initialsOf(x.firstName, x.lastName),
+          name: office ? `${x.lastName}, ${x.firstName}` : initialsOf(x.firstName, x.lastName),
           center: x.center,
           receivedAt: split(x.received)!,
           respondedAt: split(x.responded),
@@ -640,6 +645,8 @@ export function reportRoutes(db: Db) {
   r.get("/reports/crisis", async (c) => {
     const outcomeParam = c.req.query("outcome");
     const outcome = outcomeParam === "all" ? "all" : (CRISIS_OUTCOMES.find((o) => o === outcomeParam) ?? null);
+    const office = c.var.roles.includes("owner") || c.var.roles.includes("operations");
+    const reader = c.var.userId ?? null;
     const body = await inTenant(c, async (tx): Promise<CrisisReport> => {
       const m = await reportMonth(tx, c.req.query("month"));
       const range = and(sql`${crisisCalls.receivedAt} >= ${monthAt(m.month)}`, sql`${crisisCalls.receivedAt} < ${monthAt(nextMonth(m.month))}`);
@@ -665,6 +672,9 @@ export function reportRoutes(db: Db) {
               clientId: clients.id,
               firstName: clients.firstName,
               lastName: clients.lastName,
+              assigned: reader
+                ? sql<boolean>`(${clients.bcbaId} = ${reader} or exists (select 1 from app.client_team ct where ct.client_id = ${clients.id} and ct.staff_id = ${reader} and ct.ended_on is null))`
+                : sql<boolean>`false`,
               takenBy: staff.name,
               minutes: crisisCalls.minutes,
               outcome: crisisCalls.outcome,
@@ -689,6 +699,7 @@ export function reportRoutes(db: Db) {
           id: x.id,
           receivedAt: split(x.received)!,
           initials: initialsOf(x.firstName, x.lastName),
+          name: office || x.assigned ? `${x.lastName}, ${x.firstName}` : initialsOf(x.firstName, x.lastName),
           clientId: x.clientId,
           takenBy: x.takenBy,
           minutes: x.minutes,

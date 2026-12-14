@@ -40,7 +40,7 @@ export async function HoursView({ r, query }: { r: HoursReport; query: Record<st
 
   return (
     <>
-      <ReportHeader name="hours" title={t.office.reports.titled(h.title, period)} about={h.about(days, holidays)} exportQuery={query}>
+      <ReportHeader name="hours" title={t.office.reports.titled(h.title, period)} about={h.about(days)} exportQuery={query}>
         <RangeSelect label={t.office.reports.month} param="month" value={r.month} fallback={current} options={monthOptions(r.today, REPORT_MONTHS, lang)} />
       </ReportHeader>
 
@@ -54,6 +54,8 @@ export async function HoursView({ r, query }: { r: HoursReport; query: Record<st
       )}
 
       {r.person ? <PersonView r={r} month={month} h={h} terms={terms} f={f} /> : <GroupView r={r} month={month} h={h} />}
+      {/* How the numbers are made, under the report, so the line under the title stays one short line. */}
+      {r.rows.length > 0 && <p className="-mt-2 text-sm text-secondary">{h.method(holidays)}</p>}
     </>
   );
 }
@@ -105,18 +107,18 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
             <tr>
               <th scope="col">{people ? h.person : h.region}</th>
               <th scope="col" className="text-end">{h.hours}</th>
-              <th scope="col" className="text-end">{h.targetSoFar}</th>
+              <th scope="col" className="text-end whitespace-nowrap">{h.targetSoFar}</th>
               <th scope="col" className="text-end">{h.difference}</th>
-              <th scope="col" className="hidden text-end @2xl:table-cell">{h.monthTarget}</th>
+              <th scope="col" className="hidden text-end whitespace-nowrap @2xl:table-cell">{h.monthTarget}</th>
               {!people && <th scope="col" className="text-end">{h.people}</th>}
-              <th scope="col" className="text-end">{h.verifiedVisits}</th>
+              <th scope="col" className="text-end whitespace-nowrap">{h.verifiedVisits}</th>
             </tr>
           </thead>
           <tbody>
             {r.rows.map((row) => (
               <tr key={row.key} className="row-link-host">
                 <th scope="row">
-                  <Link href={href(row)} className="link link-hover font-semibold row-link">{row.label}</Link>
+                  <Link href={href(row)} className="link link-hover font-semibold whitespace-nowrap row-link">{row.label}</Link>
                 </th>
                 <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(row.hours)}</td>
                 <td data-label={h.targetSoFar} className="text-end tabular-nums">
@@ -129,7 +131,7 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
                 <td data-label={h.difference} className="text-end tabular-nums">{row.targetToDate === null ? "–" : signed(row.hours - row.targetToDate)}</td>
                 <td data-label={h.monthTarget} className="hidden text-end tabular-nums @2xl:table-cell">{row.monthTarget === null ? "–" : hours(row.monthTarget)}</td>
                 {!people && <td data-label={h.people} className="text-end tabular-nums">{row.people}</td>}
-                <td data-label={h.verifiedVisits} className="text-end tabular-nums">
+                <td data-label={h.verifiedVisits} className="text-end whitespace-nowrap tabular-nums">
                   {percent(row.verified, row.visits)}
                   <span className="text-secondary">{h.of(row.visits)}</span>
                 </td>
@@ -221,12 +223,12 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
                 <tr key={v.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">{f.dateShort(v.day)}</Link>
+                      <Link href={`/visits/${v.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{f.dateShort(v.day)}</Link>
                       <span className="text-sm text-secondary">{f.clockRange(v.start, v.end)}</span>
                     </span>
                   </th>
                   <td data-label={h.client}>
-                    <Link href={`/clients/${v.client.id}`} className="link link-hover row-link-over">{fullName(v.client)}</Link>
+                    <Link href={`/clients/${v.client.id}`} className="link link-hover whitespace-nowrap row-link-over">{fullName(v.client)}</Link>
                   </td>
                   <td data-label={h.service} className="hidden @2xl:table-cell">{v.service}</td>
                   <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(v.hours)}</td>

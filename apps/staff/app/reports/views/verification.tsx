@@ -53,7 +53,7 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
                     <th scope="col" className="text-end">{w.visits}</th>
                     <th scope="col" className="text-end">{w.verified}</th>
                     <th scope="col" className="text-end">{w.flagged}</th>
-                    <th scope="col" className="text-end">{w.manual}</th>
+                    <th scope="col" className="text-end whitespace-nowrap">{w.manualHead}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -61,14 +61,14 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
                     <tr key={row.staff.id} className="row-link-host">
                       <th scope="row" className="font-normal">
                         <span className="flex flex-col gap-0.5">
-                          <Link href={visits(row.staff.id)} className="link link-hover font-semibold row-link">{row.staff.name}</Link>
+                          <Link href={visits(row.staff.id)} className="link link-hover font-semibold whitespace-nowrap row-link">{row.staff.name}</Link>
                           {row.staff.region && <span className="text-sm text-secondary">{row.staff.region}</span>}
                         </span>
                       </th>
                       <td data-label={w.visits} className="text-end tabular-nums">{row.visits}</td>
                       <td data-label={w.verified} className="text-end tabular-nums">{percent(row.verified, row.visits)}</td>
                       <td data-label={w.flagged} className="text-end tabular-nums">{row.flagged}</td>
-                      <td data-label={w.manual} className="text-end tabular-nums">{row.manual}</td>
+                      <td data-label={w.manualHead} className="text-end tabular-nums">{row.manual}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -78,7 +78,7 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
                     <td data-label={w.visits} className="text-end tabular-nums">{t.visits}</td>
                     <td data-label={w.verified} className="text-end tabular-nums">{percent(t.verified, t.visits)}</td>
                     <td data-label={w.flagged} className="text-end tabular-nums">{t.flagged}</td>
-                    <td data-label={w.manual} className="text-end tabular-nums">{t.manual}</td>
+                    <td data-label={w.manualHead} className="text-end tabular-nums">{t.manual}</td>
                   </tr>
                 </tfoot>
               </Table>
