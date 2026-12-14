@@ -112,7 +112,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F19 | My training | `/training` | Consultant | done | 9 | 9 | | Empty state checked (Kayla had no course). Course list checked again after a course is given. |
 | F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
-| F22 | Article | `/library/[id]` | Consultant | todo | | | | |
+| F22 | Article | `/library/[id]` | Consultant | fixing | 8 | 8 | | Confirm works (Confirmed Mon, Dec 14). Hard confirm note words; phone dock hidden by confirm bar; computer confirm bar full width; tab title not the article |
 | F23 | Me | `/me` | Consultant | todo | | | | |
 
 ## Family and facility portal (`apps/portal`)
