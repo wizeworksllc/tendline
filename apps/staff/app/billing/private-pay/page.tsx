@@ -89,15 +89,15 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                   {p.invoices.map((i) => {
                     const s = invoiceState(i, lang);
                     return (
-                      <tr key={i.id}>
+                      <tr key={i.id} className="row-link-host">
                         <th scope="row" className="font-normal">
                           <span className="flex flex-col gap-0.5">
-                            <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold">{invoiceName(i, lang)}</Link>
+                            <Link href={`${BASE}/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
                             {i.memo && <span className="text-sm text-secondary">{i.memo}</span>}
                           </span>
                         </th>
                         <td data-label={w.customer}>
-                          <Link href={`${BASE}/customers/${i.customer.id}`} className="link link-hover">{i.customer.name}</Link>
+                          <Link href={`${BASE}/customers/${i.customer.id}`} className="link link-hover row-link-over">{i.customer.name}</Link>
                         </td>
                         <td data-label={w.date} className="hidden whitespace-nowrap @3xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : w.notIssued}</td>
                         <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>

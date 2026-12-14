@@ -38,16 +38,16 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
             const state = visitState(v, lang);
             const length = v.minutes;
             return (
-              <tr key={v.id}>
+              <tr key={v.id} className="row-link-host">
                 <td className="whitespace-nowrap tabular-nums">
                   {withDate && <div className="text-secondary">{f.label(f.shortDay(v.scheduledStart.day))}</div>}
-                  <Link href={`/visits/${v.id}`} className="link link-hover font-semibold">
+                  <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">
                     {f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}
                   </Link>
                   <span className="text-secondary @3xl:hidden"> · {v.staff.name}</span>
                 </td>
                 <th scope="row">
-                  <Link href={`/clients/${v.client.id}`} className="link link-hover">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
+                  <Link href={`/clients/${v.client.id}`} className="link link-hover row-link-over">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
                 </th>
                 <td className="hidden @3xl:table-cell">
                   <div className="flex flex-col gap-0.5">
@@ -79,7 +79,7 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
                     <StateLabel {...state} />
                     {/* VISIT-01: a late visit gets a way to reach the consultant at once. */}
                     {v.late && v.staff.phone && (
-                      <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm print:hidden" aria-label={t.callName(v.staff.name)}>
+                      <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm row-link-over print:hidden" aria-label={t.callName(v.staff.name)}>
                         <PhoneCall aria-hidden />
                         {t.call}
                       </a>

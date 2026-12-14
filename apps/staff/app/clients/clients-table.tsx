@@ -36,9 +36,9 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
             const next = c.nextAuthorization;
             const state = next ? authState(next, today, lang) : null;
             return (
-              <tr key={c.id}>
+              <tr key={c.id} className="row-link-host">
                 <th scope="row">
-                  <Link href={`/clients/${c.id}`} className="link link-hover">{listName(c)}</Link>
+                  <Link href={`/clients/${c.id}`} className="link link-hover row-link">{listName(c)}</Link>
                   <div className="font-normal text-secondary">
                     {c.uci && <span className="font-mono">UCI {c.uci}</span>}
                     {c.uci && c.city && ", "}
@@ -77,7 +77,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                 </td>
                 <td className="hidden whitespace-nowrap @4xl:table-cell">
                   {c.nextVisit ? (
-                    <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover">
+                    <Link href={`/visits/${c.nextVisit.id}`} className="link link-hover row-link-over">
                       {f.label(upcoming(c.nextVisit.start, today, lang))}
                     </Link>
                   ) : (

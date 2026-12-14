@@ -51,14 +51,14 @@ export default async function NotesOverduePage() {
               </thead>
               <tbody>
                 {report.items.map((n) => (
-                  <tr key={n.visitId}>
+                  <tr key={n.visitId} className="row-link-host">
                     <th scope="row">
-                      <Link href={`/visits/${n.visitId}`} className="link link-hover font-semibold">
+                      <Link href={`/visits/${n.visitId}`} className="link link-hover font-semibold row-link">
                         {n.staff.name}
                       </Link>
                     </th>
                     <td data-label={k.client}>
-                      <Link href={`/clients/${n.client.id}`} className="link link-hover">
+                      <Link href={`/clients/${n.client.id}`} className="link link-hover row-link-over">
                         {n.client.name}
                       </Link>
                     </td>

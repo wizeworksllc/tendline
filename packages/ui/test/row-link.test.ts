@@ -38,6 +38,14 @@ const ROWS: [string, string][] = [
   ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
 ];
 
+/** Tables whose rows have one main destination and other controls on top (D-64, amended). */
+const MAIN_ROWS: [string, string][] = [
+  ["CLIENT-01 clients list", "apps/staff/app/clients/clients-table.tsx"],
+  ["VISIT-01 visits list", "apps/staff/app/visits/visits-table.tsx"],
+  ["DASH-02 overdue notes", "apps/staff/app/visits/notes/page.tsx"],
+  ["PLAT-07 users", "apps/staff/app/settings/users/page.tsx"],
+];
+
 describe("rows with one destination (D-64)", () => {
   it("PLAT-08 the shared CSS defines the row and link classes", () => {
     const css = read("packages/ui/src/tokens/tendline.css");
@@ -49,6 +57,18 @@ describe("rows with one destination (D-64)", () => {
     const src = read(file);
     expect(src).toContain("row-link-host");
     expect(src).toMatch(/className=\{?[`"][^`"]*\brow-link\b(?!-)/);
+  });
+
+  it("PLAT-08 the shared CSS lifts a row's other controls above its main link", () => {
+    const css = read("packages/ui/src/tokens/tendline.css");
+    expect(css).toMatch(/@utility row-link-over \{[^}]*position: relative;[^}]*z-index: 1;/);
+  });
+
+  it.each(MAIN_ROWS)("PLAT-08 %s: the main link covers the row, the other controls stay on top", (_page, file) => {
+    const src = read(file);
+    expect(src).toContain("row-link-host");
+    expect(src).toMatch(/className=\{?[`"][^`"]*\brow-link\b(?!-)/);
+    expect(src).toMatch(/className=\{?[`"][^`"]*\brow-link-over\b/);
   });
 
   it("PLAT-08 no row takes an onClick: the link is the control", () => {
