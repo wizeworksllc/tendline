@@ -3433,6 +3433,21 @@ export function idleMinutesFrom(env: Readonly<Record<string, string | undefined>
 }
 /** PLAT-01 automatic logoff: the consultant app locks after 5 minutes without use, and opens again with the lock code the person set on that phone. */
 export const LOCK_MINUTES = 5;
+/**
+ * PLAT-01, D-61: the lock limit this server uses, from LOCK_MINUTES in its environment. Unset is
+ * 5 minutes. A longer limit is for dev only (TENDLINE_ENV=dev, made-up data), so a person reviewing
+ * pages is not locked out while a fix is built; it can never pass the 12-hour sign-in. Anywhere
+ * else a longer limit, or a value that is not a whole number of minutes, stops the server.
+ */
+export function lockMinutesFrom(env: Readonly<Record<string, string | undefined>>): number {
+  const raw = env.LOCK_MINUTES?.trim();
+  if (!raw) return LOCK_MINUTES;
+  const minutes = Number(raw);
+  if (!Number.isInteger(minutes) || minutes < 1) throw new Error(`LOCK_MINUTES must be a whole number of minutes, not "${raw}"`);
+  if (minutes > LOCK_MINUTES && env.TENDLINE_ENV !== "dev") throw new Error(`LOCK_MINUTES over ${LOCK_MINUTES} is for dev only (TENDLINE_ENV=dev)`);
+  if (minutes > SESSION_HOURS * 60) throw new Error(`LOCK_MINUTES cannot pass the ${SESSION_HOURS}-hour sign-in`);
+  return minutes;
+}
 /** The lock code is 6 digits; 5 wrong tries sign the person out. */
 export const LOCK_CODE_LENGTH = 6;
 export const LOCK_TRIES = 5;
