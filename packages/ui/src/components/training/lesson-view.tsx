@@ -137,7 +137,8 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
             {open && (
               <>
                 <p className="border-t border-base-300 pt-3 text-sm text-secondary">{t.markReadLede}</p>
-                <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8" loading={pending} onClick={() => submit([])}>
+                {/* Inside the card: the normal button size, like other actions in a card. */}
+                <Button type="button" color="primary" className="w-full max-sm:min-h-11 md:w-auto md:self-start" loading={pending} onClick={() => submit([])}>
                   {t.markRead}
                 </Button>
               </>
@@ -173,7 +174,7 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
               <Alert color="warning" variant="soft" role="alert">
                 <AlertContent>
                   <AlertTitle>{t.notQuite(wrongCount)}</AlertTitle>
-                  <AlertDescription>{t.tryWrong}</AlertDescription>
+                  <AlertDescription>{t.tryWrong(lesson.questions.length)}</AlertDescription>
                 </AlertContent>
               </Alert>
             )}
@@ -212,8 +213,8 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
                 )}
               </fieldset>
             ))}
-            <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:self-start md:px-8" loading={pending} onClick={check}>
-              {t.checkAnswers}
+            <Button type="button" color="primary" className="w-full max-sm:min-h-11 md:w-auto md:self-start" loading={pending} onClick={check}>
+              {t.checkAnswers(lesson.questions.length)}
             </Button>
             </div>
           </CardBody>

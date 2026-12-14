@@ -4,6 +4,10 @@
 // person's progress on a lesson that stays is kept. A lesson taken out of
 // course.json is archived, never deleted.
 //
+// A lesson's length: for an MP4 video it comes from the video itself (rounded
+// up to whole minutes), so the page never shows a length the video disagrees
+// with. "minutes" in course.json is used for PDFs and WebM videos.
+//
 // course.json:
 // {
 //   "title": { "en": "Parent training", "es": "Capacitación para padres" },
@@ -47,6 +51,40 @@ function sniff(bytes: Uint8Array): "video/mp4" | "video/webm" | "application/pdf
   if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "video/webm";
   if (ascii(0, 5) === "%PDF-") return "application/pdf";
   return null;
+}
+
+/**
+ * An MP4's length in seconds, from its movie header (moov > mvhd), or null when
+ * the header is not found. Only box headers are read, never the media.
+ */
+export function mp4Seconds(bytes: Uint8Array): number | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const type = (at: number) => String.fromCharCode(bytes[at + 4]!, bytes[at + 5]!, bytes[at + 6]!, bytes[at + 7]!);
+  const walk = (from: number, to: number): number | null => {
+    let at = from;
+    while (at + 8 <= to) {
+      let size = view.getUint32(at);
+      let header = 8;
+      if (size === 1) {
+        if (at + 16 > to) return null;
+        size = Number(view.getBigUint64(at + 8));
+        header = 16;
+      } else if (size === 0) size = to - at;
+      if (size < header || at + size > to) return null;
+      const t = type(at);
+      if (t === "moov") return walk(at + header, at + size);
+      if (t === "mvhd") {
+        const body = at + header;
+        const version = bytes[body]!;
+        const timescale = view.getUint32(body + (version === 1 ? 20 : 12));
+        const duration = version === 1 ? Number(view.getBigUint64(body + 24)) : view.getUint32(body + 16);
+        return timescale > 0 ? duration / timescale : null;
+      }
+      at += size;
+    }
+    return null;
+  };
+  return walk(0, bytes.byteLength);
 }
 
 interface LessonFile {
@@ -118,7 +156,8 @@ export async function loadCourse(tx: Tx, tenantId: string, key: string, folder: 
           return { lang: lang as CaptionLanguage, bytes: new Uint8Array(text) };
         }),
       );
-      return { bytes, type, captions };
+      const seconds = type === "video/mp4" ? mp4Seconds(bytes) : null;
+      return { bytes, type, captions, minutes: seconds === null ? l.minutes : Math.max(1, Math.ceil(seconds / 60)) };
     }),
   );
 
@@ -141,7 +180,7 @@ export async function loadCourse(tx: Tx, tenantId: string, key: string, folder: 
       kind: f.type === "application/pdf" ? ("document" as const) : ("video" as const),
       title: l.title,
       summary: l.summary ?? {},
-      minutes: l.minutes,
+      minutes: f.minutes,
       fileKey,
       contentType: f.type,
       sizeBytes: f.bytes.byteLength,

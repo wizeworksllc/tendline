@@ -10,14 +10,14 @@
       "key": "before-you-go",
       "title": { "en": "Before you go", "es": "Antes de salir" },
       "summary": { "en": "What to check before you drive to a visit.", "es": "Qué revisar antes de manejar a una visita." },
-      "minutes": 3,
+      "minutes": 1,
       "file": "before-you-go.pdf"
     },
     {
       "key": "leaving-early",
       "title": { "en": "Leaving a visit early", "es": "Salir antes de una visita" },
       "summary": { "en": "When and how to leave, and who to call after.", "es": "Cuándo y cómo salir, y a quién llamar después." },
-      "minutes": 2,
+      "minutes": 1,
       "file": "leaving-early.pdf",
       "quiz": [
         {

@@ -10,7 +10,7 @@
       "key": "warning-signs",
       "title": { "en": "Spotting warning signs", "es": "Reconocer las señales de alerta" },
       "summary": { "en": "What to look for before a hard moment starts.", "es": "Qué observar antes de que empiece un momento difícil." },
-      "minutes": 6,
+      "minutes": 1,
       "file": "lesson.mp4",
       "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
       "quiz": [
@@ -29,7 +29,7 @@
       "key": "staying-calm",
       "title": { "en": "Staying calm yourself", "es": "Mantener la calma" },
       "summary": { "en": "Your voice and your body set the tone.", "es": "Su voz y su cuerpo marcan el tono." },
-      "minutes": 5,
+      "minutes": 1,
       "file": "lesson.mp4",
       "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
       "quiz": [
@@ -47,7 +47,7 @@
       "key": "giving-choices",
       "title": { "en": "Giving choices", "es": "Dar opciones" },
       "summary": { "en": "Why two choices work better than one request, with three examples from home.", "es": "Por qué dos opciones funcionan mejor que una orden, con tres ejemplos de casa." },
-      "minutes": 6,
+      "minutes": 1,
       "file": "lesson.mp4",
       "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
       "quiz": [
@@ -74,7 +74,7 @@
       "key": "after-a-hard-moment",
       "title": { "en": "After a hard moment", "es": "Después de un momento difícil" },
       "summary": { "en": "A one-page guide to read and keep.", "es": "Una guía de una página para leer y guardar." },
-      "minutes": 3,
+      "minutes": 1,
       "file": "after-a-hard-moment.pdf"
     }
   ]
