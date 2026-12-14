@@ -1200,7 +1200,7 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await send(`/visits/${id}/approve`, "POST", {}))).toMatch(/not waiting for review/);
   });
 
-  it("PLAT-04 APPR-03 tells the consultant their visit came back, with the client as initials, until they read it", async () => {
+  it("PLAT-04 APPR-03 CLIENT-01 tells the consultant their visit came back, the client as initials off their team, until they read it", async () => {
     const { id } = await finished();
     const back = await json<VisitDetail>(await send(`/visits/${id}/send-back`, "POST", { comment: "Add the behavior counts" }));
     const asConsultant = (path: string, method = "GET", body?: unknown) =>
@@ -1217,6 +1217,39 @@ describe("visits (VISIT-01)", () => {
     expect(after.unread).toBe(list.unread - 1);
     // Someone else does not see it.
     expect((await get<NotificationList>("/me/notifications")).items.map((n) => n.id)).not.toContain(notice.id);
+
+    // CLIENT-01: once the consultant is on the client's team, the same notice names the client in full.
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.client_team (client_id, staff_id, role) values (${back.client.id}, ${back.staff.id}, 'consultant')`),
+    );
+    try {
+      const named = (await json<NotificationList>(await asConsultant("/me/notifications"))).items.find((n) => n.id === notice.id)!;
+      expect(named.subject).toBe(`${back.client.lastName}, ${back.client.firstName}`);
+    } finally {
+      await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.client_team set ended_on = current_date where client_id = ${back.client.id} and staff_id = ${back.staff.id} and ended_on is null`));
+    }
+  });
+
+  it("PLAT-04 CLIENT-01 names a referral's person in full for the Owner and Operations, with its service, and by initials for anyone else", async () => {
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const { owner, bcba, referral } = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
+      const rc = await one(sql`select id from app.regional_centers limit 1`);
+      const ref = await one(sql`insert into app.referrals (received_at, respond_by, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city)
+        values (now() - interval '30 hours', now() - interval '1 hour', 'form', ${rc}, 'Sam Coordinator', 'Wren', 'Abbott', '2016-02-02', 'Test', 'fbs', 'Fresno') returning id`);
+      const o = await one(sql`select id from app.staff where active and 'owner' = any(roles) limit 1`);
+      const b = await one(sql`select id from app.staff where active and roles = '{bcba}' limit 1`);
+      for (const who of [o, b])
+        await tx.execute(sql`insert into app.notifications (staff_id, kind, entity_id, dedupe_key) values (${who}, 'referral_overdue', ${ref}, ${"test-referral-name:" + ref})`);
+      return { owner: o, bcba: b, referral: ref };
+    });
+    const noticeFor = async (staffId: string) =>
+      (await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": staffId } }))).items.find(
+        (n) => n.href === `/referrals?referral=${referral}`,
+      )!;
+    expect(await noticeFor(owner)).toMatchObject({ subject: "Abbott, Wren", service: "fbs" });
+    expect(await noticeFor(bcba)).toMatchObject({ subject: "W.A.", service: "fbs" });
   });
 
   it("APPR-04 reopens an automatic approval for review and takes its units back off", async () => {
@@ -1804,7 +1837,8 @@ describe("visits (VISIT-01)", () => {
       const notices = await reprints(o);
       expect(notices).toHaveLength(before + 1);
       expect(notices[0]!.href).toBe(`/clients/${manual.client.id}/card`);
-      expect(notices[0]!.subject).toMatch(/^[A-Z].[A-Z].$/);
+      // CLIENT-01: Operations sees every client by full name.
+      expect(notices[0]!.subject).toBe("Fixture, Visita");
     }
     expect(await reprints(consultant)).toEqual([]);
 
@@ -1866,7 +1900,8 @@ describe("visits (VISIT-01)", () => {
       const list = await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": o.id } }));
       const notice = list.items.filter((n) => n.kind === "card_inactive_scan" && n.href === `/visits/${id}`);
       expect(notice).toHaveLength(1);
-      expect(notice[0]!.subject).toMatch(/^[A-Z].[A-Z].$/);
+      // CLIENT-01: Operations sees every client by full name.
+      expect(notice[0]!.subject).toMatch(/^[^,]+, [^,]+$/);
     }
     const mine = await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": consultant } }));
     expect(mine.items.some((n) => n.kind === "card_inactive_scan")).toBe(false);

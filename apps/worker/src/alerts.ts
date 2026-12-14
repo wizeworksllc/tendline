@@ -157,8 +157,33 @@ const contentPublished = (tx: Tx) =>
         and not exists (select 1 from app.content_reads cr where cr.item_id = i.id and cr.staff_id = s.id)`,
   );
 
+/**
+ * PLAT-04: a warning that a later notice has replaced is marked read, so a
+ * person sees one row per thing: "needs an answer within 4 hours" goes once
+ * "past its answer time" arrives for the same referral and person, and a
+ * credential's 60-day notice once its 30-day one arrives. The later notice
+ * stays unread. Returns how many were marked.
+ */
+export async function retireReplaced(tx: Tx): Promise<number> {
+  const rows = await tx.execute<{ id: string }>(sql`
+    update app.notifications old set read_at = now()
+    where old.read_at is null
+      and exists (
+        select 1 from app.notifications later
+        where later.staff_id = old.staff_id and later.entity_id = old.entity_id and later.created_at >= old.created_at and later.id <> old.id
+          and (
+            (old.kind = 'referral_due_soon' and later.kind = 'referral_overdue')
+            or (old.kind = 'credential_expiring' and later.kind = 'credential_expiring'
+                and (later.detail->>'days')::int < (old.detail->>'days')::int)
+          )
+      )
+    returning old.id`);
+  return rows.length;
+}
+
 export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
   for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue, contentPublished]) made += await check(tx);
+  await retireReplaced(tx);
   return made;
 }

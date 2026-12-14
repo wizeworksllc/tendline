@@ -743,9 +743,11 @@ const en = {
     markAll: "Mark all as read",
     gone: "The record is no longer on file",
     new: "New",
-    none: "No notices yet",
-    noneText:
-      "Authorizations ending or low on units, credentials to renew, referrals near their answer time and visits sent back to you show here. An email tells you when new ones arrive.",
+    none: "Nothing new",
+    noneText: "Notices about your work show here. An email tells you when new ones arrive.",
+    /** Day headings over the list, in the reader's time zone. */
+    today: "Today",
+    yesterday: "Yesterday",
     newest: (n: number) => `Showing the newest ${n}.`,
   },
   /** TEN-10: Tendline support coming into the agency. */
@@ -1483,9 +1485,10 @@ const es: Words = {
     markAll: "Marcar todo como leído",
     gone: "El expediente ya no está en el archivo",
     new: "Nuevo",
-    none: "Aún no hay avisos",
-    noneText:
-      "Aquí aparecen las autorizaciones que terminan o con pocas unidades, las credenciales por renovar, los referidos cerca de su hora de respuesta y las visitas que le devolvieron. Un correo le avisa cuando llegan nuevos.",
+    none: "Nada nuevo",
+    noneText: "Aquí aparecen los avisos sobre su trabajo. Un correo le avisa cuando llegan nuevos.",
+    today: "Hoy",
+    yesterday: "Ayer",
     newest: (n) => `Se muestran los ${n} más recientes.`,
   },
   support: {

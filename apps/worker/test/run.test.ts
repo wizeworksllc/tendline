@@ -217,6 +217,40 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     await run();
     expect(await due()).toHaveLength(1);
   });
+  it("PLAT-04 marks a warning read once the later notice for the same thing arrives (REF-04, STAFF-03)", async () => {
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const { referral, credential } = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [rc] = await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`);
+      const [r] = await tx.execute<{ id: string }>(sql`insert into app.referrals (received_at, respond_by, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city)
+        values (now() - interval '30 hours', now() - interval '1 minute', 'form', ${rc!.id}, 'Sam Coordinator', 'Lena', 'Marsh', '2017-03-03', 'Test', 'fbs', 'Fresno') returning id`);
+      // A referral does not change once it arrives, so the warning an earlier pass made is written here.
+      await tx.execute(sql`insert into app.notifications (staff_id, kind, entity_id, dedupe_key, created_at)
+        values (${ids.ops!}, 'referral_due_soon', ${r!.id}, ${"referral_due_soon:" + r!.id}, now() - interval '3 hours')`);
+      const [type] = await tx.execute<{ id: string }>(sql`insert into app.credential_types (name, expires) values ('RBT test', true) returning id`);
+      const [c] = await tx.execute<{ id: string }>(sql`insert into app.credentials (staff_id, credential_type_id, expires_on) values (${ids.consultant!}, ${type!.id}, current_date + 50) returning id`);
+      return { referral: r!.id, credential: c!.id };
+    });
+    const about = (entity: string) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute<{ kind: string; days: number | null; read: boolean }>(
+          sql`select kind, (detail->>'days')::int as days, read_at is not null as read from app.notifications where staff_id = ${ids.ops!} and entity_id = ${entity} order by created_at, kind`,
+        ),
+      );
+
+    await run();
+    expect(await about(credential)).toEqual([{ kind: "credential_expiring", days: 60, read: false }]);
+
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.credentials set expires_on = current_date + 20 where id = ${credential}`));
+    await run();
+    expect(await about(referral)).toEqual([
+      { kind: "referral_due_soon", days: null, read: true },
+      { kind: "referral_overdue", days: null, read: false },
+    ]);
+    expect(await about(credential)).toEqual([
+      { kind: "credential_expiring", days: 60, read: true },
+      { kind: "credential_expiring", days: 30, read: false },
+    ]);
+  });
 });
 
 describe("worker last days (PLAT-01, D-59)", () => {

@@ -80,4 +80,9 @@ jobs:
           missing="$(kubectl kustomize deploy/k8s/platform/nonprod | yq -N 'select(.kind != "Namespace" and .metadata.namespace == null) | .kind + "/" + .metadata.name')"
           if [ -n "$missing" ]; then echo "No namespace on: $missing" >&2; exit 1; fi
       - name: Release scripts parse
-        run: for f in deploy/release/*.sh; do bash -n "$f"; done
+        run: for f in deploy/release/*.sh deploy/images/caddy/*.sh; do bash -n "$f"; done
+      # D-30: the firewall lets the apps' real requests through and still stops attacks.
+      - name: Firewall rules
+        run: |
+          docker build -q -t tendline-caddy-ci deploy/images/caddy >/dev/null
+          bash deploy/images/caddy/waf-test.sh tendline-caddy-ci

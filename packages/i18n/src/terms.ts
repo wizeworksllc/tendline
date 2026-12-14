@@ -127,6 +127,8 @@ export interface Terms {
   visitFlagShort: Record<VisitFlagCode, string>;
   /** PLAT-04: what a notice says. A credential's takes the days left. */
   notification: Record<NotificationKind, (days: number | null) => string>;
+  /** PLAT-04: what a notice is about, one or two words, first on its second line: "Referral · Vang, Itzel". */
+  notificationAbout: Record<NotificationKind, string>;
   /** The checks on a visit record: "Card", "Location". */
   visitCheck: Record<VisitCheck, string>;
   checkInMethod: Record<CheckInMethod, string>;
@@ -323,6 +325,20 @@ const en: Terms = {
     records_due: () => "A discharged client’s records are past their keep-until date",
     content_reminder: () => "An item in News and library needs your confirmation",
     content_published: () => "New in News and library",
+  },
+  notificationAbout: {
+    authorization_ending: "Authorization",
+    authorization_units_low: "Authorization",
+    credential_expiring: "Credential",
+    referral_due_soon: "Referral",
+    referral_overdue: "Referral",
+    visit_sent_back: "Visit",
+    card_inactive_scan: "Check-in card",
+    card_far_scans: "Check-in card",
+    card_reprint_needed: "Check-in card",
+    records_due: "Records",
+    content_reminder: "News",
+    content_published: "News",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -797,6 +813,20 @@ const es: Terms = {
     records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
     content_reminder: () => "Un aviso de Noticias y biblioteca necesita su confirmación",
     content_published: () => "Nuevo en Noticias y biblioteca",
+  },
+  notificationAbout: {
+    authorization_ending: "Autorización",
+    authorization_units_low: "Autorización",
+    credential_expiring: "Credencial",
+    referral_due_soon: "Referido",
+    referral_overdue: "Referido",
+    visit_sent_back: "Visita",
+    card_inactive_scan: "Tarjeta",
+    card_far_scans: "Tarjeta",
+    card_reprint_needed: "Tarjeta",
+    records_due: "Registros",
+    content_reminder: "Noticias",
+    content_published: "Noticias",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
