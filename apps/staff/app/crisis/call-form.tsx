@@ -11,6 +11,7 @@ import { CheckboxesField, picked, TextAreaField, DateTextField, TextField } from
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
 import { logCall } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /**
  * CRISIS-02: one call, in under a minute, in crisis mode (components.md,
@@ -43,7 +44,7 @@ export function CallForm({
   aside?: React.ReactNode;
   more?: React.ReactNode;
 }) {
-  const [state, action, pending] = useActionState(logCall, initialFormState);
+  const [state, action, pending] = useActionState(guardAction(logCall), initialFormState);
   const { lang, t, terms } = useWords();
   const w = t.office.crisis.call;
   const v = state.values;

@@ -28,6 +28,7 @@ import { FieldMessage } from "@tendline/ui/field-message";
 import { DateField } from "@tendline/ui/date-field";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { useWords } from "./lang";
+import { guardAction } from "@tendline/ui/app-updated";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
@@ -101,7 +102,7 @@ function DialogForm({
   children,
 }: Pick<Props, "action" | "submitLabel" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
   const { t } = useWords();
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   // The fields the person has changed since this answer: their errors are gone.
   const [cleared, setCleared] = useState<{ from: FormState; names: string[] }>({ from: state, names: [] });

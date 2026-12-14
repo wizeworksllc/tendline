@@ -1,11 +1,12 @@
 "use client";
-import { useRef, useState, useTransition, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type PointerEvent } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Card, CardBody, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE, READING } from "@/lib/page";
 import { signPlan } from "./actions";
 import { FieldMessage } from "@tendline/ui/field-message";
+import { guardAppUpdated, takeDraft } from "@tendline/ui/app-updated";
 
 /** The pad's drawing box. The API accepts moves and lines inside it, whole numbers only. */
 const W = 300;
@@ -50,6 +51,11 @@ export function SignForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const pad = useRef<SVGSVGElement>(null);
+  // P07: the name typed before a release reloaded the page.
+  useEffect(() => {
+    const kept = takeDraft("name");
+    if (kept) setName(kept);
+  }, []);
   const drawing = useRef(false);
 
   const point = (e: PointerEvent<SVGSVGElement>) => {
@@ -97,14 +103,19 @@ export function SignForm({
     }
     setFailure(null);
     start(async () => {
-      const problem = await signPlan(planId, { signerId, name: name.trim(), signature: typed ? null : path, agreed });
-      if (problem) setFailure(problem);
+      try {
+        const problem = await signPlan(planId, { signerId, name: name.trim(), signature: typed ? null : path, agreed });
+        if (problem) setFailure(problem);
+      } catch (e) {
+        // A release reached the server: "The app was updated" keeps the name for after the reload.
+        if (!guardAppUpdated(e, { name })) throw e;
+      }
     });
   };
 
   return (
     <>
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-32 md:pb-12`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:pb-12`}>
         <p className="hidden text-secondary lg:block">{sub}</p>
         {/* From 1024 px: the form on the left, what they agree to and what changed on the right. */}
         <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">

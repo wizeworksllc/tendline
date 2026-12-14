@@ -15,3 +15,9 @@
 /* The platform default theme. Each agency's own tokens are injected at runtime
    by app/layout.tsx under [data-theme="tenant"]. */
 @import "@tendline/ui/tendline.css";
+
+/* Page review P07: a short page and a long one keep the same width, with or
+   without a scroll bar, so the crisis line never moves. */
+html {
+  scrollbar-gutter: stable;
+}

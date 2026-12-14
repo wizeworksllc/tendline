@@ -25,7 +25,7 @@ export default async function NewShiftPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <TopBar back={{ href: "/shifts", label: t.back }} title={t.addShift} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-32 md:max-w-xl md:pb-12`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:max-w-xl md:pb-12`}>
         {roster.people.length === 0 ? (
           <p>{t.noPeople}</p>
         ) : (

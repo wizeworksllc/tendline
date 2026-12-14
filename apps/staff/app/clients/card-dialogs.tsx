@@ -7,12 +7,13 @@ import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
 import { Printer } from "@tendline/ui/icons";
 import { issueClientCard } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 
 /** CLIENT-04: a client with no working card gets one. */
 export function IssueCardButton({ clientId }: { clientId: string }) {
   const { t } = useWords();
-  const [state, action, pending] = useActionState(issueClientCard.bind(null, clientId), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(issueClientCard.bind(null, clientId)), initialFormState);
   return (
     <form action={action} className="flex flex-col items-start gap-2">
       <Button type="submit" loading={pending}>{t.clients.card.issue}</Button>

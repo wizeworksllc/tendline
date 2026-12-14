@@ -7,6 +7,7 @@ import { consoleWords } from "@tendline/i18n";
 import { askFor } from "@/app/actions";
 import { ChoiceField, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /** components.md: a choice row is at least 40 px tall, 44 px where the console is used by touch. */
 const ROW = "min-h-10 max-lg:min-h-11";
@@ -22,7 +23,7 @@ function whoApproves(approvers: { name: string }[]): string {
 
 /** TEN-10: support access to one agency, asked for with a reason and a time limit. A second operator approves it. */
 export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantRef[]; approvers: { name: string }[]; tenantId: string | null }) {
-  const [state, action, pending] = useActionState(askFor, initialFormState);
+  const [state, action, pending] = useActionState(guardAction(askFor), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   // A sent request shows in "Open now"; the form starts clean for the next one.
   useEffect(() => {

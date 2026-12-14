@@ -27,7 +27,8 @@ export default async function ChangePage({ params }: Params) {
   return (
     <>
       <TopBar back={{ href: `/plans/${plan.id}`, label: t.back }} title={t.changeTitle(plan.title)} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-32 md:pb-12`}>
+      {/* A form column about 640 px wide, like the sign page's. */}
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:pb-12 [&>*]:max-w-2xl`}>
         <div className="flex flex-col gap-0.5">
           <span className="text-xl font-semibold">{plan.client.name}</span>
           <span className="text-sm text-secondary">{t.version(plan.version)}</span>

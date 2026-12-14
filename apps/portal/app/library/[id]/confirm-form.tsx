@@ -3,11 +3,12 @@ import { useActionState, useState } from "react";
 import { Alert, AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { confirmItem } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /** CONTENT-04: at the end of a guide the agency asked families to confirm: a tick, then Confirm. */
 export function ConfirmForm({ id, again, lang }: { id: string; again: boolean; lang: Lang }) {
   const t = portalWords(lang);
-  const [state, send, pending] = useActionState(confirmItem.bind(null, id, t.notConfirmed), null);
+  const [state, send, pending] = useActionState(guardAction(confirmItem.bind(null, id, t.notConfirmed)), null);
   const [read, setRead] = useState(false);
   return (
     <section aria-labelledby="confirm-title" className="flex max-w-prose flex-col gap-2 border-t border-base-300 pt-4">

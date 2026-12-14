@@ -9,6 +9,7 @@ import { addDomain, askFor, checkDomain, editTenant, goLive, inviteOwner, makePr
 import { ConfirmButton } from "@/components/confirm-button";
 import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
 
 const KINDS = Object.fromEntries(DOMAIN_KINDS.map((k) => [k, terms("en").domainKind[k]]));
 
@@ -104,7 +105,7 @@ export function AskDialog({ tenant, kind }: { tenant: TenantDetail; kind: "suspe
 
 /** TEN-08: one add-on, saved as soon as it changes (components.md: Switch). */
 export function FlagSwitch({ tenantId, flag, on, disabled, noProvider }: { tenantId: string; flag: TenantFlag; on: boolean; disabled: boolean; noProvider: boolean }) {
-  const [state, action, pending] = useActionState(setFlag.bind(null, tenantId, flag), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(setFlag.bind(null, tenantId, flag)), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
   const [checked, setChecked] = useState(on);

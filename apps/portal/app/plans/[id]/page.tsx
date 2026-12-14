@@ -84,7 +84,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
   return (
     <>
       <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 ${signLink ? "pb-32 lg:pb-12" : ""}`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 ${signLink ? "pb-40 lg:pb-12" : ""}`}>
         {signed === "1" && !plan.mySigner && (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

@@ -1,6 +1,6 @@
 /**
- * A task screen's one main action. Under 1024 px it is fixed to the bottom,
- * where the dock would be, with the button at its natural width on the right
+ * A task screen's one main action. Under 1024 px it is fixed just above the dock,
+ * which stays (page review P07, as in the consultant app), with the button at its natural width on the right
  * from 768 px. From 1024 px it is the page panel's bottom strip beside the
  * sidebar (navigation.md §5); `inline` puts it at the end of the form instead, where the form
  * places it, at the start of the row. `tablet` hides
@@ -13,7 +13,7 @@ export function ActionFooter({ children, inline = false, tablet = false }: { chi
   return (
     <footer
       data-action-footer={inline ? undefined : tablet ? "tablet" : "all"}
-      className={`fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${wide} ${tablet ? "lg:hidden" : ""}`}
+      className={`fixed inset-x-0 bottom-(--dock-h) z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 py-3 lg:bottom-0 ${wide} ${tablet ? "lg:hidden" : ""}`}
     >
       {children}
     </footer>

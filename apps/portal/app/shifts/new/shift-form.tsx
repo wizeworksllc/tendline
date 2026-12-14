@@ -6,6 +6,7 @@ import { portalWords, type Lang } from "@tendline/i18n";
 import { DateField } from "@tendline/ui/date-field";
 import { ActionFooter } from "@/components/action-footer";
 import { addShift } from "../actions";
+import { guardAppUpdated } from "@tendline/ui/app-updated";
 
 /** PORTAL-04: who, where, which day, and from when to when. */
 export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; people: { id: string; name: string }[]; facilities: { id: string; name: string }[]; day: string }) {
@@ -18,9 +19,13 @@ export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; peopl
   function submit() {
     setFailure(null);
     start(async () => {
-      const message = await addShift(form).catch(() => null);
-      // A redirect means it was added; anything back is why it was not.
-      setFailure(message ?? t.shiftFailed);
+      let updated = false;
+      const message = await addShift(form).catch((e: unknown) => {
+        updated = guardAppUpdated(e);
+        return null;
+      });
+      // After a release the page says so and reloads; a redirect means it was added; anything back is why it was not.
+      if (!updated) setFailure(message ?? t.shiftFailed);
     });
   }
 

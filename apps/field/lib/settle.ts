@@ -2,7 +2,7 @@
 // can fail in ways the page cannot see: no answer on a weak signal, or a release
 // reached the server while the page was open (REL-02), when Next may never
 // settle the call. A button must never stay on "Checking out…" for good.
-import { isAppUpdated } from "@tendline/ui/app-updated";
+import { guardAppUpdated, isAppUpdated } from "@tendline/ui/app-updated";
 
 /** How long a send may take before the button gives up waiting for it. */
 export const SEND_DEADLINE_MS = 20_000;
@@ -41,7 +41,10 @@ export function failureOf(e: unknown): "unknown" | "error" {
   return e instanceof NoAnswer || isAppUpdated(e) ? "unknown" : "error";
 }
 
-/** What to say under a button whose send threw: a release needs a reload; anything else, press again. */
+/**
+ * What to say under a button whose send threw: a release needs a reload; anything else, press again.
+ * After a release it also opens "The app was updated" with its Reload button (page review P07).
+ */
 export function failedWords(e: unknown, w: { failed: string; updated: string }): string {
-  return isAppUpdated(e) ? w.updated : w.failed;
+  return guardAppUpdated(e) ? w.updated : w.failed;
 }

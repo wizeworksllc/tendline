@@ -25,6 +25,8 @@ Both run on GitHub Actions and sign in to Azure by OIDC. No cloud key is stored 
 
 People keep the apps open all day, so a release often lands while a page is open. Each Next.js app is built with the commit as its deployment id (`NEXT_DEPLOYMENT_ID`, passed by `release.yml` to every image build). Next.js then reloads an open page on its next move when the server runs a newer build. A button pressed on the old page can still ask for code the new build no longer has. Every app's page error and layout error then say "The app was updated. Reload to go on." with one Reload button (`@tendline/ui/app-updated`). In the consultant app, work waiting to send is kept on the device (IndexedDB), so the reload loses none of it, and the page says so.
 
+Next.js 16 answers a server action from the old page with 409 (and the `x-nextjs-action-not-found` header; without it, the body "Server Action unavailable."). A form that catches its own action errors must not turn that into "Try again": pressing again fails the same way until a reload (page review P07). So every action caller goes through the shared guard in `@tendline/ui/app-updated`: `guardAction` wraps every `useActionState` action, and a caller with its own catch calls `guardAppUpdated(error, { name: words })` first. On a release error it keeps the typed words in this tab (`sessionStorage`, restored once with `takeDraft` after the reload) and opens `AppUpdatedDialog`, which every app's layout holds: "The app was updated. Reload to go on." with one Reload button. A test fails if a `useActionState` call skips `guardAction`.
+
 ## Requirements
 
 | ID | Requirement | Done when |

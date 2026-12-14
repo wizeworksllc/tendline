@@ -4,10 +4,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { readdirSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { appUpdatedWords } from "@tendline/i18n";
-import { AppError, AppUpdated, isAppUpdated } from "../src/components/app-updated/app-updated";
+import { AppError, AppUpdated, guardAction, guardAppUpdated, isAppUpdated, takeDraft } from "../src/components/app-updated/app-updated";
 
 const named = (name: string, message: string) => Object.assign(new Error(message), { name });
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -79,5 +80,68 @@ describe("REL-02 every Next app builds with its commit as the deployment id", ()
 
   it("REL-02 the release passes the commit to the image build", () => {
     expect(read(".github/workflows/release.yml")).toContain("build-args: NEXT_DEPLOYMENT_ID=${{ needs.target.outputs.commit }}");
+  });
+});
+
+/** A browser enough for the guard: events, this tab's storage and the page's path. */
+function fakeBrowser() {
+  const store = new Map<string, string>();
+  const events: string[] = [];
+  vi.stubGlobal("window", { dispatchEvent: (e: Event) => events.push(e.type) });
+  vi.stubGlobal("location", { pathname: "/plans/p1/change" });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  });
+  return events;
+}
+
+describe("REL-02 page review P07: a button pressed on a page older than the server", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("REL-02 knows Next 16's answer to an old page's action without its header", () => {
+    expect(isAppUpdated(new Error("Server Action unavailable."))).toBe(true);
+    expect(isAppUpdated(new Error("Server Action unavailable. Try later"))).toBe(false);
+  });
+
+  it("REL-02 opens The app was updated and keeps the typed words for after the reload, once", () => {
+    const events = fakeBrowser();
+    expect(guardAppUpdated(named("UnrecognizedActionError", "x"), { note: "Please add the school" })).toBe(true);
+    expect(events).toEqual(["tendline:app-updated"]);
+    expect(takeDraft("note")).toBe("Please add the school");
+    expect(takeDraft("note")).toBeNull();
+  });
+
+  it("REL-02 leaves any other error to the page, and opens nothing", () => {
+    const events = fakeBrowser();
+    expect(guardAppUpdated(new Error("The Tendline API did not answer"), { note: "x" })).toBe(false);
+    expect(events).toEqual([]);
+    expect(takeDraft("note")).toBeNull();
+  });
+
+  it("REL-02 a guarded form action keeps the form as it was after a release, and throws anything else", async () => {
+    fakeBrowser();
+    type State = { error: string | null };
+    const before: State = { error: null };
+    const fails = (e: Error) => async (s: State): Promise<State> => Promise.reject(Object.assign(e, { state: s }));
+    await expect(guardAction(fails(named("UnrecognizedActionError", "x")))(before)).resolves.toBe(before);
+    await expect(guardAction(fails(new Error("boom")))(before)).rejects.toThrow("boom");
+    await expect(guardAction(async (s: State, n: number): Promise<State> => ({ ...s, error: String(n) }))(before, 2)).resolves.toEqual({ error: "2" });
+  });
+
+  it("REL-02 every form action in every app goes through guardAction", () => {
+    const root = join(fileURLToPath(new URL(".", import.meta.url)), "../../../apps");
+    const bare: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === "node_modules" || e.name === ".next") continue;
+        const path = join(dir, e.name);
+        if (e.isDirectory()) walk(path);
+        else if (e.name.endsWith(".tsx")) for (const m of readFileSync(path, "utf8").matchAll(/useActionState\((?!guardAction\()/g)) bare.push(`${path}:${m.index}`);
+      }
+    };
+    walk(root);
+    expect(bare).toEqual([]);
   });
 });
