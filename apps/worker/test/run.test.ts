@@ -59,11 +59,16 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     const toOps = email.sent.filter((m) => m.to === "olive@demo.example.test");
     expect(toOps).toHaveLength(1);
     // The demo agency speaks Spanish by default, and this person chose no language of their own (PLAT-10).
-    expect(toOps[0]!.subject).toBe("Tiene 4 avisos nuevos en Tendline");
+    // PLAT-04 E08: what happened, in the Notices page's words, never which client.
+    expect(toOps[0]!.subject).toMatch(/^4 avisos nuevos: .+ y más$/);
+    expect(toOps[0]!.text).toContain("El referido pasó su hora de respuesta: 1");
     expect(toOps[0]!.fromName).toBe("Harbor Behavioral (Demo)");
     expect(toOps[0]!.text).toContain("https://app.demo.localhost/notifications");
     // A consultant reads notices in the consultant app.
-    expect(email.sent.find((m) => m.to === "cole@demo.example.test")!.text).toContain("https://field.demo.localhost/notifications");
+    const toCole = email.sent.find((m) => m.to === "cole@demo.example.test")!;
+    expect(toCole.subject).toBe("La credencial vence en 30 días");
+    // One notice: its button opens it by the notice's own id, never the record's.
+    expect(toCole.text).toMatch(/https:\/\/field\.demo\.localhost\/notifications\/[0-9a-f-]{36}/);
     const all = JSON.stringify(email.sent);
     for (const secret of ["Nadia", "Quill", "Rory", "Stone", "CPR", "A-1"]) expect(all).not.toContain(secret);
 

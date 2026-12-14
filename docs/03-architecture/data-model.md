@@ -220,7 +220,7 @@ Who gets what (the worker, `apps/worker/src/alerts.ts`):
 | `card_reprint_needed` | A visit is checked in by hand with the reason "card missing" or "code unreadable" (VISIT-05; made by the API at once; the notice is about the visit and opens the client's card page; migration 0095) | Operations |
 | `records_due` | A discharged client's records pass their keep-until day and are not held; once a client (opens Settings: Record retention). Nothing is deleted | Owner |
 
-The email (one per person per pass, for notices not emailed yet) says only how many new notices there are and links to `/notifications`; it names no client. A notice not emailed within 48 hours is marked emailed without sending, so a worker that was down does not send old news.
+The email (one per person per pass, for notices not emailed yet) says what happened in the Notices page's words and what to do, never which client (page review E08). One notice: its line is the subject and heading, one sentence says what to do, and the button opens `/notifications/<notice id>`, which marks it read and redirects to the record once the person is signed in, so the link carries no record id. Several: a line a kind with how many, and a button to `/notifications`. No name, initials, date, place, service, credential name or comment. A notice not emailed within 48 hours is marked emailed without sending, so a worker that was down does not send old news.
 
 ### ReportSchedule
 

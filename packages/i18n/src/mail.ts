@@ -1,7 +1,7 @@
 // Email words, English and Spanish (PLAT-10, D-38). One entry per template and
 // the frame every agency email shares. The agency's name comes from its
 // settings; nothing here names an agency or a client.
-import type { ReportEmailEvery, ReportName } from "@tendline/contracts";
+import type { NotificationKind, ReportEmailEvery, ReportName } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 import { terms } from "./terms.ts";
 
@@ -126,10 +126,23 @@ export interface MailWords {
     button: string;
     why: (every: ReportEmailEvery) => string;
   };
+  /**
+   * PLAT-04: the email about new notices. It says what happened and what to do,
+   * in the Notices page's own words, and never which client: no name, initials,
+   * date, place or comment.
+   */
   notices: {
-    subject: (count: number) => string;
-    preheader: string;
+    /** The notice's line, as the Notices page shows it. */
+    title: (kind: NotificationKind, days: number | null) => string;
+    /** What to do about one notice. */
+    action: Record<NotificationKind, string>;
+    /** The button that opens the record one notice is about. */
+    open: Record<NotificationKind, string>;
+    /** Several notices: the subject names the first kind. */
+    subject: (count: number, first: string, same: boolean) => string;
     heading: (count: number) => string;
+    /** Several notices: "How many" beside each kind. */
+    preheader: string;
     button: string;
     why: string;
   };
@@ -280,11 +293,40 @@ const en: MailWords = {
       `Sent ${every === "week" ? "each Monday" : "on the 1st of each month"} because you asked for it on the report's page, where you can stop it. This email leaves out the numbers and client details on purpose.`,
   },
   notices: {
-    subject: (count) => (count === 1 ? "You have a new notice in Tendline" : `You have ${count} new notices in Tendline`),
+    title: (kind, days) => terms("en").notification[kind](days),
+    action: {
+      authorization_ending: "Ask the coordinator for a new authorization before this one ends.",
+      authorization_units_low: "Plan the visits left, or ask the coordinator for more units.",
+      credential_expiring: "Upload the renewed credential before it expires.",
+      referral_due_soon: "Contact the coordinator to stop the clock.",
+      referral_overdue: "Contact the coordinator as soon as you can.",
+      visit_sent_back: "Fix the visit and send it again.",
+      card_inactive_scan: "Check the visit and the card.",
+      card_far_scans: "Check where the card is kept, or print a new one.",
+      card_reprint_needed: "Print a new card and get it to the family.",
+      records_due: "Review the records on the Record retention page.",
+      content_reminder: "Read it and confirm.",
+      content_published: "Read it when you have a moment.",
+    },
+    open: {
+      authorization_ending: "Open the authorization",
+      authorization_units_low: "Open the authorization",
+      credential_expiring: "Open the credential",
+      referral_due_soon: "Open the referral",
+      referral_overdue: "Open the referral",
+      visit_sent_back: "Open the visit",
+      card_inactive_scan: "Open the visit",
+      card_far_scans: "Open the card",
+      card_reprint_needed: "Open the card",
+      records_due: "Open Record retention",
+      content_reminder: "Open the item",
+      content_published: "Open the item",
+    },
+    subject: (count, first, same) => (same ? `${first} (${count})` : `${count} new notices: ${first}, and more`),
+    heading: (count) => `You have ${count} new notices`,
     preheader: "Sign in to read them.",
-    heading: (count) => (count === 1 ? "There is a new notice for you" : `There are ${count} new notices for you`),
     button: "Read your notices",
-    why: "This email leaves out client details on purpose. Notices you read in the app are not emailed.",
+    why: "For privacy, this email has no client details. Sign in to see them.",
   },
   supportAccess: {
     subject: "Tendline support has access to your agency",
@@ -422,11 +464,40 @@ const es: MailWords = {
       `Se envía ${every === "week" ? "cada lunes" : "el día 1 de cada mes"} porque lo pidió en la página del informe, donde puede detenerlo. Este correo no incluye las cifras ni datos de clientes a propósito.`,
   },
   notices: {
-    subject: (count) => (count === 1 ? "Tiene un aviso nuevo en Tendline" : `Tiene ${count} avisos nuevos en Tendline`),
+    title: (kind, days) => terms("es").notification[kind](days),
+    action: {
+      authorization_ending: "Pida al coordinador una nueva autorización antes de que termine esta.",
+      authorization_units_low: "Planee las visitas que quedan o pida más unidades al coordinador.",
+      credential_expiring: "Suba la credencial renovada antes de que venza.",
+      referral_due_soon: "Comuníquese con el coordinador para detener el reloj.",
+      referral_overdue: "Comuníquese con el coordinador lo antes posible.",
+      visit_sent_back: "Corrija la visita y envíela de nuevo.",
+      card_inactive_scan: "Revise la visita y la tarjeta.",
+      card_far_scans: "Revise dónde se guarda la tarjeta o imprima una nueva.",
+      card_reprint_needed: "Imprima una tarjeta nueva y hágala llegar a la familia.",
+      records_due: "Revise los expedientes en la página Conservación de expedientes.",
+      content_reminder: "Léalo y confírmelo.",
+      content_published: "Léalo cuando tenga un momento.",
+    },
+    open: {
+      authorization_ending: "Abrir la autorización",
+      authorization_units_low: "Abrir la autorización",
+      credential_expiring: "Abrir la credencial",
+      referral_due_soon: "Abrir el referido",
+      referral_overdue: "Abrir el referido",
+      visit_sent_back: "Abrir la visita",
+      card_inactive_scan: "Abrir la visita",
+      card_far_scans: "Abrir la tarjeta",
+      card_reprint_needed: "Abrir la tarjeta",
+      records_due: "Abrir Conservación de expedientes",
+      content_reminder: "Abrir el aviso",
+      content_published: "Abrir el aviso",
+    },
+    subject: (count, first, same) => (same ? `${first} (${count})` : `${count} avisos nuevos: ${first} y más`),
+    heading: (count) => `Tiene ${count} avisos nuevos`,
     preheader: "Entre para leerlos.",
-    heading: (count) => (count === 1 ? "Tiene un aviso nuevo" : `Tiene ${count} avisos nuevos`),
     button: "Leer sus avisos",
-    why: "Este correo no incluye datos de clientes a propósito. Los avisos que lee en la app no se envían por correo.",
+    why: "Por privacidad, este correo no tiene datos de clientes. Entre para verlos.",
   },
   supportAccess: {
     subject: "El soporte de Tendline tiene acceso a su agencia",

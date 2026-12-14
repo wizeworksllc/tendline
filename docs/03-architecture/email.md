@@ -118,7 +118,7 @@ Each step is one PR.
    - Course for you (family and staff): the course name in a line, button. Only the family one carries the crisis line.
    - New referral (agency inbox): code ticket with the reference, due row, "Open Referrals" button. Sent as the agency now, not as Tendline.
    - Invoice: detail rows (number, amount, due date), "The PDF is attached", reply line.
-   - New notices: one count and a button. No client details, as now.
+   - New notices (page review E08): what happened and what to do, in the Notices page's words. One notice: its line, one sentence, a button that opens it (`/notifications/<notice id>`). Several: a line a kind with how many. Never a client detail.
    - The set-password email from the operator console, where no agency answers, is sent as Tendline in its own band.
 5. **One send path.** Remove the inline copy from the eight callers. `sendMail` logs one line on failure (template id and error code, never the address) and answers false; the invoice keeps its message to the user, and the notice digest leaves the notices unmarked so the next run tries again.
 6. **Later, with their own features:** visit reminder, staff announcement, Monday summary, per-agency sender name and domain (Q-30).
