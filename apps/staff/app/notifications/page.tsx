@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
-import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
+import { NOTIFICATION_PAGE_SIZE, noticeDays, type NotificationKind } from "@tendline/contracts";
 import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, Printer, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
 import { readAllNotices } from "./actions";
 import { getNotifications } from "./data";
-import { noticeDays } from "./days";
 import { NoticeLink } from "./notice-link";
 
 export async function generateMetadata(): Promise<Metadata> {

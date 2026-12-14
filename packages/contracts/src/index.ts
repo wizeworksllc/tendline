@@ -3281,6 +3281,34 @@ export interface NotificationList {
   items: Notification[];
 }
 
+/** One day's notices under its heading: "today", "yesterday", or the day itself. */
+export interface NoticeDay {
+  day: string;
+  when: "today" | "yesterday" | "earlier";
+  items: Notification[];
+}
+
+/**
+ * PLAT-04: the notices, newest first, cut into days on the reader's clock, for
+ * the staff and consultant Notices pages. The API already sends each notice's
+ * time in the reader's zone (D-26), so `today` is the reader's day.
+ */
+export function noticeDays(items: readonly Notification[], today: string): NoticeDay[] {
+  const before = new Date(`${today}T00:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const yesterday = before.toISOString().slice(0, 10);
+  const days: NoticeDay[] = [];
+  for (const n of items) {
+    let last = days.at(-1);
+    if (last?.day !== n.at.day) {
+      last = { day: n.at.day, when: n.at.day === today ? "today" : n.at.day === yesterday ? "yesterday" : "earlier", items: [] };
+      days.push(last);
+    }
+    last.items.push(n);
+  }
+  return days;
+}
+
 /** GET /api/v1/settings/data-export/history: PLAT-06, the last downloads of all agency data, newest first. */
 export interface DataExportRecord {
   at: LocalTime;

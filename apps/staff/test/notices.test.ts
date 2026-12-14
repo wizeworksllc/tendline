@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Notification } from "@tendline/contracts";
-import { noticeDays } from "../app/notifications/days";
+import { noticeDays, type Notification } from "@tendline/contracts";
 
 const notice = (id: string, day: string, time: string): Notification => ({
   id,
