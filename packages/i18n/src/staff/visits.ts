@@ -545,7 +545,8 @@ const en = {
     pdf: "PDF",
     video: "Video",
     questions: (n: number) => `${n} ${n === 1 ? "question" : "questions"}`,
-    captions: (languages: string) => `captions: ${languages}`,
+    /** LMS-01: short language codes, so a lesson stays two lines: "EN, ES captions". */
+    captions: (codes: string) => `${codes} captions`,
     give: "Give to someone",
     giveTitle: (title: string) => `Give ${title}`,
     giveTextStaff:
@@ -1302,7 +1303,7 @@ const es: Words = {
     pdf: "PDF",
     video: "Video",
     questions: (n) => `${n} ${n === 1 ? "pregunta" : "preguntas"}`,
-    captions: (languages) => `subtítulos: ${languages}`,
+    captions: (codes) => `subtítulos ${codes}`,
     give: "Asignar a alguien",
     giveTitle: (title) => `Asignar ${title}`,
     giveTextStaff:

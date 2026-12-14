@@ -69,7 +69,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
   const total = course.lessons.length;
   return (
     <Card className="@container min-w-0 self-start">
-      <CardBody className="gap-1 pb-0">
+      <CardBody className={`gap-1 ${course.enrollments.length ? "px-3 pb-2" : "pb-0"}`}>
         <Heading level={2} size={5}>{t.whoHasIt}</Heading>
         <p className="text-sm text-secondary">
           {course.enrollments.length
@@ -135,8 +135,10 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
                   </span>
                 </td>
                 {canEnd && (
-                  <td className="text-end">
-                    <EndButton courseId={course.id} enrollmentId={e.id} name={e.person.name} finished={Boolean(e.completedOn)} />
+                  <td>
+                    <div className="flex justify-end gap-2">
+                      <EndButton courseId={course.id} enrollmentId={e.id} name={e.person.name} finished={Boolean(e.completedOn)} />
+                    </div>
                   </td>
                 )}
               </tr>
@@ -157,7 +159,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
 }
 
 function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
-  const { lang, t, terms, f } = say;
+  const { lang, t, f } = say;
   return (
     <Card className="self-start">
       <CardBody className="gap-1 pb-1">
@@ -178,7 +180,7 @@ function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
                     l.kind === "document" ? t.pdf : t.video,
                     l.minutes ? f.duration(l.minutes) : null,
                     l.questions ? t.questions(l.questions) : null,
-                    l.captions.length ? t.captions(l.captions.map((c) => terms.language[c]).join(", ")) : null,
+                    l.captions.length ? t.captions(l.captions.map((c) => c.toUpperCase()).join(", ")) : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
