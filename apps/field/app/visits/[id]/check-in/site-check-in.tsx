@@ -98,7 +98,7 @@ export function SiteCheckIn({ mine, facility }: { mine: MyVisit; facility: strin
 
       <ActionFooter>
         <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={submit} disabled={step !== "idle"}>
-          {step === "locating" ? t.checkin.findingLocation : step === "sending" ? t.checkin.checkingIn : t.checkin.site.checkInAt(facility)}
+          {step === "locating" ? t.checkin.findingLocation : step === "sending" ? t.checkin.checkingIn : t.checkin.site.checkIn}
         </Button>
       </ActionFooter>
     </>

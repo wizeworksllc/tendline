@@ -61,13 +61,16 @@ const en = {
   /** Late reads as on Today: home.late, "Late · was due 8:30 AM". */
   time: {
     onTime: (booked: string) => `On time: booked for ${booked}`,
-    early: (by: string, booked: string) => `${by} early: booked for ${booked}`,
+    /** Before the start, inside the agency's window. */
+    startsIn: (by: string) => `Starts in ${by}`,
+    /** Earlier than the window: the office reviews it. */
+    early: (by: string, booked: string) => `Early · starts in ${by}, at ${booked}`,
   },
   site: {
     at: "At",
     text: "No card needed. Your location is checked against the facility’s address.",
     notOnMap: "The facility’s address isn’t on the map yet, so your supervisor reviews the visit.",
-    checkInAt: (facility: string) => `Check in at ${facility}`,
+    checkIn: "Check in",
   },
   manual: {
     title: "Check in by hand",
@@ -127,13 +130,14 @@ const es: typeof en = {
   },
   time: {
     onTime: (booked) => `A tiempo: programada ${aLas(booked)}`,
-    early: (by, booked) => `${by} antes: programada ${aLas(booked)}`,
+    startsIn: (by) => `Empieza en ${by}`,
+    early: (by, booked) => `Temprano · empieza en ${by}, ${aLas(booked)}`,
   },
   site: {
     at: "En",
     text: "No necesita tarjeta. Su ubicación se compara con la dirección del centro.",
     notOnMap: "La dirección del centro aún no está en el mapa, así que su supervisor revisa la visita.",
-    checkInAt: (facility) => `Registrar llegada en ${facility}`,
+    checkIn: "Registrar llegada",
   },
   manual: {
     title: "Registrar llegada a mano",

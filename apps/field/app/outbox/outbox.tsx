@@ -107,7 +107,7 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
 
   return (
     <>
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 lg:pb-12 ${side ? "max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl"}`}>
+      <main className={`${PAGE} flex flex-col gap-4 ${waiting.length > 0 ? "pb-6" : "pb-28"} lg:pb-12 ${side ? "max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl"}`}>
         {side && (
           <div className="flex min-w-0 flex-col gap-4">
             {!online && (
@@ -205,11 +205,12 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
       </main>
 
       {waiting.length > 0 && (
-        <ActionFooter>
+        <ActionFooter dock>
           {error && <p role="alert" className="text-sm text-error">{error}</p>}
+          {!error && !online && <p className="text-sm text-secondary">{t.outbox.sendsWithSignal}</p>}
           <Button size="lg" className="w-full md:w-auto md:px-8" onClick={sendNow} disabled={sending || !online}>
             <Inbox aria-hidden />
-            {sending ? t.outbox.sending : online ? t.outbox.sendNow : t.outbox.sendsWithSignal}
+            {sending ? t.outbox.sending : t.outbox.sendNow}
           </Button>
         </ActionFooter>
       )}

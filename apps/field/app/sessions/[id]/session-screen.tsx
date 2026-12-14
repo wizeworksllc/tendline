@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MySession } from "@tendline/contracts";
-import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin } from "@tendline/ui/icons";
+import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
@@ -13,7 +13,7 @@ import { LateLine } from "@/components/state-label";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { flagLine } from "@/lib/visit-flag";
-import { PlaceLine } from "../../visits/[id]/check-in/lines";
+import { PlaceLine, StartLine } from "../../visits/[id]/check-in/lines";
 import { Elapsed } from "../../visits/[id]/elapsed";
 import { sessionCheckIn, sessionCheckOut } from "./actions";
 
@@ -69,15 +69,15 @@ export function SessionScreen({ mine }: { mine: MySession }) {
   }
 
   const what = `${terms.service[s.service]}${s.topic ? `: ${s.topic}` : ""}`;
-  const off = mine.minutesFromStart;
-  const onTime = Math.abs(off) <= mine.limits.scheduleWindowMinutes;
   const booked = f.clock(s.scheduledStart.time);
+  const p = mine.place;
+  const address = `${p.addressLine}, ${[p.city, p.zip].filter(Boolean).join(" ")}`;
 
   return (
     <>
       {/* From a tablet the session and what the phone found sit side by side. */}
       <main className={`${PAGE} flex max-w-5xl flex-col gap-4 pb-36 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:pb-12`}>
-        <Card className={s.status === "scheduled" ? "border-primary" : undefined}>
+        <Card>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
@@ -90,6 +90,29 @@ export function SessionScreen({ mine }: { mine: MySession }) {
               <Clock aria-hidden className="size-4 shrink-0" />
               {t.session.booked(f.clockRange(s.scheduledStart.time, s.scheduledEnd.time), s.checkIn ? f.clock(s.checkIn.time) : null)}
             </p>
+            {live && (
+              <div className="flex items-start gap-2 text-sm">
+                <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                  <span>
+                    {p.addressLine}
+                    <br />
+                    {[p.city, p.zip].filter(Boolean).join(" ")}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {/* A facility is a business, not a client's home: its address may go to a map app. */}
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm max-sm:min-h-11">
+                      {t.session.directions}
+                    </a>
+                    {p.phone && (
+                      <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} aria-label={t.session.callFacility(s.facility.name)} className="btn btn-sm btn-square max-sm:min-h-11 max-sm:min-w-11">
+                        <PhoneCall aria-hidden />
+                      </a>
+                    )}
+                  </span>
+                </span>
+              </div>
+            )}
             {s.status === "scheduled" && (
               <p className="flex items-start gap-2 text-sm">
                 <Building2 aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -103,12 +126,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
           <Card>
             <CardBody className="gap-2.5 text-sm">
               <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} what={t.session.place.what} who={t.session.place.who} act={s.status === "scheduled" ? t.session.place.checkIn : t.session.place.end} />
-              {s.status === "scheduled" && (
-                <p className="flex items-start gap-2">
-                  {onTime ? <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
-                  {onTime ? t.session.onTime(booked) : off < 0 ? t.session.early(f.duration(-off), booked) : t.session.late(f.duration(off), booked)}
-                </p>
-              )}
+              {s.status === "scheduled" && <StartLine minutesFromStart={mine.minutesFromStart} booked={booked} windowMinutes={mine.limits.scheduleWindowMinutes} />}
               {!mine.addressOnMap && (
                 <p className="flex items-start gap-2">
                   <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -138,7 +156,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
             {step === "idle" && s.status === "scheduled" && (
               <>
                 <MapPin aria-hidden />
-                {t.session.checkInAt(s.facility.name)}
+                {t.session.checkIn}
               </>
             )}
             {step === "idle" && s.status === "in_progress" && t.session.endSession}

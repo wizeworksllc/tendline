@@ -195,7 +195,7 @@ describe("facility sessions (VISIT-10)", () => {
     expect(await message(someoneElse)).toBe("Only the person booked for this session can check in or out of it");
 
     const mine = await json<MySession>(await call(`/me/facility-sessions/${sessionId}`, { staff: consultant }));
-    expect(mine).toMatchObject({ addressOnMap: true, minutesSoFar: null });
+    expect(mine).toMatchObject({ addressOnMap: true, minutesSoFar: null, place: { addressLine: "10 Fake Lane", city: "Fresno", zip: "93721", phone: null } });
     const day = await json<MyDay>(await call("/me/day", { staff: consultant }));
     expect(day.sessions.map((x) => x.id)).toContain(sessionId);
 
