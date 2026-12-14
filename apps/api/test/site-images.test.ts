@@ -237,6 +237,8 @@ describe("uploading website images (WEB-08)", () => {
     await call("/settings/website/images/logo", staff, { method: "DELETE" });
     await call("/settings/website/images/logo_dark", staff, { method: "DELETE" });
     expect((await art()).logo).toBeUndefined();
+    // TEN-03: the agency's colour rides along for the titles.
+    expect((await withTenant(t.app.db, { tenantId }, (tx) => documentArt(tx, storage, "#0F766E"))).primary).toBe("#0F766E");
   });
 
   it("WEB-08 asks for a photo's description in both languages and the client consent check", async () => {

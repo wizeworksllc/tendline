@@ -3,6 +3,7 @@
 import { nameRequest, recordError } from "@tendline/telemetry";
 import { matchedRoutes } from "hono/route";
 import { Hono, type Context } from "hono";
+import { themePrimary } from "@tendline/documents";
 import { getMailBranding, getPausedAgency, getPublicBranding, resolveTenant, domainsOf, sessionInUse, withTenant, type Db, type Tx } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
@@ -132,7 +133,8 @@ export function createApp(opts: AppOptions) {
   const { db } = opts;
   const storage = opts.storage ?? memoryStorage();
   /** WEB-08: the agency's logo, icon and wordmark for a PDF, read in the request's own transaction. */
-  const art = (tx: Tx) => documentArt(tx, storage);
+  // TEN-03, WEB-08: the agency's images and colour for its PDFs.
+  const art = async (c: Context, tx: Tx) => documentArt(tx, storage, themePrimary((await getPublicBranding(db, hostOf(c)))?.theme));
   const geocoding = opts.geocoding ?? noGeocoder();
   /** PLAT-01 automatic logoff: the idle limit for every web session this API checks. */
   const idleMinutes = opts.idleMinutes ?? IDLE_MINUTES;
@@ -209,7 +211,7 @@ export function createApp(opts: AppOptions) {
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
-  app.route("/portal", portalRoutes(db, { auth, storage, hostOf, idleMinutes }));
+  app.route("/portal", portalRoutes(db, { auth, storage, hostOf, idleMinutes, art }));
 
   const email = opts.email ?? memoryEmail();
   /** The agency's portal address (null when it has none), its name, and how its email looks (PLAT-10). */
@@ -334,7 +336,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
   // The staff app's own address: the host this request came through.
   const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
-  app.route("/", trainingRoutes(db, { email, storage, portal, staffApp }));
+  app.route("/", trainingRoutes(db, { email, storage, portal, staffApp, art }));
   app.route("/", documentRoutes(db, storage));
   app.route("/", expenseRoutes(db, storage));
   app.route("/", staffRoutes(db, auth));

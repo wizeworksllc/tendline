@@ -3,8 +3,8 @@
 // the reports the person can already see; this file only lays it out. It holds
 // counts and totals, never a client's name.
 import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";
-import { ACCENT, INK, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
-import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
+import { INK, MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface MonthlyReportTile {
   label: string;
@@ -83,7 +83,7 @@ export async function monthlyReportPdf(r: MonthlyReportPdfInput): Promise<Uint8A
   const art = await embedArt(doc, r.art);
   if (art) drawArt(page, art, r.agency, f, { x: MARGIN, top: y + 8 });
   else text(page, r.agency, MARGIN, y - 4, f.bold, 13);
-  right(page, "Monthly report", PAGE.width - MARGIN, y - 4, f.bold, 17, ACCENT);
+  right(page, "Monthly report", PAGE.width - MARGIN, y - 4, f.bold, 17, accentOf(r.art));
   // The logo stands taller than the name, so the month starts lower.
   y -= art ? 44 : 24;
   text(page, r.month, MARGIN, y, f.bold, 11);

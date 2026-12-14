@@ -57,7 +57,7 @@ export interface PrivatePayOptions {
   /** How the agency's email looks (PLAT-10). */
   mailBrand: (c: Context<Env>) => Promise<MailBrand>;
   /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
-  art: (tx: Tx) => Promise<AgencyArt>;
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
 }
 
 /** The agency's today (D-26): invoice dates are on the agency's calendar. */
@@ -218,7 +218,7 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
   async function agencyOf(c: Context<Env>, tx: Tx) {
     const [s] = await tx.select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone }).from(agencySettings);
     const [me] = c.var.userId ? await tx.select({ email: staff.email }).from(staff).where(eq(staff.id, c.var.userId)) : [];
-    return { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null, email: me?.email ?? null, art: await opts.art(tx) };
+    return { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null, email: me?.email ?? null, art: await opts.art(c, tx) };
   }
 
   /** Sends the PDF to the customer's invoice email and records it. Returns why it failed, or null. */

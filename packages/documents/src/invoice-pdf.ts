@@ -2,8 +2,8 @@
 // invoice each time it is asked for, so the file always matches the record.
 // It names the customer and the work, never a client.
 import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";
-import { ACCENT, INK, MUTED, RULE, printable, right, text, wrap, type Fonts } from "./pdf-text.ts";
-import { drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
+import { INK, MUTED, RULE, printable, right, text, wrap, type Fonts } from "./pdf-text.ts";
+import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 
 export interface InvoicePdfLine {
   day: string;
@@ -75,7 +75,7 @@ export async function invoicePdf(inv: InvoicePdfInput): Promise<Uint8Array> {
   const contact = [inv.agency.phone, inv.agency.email].filter(Boolean).join("  ·  ");
   if (contact) text(page, contact, MARGIN, art ? y - 36 : y - 22, f.regular, 9.5, MUTED);
   const heading = inv.void ? "Void invoice" : title;
-  right(page, heading, PAGE.width - MARGIN, y - 6, f.bold, 20, inv.void ? MUTED : ACCENT);
+  right(page, heading, PAGE.width - MARGIN, y - 6, f.bold, 20, inv.void ? MUTED : accentOf(inv.art));
   let ry = y - 28;
   const facts: [string, string][] = [];
   if (inv.issuedOn) facts.push(["Date", day(inv.issuedOn)]);

@@ -427,15 +427,15 @@ async function pngCopy(storage: StorageAdapter, row: { blobKey: string } & Image
  * sends (the ones for light backgrounds, as paper is), as PNG bytes. None
  * uploaded: an empty object, and the PDF prints the agency's name.
  */
-export async function documentArt(tx: Tx, storage: StorageAdapter): Promise<AgencyArt> {
+export async function documentArt(tx: Tx, storage: StorageAdapter, primary?: string): Promise<AgencyArt> {
   const rows = await tx
     .select({ slot: siteImages.slot, blobKey: siteImages.blobKey, contentType: siteImages.contentType, width: siteImages.width, height: siteImages.height })
     .from(siteImages)
     .where(inArray(siteImages.slot, ["logo", "icon", "wordmark"]));
-  const art: AgencyArt = {};
+  const art: AgencyArt = primary ? { primary } : {};
   for (const row of rows) {
     const file = await pngCopy(storage, row);
-    if (file) art[row.slot as keyof AgencyArt] = file.bytes;
+    if (file) art[row.slot as "logo" | "icon" | "wordmark"] = file.bytes;
   }
   return art;
 }
