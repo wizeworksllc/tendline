@@ -20,7 +20,8 @@ export function usePermission(name: "camera" | "geolocation"): Permission {
         update();
         s.addEventListener("change", update);
       })
-      .catch(() => {});
+      // A browser that can't be asked about this permission throws here: it stays "unknown".
+      .catch(() => setState("unknown"));
     return () => {
       gone = true;
       status?.removeEventListener("change", update);
