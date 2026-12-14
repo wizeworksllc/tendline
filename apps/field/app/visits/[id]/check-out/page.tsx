@@ -4,6 +4,7 @@ import { Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-reac
 import { VISIT_CHECK_FLAGS, type MyDay, type SessionNotePage, type VisitCheck, type VisitDetail } from "@tendline/contracts";
 import { AlertTriangle, Car, ChevronRight, CircleCheck, CircleDashed } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
+import { LateLine } from "@/components/state-label";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { api } from "@/lib/api";
@@ -11,6 +12,8 @@ import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { progress } from "@/lib/note";
 import { myVisit, visitPath } from "@/lib/visit";
+import { flagLine } from "@/lib/visit-flag";
+import { Elapsed } from "../elapsed";
 import { CheckOutButton } from "./check-out-button";
 import { ExpensesCard } from "./expenses-card";
 import { TripCard } from "./trip-card";
@@ -21,7 +24,8 @@ export async function generateMetadata() {
 
 type Words = Awaited<ReturnType<typeof getWords>>;
 
-type Line = { ok: boolean | null; text: string };
+/** `late`: the time check failed because check-in was late; it reads as on Today. */
+type Line = { ok: boolean | null; text: string; late?: boolean };
 
 export default async function CheckOutPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -39,6 +43,31 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const w = await getWords();
   const { t, f } = w;
 
+  // The next visit, late or not, in the same words as Today.
+  const upNext = next && (
+    <Card>
+      <CardBody className="gap-1">
+        <Heading level={2} size={6}>{t.checkout.upNext}</Heading>
+        <Link href={visitPath(next)} className="-mx-1 flex items-center justify-between gap-3 rounded-field px-1 py-1 hover:bg-base-200">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-semibold">{clientName(next.client)}</span>
+            <span className="text-sm text-secondary">
+              {[f.clockRange(next.scheduledStart.time, next.scheduledEnd.time), drive && f.miles(drive.miles)].filter(Boolean).join(" · ")}
+            </span>
+            {next.late && <LateLine text={t.home.late(f.clock(next.scheduledStart.time))} />}
+          </span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+        </Link>
+        {drive && !next.late && (
+          <p className="flex items-center gap-2 text-sm text-secondary">
+            <Car aria-hidden className="size-4 shrink-0" />
+            {t.checkout.leaveBy(f.clock(drive.leaveBy))}
+          </p>
+        )}
+      </CardBody>
+    </Card>
+  );
+
   const lines: Line[] = [checkLine(v, "card", w), checkLine(v, "location", w), checkLine(v, "time", w), checkLine(v, "authorization", w), noteLine(note, w)];
   const flagged = v.flags.length > 0;
 
@@ -49,7 +78,9 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         title={out ? t.checkout.afterTitle : t.checkout.title}
       />
       <main className={`${PAGE} flex max-w-6xl flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
-        {/* From 768 px the time, trip and expenses are on the left and the checks on the right. */}
+        {/* From 768 px the time, trip and expenses are on the left and the checks on the right. Up next
+            follows the expenses on a phone and tablet, and goes under the checks from 1024 px, where the
+            left column is already long. */}
         <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5">
         <div className="flex flex-col gap-4 md:gap-5">
         <Card>
@@ -61,11 +92,11 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
             ) : (
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-secondary">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
-                <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
+                {mine.minutesSoFar !== null && <Elapsed minutes={mine.minutesSoFar} />}
               </div>
             )}
             {!out && mine.unitsSoFar !== null && (
-              <span className="text-sm text-secondary">{t.checkout.billsIfNow(f.units(mine.unitsSoFar, v.service.unit))}</span>
+              <span className="text-sm text-secondary">{t.checkout.billsIfNow(f.billed(mine.unitsSoFar, v.service.unit))}</span>
             )}
             <span className="text-sm text-secondary">{t.checkout.bookedRange(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}</span>
           </CardBody>
@@ -74,30 +105,10 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         {v.trip && <TripCard visit={v} flagPercent={mine.limits.mileageFlagPercent} />}
         <ExpensesCard visitId={id} expenses={v.expenses} />
 
-        {next && (
-          <Card>
-            <CardBody className="gap-1">
-              <Heading level={2} size={6}>{t.checkout.upNext}</Heading>
-              <Link href={visitPath(next)} className="-mx-1 flex items-center justify-between gap-3 rounded-field px-1 py-1 hover:bg-base-200">
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold">{clientName(next.client)}</span>
-                  <span className="text-sm text-secondary">
-                    {[f.clockRange(next.scheduledStart.time, next.scheduledEnd.time), drive && f.miles(drive.miles)].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-              </Link>
-              {drive && !next.late && (
-                <p className="flex items-center gap-2 text-sm text-secondary">
-                  <Car aria-hidden className="size-4 shrink-0" />
-                  {t.checkout.leaveBy(f.clock(drive.leaveBy))}
-                </p>
-              )}
-            </CardBody>
-          </Card>
-        )}
+        {upNext && <div className="lg:hidden">{upNext}</div>}
         </div>
 
+        <div className="flex flex-col gap-4 md:gap-5">
         <Card>
           <CardBody className="gap-1 pb-2">
             <Heading level={2} size={6}>
@@ -106,14 +117,16 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
             <List className="-mx-1">
               {lines.map((l) => (
                 <ListRow key={l.text} className="items-start gap-2.5 px-1 py-2.5 text-sm">
-                  {l.ok === true ? (
+                  {l.late ? (
+                    <LateLine text={l.text} />
+                  ) : l.ok === true ? (
                     <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                   ) : l.ok === false ? (
                     <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                   ) : (
                     <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
                   )}
-                  <span>{l.text}</span>
+                  {!l.late && <span>{l.text}</span>}
                 </ListRow>
               ))}
             </List>
@@ -124,6 +137,8 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
             </p>
           </CardBody>
         </Card>
+        {upNext && <div className="max-lg:hidden">{upNext}</div>}
+        </div>
         </div>
       </main>
       {out ? (
@@ -141,9 +156,10 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
 }
 
 /** One check as a line: what passed, or the first thing flagged. */
-function checkLine(v: VisitDetail, check: VisitCheck, { t, terms }: Words): Line {
+function checkLine(v: VisitDetail, check: VisitCheck, w: Words): Line {
+  const { t } = w;
   const flag = v.flags.find((f) => VISIT_CHECK_FLAGS[check].includes(f.code));
-  if (flag) return { ok: false, text: terms.visitFlag[flag.code] };
+  if (flag) return { ok: false, text: flagLine(flag, v.scheduledStart, w), late: flag.code === "OFF_SCHEDULE" && (flag.minutes ?? 0) > 0 };
   switch (check) {
     case "card":
       return { ok: true, text: v.checkInMethod === "site" ? t.checkout.noCardAtFacility : t.checkout.cardScanned };

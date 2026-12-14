@@ -44,7 +44,7 @@ export function SiteCheckIn({ mine, facility }: { mine: MyVisit; facility: strin
     const body = { method: "site" as const, point: where.point, deviceTime: new Date().toISOString() };
     const sent = await sendOrQueue(() => checkIn(v.id, body), "check_in", v.id, body, { client: clientName(v.client), what: t.checkin.outboxWhat });
     if (sent.queued) return openOutbox();
-    const result = sent.result;
+    const result = sent.result ?? { error: t.outbox.failed };
     if (result.error !== null) {
       setError(result.error);
       setStep("idle");

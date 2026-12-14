@@ -75,6 +75,10 @@ const en = {
     offlineSince: (time: string) => `Offline since ${time}`,
     encrypted: "Saved items are locked so only this app can read them, and cleared once they send.",
   },
+  /** A send that failed with an error from the server: nothing was kept, so press again (PLAT-08). */
+  failed: "That didn’t go through. Try again.",
+  /** A save that cannot wait in the outbox, on a page older than the server (REL-02). */
+  updated: "The app was updated. Reload the page, then try again.",
 };
 
 const es: typeof en = {
@@ -139,6 +143,8 @@ const es: typeof en = {
     offlineSince: (time) => `Sin conexión desde ${time}`,
     encrypted: "Lo guardado está protegido para que solo esta app lo lea, y se borra cuando se envía.",
   },
+  failed: "No se pudo enviar. Inténtelo de nuevo.",
+  updated: "La aplicación se actualizó. Vuelva a cargar la página y luego inténtelo de nuevo.",
 };
 
 export const outbox = { en, es };
