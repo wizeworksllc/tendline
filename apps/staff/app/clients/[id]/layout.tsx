@@ -7,7 +7,7 @@ import { visitOptions } from "@/app/visits/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { fullName, STATUS_COLOR } from "@/lib/clients";
 import { ageOn } from "@/lib/format";
-import { PinButton } from "@/components/pin-button";
+import { ClientMoreMenu } from "@/components/pin-button";
 import { getPins } from "@/lib/api";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
@@ -94,8 +94,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </Link>
           )}
           {bookable && <ScheduleVisitDialog options={bookable} day={now} clientId={client.id} />}
-          {canPin && <PinButton clientId={client.id} pinned={pinned} />}
           {can.clientEdit && <StatusMenu client={client} />}
+          {/* D-65: at most three buttons in the header; the pin waits behind More, last. */}
+          {canPin && <ClientMoreMenu clientId={client.id} pinned={pinned} />}
         </div>
       </header>
 

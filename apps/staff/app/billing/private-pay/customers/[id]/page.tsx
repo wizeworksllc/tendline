@@ -78,7 +78,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           ]}
         />
 
-        <Card className="@container">
+        <Card className="card-table @container">
           <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">
             <Heading level={2} size={5}>{w.rates}</Heading>
             {can.billing && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.allRates.length > 0} />}
@@ -115,7 +115,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </Card>
       </div>
 
-      <Card className="@container">
+      <Card className="card-table @container">
         <CardBody className="gap-3 pb-0">
           <Heading level={2} size={5}>{w.invoices(cu.invoices.length)}</Heading>
         </CardBody>

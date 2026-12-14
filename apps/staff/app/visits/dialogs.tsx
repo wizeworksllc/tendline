@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { Button, Combobox, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import { MISSED_REASONS, type VisitDetail, type VisitOptions } from "@tendline/contracts";
+import { MoreMenu } from "@tendline/ui/more-menu";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { cancelVisit, createVisit, markMissed, moveVisit } from "./actions";
@@ -230,12 +231,25 @@ export function MoveVisitDialog({ visit, staff, facilities }: { visit: VisitDeta
   );
 }
 
+/** D-65: a scheduled visit's rare action, cancelling it, sits behind the header's More button. */
+export function VisitMoreMenu({ visit }: { visit: VisitDetail }) {
+  const { t } = useWords();
+  const [cancelling, setCancelling] = useState(false);
+  return (
+    <>
+      <MoreMenu label={t.common.more} items={[{ label: t.visits.dialogs.cancel, onSelect: () => setCancelling(true) }]} />
+      <CancelVisitDialog visit={visit} open={cancelling} onOpenChange={setCancelling} />
+    </>
+  );
+}
+
 /** Cancel a visit that has not started. It stays on the record with the reason. */
-export function CancelVisitDialog({ visit }: { visit: VisitDetail }) {
+export function CancelVisitDialog({ visit, open, onOpenChange }: { visit: VisitDetail; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useWords().t.visits.dialogs;
   return (
     <FormDialog
-      trigger={<Button variant="ghost" color="error">{t.cancel}</Button>}
+      open={open}
+      onOpenChange={onOpenChange}
       title={t.cancelTitle}
       description={t.cancelText}
       action={cancelVisit.bind(null, visit.id)}

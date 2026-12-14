@@ -10,7 +10,7 @@ import { fullName } from "@/lib/clients";
 import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
-import { CancelVisitDialog, MarkMissedDialog, MoveVisitDialog } from "./dialogs";
+import { MarkMissedDialog, MoveVisitDialog, VisitMoreMenu } from "./dialogs";
 import { SessionNoteCard } from "./session-note";
 import { VisitChecks } from "./visit-checks";
 import { VisitCosts } from "./visit-costs";
@@ -73,11 +73,12 @@ export async function VisitRecord({
             <>
               {v.late && <MarkMissedDialog visit={v} />}
               <MoveVisitDialog visit={v} staff={staff} facilities={facilities} />
-              <CancelVisitDialog visit={v} />
             </>
           )}
           {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
           <Link href={`/clients/${v.client.id}`} className="btn">{t.openClient}</Link>
+          {/* D-65: rare or destructive actions go last, behind More. */}
+          {scheduled && <VisitMoreMenu visit={v} />}
         </div>
       </header>
 

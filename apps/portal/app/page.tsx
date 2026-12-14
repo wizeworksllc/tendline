@@ -264,7 +264,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
   const many = home.me.clients.length > 1;
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
-    <Card>
+    <Card className="card-table">
       <CardBody className="gap-2">
         <Heading level={2} size={6}>{t.recentVisits}</Heading>
         {home.recentVisits.length === 0 ? (
@@ -334,7 +334,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
     return { id: c.id, who: initials(c.name), plan, when, fresh };
   });
   return (
-    <Card>
+    <Card className="card-table">
       <CardBody className="gap-1 pb-1 lg:pb-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} size={6}>{t.residents(agency)}</Heading>
@@ -464,7 +464,7 @@ function HouseTraining({ training, lang, today, t }: { training: PortalHouseTrai
   const stateOf = (p: PortalHouseTraining["people"][number], courseId: string) => p.courses.find((x) => x.courseId === courseId)?.state ?? null;
   const last = (day: string | null) => (day ? longDay(day, lang, today) : t.neverIn);
   return (
-    <Card>
+    <Card className="card-table">
       <CardBody className="gap-3">
         <div className="flex flex-col gap-0.5">
           <Heading level={2} size={6} id="staff-training">{t.staffTraining}</Heading>

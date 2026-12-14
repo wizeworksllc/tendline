@@ -5,7 +5,7 @@ import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { Lock, Plus, Send } from "@tendline/ui/icons";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
-import { MoreMenu } from "@/components/more-menu";
+import { MoreMenu } from "@tendline/ui/more-menu";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { createPeriod, deletePeriod, exportPeriod, pushPeriod } from "./actions";
@@ -97,7 +97,7 @@ export function PeriodMore({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <MoreMenu label={t.shared.billing.moreActions} items={[{ label: w.button, onSelect: () => setOpen(true) }]} />
+      <MoreMenu label={t.common.more} items={[{ label: w.button, onSelect: () => setOpen(true) }]} />
       <ConfirmButton
         open={open}
         onOpenChange={setOpen}

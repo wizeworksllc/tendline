@@ -5,7 +5,7 @@ import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import type { CustomerDetail, CustomerOption, CustomerRateOut, PrivateInvoiceDetail } from "@tendline/contracts";
 import { Mail, Pencil, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
-import { MoreMenu } from "@/components/more-menu";
+import { MoreMenu } from "@tendline/ui/more-menu";
 import { ChoiceField, FormDialog, picked, TextAreaField, TextField } from "@/components/form-dialog";
 import { dollars } from "@/lib/format";
 import { invoiceName, rateText } from "@/lib/private-pay";
@@ -108,7 +108,7 @@ export function CustomerMore({ customer }: { customer: CustomerDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <MoreMenu label={t.shared.billing.moreActions} items={[{ label: customer.active ? w.makeInactive : w.makeActive, onSelect: () => setOpen(true) }]} />
+      <MoreMenu label={t.common.more} items={[{ label: customer.active ? w.makeInactive : w.makeActive, onSelect: () => setOpen(true) }]} />
       <ActiveDialog customer={customer} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -325,7 +325,7 @@ export function InvoiceMore({ invoice }: { invoice: PrivateInvoiceDetail }) {
   const change = (next: boolean) => !next && setOpen(null);
   return (
     <>
-      <MoreMenu label={t.shared.billing.moreActions} items={items} />
+      <MoreMenu label={t.common.more} items={items} />
       {invoice.status === "draft" && <DeleteDraftDialog invoice={invoice} open={open === "delete"} onOpenChange={change} />}
       {invoice.status === "issued" && <VoidDialog invoice={invoice} open={open === "void"} onOpenChange={change} />}
     </>
