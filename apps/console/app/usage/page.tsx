@@ -50,9 +50,9 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
             </thead>
             <tbody>
               {page.items.map((x) => (
-                <tr key={x.tenant.id} className="relative">
+                <tr key={x.tenant.id} className="row-link-host">
                   <th scope="row" className="font-normal">
-                    <Link href={`/tenants/${x.tenant.slug}`} className="link link-hover font-semibold after:absolute after:inset-0">{x.tenant.name}</Link>
+                    <Link href={`/tenants/${x.tenant.slug}`} className="link link-hover font-semibold row-link">{x.tenant.name}</Link>
                   </th>
                   <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.activeStaff)}</span></td>
                   <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.visits)}</span></td>

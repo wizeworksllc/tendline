@@ -198,9 +198,9 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
               <dd>
                 <ul className="flex flex-col gap-1.5">
                   {r.files.map((f) => (
-                    <li key={f.id} className="flex min-w-0 items-center gap-2">
+                    <li key={f.id} className="row-link-host -mx-1 flex min-w-0 items-center gap-2 rounded-field px-1">
                       <FileText aria-hidden className="size-4 shrink-0 text-secondary" />
-                      <a href={`/referral-files/${f.id}`} target="_blank" rel="noopener" className="link link-hover min-w-0 truncate">{f.fileName}</a>
+                      <a href={`/referral-files/${f.id}`} target="_blank" rel="noopener" className="link link-hover min-w-0 truncate row-link">{f.fileName}</a>
                       <span className="shrink-0 text-sm text-secondary">{fileSize(f.sizeBytes)}</span>
                     </li>
                   ))}

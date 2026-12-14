@@ -107,7 +107,7 @@ export async function PlanRecord({
           <List hover>
             {plan.sections.map((s) => (
               <ListRow key={s.key} className="relative justify-between gap-2 px-2.5 py-2">
-                <a href={`#${s.key}`} className="after:absolute after:inset-0">{s.title}</a>
+                <a href={`#${s.key}`} className="row-link">{s.title}</a>
                 {changed(s.key, plan.content, prev?.content ?? null) && <span className="shrink-0 text-xs text-primary">{w.changed}</span>}
               </ListRow>
             ))}
@@ -536,7 +536,7 @@ async function Versions({ plan }: { plan: PlanDetail }) {
                         <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]} <span className="font-normal text-secondary">{w.thisOne}</span>
                       </span>
                     ) : (
-                      <Link href={`/plans/${v.id}`} className="link link-hover after:absolute after:inset-0">
+                      <Link href={`/plans/${v.id}`} className="link link-hover row-link">
                         <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]}
                       </Link>
                     )}

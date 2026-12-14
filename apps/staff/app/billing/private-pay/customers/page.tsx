@@ -46,11 +46,11 @@ export default async function CustomersPage() {
             </thead>
             <tbody>
               {customers.map((cu) => (
-                <tr key={cu.id}>
+                <tr key={cu.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-2">
-                        <Link href={`${BASE}/customers/${cu.id}`} className="link link-hover font-semibold">{cu.name}</Link>
+                        <Link href={`${BASE}/customers/${cu.id}`} className="link link-hover font-semibold row-link">{cu.name}</Link>
                         {!cu.active && <Badge size="sm" variant="ghost">{w.inactive}</Badge>}
                       </span>
                       <span className="text-sm text-secondary">{[cu.contactName, cu.city].filter(Boolean).join(" · ") || w.noContact}</span>

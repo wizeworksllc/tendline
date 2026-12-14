@@ -45,10 +45,10 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
           </thead>
           <tbody>
             {r.months.map((m) => (
-              <tr key={m.month} aria-current={m.month === r.month ? "true" : undefined} className={m.month === r.month ? "bg-base-200" : undefined}>
+              <tr key={m.month} aria-current={m.month === r.month ? "true" : undefined} className={`row-link-host ${m.month === r.month ? "bg-base-200" : ""}`}>
                 <th scope="row">
                   {m.received ? (
-                    <Link href={monthHref(m.month)} className="link link-hover font-semibold">{f.label(f.month(m.month))}</Link>
+                    <Link href={monthHref(m.month)} className="link link-hover font-semibold row-link">{f.label(f.month(m.month))}</Link>
                   ) : (
                     <span className="font-semibold">{f.label(f.month(m.month))}</span>
                   )}
@@ -89,9 +89,9 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
             </thead>
             <tbody>
               {r.referrals.map((x) => (
-                <tr key={x.id}>
+                <tr key={x.id} className="row-link-host">
                   <th scope="row" className="font-normal">
-                    <Link href={open(x)} className="link link-hover font-semibold">{f.dateShort(x.receivedAt.day)}</Link>
+                    <Link href={open(x)} className="link link-hover font-semibold row-link">{f.dateShort(x.receivedAt.day)}</Link>
                     <span className="block text-sm text-secondary">{f.clock(x.receivedAt.time)}</span>
                   </th>
                   <td data-label={w.referral}>

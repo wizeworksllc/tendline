@@ -15,7 +15,7 @@ export async function HeldList({ items, names = "initials", showCenter = false }
       {items.map((h) => {
         const d = heldDetail(h, lang, names, may);
         return (
-          <ListRow key={`${h.visitId}-${h.reason}`} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
+          <ListRow key={`${h.visitId}-${h.reason}`} className="row-link-host flex-wrap items-start justify-between gap-x-4 gap-y-1 -mx-2 rounded-field px-2 py-2.5">
             <span className="flex min-w-0 flex-1 basis-64 items-start gap-2">
               <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none text-error" />
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -27,7 +27,7 @@ export async function HeldList({ items, names = "initials", showCenter = false }
               </span>
             </span>
             {d.href && (
-              <Link href={d.href} className="link link-primary pl-6 text-sm font-semibold whitespace-nowrap sm:pl-0">
+              <Link href={d.href} className="link link-primary pl-6 text-sm font-semibold whitespace-nowrap sm:pl-0 row-link">
                 {d.action}
               </Link>
             )}

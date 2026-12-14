@@ -101,7 +101,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
             const waiting = r.status === "waitlisted" || r.status === "declined";
             const done = REFERRAL_FINAL.includes(r.status);
             return (
-              <tr key={r.id} aria-current={r.id === selected ? "true" : undefined}>
+              <tr key={r.id} className="row-link-host" aria-current={r.id === selected ? "true" : undefined}>
                 <th scope="row" className="font-normal">
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold whitespace-nowrap">{received(r.receivedAt, today, lang)}</span>
@@ -110,7 +110,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
                 </th>
                 <td data-label={w.person}>
                   <span className="flex flex-col gap-0.5">
-                    <Link href={href(r.id)} scroll={false} className="link link-hover font-semibold">
+                    <Link href={href(r.id)} scroll={false} className="link link-hover font-semibold row-link">
                       {shortName(r)}
                     </Link>
                     <span className="text-sm text-secondary">

@@ -45,10 +45,10 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
             </thead>
             <tbody>
               {r.rows.map((x) => (
-                <tr key={x.course.id} aria-current={x.course.id === r.course?.id ? "true" : undefined} className={x.course.id === r.course?.id ? "bg-base-200" : undefined}>
+                <tr key={x.course.id} aria-current={x.course.id === r.course?.id ? "true" : undefined} className={`row-link-host ${x.course.id === r.course?.id ? "bg-base-200" : ""}`}>
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={reportHref("training", { course: x.course.id })} className="link link-hover font-semibold">{x.course.title}</Link>
+                      <Link href={reportHref("training", { course: x.course.id })} className="link link-hover font-semibold row-link">{x.course.title}</Link>
                       <span className="text-sm text-secondary">{w.lessons(x.lessons)}</span>
                     </span>
                   </th>

@@ -185,9 +185,9 @@ export async function ClientRecord({
               {overview.plans.length ? (
                 <List>
                   {overview.plans.map((p) => (
-                    <ListRow key={p.id} className="flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <ListRow key={p.id} className="row-link-host flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <span className="flex min-w-0 flex-col">
-                        <Link href={`/plans/${p.id}`} className="link link-hover font-semibold">{p.title}</Link>
+                        <Link href={`/plans/${p.id}`} className="link link-hover font-semibold row-link">{p.title}</Link>
                         <span className="text-sm text-secondary">{w.planLine(p.version, planWhen(p, today, lang))}</span>
                       </span>
                       <StateLabel {...planState(p, today, lang)} />

@@ -87,11 +87,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 const s = centerState(c, lang);
                 // Only someone who may change settings is sent to set the center up; Billing opens the worksheet, which says what is missing.
                 const setUp = !c.center.layoutChecked && !c.invoice && can.settings;
+                // D-64: one destination, so the whole row opens the worksheet; a center still to set up has two.
                 return (
-                  <tr key={c.center.id}>
+                  <tr key={c.center.id} className={setUp ? undefined : "row-link-host"}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={sheet(c.center.id, b.month)} className="link link-hover font-semibold">{c.center.name}</Link>
+                        <Link href={sheet(c.center.id, b.month)} className={`link link-hover font-semibold ${setUp ? "" : "row-link"}`}>{c.center.name}</Link>
                         {c.center.shortName && <span className="text-sm text-secondary">{c.center.shortName}</span>}
                         {/* Narrower than a full table: the state sits under the name instead of squeezing every column. */}
                         <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>
@@ -172,9 +173,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   const s = centerState(c, lang, true);
                   const i = c.invoice;
                   return (
-                    <ListRow key={c.center.id} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
+                    <ListRow key={c.center.id} className="row-link-host flex-wrap items-start justify-between gap-x-4 gap-y-1 -mx-2 rounded-field px-2 py-2.5">
                       <span className="flex min-w-0 flex-col gap-0.5">
-                        <Link href={sheet(c.center.id, b.previous.month)} className="link link-hover font-semibold">{c.center.shortName ?? c.center.name}</Link>
+                        <Link href={sheet(c.center.id, b.previous.month)} className="link link-hover font-semibold row-link">{c.center.shortName ?? c.center.name}</Link>
                         <span className="text-sm text-secondary">
                           {i ? w.entered(f.dateShort(i.enteredOn), i.enteredBy, dollars(i.amountCents)) : w.notEntered(dollars(c.amountCents))}
                         </span>

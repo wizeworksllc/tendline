@@ -62,12 +62,12 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
                   {templates.map((t) => {
                     const current = t.id === open.id;
                     return (
-                      <tr key={t.id} className={current ? "bg-base-200" : undefined}>
+                      <tr key={t.id} className={`row-link-host ${current ? "bg-base-200" : ""}`}>
                         <th scope="row" className="font-normal">
                           <Link
                             href={`/settings/plan-templates?type=${t.type}`}
                             aria-current={current ? "true" : undefined}
-                            className={`link ${current ? "font-semibold" : "link-primary"}`}
+                            className={`row-link link ${current ? "font-semibold" : "link-primary"}`}
                           >
                             {t.name}
                           </Link>

@@ -154,6 +154,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
   - Wide tables scroll inside their box, never the whole page.
   - Numbers are right-aligned in DM Mono.
   - Use a list for fewer than 4 rows of mixed facts. Never use a grid of cards for data that belongs in a table.
+- **A row with one destination is clickable as a whole (D-64).** In a table or a list, when a row has exactly one link and it opens the record the row is about, put `row-link-host` on the row (`tr`, `ListRow`, `li`) and `row-link` on the link. The link is stretched over the row, so a click anywhere opens it, while keyboard focus, the screen-reader name, middle-click and Ctrl-click stay the link's own. The row lights on hover and while the link has focus. Never put an onClick on a row, and never wrap buttons or fields in a link. Two links to the same place count as one. A row with two or more destinations, or with a button, keeps separate controls. A list row with no side padding gets `-mx-2 px-2 rounded-field` so the light has room.
 - `Tabs`:
   - Only for different views of the same thing. Each tab has its own URL.
   - 8 tabs at most.

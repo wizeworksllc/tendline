@@ -83,7 +83,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                       <ListRow key={call.id} className="relative">
                         <PhoneIncoming aria-hidden className="size-5 shrink-0 text-primary" />
                         <div className="flex min-w-0 grow flex-col">
-                          <Link href={`/crisis?call=${call.id}`} className="font-semibold after:absolute after:inset-0">
+                          <Link href={`/crisis?call=${call.id}`} className="font-semibold row-link">
                             {t.crisis.lineCall(f.phone(call.from), f.when(call.receivedAt, today))}
                           </Link>
                           <span className="text-sm text-base-content/70">

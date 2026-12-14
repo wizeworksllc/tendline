@@ -116,12 +116,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <span className="flex items-center gap-1.5">
                         {r.pinned && <Pin aria-label={w.pinned} className="size-4 shrink-0 text-primary" />}
-                        <Link href={`/library/${r.id}`} className={`link link-hover ${r.unread || r.updated ? "font-bold" : "font-semibold"}`}>
+                        <Link href={`/library/${r.id}`} className={`row-link link link-hover ${r.unread || r.updated ? "font-bold" : "font-semibold"}`}>
                           {r.title}
                         </Link>
                       </span>

@@ -58,9 +58,9 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
             const from = v.checkIn ?? v.scheduledStart;
             const length = v.minutes;
             return (
-              <tr key={v.id}>
+              <tr key={v.id} className="row-link-host">
                 <th scope="row" className="whitespace-nowrap">
-                  <Link href={`/visits/${v.id}`} className="link link-hover">
+                  <Link href={`/visits/${v.id}`} className="link link-hover row-link">
                     {from.day === today ? t.common.today : f.label(f.shortDay(from.day))}
                   </Link>
                   <div className="font-normal tabular-nums text-secondary">

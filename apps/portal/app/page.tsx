@@ -389,12 +389,12 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
           </thead>
           <tbody>
             {rows.map(({ id, who, plan, when, fresh }) => (
-              <tr key={id}>
+              <tr key={id} className="row-link-host">
                 <th scope="row" className="font-semibold">{who}</th>
                 <td>
                   {plan ? (
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary">
+                      <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary row-link">
                         {t.planVersion(plan.version)}
                       </Link>
                       {fresh && <span className="text-sm text-secondary">{t.finalOn(longDay(plan.finalOn, lang, home.today))}</span>}

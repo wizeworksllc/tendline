@@ -117,9 +117,9 @@ export default async function ClientDocumentsPage({
                   </tr>
                 ))}
                 {planRows.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="row-link-host">
                     <th scope="row">
-                      <Link href={`/plans/${p.id}`} className="link link-hover">{p.title}</Link>
+                      <Link href={`/plans/${p.id}`} className="link link-hover row-link">{p.title}</Link>
                       <div className="font-normal text-secondary">
                         {p.status === "superseded" ? w.replaced(p.version) : t.clients.field.version(p.version)}
                       </div>

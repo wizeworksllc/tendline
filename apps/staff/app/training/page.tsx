@@ -38,10 +38,10 @@ export default async function TrainingPage() {
             </thead>
             <tbody>
               {items.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/training/${c.id}`} className="link link-hover font-semibold">
+                      <Link href={`/training/${c.id}`} className="link link-hover font-semibold row-link">
                         {localize(c.title, lang)}
                       </Link>
                       {c.summary && <span className="text-sm text-secondary">{localize(c.summary, lang)}</span>}

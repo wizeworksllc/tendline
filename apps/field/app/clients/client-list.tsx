@@ -45,7 +45,7 @@ export function ClientList({ clients }: { clients: Row[] }) {
             {shown.map((c) => (
               <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/clients/${c.id}`} className="font-semibold after:absolute after:inset-0">
+                  <Link href={`/clients/${c.id}`} className="font-semibold row-link">
                     {clientName(c)}
                   </Link>
                   {(c.facility ?? c.city) && <span className="text-sm text-base-content/70">{c.facility ?? c.city}</span>}

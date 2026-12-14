@@ -60,10 +60,10 @@ export default async function PayrollPage() {
                 const s = periodState(x, p.today, lang);
                 const toExport = x.status === "open" && hasEnded(x, p.today);
                 return (
-                  <tr key={x.id}>
+                  <tr key={x.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold @lg:whitespace-nowrap">{periodLabel(x, lang)}</Link>
+                        <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold @lg:whitespace-nowrap row-link">{periodLabel(x, lang)}</Link>
                         {x.exportedBy && <span className="text-sm text-secondary">{w.by(x.exportedBy.name)}</span>}
                       </span>
                     </th>

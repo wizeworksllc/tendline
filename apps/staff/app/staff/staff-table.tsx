@@ -54,10 +54,10 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
         </thead>
         <tbody>
           {people.map((s) => (
-            <tr key={s.id} className="@max-xl:relative">
+            <tr key={s.id} className="row-link-host">
               <th scope="row">
-                {/* Stacked on a phone, the whole block opens the person. */}
-                <Link href={`/staff/${s.id}`} className="link link-hover @max-xl:after:absolute @max-xl:after:inset-0">{s.name}</Link>
+                {/* D-64: the whole row opens the person. */}
+                <Link href={`/staff/${s.id}`} className="link link-hover row-link">{s.name}</Link>
                 <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
                 {s.leavesOn && <div className="font-normal text-secondary">{t.lastDayOn(f.date(s.leavesOn))}</div>}
               </th>
