@@ -439,14 +439,12 @@ const en = {
   referrals: {
     title: "Referrals",
     loading: "Loading referrals",
-    summary: (hours: number) => `New referrals must get a response within ${hours} hours. Contacting the coordinator stops the clock.`,
+    /** REF-04: one short line under the title: "6 open · 4 late · average answer 2 h 35 min this month." */
+    summary: (open: number, late: number, average: string | null) =>
+      `${[open ? `${open} open` : "None open", late ? `${late} late` : "", average ? `average answer ${average} this month` : "none answered yet this month"].filter(Boolean).join(" · ")}.`,
     /** DASH-02: the list opened from Today, filtered to the late ones. */
     lateOnly: (n: number) => (n === 1 ? "Only the referral past its answer time is shown." : `Only the ${n} referrals past their answer time are shown.`),
     showAllOpen: "Show all open",
-    month: (average: string, late: number, hours: number) =>
-      `Response times this month: average ${average}, ${late ? `${late} ${late === 1 ? "referral" : "referrals"} over ${hours} hours` : `none over ${hours} hours`}.`,
-    noneAnswered: "No referral has been answered yet this month.",
-    onClock: (n: number) => `${n} ${n === 1 ? "referral is" : "referrals are"} on the clock. `,
     acceptedTitle: "Referral accepted",
     acceptedAdded: (name: string) => `The service is added to the client record of ${name}. Open the record to add the authorization.`,
     acceptedNew: (name: string) => `${name} is now on the client list. Open the client record to add the authorization and the plan.`,
@@ -1229,13 +1227,10 @@ const es: Words = {
   referrals: {
     title: "Referidos",
     loading: "Cargando referidos",
-    summary: (hours) => `Los referidos nuevos deben recibir respuesta en ${hours} horas. Contactar al coordinador detiene el reloj.`,
+    summary: (open, late, average) =>
+      `${[open ? `${open} ${open === 1 ? "abierto" : "abiertos"}` : "Ninguno abierto", late ? `${late} ${late === 1 ? "vencido" : "vencidos"}` : "", average ? `respuesta promedio de ${average} este mes` : "ninguno respondido aún este mes"].filter(Boolean).join(" · ")}.`,
     lateOnly: (n) => (n === 1 ? "Solo se muestra el referido que pasó su plazo de respuesta." : `Solo se muestran los ${n} referidos que pasaron su plazo de respuesta.`),
     showAllOpen: "Mostrar todos los abiertos",
-    month: (average, late, hours) =>
-      `Tiempos de respuesta este mes: promedio de ${average}, ${late ? `${late} ${late === 1 ? "referido" : "referidos"} de más de ${hours} horas` : `ninguno de más de ${hours} horas`}.`,
-    noneAnswered: "Aún no se ha respondido ningún referido este mes.",
-    onClock: (n) => `${n} ${n === 1 ? "referido tiene" : "referidos tienen"} el reloj corriendo. `,
     acceptedTitle: "Referido aceptado",
     acceptedAdded: (name) => `El servicio se agregó al expediente de ${name}. Abra el expediente para agregar la autorización.`,
     acceptedNew: (name) => `${name} ya está en la lista de clientes. Abra el expediente para agregar la autorización y el plan.`,

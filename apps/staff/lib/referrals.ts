@@ -31,9 +31,6 @@ export function clockState(r: ClockFields, lang: Lang): { text: string; tone: Cl
   return { text: w.left(left(m, lang)), tone: m < REFERRAL_WARN_HOURS * 60 ? "soon" : "running" };
 }
 
-/** "Adrian M.": the table's short form of a name. */
-export const shortName = (r: { firstName: string; lastName: string }) => `${r.firstName} ${r.lastName.slice(0, 1)}.`;
-
 /** "7:41 AM tomorrow", "Mon, Dec 14, 3:00 PM": when the answer is due. */
 export function dueText(t: LocalTime, today: string, lang: Lang): string {
   const w = staffWords(lang).shared.when;

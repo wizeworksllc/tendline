@@ -2020,6 +2020,8 @@ export interface ReferralList {
   formUrl: string | null;
   /** DASH-02 ?due=late: only new referrals past their answer time are listed, and this is how many. Null when the list is not filtered. */
   late: number | null;
+  /** REF-04: how many new referrals are past their answer time right now, whatever the list shows. */
+  overdue: number;
 }
 
 /** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */

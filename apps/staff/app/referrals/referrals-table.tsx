@@ -7,7 +7,8 @@ import { REFERRAL_FINAL, type ReferralStatus, type ReferralSummary } from "@tend
 import { CircleCheck, CircleDashed, CircleX, Clock, AlertTriangle, Search } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { received } from "@/lib/crisis";
-import { clockState, shortName, type ClockFields, type ClockTone } from "@/lib/referrals";
+import { listName } from "@/lib/clients";
+import { clockState, type ClockFields, type ClockTone } from "@/lib/referrals";
 import { useWords } from "@/components/lang";
 
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
@@ -47,28 +48,42 @@ const CLOCK_ICON: Record<ClockTone, { Icon: typeof Clock; className: string }> =
   late: { Icon: AlertTriangle, className: "text-warning" },
 };
 
-/** REF-04: the clock as an icon and words, red when overdue and amber in the last hours. */
+/**
+ * REF-04: the clock as an icon and words, red when overdue and amber in the last hours.
+ * One line: in a narrow cell the words are cut, and the whole text stays in the title.
+ */
 export function ReferralClock({ r }: { r: ClockFields }) {
   const { lang } = useWords();
   const c = clockState(r, lang);
   const { Icon, className } = CLOCK_ICON[c.tone];
   return (
-    <span className="flex items-start gap-2">
-      <Icon aria-hidden className={`mt-0.5 size-4 flex-none ${className}`} />
-      <span className={c.tone === "overdue" ? "font-semibold text-error" : undefined}>{c.text}</span>
+    <span className="flex min-w-0 items-center gap-2" title={c.text}>
+      <Icon aria-hidden className={`size-4 flex-none ${className}`} />
+      <span className={`truncate ${c.tone === "overdue" ? "font-semibold text-error" : ""}`}>{c.text}</span>
     </span>
   );
 }
 
-/** New stands out, since it is the one on the clock; accepted reads as done; the rest are quiet. */
+const STATUS_COLOR: Record<ReferralStatus, "primary" | "info" | "success" | "warning" | undefined> = {
+  new: "primary",
+  contacted: "info",
+  accepted: "success",
+  waitlisted: "warning",
+  declined: undefined,
+};
+
+/** REF-05 D-62: every status is the same short badge. New stands out, since it is the one on the clock; declined is quiet. */
 export function ReferralStatusBadge({ status }: { status: ReferralStatus }) {
   const { terms } = useWords();
-  if (status === "new") return <Badge color="primary" variant="soft">{terms.referralStatus.new}</Badge>;
-  if (status === "accepted") return <StateLabel text={terms.referralStatus.accepted} tone="ok" />;
-  return <StateLabel text={terms.referralStatus[status]} tone="muted" />;
+  return <Badge color={STATUS_COLOR[status]} variant="soft" className="whitespace-nowrap">{terms.referralStatus[status]}</Badge>;
 }
 
-/** REF-04, REF-05: the queue. Choosing a person opens the referral in the panel beside the list. */
+/**
+ * REF-04, REF-05: the queue, soonest due first. Choosing a row opens the referral in the panel beside the list.
+ * CLIENT-01: whoever may open this list sees the person's full name in the panel, so the list names them in full too.
+ * D-64: each row has one link, stretched over the row. Stacked on a phone a row is three short lines:
+ * the name, when and how it came, then the clock with the status at its end.
+ */
 export function ReferralsTable({ items, selected, today, query }: { items: ReferralSummary[]; selected: string | null; today: string; query: string }) {
   const { lang, t, terms } = useWords();
   const w = t.clients.referrals;
@@ -84,12 +99,12 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
     );
   }
   return (
-    <Card className="@container">
-      <Table hover stack="lg">
+    <Card>
+      <Table hover size="sm" stack="lg">
         <thead>
           <tr>
-            <th scope="col">{w.received}</th>
             <th scope="col">{w.person}</th>
+            <th scope="col">{w.received}</th>
             <th scope="col" className="hidden @3xl:table-cell">{t.clients.field.service}</th>
             <th scope="col" className="hidden @4xl:table-cell">{w.coordinator}</th>
             <th scope="col">{w.response}</th>
@@ -100,48 +115,50 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
           {shown.map((r) => {
             const waiting = r.status === "waitlisted" || r.status === "declined";
             const done = REFERRAL_FINAL.includes(r.status);
+            const center = r.regionalCenter.shortName ?? r.regionalCenter.name;
             return (
               <tr key={r.id} className="row-link-host" aria-current={r.id === selected ? "true" : undefined}>
-                <th scope="row" className="font-normal">
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold whitespace-nowrap">{received(r.receivedAt, today, lang)}</span>
-                    <span className="text-sm text-secondary">{terms.referralSource[r.source]} · {r.regionalCenter.shortName ?? r.regionalCenter.name}</span>
-                  </span>
-                </th>
-                <td data-label={w.person}>
-                  <span className="flex flex-col gap-0.5">
-                    <Link href={href(r.id)} scroll={false} className="link link-hover font-semibold row-link">
-                      {shortName(r)}
+                <th scope="row" className="max-w-56 font-normal @max-lg:max-w-none">
+                  <div className="flex min-w-0 flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                    <Link href={href(r.id)} scroll={false} className="row-link min-w-0 truncate font-semibold">
+                      {listName(r)}
                     </Link>
-                    <span className="text-sm text-secondary">
+                    <span className="min-w-0 truncate text-sm text-secondary">
                       {w.born(r.dob.slice(0, 4))}
                       <span className="@3xl:hidden"> · {terms.service[r.service]}</span>
                     </span>
-                  </span>
+                  </div>
+                </th>
+                {/* Stacked on a phone, when and how it came takes its own line under the name. */}
+                <td className="whitespace-nowrap @max-lg:basis-full">
+                  <div className="flex flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                    <span>{received(r.receivedAt, today, lang)}</span>
+                    <span className="text-sm text-secondary">{terms.referralSource[r.source]} · {center}</span>
+                  </div>
                 </td>
-                <td data-label={t.clients.field.service} className="hidden @3xl:table-cell">
-                  <span className="flex flex-col items-start gap-1">
-                    {terms.service[r.service]}
+                <td className="hidden @3xl:table-cell">
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="whitespace-nowrap">{terms.service[r.service]}</span>
                     {r.reviewAge !== null && !done && <StateLabel text={w.under(r.reviewAge)} tone="warning" />}
-                  </span>
+                  </div>
                 </td>
-                <td data-label={w.coordinator} className="hidden @4xl:table-cell">
-                  <span className="flex flex-col gap-0.5">
-                    <span>{r.coordinator.name}</span>
+                <td className="hidden max-w-48 @4xl:table-cell">
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate">{r.coordinator.name}</span>
                     {r.coordinator.phone && <span className="text-sm text-secondary whitespace-nowrap">{r.coordinator.phone}</span>}
-                  </span>
+                  </div>
                 </td>
-                <td data-label={w.response}>
+                <td className="w-full max-w-0 min-w-44 @max-lg:max-w-none @max-lg:min-w-0 @max-lg:flex-1">
                   {waiting && r.lastNote ? (
-                    <span className="flex items-start gap-2">
-                      <CircleDashed aria-hidden className="mt-0.5 size-4 flex-none text-secondary" />
-                      <span>{r.lastNote}</span>
+                    <span className="flex min-w-0 items-center gap-2" title={r.lastNote}>
+                      <CircleDashed aria-hidden className="size-4 flex-none text-secondary" />
+                      <span className="truncate">{r.lastNote}</span>
                     </span>
                   ) : (
                     <ReferralClock r={r} />
                   )}
                 </td>
-                <td data-label={t.clients.field.status} className="basis-full">
+                <td className="whitespace-nowrap text-end">
                   <ReferralStatusBadge status={r.status} />
                 </td>
               </tr>

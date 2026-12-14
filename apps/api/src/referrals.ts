@@ -198,10 +198,11 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
       const counts = Object.fromEntries(
         REFERRAL_VIEWS.map((v) => [v, grouped.filter((g) => VIEW_STATUSES[v].includes(g.status)).reduce((sum, g) => sum + g.n, 0)]),
       ) as Record<ReferralView, number>;
-      const where: SQL = late
-        ? sql`${referrals.status} = 'new' and ${referrals.respondBy} < now()`
-        : inArray(referrals.status, VIEW_STATUSES[view]);
-      const total = late ? (await tx.select({ n: sql<number>`count(*)::int` }).from(referrals).where(where))[0]!.n : counts[view];
+      // REF-04: new referrals past their answer time. Counted always, for the line under the title.
+      const pastDue: SQL = sql`${referrals.status} = 'new' and ${referrals.respondBy} < now()`;
+      const where: SQL = late ? pastDue : inArray(referrals.status, VIEW_STATUSES[view]);
+      const [{ overdue }] = (await tx.select({ overdue: sql<number>`count(*)::int` }).from(referrals).where(pastDue)) as [{ overdue: number }];
+      const total = late ? overdue : counts[view];
       const pages = Math.max(1, Math.ceil(total / REFERRAL_PAGE_SIZE));
       const order =
         view === "open"
@@ -233,6 +234,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
         now: split(m!.now)!,
         formUrl: website ? `${website}/referral` : null,
         late: late ? total : null,
+        overdue,
       };
     });
     return c.json(body);

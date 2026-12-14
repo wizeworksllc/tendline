@@ -5,8 +5,6 @@ import {
   AlertDescription,
   AlertTitle,
   Badge,
-  Card,
-  CardBody,
   Heading,
   Timeline,
   TimelineEnd,
@@ -15,7 +13,9 @@ import {
   TimelineStart,
 } from "@wizeworks/silicaui-react";
 import { REFERRAL_FINAL, type ReferralDetail, type StaffMember } from "@tendline/contracts";
-import { AlertTriangle, ChevronLeft, Clock, FileText } from "@tendline/ui/icons";
+import { AlertTriangle, Clock, FileText } from "@tendline/ui/icons";
+import { SidePanel, SidePanelHeader } from "@/components/list-and-panel";
+import { listName } from "@/lib/clients";
 import { received } from "@/lib/crisis";
 import { ageOn, fileSize } from "@/lib/format";
 import { clockState, dueText } from "@/lib/referrals";
@@ -36,22 +36,28 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
   const open = !REFERRAL_FINAL.includes(r.status);
   const clock = clockState(r, lang);
   const age = ageOn(r.dob, today);
+  // The same panel as Approvals: the details scroll, the decision row stays in view; below xl it is the page.
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-5">
-        <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
-          <ChevronLeft aria-hidden className="size-4" />
-          {w.back}
-        </Link>
-        <header className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2 id="referral-title">{name}</h2>
-            <span className="text-sm text-secondary">
-              {w.referralFor(terms.serviceLong[r.service])} · <span className="font-mono">{r.reference}</span>
-            </span>
-          </div>
-          <ReferralStatusBadge status={r.status} />
-        </header>
+    <SidePanel
+      back={back}
+      backLabel={w.back}
+      footer={
+        open ? (
+          <>
+            <AcceptDialog referral={r} bcbas={bcbas} />
+            <MoveDialog id={r.id} status="contacted" name={name} />
+            {r.status !== "waitlisted" && <MoveDialog id={r.id} status="waitlisted" name={name} />}
+            <MoveDialog id={r.id} status="declined" name={name} />
+          </>
+        ) : undefined
+      }
+    >
+        {/* CLIENT-01: named as in the list. The service and the reference sit under the name, so the heading stays one line. */}
+        <SidePanelHeader id="referral-title" title={listName(r)} aside={<ReferralStatusBadge status={r.status} />}>
+          <span className="text-sm text-secondary">
+            {w.referralFor(terms.serviceLong[r.service])} · <span className="font-mono">{r.reference}</span>
+          </span>
+        </SidePanelHeader>
 
         {r.status === "new" && (
           <Alert color={clock.tone === "overdue" ? "error" : clock.tone === "soon" ? "warning" : "info"} variant="soft">
@@ -124,10 +130,11 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
             </>
           )}
           <dt className="text-secondary">{w.coordinator}</dt>
-          <dd className="flex flex-col gap-0.5">
+          <dd className="flex min-w-0 flex-col gap-0.5">
             <span>{r.coordinator.name}</span>
             {r.coordinator.phone && <a href={`tel:${r.coordinator.phone.replace(/[^\d+]/g, "")}`} className="link link-hover">{r.coordinator.phone}</a>}
-            {r.coordinator.email && <a href={`mailto:${r.coordinator.email}`} className="link link-hover break-all">{r.coordinator.email}</a>}
+            {/* A long address is cut at the end, never mid-word on two lines; the whole address is in the title and the link. */}
+            {r.coordinator.email && <a href={`mailto:${r.coordinator.email}`} title={r.coordinator.email} className="link link-hover min-w-0 truncate">{r.coordinator.email}</a>}
           </dd>
           <dt className="text-secondary">{w.reason}</dt>
           <dd className="whitespace-pre-line">{r.reason}</dd>
@@ -182,7 +189,7 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
                     {r.guardianRole && <span className="text-secondary"> · {terms.guardianRole[r.guardianRole]}</span>}
                   </span>
                 )}
-                {r.guardianPhone && <a href={`tel:${r.guardianPhone.replace(/[^d+]/g, "")}`} className="link link-hover">{r.guardianPhone}</a>}
+                {r.guardianPhone && <a href={`tel:${r.guardianPhone.replace(/[^\d+]/g, "")}`} className="link link-hover">{r.guardianPhone}</a>}
               </dd>
             </>
           )}
@@ -210,15 +217,6 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
           )}
         </dl>
 
-        {open && (
-          <div className="flex flex-wrap gap-2.5">
-            <AcceptDialog referral={r} bcbas={bcbas} />
-            <MoveDialog id={r.id} status="contacted" name={name} />
-            {r.status !== "waitlisted" && <MoveDialog id={r.id} status="waitlisted" name={name} />}
-            <MoveDialog id={r.id} status="declined" name={name} />
-          </div>
-        )}
-
         <section aria-labelledby="referral-history" className="flex flex-col gap-2">
           <Heading level={3} size={6} id="referral-history">{w.history}</Heading>
           <Timeline className="[&>li]:grid-cols-[minmax(0,9rem)_auto_minmax(0,1fr)]">
@@ -234,7 +232,6 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
             ))}
           </Timeline>
         </section>
-      </CardBody>
-    </Card>
+    </SidePanel>
   );
 }
