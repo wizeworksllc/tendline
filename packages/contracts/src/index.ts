@@ -3404,6 +3404,21 @@ export const CODE_MINUTES = 10;
 export const SESSION_HOURS = 12;
 /** PLAT-01 automatic logoff: the office app, the family portal and the console sign a person out after 15 minutes without use. */
 export const IDLE_MINUTES = 15;
+/**
+ * PLAT-01, D-61: the idle limit this server uses, from IDLE_MINUTES in its environment. Unset is
+ * 15 minutes. A longer limit is for dev only (TENDLINE_ENV=dev, made-up data), so a person reviewing
+ * pages is not signed out while a fix is built; it can never pass the 12-hour sign-in. Anywhere
+ * else a longer limit, or a value that is not a whole number of minutes, stops the server.
+ */
+export function idleMinutesFrom(env: Readonly<Record<string, string | undefined>>): number {
+  const raw = env.IDLE_MINUTES?.trim();
+  if (!raw) return IDLE_MINUTES;
+  const minutes = Number(raw);
+  if (!Number.isInteger(minutes) || minutes < 1) throw new Error(`IDLE_MINUTES must be a whole number of minutes, not "${raw}"`);
+  if (minutes > IDLE_MINUTES && env.TENDLINE_ENV !== "dev") throw new Error(`IDLE_MINUTES over ${IDLE_MINUTES} is for dev only (TENDLINE_ENV=dev)`);
+  if (minutes > SESSION_HOURS * 60) throw new Error(`IDLE_MINUTES cannot pass the ${SESSION_HOURS}-hour sign-in`);
+  return minutes;
+}
 /** PLAT-01 automatic logoff: the consultant app locks after 5 minutes without use, and opens again with the lock code the person set on that phone. */
 export const LOCK_MINUTES = 5;
 /** The lock code is 6 digits; 5 wrong tries sign the person out. */

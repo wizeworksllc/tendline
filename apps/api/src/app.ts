@@ -104,6 +104,8 @@ export interface AppOptions {
   auth?: Auth;
   /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
   requireMfa?: boolean;
+  /** PLAT-01 automatic logoff: minutes without use before a web session ends (idleMinutesFrom). Default IDLE_MINUTES. */
+  idleMinutes?: number;
   /** PORTAL-01: how a link to the agency's portal is written, with {host} for its address. Default https://{host}. */
   portalOrigin?: string | undefined;
   /** D-32: the operator console's address. Without it the platform routes answer 404 everywhere. */
@@ -132,6 +134,8 @@ export function createApp(opts: AppOptions) {
   /** WEB-08: the agency's logo, icon and wordmark for a PDF, read in the request's own transaction. */
   const art = (tx: Tx) => documentArt(tx, storage);
   const geocoding = opts.geocoding ?? noGeocoder();
+  /** PLAT-01 automatic logoff: the idle limit for every web session this API checks. */
+  const idleMinutes = opts.idleMinutes ?? IDLE_MINUTES;
   const app = new Hono<Env>().basePath("/api/v1");
   const secret = replaySecret();
 
@@ -197,6 +201,7 @@ export function createApp(opts: AppOptions) {
     hostOf,
     devNoAuth: opts.devNoAuth,
     requireMfa: opts.requireMfa ?? true,
+    idleMinutes,
     email: opts.email ?? memoryEmail(),
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
@@ -204,7 +209,7 @@ export function createApp(opts: AppOptions) {
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
-  app.route("/portal", portalRoutes(db, { auth, storage, hostOf }));
+  app.route("/portal", portalRoutes(db, { auth, storage, hostOf, idleMinutes }));
 
   const email = opts.email ?? memoryEmail();
   /** The agency's portal address (null when it has none), its name, and how its email looks (PLAT-10). */
@@ -221,7 +226,7 @@ export function createApp(opts: AppOptions) {
    * The staff member behind this request: a session made on this agency's
    * address (TEN-02), a staff row linked to that person, still active. "mfa"
    * when they have not turned on a second factor yet. "idle" when a session on
-   * the office app went IDLE_MINUTES without use: it is ended (PLAT-01 automatic
+   * the office app went the idle limit without use: it is ended (PLAT-01 automatic
    * logoff). The consultant app locks on the phone instead, so it is not timed here.
    */
   type Who = { id: string; roles: readonly StaffRole[] };
@@ -229,7 +234,7 @@ export function createApp(opts: AppOptions) {
     if (!auth) return null;
     const found = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId !== tenantId) return null;
-    if (timed && !(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
+    if (timed && !(await sessionInUse(db, found.session.id, idleMinutes))) return "idle";
     const [row] = await withTenant(db, { tenantId }, (tx) =>
       tx.select({ id: staff.id, active: staff.active, roles: staff.roles }).from(staff).where(eq(staff.userId, found.user.id)),
     );
@@ -259,10 +264,10 @@ export function createApp(opts: AppOptions) {
     c.set("host", hostOf(c));
     c.set("support", null);
     // TEN-10: a Tendline operator under a running support grant, on the staff app's address only.
-    // PLAT-01: it ends after IDLE_MINUTES without use, like a staff sign-in.
+    // PLAT-01: it ends after the idle limit without use, like a staff sign-in.
     const supportCookie = tenant.domainKind === "app" ? supportToken(c) : null;
-    const support = supportCookie ? await supportInUse(db, supportCookie, tenant.tenantId, IDLE_MINUTES) : null;
-    if (support === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Support access ended after ${IDLE_MINUTES} minutes without use. Open the agency again from the console`);
+    const support = supportCookie ? await supportInUse(db, supportCookie, tenant.tenantId, idleMinutes) : null;
+    if (support === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Support access ended after ${idleMinutes} minutes without use. Open the agency again from the console`);
     if (support) {
       c.set("support", support);
       c.set("userId", null);
@@ -283,7 +288,7 @@ export function createApp(opts: AppOptions) {
     } else {
       const who = await signedInStaff(c, tenant.tenantId, tenant.domainKind === "app");
       if (!who) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
-      if (who === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
+      if (who === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${idleMinutes} minutes without use. Sign in again`);
       if (who === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
       c.set("userId", who.id);
       c.set("roles", who.roles);

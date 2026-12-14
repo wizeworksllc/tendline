@@ -66,7 +66,6 @@ import {
   cleanZone,
   isReservedSlug,
   tenantFlagOn,
-  IDLE_MINUTES,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -82,6 +81,8 @@ export interface PlatformOptions {
   /** DEV and tests only: an operator named in X-Tendline-Dev-Operator, when there is no session. */
   devNoAuth: boolean;
   requireMfa: boolean;
+  /** PLAT-01 automatic logoff: minutes without use before a console session ends. */
+  idleMinutes: number;
   email: EmailAdapter;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
@@ -158,7 +159,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const found = await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId) return null;
     // PLAT-01 automatic logoff, as on the office app.
-    if (!(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return "idle";
+    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes))) return "idle";
     const op = await operatorForUser(db, found.user.id);
     if (!op) return null;
     if (opts.requireMfa && !found.user.twoFactorEnabled) return "mfa";
@@ -177,7 +178,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!consoleHost || normalizeHost(opts.hostOf(c)) !== consoleHost) return fail(c, 404, "NOT_FOUND", "Not found");
     const session = await signedInOperator(c);
     if (session === "mfa") return fail(c, 403, "MFA_REQUIRED", "Turn on two-step sign-in to continue");
-    if (session === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
+    if (session === "idle") return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${opts.idleMinutes} minutes without use. Sign in again`);
     let who = session;
     if (!who && opts.devNoAuth) {
       const named = c.req.header("x-tendline-dev-operator");

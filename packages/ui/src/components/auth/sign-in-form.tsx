@@ -30,6 +30,7 @@ export function SignInForm({
   next,
   out,
   lede,
+  idleMinutes = IDLE_MINUTES,
 }: {
   agency: string;
   lang: Lang;
@@ -38,9 +39,11 @@ export function SignInForm({
   out?: string | undefined;
   /** The line under the heading, when "Staff sign-in for ..." is not who signs in here (the operator console). */
   lede?: string;
+  /** PLAT-01: the idle limit this server uses (idleMinutesFrom), for the "signed out after N minutes" note. */
+  idleMinutes?: number;
 }) {
   const t = authWords(lang);
-  const note = out === IDLE_OUT ? t.idleNote(IDLE_MINUTES) : out === LOCKED_OUT ? t.lockedOutNote(LOCK_TRIES) : out === "1" ? t.signedOutNote : null;
+  const note = out === IDLE_OUT ? t.idleNote(idleMinutes) : out === LOCKED_OUT ? t.lockedOutNote(LOCK_TRIES) : out === "1" ? t.signedOutNote : null;
   const [stage, setStage] = useState<Stage>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

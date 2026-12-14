@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CODE_MINUTES, IDLE_OUT } from "@tendline/contracts";
+import { CODE_MINUTES, IDLE_OUT, idleMinutesFrom } from "@tendline/contracts";
 import { Heading } from "@wizeworks/silicaui-react";
 import { AuthFrame, safeNext } from "@tendline/ui/auth";
 import { PhoneCall } from "@tendline/ui/icons";
@@ -77,6 +77,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         agency={branding.displayName}
         lang={lang}
         minutes={CODE_MINUTES}
+        idleMinutes={idleMinutesFrom(process.env)}
         next={safeNext(next, "/")}
         note={ended === "1" ? "ended" : out === IDLE_OUT ? "idle" : out === "1" ? "out" : null}
       />
