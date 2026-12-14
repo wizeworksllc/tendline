@@ -75,26 +75,27 @@ export function PaceBars() {
   return (
     <Card className="bg-base-100">
       <CardBody className="gap-6">
-        <Pace used={38.5} of={60} text="On pace: about 51 by March 12" tone="ok" label="Authorization for A.S., February 1 to March 12" />
-        <Pace used={52} of={60} text="Runs out about March 9" tone="warning" label="Authorization for J.R., February 1 to March 12" />
+        <Pace used={38.5} of={60} text="On pace" note="About 51 by Mar 12" tone="ok" label="Authorization for A.S., February 1 to March 12" />
+        <Pace used={52} of={60} text="Runs short" note="Out about Mar 9" tone="warning" label="Authorization for J.R., February 1 to March 12" />
       </CardBody>
     </Card>
   );
 }
 
-function Pace({ used, of, text, tone, label }: { used: number; of: number; text: string; tone: "ok" | "warning"; label: string }) {
+function Pace({ used, of, text, note, tone, label }: { used: number; of: number; text: string; note: string; tone: "ok" | "warning"; label: string }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span>
-          <span className="font-mono text-xl">{used}</span>
+          <span className="text-xl font-semibold tabular-nums">{used}</span>
           <span className="text-secondary"> of {of} units</span>
         </span>
         <StateLabel text={text} tone={tone} />
       </div>
-      <Progress value={used} max={of} color={tone === "ok" ? "primary" : "warning"} aria-label={`${label}: ${used} of ${of} units used. ${text}.`} />
-      <div className="flex justify-between font-mono text-sm text-secondary">
+      <Progress value={used} max={of} color={tone === "ok" ? "primary" : "warning"} aria-label={`${label}: ${used} of ${of} units used. ${text}: ${note}.`} />
+      <div className="flex justify-between gap-4 text-sm text-secondary tabular-nums">
         <span>Feb 1</span>
+        <span className="text-base-content">{note}</span>
         <span>Mar 12</span>
       </div>
     </div>
