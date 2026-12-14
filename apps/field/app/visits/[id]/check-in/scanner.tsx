@@ -235,7 +235,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} className="min-h-11 lg:hidden">
           {t.checkin.scanner.byHand}
         </Button>
-        <Button onClick={() => setByHand(true)} className="hidden min-h-11 lg:inline-flex">
+        <Button onClick={() => setByHand(true)} className="min-h-11 max-lg:hidden">
           {t.checkin.scanner.byHand}
         </Button>
       </div>
