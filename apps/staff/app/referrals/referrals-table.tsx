@@ -100,7 +100,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
   }
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.person}</th>
@@ -118,8 +118,8 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
             const center = r.regionalCenter.shortName ?? r.regionalCenter.name;
             return (
               <tr key={r.id} className="row-link-host" aria-current={r.id === selected ? "true" : undefined}>
-                <th scope="row" className="max-w-56 font-normal @max-lg:max-w-none">
-                  <div className="flex min-w-0 flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                <th scope="row" className="max-w-56 font-normal @max-xl:max-w-none">
+                  <div className="flex min-w-0 flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
                     <Link href={href(r.id)} scroll={false} className="row-link min-w-0 truncate font-semibold">
                       {listName(r)}
                     </Link>
@@ -130,8 +130,8 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
                   </div>
                 </th>
                 {/* Stacked on a phone, when and how it came takes its own line under the name. */}
-                <td className="whitespace-nowrap @max-lg:basis-full">
-                  <div className="flex flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                <td className="whitespace-nowrap @max-xl:basis-full">
+                  <div className="flex flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
                     <span>{received(r.receivedAt, today, lang)}</span>
                     <span className="text-sm text-secondary">{terms.referralSource[r.source]} · {center}</span>
                   </div>
@@ -148,7 +148,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
                     {r.coordinator.phone && <span className="text-sm text-secondary whitespace-nowrap">{r.coordinator.phone}</span>}
                   </div>
                 </td>
-                <td className="w-full max-w-0 min-w-44 @max-lg:max-w-none @max-lg:min-w-0 @max-lg:flex-1">
+                <td className="w-full max-w-0 min-w-44 @max-xl:max-w-none @max-xl:min-w-0 @max-xl:flex-1">
                   {waiting && r.lastNote ? (
                     <span className="flex min-w-0 items-center gap-2" title={r.lastNote}>
                       <CircleDashed aria-hidden className="size-4 flex-none text-secondary" />

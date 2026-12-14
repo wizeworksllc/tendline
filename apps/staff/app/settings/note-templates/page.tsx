@@ -50,7 +50,7 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
           <section aria-labelledby="templates" className="flex flex-col gap-3">
             <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
             <Card>
-              <Table size="sm" wrapperClassName="@container">
+              <Table size="sm" stack="xl">
                 <thead>
                   <tr>
                     <th scope="col">{w.template}</th>
@@ -73,7 +73,7 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
                           <span className="block text-sm text-secondary @xl:hidden">{terms.serviceLong[t.service]}</span>
                         </th>
                         <td className="hidden @xl:table-cell">{terms.serviceLong[t.service]}</td>
-                        <td className="text-right">{t.fields.length}</td>
+                        <td data-label={w.fields} className="text-right tabular-nums">{t.fields.length}</td>
                         <td>
                           <Badge variant="outline" className="font-mono">v{t.version}</Badge>
                         </td>

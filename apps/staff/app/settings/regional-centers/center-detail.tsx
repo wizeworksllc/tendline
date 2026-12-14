@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatDesc, Stats, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import type { RegionalCenterDetail, VendorService } from "@tendline/contracts";
 import { AddServiceDialog, ContactsDialog, CoordinatorsDialog, EditDetailsDialog, NotesDialog, RatesDialog } from "./dialogs";
 import { Definitions, Muted } from "@/components/definitions";
@@ -140,42 +141,39 @@ async function Tiles({ center }: { center: RegionalCenterDetail }) {
   const { month, current, lastMonth, last } = center.billing;
   const sheet = `/billing/${center.id}`;
   return (
-    <Card className="@container">
-      {/* One column on a phone, two by two on a tablet, one row when the page is wide. */}
-      <Stats className="grid w-full auto-cols-fr grid-flow-row @md:grid-cols-2 @4xl:grid-flow-col @4xl:grid-cols-none @max-md:stats-vertical">
-        <Stat>
-          <StatTitle>{w.activeClients}</StatTitle>
-          <StatValue className="tabular-nums">{center.activeClients}</StatValue>
-          <StatDesc><Link href={`/clients?rc=${center.id}`} className="link link-primary">{w.seeClients}</Link></StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{w.ending}</StatTitle>
-          <StatValue className="tabular-nums">{center.authorizationsEnding}</StatValue>
-          <StatDesc>
-            {center.authorizationsEnding ? (
-              <Link href={`/clients?rc=${center.id}&attention=ending`} className="link link-primary">{w.review}</Link>
-            ) : (
-              w.noneEnding
-            )}
-          </StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{f.label(w.soFar(monthShort(month, lang)))}</StatTitle>
-          <StatValue className="tabular-nums">{dollars(current.amountCents)}</StatValue>
-          <StatDesc>
-            {w.units(f.number(current.units, 2))}
-            {current.held > 0 && <span className="font-semibold text-error">{w.held(current.held)}</span>}
-            {" · "}
-            <Link href={sheet} className="link link-primary">{w.openWorksheet}</Link>
-          </StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{w.monthInvoice(monthShort(lastMonth, lang))}</StatTitle>
-          <StatValue className="tabular-nums">{dollars(last.invoice?.amountCents ?? last.amountCents)}</StatValue>
-          <StatDesc><LastMonth center={center} /></StatDesc>
-        </Stat>
-      </Stats>
-    </Card>
+    <StatStrip>
+      <Stat>
+        <StatTitle>{w.activeClients}</StatTitle>
+        <StatValue className="tabular-nums">{center.activeClients}</StatValue>
+        <StatDesc><Link href={`/clients?rc=${center.id}`} className="link link-primary">{w.seeClients}</Link></StatDesc>
+      </Stat>
+      <Stat>
+        <StatTitle>{w.ending}</StatTitle>
+        <StatValue className="tabular-nums">{center.authorizationsEnding}</StatValue>
+        <StatDesc>
+          {center.authorizationsEnding ? (
+            <Link href={`/clients?rc=${center.id}&attention=ending`} className="link link-primary">{w.review}</Link>
+          ) : (
+            w.noneEnding
+          )}
+        </StatDesc>
+      </Stat>
+      <Stat>
+        <StatTitle>{f.label(w.soFar(monthShort(month, lang)))}</StatTitle>
+        <StatValue className="tabular-nums">{dollars(current.amountCents)}</StatValue>
+        <StatDesc>
+          {w.units(f.number(current.units, 2))}
+          {current.held > 0 && <span className="font-semibold text-error">{w.held(current.held)}</span>}
+          {" · "}
+          <Link href={sheet} className="link link-primary">{w.openWorksheet}</Link>
+        </StatDesc>
+      </Stat>
+      <Stat>
+        <StatTitle>{w.monthInvoice(monthShort(lastMonth, lang))}</StatTitle>
+        <StatValue className="tabular-nums">{dollars(last.invoice?.amountCents ?? last.amountCents)}</StatValue>
+        <StatDesc><LastMonth center={center} /></StatDesc>
+      </Stat>
+    </StatStrip>
   );
 }
 

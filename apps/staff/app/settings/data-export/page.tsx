@@ -74,7 +74,7 @@ export default async function DataExportPage() {
         </div>
         <Card>
           {history.length ? (
-            <Table size="sm" stack="sm">
+            <Table size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{s.when}</th>

@@ -24,14 +24,14 @@ export default async function TrainingPage() {
       />
       <Card className="@container">
         {items.length ? (
-          <Table size="sm" stack="md">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{t.caption}</caption>
             <thead>
               <tr>
                 <th scope="col">{t.course}</th>
-                <th scope="col" className="text-end">{t.lessons}</th>
-                <th scope="col" className="text-end">{t.length}</th>
-                <th scope="col" className="text-end">{t.assigned}</th>
+                <th scope="col" className="hidden text-end @xl:table-cell">{t.lessons}</th>
+                <th scope="col" className="hidden text-end @xl:table-cell">{t.length}</th>
+                <th scope="col" className="hidden text-end @xl:table-cell">{t.assigned}</th>
                 <th scope="col" className="text-end">{t.finished}</th>
               </tr>
             </thead>
@@ -44,11 +44,13 @@ export default async function TrainingPage() {
                         {localize(c.title, lang)}
                       </Link>
                       {c.summary && <span className="text-sm text-secondary">{localize(c.summary, lang)}</span>}
+                      {/* A phone: the size of the course joins the muted line; the columns come back with room. */}
+                      <span className="text-sm text-secondary @xl:hidden">{[t.lessonCount(c.lessons), f.duration(c.minutes)].join(" · ")}</span>
                     </span>
                   </th>
-                  <td data-label={t.lessons} className="text-end tabular-nums">{c.lessons}</td>
-                  <td data-label={t.length} className="text-end tabular-nums">{f.duration(c.minutes)}</td>
-                  <td data-label={t.assigned} className="text-end tabular-nums">{c.assigned}</td>
+                  <td className="hidden text-end tabular-nums @xl:table-cell">{c.lessons}</td>
+                  <td className="hidden text-end tabular-nums @xl:table-cell">{f.duration(c.minutes)}</td>
+                  <td className="hidden text-end tabular-nums @xl:table-cell">{c.assigned}</td>
                   <td data-label={t.finished} className="text-end tabular-nums">{c.assigned ? t.of(c.finished, c.assigned) : "–"}</td>
                 </tr>
               ))}

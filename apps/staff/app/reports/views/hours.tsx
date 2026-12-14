@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Breadcrumb, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Breadcrumb, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { REPORT_MONTHS, type HoursReport, type HoursRow } from "@tendline/contracts";
 import { ChartColumn } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -102,7 +103,7 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
       </Card>
 
       <Card className="@container">
-        <Table size="sm" stack="lg">
+        <Table size="sm" stack="xl">
           <thead>
             <tr>
               <th scope="col">{people ? h.person : h.region}</th>
@@ -167,48 +168,46 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
   const t = r.totals;
   return (
     <>
-      <Card>
-        <Stats className="grid w-full auto-cols-fr md:grid-flow-col max-md:stats-vertical">
-          <Stat>
-            <StatTitle>{h.hours}</StatTitle>
-            <StatValue className="tabular-nums">{hours(t.hours)}</StatValue>
-            <StatDesc>
-              {h.visits(t.visits)}
-              {t.sessions > 0 && ` · ${h.sessions(t.sessions)}`}
-            </StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{h.targetSoFar}</StatTitle>
-            <StatValue className="tabular-nums">{p.targetToDate === null ? "–" : hours(p.targetToDate)}</StatValue>
-            <StatDesc>
-              {p.monthTarget === null ? (
-                <Link href={target(p.id)} className="link link-primary">{h.setTarget}</Link>
-              ) : (
-                <>
-                  {h.forMonth(hours(p.monthTarget))}<Link href={target(p.id)} className="link link-primary">{h.change}</Link>
-                </>
-              )}
-            </StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{h.difference}</StatTitle>
-            <StatValue className="tabular-nums">{p.targetToDate === null ? "–" : `${signed(t.hours - p.targetToDate)} h`}</StatValue>
-            <StatDesc>{p.targetToDate === null ? h.noCompare : t.hours >= p.targetToDate ? h.atOrAbove : h.below}</StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{h.verifiedVisits}</StatTitle>
-            <StatValue className="tabular-nums">{percent(t.verified, t.visits)}</StatValue>
-            <StatDesc>{h.passedEvery(t.verified, t.visits)}</StatDesc>
-          </Stat>
-        </Stats>
-      </Card>
+      <StatStrip>
+        <Stat>
+          <StatTitle>{h.hours}</StatTitle>
+          <StatValue className="tabular-nums">{hours(t.hours)}</StatValue>
+          <StatDesc>
+            {h.visits(t.visits)}
+            {t.sessions > 0 && ` · ${h.sessions(t.sessions)}`}
+          </StatDesc>
+        </Stat>
+        <Stat>
+          <StatTitle>{h.targetSoFar}</StatTitle>
+          <StatValue className="tabular-nums">{p.targetToDate === null ? "–" : hours(p.targetToDate)}</StatValue>
+          <StatDesc>
+            {p.monthTarget === null ? (
+              <Link href={target(p.id)} className="link link-primary">{h.setTarget}</Link>
+            ) : (
+              <>
+                {h.forMonth(hours(p.monthTarget))}<Link href={target(p.id)} className="link link-primary">{h.change}</Link>
+              </>
+            )}
+          </StatDesc>
+        </Stat>
+        <Stat>
+          <StatTitle>{h.difference}</StatTitle>
+          <StatValue className="tabular-nums">{p.targetToDate === null ? "–" : `${signed(t.hours - p.targetToDate)} h`}</StatValue>
+          <StatDesc>{p.targetToDate === null ? h.noCompare : t.hours >= p.targetToDate ? h.atOrAbove : h.below}</StatDesc>
+        </Stat>
+        <Stat>
+          <StatTitle>{h.verifiedVisits}</StatTitle>
+          <StatValue className="tabular-nums">{percent(t.verified, t.visits)}</StatValue>
+          <StatDesc>{h.passedEvery(t.verified, t.visits)}</StatDesc>
+        </Stat>
+      </StatStrip>
 
       <Card className="card-table @container">
         <CardBody className="gap-3 pb-0">
           <Heading level={3} size={5}>{h.visitsHead(r.visits.length)}</Heading>
         </CardBody>
         {r.visits.length ? (
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{h.day}</th>
@@ -264,7 +263,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
             <Heading level={3} size={5}>{h.sessionsHead(r.sessions.length)}</Heading>
             <p className="text-sm text-secondary">{h.sessionsText}</p>
           </CardBody>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{h.day}</th>

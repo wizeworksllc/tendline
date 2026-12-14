@@ -84,7 +84,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {can.billing && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.allRates.length > 0} />}
           </CardBody>
           {cu.allRates.length ? (
-            <Table size="sm" stack="lg">
+            <Table size="sm" stack="xl">
               <caption className="sr-only">{w.ratesCaption(cu.name)}</caption>
               <thead>
                 <tr>
@@ -143,7 +143,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                     </th>
                     <td data-label={t.office.privatePay.date} className="hidden whitespace-nowrap @2xl:table-cell">{i.issuedOn ? f.dateShort(i.issuedOn) : t.office.privatePay.notIssued}</td>
                     <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
-                    <td data-label={w.status}><StateLabel {...s} /></td>
+                    <td><StateLabel {...s} /></td>
                   </tr>
                 );
               })}

@@ -87,7 +87,7 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
   }
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{t.client}</th>
@@ -112,9 +112,9 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
             const name = listName(v.client);
             return (
               <tr key={v.id} aria-current={current ? "true" : undefined} className="row-link-host">
-                <th scope="row" className="max-w-56 font-normal @max-lg:max-w-none">
+                <th scope="row" className="max-w-56 font-normal @max-xl:max-w-none">
                   {/* Stacked on a phone, the consultant shares the line with the name, so a row is three short lines. */}
-                  <div className="flex min-w-0 flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                  <div className="flex min-w-0 flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
                     <Link
                       href={href(v.id)}
                       scroll={false}
@@ -127,7 +127,7 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
                   </div>
                 </th>
                 <td className="whitespace-nowrap tabular-nums">
-                  <div className="flex flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                  <div className="flex flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
                     <span>{f.label(f.shortDay(v.scheduledStart.day))}</span>
                     <span className="text-sm text-secondary">{f.clockRange(from.time, to.time)}</span>
                   </div>
@@ -140,7 +140,7 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
                   </div>
                 </td>
                 {/* Stacked on a phone, the reason always takes its own line under the day and time (the waiting time stays beside them). */}
-                <td className="w-full max-w-0 min-w-44 @max-lg:order-last @max-lg:basis-full">
+                <td className="w-full max-w-0 min-w-44 @max-xl:order-last @max-xl:basis-full">
                   <Reason v={v} view={view} />
                 </td>
                 {waiting && (

@@ -79,7 +79,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
         </p>
       </CardBody>
       {course.enrollments.length ? (
-        <Table size="sm" stack="lg">
+        <Table size="sm" stack="xl">
           <caption className="sr-only">{t.peopleWith(localize(course.title, lang))}</caption>
           <thead>
             <tr>
@@ -108,7 +108,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
                     <span className="text-secondary">{t.staffTraining}</span>
                   )}
                 </td>
-                <td data-label={t.progress}>
+                <td>
                   {e.completedOn ? (
                     <span className="flex flex-col items-start gap-1">
                       <Badge color="success" variant="soft">

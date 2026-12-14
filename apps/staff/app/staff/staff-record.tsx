@@ -255,7 +255,7 @@ function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat
               <td data-label={t.expires} className="whitespace-nowrap">
                 {r.credential && (r.credential.expiresOn ? f.date(r.credential.expiresOn) : <Muted>{t.noExpiry}</Muted>)}
               </td>
-              <td data-label={t.status}>
+              <td>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <StateLabel {...r.state} />
                   {r.when && <span className="text-sm text-secondary">{r.when}</span>}

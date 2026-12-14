@@ -32,7 +32,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
       )}
 
       <Card className="@container">
-        <Table size="sm" stack="lg">
+        <Table size="sm" stack="xl">
           <thead>
             <tr>
               <th scope="col">{w.month}</th>
@@ -90,7 +90,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{w.receivedIn(f.month(r.month), r.referrals.length)}</Heading>
           </CardBody>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.received}</th>

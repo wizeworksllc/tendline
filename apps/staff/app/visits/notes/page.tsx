@@ -65,7 +65,7 @@ export default async function NotesOverduePage() {
                     <td data-label={w.checkedOut} className="whitespace-nowrap tabular-nums">
                       {f.label(f.shortDay(n.checkedOut.day))}, {f.clock(n.checkedOut.time)}
                     </td>
-                    <td data-label={w.note}>
+                    <td className="whitespace-nowrap">
                       <StateLabel text={n.sentBack ? terms.visitStatus.sent_back : w.notSigned} tone="warning" />
                     </td>
                   </tr>

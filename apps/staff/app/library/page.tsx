@@ -106,7 +106,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
       <Card className="@container">
         {shown.length ? (
-          <Table size="sm" stack="md">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
@@ -143,7 +143,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                       <span className="sr-only">{audienceLine(r.audience, r.regions, names)}</span>
                     </td>
                   )}
-                  <td data-label={w.status} className="whitespace-nowrap">{office ? officeState(r, t) : readerState(r, t)}</td>
+                  <td className="whitespace-nowrap">{office ? officeState(r, t) : readerState(r, t)}</td>
                   <td data-label={w.published} className="text-end tabular-nums whitespace-nowrap">
                     {r.publishAt ? (
                       r.status === "scheduled" ? (

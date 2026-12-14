@@ -1,24 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Breadcrumb,
-  Card,
-  CardBody,
-  EmptyState,
-  Heading,
-  Input,
-  Stat,
-  StatDesc,
-  StatTitle,
-  StatValue,
-  Stats,
-  Table,
-} from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, EmptyState, Heading, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import type { StaffWords, StaffFormat } from "@tendline/i18n";
 import { WORKSHEET_VIEWS, type HeldLine, type Worksheet, type WorksheetLineOut, type WorksheetView } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Download, Lock, Receipt, Search } from "@tendline/ui/icons";
@@ -250,7 +234,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
 
       {(w.lines.length > 0 || w.held.length > 0) && (
         <>
-          <Stats aria-label={s.stats.label} className="grid w-full grid-cols-2 bg-base-100 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
+          <StatStrip label={s.stats.label}>
             <Stat>
               <StatTitle>{s.stats.lines}</StatTitle>
               <StatValue className="tabular-nums">
@@ -275,7 +259,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
               </StatValue>
               <StatDesc>{s.stats.heldDesc(w.held.length)}</StatDesc>
             </Stat>
-          </Stats>
+          </StatStrip>
 
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <StatusTabs
@@ -302,7 +286,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
       ) : view === "codes" ? (
         lines.length ? (
           <Card className="@container">
-            <Table size="sm" stack="md">
+            <Table size="sm" stack="xl">
               <caption className="sr-only">{s.views.codes}</caption>
               <thead>
                 <tr>
@@ -342,7 +326,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
         ) : null
       ) : lines.length ? (
         <Card className="@container">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{s.caption(month, state.text)}</caption>
             <thead>
               <tr>
@@ -387,8 +371,8 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
             <tfoot>
               <tr>
                 <th scope="row">{q ? s.shownTotal : s.total}</th>
-                <td className="@max-lg:hidden" />
-                <td className="@max-lg:hidden" />
+                <td className="@max-xl:hidden" />
+                <td className="@max-xl:hidden" />
                 <td data-label={t.office.billing.units} className="text-end tabular-nums">{f.number(shown.units, 2)}</td>
                 <td className="hidden @4xl:table-cell" />
                 <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(shown.amountCents)}</td>

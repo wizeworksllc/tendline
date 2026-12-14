@@ -630,6 +630,16 @@
   }
 }
 
+/* Lists on a phone (docs/07-standards/layout.md): a stacked row is a card, its
+   name on line 1 and its facts on a muted line under it. The few cells that
+   keep a label (a bare number or date) show it in that muted style, never
+   as a bold form label beside the value. Silica sets the label only while the
+   table is stacked, so this changes nothing in a wide table. */
+.table:is(.table-stack, .table-stack-sm, .table-stack-md, .table-stack-lg, .table-stack-xl, .table-stack-2xl, .table-stack-3xl) :is(td, th)[data-label]::before {
+  font-weight: 400;
+  color: var(--color-secondary);
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

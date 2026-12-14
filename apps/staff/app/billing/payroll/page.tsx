@@ -72,7 +72,7 @@ export default async function PayrollPage() {
                     <td data-label={w.hours} className="text-end tabular-nums">{hoursText(x.hours)}</td>
                     <td data-label={w.miles} className="hidden text-end tabular-nums @4xl:table-cell">{milesText(x.miles)}</td>
                     <td data-label={w.mileage} className="text-end tabular-nums">{x.unratedMiles > 0 ? <StateLabel text={t.office.period.noRate} tone="warning" size="sm" /> : dollars(x.mileageCents)}</td>
-                    <td data-label={t.office.billing.status}><StateLabel {...s} /></td>
+                    <td><StateLabel {...s} /></td>
                     {/* D-64: the row opens the period; only a period to export keeps its action, on top of the row. */}
                     <td className="text-end">
                       {toExport && can.payroll && (

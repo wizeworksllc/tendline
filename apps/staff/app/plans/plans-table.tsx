@@ -87,7 +87,7 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
   }
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.client}</th>
@@ -103,7 +103,7 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
             return (
               <tr key={p.id} className="row-link-host">
                 <th scope="row" className="font-semibold whitespace-nowrap">{listName(p.client)}</th>
-                <td data-label={w.plan}>
+                <td>
                   <Link
                     href={`/plans/${p.id}`}
                     aria-label={w.rowLink(p.title, p.version, listName(p.client), next)}
@@ -113,7 +113,7 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
                   </Link>
                   <span className="ml-1.5 text-sm text-secondary tabular-nums">v{p.version}</span>
                 </td>
-                <td data-label={t.clients.field.status}>
+                <td className="whitespace-nowrap">
                   <StateLabel {...planState(p, today, lang)} />
                 </td>
                 <td data-label={w.signatures} className="hidden tabular-nums @2xl:table-cell">{signatureCount(p, lang)}</td>

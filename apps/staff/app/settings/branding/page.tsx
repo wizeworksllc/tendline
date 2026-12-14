@@ -199,7 +199,7 @@ export default async function BrandingPage() {
       <section aria-labelledby="brand-domains" className="flex flex-col gap-3">
         <Heading level={2} size={5} id="brand-domains">{w.domains}</Heading>
         <Card>
-          <Table size="sm" wrapperClassName="@container">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.address}</th>

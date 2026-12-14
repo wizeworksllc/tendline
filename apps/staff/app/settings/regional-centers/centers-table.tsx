@@ -18,7 +18,7 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
   return (
     <Card>
       {/* Headers keep one line, and the Worksheet badge gets its room: the counties give way first. */}
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.center}</th>

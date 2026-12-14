@@ -32,6 +32,7 @@
     "./icons": "./src/icons.ts",
     "./open-notice": "./src/components/notice-link/open-notice.ts",
     "./qr-image": "./src/components/qr-image/qr-image.tsx",
+    "./stat-strip": "./src/components/stat-strip/stat-strip.tsx",
     "./search-palette": "./src/components/search-palette/search-palette.tsx",
     "./tendline.css": "./src/tokens/tendline.css",
     "./site.css": "./src/tokens/site.css",

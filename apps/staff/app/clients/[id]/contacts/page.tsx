@@ -61,7 +61,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                         <span className="@5xl:hidden"> · {terms.language[k.language]}</span>
                       </div>
                     </th>
-                    <td data-label={w.phoneEmail}>
+                    <td>
                       <div className="flex flex-col gap-0.5">
                         {k.phone && <a href={`tel:${k.phone.replace(/[^\d+]/g, "")}`} className="link link-hover whitespace-nowrap">{k.phone}</a>}
                         {k.email && <a href={`mailto:${k.email}`} className="link link-hover break-all">{k.email}</a>}

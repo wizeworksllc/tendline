@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { CONTENT_CONFIRM_VIEWS, type ContentConfirmView, type LocalTime } from "@tendline/contracts";
 import type { StaffFormat } from "@tendline/i18n";
 import { CircleCheck } from "@tendline/ui/icons";
@@ -59,7 +60,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
       />
 
       {/* The tiles use the same words as the tabs: Not confirmed is everyone who opened it or not. */}
-      <Stats className="grid w-full grid-cols-3 bg-base-100 [&_.stat-value]:max-sm:text-2xl [&_.stat]:max-sm:px-4">
+      <StatStrip>
         <Stat>
           <StatTitle>{w.sentTo}</StatTitle>
           <StatValue className="tabular-nums">{data.sentTo}</StatValue>
@@ -75,7 +76,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
           <StatValue className="tabular-nums">{waiting}</StatValue>
           <StatDesc>{w.notConfirmedText(data.opened, data.notOpened)}</StatDesc>
         </Stat>
-      </Stats>
+      </StatStrip>
 
       {data.families !== null && <p className="text-sm text-secondary">{w.families(data.families)}</p>}
       {data.remindedAt && <p className="text-sm text-secondary">{w.reminded(when(data.remindedAt))}</p>}
@@ -94,7 +95,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
 
       <Card className="@container">
         {data.people.length ? (
-          <Table size="sm" stack="md">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
@@ -109,10 +110,10 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
               {data.people.map((p) => (
                 <tr key={p.id}>
                   <th scope="row" className="font-semibold">{p.name}</th>
-                  <td data-label={w.role}>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
+                  <td>{p.roles.map((r) => terms.staffRole[r]).join(", ")}</td>
                   <td data-label={w.region}>{p.region ?? "–"}</td>
-                  <td data-label={w.language}>{terms.language[p.spanish ? "es" : "en"]}</td>
-                  <td data-label={w.state}>
+                  <td>{terms.language[p.spanish ? "es" : "en"]}</td>
+                  <td>
                     {/* D-62: a short badge, with the day and time beside it. */}
                     {p.confirmedAt ? (
                       <StateLabel text={t.office.library.confirmed} tone="ok" note={when(p.confirmedAt)} />

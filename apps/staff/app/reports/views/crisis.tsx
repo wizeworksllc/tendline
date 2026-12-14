@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Breadcrumb, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
+import { Breadcrumb, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { REPORT_MONTHS, type CrisisReport } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -26,27 +27,25 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
 
       {r.calls ? (
         <>
-          <Card>
-            <Stats className="grid w-full auto-cols-fr md:grid-flow-col max-md:stats-vertical">
-              <Stat>
-                <StatTitle>{w.calls}</StatTitle>
-                <StatValue className="tabular-nums">{r.calls}</StatValue>
-                <StatDesc><Link href={outcomeHref("all")} className="link link-primary">{w.seeEvery}</Link></StatDesc>
-              </Stat>
-              <Stat>
-                <StatTitle>{w.averageLength}</StatTitle>
-                <StatValue className="tabular-nums">{r.averageMinutes === null ? "–" : minutesText(r.averageMinutes, lang)}</StatValue>
-                <StatDesc>{w.ofLogged}</StatDesc>
-              </Stat>
-              <Stat>
-                <StatTitle>{w.followUpsOpen}</StatTitle>
-                <StatValue className="tabular-nums">{r.followUps.open}</StatValue>
-                <StatDesc>
-                  {r.followUps.open ? <Link href="/crisis/calls" className="link link-primary">{w.goCalls}</Link> : w.done(r.followUps.done)}
-                </StatDesc>
-              </Stat>
-            </Stats>
-          </Card>
+          <StatStrip>
+            <Stat>
+              <StatTitle>{w.calls}</StatTitle>
+              <StatValue className="tabular-nums">{r.calls}</StatValue>
+              <StatDesc><Link href={outcomeHref("all")} className="link link-primary">{w.seeEvery}</Link></StatDesc>
+            </Stat>
+            <Stat>
+              <StatTitle>{w.averageLength}</StatTitle>
+              <StatValue className="tabular-nums">{r.averageMinutes === null ? "–" : minutesText(r.averageMinutes, lang)}</StatValue>
+              <StatDesc>{w.ofLogged}</StatDesc>
+            </Stat>
+            <Stat>
+              <StatTitle>{w.followUpsOpen}</StatTitle>
+              <StatValue className="tabular-nums">{r.followUps.open}</StatValue>
+              <StatDesc>
+                {r.followUps.open ? <Link href="/crisis/calls" className="link link-primary">{w.goCalls}</Link> : w.done(r.followUps.done)}
+              </StatDesc>
+            </Stat>
+          </StatStrip>
 
           <Card>
             <CardBody className="gap-4">
@@ -90,7 +89,7 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
               <Heading level={3} size={5}>{listTitle} ({r.list.length})</Heading>
             </CardBody>
             {r.list.length ? (
-              <Table size="sm" stack="lg">
+              <Table size="sm" stack="xl">
                 <thead>
                   <tr>
                     <th scope="col">{w.received}</th>

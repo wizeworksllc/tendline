@@ -29,7 +29,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
   const w = t.office.crisis.calls;
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{w.received}</th>
@@ -70,19 +70,19 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                   {/* A short caller type keeps its width; a long one stops at 11rem. */}
                   <span className="block max-w-44 truncate whitespace-nowrap" title={k.caller}>{k.caller}</span>
                 </td>
-                <td data-label={w.whatHappened} className="align-top">
+                <td className="align-top">
                   <span className="flex max-w-prose flex-col">
                     {k.concerns.length > 0 && <span className="line-clamp-1 font-semibold">{k.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</span>}
                     <span className="line-clamp-2">{k.situation}</span>
                   </span>
                 </td>
-                <td data-label={w.outcome} className="align-top whitespace-nowrap">
+                <td className="align-top whitespace-nowrap">
                   {k.outcome === "emergency" ? <StateLabel text={terms.crisisOutcome[k.outcome]} tone="error" /> : terms.crisisOutcome[k.outcome]}
                 </td>
                 {wide && (
                   <td data-label={w.takenBy} className="hidden align-top whitespace-nowrap @5xl:table-cell">{k.takenBy.name}</td>
                 )}
-                <td data-label={w.followUp} className="basis-full align-top">
+                <td className="basis-full align-top">
                   {follow ? (
                     <span className="inline-flex flex-col items-start gap-1 align-top">
                       <StateLabel text={follow.text} tone={follow.tone} />
