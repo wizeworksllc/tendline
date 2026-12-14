@@ -15,12 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Field,
   FieldControl,
   FieldLabel,
 } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
-import { Check, Copy, ExternalLink } from "@tendline/ui/icons";
+import { Check, ChevronDown, Copy, ExternalLink } from "@tendline/ui/icons";
 import {
   DOCUMENT_MAX_BYTES,
   GUARDIAN_ROLES,
@@ -274,7 +278,13 @@ export function AcceptDialog({ referral: r, bcbas }: { referral: ReferralDetail;
   const existing = r.existingClient;
   return (
     <FormDialog
-      trigger={<Button color="primary">{existing ? w.acceptAdd : w.acceptNew}</Button>}
+      trigger={
+        <Button color="primary">
+          {/* In the panel's decision row (a container): "Accept" until the row has room for the whole label. */}
+          <span className="@lg:hidden">{w.acceptShort}</span>
+          <span className="hidden @lg:inline">{existing ? w.acceptAdd : w.acceptNew}</span>
+        </Button>
+      }
       title={existing ? w.acceptAddTitle : w.acceptNewTitle}
       description={existing ? w.acceptAddText(`${existing.firstName} ${existing.lastName}`) : w.acceptNewText(name)}
       action={acceptReferral.bind(null, r.id, Boolean(existing))}
@@ -300,13 +310,15 @@ export function AcceptDialog({ referral: r, bcbas }: { referral: ReferralDetail;
 /** A waitlist or a decline says why; a contact may go without a note. */
 const NOTE_REQUIRED: Record<ReferralMove, boolean> = { contacted: false, waitlisted: true, declined: true };
 
-/** REF-05: one status change, with its note. */
-export function MoveDialog({ id, status, name }: { id: string; status: ReferralMove; name: string }) {
+/** REF-05: one status change, with its note. Opened by its own button, or from elsewhere with open and onOpenChange. */
+export function MoveDialog({ id, status, name, open, onOpenChange }: { id: string; status: ReferralMove; name: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t } = useWords();
   const m = t.clients.referrals.move[status];
   return (
     <FormDialog
-      trigger={<Button>{m.label}</Button>}
+      trigger={open === undefined ? <Button>{m.label}</Button> : undefined}
+      open={open}
+      onOpenChange={onOpenChange}
       title={m.title}
       description={name}
       action={moveReferral.bind(null, id, status)}
@@ -315,5 +327,45 @@ export function MoveDialog({ id, status, name }: { id: string; status: ReferralM
     >
       {(v) => <TextAreaField label={m.field} name="note" defaultValue={v?.note} maxLength={1000} rows={3} required={NOTE_REQUIRED[status]} hint={m.hint} />}
     </FormDialog>
+  );
+}
+
+/**
+ * REF-05, REF-06: the decision row in the referral panel. It is a container, so it stays one row:
+ * Accept and Log contact are always buttons; Waitlist and Decline are buttons only where the row
+ * has room for all four, and otherwise sit under More.
+ */
+export function ReferralDecisions({ referral: r, bcbas }: { referral: ReferralDetail; bcbas: StaffMember[] }) {
+  const { t } = useWords();
+  const w = t.clients.referrals;
+  const name = `${r.firstName} ${r.lastName}`;
+  const later: ReferralMove[] = r.status === "waitlisted" ? ["declined"] : ["waitlisted", "declined"];
+  const [move, setMove] = useState<ReferralMove | null>(null);
+  return (
+    <>
+      <AcceptDialog referral={r} bcbas={bcbas} />
+      <MoveDialog id={r.id} status="contacted" name={name} />
+      {later.map((status) => (
+        <span key={status} className="hidden @2xl:contents">
+          <MoveDialog id={r.id} status={status} name={name} />
+        </span>
+      ))}
+      <span className="contents @2xl:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <Button>
+              {w.more}
+              <ChevronDown aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {later.map((status) => (
+              <DropdownMenuItem key={status} onClick={() => setMove(status)}>{w.move[status].label}</DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
+      {move && <MoveDialog id={r.id} status={move} name={name} open onOpenChange={(open) => !open && setMove(null)} />}
+    </>
   );
 }

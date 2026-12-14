@@ -532,6 +532,10 @@ const en = {
     coordinatorPhone: "Coordinator phone",
     coordinatorEmail: "Coordinator email",
     /** REF-06: accepting. */
+    /** The decision row says "Accept" where the whole label does not fit. */
+    acceptShort: "Accept",
+    /** Waitlist and Decline, where the decision row has no room for them. */
+    more: "More",
     acceptAdd: "Accept and add to client",
     acceptNew: "Accept and create client",
     acceptAddTitle: "Accept and add to the client",
@@ -1324,6 +1328,8 @@ const es: Words = {
     serviceCoordinator: "Coordinador de servicios",
     coordinatorPhone: "Teléfono del coordinador",
     coordinatorEmail: "Correo del coordinador",
+    acceptShort: "Aceptar",
+    more: "Más",
     acceptAdd: "Aceptar y agregar al cliente",
     acceptNew: "Aceptar y crear cliente",
     acceptAddTitle: "Aceptar y agregar al cliente",
