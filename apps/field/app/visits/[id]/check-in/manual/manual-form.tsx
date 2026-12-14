@@ -83,7 +83,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
 
   const visitCard = (
         <Card>
-          <CardBody className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+          <CardBody className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
               <span className="truncate font-semibold">{clientName(v.client)}</span>
               <span className="text-sm text-secondary">

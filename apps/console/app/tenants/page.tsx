@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats
 import type { TenantList } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { Building2 } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock, num } from "@/lib/format";

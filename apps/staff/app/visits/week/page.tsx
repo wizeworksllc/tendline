@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wize
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
 import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { clientLabel, listName, seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";

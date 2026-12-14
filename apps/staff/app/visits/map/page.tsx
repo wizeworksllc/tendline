@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { tilesFromEnv } from "@tendline/adapter-map";
 import { VISIT_MAP_QUERY, type VisitMapQuery } from "@tendline/contracts";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { getWords } from "@/lib/lang";
 import { mapVisits, visitOptions } from "../data";
 import { ScheduleVisitDialog } from "../dialogs";

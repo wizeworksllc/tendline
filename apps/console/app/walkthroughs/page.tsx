@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { WalkthroughList } from "@tendline/contracts";
 import { Inbox } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { getJson } from "@/lib/api";
 import { clock } from "@/lib/format";

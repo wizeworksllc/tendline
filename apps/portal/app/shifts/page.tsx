@@ -39,7 +39,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
         <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
 
         <Card>
-          <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+          <CardBody className="gap-2">
             <Heading level={2} size={6}>{t.onNow}</Heading>
             {roster.onNow.length === 0 ? (
               <p className="text-sm text-secondary">{t.noOneOnShift}</p>
@@ -80,7 +80,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
             const today = roster.shifts.filter((s) => s.start.day === day);
             return (
               <Card key={day} className={day === roster.today ? "border-primary" : undefined}>
-                <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+                <CardBody className="gap-2">
                   <Heading level={2} size={6}>{label(weekday(day, lang), lang)}</Heading>
                   {today.length === 0 ? (
                     <p className="text-sm text-secondary">{t.noShifts}</p>

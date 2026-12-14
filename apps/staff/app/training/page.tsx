@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { localize } from "@tendline/i18n";
 import { GraduationCap } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { getWords } from "@/lib/lang";
 import { listCourses } from "./data";
 

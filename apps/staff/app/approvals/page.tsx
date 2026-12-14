@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { ListAndPanel } from "@/components/list-and-panel";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";

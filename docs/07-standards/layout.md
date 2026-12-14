@@ -21,7 +21,7 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 
 ## Page header
 
-- Staff and console: `PageHeader` (`apps/*/components/page-header.tsx`), or `SettingsPage` for a settings page, or the record's own header (client, staff member, visit, plan, sheet). One `h1` per page.
+- Staff and console: `PageHeader` from `@tendline/ui/page-header` (one copy for both apps; never a local copy), or `SettingsPage` for a settings page, or the record's own header (client, staff member, visit, plan, sheet). One `h1` per page.
 - Field and portal: the title is in `AppBar` / `TopBar`.
 - The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`.
 
@@ -37,12 +37,15 @@ There are three heading sizes in an app page, and only three.
 
 `tendline.css` sizes a bare `h2` and `h3` inside `.app-canvas` to these steps, so a section heading never reads as a second page title. Field and portal cards use `level={2} size={6}`: the phone apps are one step smaller everywhere, on purpose.
 
-Exceptions: the Approvals review panel title (`size={4}`, the record open beside the list), the report header (`size={4}`, the report's own title under the Reports page header), sign-in pages (`size={4}` card titles in `@tendline/ui`), and the support pages (`level={1} size={4}`).
+A report's title under the Reports page header and a lesson title (My training, the consultant app, the portal) are section headings too, `size={5}`.
+
+Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals, Referrals, `size={4}`), a crisis call's title on the client record (`size={4}`), sign-in pages (`size={4}` card titles in `@tendline/ui`), and the support pages (`level={1} size={4}`).
 
 ## Cards
 
 - `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width.
-- Field and portal list cards: `CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4"`.
+- Field and portal cards: one padding, 14 by 16 px on a phone and 16 by 20 px from 768 px. The shells are marked `app-compact` and `tendline.css` pads every `card-body` inside, so a `CardBody` never sets its own `px-*`/`py-*`. It may trim one side (`pb-2` above a list) or take `p-0` for a list that fills the card.
+- Field and portal: a client's name at the top of a screen or a card is `text-xl font-semibold`.
 - No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.
 
 ## Tables
@@ -55,7 +58,8 @@ Exceptions: the Approvals review panel title (`size={4}`, the record open beside
 
 ## Row actions
 
-- An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done) is `<Button size="sm">`: the plain default button, small, in every app. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain.
+- An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done) is `<Button size="sm">`: the plain default button, small, in every app. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
+- The one exception is an icon-only control in an editor list (move up, move down, remove a field): a `ghost` square button with an `aria-label`.
 - Actions sit together at the row's end, in a `flex justify-end gap-2` cell.
 - In a row that opens on a click (D-64), each action button takes `row-link-over` (a dialog trigger is wrapped in `<span className="row-link-over inline-block">`).
 

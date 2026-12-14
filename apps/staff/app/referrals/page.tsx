@@ -4,7 +4,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Empt
 import { REFERRAL_PAGE_SIZE, REFERRAL_VIEWS } from "@tendline/contracts";
 import { CircleCheck, Inbox } from "@tendline/ui/icons";
 import { ListAndPanel } from "@/components/list-and-panel";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";

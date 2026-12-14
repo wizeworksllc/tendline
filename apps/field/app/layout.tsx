@@ -96,7 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {/* Under 1024 px the dock at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <FieldSidebar data={await sidebarData(branding, lang, t)} />
-                <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
+                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <FieldDock />
               <OutboxSync />

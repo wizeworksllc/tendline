@@ -443,7 +443,7 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                 onAdded={added}
               />
               {lang === "es" && spanish && (
-                <Button size="sm" variant="ghost" color="error" className="ms-auto max-sm:min-h-11" onClick={dropSpanish}>
+                <Button size="sm" className="ms-auto max-sm:min-h-11" onClick={dropSpanish}>
                   {ew.removeSpanish}
                 </Button>
               )}

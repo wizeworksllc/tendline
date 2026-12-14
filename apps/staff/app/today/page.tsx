@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Stat, StatDesc, StatTitle, StatValue, Stats } from "@wizeworks/silicaui-react";
 import { roleCan } from "@tendline/contracts";
 import { AlertTriangle, CalendarDays, ChevronRight, CircleCheck, CircleX, PenLine, PhoneCall, Smartphone } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { listName } from "@/lib/clients";
 import { shiftDay } from "@/lib/visits";
 import { clockLinks } from "@/lib/referrals";

@@ -52,7 +52,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           <>
           {/* A phone or tablet: one list, each row the width of the screen. */}
           <Card className="lg:hidden">
-            <CardBody className="px-4 py-1 md:px-5">
+            <CardBody className="py-1">
               <ul className="flex flex-col">
                 {list.items.map((d) => (
                   <li key={`${d.kind}-${d.id}`} className="border-t border-base-300 first:border-t-0">
@@ -137,7 +137,7 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
           <div key={g.id} className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id={`shelf-${g.id}`}>{g.label}</Heading>
             <Card>
-              <CardBody className="@container px-4 py-1 md:px-6">
+              <CardBody className="@container py-1">
                 <ul aria-labelledby={`shelf-${g.id}`} className="grid grid-cols-1 @3xl:grid-cols-2 @3xl:gap-x-10 @7xl:grid-cols-3">
                   {g.items.map((x) => (
                     <ShelfItem key={x.id} x={x} lang={lang} today={today} t={t} />

@@ -94,7 +94,7 @@ export function DeleteButton({ id, label }: { id: string; label: string }) {
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button variant="ghost" onClick={open}>
+        <Button onClick={open}>
           <Trash2 aria-hidden />
           {w.button}
         </Button>

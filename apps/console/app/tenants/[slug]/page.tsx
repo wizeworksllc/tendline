@@ -6,7 +6,7 @@ import { TENANT_FLAGS, type TenantDetail } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { contrastRatio, initials, TENDLINE_COLORS } from "@tendline/ui";
 import { CircleCheck, CircleDashed, Lock } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { RequestActions } from "@/components/request-actions";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";

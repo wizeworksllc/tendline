@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { BILLING_MONTH_TABS, type BillingCenterMonth } from "@tendline/contracts";
 import { Building2, CircleCheck, Receipt, Wallet } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { centerState, monthShort, monthTabs, previousMonthOf } from "@/lib/billing";

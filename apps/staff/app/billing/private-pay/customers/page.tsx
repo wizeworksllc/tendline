@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Breadcrumb, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { Building2 } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { BASE, rateText } from "@/lib/private-pay";

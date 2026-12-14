@@ -56,7 +56,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <AppBar start={<BackLink href={back} label={t.plan.back} />} title={plan.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         <div className="flex flex-col gap-0.5">
-          <span className="text-lg font-semibold md:text-xl">
+          <span className="text-xl font-semibold">
             {plan.client.firstName} {plan.client.lastName}
           </span>
           <span className="text-sm text-secondary">
@@ -83,7 +83,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <nav aria-labelledby="in-plan" className="lg:sticky lg:top-6 lg:order-2 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
             <Card>
-              <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+              <CardBody className="gap-1 pb-1">
                 <Heading id="in-plan" level={2} size={6}>
                   {t.plan.inThisPlan}
                 </Heading>
@@ -105,7 +105,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
             {shown.map((s) => (
               <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
-                <CardBody className="gap-2 px-4 py-3.5 md:gap-3 md:px-6 md:py-5">
+                <CardBody className="gap-2 md:gap-3">
                   <Heading level={2} size={6}>
                     {titleOf(s, lang)}
                   </Heading>

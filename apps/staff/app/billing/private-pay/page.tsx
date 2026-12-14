@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Stats, Table } from "@wizeworks/silicaui-react";
 import { PRIVATE_INVOICE_VIEWS } from "@tendline/contracts";
 import { Building2, Receipt } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { dollars } from "@/lib/format";

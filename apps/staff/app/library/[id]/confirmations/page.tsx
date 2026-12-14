@@ -5,7 +5,7 @@ import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, Stat
 import { CONTENT_CONFIRM_VIEWS, type ContentConfirmView, type LocalTime } from "@tendline/contracts";
 import type { StaffFormat } from "@tendline/i18n";
 import { CircleCheck } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";

@@ -519,6 +519,21 @@
   }
 }
 
+/* D-65: one card padding in the phone apps. Field and portal mark their
+   shell `app-compact`, and every card there is 14 by 16 px on a phone and
+   16 by 20 px from 768 px, so no card sets its own. Staff and console keep
+   Silica's 24 px. A utility on the card (`p-0`, `pb-2`) still wins. */
+@layer base {
+  .app-compact :where(.card-body) {
+    padding: 0.875rem 1rem;
+  }
+  @media (width >= 48rem) {
+    .app-compact :where(.card-body) {
+      padding: 1rem 1.25rem;
+    }
+  }
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

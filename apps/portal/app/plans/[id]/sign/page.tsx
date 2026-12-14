@@ -36,7 +36,7 @@ export default async function SignPage({ params }: Params) {
   const aside = (
     <>
       <Card>
-        <CardBody className="gap-2 px-5 py-4">
+        <CardBody className="gap-2">
           <Heading level={2} size={6}>{t.agreeTitle}</Heading>
           {ask && <p className="text-sm font-semibold text-warning">{ask}</p>}
           <p className="text-sm">{agree}</p>
@@ -44,7 +44,7 @@ export default async function SignPage({ params }: Params) {
       </Card>
       {plan.changes && (
         <Card>
-          <CardBody className="gap-1 px-5 pt-4 pb-2">
+          <CardBody className="gap-1 pb-2">
             <Heading level={2} size={6}>{t.changesTitle}</Heading>
             {plan.changes.sections.length ? (
               <ul className="flex flex-col">

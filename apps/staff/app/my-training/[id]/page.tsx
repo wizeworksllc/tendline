@@ -92,7 +92,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
           >
             <div className="flex flex-col gap-1">
               <span className="text-sm text-secondary">{lessonMeta(lesson, course.lessons.length, t)}</span>
-              <Heading level={2} size={4}>
+              <Heading level={2} size={5}>
                 {localize(lesson.title, lang)}
               </Heading>
               {lesson.summary && <p className="max-w-prose text-secondary">{localize(lesson.summary, lang)}</p>}

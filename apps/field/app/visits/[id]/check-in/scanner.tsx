@@ -181,7 +181,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       </div>
 
       <Card className="order-3">
-        <CardBody className="gap-2.5 py-3 text-sm">
+        <CardBody className="gap-2.5 text-sm">
           <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} />
           <TimeLine mine={mine} />
           {!mine.addressOnMap && (
@@ -206,7 +206,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
           The code holds this app's address and the visit's ID, nothing about the client. */}
       {camera !== "on" && camera !== "starting" && origin && (
         <Card className="order-6 hidden lg:flex">
-          <CardBody className="flex-row items-center gap-4 py-3">
+          <CardBody className="flex-row items-center gap-4">
             <QrImage value={`${origin}/visits/${v.id}/check-in`} label={t.checkin.scanner.onPhoneLabel} size={112} className="shrink-0 rounded-field" />
             <span className="flex flex-col gap-1">
               <span className="font-semibold">{t.checkin.scanner.onPhone}</span>

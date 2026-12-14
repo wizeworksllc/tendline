@@ -5,7 +5,7 @@ import { MapPin } from "@tendline/ui/icons";
 import { ExportLink } from "./export-link";
 import { VisitsBar } from "./visits-bar";
 import { VISIT_LIST_QUERY, VISIT_VIEWS } from "@tendline/contracts";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { seesAllNames } from "@/lib/clients";

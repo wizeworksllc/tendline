@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Alert, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_RANGE_PAGE, VISIT_RANGE_QUERY, VISIT_VIEWS, type VisitRangeQuery } from "@tendline/contracts";
 import { MapPin } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";

@@ -287,7 +287,7 @@ export function CallForm({
           </Alert>
         )}
         <Card>
-          <CardBody className="gap-3 py-3">
+          <CardBody className="gap-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-secondary">{t.callStarted}</span>

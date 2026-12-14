@@ -54,7 +54,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         <div className="flex flex-col gap-4 md:gap-5">
         <Card>
           <CardBody className="gap-1">
-            <span className="text-lg font-semibold">{clientName(v.client)}</span>
+            <span className="text-xl font-semibold">{clientName(v.client)}</span>
             <span className="text-sm text-secondary">{v.service.name}</span>
             {out ? (
               <span className="text-sm text-secondary">{t.checkout.checkedOutRange(f.clockRange(v.checkIn.time, out.time))}</span>

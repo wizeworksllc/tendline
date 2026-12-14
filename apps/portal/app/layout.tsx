@@ -91,7 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {/* Under 1024 px the dock is at the bottom; from 1024 px the sidebar is on the left and the page is a panel beside it. */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <PortalSidebar data={await sidebarData(branding, me, lang, t, places)} />
-                <div className="app-canvas flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
+                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
               {/* PLAT-01 automatic logoff. */}
