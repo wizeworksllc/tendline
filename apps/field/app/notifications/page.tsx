@@ -59,7 +59,7 @@ export default async function NotificationsPage() {
                 {d.when === "today" ? t.notices.today : d.when === "yesterday" ? t.notices.yesterday : f.label(f.longDay(d.day))}
               </Heading>
               <Card>
-                <CardBody className="px-3 py-2">
+                <CardBody>
                   <List>
                     {d.items.map((n) => {
                       const Icon = ICON[n.kind];
