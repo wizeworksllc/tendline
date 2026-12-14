@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clockState, left } from "../lib/referrals";
+import { staffWords } from "@tendline/i18n";
+import { clockLinks, clockState, left } from "../lib/referrals";
 import { credentialLine } from "../lib/staff";
 import { visitState } from "../lib/visits";
 import { unitsOf } from "../lib/format";
@@ -29,5 +30,26 @@ describe("Today's words (DASH-01, DASH-02)", () => {
     expect(unitsOf(32, 160, "15min", "en", true)).toBe("32 of 160 units used");
     expect(unitsOf(32, 160, "15min", "es", true)).toBe("32 de 160 unidades usadas");
     expect(unitsOf(32, 160, "15min", "en")).toBe("32 of 160 units");
+  });
+
+  it("DASH-02 D-62 Referrals on the clock has one link per list", () => {
+    // Every referral on the clock is late: "See all" opens the late list, no second line.
+    expect(clockLinks(4, 4)).toEqual({ all: "/referrals?due=late", late: null });
+    // Some are late: "See all" opens the queue, one short line opens the late ones.
+    expect(clockLinks(4, 1)).toEqual({ all: "/referrals", late: "/referrals?due=late" });
+    expect(clockLinks(4, 0)).toEqual({ all: "/referrals", late: null });
+    expect(clockLinks(0, 0)).toEqual({ all: null, late: null });
+  });
+
+  it("DASH-01 DASH-03 D-62 every panel's link says how many it opens, in both languages", () => {
+    const en = staffWords("en").visits.today;
+    const es = staffWords("es").visits.today;
+    expect(en.seeAll(3)).toBe("See all 3");
+    expect(en.seeAll(1)).toBe("Open");
+    expect(es.seeAll(3)).toBe("Ver todo (3)");
+    expect(es.seeAll(1)).toBe("Abrir");
+    expect(en.seeLate(2)).toBe("2 late");
+    expect(es.seeLate(1)).toBe("1 vencido");
+    expect(es.seeLate(2)).toBe("2 vencidos");
   });
 });

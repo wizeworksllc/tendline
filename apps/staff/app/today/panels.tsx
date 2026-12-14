@@ -9,11 +9,15 @@ import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
 import { MeterList } from "@/app/reports/meter-list";
 import { ReferralClock } from "@/app/referrals/referrals-table";
 import { listName } from "@/lib/clients";
+import { clockLinks } from "@/lib/referrals";
 import { hours, tenths } from "@/lib/reports";
 import { getWords } from "@/lib/lang";
 
 /** How many rows a panel on Today shows before "See all" (D-62). */
 export const SHORT_LIST = 3;
+/** A panel row: the words grow on the left, a badge or bar keeps its place on the right, whatever the lengths. */
+export const PANEL_ROW = "relative flex-nowrap items-start gap-3 px-0 py-2.5";
+export const PANEL_ROW_TEXT = "flex min-w-0 flex-1 flex-col gap-0.5";
 export const SEE_ALL = "link link-primary inline-flex min-h-11 shrink-0 items-center text-sm font-semibold sm:min-h-0";
 
 /** A panel's heading, with its count when it has one, and the link to the whole list. */
@@ -37,16 +41,17 @@ export async function PanelHead({ title, count, all }: { title: string; count?: 
 export async function ReferralsOnClock({ items, late }: { items: ReferralSummary[]; late: number }) {
   const t = (await getWords()).t.visits.today;
   const shown = items.slice(0, SHORT_LIST);
+  const links = clockLinks(items.length, late);
   return (
     <Card>
       <CardBody className="gap-1">
-        <PanelHead title={t.referrals} count={items.length} all={items.length > SHORT_LIST ? { href: "/referrals", label: t.seeAll(items.length) } : null} />
+        <PanelHead title={t.referrals} count={items.length} all={links.all ? { href: links.all, label: t.seeAll(items.length) } : null} />
         {shown.length ? (
           <>
             <List>
               {shown.map((r) => (
-                <ListRow key={r.id} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
-                  <ListColGrow className="flex min-w-0 basis-40 flex-col gap-0.5">
+                <ListRow key={r.id} className={PANEL_ROW}>
+                  <ListColGrow className={PANEL_ROW_TEXT}>
                     <Link href={`/referrals?referral=${r.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
                       {listName(r)}
                     </Link>
@@ -57,8 +62,8 @@ export async function ReferralsOnClock({ items, late }: { items: ReferralSummary
                 </ListRow>
               ))}
             </List>
-            {late > 0 && (
-              <Link href="/referrals?due=late" className={`${SEE_ALL} gap-1.5 text-error`}>
+            {links.late && (
+              <Link href={links.late} className={`${SEE_ALL} gap-1.5 text-error`}>
                 <AlertTriangle aria-hidden className="size-4" />
                 {t.seeLate(late)}
               </Link>
@@ -121,12 +126,12 @@ export async function NotesOverdue({ items, hours }: { items: OverdueNote[]; hou
   return (
     <Card>
       <CardBody className="gap-1">
-        <PanelHead title={t.notesOverdue} count={items.length} all={items.length > SHORT_LIST ? { href: "/visits/notes", label: t.seeAll(items.length) } : null} />
+        <PanelHead title={t.notesOverdue} count={items.length} all={items.length ? { href: "/visits/notes", label: t.seeAll(items.length) } : null} />
         {shown.length ? (
           <List>
             {shown.map((n) => (
-              <ListRow key={n.visitId} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
-                <ListColGrow className="flex min-w-0 basis-40 flex-col gap-0.5">
+              <ListRow key={n.visitId} className={PANEL_ROW}>
+                <ListColGrow className={PANEL_ROW_TEXT}>
                   <Link href={`/visits/${n.visitId}`} className="link link-hover font-semibold after:absolute after:inset-0">
                     {n.staff.name}
                   </Link>
