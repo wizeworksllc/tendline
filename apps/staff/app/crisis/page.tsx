@@ -167,14 +167,15 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
             </nav>
           </div>
           {slots.length ? (
-            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+            // Every card the same width: two to a row on a phone, then as many 11rem columns as fit (auto-fill keeps a short week's cards from stretching).
+            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
               {slots.map((x) => {
                 const current = x.kind === "shift" && week.now?.id === x.s.id;
                 return (
-                  <li key={`${x.kind}-${key(x)}`}>
+                  <li key={`${x.kind}-${key(x)}`} className="min-w-0">
                     <Card className={current ? "h-full border-primary" : "h-full"}>
                       <CardBody className="gap-0.5 p-3">
-                        <span className="text-secondary">{f.label(span(x.s, lang, week.week))}</span>
+                        <span className="text-sm text-secondary">{f.label(span(x.s, lang, week.week))}</span>
                         {x.kind === "shift" ? (
                           <>
                             <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
@@ -190,7 +191,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
                           <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>
                         )}
                         {x.kind === "gap" && (
-                          <Badge size="sm" color="warning" variant="soft" className="mt-1 h-auto self-start whitespace-normal">
+                          <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start whitespace-nowrap">
                             <AlertTriangle aria-hidden />
                             {w.needsSomeone}
                           </Badge>

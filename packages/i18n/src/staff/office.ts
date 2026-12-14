@@ -871,7 +871,7 @@ const en = {
     thisWeek: "This week",
     nobodyOnCall: "Nobody on call",
     onCallNow: "On call",
-    needsSomeone: "Needs someone",
+    needsSomeone: "Unfilled",
     wasOff: (name: string) => `Was ${name}, who is deactivated`,
     /** D-59: a shift past the holder's last day. */
     wasLeaving: (name: string, day: string) => `Was ${name}, whose last day is ${day}`,
@@ -899,8 +899,11 @@ const en = {
       title: "Crisis calls",
       loading: "Loading calls",
       crumb: "Calls",
-      ledeAll: "Every call logged to a client's record. Pick a BCBA to see their clients' calls.",
-      ledeOwn: "Calls logged for the clients you work with.",
+      /** "4 open follow-ups · 29 calls". */
+      lede: (open: number, calls: number) =>
+        `${open} open ${open === 1 ? "follow-up" : "follow-ups"} · ${calls} ${calls === 1 ? "call" : "calls"}`,
+      /** The name of the link a call's row opens: "Open the call about Ochoa, Lena, Today, 11:42 PM". */
+      openCall: (client: string, when: string) => `Open the call about ${client}, ${when}`,
       shown: "Calls shown",
       none: (view: string) => `No calls under ${view}`,
       allBcbas: "All BCBAs",
@@ -2020,7 +2023,7 @@ const es: Words = {
     thisWeek: "Esta semana",
     nobodyOnCall: "Nadie de guardia",
     onCallNow: "De guardia",
-    needsSomeone: "Falta alguien",
+    needsSomeone: "Sin cubrir",
     wasOff: (name) => `Era de ${name}, que está desactivado`,
     wasLeaving: (name, day) => `Era de ${name}, cuyo último día es el ${day}`,
     lastDayOn: (day) => `Último día: ${day}`,
@@ -2045,8 +2048,9 @@ const es: Words = {
       title: "Llamadas de crisis",
       loading: "Cargando las llamadas",
       crumb: "Llamadas",
-      ledeAll: "Cada llamada registrada en el expediente de un cliente. Elija un BCBA para ver las llamadas de sus clientes.",
-      ledeOwn: "Llamadas registradas de los clientes con los que trabaja.",
+      lede: (open, calls) =>
+        `${open} ${open === 1 ? "seguimiento abierto" : "seguimientos abiertos"} · ${calls} ${calls === 1 ? "llamada" : "llamadas"}`,
+      openCall: (client, when) => `Abrir la llamada de ${client}, ${when}`,
       shown: "Llamadas mostradas",
       none: (view) => `No hay llamadas en ${view}`,
       allBcbas: "Todos los BCBA",

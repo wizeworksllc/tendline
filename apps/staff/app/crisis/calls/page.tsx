@@ -49,7 +49,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
       </Breadcrumb>
       <PageHeader
         title={w.title}
-        description={pickBcba ? w.ledeAll : w.ledeOwn}
+        description={w.lede(list.counts.open, list.counts.all)}
         actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />{t.office.crisis.logCall}</Link> : undefined}
       />
       <StatusTabs

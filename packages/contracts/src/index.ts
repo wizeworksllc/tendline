@@ -1812,7 +1812,8 @@ export interface CrisisCall {
   id: string;
   receivedAt: LocalTime;
   minutes: number | null;
-  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  /** named: the reader may see the full name (CLIENT-01: Owner, Operations, or the client's own BCBA or team); else initials. */
+  client: { id: string; firstName: string; lastName: string; uci: string | null; named: boolean };
   takenBy: { id: string; name: string };
   caller: string;
   /** The language the caller spoke; null on older calls and when nobody wrote it down. */
