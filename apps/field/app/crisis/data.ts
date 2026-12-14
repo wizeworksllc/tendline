@@ -23,6 +23,9 @@ export async function crisisClient(id: string): Promise<CrisisClient | null> {
 /** This week's roster: who is on call now, and the agency's time now. */
 export const onCallNow = () => get<OnCallWeek>("/on-call");
 
+/** CRISIS-01 (F16): another week of the roster, from its Monday: next week holds the next shifts on a Sunday night. */
+export const onCallWeek = (monday: string) => get<OnCallWeek>(`/on-call?week=${encodeURIComponent(monday)}`);
+
 /** Active staff, for "who visits" on a follow-up. */
 export const activeStaff = async () => (await get<StaffList>("/staff")).items.map((s) => ({ id: s.id, name: s.name }));
 

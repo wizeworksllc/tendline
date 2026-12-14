@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldDescription, FieldLabel, Input, List, ListRow } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldDescription, FieldLabel, Input, Table } from "@wizeworks/silicaui-react";
 import { ChevronRight, Search } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
 import type { PickableClient } from "./data";
 
-/** Find the client by first name, last name or UCI. Opening one starts the call log with their plan. */
+/**
+ * Find the client by first name, last name or UCI. Opening one starts the call log with their plan.
+ * F16 (D-65): one list at every width, the compact table the Clients list uses. On a phone each row is a
+ * card: the name and "No plan" on line 1, the UCI under it. From 36rem of list it is a table: Client, UCI.
+ * The whole row opens the call log (D-64).
+ */
 export function PickClient({ clients, call }: { clients: PickableClient[]; /** CRISIS-06: the phone call being logged. */ call?: string }) {
   const { t } = useWords();
   const [q, setQ] = useState("");
@@ -22,8 +27,8 @@ export function PickClient({ clients, call }: { clients: PickableClient[]; /** C
   }, [clients, q]);
 
   return (
-    // The list reacts to its own width: one column on a phone, two from a tablet on.
-    <Card className="@container">
+    // The list reacts to its own width: cards on a phone, a table from 36rem.
+    <Card className="card-table @container">
       <CardBody className="gap-3">
         <Field className="@3xl:max-w-xl">
           <FieldLabel className="font-semibold">{t.crisis.whoAbout}</FieldLabel>
@@ -46,20 +51,38 @@ export function PickClient({ clients, call }: { clients: PickableClient[]; /** C
         ) : shown.length === 0 ? (
           <EmptyState size="sm" title={t.crisis.noMatch} description={t.crisis.noMatchText} />
         ) : (
-          <List className="-mx-1 grid grid-cols-1 @xl:grid-cols-2 @xl:gap-x-6 @6xl:grid-cols-3 @xl:[&>*:nth-child(2)]:border-t-0 @6xl:[&>*:nth-child(3)]:border-t-0" aria-label={t.crisis.clients}>
-            {shown.map((c) => (
-              <ListRow key={c.id} className="relative min-h-16 items-center gap-3 px-1 py-3">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="font-semibold row-link">
-                    {clientName(c)}
-                  </Link>
-                  {c.uci && <span className="text-sm text-secondary">{t.crisis.uci(c.uci)}</span>}
-                </span>
-                {!c.plan && <Badge variant="soft" color="warning" className="shrink-0">{t.crisis.noPlan}</Badge>}
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-              </ListRow>
-            ))}
-          </List>
+          <Table size="sm" stack="xl" className="mt-2">
+            <caption className="sr-only">{t.crisis.clients}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.crisis.client}</th>
+                <th scope="col" className="hidden @xl:table-cell">{t.crisis.uciColumn}</th>
+                <th scope="col" className="w-px">
+                  <span className="sr-only">{t.crisis.clients}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((c) => (
+                <tr key={c.id} className="row-link-host">
+                  <th scope="row" className="font-normal @max-xl:pe-10">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="row-link font-semibold">
+                        {clientName(c)}
+                      </Link>
+                      {!c.plan && <Badge variant="soft" color="warning" className="shrink-0">{t.crisis.noPlan}</Badge>}
+                    </div>
+                    {/* On a phone the UCI joins the name's cell; from 36rem it has its own column. */}
+                    {c.uci && <div className="text-sm text-secondary @xl:hidden">{t.crisis.uci(c.uci)}</div>}
+                  </th>
+                  <td className="hidden whitespace-nowrap tabular-nums @xl:table-cell">{c.uci ?? <span className="text-secondary">—</span>}</td>
+                  <td aria-hidden className="w-px @max-xl:absolute @max-xl:top-1/2 @max-xl:right-4 @max-xl:-translate-y-1/2 @max-xl:p-0">
+                    <ChevronRight className="size-4 text-secondary" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         )}
       </CardBody>
     </Card>
