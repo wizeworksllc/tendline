@@ -8,7 +8,8 @@ const en = {
   none: "No clients yet",
   noneText: "A client shows here when the office puts you on their team or books a visit with you.",
   noMatch: "No client with that name",
-  plan: "Crisis plan",
+  /** A client with no crisis plan: the same words as the Crisis page. */
+  noPlanBadge: "No plan",
   client: "Client",
   /** The list's column, and the label in front of the date on a phone. */
   next: "Next visit",
@@ -48,7 +49,7 @@ const es: typeof en = {
   none: "Aún no hay clientes",
   noneText: "Un cliente aparece aquí cuando la oficina lo pone en su equipo o le programa una visita.",
   noMatch: "Ningún cliente con ese nombre",
-  plan: "Plan de crisis",
+  noPlanBadge: "Sin plan",
   client: "Cliente",
   next: "Próxima visita",
   place: "Lugar",
