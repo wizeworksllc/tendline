@@ -3559,6 +3559,8 @@ export interface MyClient {
   };
   /** Who to call: name, who they are and how to reach them. */
   contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail" | "phone" | "language" | "contactBy">>;
+  /** VISIT-15, CRISIS-01: the client's BCBA and their work phone, to call after a crisis; null when nobody is assigned. */
+  bcba: { name: string; phone: string | null } | null;
   /** The steps of the client's most important final plan (crisis first), as on the visit screen; null when no plan has steps. */
   plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
   /** Units left on each open authorization (the consultant's own_units_left scope). */

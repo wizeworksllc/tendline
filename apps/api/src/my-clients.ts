@@ -8,7 +8,7 @@
 // they have. Every read is audited.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { auditEvents, authorizations, clients, clientTeam, facilities, plans, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, clients, clientTeam, facilities, plans, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { PLAN_TYPES, type MyClient, type MyClientList, type MyClientRow, type PlanSectionTemplate, type PlanStep } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { contactsOf, shareableContacts } from "./client-people.ts";
@@ -107,6 +107,8 @@ export function myClientRoutes(db: Db) {
       const people = await contactsOf(tx, id);
       const contacts = people ? shareableContacts(people, c.var.roles).items : [];
       const plan = stepsOf((await crisisPlans(tx, [id])).get(id));
+      // VISIT-15, CRISIS-01: the BCBA a consultant tells after a crisis, with their work phone.
+      const [bcba] = k.bcbaId ? await tx.select({ name: staff.name, phone: staff.phone }).from(staff).where(eq(staff.id, k.bcbaId)) : [];
       const auths = await tx
         .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed, endDate: authorizations.endDate })
         .from(authorizations)
@@ -135,6 +137,7 @@ export function myClientRoutes(db: Db) {
           facility: row.facility,
         },
         contacts: contacts.map(({ id: cid, name, relationship, detail, phone, language, contactBy }) => ({ id: cid, name, relationship, detail, phone, language, contactBy })),
+        bcba: bcba ? { name: bcba.name, phone: bcba.phone } : null,
         plan,
         units: auths.map((a) => ({ service: a.name, unit: a.unit, left: Math.max(0, a.authorized - a.used), endDate: a.endDate })),
         upcoming: upcoming.map(summaryOut),

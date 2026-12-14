@@ -1,17 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep } from "@tendline/contracts";
-import type { FieldWords, Lang } from "@tendline/i18n";
+import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import type { MyClient, PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep } from "@tendline/contracts";
+import type { FieldWords, Lang, Terms } from "@tendline/i18n";
+import { PhoneCall, Siren } from "@tendline/ui/icons";
+import { myClient } from "@/app/clients/data";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { api } from "@/lib/api";
+import { StepNumber } from "@/components/plan-steps";
+import { api, getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 
 // The tab title stays generic: a plan names its client, and browser history keeps titles.
 export async function generateMetadata() {
   return { title: (await getWords()).t.visit.plan.full };
 }
+
+/** A number as the phone dials it: digits and a leading +. */
+const dial = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 const isEmpty = (v: PlanSectionValue | undefined) => v === undefined || (Array.isArray(v) ? v.length === 0 : v.trim() === "");
 
@@ -43,10 +49,14 @@ function summary(s: PlanSectionTemplate, v: PlanSectionValue, t: FieldWords["pla
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const { id } = await params;
   const { from } = await searchParams;
-  const [res, { lang, t, f }] = await Promise.all([api(`/plans/${encodeURIComponent(id)}`), getWords()]);
+  const [res, { lang, t, f, terms }] = await Promise.all([api(`/plans/${encodeURIComponent(id)}`), getWords()]);
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET /plans/:id failed with ${res.status}`);
   const plan = (await res.json()) as PlanDetail;
+  // CRISIS-01: a plan with steps for the H.E.L.P. card is followed in a crisis (the API's rule too),
+  // so it opens with one-tap calls: the crisis line, 911 and the people to tell.
+  const crisis = plan.sections.some((s) => s.onCard);
+  const [branding, people] = crisis ? await Promise.all([getBranding(), myClient(plan.client.id)]) : [null, null];
   const shown = plan.sections.filter((s) => !isEmpty(plan.content[s.key]));
   // Back to where the person came from: a visit or the client. Only paths in this app.
   const back = from?.startsWith("/") && !from.startsWith("//") ? from : `/clients/${plan.client.id}`;
@@ -81,26 +91,29 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         )}
 
         <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <nav aria-labelledby="in-plan" className="lg:sticky lg:top-6 lg:order-2 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
-            <Card>
-              <CardBody className="gap-1 pb-1">
-                <Heading id="in-plan" level={2} size={6}>
-                  {t.plan.inThisPlan}
-                </Heading>
-                {/* On a tablet the list is short enough to read in two columns. */}
-                <ul className="grid md:grid-cols-2 md:gap-x-6 lg:grid-cols-1">
-                  {shown.map((s) => (
-                    <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0 md:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:border-t">
-                      <a href={`#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 text-base-content no-underline">
-                        <span className="font-semibold">{titleOf(s, lang)}</span>
-                        <span className="line-clamp-2 text-sm text-secondary">{summary(s, plan.content[s.key]!, t.plan)}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-          </nav>
+          <div className="flex flex-col gap-4 md:gap-5 lg:sticky lg:top-6 lg:order-2 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+            {crisis && <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={people} t={t.plan} terms={terms} />}
+            <nav aria-labelledby="in-plan">
+              <Card>
+                <CardBody className="gap-1 pb-1">
+                  <Heading id="in-plan" level={2} size={6}>
+                    {t.plan.inThisPlan}
+                  </Heading>
+                  {/* On a tablet the list is short enough to read in two columns. */}
+                  <ul className="grid md:grid-cols-2 md:gap-x-6 lg:grid-cols-1">
+                    {shown.map((s) => (
+                      <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0 md:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:border-t">
+                        <a href={`#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 text-base-content no-underline">
+                          <span className="font-semibold">{titleOf(s, lang)}</span>
+                          <span className="line-clamp-2 text-sm text-secondary">{summary(s, plan.content[s.key]!, t.plan)}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </CardBody>
+              </Card>
+            </nav>
+          </div>
 
           <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
             {shown.map((s) => (
@@ -130,9 +143,7 @@ function SectionBody({ section, value, t }: { section: PlanSectionTemplate; valu
       <ol className="flex flex-col gap-3">
         {(value as PlanStep[]).map((step, i) => (
           <li key={i} className="flex gap-3">
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content">
-              {i + 1}
-            </span>
+            <StepNumber n={i + 1} quiet />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="font-semibold">{step.title}</span>
               {step.do && (
@@ -170,5 +181,70 @@ function SectionBody({ section, value, t }: { section: PlanSectionTemplate; valu
         <li key={i}>{item}</li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * CRISIS-01: one tap to call during a crisis. The crisis line is the agency's own number from its
+ * settings, never a number in code; without one the card says so and keeps 911. Then the people
+ * the consultant may call: the client's shareable contacts and the BCBA, each with a call button,
+ * or plain words when there is no phone on record.
+ */
+function CallForHelp({ crisisLine, people, t, terms }: { crisisLine: string | null; people: MyClient | null; t: FieldWords["plan"]; terms: Terms }) {
+  return (
+    <Card>
+      <CardBody className="gap-3">
+        <Heading level={2} size={6}>
+          {t.callForHelp}
+        </Heading>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          {crisisLine ? (
+            <a href={dial(crisisLine)} className="btn btn-primary btn-lg h-auto min-h-12 justify-start py-2 text-left whitespace-normal">
+              <PhoneCall aria-hidden className="shrink-0" />
+              <span className="flex flex-col">
+                <span>{t.callCrisisLine}</span>
+                <span className="text-sm font-normal whitespace-nowrap">{crisisLine}</span>
+              </span>
+            </a>
+          ) : (
+            <p className="text-sm text-secondary sm:col-span-2 lg:col-span-1">{t.noCrisisLine}</p>
+          )}
+          <a href="tel:911" className="btn btn-lg h-auto min-h-12 justify-start py-2">
+            <Siren aria-hidden className="shrink-0 text-error" />
+            {t.call911}
+          </a>
+        </div>
+        {people && (
+          <div className="flex flex-col gap-1">
+            <Heading level={3} size={6} className="text-sm text-secondary">
+              {t.whoToCall}
+            </Heading>
+            <List className="-mx-1" aria-label={t.whoToCall}>
+              {people.contacts.map((p) => (
+                <Person key={p.id} name={p.name} role={p.detail || terms.contactRelationship[p.relationship]} phone={p.phone} t={t} />
+              ))}
+              <Person name={people.bcba?.name ?? null} role={t.bcba} phone={people.bcba?.phone ?? null} t={t} />
+            </List>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** One person to call: name and who they are, with a call button, or plain words when there is no phone or nobody. */
+function Person({ name, role, phone, t }: { name: string | null; role: string; phone: string | null; t: FieldWords["plan"] }) {
+  return (
+    <ListRow className="min-h-14 items-center gap-3 px-1 py-2.5">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold">{name ?? role}</span>
+        <span className="text-sm text-secondary">{name ? (phone ? role : `${role} · ${t.noPhone}`) : t.noBcba}</span>
+      </span>
+      {name && phone && (
+        <a href={dial(phone)} aria-label={t.call(name)} className="btn btn-ghost btn-square shrink-0">
+          <PhoneCall aria-hidden />
+        </a>
+      )}
+    </ListRow>
   );
 }

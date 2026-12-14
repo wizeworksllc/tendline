@@ -1593,6 +1593,8 @@ describe("visits (VISIT-01)", () => {
     // Minimum necessary: no birth date and no authorization numbers.
     expect(JSON.stringify(one)).not.toMatch(/"dob"|"number"/);
     expect(one.units.every((u) => u.left >= 0)).toBe(true);
+    // CRISIS-01: the BCBA to tell after a crisis, by name and work phone only, or null when nobody is assigned.
+    expect(one.bcba === null || (typeof one.bcba.name === "string" && Object.keys(one.bcba).sort().join() === "name,phone")).toBe(true);
     // Someone who is not on the client's team and has no visit with them gets nothing.
     expect((await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(biller) })).status).toBe(404);
     expect((await call(app(), "/me/clients", host)).status).toBe(401);

@@ -5,6 +5,18 @@ import { ChevronRight } from "@tendline/ui/icons";
 import { getWords } from "@/lib/lang";
 
 /**
+ * One step's number: the same pale circle on the client, visit and full plan screens.
+ * quiet: the list around it is an <ol> that already reads the number aloud.
+ */
+export function StepNumber({ n, quiet }: { n: number; quiet?: boolean }) {
+  return (
+    <Badge color="primary" variant="soft" aria-hidden={quiet || undefined} className="size-7 shrink-0 justify-center rounded-full p-0 font-semibold">
+      {n}
+    </Badge>
+  );
+}
+
+/**
  * The numbered steps of a client's final plan: what to do and what to say, to follow during a visit or a crisis call.
  * fullHref: the whole plan (VISIT-15), when the screen can open it.
  */
@@ -22,9 +34,7 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
         <List className="-mx-1">
           {plan.steps.map((s, i) => (
             <ListRow key={i} className="items-start gap-3 px-1 py-2.5">
-              <Badge color="primary" variant="soft" className="size-7 shrink-0 justify-center rounded-full p-0 font-semibold">
-                {i + 1}
-              </Badge>
+              <StepNumber n={i + 1} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="font-semibold">{s.title}</span>
                 {s.do && <span className="text-sm text-secondary">{s.do}</span>}
