@@ -98,7 +98,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
 | F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | fixing | 7 | 7 | | Camera/location say failed while browser still asks; late words differ from Today; phone hand check-in below fold; odd big hand button, two retry styles |
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | fixing | 7 | 7 | | No-reason check-in blocked well. No Late shown; mono clock; no location status; mixed apostrophes; button labels must be short (explain beside) |
-| F08 | Visit in progress | `/visits/[id]` | Consultant | todo | | | | |
+| F08 | Visit in progress | `/visits/[id]` | Consultant | fixing | 7 | 7 | | Timer "0:00" unclear, mono, not counting; "Checked in away from the address" with no location; vague "Far from the scheduled time"; computer steps column narrow with inner scroll; "v1" jargon |
 | F09 | Session note | `/visits/[id]/note` | Consultant | todo | | | | |
 | F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
