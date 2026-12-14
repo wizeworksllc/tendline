@@ -5,7 +5,7 @@ import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts"
 import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { listStaff } from "@/app/clients/data";
-import { at, handoffs, rosterColumns, spanLines, weekLabel } from "@/lib/crisis";
+import { at, handoffs, phoneStart, rosterColumns, spanLines, weekLabel } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { shiftDay } from "@/lib/visits";
@@ -13,6 +13,7 @@ import { CallsTable } from "./calls-table";
 import { crisisClients, listCalls, onCallWeek } from "./data";
 import { RosterDialog } from "./dialogs";
 import { PickClient } from "./pick-client";
+import { RosterMore } from "./roster-more";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.crisis.title };
@@ -139,22 +140,23 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
     week.shifts.find((s) => (!s.active || (leaveEnd(s) && stamp(s.end) > leaveEnd(s)!)) && stamp(s.start) < stamp(g.end) && stamp(s.end) > stamp(g.start));
   const heldText = (s: OnCallShift) => (s.leavesOn ? w.wasLeaving(s.staff.name, f.date(s.leavesOn)) : w.wasOff(s.staff.name));
   const handoff = handoffs(live, lang);
+  // A phone shows the shift on now and the next; the rest wait behind "See the whole week".
+  const first = phoneStart(slots.map((x) => x.s), week.today);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (
     <section aria-labelledby="roster" className="@container">
       <Card>
         <CardBody className="gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Heading id="roster" size={5}>
-                {w.roster(week.week === thisWeek ? w.thisWeekLower : weekLabel(week.week, lang))}
-              </Heading>
-              <span className="text-secondary">
-                {week.week === thisWeek ? weekLabel(week.week, lang) : ""}
-                {handoff ? `${week.week === thisWeek ? " · " : ""}${handoff}` : ""}
-              </span>
-            </div>
-            <nav aria-label={w.rosterWeeks} className="flex items-center gap-1">
+          {/* On a phone the heading takes its own line, and the dates share the next with the week arrows. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Heading id="roster" size={5} className="w-full @lg:w-auto">
+              {w.roster(week.week === thisWeek ? w.thisWeekLower : weekLabel(week.week, lang))}
+            </Heading>
+            <span className="min-w-0 flex-1 text-secondary">
+              {week.week === thisWeek ? weekLabel(week.week, lang) : ""}
+              {handoff ? `${week.week === thisWeek ? " · " : ""}${handoff}` : ""}
+            </span>
+            <nav aria-label={w.rosterWeeks} className="ms-auto flex items-center gap-1">
               <Link href={link(shiftDay(week.week, -7))} className="btn btn-ghost btn-square btn-sm" aria-label={w.previousWeek}>
                 <ChevronLeft aria-hidden />
               </Link>
@@ -167,45 +169,50 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
             </nav>
           </div>
           {slots.length ? (
-            <ol className={rosterColumns(slots.length)}>
-              {slots.map((x) => {
-                const current = x.kind === "shift" && week.now?.id === x.s.id;
-                const [from, to] = spanLines(x.s, lang, week.week);
-                return (
-                  <li key={`${x.kind}-${key(x)}`} className="min-w-0">
-                    <Card className={current ? "h-full border-primary" : "h-full"}>
-                      <CardBody className="gap-0.5 p-3">
-                        {/* Start, end, name: the same three lines on every card (CRISIS-01). */}
-                        <span className="flex flex-col text-sm text-secondary">
-                          <span className="whitespace-nowrap">{f.label(from)}</span>
-                          <span className="whitespace-nowrap">{to}</span>
-                        </span>
-                        {x.kind === "shift" ? (
-                          <>
-                            <span className={x.s.past ? "truncate text-secondary" : "truncate font-semibold"} title={x.s.staff.name}>{x.s.staff.name}</span>
-                            {x.s.leavesOn && !x.s.past && <span className="text-secondary">{w.lastDayOn(f.date(x.s.leavesOn))}</span>}
-                          </>
-                        ) : (
-                          <>
-                            <span className="truncate font-semibold">{w.nobodyOnCall}</span>
-                            {heldBy(x.s) && <span className="text-secondary">{heldText(heldBy(x.s)!)}</span>}
-                          </>
-                        )}
-                        {current && (
-                          <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>
-                        )}
-                        {x.kind === "gap" && (
-                          <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start whitespace-nowrap">
-                            <AlertTriangle aria-hidden />
-                            {w.needsSomeone}
-                          </Badge>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </li>
-                );
-              })}
-            </ol>
+            <RosterMore count={slots.length}>
+              <ol className={rosterColumns(slots.length)}>
+                {slots.map((x, i) => {
+                  const current = x.kind === "shift" && week.now?.id === x.s.id;
+                  const [from, to] = spanLines(x.s, lang, week.week);
+                  return (
+                    <li
+                      key={`${x.kind}-${key(x)}`}
+                      className={slots.length <= 2 || (i >= first && i < first + 2) ? "min-w-0" : "hidden min-w-0 group-data-[open]/roster:block @lg:block"}
+                    >
+                      <Card className={current ? "h-full border-primary" : "h-full"}>
+                        <CardBody className="gap-0.5 p-3">
+                          {/* Start, end, name: the same three lines on every card (CRISIS-01). */}
+                          <span className="flex flex-col text-sm text-secondary">
+                            <span className="whitespace-nowrap">{f.label(from)}</span>
+                            <span className="whitespace-nowrap">{to}</span>
+                          </span>
+                          {x.kind === "shift" ? (
+                            <>
+                              <span className={x.s.past ? "truncate text-secondary" : "truncate font-semibold"} title={x.s.staff.name}>{x.s.staff.name}</span>
+                              {x.s.leavesOn && !x.s.past && <span className="text-secondary">{w.lastDayOn(f.date(x.s.leavesOn))}</span>}
+                            </>
+                          ) : (
+                            <>
+                              <span className="truncate font-semibold">{w.nobodyOnCall}</span>
+                              {heldBy(x.s) && <span className="text-secondary">{heldText(heldBy(x.s)!)}</span>}
+                            </>
+                          )}
+                          {current && (
+                            <Badge size="sm" color="success" variant="soft" className="mt-1 self-start">{w.onCallNow}</Badge>
+                          )}
+                          {x.kind === "gap" && (
+                            <Badge size="sm" color="warning" variant="soft" className="mt-1 self-start whitespace-nowrap">
+                              <AlertTriangle aria-hidden />
+                              {w.needsSomeone}
+                            </Badge>
+                          )}
+                        </CardBody>
+                      </Card>
+                    </li>
+                  );
+                })}
+              </ol>
+            </RosterMore>
           ) : (
             <p className="text-secondary">{w.noShifts}</p>
           )}

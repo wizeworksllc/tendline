@@ -887,6 +887,9 @@ const en = {
     nobodyOnCall: "Nobody on call",
     onCallNow: "On call",
     needsSomeone: "Unfilled",
+    /** CRISIS-01: on a phone, opens the rest of the roster in place. */
+    seeWeek: (n: number) => `See the whole week (${n})`,
+    showLess: "Show less",
     wasOff: (name: string) => `Was ${name}, who is deactivated`,
     /** D-59: a shift past the holder's last day. */
     wasLeaving: (name: string, day: string) => `Was ${name}, whose last day is ${day}`,
@@ -2058,6 +2061,8 @@ const es: Words = {
     nobodyOnCall: "Nadie de guardia",
     onCallNow: "De guardia",
     needsSomeone: "Sin cubrir",
+    seeWeek: (n) => `Ver toda la semana (${n})`,
+    showLess: "Ver menos",
     wasOff: (name) => `Era de ${name}, que está desactivado`,
     wasLeaving: (name, day) => `Era de ${name}, cuyo último día es el ${day}`,
     lastDayOn: (day) => `Último día: ${day}`,
