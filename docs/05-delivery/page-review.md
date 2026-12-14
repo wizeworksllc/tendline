@@ -107,7 +107,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F14 | Client | `/clients/[id]` | Consultant | fixing | 8 | 8 | | Today's late visit under "last visits" with no date; units in jargon ("1 unit = Hour"); grey Sent back and Approved badges; "Plan v1" in code font. |
 | F15 | Full plan | `/plans/[id]` | Consultant | fixing | 7 | 7 | | Crisis line and 911 not tappable; Contacts show only a role, no name or number; step circles differ from the client page. |
 | F16 | Crisis line | `/crisis` | Consultant on call | fixing | 7 | 7 | | On-call number not tappable; no shifts though news says the roster is here; off-call not stated; badge opposite to Clients (decided: "No plan" in both); 2-column zigzag on computer. |
-| F17 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
+| F17 | Log a crisis call | `/crisis/new` | Consultant on call | fixing | 8 | 8 | | Phone "Send a consultant" is icon only; "Use 1 minute" unclear (timer knows); "Who called" typed by hand; call start in code font; caller text cut in computer call bar. |
 | F18 | Notices | `/notifications` | Consultant | todo | | | | |
 | F19 | My training | `/training` | Consultant | todo | | | | |
 | F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
