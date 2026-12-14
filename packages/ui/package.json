@@ -18,6 +18,7 @@
     "./brand-colours": "./src/tokens/brand.ts",
     "./auth-forward": "./src/components/auth/forward.ts",
     "./lock-script": "./src/components/auth/lock-script.ts",
+    "./call-for-help": "./src/components/call-for-help/call-for-help.tsx",
     "./content-body": "./src/components/content/content-body.tsx",
     "./date-field": "./src/components/date-field/date-field.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",

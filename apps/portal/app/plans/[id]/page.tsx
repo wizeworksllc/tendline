@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep, PortalPlan } from "@tendline/contracts";
-import type { PortalWords } from "@tendline/i18n";
+import { LEGAL_REPRESENTATIVES, type ContactRelationship, type PlanRow, type PlanSectionTemplate, type PlanSectionValue, type PlanStep, type PortalPlan } from "@tendline/contracts";
+import { terms as termsIn, type PortalWords } from "@tendline/i18n";
+import { CallForHelp } from "@tendline/ui/call-for-help";
 import { CircleCheck, Clock, Download, Send } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { ChangeItem } from "@/components/plan-changes";
 import { PAGE, READING, TopBar } from "@/components/top-bar";
-import { apiJson } from "@/lib/api";
+import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
@@ -37,6 +38,27 @@ function summary(s: PlanSectionTemplate, v: PlanSectionValue | undefined, t: Por
   return items.length === 1 ? items[0]! : t.andMore(items[0]!, items.length - 1);
 }
 
+/**
+ * P05: how a contact row names a person. Staff type the row labels in the plan ("Guardian", "BCBA").
+ * A row that names the reader's own relationship, in either language, says "Guardian · you"; a parent,
+ * guardian or conservator is the client's legal representative, so any of those three is them. A
+ * "BCBA" row names the plan's BCBA. Any other row stays as staff typed it. No phone is shown: the
+ * portal only knows the reader and the BCBA's name, never another family member's details.
+ */
+function rowNamer(relationship: ContactRelationship | null, bcba: string | null, t: PortalWords) {
+  const mine = new Set<string>();
+  if (relationship) {
+    const rels = LEGAL_REPRESENTATIVES.includes(relationship) ? LEGAL_REPRESENTATIVES : [relationship];
+    for (const lang of ["en", "es"] as const) for (const r of rels) mine.add(termsIn(lang).contactRelationship[r].toLocaleLowerCase(lang));
+  }
+  return (label: string): { name: string; role: string | null } => {
+    const key = label.trim().toLocaleLowerCase();
+    if (mine.has(key)) return { name: t.youMark(label), role: null };
+    if (key === "bcba" && bcba) return { name: bcba, role: label };
+    return { name: label, role: null };
+  };
+}
+
 /** A quote staff typed with or without its own quote marks, shown with one pair. */
 const unquote = (text: string) => text.trim().replace(/^["“”]+|["“”]+$/g, "");
 
@@ -53,6 +75,11 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
   const changeOf = new Map((plan.changes?.sections ?? []).map((c) => [c.key, c]));
 
   const signLink = plan.mySigner ? `/plans/${plan.id}/sign` : null;
+  // CRISIS-01: a plan with steps for the H.E.L.P. card is followed in a crisis, so it opens with
+  // one-tap calls: the agency's crisis line (its own setting, never a number in code) and 911.
+  const crisis = plan.sections.some((s) => s.onCard);
+  const branding = crisis ? await getBranding() : null;
+  const nameRow = rowNamer(me.clients.find((c) => c.id === plan.client.id)?.relationship ?? null, plan.bcba, t);
 
   return (
     <>
@@ -129,7 +156,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                     </div>
                     {/* Long lines are hard to read: the text keeps a reading width on a wide screen. */}
                     <div className="max-w-prose">
-                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} version={plan.version} t={t} />
+                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} version={plan.version} nameRow={nameRow} t={t} />
                     </div>
                   </CardBody>
                 </Card>
@@ -137,11 +164,18 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
             </section>
           </div>
 
-          <aside className="contents lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto">
+          {/* The side panel is as tall as what it holds: no scroll of its own, so nothing in it is cut off. */}
+          <aside className="contents lg:flex lg:flex-col lg:gap-5">
             {signLink && (
-              <Link href={signLink} className="btn btn-primary btn-lg btn-block hidden items-center lg:inline-flex">
+              <Link href={signLink} className="btn btn-primary btn-lg btn-block max-lg:hidden">
                 {t.reviewAndSign}
               </Link>
+            )}
+
+            {crisis && (
+              <div className="order-2">
+                <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={[]} t={t.callHelp} />
+              </div>
             )}
 
             <Card className="order-2">
@@ -221,7 +255,7 @@ function NewMark({ version, t }: { version: number; t: PortalWords }) {
   );
 }
 
-function SectionBody({ section, value, added, version, t }: { section: PlanSectionTemplate; value: PlanSectionValue; added: string[]; version: number; t: PortalWords }) {
+function SectionBody({ section, value, added, version, nameRow, t }: { section: PlanSectionTemplate; value: PlanSectionValue; added: string[]; version: number; nameRow: ReturnType<typeof rowNamer>; t: PortalWords }) {
   if (section.kind === "text") return <p className="whitespace-pre-line">{value as string}</p>;
   if (section.kind === "steps") {
     return (
@@ -256,15 +290,19 @@ function SectionBody({ section, value, added, version, t }: { section: PlanSecti
   if (section.kind === "rows") {
     return (
       <dl className="flex flex-col">
-        {(value as PlanRow[]).map((row, i) => (
-          <div key={i} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0 first:pt-0">
-            <dt className="font-semibold">
-              {row.label}
-              {added.includes(row.detail ? `${row.label}: ${row.detail}` : row.label) && <NewMark version={version} t={t} />}
-            </dt>
-            <dd className="text-secondary">{row.detail}</dd>
-          </div>
-        ))}
+        {(value as PlanRow[]).map((row, i) => {
+          const who = nameRow(row.label);
+          return (
+            <div key={i} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0 first:pt-0">
+              <dt className="font-semibold">
+                {who.name}
+                {who.role && <span className="font-normal text-secondary"> · {who.role}</span>}
+                {added.includes(row.detail ? `${row.label}: ${row.detail}` : row.label) && <NewMark version={version} t={t} />}
+              </dt>
+              <dd className="text-secondary">{row.detail}</dd>
+            </div>
+          );
+        })}
       </dl>
     );
   }

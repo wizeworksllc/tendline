@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { MyClient, PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep } from "@tendline/contracts";
 import type { FieldWords, Lang, Terms } from "@tendline/i18n";
-import { PhoneCall, Siren } from "@tendline/ui/icons";
+import { CallForHelp, type HelpPerson } from "@tendline/ui/call-for-help";
 import { myClient } from "@/app/clients/data";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
@@ -15,9 +15,6 @@ import { getWords } from "@/lib/lang";
 export async function generateMetadata() {
   return { title: (await getWords()).t.visit.plan.full };
 }
-
-/** A number as the phone dials it: digits and a leading +. */
-const dial = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 const isEmpty = (v: PlanSectionValue | undefined) => v === undefined || (Array.isArray(v) ? v.length === 0 : v.trim() === "");
 
@@ -44,7 +41,8 @@ function summary(s: PlanSectionTemplate, v: PlanSectionValue, t: FieldWords["pla
  * VISIT-15: the whole final plan, behind "Full plan" under the plan steps. A
  * consultant reads it only for their own clients (the API's client scope).
  * A phone reads the list of sections, then every section. From 1024 px the
- * sections are on the left and the list stays in view on the right.
+ * sections are on the left; the calls and the list sit on the right, as tall as
+ * they are, with no scroll of their own (page review P05).
  */
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const { id } = await params;
@@ -91,8 +89,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         )}
 
         <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex flex-col gap-4 md:gap-5 lg:sticky lg:top-6 lg:order-2 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
-            {crisis && <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={people} t={t.plan} terms={terms} />}
+          <div className="flex flex-col gap-4 md:gap-5 lg:order-2">
+            {crisis && <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={helpPeople(people, t.plan, terms)} t={t.plan} />}
             <nav aria-labelledby="in-plan">
               <Card>
                 <CardBody className="gap-1 pb-1">
@@ -185,66 +183,13 @@ function SectionBody({ section, value, t }: { section: PlanSectionTemplate; valu
 }
 
 /**
- * CRISIS-01: one tap to call during a crisis. The crisis line is the agency's own number from its
- * settings, never a number in code; without one the card says so and keeps 911. Then the people
- * the consultant may call: the client's shareable contacts and the BCBA, each with a call button,
- * or plain words when there is no phone on record.
+ * CRISIS-01: the people the consultant may call in a crisis: the client's shareable contacts and
+ * the BCBA (the card itself is shared with the portal, @tendline/ui/call-for-help).
  */
-function CallForHelp({ crisisLine, people, t, terms }: { crisisLine: string | null; people: MyClient | null; t: FieldWords["plan"]; terms: Terms }) {
-  return (
-    <Card>
-      <CardBody className="gap-3">
-        <Heading level={2} size={6}>
-          {t.callForHelp}
-        </Heading>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-          {crisisLine ? (
-            <a href={dial(crisisLine)} className="btn btn-primary btn-lg h-auto min-h-12 justify-start py-2 text-left whitespace-normal">
-              <PhoneCall aria-hidden className="shrink-0" />
-              <span className="flex flex-col">
-                <span>{t.callCrisisLine}</span>
-                <span className="text-sm font-normal whitespace-nowrap">{crisisLine}</span>
-              </span>
-            </a>
-          ) : (
-            <p className="text-sm text-secondary sm:col-span-2 lg:col-span-1">{t.noCrisisLine}</p>
-          )}
-          <a href="tel:911" className="btn btn-lg h-auto min-h-12 justify-start py-2">
-            <Siren aria-hidden className="shrink-0 text-error" />
-            {t.call911}
-          </a>
-        </div>
-        {people && (
-          <div className="flex flex-col gap-1">
-            <Heading level={3} size={6} className="text-sm text-secondary">
-              {t.whoToCall}
-            </Heading>
-            <List className="-mx-1" aria-label={t.whoToCall}>
-              {people.contacts.map((p) => (
-                <Person key={p.id} name={p.name} role={p.detail || terms.contactRelationship[p.relationship]} phone={p.phone} t={t} />
-              ))}
-              <Person name={people.bcba?.name ?? null} role={t.bcba} phone={people.bcba?.phone ?? null} t={t} />
-            </List>
-          </div>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-/** One person to call: name and who they are, with a call button, or plain words when there is no phone or nobody. */
-function Person({ name, role, phone, t }: { name: string | null; role: string; phone: string | null; t: FieldWords["plan"] }) {
-  return (
-    <ListRow className="min-h-14 items-center gap-3 px-1 py-2.5">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold">{name ?? role}</span>
-        <span className="text-sm text-secondary">{name ? (phone ? role : `${role} · ${t.noPhone}`) : t.noBcba}</span>
-      </span>
-      {name && phone && (
-        <a href={dial(phone)} aria-label={t.call(name)} className="btn btn-ghost btn-square shrink-0">
-          <PhoneCall aria-hidden />
-        </a>
-      )}
-    </ListRow>
-  );
+function helpPeople(people: MyClient | null, t: FieldWords["plan"], terms: Terms): HelpPerson[] {
+  if (!people) return [];
+  return [
+    ...people.contacts.map((p) => ({ key: p.id, name: p.name, role: p.detail || terms.contactRelationship[p.relationship], phone: p.phone })),
+    { key: "bcba", name: people.bcba?.name ?? null, role: t.bcba, phone: people.bcba?.phone ?? null, missing: t.noBcba },
+  ];
 }

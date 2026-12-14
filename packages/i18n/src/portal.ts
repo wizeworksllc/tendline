@@ -2,6 +2,7 @@
 // PORTAL-03). Plain words for parents and house staff: short sentences, no
 // clinical terms. The agency's name and phone numbers come from its settings.
 import { possessive } from "./possessive.ts";
+import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
 import type { DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -171,6 +172,10 @@ export interface PortalWords {
 
   /** A plan */
   version: (n: number) => string;
+  /** P05: the call card on a crisis plan, in the consultant app's words. */
+  callHelp: CallForHelpWords;
+  /** P05: a contact row that names the person reading ("Guardian · you"). */
+  youMark: (label: string) => string;
   sentBy: (date: string, name: string | null) => string;
   finalSince: (date: string) => string;
   changedFrom: (n: number) => string;
@@ -479,7 +484,9 @@ const en: PortalWords = {
   colDetails: "Details",
   colStatus: "Status",
 
-  version: (n) => `version ${n}`,
+  version: planVersion.en,
+  callHelp: callForHelpWords.en,
+  youMark: (label) => `${label} · you`,
   sentBy: (date, name) => (name ? `Sent ${date} by ${name}` : `Sent ${date}`),
   finalSince: (date) => `In use since ${date}`,
   changedFrom: (n) => `What changed from version ${n}`,
@@ -778,7 +785,9 @@ const es: PortalWords = {
   colDetails: "Detalles",
   colStatus: "Estado",
 
-  version: (n) => `versión ${n}`,
+  version: planVersion.es,
+  callHelp: callForHelpWords.es,
+  youMark: (label) => `${label} · usted`,
   sentBy: (date, name) => (name ? `Enviado el ${date} por ${name}` : `Enviado el ${date}`),
   finalSince: (date) => `En uso desde el ${date}`,
   changedFrom: (n) => `Qué cambió desde la versión ${n}`,
