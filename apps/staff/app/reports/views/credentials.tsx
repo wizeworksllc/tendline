@@ -51,7 +51,7 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
                       {!x.type.expires && <span className="text-sm text-secondary">{w.noExpiry}</span>}
                     </span>
                   </th>
-                  <td data-label={w.requiredOf} className="text-end tabular-nums">{w.people(x.required)}</td>
+                  <td data-label={w.requiredOf} className="text-end whitespace-nowrap tabular-nums">{w.people(x.required)}</td>
                   <td data-label={w.current} className="text-end tabular-nums">{percent(x.current, x.required)}</td>
                   <td data-label={w.expiring} className={`text-end tabular-nums ${x.expiring ? "font-semibold" : ""}`}>{x.expiring}</td>
                   <td data-label={w.expired} className={`text-end tabular-nums ${x.expired ? "font-semibold text-error" : ""}`}>{x.expired}</td>
@@ -92,7 +92,7 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
                 <tr key={p.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/staff/${p.id}`} className="link link-hover font-semibold row-link">{p.name}</Link>
+                      <Link href={`/staff/${p.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{p.name}</Link>
                       <span className="text-sm text-secondary">{p.title}</span>
                     </span>
                   </th>

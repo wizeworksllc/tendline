@@ -519,7 +519,7 @@ const en = {
     /** AUTH-04. */
     auth: {
       about: (days: number, open: number) =>
-        `Authorizations of active clients that end in the next ${days} days, soonest first. ${open} have no new authorization on file yet.`,
+        `Ending in the next ${days} days, soonest first. ${open} not renewed yet.`,
       endingWithin: "Ending within",
       next: (days: number) => `Next ${days} days`,
       client: "Client",
@@ -530,8 +530,10 @@ const en = {
       bcba: (name: string) => `BCBA ${name}`,
       noBcba: "No BCBA assigned",
       renewed: "New authorization on file",
-      asked: (day: string) => `Renewal asked for ${day}`,
-      notAsked: "No renewal asked for",
+      /** D-62: the renewal badge, one or two words. */
+      stateRenewed: "Renewed",
+      stateAsked: "Asked",
+      stateNone: "No renewal",
       endsToday: "Ends today",
       left: (n: number) => (n === 1 ? "1 day left" : `${n} days left`),
       emptyTitle: (days: number) => `No authorizations end in the next ${days} days`,
@@ -540,7 +542,8 @@ const en = {
     /** BILL-05, BILL-06. */
     billing: {
       about: (from: string, to: string) =>
-        `Months ended from ${from} to ${to}. Billed is what was entered in eBilling; awaiting is entered and not paid yet.`,
+        `Months ended ${from} to ${to}.`,
+      note: "Billed is what was entered in eBilling. Awaiting is entered and not paid yet. Open a Regional Center to see its months.",
       months: "Months",
       last: (n: number) => `Last ${n} months`,
       all: "All Regional Centers",
@@ -551,6 +554,9 @@ const en = {
       short: "Short",
       averagePay: "Average time to pay",
       notEnteredHead: "Months not entered",
+      /** Column headings on screen; the export keeps the longer ones. */
+      averagePayHead: "Days to pay",
+      notEnteredShort: "Not entered",
       days: (n: number) => `${n} days`,
       emptyTitle: "No Regional Centers yet",
       emptyText: "Add a Regional Center with its services and rates, and its billing shows here.",
@@ -569,7 +575,7 @@ const en = {
     /** STAFF-02. */
     credentials: {
       about: (day: string, gaps: number) =>
-        `Credentials the roles of active staff require, as of ${day}. ${gaps ? `${gaps} are expired or missing.` : "None are expired or missing."}`,
+        `Required credentials of active staff, as of ${day}. ${gaps ? `${gaps} expired or missing.` : "None expired or missing."}`,
       all: "All credentials",
       credential: "Credential",
       requiredOf: "Required of",
@@ -616,8 +622,9 @@ const en = {
     /** DASH-01, DASH-04. */
     hours: {
       title: "Hours against target",
-      about: (days: string, holidays: string) =>
-        `Hours from check-in to check-out on visits that took place and facility sessions that ended. The target is the monthly target times the share of working days passed: ${days}.${holidays}`,
+      about: (days: string) => `Hours against the target for ${days}.`,
+      method: (holidays: string) =>
+        `Hours run from check-in to check-out, on visits that took place and facility sessions that ended. The target so far is the monthly target times the share of working days passed.${holidays}`,
       daysTotal: (n: number) => `${n} working days`,
       daysSoFar: (passed: number, total: number) => `${passed} of ${total} working days so far`,
       holidaysLower: (n: number) =>
@@ -676,24 +683,27 @@ const en = {
       onTime: "Answered on time",
       late: "Late",
       average: "Average answer",
+      /** Column headings on screen; the export keeps the longer ones. */
+      onTimeHead: "On time",
+      averageHead: "Answer time",
+      noneIn: (months: string) => `No referrals in ${months}`,
       accepted: "Accepted",
       waitlisted: "Waitlisted",
       declined: "Declined",
       toDate: "To date",
       of: (n: number) => ` of ${n}`,
-      note: "On time means the first answer came before the clock ran out (REF-04). Referrals still inside their clock are not counted yet. Open a month to see its referrals.",
+      note: "On time means the first answer came before the clock ran out (REF-04). Answer time is the average time to the first answer. Referrals still inside their clock are not counted yet. Open a month to see its referrals.",
       receivedIn: (month: string, n: number) => `Referrals received in ${month} (${n})`,
       referral: "Referral",
       firstAnswer: "First answer",
       status: "Status",
-      lateSuffix: (took: string) => `${took}, late`,
       notAnswered: "Not answered",
       running: "Clock running",
     },
     /** LMS-02. */
     training: {
       about: (assigned: number, courses: number, finished: number) =>
-        `${assigned} open ${assigned === 1 ? "assignment" : "assignments"} across ${courses} ${courses === 1 ? "course" : "courses"}; ${finished} finished. Open a course to see who is behind.`,
+        `${assigned} open ${assigned === 1 ? "assignment" : "assignments"} in ${courses} ${courses === 1 ? "course" : "courses"}. ${finished} finished.`,
       all: "All courses",
       course: "Course",
       givenTo: "Given to",
@@ -702,10 +712,12 @@ const en = {
       notStarted: "Not started",
       lessons: (n: number) => `${n} ${n === 1 ? "lesson" : "lessons"}`,
       people: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
-      staff: (n: number) => ` · ${n} staff`,
+      /** "2 staff", "2 people", or "3 people · 1 staff" when the course went to both. */
+      givenToCount: (people: number, staff: number) =>
+        staff === people ? `${staff} staff` : staff ? `${people} people · ${staff} staff` : `${people} ${people === 1 ? "person" : "people"}`,
       emptyTitle: "No course is given to anyone yet",
       emptyText: "Give a course to a family contact or a staff member from Training, and this report fills in.",
-      note: "Started means at least one lesson is done. A course taken back is left out.",
+      note: "Started means at least one lesson is done. A course taken back is left out. Open a course to see who is behind.",
       person: "Person",
       progress: "Progress",
       lastLesson: "Last lesson",
@@ -725,6 +737,8 @@ const en = {
       verified: "Verified",
       flagged: "Flagged",
       manual: "Checked in by hand",
+      /** The column heading on screen; the export keeps the longer one. */
+      manualHead: "By hand",
       allStaff: "All staff",
       failed: "Checks that failed",
       moreThanOne: "A visit can fail more than one check.",
@@ -1685,7 +1699,7 @@ const es: Words = {
     pickMonth: "Elija un mes del menú Informe mensual.",
     auth: {
       about: (days, open) =>
-        `Autorizaciones de clientes activos que terminan en los próximos ${days} días, de la más próxima a la más lejana. ${open} aún no tienen una autorización nueva en el archivo.`,
+        `Terminan en los próximos ${days} días, la más próxima primero. ${open} sin renovar aún.`,
       endingWithin: "Terminan en",
       next: (days) => `Próximos ${days} días`,
       client: "Cliente",
@@ -1696,8 +1710,9 @@ const es: Words = {
       bcba: (name) => `BCBA ${name}`,
       noBcba: "Sin BCBA asignado",
       renewed: "Autorización nueva en el archivo",
-      asked: (day) => `Renovación pedida el ${day}`,
-      notAsked: "Renovación sin pedir",
+      stateRenewed: "Renovada",
+      stateAsked: "Pedida",
+      stateNone: "Sin renovación",
       endsToday: "Termina hoy",
       left: (n) => (n === 1 ? "Queda 1 día" : `Quedan ${n} días`),
       emptyTitle: (days) => `Ninguna autorización termina en los próximos ${days} días`,
@@ -1705,7 +1720,8 @@ const es: Words = {
     },
     billing: {
       about: (from, to) =>
-        `Meses terminados de ${from} a ${to}. Facturado es lo registrado en eBilling; en espera es lo registrado y aún sin pagar.`,
+        `Meses terminados de ${from} a ${to}.`,
+      note: "Facturado es lo registrado en eBilling. En espera es lo registrado y aún sin pagar. Abra un Centro Regional para ver sus meses.",
       months: "Meses",
       last: (n) => `Últimos ${n} meses`,
       all: "Todos los Centros Regionales",
@@ -1716,6 +1732,8 @@ const es: Words = {
       short: "Falta",
       averagePay: "Tiempo medio de pago",
       notEnteredHead: "Meses sin registrar",
+      averagePayHead: "Días para pagar",
+      notEnteredShort: "Sin registrar",
       days: (n) => `${n} días`,
       emptyTitle: "Aún no hay Centros Regionales",
       emptyText: "Agregue un Centro Regional con sus servicios y tarifas, y su facturación aparecerá aquí.",
@@ -1733,7 +1751,7 @@ const es: Words = {
     },
     credentials: {
       about: (day, gaps) =>
-        `Credenciales que exigen los roles del personal activo, al ${day}. ${gaps ? `${gaps} están vencidas o faltan.` : "Ninguna está vencida ni falta."}`,
+        `Credenciales exigidas al personal activo, al ${day}. ${gaps ? `${gaps} vencidas o faltan.` : "Ninguna vencida ni falta."}`,
       all: "Todas las credenciales",
       credential: "Credencial",
       requiredOf: "Exigida a",
@@ -1778,8 +1796,9 @@ const es: Words = {
     },
     hours: {
       title: "Horas frente a la meta",
-      about: (days, holidays) =>
-        `Horas de la llegada a la salida en las visitas que se hicieron y las sesiones en centro que terminaron. La meta es la meta mensual por la parte de días hábiles pasados: ${days}.${holidays}`,
+      about: (days) => `Horas frente a la meta de ${days}.`,
+      method: (holidays) =>
+        `Las horas van de la llegada a la salida, en las visitas que se hicieron y las sesiones en centro que terminaron. La meta a la fecha es la meta mensual por la parte de días hábiles pasados.${holidays}`,
       daysTotal: (n) => `${n} días hábiles`,
       daysSoFar: (passed, total) => `${passed} de ${total} días hábiles hasta ahora`,
       holidaysLower: (n) =>
@@ -1837,23 +1856,25 @@ const es: Words = {
       onTime: "Respondidos a tiempo",
       late: "Tarde",
       average: "Respuesta media",
+      onTimeHead: "A tiempo",
+      averageHead: "Tiempo de respuesta",
+      noneIn: (months) => `Sin referidos en ${months}`,
       accepted: "Aceptados",
       waitlisted: "En lista de espera",
       declined: "Rechazados",
       toDate: "Hasta hoy",
       of: (n) => ` de ${n}`,
-      note: "A tiempo significa que la primera respuesta llegó antes de que se acabara el plazo (REF-04). Los referidos que aún están dentro de su plazo no se cuentan todavía. Abra un mes para ver sus referidos.",
+      note: "A tiempo significa que la primera respuesta llegó antes de que se acabara el plazo (REF-04). El tiempo de respuesta es el promedio hasta la primera respuesta. Los referidos que aún están dentro de su plazo no se cuentan todavía. Abra un mes para ver sus referidos.",
       receivedIn: (month, n) => `Referidos recibidos en ${month} (${n})`,
       referral: "Referido",
       firstAnswer: "Primera respuesta",
       status: "Estado",
-      lateSuffix: (took) => `${took}, tarde`,
       notAnswered: "Sin respuesta",
       running: "En plazo",
     },
     training: {
       about: (assigned, courses, finished) =>
-        `${assigned} ${assigned === 1 ? "asignación abierta" : "asignaciones abiertas"} en ${courses} ${courses === 1 ? "curso" : "cursos"}; ${finished} ${finished === 1 ? "terminada" : "terminadas"}. Abra un curso para ver quién va atrasado.`,
+        `${assigned} ${assigned === 1 ? "asignación abierta" : "asignaciones abiertas"} en ${courses} ${courses === 1 ? "curso" : "cursos"}. ${finished} ${finished === 1 ? "terminada" : "terminadas"}.`,
       all: "Todos los cursos",
       course: "Curso",
       givenTo: "Asignado a",
@@ -1862,10 +1883,11 @@ const es: Words = {
       notStarted: "Sin empezar",
       lessons: (n) => `${n} ${n === 1 ? "lección" : "lecciones"}`,
       people: (n) => `${n} ${n === 1 ? "persona" : "personas"}`,
-      staff: (n) => ` · ${n} del personal`,
+      givenToCount: (people, staff) =>
+        staff === people ? `${staff} del personal` : staff ? `${people} personas · ${staff} del personal` : `${people} ${people === 1 ? "persona" : "personas"}`,
       emptyTitle: "Aún no se ha asignado ningún curso",
       emptyText: "Asigne un curso a un contacto de la familia o a un miembro del personal desde Capacitación, y este informe se llenará.",
-      note: "Empezado significa que al menos una lección está hecha. Un curso retirado queda fuera.",
+      note: "Empezado significa que al menos una lección está hecha. Un curso retirado queda fuera. Abra un curso para ver quién va atrasado.",
       person: "Persona",
       progress: "Avance",
       lastLesson: "Última lección",
@@ -1884,6 +1906,7 @@ const es: Words = {
       verified: "Verificadas",
       flagged: "Marcadas",
       manual: "Llegada manual",
+      manualHead: "A mano",
       allStaff: "Todo el personal",
       failed: "Controles que fallaron",
       moreThanOne: "Una visita puede fallar más de un control.",

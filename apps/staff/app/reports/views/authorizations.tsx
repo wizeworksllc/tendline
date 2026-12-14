@@ -12,11 +12,24 @@ import { ReportHeader } from "../report-header";
 
 type AuthWords = StaffWords["office"]["reports"]["auth"];
 
-/** Where the renewal stands. No renewal in the last 30 days blocks the next month's visits. */
-function renewal(a: EndingAuthorization, w: AuthWords, f: StaffFormat): { text: string; tone: Tone } {
-  if (a.renewed) return { text: w.renewed, tone: "ok" };
-  if (a.renewalRequestedOn) return { text: w.asked(f.dateShort(a.renewalRequestedOn)), tone: "warning" };
-  return { text: w.notAsked, tone: a.daysLeft <= 30 ? "error" : "warning" };
+/**
+ * Where the renewal stands. No renewal in the last 30 days blocks the next month's
+ * visits. D-62: the badge is one or two words; the day it was asked reads beside it.
+ */
+function renewal(a: EndingAuthorization, w: AuthWords, f: StaffFormat): { text: string; tone: Tone; day: string | null } {
+  if (a.renewed) return { text: w.stateRenewed, tone: "ok", day: null };
+  if (a.renewalRequestedOn) return { text: w.stateAsked, tone: "warning", day: f.dateShort(a.renewalRequestedOn) };
+  return { text: w.stateNone, tone: a.daysLeft <= 30 ? "error" : "warning", day: null };
+}
+
+/** The renewal badge, with the day it was asked beside it. */
+function Renewal({ s }: { s: ReturnType<typeof renewal> }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <StateLabel text={s.text} tone={s.tone} />
+      {s.day && <span className="text-sm whitespace-nowrap text-secondary tabular-nums">{s.day}</span>}
+    </span>
+  );
 }
 
 /** AUTH-04: authorizations of active clients that end soon, soonest first. */
@@ -55,10 +68,10 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                   <tr key={a.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold row-link">{listName(a.client)}</Link>
+                        <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{listName(a.client)}</Link>
                         <span className="text-sm text-secondary">{a.bcba ? w.bcba(a.bcba.name) : w.noBcba}</span>
                         {/* Narrower than a full table: the renewal sits under the client instead of squeezing every column. */}
-                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>
+                        <span className="mt-1 self-start @4xl:hidden"><Renewal s={s} /></span>
                       </span>
                     </th>
                     <td data-label={w.authorization}>
@@ -74,7 +87,7 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                       </span>
                     </td>
                     <td data-label={w.units}><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} /></td>
-                    <td data-label={w.renewal} className="hidden @4xl:table-cell"><StateLabel text={s.text} tone={s.tone} /></td>
+                    <td data-label={w.renewal} className="hidden @4xl:table-cell"><Renewal s={s} /></td>
                   </tr>
                 );
               })}

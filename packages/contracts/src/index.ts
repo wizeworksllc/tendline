@@ -2397,10 +2397,12 @@ export interface ReferralMonthRow {
   waitlisted: number;
 }
 
-/** A referral in the list behind a month. Initials only: this list can be exported. */
+/** A referral in the list behind a month. The export takes the initials only. */
 export interface ReportReferral {
   id: string;
   initials: string;
+  /** CLIENT-01: "Vang, Itzel" for an Owner or Operations; the initials for anyone else. On screen only. */
+  name: string;
   center: string;
   receivedAt: LocalTime;
   respondedAt: LocalTime | null;
@@ -2484,11 +2486,13 @@ export interface BillingReport {
   invoices: ReportInvoice[];
 }
 
-/** A crisis call, for the list behind a number (CRISIS-04). Initials only. */
+/** A crisis call, for the list behind a number (CRISIS-04). The export takes the initials only. */
 export interface ReportCrisisCall {
   id: string;
   receivedAt: LocalTime;
   initials: string;
+  /** CLIENT-01: in full for an Owner, Operations or the client's own BCBA or team; the initials otherwise. On screen only. */
+  name: string;
   clientId: string;
   takenBy: string;
   minutes: number | null;

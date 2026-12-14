@@ -104,14 +104,14 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
                   {r.list.map((x) => (
                     <tr key={x.id}>
                       <th scope="row" className="font-normal">
-                        <span className="font-semibold">{f.dateShort(x.receivedAt.day)}</span>
+                        <span className="font-semibold whitespace-nowrap">{f.dateShort(x.receivedAt.day)}</span>
                         <span className="block text-sm text-secondary">
                           {f.clock(x.receivedAt.time)}
                           {x.minutes !== null && ` · ${minutesText(x.minutes, lang)}`}
                         </span>
                       </th>
-                      <td data-label={w.client}><Link href={`/clients/${x.clientId}`} className="link link-hover">{x.initials}</Link></td>
-                      <td data-label={w.takenBy}>{x.takenBy}</td>
+                      <td data-label={w.client}><Link href={`/clients/${x.clientId}`} className="link link-hover whitespace-nowrap">{x.name}</Link></td>
+                      <td data-label={w.takenBy} className="whitespace-nowrap">{x.takenBy}</td>
                       <td data-label={w.outcome}>{terms.crisisOutcome[x.outcome]}</td>
                       <td data-label={w.followUp}>
                         {x.followUp === "none" ? (

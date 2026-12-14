@@ -202,6 +202,8 @@ export interface Terms {
   /** Why a view of the private-pay list is empty. */
   privateInvoiceViewEmpty: Record<PrivateInvoiceView, string>;
   report: Record<ReportName, string>;
+  /** A report's name as a tab: one or two words. */
+  reportShort: Record<ReportName, string>;
   /** DASH-05: how often a report is emailed. */
   reportEmailEvery: Record<ReportEmailEvery, string>;
   /** The question each report answers, under its title. */
@@ -555,6 +557,16 @@ const en: Terms = {
     crisis: "Crisis calls",
     credentials: "Credentials",
     training: "Training completion",
+  },
+  reportShort: {
+    hours: "Hours",
+    verification: "Verification",
+    referrals: "Referrals",
+    authorizations: "Authorizations",
+    billing: "Billing",
+    crisis: "Crisis calls",
+    credentials: "Credentials",
+    training: "Training",
   },
   reportEmailEvery: { week: "Every Monday", month: "On the 1st of each month" },
   reportAbout: {
@@ -1051,6 +1063,16 @@ const es: Terms = {
     crisis: "Llamadas de crisis",
     credentials: "Credenciales",
     training: "Capacitación terminada",
+  },
+  reportShort: {
+    hours: "Horas",
+    verification: "Verificación",
+    referrals: "Referidos",
+    authorizations: "Autorizaciones",
+    billing: "Facturación",
+    crisis: "Crisis",
+    credentials: "Credenciales",
+    training: "Capacitación",
   },
   reportEmailEvery: { week: "Cada lunes", month: "El día 1 de cada mes" },
   reportAbout: {

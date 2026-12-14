@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -2893,6 +2893,23 @@ describe("reports (DASH-01, DASH-04)", () => {
     );
     expect(rows.map((r) => r.detail.report)).toEqual(expect.arrayContaining(["hours", "authorizations", "billing", "credentials", "verification", "referrals", "crisis"]));
     expect(JSON.stringify(rows)).not.toContain("Informe");
+  });
+
+  it("REF-05 CLIENT-01 names a referral in the month's list in full for the Owner, by initials for billing, and keeps initials for the export", async () => {
+    const referral = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const rc = (await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`))[0]!.id;
+      return (
+        await tx.execute<{ id: string }>(sql`insert into app.referrals (received_at, respond_by, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city)
+          values (now() - interval '1 minute', now() + interval '4 hours', 'form', ${rc}, 'Sam Coordinator', 'Quill', 'Ostrander', '2016-02-02', 'Test', 'fbs', 'Fresno') returning id`)
+      )[0]!.id;
+    });
+    // Someone who may read reports but is not the Owner or Operations.
+    const biller = await withTenant(t.app.db, { tenantId }, async (tx) => (await tx.execute<{ id: string }>(sql`select id from app.staff where active and roles = '{billing}' limit 1`))[0]!.id);
+    const path = `/reports/referrals?month=${month()}`;
+    const owner = (await get<ReferralsReport>(path)).referrals.find((x) => x.id === referral)!;
+    expect(owner).toMatchObject({ initials: "Q.O.", name: "Ostrander, Quill" });
+    const billing = (await json<ReferralsReport>(await call(app(), path, host, { headers: { "x-tendline-dev-staff": biller } }))).referrals.find((x) => x.id === referral)!;
+    expect(billing).toMatchObject({ initials: "Q.O.", name: "Q.O." });
   });
 
   it("DASH-05 records a report read for the monthly PDF as an export, and an unknown format as a look", async () => {

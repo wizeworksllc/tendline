@@ -42,17 +42,18 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
       )}
 
       {r.rows.length ? (
+        <>
         <Card className="@container">
           <Table size="sm" stack="lg">
             <thead>
               <tr>
-                <th scope="col" className="min-w-44">{w.center}</th>
+                <th scope="col">{w.center}</th>
                 <th scope="col" className="text-end">{w.billed}</th>
                 <th scope="col" className="text-end">{w.paid}</th>
                 <th scope="col" className="text-end">{w.awaiting}</th>
                 <th scope="col" className="text-end">{w.short}</th>
-                <th scope="col" className="hidden text-end @4xl:table-cell">{w.averagePay}</th>
-                <th scope="col">{w.notEnteredHead}</th>
+                <th scope="col" className="hidden text-end whitespace-nowrap @4xl:table-cell">{w.averagePayHead}</th>
+                <th scope="col" className="whitespace-nowrap">{w.notEnteredShort}</th>
               </tr>
             </thead>
             <tbody>
@@ -64,18 +65,20 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
               <tr>
                 <th scope="row">
                   {w.all}
-                  <span className="block text-sm font-normal text-secondary @4xl:hidden">{w.averagePay}: {days(r.totals.averageDaysToPay)}</span>
+                  <span className="block text-sm font-normal text-secondary @4xl:hidden">{w.averagePayHead}: {days(r.totals.averageDaysToPay)}</span>
                 </th>
                 <td data-label={w.billed} className="text-end tabular-nums">{dollars(r.totals.billedCents)}</td>
                 <td data-label={w.paid} className="text-end tabular-nums">{dollars(r.totals.paidCents)}</td>
                 <td data-label={w.awaiting} className="text-end tabular-nums">{dollars(r.totals.awaitingCents)}</td>
                 <td data-label={w.short} className="text-end tabular-nums">{dollars(r.totals.shortCents)}</td>
-                <td data-label={w.averagePay} className="hidden text-end tabular-nums @4xl:table-cell">{days(r.totals.averageDaysToPay)}</td>
-                <td data-label={w.notEnteredHead} className="tabular-nums">{r.totals.notEntered.length}</td>
+                <td data-label={w.averagePayHead} className="hidden text-end whitespace-nowrap tabular-nums @4xl:table-cell">{days(r.totals.averageDaysToPay)}</td>
+                <td data-label={w.notEnteredShort} className="tabular-nums">{r.totals.notEntered.length}</td>
               </tr>
             </tfoot>
           </Table>
         </Card>
+        <p className="-mt-2 text-sm text-secondary">{w.note}</p>
+        </>
       ) : (
         <Card>
           <CardBody>
@@ -110,7 +113,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
                   return (
                     <tr key={i.month} className="row-link-host">
                       <th scope="row">
-                        <Link href={`/billing/${r.center!.id}?month=${i.month}`} className="link link-hover font-semibold row-link">{f.label(f.month(i.month))}</Link>
+                        <Link href={`/billing/${r.center!.id}?month=${i.month}`} className="link link-hover font-semibold whitespace-nowrap row-link">{f.label(f.monthYear(i.month))}</Link>
                       </th>
                       <td data-label={w.billed} className="text-end tabular-nums">{dollars(i.amountCents)}</td>
                       <td data-label={w.entered} className="tabular-nums">{f.dateShort(i.enteredOn)}</td>
@@ -144,25 +147,26 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
 
 function Row({ row, href, current, w, f, days }: { row: BillingCenterRow; href: string; current: boolean; w: BillingWords; f: StaffFormat; days: (n: number | null) => string }) {
   return (
-    <tr aria-current={current ? "true" : undefined} className={current ? "bg-base-200" : undefined}>
+    <tr aria-current={current ? "true" : undefined} className={`row-link-host ${current ? "bg-base-200" : ""}`}>
       <th scope="row" className="font-normal">
         <span className="flex flex-col gap-0.5">
-          <Link href={href} className="link link-hover font-semibold">{row.center.name}</Link>
+          {/* The short name keeps the column narrow; the full name is the link's title and the export's. */}
+          <Link href={href} title={row.center.shortName ? row.center.name : undefined} className="link link-hover font-semibold whitespace-nowrap row-link">{row.center.shortName ?? row.center.name}</Link>
           <span className="text-sm text-secondary">{w.enteredCount(row.entered)}</span>
           {/* The average-days column only fits a wide table; narrower, it sits under the name. */}
-          <span className="text-sm text-secondary @4xl:hidden">{w.averagePay}: {days(row.averageDaysToPay)}</span>
+          <span className="text-sm text-secondary @4xl:hidden">{w.averagePayHead}: {days(row.averageDaysToPay)}</span>
         </span>
       </th>
       <td data-label={w.billed} className="text-end tabular-nums">{dollars(row.billedCents)}</td>
       <td data-label={w.paid} className="text-end tabular-nums">{dollars(row.paidCents)}</td>
       <td data-label={w.awaiting} className="text-end tabular-nums">{dollars(row.awaitingCents)}</td>
       <td data-label={w.short} className={`text-end tabular-nums ${row.shortCents ? "font-semibold text-error" : ""}`}>{dollars(row.shortCents)}</td>
-      <td data-label={w.averagePay} className="hidden text-end tabular-nums @4xl:table-cell">{days(row.averageDaysToPay)}</td>
-      <td data-label={w.notEnteredHead}>
+      <td data-label={w.averagePayHead} className="hidden text-end whitespace-nowrap tabular-nums @4xl:table-cell">{days(row.averageDaysToPay)}</td>
+      <td data-label={w.notEnteredShort}>
         {row.notEntered.length ? (
           <span className="flex flex-wrap gap-x-2">
             {row.notEntered.map((m) => (
-              <Link key={m} href={`/billing/${row.center.id}?month=${m}`} className="link link-primary">{f.label(f.month(m))}</Link>
+              <Link key={m} href={`/billing/${row.center.id}?month=${m}`} className="link link-primary whitespace-nowrap row-link-over">{f.label(f.monthYear(m))}</Link>
             ))}
           </span>
         ) : (

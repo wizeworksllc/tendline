@@ -15,6 +15,8 @@ export interface StaffFormat extends FieldFormat {
   month: (yearMonth: string) => string;
   /** "Dec" · "dic", from "2026-12". */
   monthShort: (yearMonth: string) => string;
+  /** "Dec 2026" · "dic 2026", from "2026-12": a month in a narrow table column. */
+  monthYear: (yearMonth: string) => string;
   /** The first letter as a capital, for a month or day that stands alone as a tab or heading: "diciembre" → "Diciembre". */
   label: (text: string) => string;
   /** "Dec 1, 2026, 9:40 AM" from an ISO instant, in the reader's zone. */
@@ -41,6 +43,7 @@ export function staffFormat(lang: Lang): StaffFormat {
     dateShort: (d) => (otherYear(d) ? medium : short).format(utc(d)),
     month: (ym) => month.format(utc(`${ym}-01`)),
     monthShort: (ym) => monthShort.format(utc(`${ym}-01`)).replace(".", ""),
+    monthYear: (ym) => `${monthShort.format(utc(`${ym}-01`)).replace(".", "")} ${ym.slice(0, 4)}`,
     label: (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1),
     stamp: (iso, timeZone) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso)),
     days: (n) => days.format(n),
