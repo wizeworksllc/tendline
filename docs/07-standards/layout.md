@@ -53,6 +53,12 @@ Exceptions: the Approvals review panel title (`size={4}`, the record open beside
 - The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.
 - Muted second lines in a cell: `text-sm text-secondary` (or `text-secondary` under a `th`).
 
+## Row actions
+
+- An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done) is `<Button size="sm">`: the plain default button, small, in every app. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain.
+- Actions sit together at the row's end, in a `flex justify-end gap-2` cell.
+- In a row that opens on a click (D-64), each action button takes `row-link-over` (a dialog trigger is wrapped in `<span className="row-link-over inline-block">`).
+
 ## Status cells
 
 Every state in a status column is a badge, one or two words (D-62): `StateLabel` in staff, console and www, the field app's `StateLabel` in field. Its tone comes from the state:

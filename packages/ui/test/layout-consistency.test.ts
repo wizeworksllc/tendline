@@ -41,7 +41,7 @@ function hits(pattern: RegExp, only: (path: string) => boolean = () => true): st
 describe("layout standard (D-65)", () => {
   it("PLAT-08 the standard is written down and linked", () => {
     const doc = read("docs/07-standards/layout.md");
-    for (const part of ["## Page stack", "## Headings", "## Tables", "## Status cells", "## Muted text", "## Allowed arbitrary values"]) {
+    for (const part of ["## Page stack", "## Headings", "## Tables", "## Row actions", "## Status cells", "## Muted text", "## Allowed arbitrary values"]) {
       expect(doc).toContain(part);
     }
     expect(read("docs/07-standards/components.md")).toContain("(layout.md)");
