@@ -30,6 +30,10 @@ import { OptionalMark } from "@/components/optional-mark";
 import { isOffline } from "@/lib/outbox";
 import { removeExpense } from "../actions";
 
+// React only honours autoFocus on form fields. A stable ref callback moves
+// focus into the editor once, when it opens, so Escape closes it at once.
+const focusOnOpen = (el: HTMLDivElement | null) => el?.focus();
+
 const ACCEPT = "image/*,application/pdf,.heic";
 const MB = Math.round(RECEIPT_MAX_BYTES / 1024 / 1024);
 
@@ -182,7 +186,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
         )}
 
         {adding && (
-          <div tabIndex={-1} autoFocus className="flex flex-col gap-4 pt-1 outline-none" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
+          <div tabIndex={-1} ref={focusOnOpen} className="flex flex-col gap-4 pt-1 outline-none" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
             <Fieldset>
               <FieldsetLegend className="font-semibold">{w.whatFor}</FieldsetLegend>
               <Filter

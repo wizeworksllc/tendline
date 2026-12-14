@@ -25,7 +25,7 @@ const en = {
   locating: "Finding your location…",
   endVisit: "End visit",
   notAccepted: "Not accepted",
-  notAcceptedText: "The office did not take these. Tell the office what happened, then remove them.",
+  notAcceptedText: "The office did not take these. Tell them what happened, then remove them.",
   noReason: "The server refused it",
   /** VISIT-11: why the office refused an item, by the code the sync gives. */
   refusedFor: {
@@ -102,7 +102,7 @@ const es: typeof en = {
   locating: "Buscando su ubicación…",
   endVisit: "Terminar visita",
   notAccepted: "No aceptado",
-  notAcceptedText: "La oficina no los aceptó. Dígale a la oficina qué pasó y luego quítelos.",
+  notAcceptedText: "La oficina no los aceptó. Dígales qué pasó y luego quítelos.",
   noReason: "El servidor lo rechazó",
   refusedFor: {
     FUTURE_TIME: "Su hora es posterior a la hora actual de este teléfono. Revise el reloj del teléfono.",
