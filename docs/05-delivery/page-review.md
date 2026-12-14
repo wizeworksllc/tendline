@@ -8,7 +8,7 @@ Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open),
 
 ## Now
 
-Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings.
 
 ## Staff web app (`apps/staff`)
 
@@ -22,67 +22,67 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S06 | Approvals | `/approvals` | BCBA | fixing | 7 → 8 | 7 → 8 | #132 #135 #139 | Initials only; cramped rows (5 at 1440); heading wrapped; no waiting time; rules looked like text; phone tabs cut off; empty send-back comment stayed as a pink box. Fixed: full names (CLIENT-01), compact rows with the whole row as the link, a Waiting column (longest first) and "Waiting N days" in the panel, "units used", one-line counts, plain rules button (under the list on a phone), short phone tabs, comment error under the field. Round 2 (8): the Service column cut every name to "Crisis…" at 1024; on a phone the reason sat beside the time on some rows; at 1440 the two decision buttons took two lines. Fixed: short service names (terms.service), the reason always on its own line when stacked, "Send back" without "to consultant" when the panel is narrow (container query). |
 | S07 | Referrals | `/referrals` | Operations | ready | 6 → 9 | | #144 #158 | List and panel like Approvals; panel fills the window; one decision row (Accept · Log contact · More). |
 | S08 | Clients | `/clients` | Operations | ready | 7 → 9 | | #143 | Compact rows, short summary, one-row filter pills; phone Filters sheet. |
-| S09 | Client: Overview | `/clients/[id]` | Operations | fixing | 6 | | #142 | Lopsided columns, authorizations table scrolls sideways at 1440, huge section headings, wrong renewal words. |
+| S09 | Client: Overview | `/clients/[id]` | Operations | ready | 6 → 9 | | #146 #172 | Section header buttons match; one label-over-value style; hint under None. |
 | S10 | Client: Visits | `/clients/[id]/visits` | BCBA | ready | 7 → 9 | | #146 #164 | Compact table; past unchecked visit says Missed; no-length shows a dash. |
 | S11 | Client: Plans | `/clients/[id]/plans` | BCBA | ready | 8 → 9 | | #146 | Badges, compact table. |
-| S12 | Client: Authorizations | `/clients/[id]/authorizations` | Operations | fixing | 8 | | #146 |  |
+| S12 | Client: Authorizations | `/clients/[id]/authorizations` | Operations | ready | 8 → 9 | | #146 #172 | Change terms in its own last column. |
 | S13 | Client: Documents | `/clients/[id]/documents` | Operations | ready | 6 → 9 | | #146 #164 #166 | Count matches; KB sizes; Edit and Remove are the same small buttons. |
-| S14 | Client: Crisis calls | `/clients/[id]/crisis-calls` | BCBA | fixing | 8 | | #146 |  |
+| S14 | Client: Crisis calls | `/clients/[id]/crisis-calls` | BCBA | ready | 8 → 9 | | #146 | Empty state checked. |
 | S15 | Client: Team | `/clients/[id]/team` | Operations | ready | 7 → 9 | | #146 #164 | Edit and Take off team are the same small button. |
 | S16 | Client: Contacts | `/clients/[id]/contacts` | Operations | ready | 6 → 9 | | #146 #164 #166 | Short headers, 1–2 word sharing badges, one-line note, same row buttons. |
 | S17 | Client card | `/clients/[id]/card` | Operations | ready | 6 → 9 | | #146 | Real crisis number on the card; normal buttons; no tab selected. |
 | S18 | Plans | `/plans` | BCBA | ready | 7 → 9 | | #145 | Full names, short badges, outline Draft and In review, no Continue column. |
 | S19 | Plan editor | `/plans/[id]` | BCBA | ready | 8 → 9 | | #145 | Stepper and sections nav clean. |
 | S20 | Visits: Week | `/visits/week` | Operations | ready | 7 → 9 | | #149 | One line per visit: time and name. Full names for the Owner. |
-| S21 | Visits: Day | `/visits` | Operations | fixing | 5 → 7 | | #149 #162 + round 3 | Hours now 7 AM to 8 PM. Labels sit under empty blocks and collide. Round 3: labels inside, lanes. |
+| S21 | Visits: Day | `/visits` | Operations | ready | 5 → 9 | | #149 #162 #167 | Names inside blocks; close visits on a second lane; 7 AM to 8 PM. |
 | S22 | Visits: List | `/visits/list` | Operations | ready | 8 → 9 | | #149 | Compact rows; whole row opens the visit. |
 | S23 | Visits: Map | `/visits/map` | Operations | ready | 8 → 9 | | #149 | Side list count in the heading. |
 | S24 | Visit detail | `/visits/[id]` | BCBA | ready | 6 → 9 | | #149 #162 | Distance 50 m, place matches the note. Past visits show Missed. |
-| S25 | Crisis line | `/crisis` | Consultant on call | fixing | 7 → 8 | | #151 #165 + #169 | Roster in one row; caller shows in full. Shift text wraps mid-phrase; #169 makes two clean lines. |
+| S25 | Crisis line | `/crisis` | Consultant on call | ready | 7 → 9 | | #151 #165 #169 | Roster one row; each card start, end, name. |
 | S26 | Log a crisis call | `/crisis/new` | Consultant on call | later |  | |  | Needs a consultant on call to sign in. Owner sees No access (correct). |
 | S27 | Crisis calls | `/crisis/calls` | BCBA | ready | 7 → 9 | | #151 | Compact table, full names, short follow-up badges. |
 | S28 | Billing | `/billing` | Billing | ready | 7 → 9 | | #152 | Sidebar and page both say 40 held. Short badges, one link per row. |
-| S29 | Billing worksheet | `/billing/[centerId]` | Billing | fixing | 8 | | helper | "Day: units" shows "7: 8". |
-| S30 | Private pay | `/billing/private-pay` | Billing | ready | 8 → 9 | | #152 | Badges 1–2 words with a small date or amount beside them. |
-| S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
-| S32 | Customers | `/billing/private-pay/customers` | Billing | fixing |  | | helper | Standards check in the billing PR. |
-| S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S29 | Billing worksheet | `/billing/[centerId]` | Billing | ready | 8 → 9 | | #152 #160 | Worksheet: totals add up; stat strip matches private pay. |
+| S30 | Private pay | `/billing/private-pay` | Billing | fixing | 8 | | #168 + #176 | Finish draft and Record payment are still text links; #176 makes them buttons. |
+| S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | ready | 7 → 9 | | #175 | Void in the More menu; Lines heading lines up with the table; phone checked. |
+| S32 | Customers | `/billing/private-pay/customers` | Billing | ready | 8 → 9 | | | Customers list checked. |
+| S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | ready | 7 → 9 | | #175 | Make inactive in the More menu; phone checked. |
 | S34 | Payroll | `/billing/payroll` | Billing | ready | 8 → 9 | | #152 #160 | Miles and mileage show for each period. |
-| S35 | Pay period | `/billing/payroll/[id]` | Billing | fixing |  | | helper | Standards check in the billing PR. |
+| S35 | Pay period | `/billing/payroll/[id]` | Billing | ready | 7 → 9 | | #160 #175 | Ready badge green; Delete in More; 10 lines then Show all 91. |
 | S36 | Staff | `/staff` | Operations | ready | 6 → 9 | | #153 #161 | Rows at most two lines; language codes; credential note one line. |
 | S37 | Staff member | `/staff/[id]` | Operations | fixing | 7 → 8 | | #153 + round 2 | Good. "All 1 required credentials are current." needs plural words. |
 | S38 | Training | `/training` | Operations | ready | 7 → 9 | | #153 | One short line; compact table. |
-| S39 | Course | `/training/[id]` | Operations | fixing |  | | helper | Standards check in the staff PR. |
-| S40 | My training | `/my-training` | Consultant | fixing | 8 | | helper | Opens the only course player straight away; fine. |
-| S41 | Lesson player | `/my-training/[id]` | Consultant | fixing | 8 | | helper |  |
+| S39 | Course | `/training/[id]` | Operations | ready | 7 → 9 | | #173 | Take back in its own column; title lines up; EN, ES captions. |
+| S40 | My training | `/my-training` | Consultant | ready | 8 → 9 | | | My training opens the course player. |
+| S41 | Lesson player | `/my-training/[id]` | Consultant | ready | 8 → 9 | | | Lesson player checked. |
 | S42 | Notices | `/notifications` | BCBA | done 2026-12-14 | 4 → 9 | 1 → 9 | #131 | Opening a notice showed "The Tendline API did not answer": the firewall refused every server action called with plain values (text/plain, rule 920420), so marking the notice read failed and blocked the page. Fix: firewall rule 900230 lets server actions through as JSON (tested in CI), and opening a notice no longer waits on the read mark. Clients by initials only; old warnings stayed unread; every row a full date. Fix: names by the CLIENT-01 rule, kind word on the second line, day headings, replaced warnings marked read, empty state and row skeleton |
 | S43 | Reports | `/reports` | Owner | ready | 7 → 9 | | #157 | Report tabs above, full width. |
 | S44 | Report | `/reports/[report]` | Owner | ready | 7 → 9 | | #157 | Compact tables, short headers, empty months in one line, notes under the table. |
 | S45 | News and library | `/library` | Owner | ready | 7 → 9 | | #154 | Who sees it on one line; short status badges. |
-| S46 | Article | `/library/[id]` | Consultant | fixing | 8 | | helper | "Take down" needs a confirm. |
-| S47 | Editor: new | `/library/new` | Owner | fixing | 7 | | helper | Text blocks edited as raw ** markdown. |
-| S48 | Editor: edit | `/library/[id]/edit` | Owner | fixing | 7 | | helper | Long title "Edit: …". |
-| S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | fixing | 8 | | helper | Badges "Opened Dec 9, 4:08 AM"; tiles and tabs disagree in words. |
-| S50 | Settings (index) | `/settings` | Owner | fixing | 7 | | helper | Settings reviewed together: frame shifts per page, huge section headings, wrapping badges, mixed status and link styles. |
+| S46 | Article | `/library/[id]` | Consultant | ready | 8 → 9 | | #174 | Header buttons: Español, Edit, 7 of 10 confirmed, More (Take down). |
+| S47 | Editor: new | `/library/new` | Owner | fixing | 7 → 8 | | #174 + #177 | Bold shows as bold; boxes grow; Publish row. Last day still a browser date box (#177). |
+| S48 | Editor: edit | `/library/[id]/edit` | Owner | fixing | 7 → 8 | | #174 + #177 | Same editor as S47. |
+| S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | ready | 8 → 9 | | #174 | Opened is a grey badge. |
+| S50 | Settings (index) | `/settings` | Owner | ready | 7 → 9 | | | Opens General. |
 | S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
-| S52 | Settings: Branding | `/settings/branding` | Owner | fixing | 7 | | helper |  |
-| S53 | Settings: Website | `/settings/website` | Owner | fixing | 7 | | helper |  |
+| S52 | Settings: Branding | `/settings/branding` | Owner | ready | 7 → 9 | | | Checked. |
+| S53 | Settings: Website | `/settings/website` | Owner | ready | 7 → 9 | | #164 | Replace and Remove match. |
 | S54 | Settings: Users and roles | `/settings/users` | Owner | ready | 7 → 9 | | #163 | Rows two lines; sign-in badge with last active under it. |
-| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | fixing | 7 | | helper |  |
-| S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | fixing | 7 | | helper |  |
-| S57 | Settings: Holidays | `/settings/holidays` | Owner | fixing | 7 | | helper |  |
-| S58 | Settings: Mileage | `/settings/mileage` | Owner | fixing | 7 | | helper |  |
-| S59 | Settings: Payroll file | `/settings/payroll-file` | Owner | fixing | 7 | | helper |  |
-| S60 | Settings: Note templates | `/settings/note-templates` | Owner | fixing | 7 | | helper |  |
-| S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | fixing | 7 | | helper |  |
-| S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | fixing | 7 | | helper |  |
+| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 | Badges never wrap; Counties column narrower. |
+| S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | ready | 7 → 9 | | | Checked under the list. |
+| S57 | Settings: Holidays | `/settings/holidays` | Owner | ready | 7 → 9 | | | Checked. |
+| S58 | Settings: Mileage | `/settings/mileage` | Owner | ready | 7 → 9 | | | Checked. |
+| S59 | Settings: Payroll file | `/settings/payroll-file` | Owner | ready | 7 → 9 | | | Checked. |
+| S60 | Settings: Note templates | `/settings/note-templates` | Owner | ready | 7 → 9 | | | Checked. |
+| S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | ready | 7 → 9 | | | Checked. |
+| S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | ready | 7 → 9 | | | Checked. |
 | S63 | Settings: Facilities | `/settings/facilities` | Owner | ready | 7 → 9 | | #156 | Compact rows, one badge, panel below. |
 | S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | fixing | 7 | | helper |  |
-| S65 | Settings: Audit log | `/settings/audit-log` | Owner | fixing | 7 | | helper |  |
-| S66 | Settings: Data export | `/settings/data-export` | Owner | fixing | 7 | | helper |  |
-| S67 | Settings: Record retention | `/settings/record-retention` | Owner | fixing | 7 | | helper |  |
-| S68 | Settings: Sidebar | `/settings/sidebar` | any staff | fixing | 7 | | helper |  |
-| S69 | Settings: Language | `/settings/language` | any staff | fixing | 7 | | helper |  |
+| S65 | Settings: Audit log | `/settings/audit-log` | Owner | ready | 7 → 9 | | | Tabs scroll with arrows. |
+| S66 | Settings: Data export | `/settings/data-export` | Owner | ready | 7 → 9 | | | Checked. |
+| S67 | Settings: Record retention | `/settings/record-retention` | Owner | ready | 7 → 9 | | | Checked. |
+| S68 | Settings: Sidebar | `/settings/sidebar` | any staff | ready | 7 → 9 | | | Checked. |
+| S69 | Settings: Language | `/settings/language` | any staff | ready | 7 → 9 | | | Checked. |
 | S70 | Settings: other pages | `/settings/[page]` | Owner | todo | | | | Find what this route serves |
 | S71 | Support access | `/support` | operator ticket | later |  | |  | Needs an operator ticket. |
 | S72 | No access | `/no-access` | Consultant | review | 8 | |  | Clear words and a way back. Fine. |
