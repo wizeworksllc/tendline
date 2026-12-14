@@ -15,17 +15,19 @@ async function Credentials({ s }: { s: StaffSummary }) {
   if (!s.active) return <span className="text-secondary">{w.notTracked}</span>;
   const line = credentialLine(s.credentials, lang);
   return (
-    <div className="flex flex-col items-start gap-0.5">
+    <div className="flex w-52 flex-col items-start gap-0.5 @max-xl:w-auto @max-xl:min-w-0">
       <StateLabel text={line.text} tone={line.tone} />
       {line.name && (
-        <span className="text-sm text-secondary">
-          {w.credentialDetail(line.name, line.when)}
-          {line.more > 0 && ` · ${w.plusMore(line.more)}`}
+        <span className="block max-w-full truncate text-sm text-secondary" title={note(line, w)}>
+          {note(line, w)}
         </span>
       )}
     </div>
   );
 }
+
+const note = (line: ReturnType<typeof credentialLine>, w: StaffWords["visits"]["staff"]) =>
+  `${w.credentialDetail(line.name ?? "", line.when)}${line.more > 0 ? ` · ${w.plusMore(line.more)}` : ""}`;
 
 /** DASH-04: hours this month against the target, as on the Hours report. */
 function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["staff"] }) {
@@ -48,34 +50,37 @@ function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["st
 export async function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
   const { lang, t: words, f } = await getWords();
   const t = words.visits.staff;
+  const sub = (s: StaffSummary) => [s.title, s.region, s.leavesOn ? t.lastDayOn(f.date(s.leavesOn)) : null].filter(Boolean).join(" · ");
   return (
     <Card>
       <Table hover size="sm" stack="xl">
         <thead>
           <tr>
-            <th scope="col">{t.name}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{t.roles}</th>
-            <th scope="col" className="hidden @5xl:table-cell">{t.languages}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{t.supervisor}</th>
-            <th scope="col" className="hidden text-right @4xl:table-cell">{t.clients}</th>
+            <th scope="col" className="whitespace-nowrap">{t.name}</th>
+            <th scope="col" className="hidden whitespace-nowrap @3xl:table-cell">{t.roles}</th>
+            <th scope="col" className="hidden whitespace-nowrap @5xl:table-cell">{t.languages}</th>
+            <th scope="col" className="hidden whitespace-nowrap @4xl:table-cell">{t.supervisor}</th>
+            <th scope="col" className="hidden whitespace-nowrap text-right @4xl:table-cell">{t.clients}</th>
             <th scope="col" className="whitespace-nowrap text-right">{t.hours(monthShort(month, lang))}</th>
-            <th scope="col">{t.credentials}</th>
+            <th scope="col" className="whitespace-nowrap">{t.credentials}</th>
           </tr>
         </thead>
         <tbody>
           {people.map((s) => (
             <tr key={s.id} className="row-link-host">
-              <th scope="row">
+              <th scope="row" className="w-full max-w-0 min-w-44 @max-xl:max-w-none">
                 {/* D-64: the whole row opens the person. */}
-                <Link href={`/staff/${s.id}`} className="link link-hover row-link">{s.name}</Link>
-                <div className="text-sm font-normal text-secondary">
-                  {s.title}
-                  {s.region ? ` · ${s.region}` : ""}
-                  {s.leavesOn ? ` · ${t.lastDayOn(f.date(s.leavesOn))}` : ""}
+                <div className="flex min-w-0 flex-col">
+                  <Link href={`/staff/${s.id}`} className="row-link min-w-0 truncate font-semibold">{s.name}</Link>
+                  <span className="min-w-0 truncate text-sm font-normal text-secondary" title={sub(s)}>{sub(s)}</span>
                 </div>
               </th>
-              <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
-              <td className="hidden @5xl:table-cell">{languageList(s.languages, lang)}</td>
+              <td className="hidden whitespace-nowrap @3xl:table-cell">{roleList(s.roles, lang)}</td>
+              {/* Short codes ("EN, PA") keep the column narrow; the full names are read out and show on hover. */}
+              <td className="hidden whitespace-nowrap @5xl:table-cell">
+                <span aria-hidden title={languageList(s.languages, lang)}>{s.languages.map((c) => c.toUpperCase()).join(", ")}</span>
+                <span className="sr-only">{languageList(s.languages, lang)}</span>
+              </td>
               <td className="hidden whitespace-nowrap @4xl:table-cell">{s.supervisor?.name ?? <span className="text-secondary">{words.common.none}</span>}</td>
               {/* STAFF-01: clients they work on as BCBA or on the team; a dash for those who see no clients. */}
               <td className="hidden text-right tabular-nums @4xl:table-cell">

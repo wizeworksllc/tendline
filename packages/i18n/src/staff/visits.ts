@@ -465,8 +465,9 @@ const en = {
     credentials: "Credentials",
     inactiveNote: "Kept on file. Expiry is not tracked while this person is inactive.",
     noneRequired: "No credential is required for these roles.",
-    needAttention: (problems: number, total: number) => `${problems} of ${total} required credentials need attention.`,
-    allCurrent: (total: number) => `All ${total} required credentials are current.`,
+    needAttention: (problems: number, total: number) =>
+      total === 1 ? "The required credential needs attention." : `${problems} of ${total} required credentials ${problems === 1 ? "needs" : "need"} attention.`,
+    allCurrent: (total: number) => (total === 1 ? "The required credential is current." : `All ${total} required credentials are current.`),
     alsoOnFile: "Also on file",
     earlier: (n: number) => `${n} earlier ${n === 1 ? "credential" : "credentials"}`,
     replaced: "Replaced",
@@ -1224,8 +1225,9 @@ const es: Words = {
     credentials: "Credenciales",
     inactiveNote: "Se conservan en el archivo. El vencimiento no se sigue mientras esta persona esté inactiva.",
     noneRequired: "Estos roles no requieren credenciales.",
-    needAttention: (problems, total) => `${problems} de ${total} credenciales requeridas necesitan atención.`,
-    allCurrent: (total) => `Las ${total} credenciales requeridas están vigentes.`,
+    needAttention: (problems, total) =>
+      total === 1 ? "La credencial requerida necesita atención." : `${problems} de ${total} credenciales requeridas ${problems === 1 ? "necesita" : "necesitan"} atención.`,
+    allCurrent: (total) => (total === 1 ? "La credencial requerida está vigente." : `Las ${total} credenciales requeridas están vigentes.`),
     alsoOnFile: "También en el archivo",
     earlier: (n) => `${n} ${n === 1 ? "credencial anterior" : "credenciales anteriores"}`,
     replaced: "Reemplazada",
