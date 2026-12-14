@@ -136,7 +136,7 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
                   <div className="flex flex-col">
                     {/* The short name ("Crisis", "FBS"): a cut-off long name says nothing. */}
                     <span className="whitespace-nowrap">{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
-                    {v.minutes !== null && <span className="text-sm text-secondary">{f.duration(v.minutes)}</span>}
+                    {v.minutes !== null && <span className="whitespace-nowrap text-sm text-secondary">{f.duration(v.minutes)}</span>}
                   </div>
                 </td>
                 {/* Stacked on a phone, the reason always takes its own line under the day and time (the waiting time stays beside them). */}
