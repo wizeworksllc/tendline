@@ -32,7 +32,7 @@ export function ApprovalFilters({ staff }: { staff: { id: string; name: string }
   return (
     <>
       <label htmlFor={searchId} className="sr-only">{t.search}</label>
-      <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+      <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
         <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} className="w-full pl-9" />
       </div>

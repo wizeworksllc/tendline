@@ -38,7 +38,7 @@ export function StaffFiltersBar() {
         placeholder={t.search}
         value={q}
         onValueChange={setQ}
-        className="min-w-0 flex-1 basis-full sm:w-64 sm:basis-auto"
+        className="min-w-0 flex-1 basis-full sm:w-72 sm:basis-auto"
       />
       <label htmlFor={roleId} className="sr-only">{t.role}</label>
       <NativeSelect id={roleId} value={params.get("role") ?? ""} onChange={(e) => go({ role: e.target.value })} className="min-w-0 flex-1 sm:w-auto sm:flex-none">

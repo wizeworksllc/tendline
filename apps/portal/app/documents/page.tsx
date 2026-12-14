@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, EmptyState, Heading, Input, Table } from "@wizeworks/silicaui-react";
 import type { ContentShelf, ContentSummary, PortalDocument, PortalDocuments, PortalMe } from "@tendline/contracts";
 import { BookOpen, ChevronRight, Download, FileText, Megaphone, PenLine, Search } from "@tendline/ui/icons";
+import { ListToolbar } from "@tendline/ui/list-toolbar";
 import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
 import { api, apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
@@ -100,6 +101,7 @@ type Words = Awaited<ReturnType<typeof words>>;
 /**
  * CONTENT-02, CONTENT-06: the agency's news, then its guides, with a search over titles and summaries.
  * Each item opens its page. One column on a phone; two once the card is 48rem wide, three from 80rem.
+ * The heading sits at the left and the search at the right, above the cards (ListToolbar, "Search on list pages" in layout.md).
  */
 function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; q: string; agency: string; lang: Words["lang"]; today: string; t: Words["t"] }) {
   const needles = q.toLocaleLowerCase(lang).split(/\s+/).filter(Boolean);
@@ -110,13 +112,20 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
   ].filter((g) => g.items.length > 0);
   return (
     <section aria-labelledby="from-agency" className="flex flex-col gap-2 pt-2 md:gap-3">
-      <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
-      <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
-      <form role="search" action="/documents#from-agency" className="relative w-full md:max-w-sm">
-        <label htmlFor="shelf-q" className="sr-only">{t.shelfSearch}</label>
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id="shelf-q" name="q" type="search" defaultValue={q} placeholder={t.shelfSearch} size="lg" className="w-full pl-9" enterKeyHint="search" />
-      </form>
+      <ListToolbar
+        start={
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
+            <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
+          </div>
+        }
+      >
+        <form role="search" action="/documents#from-agency" className="relative w-full sm:w-72">
+          <label htmlFor="shelf-q" className="sr-only">{t.shelfSearch}</label>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+          <Input id="shelf-q" name="q" type="search" defaultValue={q} placeholder={t.shelfSearch} className="w-full pl-9" enterKeyHint="search" />
+        </form>
+      </ListToolbar>
       {groups.length === 0 ? (
         <Card>
           <CardBody>

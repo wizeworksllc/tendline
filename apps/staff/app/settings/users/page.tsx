@@ -44,15 +44,16 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             { label: w.portal.tab, href: `${BASE}?view=portal`, count: portalUsers.items.length, current: portal },
             { label: w.roles, href: `${BASE}?view=roles`, current: roles },
           ]}
-        />
+        >
+          {!roles && !portal && (
+            <form role="search" action={BASE} className="relative w-full sm:w-72">
+              <label htmlFor="people-q" className="sr-only">{w.searchPeople}</label>
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+              <Input id="people-q" name="q" type="search" defaultValue={q} placeholder={w.searchPeople} className="w-full pl-9" enterKeyHint="search" />
+            </form>
+          )}
+        </StatusTabs>
         {portal && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
-        {!roles && !portal && (
-          <form role="search" action={BASE} className="relative w-full sm:w-72">
-            <label htmlFor="people-q" className="sr-only">{w.searchPeople}</label>
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-            <Input id="people-q" name="q" type="search" defaultValue={q} placeholder={w.searchPeople} className="w-full pl-9" enterKeyHint="search" />
-          </form>
-        )}
         {roles ? <Roles role={role} /> : portal ? <PortalUsersTable people={portalUsers.items} /> : q && !found.length ? (
           <Card>
             <CardBody>

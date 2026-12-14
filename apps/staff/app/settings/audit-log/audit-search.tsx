@@ -55,7 +55,7 @@ export function AuditSearch({ people }: { people: { id: string; name: string }[]
   };
 
   return (
-    <div className="w-full sm:w-80">
+    <div className="w-full sm:w-72">
       <span id={labelId} className="sr-only">{w.search.label}</span>
       {/* A new box after each choice, so the words typed do not stay. */}
       <Combobox

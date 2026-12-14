@@ -261,15 +261,14 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
             </Stat>
           </StatStrip>
 
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <StatusTabs
-              label={s.views.label}
-              tabs={[
-                { label: s.views.lines, href: viewHref("lines"), count: lines.length, current: view === "lines" },
-                { label: s.views.held, href: viewHref("held"), count: held.length, current: view === "held" },
-                { label: s.views.codes, href: viewHref("codes"), current: view === "codes" },
-              ]}
-            />
+          <StatusTabs
+            label={s.views.label}
+            tabs={[
+              { label: s.views.lines, href: viewHref("lines"), count: lines.length, current: view === "lines" },
+              { label: s.views.held, href: viewHref("held"), count: held.length, current: view === "held" },
+              { label: s.views.codes, href: viewHref("codes"), current: view === "codes" },
+            ]}
+          >
             <form role="search" action={`/billing/${w.center.id}`} className="relative w-full sm:w-72">
               {raw.month && <input type="hidden" name="month" value={w.month} />}
               {view !== "lines" && <input type="hidden" name="view" value={view} />}
@@ -277,7 +276,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
               <Input id="sheet-q" name="q" type="search" defaultValue={q} placeholder={s.search} className="w-full pl-9" enterKeyHint="search" />
             </form>
-          </div>
+          </StatusTabs>
         </>
       )}
 

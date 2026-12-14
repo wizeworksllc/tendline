@@ -239,3 +239,35 @@ describe("lists on a phone (D-65)", () => {
     expect(hits(/stats-vertical/g, staffAndConsole)).toEqual([]);
   });
 });
+
+describe("search on list pages (D-65)", () => {
+  /** A list's search box: a search input, or Silica's SearchInput. The search palette and pickers (Combobox) are not list searches. */
+  const SEARCH = /type="search"|<SearchInput\b/;
+
+  it("PLAT-08 the rule is written down, with one shared toolbar row", () => {
+    expect(read("docs/07-standards/layout.md")).toContain("## Search on list pages");
+    expect(read("packages/ui/package.json")).toContain('"./list-toolbar"');
+    // The staff tab row is the same row: StatusTabs puts its children at the end through ListToolbar.
+    expect(read("apps/staff/components/status-tabs.tsx")).toContain("<ListToolbar");
+  });
+
+  it("PLAT-08 a list's search sits above its card, never inside it", () => {
+    const inside: string[] = [];
+    for (const f of files) {
+      for (const m of f.text.matchAll(/<Card(\s[^>]*)?>/g)) {
+        const from = (m.index ?? 0) + 5;
+        const body = f.text.slice(from, f.text.indexOf("</Card>", from));
+        if (SEARCH.test(body)) inside.push(`${f.path}:${f.text.slice(0, m.index).split("\n").length}`);
+      }
+    }
+    expect(inside).toEqual([]);
+  });
+
+  it("PLAT-08 one search width once it shares the row: 18rem (sm:w-72)", () => {
+    const off = hits(/\b(sm|md):(w-(56|60|64|80|96)|max-w-(xs|sm|md))\b/g).filter((h) => {
+      const f = files.find((x) => x.path === h.split(": ")[0])!;
+      return SEARCH.test(f.text) && !/apps\/staff\/components\/sidebar\//.test(f.path);
+    });
+    expect(off).toEqual([]);
+  });
+});
