@@ -704,7 +704,7 @@ const en: SiteWords = {
     },
   }),
   termsPage: (f) => ({
-    lede: `The rules for using the website of ${f.agency}.`,
+    lede: `${f.agency} sets these rules for using its website.`,
     effective: `Effective ${effectiveDate("en-US")}`,
     summary: [
       "Use this site to learn about our services, send a referral and reach us.",
@@ -1238,7 +1238,7 @@ const es: SiteWords = {
     },
   }),
   termsPage: (f) => ({
-    lede: `Las reglas para usar el sitio web de ${f.agency}.`,
+    lede: `${f.agency} fija estas reglas para usar su sitio web.`,
     effective: `Vigentes desde el ${effectiveDate("es-US")}`,
     summary: [
       "Use este sitio para conocer nuestros servicios, enviar un referido y comunicarse con nosotros.",
