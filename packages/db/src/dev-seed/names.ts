@@ -57,6 +57,8 @@ export const OWNER_LOGIN = STAFF_NAMES[0]!;
 export const FIELD_LOGIN = STAFF_NAMES[7]!;
 /** A consultant whose My training has a course in each state: not started, part done and finished. */
 export const TRAINING_LOGIN = STAFF_NAMES[6]!;
+/** The consultant the page review signs in as (docs/05-delivery/page-review-guide.md): a facility session today. */
+export const REVIEW_LOGIN = STAFF_NAMES[6]!;
 
 /**
  * The made-up contacts dev-logins lets into the portal: a parent (the browser

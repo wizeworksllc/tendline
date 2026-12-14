@@ -1,5 +1,7 @@
 // Local development only: the consultant the browser tests sign in as
-// (FIELD_LOGIN) gets a day to look at in the consultant app. A facility
+// (FIELD_LOGIN) gets a day to look at in the consultant app, and the
+// consultant the page review signs in as (REVIEW_LOGIN) gets its facility
+// sessions, so the session screen can be reviewed (PLAT-08). A facility
 // session today and a done one this past week, so a session page has data
 // (VISIT-10), and a visit checked into and not yet ended, so the check-out
 // screen opens without checking anyone in. Each piece is added only when it is
@@ -17,10 +19,17 @@ const workingNow = sql<boolean>`localtime between time '08:00' and time '18:00'`
 /** A local time on a day counted from the agency's today, as an instant. */
 const localAt = (days: number, time: string) => sql<Date>`((current_date + ${days}::int) + ${time}::time)::timestamptz`;
 
-export async function seedFieldDay(tx: Tx, slug: string): Promise<number> {
-  const [me] = await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.name, FIELD_LOGIN), eq(staff.active, true)));
+/**
+ * Gives one consultant a day in the consultant app. `name` defaults to the
+ * browser tests' consultant; `visitNow` false leaves out the visit under way,
+ * for a consultant whose visits the page review drives by hand. `place` picks
+ * which facility, by name order, so two consultants are not at the same one.
+ */
+export async function seedFieldDay(tx: Tx, slug: string, name: string = FIELD_LOGIN, opts: { visitNow?: boolean; place?: number } = {}): Promise<number> {
+  const { visitNow = true, place: first = 0 } = opts;
+  const [me] = await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.name, name), eq(staff.active, true)));
   if (!me) return 0;
-  const r = random(`${slug}:field-day`);
+  const r = random(name === FIELD_LOGIN ? `${slug}:field-day` : `${slug}:field-day:${name}`);
   const places = await tx.select({ id: facilities.id, lat: facilities.addressLat, lng: facilities.addressLng }).from(facilities).where(eq(facilities.active, true)).orderBy(facilities.name);
   let made = 0;
 
@@ -30,7 +39,7 @@ export async function seedFieldDay(tx: Tx, slug: string): Promise<number> {
       .from(facilitySessions)
       .where(and(eq(facilitySessions.staffId, me.id), sql`${facilitySessions.scheduledStart}::date = current_date`, sql`${facilitySessions.status} <> 'cancelled'`));
     if (!today) {
-      const place = places[0]!;
+      const place = places[first % places.length]!;
       await tx.insert(facilitySessions).values({
         facilityId: place.id,
         staffId: me.id,
@@ -47,7 +56,7 @@ export async function seedFieldDay(tx: Tx, slug: string): Promise<number> {
       .from(facilitySessions)
       .where(and(eq(facilitySessions.staffId, me.id), eq(facilitySessions.status, "done"), sql`${facilitySessions.scheduledStart} >= current_date - 7`));
     if (!lately) {
-      const place = places[1 % places.length]!;
+      const place = places[(first + 1) % places.length]!;
       const ago = -r.int(2, 6);
       await tx.insert(facilitySessions).values({
         facilityId: place.id,
@@ -78,7 +87,7 @@ export async function seedFieldDay(tx: Tx, slug: string): Promise<number> {
     .select({ id: visits.id })
     .from(visits)
     .where(and(eq(visits.staffId, me.id), isNotNull(visits.checkInAt), isNull(visits.checkOutAt), sql`${visits.checkInAt}::date = current_date`));
-  if (!open && now?.working) {
+  if (visitNow && !open && now?.working) {
     const [auth] = await tx
       .select({ id: authorizations.id, clientId: authorizations.clientId, lat: clients.addressLat, lng: clients.addressLng })
       .from(authorizations)

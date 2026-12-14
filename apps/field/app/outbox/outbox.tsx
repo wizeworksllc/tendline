@@ -2,7 +2,7 @@
 
 import { PAGE } from "@/components/app-bar";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Skeleton } from "@wizeworks/silicaui-react";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import type { CheckInRequest } from "@tendline/contracts";
@@ -14,6 +14,7 @@ import { useSync } from "@/components/outbox-sync";
 import { at } from "@/components/sync-status";
 import { locate } from "@/lib/geo";
 import { isOffline, queue, removeFromOutbox, sendOutbox, whyRefused, type OutboxEntry } from "@/lib/outbox";
+import { previewEntries } from "@/lib/outbox-preview";
 
 /**
  * What an item is, in the reader's words, from its kind (VISIT-11). An item of a
@@ -41,11 +42,14 @@ function underWay(entries: OutboxEntry[]) {
  * A visit checked into here can be ended here too, so a visit with no signal
  * from start to end still gets its check-out. The server's HTML holds no client
  * details, so this is the one screen the phone keeps for when there is no signal.
+ * `preview` (dev only, PLAT-08) shows made-up items held in memory: Send now,
+ * End visit and Remove then change nothing and send nothing.
  */
-export function Outbox() {
+export function Outbox({ preview = false }: { preview?: boolean }) {
   const { lang, t, f } = useWords();
   const sync = useSync();
-  const entries = sync.entries;
+  const sample = useMemo(() => (preview ? previewEntries() : null), [preview]);
+  const entries = sample ?? sync.entries;
   const [online, setOnline] = useState(true);
   const [sending, setSending] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
@@ -64,6 +68,7 @@ export function Outbox() {
   }, []);
 
   async function sendNow() {
+    if (preview) return;
     setError(null);
     setSending(true);
     try {
@@ -77,6 +82,7 @@ export function Outbox() {
   }
 
   async function endVisit(e: OutboxEntry) {
+    if (preview) return;
     setEnding(e.item.visitId);
     const where = await locate();
     await queue(ended(e.item.kind) ?? "check_out", e.item.visitId, { point: where.point, deviceTime: new Date().toISOString() }, { client: e.label.client });
@@ -215,7 +221,7 @@ export function Outbox() {
         lines={removing ? removeLines(removing, t, f) : null}
         error={null}
         pending={false}
-        onConfirm={() => void removeFromOutbox(removing!.id).then(() => setRemoving(null))}
+        onConfirm={() => (preview ? setRemoving(null) : void removeFromOutbox(removing!.id).then(() => setRemoving(null)))}
         confirmLabel={t.outbox.remove}
         cancelLabel={t.outbox.keep}
         pendingLabel={t.outbox.removing}
