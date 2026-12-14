@@ -45,7 +45,7 @@ export const session = auth.table("session", {
   activeOrganizationId: uuid("active_organization_id"),
   createdAt: at("created_at").notNull().defaultNow(),
   updatedAt: at("updated_at").notNull().defaultNow(),
-  /** 0100 (PLAT-01): when it was last used. Tendline's own column: the API ends a web session idle past IDLE_MINUTES. */
+  /** 0100 (PLAT-01): when it was last used. Tendline's own column: the API ends a web session idle past the idle limit (idleMinutesFrom). */
   lastSeenAt: at("last_seen_at").notNull().defaultNow(),
 });
 

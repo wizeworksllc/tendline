@@ -17,7 +17,7 @@ import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
-import { IDLE_MINUTES } from "@tendline/contracts";
+import { idleMinutesFrom } from "@tendline/contracts";
 import { IdleSignOut } from "@tendline/ui/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -95,7 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
               <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
               {/* PLAT-01 automatic logoff. */}
-              {me && <IdleSignOut minutes={IDLE_MINUTES} lang={lang} stillHere="/api/still-here" />}
+              {me && <IdleSignOut minutes={idleMinutesFrom(process.env)} lang={lang} stillHere="/api/still-here" />}
             </>
           )}
           <TimeZone />

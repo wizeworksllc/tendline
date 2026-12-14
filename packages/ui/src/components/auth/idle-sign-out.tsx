@@ -4,7 +4,7 @@
 // before, a dialog asks "Are you still there?" with a countdown. While the
 // person works, the browser tells the server they are still here, at most once
 // every 30 seconds, and once more after the last use, because the server ends
-// a session idle past IDLE_MINUTES on its own as well (a laptop that slept, a
+// a session idle past its limit on its own as well (a laptop that slept, a
 // closed tab). This tab signs out 10 seconds before the server would, so the
 // server never ends a session the person believes is open.
 import { useEffect, useRef, useState } from "react";

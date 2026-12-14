@@ -2,7 +2,6 @@
 import { useState, type FormEvent } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PinInput } from "@wizeworks/silicaui-react";
 import { authWords, portalWords, type Lang } from "@tendline/i18n";
-import { IDLE_MINUTES } from "@tendline/contracts";
 import { authCall, EMAIL, markUse } from "@tendline/ui/auth";
 import { FieldMessage } from "@tendline/ui/field-message";
 
@@ -15,7 +14,7 @@ const PHONE = /^1?[2-9]\d{2}[2-9]\d{6}$/;
  * no password. Both forms say method="post": a press before the page script
  * starts must never put an email or number in the address.
  */
-export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }: { agency: string; lang: Lang; minutes: number; next: string; note: "out" | "ended" | "idle" | null; textOn?: boolean }) {
+export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, textOn = false }: { agency: string; lang: Lang; minutes: number; idleMinutes: number; next: string; note: "out" | "ended" | "idle" | null; textOn?: boolean }) {
   const t = portalWords(lang);
   const [stage, setStage] = useState<"email" | "code">("email");
   const [via, setVia] = useState<"email" | "text">("email");
@@ -169,7 +168,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
       {note && !failure && (
         <Alert color={note === "ended" ? "warning" : note === "idle" ? "info" : "success"} variant="soft" role="status">
           <AlertContent>
-            <AlertTitle>{note === "ended" ? t.ended(agency) : note === "idle" ? authWords(lang).idleNote(IDLE_MINUTES) : t.signedOut}</AlertTitle>
+            <AlertTitle>{note === "ended" ? t.ended(agency) : note === "idle" ? authWords(lang).idleNote(idleMinutes) : t.signedOut}</AlertTitle>
           </AlertContent>
         </Alert>
       )}

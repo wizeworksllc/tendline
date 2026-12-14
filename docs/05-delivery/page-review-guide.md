@@ -8,6 +8,8 @@ The rubric is the one the persona runs use ([rating.md](../personas/rating.md)).
 
 Dev first: `https://app.tk.dev.tendline.app` (staff), `field.tk.`, `portal.tk.`, `tk.dev.tendline.app` (the agency's website), `console.dev.tendline.app`, `dev.tendline.app` (Tendline's own site). Dev holds synthetic data only and is reseeded on every release.
 
+Dev signs a person out after 8 hours without use, so a review is not cut off while a fix is built (D-61). Staging and production sign out after 15 minutes. To test the idle sign-out itself, test it on staging or localhost.
+
 Localhost is used only when a fix needs many quick tries. Start the stack from the main checkout, never from a worktree.
 
 ## Logins

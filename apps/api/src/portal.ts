@@ -67,7 +67,6 @@ import {
   type PortalVisit,
   type VisitRole,
   tenantFlagOn,
-  IDLE_MINUTES,
 } from "@tendline/contracts";
 import { fail, UUID, zoneOf } from "./http.ts";
 import { liveSql, pageOf, shelfOf } from "./content.ts";
@@ -105,6 +104,8 @@ export interface PortalOptions {
   auth: Auth | undefined;
   storage: StorageAdapter;
   hostOf: (c: Context) => string;
+  /** PLAT-01 automatic logoff: minutes without use before a portal session ends. */
+  idleMinutes: number;
 }
 
 const day = dayOf;
@@ -143,8 +144,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     }
     const found = opts.auth ? await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
     if (!found || found.session.activeOrganizationId !== tenant.tenantId) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
-    // PLAT-01 automatic logoff: a portal session unused for IDLE_MINUTES is ended.
-    if (!(await sessionInUse(db, found.session.id, IDLE_MINUTES))) return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${IDLE_MINUTES} minutes without use. Sign in again`);
+    // PLAT-01 automatic logoff: a portal session unused for the idle limit is ended.
+    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes))) return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${opts.idleMinutes} minutes without use. Sign in again`);
     const rows = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
       tx
         .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language, houseManager: clientContacts.houseManager })

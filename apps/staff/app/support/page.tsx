@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Heading } from "@wizeworks/silicaui-react";
-import { IDLE_MINUTES, IDLE_OUT } from "@tendline/contracts";
+import { IDLE_OUT, idleMinutesFrom } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { AuthFrame } from "@tendline/ui/auth";
 import { getBranding } from "@/lib/api";
@@ -27,7 +27,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
         <div className="flex flex-col gap-1.5">
           <Heading level={1} size={4}>{t.idle(branding.displayName)}</Heading>
           <p className="text-sm text-secondary">
-            {t.idleText(IDLE_MINUTES)}
+            {t.idleText(idleMinutesFrom(process.env))}
           </p>
         </div>
       ) : left === "1" || out === "1" ? (

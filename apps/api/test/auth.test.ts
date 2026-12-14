@@ -181,6 +181,10 @@ describe("staff sign-in (PLAT-01)", () => {
     // The consultant app locks on the phone instead, so 16 minutes there still lets the person in.
     await idle();
     expect((await pat.call(app(), "/me/nav-counts", "field.tk.localhost")).status).toBe(200);
+    // D-61: dev's longer limit (8 hours) keeps a 16-minute pause signed in.
+    await idle();
+    const dev = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false, auth, requireMfa: true, idleMinutes: 480 });
+    expect((await pat.call(dev, "/me/nav-counts", TK)).status).toBe(200);
     await idle();
     const out = await pat.call(app(), "/me/nav-counts", TK);
     expect(out.status).toBe(401);

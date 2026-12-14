@@ -9,6 +9,7 @@ import { modelFromEnv } from "@tendline/adapter-model";
 import { payrollFromEnv } from "@tendline/adapter-payroll";
 import { telephonyFromEnv } from "@tendline/adapter-telephony";
 import { createAuth } from "@tendline/auth";
+import { idleMinutesFrom } from "@tendline/contracts";
 import { recordError } from "@tendline/telemetry";
 import { createApp } from "./app.ts";
 import { createEdgeApp } from "./edge.ts";
@@ -62,6 +63,8 @@ const app = createApp({
   siteOrigin: process.env.SITE_ORIGIN,
   walkthroughEmail: process.env.WALKTHROUGH_EMAIL ?? null,
   requireMfa: process.env.AUTH_REQUIRE_MFA !== "0" || process.env.NODE_ENV === "production",
+  // PLAT-01, D-61: 15 minutes unless IDLE_MINUTES says otherwise; over 15 only on dev. A wrong value stops the API here.
+  idleMinutes: idleMinutesFrom(process.env),
 });
 const port = Number(process.env.API_PORT ?? 4000);
 // Loopback on a laptop; 0.0.0.0 in a cluster, where the pod's own address is
