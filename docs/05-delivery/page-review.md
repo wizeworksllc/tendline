@@ -100,7 +100,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | done | 9 | 9 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
 | F08 | Visit in progress | `/visits/[id]` | Consultant | done | 9 | 9 | #206 | Round 2: "Here 21 min" timer, "Checked in 76.4 km from the address", Late line, computer two columns (note left, client and steps right, no inner scroll), no "v1" |
 | F09 | Session note | `/visits/[id]/note` | Consultant | done | 9 | 9 | #206 | Round 2: "End visit" with "Sign after you end the visit." while running, no orphan hint, no "v1", shared OptionalMark. Autosave works |
-| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
+| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | fixing | 7 | 7 | | Old flag words; "Bills 2 units" unclear; "27 min" vs "Here 27 min"; Up next misses Late; computer Up next far down; mileage editor buttons and Escape. Check-out works, but a failed POST (409 during a release) left "Checking out…" stuck with no message |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
 | F13 | Clients | `/clients` | Consultant | done | 9 | 9 | #192 #194 #200 | Round 2: day-first dates, one list, clear button, No plan badge, search above card |
