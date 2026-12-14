@@ -15,11 +15,11 @@ import { getWords } from "@/lib/lang";
  * fullNames: on Today, where the reader sees only visits their role may open,
  * the client is named in full, as on the Clients list (CLIENT-01).
  */
-export async function VisitsTable({ visits, header, withDate = false, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; withDate?: boolean; fullNames?: boolean }) {
+export async function VisitsTable({ visits, header, footer, className, withDate = false, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; footer?: React.ReactNode; className?: string; withDate?: boolean; fullNames?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.table;
   return (
-    <Card>
+    <Card className={className}>
       {header}
       <Table hover stack="3xl">
         <thead>
@@ -94,6 +94,7 @@ export async function VisitsTable({ visits, header, withDate = false, fullNames 
           })}
         </tbody>
       </Table>
+      {footer}
     </Card>
   );
 }

@@ -667,7 +667,7 @@ const en = {
     printedSchedule: (day: string, agency: string): string => `${agency}: visits for ${day}`,
     noVisitsTitle: "No visits booked today",
     noVisitsText: "Visits booked for today show here in time order, with what each check found.",
-    waitingLongest: "Waiting longest for review",
+    waitingLongest: "Waiting for review",
     seeAll: (n: number) => (n === 1 ? "Open" : `See all ${n}`),
     noneWait: "No visits wait for review",
     noneWaitText: "Submitted visits show here, oldest first.",
@@ -700,6 +700,31 @@ const en = {
     counted: (title: string, n: number) => `${title} · ${n}`,
     seeLate: (n: number) => `${n} late`,
     showMore: (n: number) => `Show ${n} more`,
+    /** D-63, layout A: the day strip under the title. Facts about the day only, never a number a heading below shows. */
+    strip: {
+      label: "The day",
+      toStart: "To start",
+      inProgress: "In progress",
+      done: "Done today",
+      onCall: "On call now",
+      nobody: "Nobody",
+      until: (when: string) => `Until ${when}`,
+    },
+    /** D-63: "Needs you" in a fixed order: what blocks billing or work today, then the rest of the week. */
+    urgent: "Urgent today",
+    thisWeek: "This week",
+    blocking: (n: number) => `${n} ${n === 1 ? "thing blocks" : "things block"} billing or work. Start there.`,
+    nothingBlocking: "Nothing blocks billing or work today.",
+    referralsLate: "Referrals late",
+    /** CRISIS-01: a gap in the on-call roster, as a line in "Needs you". */
+    onCallGap: {
+      soon: (from: string, to: string) => `Nobody is on call from ${from} to ${to}`,
+      text: "Put someone on the roster so the crisis line is answered.",
+    },
+    tomorrow: (n: number, first: string) =>
+      n === 0
+        ? "Nothing else today. No visits booked tomorrow."
+        : `Nothing else today. Tomorrow: ${n === 1 ? `1 visit, at ${first}` : `${n} visits, the first at ${first}`}${first.endsWith(".") ? "" : "."}`,
     /** DASH-03: every overdue note, the page "See all" opens. */
     notesPage: {
       lede: (hours: number) => `Session notes not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out, oldest first. Each waits on its consultant.`,
@@ -1388,7 +1413,7 @@ const es: Words = {
     printedSchedule: (day, agency) => `${agency}: visitas del ${day}`,
     noVisitsTitle: "No hay visitas programadas hoy",
     noVisitsText: "Las visitas de hoy aparecen aquí por hora, con lo que encontró cada verificación.",
-    waitingLongest: "Las que más esperan revisión",
+    waitingLongest: "Esperan revisión",
     seeAll: (n) => (n === 1 ? "Abrir" : `Ver todo (${n})`),
     noneWait: "Ninguna visita espera revisión",
     noneWaitText: "Las visitas enviadas aparecen aquí, la más antigua primero.",
@@ -1420,6 +1445,28 @@ const es: Words = {
     counted: (title, n) => `${title} · ${n}`,
     seeLate: (n) => (n === 1 ? "1 vencido" : `${n} vencidos`),
     showMore: (n) => `Mostrar ${n} más`,
+    strip: {
+      label: "El día",
+      toStart: "Por empezar",
+      inProgress: "En curso",
+      done: "Hechas hoy",
+      onCall: "De guardia ahora",
+      nobody: "Nadie",
+      until: (when) => `Hasta ${when}`,
+    },
+    urgent: "Urgente hoy",
+    thisWeek: "Esta semana",
+    blocking: (n) => `${n} ${n === 1 ? "cosa frena" : "cosas frenan"} la facturación o el trabajo. Empiece por ahí.`,
+    nothingBlocking: "Nada frena la facturación ni el trabajo hoy.",
+    referralsLate: "Referidos vencidos",
+    onCallGap: {
+      soon: (from, to) => `Nadie está de guardia de ${from} a ${to}`,
+      text: "Ponga a alguien en los turnos para que la línea de crisis tenga respuesta.",
+    },
+    tomorrow: (n, first) =>
+      n === 0
+        ? "Nada más hoy. No hay visitas mañana."
+        : `Nada más hoy. Mañana: ${n === 1 ? `1 visita, a las ${first}` : `${n} visitas, la primera a las ${first}`}${first.endsWith(".") ? "" : "."}`,
     notesPage: {
       lede: (hours) => `Notas de sesión sin firmar ${hours === 24 ? "un día" : `${hours} horas`} después de la salida, de la más antigua a la más reciente. Cada una espera a su consultor.`,
       checkedOut: "Salida",

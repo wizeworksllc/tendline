@@ -1,0 +1,95 @@
+// Today, layout A (D-63): the day strip, the order of "Needs you", the summary
+// line and the even rows of panels. Pure, so the rules have tests.
+import type { VisitCounts } from "@tendline/contracts";
+import { staffWords, type Lang } from "@tendline/i18n";
+
+export type TaskTone = "error" | "warning" | "info" | "sign";
+
+/** What the rules below read from a "Needs you" line. */
+export interface TaskLike {
+  key: string;
+  tone: TaskTone;
+}
+
+/**
+ * D-63: the fixed order of "Needs you". A late check-in is happening now, so it
+ * leads; then the setup a new agency still needs and what blocks billing or work;
+ * then what to act on this week (warnings and signatures); then what to read.
+ */
+export function taskRank(t: TaskLike): number {
+  if (t.key === "late") return 0;
+  if (t.tone === "error" || t.key === "setup") return 1;
+  if (t.tone === "warning" || t.tone === "sign") return 2;
+  return 3;
+}
+
+/** "Urgent today" holds the first two ranks; "This week" the rest. */
+export function taskGroup(t: TaskLike): "urgent" | "week" {
+  return taskRank(t) <= 1 ? "urgent" : "week";
+}
+
+/** The lines in their fixed order. Lines of the same rank keep the order the page found them in. */
+export function sortTasks<T extends TaskLike>(tasks: T[]): T[] {
+  return [...tasks].sort((a, b) => taskRank(a) - taskRank(b));
+}
+
+/**
+ * The line under the date. It says what to start with and never repeats a
+ * number the page shows elsewhere: the strip holds the day's visits and the
+ * "Needs you" heading holds how many lines there are.
+ */
+export function todaySummary(tasks: TaskLike[], lang: Lang): string {
+  const t = staffWords(lang).visits.today;
+  if (!tasks.length) return t.nothing;
+  const urgent = tasks.filter((x) => taskGroup(x) === "urgent").length;
+  return urgent ? t.blocking(urgent) : t.nothingBlocking;
+}
+
+export interface StripTile {
+  key: "to_start" | "in_progress" | "done" | "on_call";
+  value: string;
+  label: string;
+  note?: string;
+  href: string;
+}
+
+/**
+ * D-63: the day strip. Facts about today only: the visits still to start, under
+ * way and done, and who is on call. Never the day's total, which heads "Today's
+ * visits". A reader who can't see the schedule gets no visit tiles; an agency
+ * with no crisis line, or a reader who can't see the roster, no on-call tile.
+ */
+export function stripTiles(
+  input: { counts: VisitCounts | null; inProgress: number; onCall: { name: string | null; until: string | null } | null },
+  lang: Lang,
+): StripTile[] {
+  const w = staffWords(lang).visits.today.strip;
+  const tiles: StripTile[] = [];
+  if (input.counts) {
+    tiles.push({ key: "to_start", value: String(input.counts.upcoming), label: w.toStart, href: "/visits?view=upcoming" });
+    // The visits page has no "under way" tab: its day list shows each visit's state.
+    tiles.push({ key: "in_progress", value: String(input.inProgress), label: w.inProgress, href: "/visits" });
+    tiles.push({ key: "done", value: String(input.counts.done), label: w.done, href: "/visits?view=done" });
+  }
+  if (input.onCall) {
+    const { name, until } = input.onCall;
+    tiles.push({ key: "on_call", value: name ?? w.nobody, label: w.onCall, note: name && until ? w.until(until) : undefined, href: "/crisis" });
+  }
+  return tiles;
+}
+
+/** At most this many panels side by side on a wide screen. */
+export const PANELS_PER_ROW = 4;
+
+/**
+ * D-63: the panels sit in even rows. Up to four make one row; more are split
+ * as evenly as they go (five make 3 and 2, seven make 4 and 3), so no row
+ * trails a single panel.
+ */
+export function panelRows(n: number): number[] {
+  if (n <= 0) return [];
+  const rows = Math.ceil(n / PANELS_PER_ROW);
+  const base = Math.floor(n / rows);
+  const extra = n % rows;
+  return Array.from({ length: rows }, (_, i) => base + (i < extra ? 1 : 0));
+}
