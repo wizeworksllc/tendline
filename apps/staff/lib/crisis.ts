@@ -85,8 +85,8 @@ export function followUpState(f: CrisisCall["followUp"], lang: Lang): { text: st
  * row. Narrow (a phone): one under another. Literal class names, so Tailwind
  * finds them.
  */
-const ROSTER_WIDE = ["", "@4xl:grid-cols-1", "@4xl:grid-cols-2", "@4xl:grid-cols-3", "@4xl:grid-cols-4", "@4xl:grid-cols-5", "@4xl:grid-cols-6", "@4xl:grid-cols-7"];
-const ROSTER_MIDDLE = ["", "@lg:grid-cols-1", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-3", "@lg:grid-cols-4"];
+const ROSTER_WIDE = ["", "@4xl:grid-cols-1", "@4xl:grid-cols-2", "@4xl:grid-cols-3", "@4xl:grid-cols-4", "@4xl:grid-cols-5", "@4xl:grid-cols-6", "@4xl:grid-cols-7"]; // slop-ok: Tailwind class names by card count, not words for people
+const ROSTER_MIDDLE = ["", "@lg:grid-cols-1", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-3", "@lg:grid-cols-4"]; // slop-ok: Tailwind class names by card count, not words for people
 export const rosterColumns = (n: number) => {
   const i = Math.min(Math.max(n, 1), 7);
   return `grid grid-cols-1 gap-3 ${ROSTER_MIDDLE[i]} ${ROSTER_WIDE[i]}`;
