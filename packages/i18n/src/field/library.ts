@@ -35,7 +35,7 @@ const en = {
   /** CONTENT-01: other items of the same kind to read next. */
   related: "Related",
   confirmTitle: "Confirm you've read this",
-  confirmText: "The office asked everyone it went to for a confirmation. They can see who confirmed.",
+  confirmText: "The office asks you to confirm that you read this. The office can see who confirmed.",
   confirmButton: "Confirm I read it",
   confirming: "Confirming…",
   confirmedOn: (day: string) => `Confirmed ${day}`,
@@ -79,7 +79,7 @@ const es: typeof en = {
   changedSinceRead: "Este artículo cambió desde la última vez que lo leyó.",
   related: "Relacionados",
   confirmTitle: "Confirme que leyó esto",
-  confirmText: "La oficina pidió una confirmación a todos los que lo recibieron. Puede ver quién confirmó.",
+  confirmText: "La oficina le pide que confirme que leyó esto. La oficina puede ver quién confirmó.",
   confirmButton: "Confirmar que lo leí",
   confirming: "Confirmando…",
   confirmedOn: (day) => `Confirmado el ${day}`,
