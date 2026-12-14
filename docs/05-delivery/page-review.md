@@ -14,7 +14,7 @@ The page under review: Staff, Sign in.
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S01 | Sign in | `/sign-in` | none | fixing | 8 → 8 | 8 | #121, #122 | Round 1: split frame, logo height, language switch, error text linked. Round 2: logo centred above the form (56 px default), panel content grouped in the middle, panel text colour worked out from the primary, Tab skips the forgot link |
+| S01 | Sign in | `/sign-in` | none | fixing | 8 → 8 | 8 | #121, #122, #123 | Round 1: split frame, logo height, language switch, error text linked. Round 2: logo centred above the form (56 px default), panel content grouped in the middle, panel text colour worked out from the primary, Tab skips the forgot link. Round 3: the panel opens with what the app is for (each app its own words), the agency's line under it |
 | S02 | Two-step setup | `/two-step` | any staff | todo | | | | |
 | S03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | S04 | Set password | `/set-password` | link from email | todo | | | | |

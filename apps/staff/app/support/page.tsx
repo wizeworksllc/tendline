@@ -22,7 +22,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   if (!branding) notFound();
   const t = staffWords(lang).visits.support;
   return (
-    <AuthFrame branding={branding} lang={lang} help={false}>
+    <AuthFrame app="staff" branding={branding} lang={lang} help={false}>
       {out === IDLE_OUT ? (
         <div className="flex flex-col gap-1.5">
           <Heading level={1} size={4}>{t.idle(branding.displayName)}</Heading>

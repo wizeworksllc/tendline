@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { SIGN_IN_LOGO_HEIGHT, sitePhotoWidths, type Branding } from "@tendline/contracts";
-import { authWords, type Lang } from "@tendline/i18n";
+import { authWords, type AuthApp, type Lang } from "@tendline/i18n";
 import { AgencyLockup } from "../agency-mark/agency-mark";
 
 /** On a phone a taller logo would push the form under the keyboard. */
@@ -26,10 +26,12 @@ function OfficeLinks({ branding, className }: { branding: Branding; className: s
  * The frame every signed-out page shares (PLAT-01, D-60). The agency's logo
  * sits centred above the form at every width, at the height it set on
  * Settings: Branding: a logo can be any shape, and there it has room. From
- * 1024 px a panel in the agency's colour sits beside the form, holding the
- * line and photo it chose and how to get help, as one group in the middle.
+ * 1024 px a panel in the agency's colour sits beside the form, holding what
+ * the app is for, the line and photo the agency chose under it, and how to
+ * get help, as one group in the middle.
  * Its text colour is always one that reads on that colour (tenantCss). Under
- * 1024 px the panel is not shown, and one help line sits under the form.
+ * 1024 px the panel is not shown, and one help line sits under the form: the
+ * description is left off there, so the form stays at the top of a phone.
  * The portal passes its own help (`aside`: the crisis line, PORTAL-01). With
  * nothing to hold (Tendline's console: no help, no line, no photo) there is no
  * panel, and the form stands alone in the middle.
@@ -37,6 +39,7 @@ function OfficeLinks({ branding, className }: { branding: Branding; className: s
 export function AuthFrame({
   branding,
   lang,
+  app,
   wide = false,
   below,
   aside,
@@ -48,6 +51,8 @@ export function AuthFrame({
 }: {
   branding: Branding;
   lang: Lang;
+  /** The app this page belongs to: the panel opens by saying what it is for. None on Tendline's console. */
+  app?: AuthApp;
   /** Two-step setup needs room for the QR code beside its instructions. */
   wide?: boolean;
   /** A line under the card, such as "Sign out". */
@@ -69,7 +74,7 @@ export function AuthFrame({
   const { logoHeight, line, photo } = branding.signIn;
   const logo = logoHeight ?? SIGN_IN_LOGO_HEIGHT.standard;
   const helpOnPhone = help && !aside;
-  const hasPanel = Boolean(line || photo || aside || help || phoneApp);
+  const hasPanel = Boolean(app || line || photo || aside || help || phoneApp);
   const columns = !hasPanel ? "" : wide ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "lg:grid-cols-2";
   return (
     <div className={`grid min-h-dvh bg-base-200 ${columns}`}>
@@ -115,7 +120,17 @@ export function AuthFrame({
       {hasPanel && (
         <aside aria-label={branding.displayName} className="hidden flex-col justify-center bg-primary p-12 text-primary-content lg:flex xl:p-16">
           <div className="flex max-w-xl flex-col gap-10">
-            {line && <p className="max-w-prose text-2xl font-semibold text-balance xl:text-3xl" lang={lang}>{line[lang]}</p>}
+            {(app || line) && (
+              <div className="flex max-w-prose flex-col gap-3">
+                {app && (
+                  <>
+                    <Heading level={2} size={3} className="text-current text-balance">{t.aboutTitle(app, branding.displayName)}</Heading>
+                    <p className="text-lg">{t.aboutBody[app]}</p>
+                  </>
+                )}
+                {line && <p className={app ? "text-lg font-semibold" : "text-2xl font-semibold text-balance xl:text-3xl"} lang={lang}>{line[lang]}</p>}
+              </div>
+            )}
             {photo && (
               <img
                 src={photo.src}
