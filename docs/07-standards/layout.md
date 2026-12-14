@@ -68,7 +68,7 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 
 ## Row actions
 
-- An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done) is `<Button size="sm">`: the plain default button, small, in every app. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
+- An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
 - The one exception is an icon-only control in an editor list (move up, move down, remove a field): a `ghost` square button with an `aria-label`.
 - Actions sit together at the row's end, in a `flex justify-end gap-2` cell.
 - In a row that opens on a click (D-64), each action button takes `row-link-over` (a dialog trigger is wrapped in `<span className="row-link-over inline-block">`).

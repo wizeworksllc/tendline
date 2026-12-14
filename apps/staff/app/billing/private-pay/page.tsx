@@ -105,7 +105,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
                         {/* D-64: the row opens the invoice; a draft to finish or a payment to record keeps its action, on top of the row. */}
                         <td className="text-end">
                           {can.billing && (i.status === "draft" || i.owedCents > 0) && (
-                            <Link href={`${BASE}/${i.id}`} className="link link-primary row-link-over text-sm font-semibold whitespace-nowrap">
+                            <Link href={`${BASE}/${i.id}`} className="btn btn-sm row-link-over whitespace-nowrap">
                               {i.status === "draft" ? w.finishDraft : w.recordPayment}
                             </Link>
                           )}

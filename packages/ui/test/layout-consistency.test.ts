@@ -138,6 +138,12 @@ describe("layout standard (D-65)", () => {
     expect(small.filter((h) => !h.includes("aria-label"))).toEqual([]);
   });
 
+  it("PLAT-08 a row's own action at the row end is a small button, never link text", () => {
+    const cells = files.flatMap((f) => [...f.text.matchAll(/<td className="[^"]*\btext-end\b[^"]*">([\s\S]*?)<\/td>/g)].map((m) => `${f.path}: ${m[1]}`));
+    expect(cells.length).toBeGreaterThan(10);
+    expect(cells.filter((c) => /<(Link|a)\b[^>]*className="link\b/.test(c)).map((c) => c.replace(/\s+/g, " ").slice(0, 160))).toEqual([]);
+  });
+
   it("PLAT-08 staff and console share one PageHeader from @tendline/ui, never a local copy", () => {
     expect(read("packages/ui/package.json")).toContain('"./page-header"');
     expect(files.filter((f) => /^apps\/[^/]+\/.*page-header\.tsx$/.test(f.path)).map((f) => f.path)).toEqual([]);

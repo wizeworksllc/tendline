@@ -76,7 +76,7 @@ export default async function PayrollPage() {
                     {/* D-64: the row opens the period; only a period to export keeps its action, on top of the row. */}
                     <td className="text-end">
                       {toExport && can.payroll && (
-                        <Link href={`/billing/payroll/${x.id}`} className="link link-primary row-link-over text-sm font-semibold whitespace-nowrap">
+                        <Link href={`/billing/payroll/${x.id}`} className="btn btn-sm row-link-over whitespace-nowrap">
                           {w.reviewExport}
                         </Link>
                       )}

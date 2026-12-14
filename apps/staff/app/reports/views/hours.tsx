@@ -123,7 +123,7 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
                 <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(row.hours)}</td>
                 <td data-label={h.targetSoFar} className="text-end tabular-nums">
                   {row.targetToDate === null ? (
-                    people ? <Link href={target(row.key)} className="link link-primary row-link-over">{h.setTarget}</Link> : <span className="text-secondary">{h.noneSet}</span>
+                    people ? <Link href={target(row.key)} className="btn btn-sm row-link-over whitespace-nowrap">{h.setTarget}</Link> : <span className="text-secondary">{h.noneSet}</span>
                   ) : (
                     hours(row.targetToDate)
                   )}

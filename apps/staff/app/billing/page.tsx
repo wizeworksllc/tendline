@@ -111,7 +111,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                         {setUp && (
                           <Link
                             href={`/settings/regional-centers/${c.center.id}`}
-                            className="link link-primary row-link-over inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
+                            className="btn btn-sm row-link-over whitespace-nowrap max-sm:min-h-11"
                           >
                             {w.setUp}
                           </Link>
