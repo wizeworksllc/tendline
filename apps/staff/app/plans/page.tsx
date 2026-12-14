@@ -49,13 +49,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const usedTypes = PLAN_TYPES.filter((pt) => templates.some((x) => x.type === pt) || byType[pt] > 0);
   const total = usedTypes.reduce((n, t) => n + byType[t], 0);
 
-  const summary = [
-    w.summary(type ? terms.planTypePlural[type] : w.everyKind, everyone),
-    counts.action ? w.action(counts.action) : w.noAction,
-    counts.due ? w.due(counts.due) : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  // Short, like Approvals: "31 need action · 8 due for review in 30 days". The tabs carry the rest.
+  const summary = [counts.action ? w.action(counts.action) : w.noAction, counts.due ? w.due(counts.due) : ""].filter(Boolean).join(" · ");
 
   return (
     <PlanSearch>
@@ -72,7 +67,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
 
         <StatusTabs
           label={w.statusTabs}
-          tabs={PLAN_VIEWS.map((v) => ({ label: terms.planView[v], href: href({ view: v === "action" ? undefined : v }), count: counts[v], current: v === view }))}
+          tabs={PLAN_VIEWS.map((v) => ({ label: terms.planView[v], short: terms.planViewShort[v], href: href({ view: v === "action" ? undefined : v }), count: counts[v], current: v === view }))}
         >
           <Filters bcbas={bcbas} />
         </StatusTabs>

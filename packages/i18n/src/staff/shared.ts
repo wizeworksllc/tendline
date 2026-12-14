@@ -53,7 +53,8 @@ const en = {
   plan: {
     draftReview: "In review",
     readyForYou: "Your review",
-    withReviewer: (name: string) => `With ${name}`,
+    /** D-62: the badge says "In review"; who has it shows in the row's last-change column. */
+    withReviewer: (name: string, day: string) => `With ${name} since ${day}`,
     reviewFrom: (name: string | null, day: string) => (name ? `From ${name}, ${day}` : `Asked ${day}`),
     review: "Review",
     /** CLIENT-02, PORTAL-03: a portal signer asked for a change. */
@@ -61,7 +62,9 @@ const en = {
     seeComment: "See comment",
     waiting: (n: number) => `${n} to sign`,
     reviewOverdue: "Review overdue",
-    reviewDue: (day: string) => `Review due ${day}`,
+    /** D-62: a badge is one or two words; the date shows in the row's last-change column. */
+    reviewDue: "Review due",
+    reviewBy: (day: string) => `Review by ${day}`,
     continue: "Continue",
     recordSignatures: "Record signatures",
     startReview: "Start review",
@@ -294,14 +297,15 @@ const es: Words = {
   plan: {
     draftReview: "En revisión",
     readyForYou: "Su revisión",
-    withReviewer: (name) => `Con ${name}`,
+    withReviewer: (name, day) => `Con ${name} desde el ${day}`,
     reviewFrom: (name, day) => (name ? `De ${name}, ${day}` : `Pedido el ${day}`),
     review: "Revisar",
     changesBy: "Cambios pedidos",
     seeComment: "Ver comentario",
     waiting: (n) => `Faltan ${n}`,
     reviewOverdue: "Revisión vencida",
-    reviewDue: (day) => `Revisión el ${day}`,
+    reviewDue: "Revisión próxima",
+    reviewBy: (day) => `Revisar antes del ${day}`,
     continue: "Continuar",
     recordSignatures: "Registrar firmas",
     startReview: "Empezar revisión",

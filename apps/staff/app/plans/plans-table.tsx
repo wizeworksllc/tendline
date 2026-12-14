@@ -7,7 +7,7 @@ import { Card, EmptyState, Input, NativeSelect, Table } from "@wizeworks/silicau
 import type { PlanSummary } from "@tendline/contracts";
 import { Search } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
-import { clientInitials, fullName } from "@/lib/clients";
+import { clientInitials, fullName, listName } from "@/lib/clients";
 import { planAction, planState, planWhen, signatureCount, type PlanRights } from "@/lib/plans";
 import { useWords } from "@/components/lang";
 
@@ -67,7 +67,12 @@ function matches(p: PlanSummary, q: string) {
   return [fullName(p.client), clientInitials(p.client), p.client.uci ?? "", p.title].some((x) => x.toLowerCase().includes(s));
 }
 
-/** CLIENT-02: the current version of each plan, with where it stands and the next thing to do. */
+/**
+ * CLIENT-02: the current version of each plan, with where it stands and the next thing to do.
+ * The list holds only plans of clients the reader may see, so it names them in full, as Today and
+ * Approvals do (CLIENT-01). One link per row (D-64): the plan's name, stretched over the row; its
+ * accessible name says the next step ("Record signatures"), so a second link to the same place is gone.
+ */
 export function PlansTable({ items, today, can }: { items: PlanSummary[]; today: string; can: PlanRights }) {
   const { lang, t } = useWords();
   const w = t.clients.plans;
@@ -82,38 +87,40 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
   }
   return (
     <Card>
-      <Table hover stack="lg">
+      <Table hover size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.client}</th>
             <th scope="col">{w.plan}</th>
-            <th scope="col">{w.version}</th>
             <th scope="col">{t.clients.field.status}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{w.signatures}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{w.updated}</th>
-            <th scope="col"><span className="sr-only">{w.actionCol}</span></th>
+            <th scope="col" className="hidden @2xl:table-cell">{w.signatures}</th>
+            <th scope="col" className="hidden @3xl:table-cell">{w.updated}</th>
           </tr>
         </thead>
         <tbody>
-          {shown.map((p) => (
-            <tr key={p.id} className="row-link-host">
-              <th scope="row" title={fullName(p.client)}>{clientInitials(p.client)}</th>
-              <td data-label={w.plan}>
-                <Link href={`/plans/${p.id}`} className="link link-hover font-semibold row-link">{p.title}</Link>
-              </td>
-              <td data-label={w.version}><span className="font-mono">v{p.version}</span></td>
-              <td data-label={t.clients.field.status}>
-                <StateLabel {...planState(p, today, lang)} />
-              </td>
-              <td data-label={w.signatures} className="hidden tabular-nums @3xl:table-cell">{signatureCount(p, lang)}</td>
-              <td data-label={w.updated} className="hidden text-secondary @4xl:table-cell">{planWhen(p, today, lang)}</td>
-              <td className="text-right">
-                <Link href={`/plans/${p.id}`} className="link link-primary font-semibold whitespace-nowrap">
-                  {planAction(p, today, can, lang)}
-                </Link>
-              </td>
-            </tr>
-          ))}
+          {shown.map((p) => {
+            const next = planAction(p, today, can, lang);
+            return (
+              <tr key={p.id} className="row-link-host">
+                <th scope="row" className="font-semibold whitespace-nowrap">{listName(p.client)}</th>
+                <td data-label={w.plan}>
+                  <Link
+                    href={`/plans/${p.id}`}
+                    aria-label={w.rowLink(p.title, p.version, listName(p.client), next)}
+                    className="link link-hover row-link"
+                  >
+                    {p.title}
+                  </Link>
+                  <span className="ml-1.5 text-sm text-secondary tabular-nums">v{p.version}</span>
+                </td>
+                <td data-label={t.clients.field.status}>
+                  <StateLabel {...planState(p, today, lang)} />
+                </td>
+                <td data-label={w.signatures} className="hidden tabular-nums @2xl:table-cell">{signatureCount(p, lang)}</td>
+                <td data-label={w.updated} className="hidden text-secondary @3xl:table-cell">{planWhen(p, today, lang)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </Table>
     </Card>
