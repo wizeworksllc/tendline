@@ -14,7 +14,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { next, out } = await searchParams;
   if (await currentOperator()) redirect(safeNext(next, HOME));
   return (
-    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false}>
+    <AuthFrame branding={TENDLINE} lang={LANG} help={false} credit={false}>
       <SignInForm agency={TENDLINE.displayName} lang={LANG} next={safeNext(next, HOME)} out={out} lede="For Tendline operators. Agency staff sign in on their agency's own address." />
     </AuthFrame>
   );

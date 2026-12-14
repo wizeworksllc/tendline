@@ -1,14 +1,33 @@
 import { customColorCss, themeTokenCss } from "@wizeworks/silicaui-html/theme";
 import type { Theme } from "@wizeworks/silicaui-html";
-import type { Branding } from "@tendline/contracts";
+import { contrastRatio, ON_PRIMARY_TEXT, TEXT_CONTRAST_MIN, type Branding } from "@tendline/contracts";
+import { TENDLINE_COLORS } from "./index.ts";
+
+/**
+ * TEN-03, PLAT-01 (D-60): the text colour on the agency's primary colour. The
+ * one its theme sets when that reads (4.5:1); else white or near-black,
+ * whichever reads better. Saving colours on Settings: Branding already picks
+ * it, but a theme from a tenant file may set the primary alone, or a pair that
+ * does not read, and the sign-in panel and every primary button sit on it.
+ * A colour that is not hex cannot be checked and is left as the theme set it.
+ */
+export function primaryContentFor(tokens: Record<string, string>): string {
+  const primary = tokens["--color-primary"] ?? TENDLINE_COLORS.primary;
+  const set = tokens["--color-primary-content"] ?? TENDLINE_COLORS["primary-content"];
+  const ratio = contrastRatio(primary, set);
+  if (ratio === null || ratio >= TEXT_CONTRAST_MIN) return set;
+  return [...ON_PRIMARY_TEXT].sort((a, b) => (contrastRatio(primary, b) ?? 0) - (contrastRatio(primary, a) ?? 0))[0]!;
+}
 
 /**
  * The agency's theme as CSS for [data-theme="tenant"]. Tokens the agency did
- * not set fall through to the Tendline default (@tendline/ui/tendline.css).
+ * not set fall through to the Tendline default (@tendline/ui/tendline.css),
+ * except the text on the primary colour, which is always one that reads.
  * `<` is escaped so a stored value can never close the <style> element.
  */
-export function tenantCss(branding: Branding): string {
-  const { tokens = {}, dark, fonts } = branding.theme;
+export function tenantCss(branding: Pick<Branding, "theme">): string {
+  const { tokens: own = {}, dark, fonts } = branding.theme;
+  const tokens = { ...own, "--color-primary-content": primaryContentFor(own) };
   const theme: Theme = { name: "tenant", tokens, ...(dark && { dark }), ...(fonts && { fonts }) };
   const css = themeTokenCss(theme, '[data-theme="tenant"]', "light") + customColorCss(theme);
   return css.replace(/</g, "\\3c ");
