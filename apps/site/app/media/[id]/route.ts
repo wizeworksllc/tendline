@@ -10,7 +10,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // A photo's smaller width (WEB-08), digits only.
   const asked = new URL(req.url).searchParams.get("w") ?? "";
   const w = /^\d{1,4}$/.test(asked) ? asked : null;
-  const res = await api(`/public/media/${encodeURIComponent(id)}${w ? `?w=${w}` : ""}`);
+  // PLAT-10: a brand image's PNG copy, for the agency's emails.
+  const email = new URL(req.url).searchParams.get("as") === "email";
+  const res = await api(`/public/media/${encodeURIComponent(id)}${email ? "?as=email" : w ? `?w=${w}` : ""}`);
   const headers = new Headers();
   for (const name of PASS) {
     const value = res.headers.get(name);

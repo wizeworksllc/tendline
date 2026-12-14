@@ -5,7 +5,7 @@
 import { toEmailHtml, type EmailDocument, type EmailFrame, type LayoutChild, type SectionNode } from "@wizeworks/silicaui-builder/email";
 import { mailWords, type Lang, type MailWords } from "@tendline/i18n";
 import type { EmailAdapter, EmailAttachment } from "@tendline/adapter-email";
-import { mailBrand, type MailBrand, type MailColors } from "./brand.ts";
+import { mailBrand, type EmailImage, type MailBrand, type MailColors } from "./brand.ts";
 import { MONO, blockText, cardNodes, esc, html, spacer, type Block, type Ids } from "./blocks.ts";
 
 /** Who reads it. Family mail carries the agency's crisis line. */
@@ -44,14 +44,37 @@ function section(id: Ids, bg: string, children: LayoutChild[], pad: { x: number;
   return { id: id(), kind: "section", bg, paddingX: pad.x, paddingY: pad.y, align: "left", ...(marginX ? { marginX } : {}), children };
 }
 
-/** The agency's colour with its mark and name; Tendline's own mail is Graphite with its name and the badge. */
+/**
+ * A brand image at a height, no wider than maxWidth, with its width and height
+ * set so Outlook keeps its shape. When the reader's mail blocks images, the
+ * alt text shows in the band's own type.
+ */
+function bandImage(c: MailColors, image: EmailImage, alt: string, height: number, maxWidth: number, extra = ""): string {
+  let h = height;
+  let w = Math.round((height * image.width) / image.height);
+  if (w > maxWidth) [w, h] = [maxWidth, Math.round((maxWidth * image.height) / image.width)];
+  return `<img src="${esc(image.src)}" width="${w}" height="${h}" alt="${esc(alt)}" style="display:block;width:${w}px;height:${h}px;border:0;outline:none;color:${c.onPrimary};font-size:19px;font-weight:600${extra}">`;
+}
+
+/**
+ * The agency's colour with its logo; else its icon or initials, and its
+ * wordmark or name (WEB-08). Tendline's own mail is Graphite with its name and the badge.
+ */
 function band(brand: MailBrand, fromTendline: boolean, badge: string | null): string {
   const c = brand.light;
   const bg = fromTendline ? c.text : c.primary;
-  const mark = fromTendline
+  const { logo, icon, wordmark } = fromTendline ? { logo: null, icon: null, wordmark: null } : brand.art;
+  // A phone leaves about 300 pixels inside the band.
+  const mark = fromTendline || logo
     ? ""
-    : `<td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.18);color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td>`;
-  const name = `<td style="${fromTendline ? "" : "padding-left:12px;"}color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td>`;
+    : icon
+      ? `<td width="32" height="32" style="width:32px;height:32px">${bandImage(c, icon, "", 32, 32, ";border-radius:8px")}</td>`
+      : `<td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.18);color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td>`;
+  const name = logo
+    ? `<td>${bandImage(c, logo, brand.name, 40, 260)}</td>`
+    : wordmark
+      ? `<td style="padding-left:12px">${bandImage(c, wordmark, brand.name, 26, 220)}</td>`
+      : `<td style="${fromTendline ? "" : "padding-left:12px;"}color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td>`;
   const right = badge ? `<td align="right" style="font-family:${MONO};font-size:13px;color:#C9C9CE">${esc(badge)}</td>` : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg};border-radius:16px 16px 0 0;border-collapse:separate"><tr><td class="tl-band" style="padding:20px 36px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${mark}${name}</tr></table></td>${right}</tr></table></td></tr></table>`;
 }

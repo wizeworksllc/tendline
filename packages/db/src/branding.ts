@@ -54,12 +54,7 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
       from platform.public_branding(${normalizeHost(host)})`);
   if (!found) return null;
   const { tenantId, ...row } = found;
-  const uploaded = await withTenant(db, { tenantId }, (tx) =>
-    tx
-      .select({ id: siteImages.id, slot: siteImages.slot, contentType: siteImages.contentType })
-      .from(siteImages)
-      .where(inArray(siteImages.slot, [...BRAND_IMAGE_SLOTS])),
-  );
+  const uploaded = await brandImagesOf(db, tenantId);
   const image = (slot: BrandImageSlot) => uploaded.find((i) => i.slot === slot);
   const src = (slot: BrandImageSlot) => {
     const i = image(slot);
@@ -77,6 +72,16 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
   };
 }
 
+/** WEB-08: the brand images the agency uploaded on Settings: Website. */
+function brandImagesOf(db: Db, tenantId: string) {
+  return withTenant(db, { tenantId }, (tx) =>
+    tx
+      .select({ id: siteImages.id, slot: siteImages.slot, contentType: siteImages.contentType, width: siteImages.width, height: siteImages.height })
+      .from(siteImages)
+      .where(inArray(siteImages.slot, [...BRAND_IMAGE_SLOTS])),
+  );
+}
+
 /** TEN-06: the name and language of a suspended agency at this host, or null. Nothing else about it is served. */
 export async function getPausedAgency(db: Db, host: string): Promise<{ displayName: string; defaultLanguage: string } | null> {
   const [row] = await db.execute<{ displayName: string; defaultLanguage: string }>(sql`
@@ -84,8 +89,17 @@ export async function getPausedAgency(db: Db, host: string): Promise<{ displayNa
   return row ?? null;
 }
 
+/** PLAT-10: a brand image as an email shows it: a full address, and its shape so the email can size it. */
+export type EmailImage = { src: string; width: number; height: number };
+
 /** PLAT-10: the agency as its emails show it (D-38): its branding and the details from Settings > General. */
-export type MailBranding = PublicBranding & { tenantId: string; mainPhone: string | null; mailingAddress: string | null };
+export type MailBranding = PublicBranding & {
+  tenantId: string;
+  mainPhone: string | null;
+  mailingAddress: string | null;
+  /** The brand images it uploaded, each the PNG copy made for email. */
+  emailImages: Partial<Record<BrandImageSlot, EmailImage>>;
+};
 
 /** The agency at this host, for an email, or null when no agency answers there. */
 export async function getMailBranding(db: Db, host: string): Promise<MailBranding | null> {
@@ -94,7 +108,13 @@ export async function getMailBranding(db: Db, host: string): Promise<MailBrandin
   const [s] = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
     tx.select({ mainPhone: agencySettings.mainPhone, mailingAddress: agencySettings.mailingAddress }).from(agencySettings),
   );
-  return { ...branding, tenantId: tenant.tenantId, mainPhone: s?.mainPhone ?? null, mailingAddress: s?.mailingAddress ?? null };
+  // A mail client fetches an image from the open web, so the address is in full, on the agency's own host. A
+  // laptop's .localhost address reaches no mail client: there the email shows the name the image stands for.
+  const emailImages: MailBranding["emailImages"] = {};
+  for (const i of await brandImagesOf(db, tenant.tenantId)) {
+    if (i.width && i.height) emailImages[i.slot as BrandImageSlot] = { src: `https://${normalizeHost(host)}/media/${i.id}?as=email`, width: i.width, height: i.height };
+  }
+  return { ...branding, tenantId: tenant.tenantId, mainPhone: s?.mainPhone ?? null, mailingAddress: s?.mailingAddress ?? null, emailImages };
 }
 
 /**

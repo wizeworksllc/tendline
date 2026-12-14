@@ -1,7 +1,15 @@
 // The agency as its emails show it (PLAT-10, D-38): its name, colours and the
 // lines at the foot of every message. Mail clients cannot read CSS variables,
 // so every colour here is a literal hex worked out from the agency's theme.
+import type { BrandImageSlot } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
+
+/** A brand image for email: its full address (a PNG made for email), and its shape so the email can size it. */
+export interface EmailImage {
+  src: string;
+  width: number;
+  height: number;
+}
 
 /** What an email needs from the agency's branding and its General settings. */
 export interface BrandInput {
@@ -17,6 +25,8 @@ export interface BrandInput {
   /** From Settings > General. */
   mainPhone: string | null;
   mailingAddress: string | null;
+  /** WEB-08: the brand images the agency uploaded. None: its initials and name. */
+  emailImages?: Partial<Record<BrandImageSlot, EmailImage>>;
 }
 
 export interface MailColors {
@@ -47,6 +57,13 @@ export interface MailBrand {
   light: MailColors;
   /** Apple Mail and Outlook for Mac switch to these in dark mode; Gmail inverts on its own. */
   dark: MailColors;
+  /**
+   * The agency's own images for the header band, drawn for its colour: the
+   * ones for dark backgrounds when the band's text is light. A logo stands in
+   * for the mark and name; else the icon stands in for the initials, and the
+   * wordmark for the name.
+   */
+  art: { logo: EmailImage | null; icon: EmailImage | null; wordmark: EmailImage | null };
 }
 
 /** Tendline's own tokens (packages/ui/src/tokens/tendline.css), for an agency that has not set its own. */
@@ -92,6 +109,12 @@ function mix(a: string, b: string, t: number): string {
   return `#${out.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 
+/** True when a colour is light, as the white text on a dark primary is. */
+function isLight(hex: string): boolean {
+  const ch = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2) > 0.5;
+}
+
 function initialsOf(name: string): string {
   const letters = name.replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
   const two = letters.length === 1 ? letters[0]!.slice(0, 2) : letters.slice(0, 2).map((w) => w[0]).join("");
@@ -109,8 +132,17 @@ export function mailBrand(b: BrandInput): MailBrand {
   const warning = token(t, "--color-warning");
   const card = token(t, "--color-base-100");
   const darkCard = "#2B2B2E";
+  const onPrimary = token(t, "--color-primary-content");
+  const img = b.emailImages ?? {};
+  const darkBand = isLight(onPrimary);
+  const art = {
+    logo: (darkBand ? img.logo_dark : img.logo) ?? null,
+    icon: img.icon ?? null,
+    wordmark: (darkBand ? img.wordmark_dark : img.wordmark) ?? null,
+  };
   return {
     name: b.displayName,
+    art,
     // "T&K" reads as TK; a one-word name gives its first two letters.
     initials: initialsOf((b.shortName ?? b.displayName).replace(/&/g, " ")),
     language: b.defaultLanguage,
