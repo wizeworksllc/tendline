@@ -91,10 +91,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F01 | Sign in | `/sign-in` | none | ready | 9 | |  | Same frame as S01. Fine. |
-| F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
-| F03 | Forgot password | `/forgot-password` | none | todo | | | | |
-| F04 | Set password | `/set-password` | link from email | todo | | | | |
+| F01 | Sign in | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #121–#123 | Same sign-in frame as S01; marked done with S01 (Brandon, 2026-12-14) |
+| F02 | Two-step setup | `/two-step` | Consultant | later | | | | Goes with S02 (later) |
+| F03 | Forgot password | `/forgot-password` | none | done 2026-12-14 | 9 | 9 | #124 | Same frame as S03; words read on dev, help line adds backup codes. Marked done with S03 (Brandon, 2026-12-14) |
+| F04 | Set password | `/set-password` | link from email | done 2026-12-14 | 9 | 9 | #125 | Same frame as S04; marked done with S04 (Brandon, 2026-12-14) |
 | F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
 | F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | done | 9 | 9 | #204 #207 | Round 2: real camera and location reasons, Late line as Today, shorter phone camera box, "Can’t scan the card?" line beside a plain "Check in by hand" button, one "Try again". #207: wide-screen button label centred + guard test |
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | done | 9 | 9 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
