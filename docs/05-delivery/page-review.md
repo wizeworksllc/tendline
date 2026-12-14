@@ -123,7 +123,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P02 | Home (family) | `/` | Family | fixing | 7 | 7 | | "Review and sign" is text, not a button; "Can't make it?" question as link; phone missing the office card; length in code font, "3h 52m"; order differs by width; tab title; family sees child as initials (Brandon: full name for family) |
 | P03 | Home (facility) | `/` | House manager | todo | | | | |
 | P04 | Documents | `/documents` | Family | fixing | 8 | 8 | | News card half empty on a computer; consent status "—"; "1 KB" instead of file kind; download icon in a different place by width |
-| P05 | Plan | `/plans/[id]` | Family | todo | | | | |
+| P05 | Plan | `/plans/[id]` | Family | fixing | 7 | 7 | | No call buttons in "When to call"; contacts without names; "In this plan" box cut off; "version 1" lowercase |
 | P06 | Sign | `/plans/[id]/sign` | Family | todo | | | | |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | todo | | | | |
 | P08 | Shift roster | `/shifts` | House manager | todo | | | | |
