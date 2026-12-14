@@ -110,10 +110,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
 | F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
 | F19 | My training | `/training` | Consultant | done | 9 | 9 | #201 | Empty state 9; with seeded courses (in progress, not started, finished) 9. Small: "Watch each lesson" but some are PDFs |
-| F20 | Lesson player | `/training/[id]` | Consultant | review | 8 | | | Video, captions, quiz opens at end work. "5 min" but video 12 s; "Check answers" for 1 question; quiz answer not tested |
+| F20 | Lesson player | `/training/[id]` | Consultant | fixing | 8 | 8 | | Quiz works (wrong answer marked, right answer opens next lesson). "5 min" but video 12 s; "Check answers"/"marked questions" plural for 1 question; "I read it" button bigger than others; page crashed on Check answers after a release (stale server action) |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
 | F22 | Article | `/library/[id]` | Consultant | done | 9 | 9 | #202 | Round 2: plain confirm note, dock stays, bar in article column, article title in tab. Seed roster text says "swap them" (swaps not built) |
-| F23 | Me | `/me` | Consultant | fixing | 7 | 7 | | Computer 3 columns lopsided; Spanish title choices stacked/centred unlike Language; no link to My training; no change lock code; Sign out inside two-step card; count shown twice |
+| F23 | Me | `/me` | Consultant | done | 9 | 9 | #203 | Round 2: one column in groups, one choice style, My training row, change lock code, Sign out on its own, counts once |
 
 ## Family and facility portal (`apps/portal`)
 
