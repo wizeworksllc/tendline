@@ -120,12 +120,12 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P01 | Sign in with a code | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #218 | Codes were emailed to addresses with no account (fixed: sent only to real accounts, same answer either way); cursor back to the field after an error |
-| P02 | Home (family) | `/` | Family | fixing | 7 | 7 | | "Review and sign" is text, not a button; "Can't make it?" question as link; phone missing the office card; length in code font, "3h 52m"; order differs by width; tab title; family sees child as initials (Brandon: full name for family) |
+| P02 | Home (family) | `/` | Family | ready | 9 | 7 | #220 | Round 2: full child name for family (D-67); Review and sign button; Call the office button; office card on phones; "3 h 52 min"; one section order. Tab title fix in #225 |
 | P03 | Home (facility) | `/` | House manager | todo | | | | |
-| P04 | Documents | `/documents` | Family | fixing | 8 | 8 | | News card half empty on a computer; consent status "—"; "1 KB" instead of file kind; download icon in a different place by width |
-| P05 | Plan | `/plans/[id]` | Family | fixing | 7 | 7 | | No call buttons in "When to call"; contacts without names; "In this plan" box cut off; "version 1" lowercase |
-| P06 | Sign | `/plans/[id]/sign` | Family | fixing | 7 | 7 | | Tick box says "and the changes" on version 1; Clear / "Type my name instead" are links; no focus on first error; Sign below the fold at 1440×900 |
-| P07 | Ask for a change | `/plans/[id]/change` | Family | fixing | 8 | 8 | | Textarea and page too wide on a computer; no focus after error; phone dock gone; a release mid-page gave 409 and "not sent, try again" instead of "app updated, reload". Test request sent OK after reload |
+| P04 | Documents | `/documents` | Family | ready | 9 | 8 | #220 | Round 2: lone news item full width; no "—" status; "PDF"; download at the right at every width |
+| P05 | Plan | `/plans/[id]` | Family | ready | 9 | 7 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
+| P06 | Sign | `/plans/[id]/sign` | Family | ready | 9 | 7 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
+| P07 | Ask for a change | `/plans/[id]/change` | Family | ready | 9 | 8 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
 | P08 | Shift roster | `/shifts` | House manager | todo | | | | |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
 | P10 | Training | `/training` | House manager | todo | | | | |
