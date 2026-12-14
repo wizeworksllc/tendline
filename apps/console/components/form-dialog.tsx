@@ -22,6 +22,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import { DateField } from "@tendline/ui/date-field";
 import { initialFormState, type FormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
@@ -58,7 +59,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, c
 }
 
 function DialogForm({ action, submitLabel, onSaved, children }: Pick<Props, "action" | "submitLabel" | "children"> & { onSaved: () => void }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
   useEffect(() => {
     if (state.saved > 0) onSaved();
   }, [state.saved, onSaved]);

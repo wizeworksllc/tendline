@@ -14,6 +14,7 @@ import { ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, ViewD
 import { useWords } from "@/components/lang";
 import { dollars, today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
 
 
 /** The page's one primary action. */
@@ -213,7 +214,7 @@ function RateHistory({ service }: { service: VendorService }) {
 
 function RemoveRate({ serviceId, rateId }: { serviceId: string; rateId: string }) {
   const { t } = useWords();
-  const [state, action, pending] = useActionState(removeRate.bind(null, serviceId, rateId), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(removeRate.bind(null, serviceId, rateId)), initialFormState);
   return (
     <form action={action}>
       <Button type="submit" size="sm" className="max-sm:min-h-11" loading={pending}>{t.common.remove}</Button>

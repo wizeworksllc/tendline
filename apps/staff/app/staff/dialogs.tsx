@@ -11,6 +11,7 @@ import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { monthTabs } from "@/lib/billing";
 import { addCredential, createStaff, deactivateStaff, setHourTarget, updateStaff } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 
 /** Who can supervise: active BCBAs, Operations and Owners, never the person themself. */
@@ -180,7 +181,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
     const t = useWords().t.visits.staff;
     const set = updateStaff.bind(null, person.id);
     const leave = deactivateStaff.bind(null, person.id);
-    const [state, formAction, pending] = useActionState(set, initialFormState);
+    const [state, formAction, pending] = useActionState(guardAction(set), initialFormState);
     const [, startTransition] = useTransition();
     const [confirming, setConfirming] = useState(false);
     const reactivate = () => {

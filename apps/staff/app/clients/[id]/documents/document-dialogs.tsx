@@ -29,6 +29,7 @@ import { RemoveButton } from "@/components/remove-button";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
 import { archiveDocument, documentImpact, saveDocument, shareDocument } from "../../people-actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 const kinds = (names: Record<DocumentKind, string>) => Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, names[k]]));
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic";
@@ -209,7 +210,7 @@ export function EditDocumentDialog({ clientId, document: d }: { clientId: string
 export function ShareSwitch({ clientId, document: d }: { clientId: string; document: ClientDocument }) {
   const { t } = useWords();
   const w = t.clients.documents;
-  const [state, action, pending] = useActionState(shareDocument.bind(null, clientId, d.id), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(shareDocument.bind(null, clientId, d.id)), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
   const [checked, setChecked] = useState(d.familyCanSee);

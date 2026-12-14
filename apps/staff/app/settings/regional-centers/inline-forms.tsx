@@ -7,6 +7,7 @@ import type { RegionalCenterDetail } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
 import { updateRegionalCenter } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /**
  * Deactivate or reactivate. A center is never deleted: past worksheets and invoices still name it.
@@ -15,7 +16,7 @@ import { updateRegionalCenter } from "./actions";
 export function ActiveForm({ center }: { center: RegionalCenterDetail }) {
   const { t } = useWords();
   const w = t.settings.centers;
-  const [state, action, pending] = useActionState(updateRegionalCenter.bind(null, center.id), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(updateRegionalCenter.bind(null, center.id)), initialFormState);
   const open = center.clientsWithOpenAuthorizations;
   const blocked = center.active && open > 0;
   return (

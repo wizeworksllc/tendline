@@ -6,6 +6,7 @@ import { TITLE_FORMS, type TitleForm } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
 import { setLanguage, setTitleForm } from "@/app/me-actions";
+import { guardAppUpdated } from "@tendline/ui/app-updated";
 
 /** Each language named in itself, so a person who can't read the current one still finds theirs. */
 const NAMES: Record<Lang, string> = { en: "English", es: "Español" }; // slop-ok: language names in their own language, not words to translate
@@ -23,7 +24,10 @@ export function LanguageSetting() {
     setValue(next);
     setFailed(false);
     start(async () => {
-      const result = await setLanguage(next).catch(() => ({ ok: false }));
+      const result = await setLanguage(next).catch((e: unknown) => {
+        guardAppUpdated(e);
+        return { ok: false };
+      });
       if (!result.ok) {
         setValue(before);
         // An error that blocks the choice belongs beside it, not in a toast.
@@ -69,7 +73,10 @@ export function TitleFormSetting({ saved }: { saved: TitleForm }) {
     setValue(next);
     setFailed(false);
     start(async () => {
-      const result = await setTitleForm(next).catch(() => ({ ok: false }));
+      const result = await setTitleForm(next).catch((e: unknown) => {
+        guardAppUpdated(e);
+        return { ok: false };
+      });
       if (!result.ok) {
         setValue(before);
         setFailed(true);

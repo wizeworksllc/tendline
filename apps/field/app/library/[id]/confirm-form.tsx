@@ -5,11 +5,12 @@ import { Alert, AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-r
 import { useWords } from "@/components/lang";
 import { ActionFooter } from "@/components/action-footer";
 import { confirmItem } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /** CONTENT-04: the screen's one action while a confirmation is owed. It keeps the dock and lines up with the article column. */
 export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
   const { t } = useWords();
-  const [state, send, pending] = useActionState(confirmItem.bind(null, id), null);
+  const [state, send, pending] = useActionState(guardAction(confirmItem.bind(null, id)), null);
   const [read, setRead] = useState(false);
   return (
     <ActionFooter dock prose>

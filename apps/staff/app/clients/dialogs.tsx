@@ -10,6 +10,7 @@ import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
 import { addAuthorization, changeAuthorization, createClient, markRenewal, removePlace, saveRenewalRequest, updateClient } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 export interface CenterOption {
   id: string;
@@ -327,7 +328,7 @@ export function StatusMenu({ client }: { client: ClientDetail }) {
   const { t } = useWords();
   const w = t.clients.dialogs;
   const set = updateClient.bind(null, client.id);
-  const [state, formAction, pending] = useActionState(set, initialFormState);
+  const [state, formAction, pending] = useActionState(guardAction(set), initialFormState);
   const [, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const change = (status: string) => {

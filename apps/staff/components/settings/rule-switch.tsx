@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Alert, Switch } from "@wizeworks/silicaui-react";
 import { initialFormState, type FormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /** PLAT-07: one agency rule as a switch that saves as soon as it changes. The action reads the form's "on" field. */
 export function RuleSwitch({
@@ -16,7 +17,7 @@ export function RuleSwitch({
   on: boolean;
   action: (prev: FormState, form: FormData) => Promise<FormState>;
 }) {
-  const [state, action, pending] = useActionState(save, initialFormState);
+  const [state, action, pending] = useActionState(guardAction(save), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
   // Follows the saved value: the page sends it again after each save, and a failed save leaves it as it was.

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { guardAppUpdated } from "@tendline/ui/app-updated";
 import {
   Button,
   Card,
@@ -120,7 +121,10 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
 
   async function remove(id: string) {
     setRemoving(id);
-    const result = await removeExpense(visitId, id).catch(() => ({ visit: null, error: w.notRemoved }));
+    const result = await removeExpense(visitId, id).catch((e: unknown) => {
+      guardAppUpdated(e);
+      return { visit: null, error: w.notRemoved };
+    });
     setRemoving(null);
     if (result.error !== null) return setError(result.error);
     setError(null);

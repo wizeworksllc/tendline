@@ -7,11 +7,12 @@ import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
 import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./actions";
+import { guardAction } from "@tendline/ui/app-updated";
 
 /** APPR-02: one press approves the visit and opens the next one in the queue. */
 export function ApproveButton({ id, next }: { id: string; next: string }) {
   const t = useWords().t.visits.approvals;
-  const [state, action, pending] = useActionState(approveVisit.bind(null, id, next), initialFormState);
+  const [state, action, pending] = useActionState(guardAction(approveVisit.bind(null, id, next)), initialFormState);
   return (
     <form action={action} className="contents">
       <Button type="submit" color="primary" loading={pending}>{t.approve}</Button>

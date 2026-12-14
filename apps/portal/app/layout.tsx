@@ -16,6 +16,7 @@ import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/u
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
+import { AppUpdatedDialog } from "@tendline/ui/app-updated";
 import "./globals.css";
 import { idleMinutesFrom } from "@tendline/contracts";
 import { IdleSignOut } from "@tendline/ui/auth";
@@ -103,6 +104,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           )}
           <TimeZone />
         </ToastProvider>
+        {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
+        <AppUpdatedDialog />
       </body>
     </html>
   );
