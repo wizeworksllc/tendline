@@ -103,7 +103,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
-| F13 | Clients | `/clients` | Consultant | todo | | | | |
+| F13 | Clients | `/clients` | Consultant | fixing | 8 | 8 | | Next-visit dates mixed ("10:30 AM", "9:00 AM tomorrow"); 2-column zigzag on computer; no clear button on search. |
 | F14 | Client | `/clients/[id]` | Consultant | todo | | | | |
 | F15 | Full plan | `/plans/[id]` | Consultant | todo | | | | |
 | F16 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
