@@ -4,6 +4,7 @@ import { clockLinks, clockState, left } from "../lib/referrals";
 import { credentialLine } from "../lib/staff";
 import { visitState } from "../lib/visits";
 import { unitsOf } from "../lib/format";
+import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary } from "../lib/today";
 
 describe("Today's words (DASH-01, DASH-02)", () => {
   it("DASH-02 REF-04 says days past 48 hours, hours under it", () => {
@@ -51,5 +52,83 @@ describe("Today's words (DASH-01, DASH-02)", () => {
     expect(en.seeLate(2)).toBe("2 late");
     expect(es.seeLate(1)).toBe("1 vencido");
     expect(es.seeLate(2)).toBe("2 vencidos");
+  });
+});
+
+describe("Today, layout A (DASH-01, DASH-02, DASH-03, D-63)", () => {
+  const counts = { all: 6, attention: 1, upcoming: 2, done: 3, cancelled: 0 };
+
+  it("DASH-01 D-63 the strip shows the visits to start, under way and done, and who is on call, each linking to its list", () => {
+    const tiles = stripTiles({ counts, inProgress: 1, onCall: { name: "Priya Natarajan", until: "8 AM tomorrow" } }, "en");
+    expect(tiles.map((x) => [x.key, x.value, x.label, x.href])).toEqual([
+      ["to_start", "2", "To start", "/visits?view=upcoming"],
+      ["in_progress", "1", "In progress", "/visits"],
+      ["done", "3", "Done today", "/visits?view=done"],
+      ["on_call", "Priya Natarajan", "On call now", "/crisis"],
+    ]);
+    expect(tiles[3]!.note).toBe("Until 8 AM tomorrow");
+    const es = stripTiles({ counts, inProgress: 1, onCall: { name: null, until: null } }, "es");
+    expect(es.map((x) => x.label)).toEqual(["Por empezar", "En curso", "Hechas hoy", "De guardia ahora"]);
+    expect(es[3]).toMatchObject({ value: "Nadie", note: undefined });
+  });
+
+  it("DASH-02 DASH-03 D-63 the strip follows the reader's roles", () => {
+    // No schedule: no visit tiles. No crisis line or roster: no on-call tile.
+    expect(stripTiles({ counts: null, inProgress: 0, onCall: { name: "Priya Natarajan", until: "8 AM" } }, "en").map((x) => x.key)).toEqual(["on_call"]);
+    expect(stripTiles({ counts, inProgress: 0, onCall: null }, "en").map((x) => x.key)).toEqual(["to_start", "in_progress", "done"]);
+    expect(stripTiles({ counts: null, inProgress: 0, onCall: null }, "en")).toEqual([]);
+  });
+
+  it("DASH-01 D-63 no number shows twice: the strip leaves the day's total to Today's visits, the summary leaves the count to Needs you", () => {
+    const tiles = stripTiles({ counts, inProgress: 1, onCall: null }, "en");
+    expect(tiles.some((x) => x.value === String(counts.all))).toBe(false);
+    const tasks = [
+      { key: "unauthorized", tone: "error" as const },
+      { key: "lapsed", tone: "error" as const },
+      { key: "sent-back", tone: "warning" as const },
+      { key: "month-end", tone: "warning" as const },
+      { key: "expiring", tone: "warning" as const },
+    ];
+    expect(todaySummary(tasks, "en")).toBe("2 things block billing or work. Start there.");
+    expect(todaySummary(tasks, "en")).not.toContain(String(tasks.length));
+    expect(todaySummary(tasks.slice(2), "es")).toBe("Nada frena la facturación ni el trabajo hoy.");
+    expect(todaySummary([], "en")).toBe("Nothing needs you.");
+  });
+
+  it("DASH-01 D-63 Needs you runs in a fixed order: urgent today, then this week", () => {
+    const tasks = [
+      { key: "crisis-calls", tone: "info" as const },
+      { key: "sent-back", tone: "warning" as const },
+      { key: "lapsed", tone: "error" as const },
+      { key: "sign-1", tone: "sign" as const },
+      { key: "late", tone: "warning" as const },
+      { key: "setup", tone: "warning" as const },
+    ];
+    expect(sortTasks(tasks).map((x) => x.key)).toEqual(["late", "lapsed", "setup", "sent-back", "sign-1", "crisis-calls"]);
+    expect(sortTasks(tasks).map(taskGroup)).toEqual(["urgent", "urgent", "urgent", "week", "week", "week"]);
+  });
+
+  it("DASH-02 DASH-03 D-63 panels sit in even rows of at most four", () => {
+    expect(panelRows(0)).toEqual([]);
+    expect(panelRows(1)).toEqual([1]);
+    expect(panelRows(4)).toEqual([4]);
+    expect(panelRows(5)).toEqual([3, 2]);
+    expect(panelRows(6)).toEqual([3, 3]);
+    expect(panelRows(7)).toEqual([4, 3]);
+    expect(panelRows(9)).toEqual([3, 3, 3]);
+  });
+
+  it("DASH-01 D-63 on a phone each panel is one row whose name says its count", () => {
+    const t = staffWords("en").visits.today;
+    expect(t.counted(t.notesOverdue, 21)).toBe("Notes overdue · 21");
+    expect(staffWords("es").visits.today.counted(staffWords("es").visits.today.referralsLate, 4)).toBe("Referidos vencidos · 4");
+  });
+
+  it("DASH-01 D-63 the day's last line says what tomorrow holds", () => {
+    const t = staffWords("en").visits.today;
+    expect(t.tomorrow(6, "8:30 AM")).toBe("Nothing else today. Tomorrow: 6 visits, the first at 8:30 AM.");
+    expect(t.tomorrow(0, "")).toBe("Nothing else today. No visits booked tomorrow.");
+    expect(staffWords("es").visits.today.tomorrow(1, "8:30 a. m.")).toBe("Nada más hoy. Mañana: 1 visita, a las 8:30 a. m.");
+    expect(t.tomorrow(1, "8:30 AM")).toBe("Nothing else today. Tomorrow: 1 visit, at 8:30 AM.");
   });
 });

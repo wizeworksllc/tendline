@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
-import { roleCan, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, BookOpen, CalendarDays, ChevronRight, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin, Smartphone } from "@tendline/ui/icons";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Stat, StatDesc, StatTitle, StatValue, Stats } from "@wizeworks/silicaui-react";
+import { roleCan } from "@tendline/contracts";
+import { AlertTriangle, CalendarDays, ChevronRight, CircleCheck, CircleX, PenLine, PhoneCall, Smartphone } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
-import { StateLabel } from "@/components/state-label";
-import { UnitsBar } from "@/components/units-bar";
 import { listName } from "@/lib/clients";
-import { daysUntil } from "@/lib/format";
-import { shiftDay, visitState } from "@/lib/visits";
+import { shiftDay } from "@/lib/visits";
+import { clockLinks } from "@/lib/referrals";
+import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, type TaskTone } from "@/lib/today";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/approvals/data";
@@ -17,7 +16,7 @@ import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
 import { getReport, overdueNotes } from "@/app/reports/data";
-import { NotesOverdue, PANEL_ROW, PANEL_ROW_TEXT, PanelHead, ReferralsOnClock, SEE_ALL, SHORT_LIST, TeamHours } from "./panels";
+import { AuthEnding, FromOffice, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, WaitingReview } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -39,8 +38,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.today.title };
 }
 
-const SEE_ALL_LINK = SEE_ALL;
-
 /** Plans waiting for a signature shown one by one; past this, one line counts the rest. */
 const SIGN_SHOWN = 3;
 
@@ -54,7 +51,7 @@ const visitRank = (v: { late: boolean; status: string }) => (v.late ? 0 : v.stat
 interface Task {
   key: string;
   /** error: blocks billing or work now. warning: act soon. info: read it today. sign: a signature only this person can give. */
-  tone: "error" | "warning" | "info" | "sign";
+  tone: TaskTone;
   title: string;
   detail: string;
   href: string;
@@ -73,6 +70,10 @@ interface Task {
  * D-62: "Needs you" holds only what no panel on the page shows. Overdue notes,
  * referrals on the clock, visits waiting for review and authorizations ending
  * have their own panels, each with its count, its first three and "See all".
+ *
+ * D-63, layout A: a strip of the day's facts under the title (visits to start,
+ * under way and done, who is on call), "Needs you" beside "Today's visits", then
+ * the panels in even rows. A gap in the on-call roster is a line in "Needs you".
  */
 export default async function TodayPage() {
   const user = await currentUser();
@@ -318,32 +319,140 @@ export default async function TodayPage() {
     });
   }
 
-  // A late check-in is happening now, so it leads; then what blocks billing or work; then the rest.
-  const rank = (t: Task) => (t.key === "late" ? 0 : t.tone === "error" || t.key === "setup" ? 1 : t.tone === "warning" || t.tone === "sign" ? 2 : 3);
-  tasks.sort((a, b) => rank(a) - rank(b));
+  // CRISIS-01: the strip names who is on call now. A gap in the roster is work: nobody now blocks the crisis line; one coming is for this week.
+  const crisisLine = onCall ? !!(await getBranding())?.crisisLineNumber : false;
+  const nowKey = onCall ? `${onCall.today.day}T${onCall.today.time}` : "";
+  const at = (x: { day: string; time: string }) => `${x.day}T${x.time}`;
+  const gap = onCall?.gaps.find((g) => at(g.end) > nowKey);
+  if (onCall && crisisLine && gap) {
+    const gapNow = at(gap.start) <= nowKey;
+    tasks.push({
+      key: "on-call-gap",
+      tone: gapNow ? "error" : "warning",
+      title: gapNow ? t.nobodyOnCall : t.onCallGap.soon(soon(gap.start, onCall.today.day, lang), soon(gap.end, onCall.today.day, lang)),
+      detail: t.onCallGap.text,
+      href: "/crisis",
+      action: t.roster,
+    });
+  }
 
-  const counts = day?.counts;
-  const summary = [
-    !counts ? "" : counts.all ? t.visitsToday(counts.all, counts.done, late) : t.noVisits,
-    tasks.length ? t.needYou(tasks.length) : t.nothing,
-  ].filter(Boolean).join(" ");
+  // D-63: a fixed order, "Urgent today" first, then "This week".
+  const ordered = sortTasks(tasks);
 
   const ending = clients?.items.slice(0, SHORT_LIST) ?? [];
-  const waiting = review?.items.slice(0, SHORT_LIST) ?? [];
   const today = day?.today ?? onCall?.today.day ?? null;
   const branding = await getBranding();
-  const readerDay = today0;
-  const seeAll = SEE_ALL_LINK;
   const nextVisits = day
     ? [...day.items].sort((a, b) => visitRank(a) - visitRank(b)).slice(0, SHORT_LIST).sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))
     : [];
-  const newsMore = news.more + Math.max(0, news.cards.length - SHORT_LIST);
+
+  // D-63: the strip. Facts about the day only; the day's total heads "Today's visits".
+  const tiles = stripTiles(
+    {
+      counts: day?.counts ?? null,
+      inProgress: day?.items.filter((v) => v.status === "in_progress").length ?? 0,
+      onCall: onCall && crisisLine ? { name: onCall.now?.staff.name ?? null, until: onCall.now ? soon(onCall.now.end, onCall.today.day, lang) : null } : null,
+    },
+    lang,
+  );
+
+  // When nothing is left to start today, one quiet line says what tomorrow holds.
+  const dayDone = !!day && day.counts.upcoming === 0 && late === 0 && !day.items.some((v) => v.status === "in_progress");
+  const tomorrow = dayDone && today ? await listVisits({ day: shiftDay(today, 1) }).catch(() => null) : null;
+  const tomorrowLine = tomorrow
+    ? t.tomorrow(tomorrow.counts.all, tomorrow.items.length ? f.clock([...tomorrow.items].sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))[0]!.scheduledStart.time) : "")
+    : null;
+
+  // D-63: the panels in the order the work runs: news to confirm, the team, notes, referrals, review, renewals.
+  // A panel with nothing in it does not show.
+  const panels: { key: string; title: string; count: number; href: string; node: React.ReactNode }[] = [];
+  const shownNews = news.cards.length + news.more;
+  if (news.cards.length) panels.push({ key: "office", title: t.office, count: shownNews, href: "/library", node: <FromOffice content={news} /> });
+  if (team?.rows.length) panels.push({ key: "team", title: t.team, count: team.rows.length, href: "/reports/hours", node: <TeamHours report={team} /> });
+  if (notes?.items.length) panels.push({ key: "notes", title: t.notesOverdue, count: notes.items.length, href: "/visits/notes", node: <NotesOverdue items={notes.items} /> });
+  if (referrals && onClock.length) {
+    panels.push({
+      key: "referrals",
+      title: pastDue === onClock.length ? t.referralsLate : t.referrals,
+      count: onClock.length,
+      href: clockLinks(onClock.length, pastDue).all!,
+      node: <ReferralsOnClock items={onClock} late={pastDue} />,
+    });
+  }
+  if (review?.counts.review) panels.push({ key: "review", title: t.waitingLongest, count: review.counts.review, href: "/approvals", node: <WaitingReview items={review.items} count={review.counts.review} /> });
+  if (clients?.attention.ending && ending.length) {
+    panels.push({
+      key: "ending",
+      title: t.authEnding,
+      count: clients.attention.ending,
+      href: "/clients?attention=ending&sort=ending",
+      node: <AuthEnding items={ending} count={clients.attention.ending} today={today0} />,
+    });
+  }
+  let start = 0;
+  const rows = panelRows(panels.length).map((size) => {
+    const row = panels.slice(start, start + size);
+    start += size;
+    return row;
+  });
+
+  const visitsCard = !day ? null : day.items.length ? (
+    // "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day.
+    // On screen the card shows three (D-62): late, under way, then next.
+    <div data-print className="h-full print:w-full">
+      <div className="h-full print:hidden">
+        <VisitsTable
+          fullNames
+          className="h-full"
+          visits={nextVisits}
+          header={
+            <CardBody className="pb-2">
+              <PanelHead title={t.visits} count={day.items.length} all={{ href: "/visits", label: t.seeAll(day.items.length) }} />
+            </CardBody>
+          }
+          footer={tomorrowLine ? <p className="mt-auto px-6 py-4 text-sm text-secondary">{tomorrowLine}</p> : undefined}
+        />
+      </div>
+      <div className="hidden print:block">
+        <VisitsTable
+          fullNames
+          visits={day.items}
+          header={
+            <CardBody className="pb-2">
+              {branding && (
+                <span className="w-full pb-2">
+                  <AgencyLockup branding={branding} size="sm" />
+                </span>
+              )}
+              <Heading level={2} size={5}>
+                {t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}
+              </Heading>
+            </CardBody>
+          }
+        />
+      </div>
+    </div>
+  ) : (
+    <Card className="h-full">
+      <CardBody className="gap-1">
+        <Heading level={2} size={5}>
+          {t.visits}
+        </Heading>
+        <EmptyState icon={<CalendarDays aria-hidden />} title={t.noVisitsTitle} description={t.noVisitsText} />
+        {tomorrowLine && <p className="mt-auto text-sm text-secondary">{tomorrowLine}</p>}
+      </CardBody>
+    </Card>
+  );
+
+  const shown = ordered.slice(0, TASKS_SHOWN);
+  const folded = ordered.slice(TASKS_SHOWN);
+  const headed = new Set(shown.map(taskGroup));
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={today ? f.label(f.longDay(today)) : t.title}
-        description={summary}
+        description={todaySummary(ordered, lang)}
         actions={
           (day?.items.length || (options && today)) ? (
             <>
@@ -368,301 +477,135 @@ export default async function TodayPage() {
         </Alert>
       )}
 
-      {/* The side panels sit two across on a tablet, beside the work from 56 rem of page (a 1280 px screen with the sidebar open), and two across beside it again on a wide screen, so no line runs too long. */}
-      <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-6 @[56rem]:grid-cols-[minmax(0,1fr)_22rem] @5xl:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-cols-[minmax(0,1fr)_49.5rem]">
-        <div className="flex min-w-0 flex-col gap-6 @container">
-          <Card>
+      {/*
+        D-63, layout A. Under 32 rem (a phone): the strip 2 by 2, then each panel is one tappable row.
+        From 32 rem: the strip in one row, the panels two across. From 56 rem (1280 px with the sidebar open):
+        "Needs you" beside "Today's visits". From 64 rem (1440 px): the panels four across, in even rows.
+      */}
+      <div className="@container flex flex-col gap-6">
+        {tiles.length > 0 && (
+          <section aria-label={t.strip.label}>
+            <Stats className="grid w-full grid-cols-2 bg-base-100 @lg:grid-flow-col @lg:grid-cols-none @lg:auto-cols-fr [&_.stat]:@max-lg:px-4">
+              {tiles.map((x) => (
+                <Stat key={x.key} className="relative">
+                  <StatTitle>
+                    <Link href={x.href} className="link link-hover font-semibold text-base-content after:absolute after:inset-0">
+                      {x.label}
+                    </Link>
+                  </StatTitle>
+                  <StatValue className={x.key === "on_call" ? "truncate text-xl leading-tight @lg:text-2xl" : "tabular-nums"}>{x.value}</StatValue>
+                  {x.note && <StatDesc>{x.note}</StatDesc>}
+                </Stat>
+              ))}
+            </Stats>
+          </section>
+        )}
+
+        <div className="grid grid-cols-1 items-stretch gap-6 @[56rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Card className="h-full">
             <CardBody className="gap-1">
               <Heading level={2} size={5}>
-                {t.needsYou}
+                {ordered.length ? t.counted(t.needsYou, ordered.length) : t.needsYou}
               </Heading>
-              {tasks.length ? (
+              {ordered.length ? (
                 <>
-                  <TaskList tasks={tasks.slice(0, TASKS_SHOWN)} />
-                  {tasks.length > TASKS_SHOWN && (
+                  <TaskList tasks={shown} />
+                  {folded.length > 0 && (
                     <Collapse ghost>
-                      <CollapseTitle className="min-h-11 px-0 font-semibold text-primary">{t.showMore(tasks.length - TASKS_SHOWN)}</CollapseTitle>
+                      <CollapseTitle className="min-h-11 px-0 font-semibold text-primary">{t.showMore(folded.length)}</CollapseTitle>
                       <CollapseContent className="px-0">
-                        <TaskList tasks={tasks.slice(TASKS_SHOWN)} />
+                        <TaskList tasks={folded} headed={headed} />
                       </CollapseContent>
                     </Collapse>
                   )}
                 </>
               ) : (
-                <EmptyState
-                  icon={<CircleCheck aria-hidden />}
-                  title={t.nothingNow}
-                  description={t.nothingNowText}
-                />
+                <EmptyState icon={<CircleCheck aria-hidden />} title={t.nothingNow} description={t.nothingNowText} />
               )}
             </CardBody>
           </Card>
-
-          {news.cards.length > 0 && (
-            <Card>
-              <CardBody className="gap-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Heading level={2} size={5}>
-                    {t.office}
-                  </Heading>
-                  <Link href="/library" className={seeAll}>
-                    {newsMore ? t.moreInLibrary(newsMore) : t.library}
-                  </Link>
-                </div>
-                <List>
-                  {news.cards.slice(0, SHORT_LIST).map((c) => {
-                    const Icon = c.kind === "announcement" ? Megaphone : BookOpen;
-                    return (
-                      <ListRow key={c.id} className="items-start gap-3 px-0 py-3">
-                        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-                        <ListColGrow className="flex min-w-0 flex-col gap-1">
-                          <span className="flex items-center gap-1.5">
-                            {c.pinned && <Pin aria-label={t.pinned} className="size-4 shrink-0 text-primary" />}
-                            <Link href={`/library/${c.id}`} className="link link-hover font-semibold">
-                              {c.title}
-                            </Link>
-                          </span>
-                          <span className="line-clamp-2 text-secondary">{c.summary}</span>
-                          {c.requireConfirm ? (
-                            <StateLabel text={t.confirmRead} tone="warning" />
-                          ) : c.updated ? (
-                            <StateLabel text={t.updated} tone="waiting" />
-                          ) : null}
-                        </ListColGrow>
-                      </ListRow>
-                    );
-                  })}
-                </List>
-              </CardBody>
-            </Card>
-          )}
-
-          {!day ? null : day.items.length ? (
-            // "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day.
-            // On screen the card shows three (D-62): late, under way, then next.
-            <div data-print className="print:w-full">
-              <div className="print:hidden">
-                <VisitsTable
-                  fullNames
-                  visits={nextVisits}
-                  header={
-                    <CardBody className="pb-2">
-                      <PanelHead
-                        title={t.visits}
-                        count={day.items.length}
-                        all={{ href: "/visits", label: t.seeAll(day.items.length) }}
-                      />
-                    </CardBody>
-                  }
-                />
-              </div>
-              <div className="hidden print:block">
-                <VisitsTable
-                  fullNames
-                  visits={day.items}
-                  header={
-                    <CardBody className="pb-2">
-                      {branding && (
-                        <span className="w-full pb-2">
-                          <AgencyLockup branding={branding} size="sm" />
-                        </span>
-                      )}
-                      <Heading level={2} size={5}>
-                        {t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}
-                      </Heading>
-                    </CardBody>
-                  }
-                />
-              </div>
-            </div>
-          ) : (
-            <Card>
-              <CardBody className="gap-1">
-                <Heading level={2} size={5}>
-                  {t.visits}
-                </Heading>
-                <EmptyState
-                  icon={<CalendarDays aria-hidden />}
-                  title={t.noVisitsTitle}
-                  description={t.noVisitsText}
-                />
-              </CardBody>
-            </Card>
-          )}
+          {visitsCard}
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @[56rem]:grid-cols-1 @[96rem]:grid-cols-2">
-          {/* CRISIS-05: an agency with no crisis line has no one to be on call. */}
-          {onCall && (await getBranding())?.crisisLineNumber && <OnCallNow week={onCall} />}
+        {rows.map((row) => (
+          <div
+            key={row.map((p) => p.key).join("-")}
+            className={`hidden gap-6 @lg:grid @lg:grid-cols-2 ${row.length === 4 ? "@[64rem]:grid-cols-4" : row.length === 3 ? "@[64rem]:grid-cols-3" : ""}`}
+          >
+            {row.map((p, i) => (
+              <div key={p.key} className={row.length % 2 === 1 && i === row.length - 1 ? (row.length === 3 ? "@lg:col-span-2 @[64rem]:col-span-1" : "@lg:col-span-2") : undefined}>
+                {p.node}
+              </div>
+            ))}
+          </div>
+        ))}
 
-          {team && <TeamHours report={team} />}
-
-          {notes && <NotesOverdue items={notes.items} hours={notes.hours} />}
-
-          {referrals && <ReferralsOnClock items={onClock} late={pastDue} />}
-
-          {review && (
-          <Card>
-            <CardBody className="gap-1">
-              <PanelHead
-                title={t.waitingLongest}
-                count={review.counts.review}
-                all={review.counts.review ? { href: "/approvals", label: t.seeAll(review.counts.review) } : null}
-              />
-              {waiting.length ? (
-                <List>
-                  {waiting.map((v) => (
-                    <ListRow key={v.id} className={PANEL_ROW}>
-                      <ListColGrow className={PANEL_ROW_TEXT}>
-                        <Link href={`/approvals?visit=${v.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
-                          {listName(v.client)}
-                        </Link>
-                        <span className="text-sm text-secondary">
-                          {f.label(f.shortDay(v.scheduledStart.day))} · {v.staff.name}
-                        </span>
-                      </ListColGrow>
-                      <span className="shrink-0">
-                        <StateLabel {...visitState(v, lang)} />
-                      </span>
-                    </ListRow>
-                  ))}
-                </List>
-              ) : (
-                <EmptyState icon={<CircleCheck aria-hidden />} title={t.noneWait} description={t.noneWaitText} />
-              )}
+        {/* A phone: each panel is one row that opens its full list. */}
+        {panels.length > 0 && (
+          <Card className="@lg:hidden">
+            <CardBody className="py-1">
+              <List>
+                {panels.map((p) => (
+                  <ListRow key={p.key} className="relative items-center gap-3 px-0 py-3">
+                    <ListColGrow>
+                      <Link href={p.href} aria-label={t.counted(p.title, p.count)} className="font-semibold after:absolute after:inset-0">
+                        {p.title}
+                      </Link>
+                    </ListColGrow>
+                    <span aria-hidden className="font-semibold tabular-nums">{p.count}</span>
+                    <ChevronRight aria-hidden className="size-5 text-primary" />
+                  </ListRow>
+                ))}
+              </List>
             </CardBody>
           </Card>
-          )}
-
-          {clients && (
-          <Card>
-            <CardBody className="gap-1">
-              <PanelHead
-                title={t.authEnding}
-                count={clients.attention.ending}
-                all={clients.attention.ending ? { href: "/clients?attention=ending&sort=ending", label: t.seeAll(clients.attention.ending) } : null}
-              />
-              {ending.length ? (
-                <List>
-                  {ending.map((c) => {
-                    const a = c.nextAuthorization!;
-                    const left = daysUntil(a.endDate, readerDay);
-                    return (
-                      <ListRow key={c.id} className={PANEL_ROW}>
-                        <ListColGrow className={PANEL_ROW_TEXT}>
-                          <Link href={`/clients/${c.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
-                            {listName(c)}
-                          </Link>
-                          <span className="text-sm text-secondary">
-                            {a.serviceName} · {t.ends(f.dateShort(a.endDate))}
-                            {left >= 0 && t.left(left)}
-                          </span>
-                        </ListColGrow>
-                        <span className="shrink-0">
-                          <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} sayUsed />
-                        </span>
-                      </ListRow>
-                    );
-                  })}
-                </List>
-              ) : (
-                <EmptyState
-                  icon={<CircleCheck aria-hidden />}
-                  title={t.noneEnd}
-                  description={t.noneEndText}
-                />
-              )}
-            </CardBody>
-          </Card>
-          )}
-        </div>
-      </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** CRISIS-01: who answers the crisis line now, who is next, and the next time nobody does. */
-async function OnCallNow({ week }: { week: OnCallWeek }) {
-  const { lang, t: words } = await getWords();
-  const t = words.visits.today;
-  const today = week.today.day;
-  const nowKey = `${week.today.day}T${week.today.time}`;
-  const key = (t: { day: string; time: string }) => `${t.day}T${t.time}`;
-  const next = week.shifts.find((s) => key(s.start) > nowKey);
-  const gap = week.gaps.find((g) => key(g.end) > nowKey);
-  const gapNow = gap && key(gap.start) <= nowKey;
-  return (
-    <Card>
-      <CardBody className="gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading level={2} size={5}>
-            {t.onCall}
-          </Heading>
-          <Link href="/crisis" className={SEE_ALL_LINK}>
-            {t.roster}
-          </Link>
-        </div>
-        {week.now ? (
-          <p className="flex items-start gap-2">
-            <PhoneCall aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-            <span>
-              <span className="font-semibold">{week.now.staff.name}</span>{t.until(soon(week.now.end, today, lang))}
-            </span>
-          </p>
-        ) : (
-          <p className="flex items-start gap-2">
-            <CircleX aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
-            <span className="font-semibold">{t.nobodyOnCall}</span>
-          </p>
-        )}
-        {(next || (gap && !gapNow)) && (
-          <ul className="flex flex-col gap-1 text-sm text-secondary">
-            {next && (
-              <li>
-                {t.next(next.staff.name, soon(next.start, today, lang), soon(next.end, today, lang))}
-              </li>
-            )}
-            {gap && !gapNow && (
-              <li className="flex items-start gap-1.5">
-                <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
-                {t.gap(soon(gap.start, today, lang), soon(gap.end, today, lang))}
-              </li>
-            )}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
 /**
- * The "Needs you" lines. The link sits right of the words at every width and
- * the whole row taps; on a phone it is a chevron, so a line stays two lines.
+ * The "Needs you" lines, under "Urgent today" and "This week" (D-63). The link
+ * sits right of the words at every width and the whole row taps; on a phone it
+ * is a chevron, so a line stays two lines. `headed`: the groups whose heading
+ * already shows above the fold, so the folded part does not repeat it.
  */
-function TaskList({ tasks }: { tasks: Task[] }) {
+async function TaskList({ tasks, headed }: { tasks: Task[]; headed?: Set<"urgent" | "week"> }) {
+  const t = (await getWords()).t.visits.today;
+  const groups = (["urgent", "week"] as const).map((g) => ({ g, items: tasks.filter((x) => taskGroup(x) === g) })).filter((x) => x.items.length);
   return (
-    <List>
-      {tasks.map((t) => {
-        const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : t.tone === "sign" ? PenLine : PhoneCall;
-        return (
-          <ListRow key={t.key} className="relative items-start gap-3 px-0 py-3">
-            <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : t.tone === "warning" ? "text-warning" : "text-primary"}`} />
-            <ListColGrow className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-semibold">{t.title}</span>
-              <span className="text-secondary">{t.detail}</span>
-            </ListColGrow>
-            <Link
-              href={t.href}
-              className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold after:absolute after:inset-0 sm:min-h-0"
-            >
-              <span className="sr-only sm:not-sr-only">{t.action}</span>
-              <ChevronRight aria-hidden className="size-5 sm:hidden" />
-            </Link>
-          </ListRow>
-        );
-      })}
-    </List>
+    <div className="flex flex-col gap-1">
+      {groups.map(({ g, items }) => (
+        <div key={g}>
+          {!headed?.has(g) && (
+            <Heading level={3} size={6} className={`pt-3 text-sm font-semibold ${g === "urgent" ? "text-error" : "text-warning"}`}>
+              {g === "urgent" ? t.urgent : t.thisWeek}
+            </Heading>
+          )}
+          <List>
+            {items.map((x) => {
+              const Icon = x.tone === "error" ? CircleX : x.tone === "warning" ? AlertTriangle : x.tone === "sign" ? PenLine : PhoneCall;
+              return (
+                <ListRow key={x.key} className="relative items-start gap-3 px-0 py-3">
+                  <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${x.tone === "error" ? "text-error" : x.tone === "warning" ? "text-warning" : "text-primary"}`} />
+                  <ListColGrow className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-semibold">{x.title}</span>
+                    <span className="text-secondary">{x.detail}</span>
+                  </ListColGrow>
+                  <Link
+                    href={x.href}
+                    className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold after:absolute after:inset-0 sm:min-h-0"
+                  >
+                    <span className="sr-only sm:not-sr-only">{x.action}</span>
+                    <ChevronRight aria-hidden className="size-5 sm:hidden" />
+                  </Link>
+                </ListRow>
+              );
+            })}
+          </List>
+        </div>
+      ))}
+    </div>
   );
 }
