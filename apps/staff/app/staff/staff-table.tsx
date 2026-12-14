@@ -15,6 +15,7 @@ async function Credentials({ s }: { s: StaffSummary }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <StateLabel text={line.text} tone={line.tone} />
+      {line.name && <span>{line.name}</span>}
       {line.more > 0 && <span className="text-secondary">{t.visits.staff.andMore(line.more)}</span>}
     </div>
   );

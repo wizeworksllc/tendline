@@ -44,6 +44,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
         .map((e) => ({
           id: e.id,
           label: t(e.labelKey),
+          ...(e.dockLabelKey ? { dockLabel: t(e.dockLabelKey) } : {}),
           href: e.href,
           ...(e.countLabelKey ? { countLabel: t(e.countLabelKey) } : {}),
           ...(e.countKey && counts[e.countKey] ? { count: counts[e.countKey] } : {}),

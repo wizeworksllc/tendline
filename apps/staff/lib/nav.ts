@@ -19,6 +19,8 @@ export interface NavEntry {
   section: "primary" | "caseload" | "operations";
   labelKey: NavKey;
   countLabelKey?: NavKey;
+  /** A shorter label for the phone dock, when the full one would not fit on one line (navigation.md §11). */
+  dockLabelKey?: NavKey;
   href: string;
   /** The part of the app the item stays current in, when it is wider than href. */
   area?: string;
@@ -33,7 +35,7 @@ export interface NavEntry {
 export const NAV: readonly NavEntry[] = [
   { id: "today", section: "primary", labelKey: "today", href: "/today", icon: CalendarDays, roles: ALL_STAFF, req: "DASH-01" },
   { id: "notices", section: "primary", labelKey: "notices", countLabelKey: "noticesCount", href: "/notifications", icon: Bell, roles: ALL_STAFF, countKey: "notices", req: "PLAT-04" },
-  { id: "library", section: "primary", labelKey: "library", countLabelKey: "libraryCount", href: "/library", icon: Newspaper, roles: ALL_STAFF, countKey: "news", req: "CONTENT-01" },
+  { id: "library", section: "primary", labelKey: "library", dockLabelKey: "libraryDock", countLabelKey: "libraryCount", href: "/library", icon: Newspaper, roles: ALL_STAFF, countKey: "news", req: "CONTENT-01" },
   { id: "approvals", section: "primary", labelKey: "approvals", countLabelKey: "approvalsCount", href: "/approvals", icon: ClipboardCheck, roles: ["bcba", "owner"], countKey: "approvals", req: "APPR-01" },
   { id: "myTraining", section: "primary", labelKey: "myTraining", countLabelKey: "myTrainingCount", href: "/my-training", icon: GraduationCap, roles: ALL_STAFF, countKey: "myTraining", onlyWithCount: true, req: "LMS-02" },
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04" },

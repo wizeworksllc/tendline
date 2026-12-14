@@ -123,6 +123,8 @@ export interface Terms {
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
   /** The check a flagged visit failed, as a short phrase: "Outside the address radius". */
   visitFlag: Record<VisitFlagCode, string>;
+  /** The same check as a badge: one word, two at most (D-62). The long phrase stays in the row or the record. */
+  visitFlagShort: Record<VisitFlagCode, string>;
   /** PLAT-04: what a notice says. A credential's takes the days left. */
   notification: Record<NotificationKind, (days: number | null) => string>;
   /** The checks on a visit record: "Card", "Location". */
@@ -181,6 +183,8 @@ export interface Terms {
   referralUrgency: Record<ReferralUrgency, string>;
   /** REF-02: what happened lately, as a coordinator ticks it. */
   referralRisk: Record<ReferralRisk, string>;
+  /** The same, as a badge on the referral (D-62). */
+  referralRiskShort: Record<ReferralRisk, string>;
   livingSituation: Record<LivingSituation, string>;
   guardianRole: Record<GuardianRole, string>;
   referralView: Record<ReferralView, string>;
@@ -287,7 +291,7 @@ const en: Terms = {
   visitStatus: {
     scheduled: "Scheduled",
     in_progress: "In progress",
-    submitted: "Waiting for review",
+    submitted: "In review",
     approved: "Approved",
     sent_back: "Sent back",
     billed: "Billed",
@@ -296,7 +300,7 @@ const en: Terms = {
     missed: "Missed",
   },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
-  visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified yet" },
+  visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified" },
   contentKind: { announcement: "Announcement", article: "Library" },
   contentAudience: { owner: "Owners", operations: "Operations", billing: "Billing", bcba: "BCBAs", consultant: "Consultants", crisis: "Crisis line", family: "Families", facility: "Facility staff", public: "Public website" },
   contentStatus: { draft: "Draft", scheduled: "Scheduled", live: "Published", ended: "Ended", archived: "Taken down" },
@@ -334,6 +338,21 @@ const en: Terms = {
     MILEAGE_EDITED: "Miles changed by hand",
     NO_LOCATION: "No location from the phone",
     NO_ADDRESS_POINT: "Address not on the map",
+  },
+  visitFlagShort: {
+    CARD_MISMATCH: "Wrong card",
+    CARD_INACTIVE: "Card off",
+    OUTSIDE_RADIUS: "Off site",
+    LOW_GPS_ACCURACY: "Rough location",
+    OUTSIDE_AUTH_DATES: "Outside dates",
+    UNITS_EXCEEDED: "Over units",
+    OFF_SCHEDULE: "Off schedule",
+    DURATION_UNUSUAL: "Odd length",
+    MANUAL_CHECKIN: "Manual check-in",
+    CLOCK_SKEW: "Clock wrong",
+    MILEAGE_EDITED: "Miles edited",
+    NO_LOCATION: "No location",
+    NO_ADDRESS_POINT: "Not mapped",
   },
   visitCheck: { card: "Card", location: "Location", time: "Time", authorization: "Authorization" },
   checkInMethod: { qr: "Card scan", manual: "Manual", nfc: "Card tap", site: "At the facility" },
@@ -374,7 +393,7 @@ const en: Terms = {
   approvalReasonHeading: { review: "Why it needs review", sent_back: "What needs fixing", auto: "Checks" },
   planType: { crisis: "Crisis plan", deescalation: "De-escalation guide", fbs: "FBS plan", assessment: "Assessment", progress_report: "Progress report" },
   planTypePlural: { crisis: "Crisis plans", deescalation: "De-escalation guides", fbs: "FBS plans", assessment: "Assessments", progress_report: "Progress reports" },
-  planStatus: { draft: "Draft", signing: "Waiting for signatures", final: "Final", superseded: "Replaced" },
+  planStatus: { draft: "Draft", signing: "Signing", final: "Final", superseded: "Replaced" },
   planView: { action: "Needs action", due: "Due for review", drafts: "Drafts", all: "All plans" },
   planViewEmpty: {
     action: "No plan is being written or waiting for signatures.",
@@ -411,7 +430,7 @@ const en: Terms = {
     contacts: "Contacts",
   },
   clientVisitRange: { authorization: "This authorization", "90d": "Last 90 days", all: "All" },
-  renewalRequestStatus: { draft: "Draft, not sent", sent: "Sent", answered: "Answered" },
+  renewalRequestStatus: { draft: "Draft", sent: "Sent", answered: "Answered" },
   caseRole: { consultant: "Behavior consultant", crisis_backup: "Crisis line backup", bcba: "BCBA" },
   contactRelationship: {
     guardian: "Guardian",
@@ -473,6 +492,14 @@ const en: Terms = {
     police: "Police were called",
     hospital: "Hospital or psychiatric hold",
   },
+  referralRiskShort: {
+    self_harm: "Self-harm",
+    harm_others: "Hurt others",
+    property: "Property damage",
+    elopement: "Ran away",
+    police: "Police called",
+    hospital: "Hospital hold",
+  },
   livingSituation: {
     family_home: "With family",
     group_home: "Group home",
@@ -490,7 +517,7 @@ const en: Terms = {
     no_rate: "No rate for the day",
     after_entry: "Approved after entry",
   },
-  billingState: { draft: "Draft", ready: "Ready to enter", entered: "Entered, awaiting payment", paid: "Paid" },
+  billingState: { draft: "Draft", ready: "Ready", entered: "Entered", paid: "Paid" },
   payUnit: { hour: "hour", session: "session" },
   privateInvoiceStatus: { draft: "Draft", issued: "Awaiting payment", paid: "Paid", void: "Void" },
   privateInvoiceView: { open: "Open", paid: "Paid", void: "Void" },
@@ -666,7 +693,7 @@ const en: Terms = {
     sign_in: "Sign-ins",
     break_glass: "Break-glass",
   },
-  signInState: { none: "Not invited", invited: "Invited", ready: "Can sign in" },
+  signInState: { none: "Not invited", invited: "Invited", ready: "Account ready" },
   auditSource: {
     staff: "Staff app",
     field: "Field app",
@@ -690,7 +717,7 @@ const es: Terms = {
     consultant: "Consultor",
     crisis: "Línea de crisis",
   },
-  clientStatus: { active: "Activo", on_hold: "En pausa", discharged: "Dado de alta" },
+  clientStatus: { active: "Activo", on_hold: "En pausa", discharged: "Egresado" },
   cardEndReason: { lost: "Perdida", damaged: "Dañada", discharged: "Cliente dado de alta", reissued: "Reemplazada" },
   cardReplaceReason: { lost: "Perdida", damaged: "Dañada", reissued: "Otro motivo" },
   service: { crisis: "Crisis", fbs: "FBS", consulting: "Consultoría", training: "Capacitación" },
@@ -738,7 +765,7 @@ const es: Terms = {
   visitStatus: {
     scheduled: "Programada",
     in_progress: "En curso",
-    submitted: "En espera de revisión",
+    submitted: "En revisión",
     approved: "Aprobada",
     sent_back: "Devuelta",
     billed: "Facturada",
@@ -747,7 +774,7 @@ const es: Terms = {
     missed: "Perdida",
   },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
-  visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Requiere revisión", other: "Sin verificar" },
+  visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Por revisar", other: "Sin verificar" },
   contentKind: { announcement: "Anuncio", article: "Biblioteca" },
   contentAudience: { owner: "Dueños", operations: "Operaciones", billing: "Facturación", bcba: "BCBA", consultant: "Consultores", crisis: "Línea de crisis", family: "Familias", facility: "Personal de centros", public: "Sitio web público" },
   contentStatus: { draft: "Borrador", scheduled: "Programado", live: "Publicado", ended: "Terminado", archived: "Retirado" },
@@ -785,6 +812,21 @@ const es: Terms = {
     MILEAGE_EDITED: "Millas cambiadas a mano",
     NO_LOCATION: "El teléfono no dio la ubicación",
     NO_ADDRESS_POINT: "La dirección no está en el mapa",
+  },
+  visitFlagShort: {
+    CARD_MISMATCH: "Otra tarjeta",
+    CARD_INACTIVE: "Tarjeta inactiva",
+    OUTSIDE_RADIUS: "Otro lugar",
+    LOW_GPS_ACCURACY: "Ubicación imprecisa",
+    OUTSIDE_AUTH_DATES: "Sin cobertura",
+    UNITS_EXCEEDED: "Unidades excedidas",
+    OFF_SCHEDULE: "Otra hora",
+    DURATION_UNUSUAL: "Duración inusual",
+    MANUAL_CHECKIN: "Registro manual",
+    CLOCK_SKEW: "Reloj incorrecto",
+    MILEAGE_EDITED: "Millas editadas",
+    NO_LOCATION: "Sin ubicación",
+    NO_ADDRESS_POINT: "Sin mapa",
   },
   visitCheck: { card: "Tarjeta", location: "Ubicación", time: "Hora", authorization: "Autorización" },
   checkInMethod: { qr: "Tarjeta escaneada", manual: "Manual", nfc: "Tarjeta acercada", site: "En el centro" },
@@ -825,7 +867,7 @@ const es: Terms = {
   approvalReasonHeading: { review: "Por qué necesita revisión", sent_back: "Qué hay que corregir", auto: "Controles" },
   planType: { crisis: "Plan de crisis", deescalation: "Guía de desescalada", fbs: "Plan FBS", assessment: "Evaluación", progress_report: "Informe de progreso" },
   planTypePlural: { crisis: "Planes de crisis", deescalation: "Guías de desescalada", fbs: "Planes FBS", assessment: "Evaluaciones", progress_report: "Informes de progreso" },
-  planStatus: { draft: "Borrador", signing: "Esperando firmas", final: "Final", superseded: "Reemplazado" },
+  planStatus: { draft: "Borrador", signing: "En firma", final: "Final", superseded: "Reemplazado" },
   planView: { action: "Requieren acción", due: "Revisión pendiente", drafts: "Borradores", all: "Todos los planes" },
   planViewEmpty: {
     action: "Ningún plan se está redactando ni espera firmas.",
@@ -862,7 +904,7 @@ const es: Terms = {
     contacts: "Contactos",
   },
   clientVisitRange: { authorization: "Esta autorización", "90d": "Últimos 90 días", all: "Todas" },
-  renewalRequestStatus: { draft: "Borrador, sin enviar", sent: "Enviada", answered: "Respondida" },
+  renewalRequestStatus: { draft: "Borrador", sent: "Enviada", answered: "Respondida" },
   caseRole: { consultant: "Consultor de conducta", crisis_backup: "Respaldo de la línea de crisis", bcba: "BCBA" },
   contactRelationship: {
     guardian: "Tutor legal",
@@ -914,7 +956,7 @@ const es: Terms = {
   },
   crisisCallViewEmpty: { open: "Todos los seguimientos están hechos.", all: "Aún no hay llamadas registradas." },
   referralSource: { form: "Formulario web", email: "Correo", phone: "Teléfono" },
-  referralStatus: { new: "Nuevo", contacted: "Contactado", accepted: "Aceptado", declined: "Rechazado", waitlisted: "En lista de espera" },
+  referralStatus: { new: "Nuevo", contacted: "Contactado", accepted: "Aceptado", declined: "Rechazado", waitlisted: "En espera" },
   referralUrgency: { week: "En una semana", month: "Este mes", planning: "Con tiempo" },
   referralRisk: {
     self_harm: "Se lastimó",
@@ -923,6 +965,14 @@ const es: Terms = {
     elopement: "Se escapó o desapareció",
     police: "Se llamó a la policía",
     hospital: "Hospital o retención psiquiátrica",
+  },
+  referralRiskShort: {
+    self_harm: "Autolesión",
+    harm_others: "Agresión",
+    property: "Daños materiales",
+    elopement: "Se escapó",
+    police: "Policía llamada",
+    hospital: "Retención hospitalaria",
   },
   livingSituation: {
     family_home: "Con su familia",
@@ -941,7 +991,7 @@ const es: Terms = {
     no_rate: "Sin tarifa para el día",
     after_entry: "Aprobada después de registrar",
   },
-  billingState: { draft: "Borrador", ready: "Lista para registrar", entered: "Registrada, en espera de pago", paid: "Pagada" },
+  billingState: { draft: "Borrador", ready: "Lista", entered: "Registrada", paid: "Pagada" },
   payUnit: { hour: "hora", session: "sesión" },
   privateInvoiceStatus: { draft: "Borrador", issued: "En espera de pago", paid: "Pagada", void: "Anulada" },
   privateInvoiceView: { open: "Abiertas", paid: "Pagadas", void: "Anuladas" },
@@ -1117,7 +1167,7 @@ const es: Terms = {
     sign_in: "Inicios de sesión",
     break_glass: "Acceso de emergencia",
   },
-  signInState: { none: "Sin invitar", invited: "Invitado", ready: "Puede entrar" },
+  signInState: { none: "Sin invitar", invited: "Invitado", ready: "Cuenta lista" },
   auditSource: {
     staff: "App del personal",
     field: "App de campo",

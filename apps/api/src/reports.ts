@@ -342,9 +342,12 @@ export function reportRoutes(db: Db) {
   });
 
   // DASH-03 ?team=me: checked-out visits whose note is not signed the agency's noteOverdueHours later, oldest first.
-  // Without team, every one the reader may see.
+  // Without team, every one the reader may see. CLIENT-01: the client by full name for an Owner, Operations,
+  // or the client's own BCBA or team member; as initials for anyone else.
   r.get("/reports/notes-overdue", async (c) => {
     const team = c.req.query("team") === "me";
+    const office = c.var.roles.includes("owner") || c.var.roles.includes("operations");
+    const reader = c.var.userId ?? null;
     const body = await inTenant(c, async (tx): Promise<NotesOverdueReport> => {
       const { noteOverdueHours } = await agencyRules(tx);
       const rows = await tx
@@ -352,8 +355,12 @@ export function reportRoutes(db: Db) {
           visitId: visits.id,
           staffId: staff.id,
           staffName: staff.name,
+          clientId: clients.id,
           firstName: clients.firstName,
           lastName: clients.lastName,
+          assigned: reader
+            ? sql<boolean>`(${clients.bcbaId} = ${reader} or exists (select 1 from app.client_team ct where ct.client_id = ${clients.id} and ct.staff_id = ${reader} and ct.ended_on is null))`
+            : sql<boolean>`false`,
           checkedOut: local(visits.checkOutAt),
           status: visits.status,
         })
@@ -375,7 +382,7 @@ export function reportRoutes(db: Db) {
         items: rows.map((x) => ({
           visitId: x.visitId,
           staff: { id: x.staffId, name: x.staffName },
-          client: initialsOf(x.firstName, x.lastName),
+          client: { id: x.clientId, name: office || x.assigned ? `${x.lastName}, ${x.firstName}` : initialsOf(x.firstName, x.lastName) },
           checkedOut: split(x.checkedOut)!,
           sentBack: x.status === "sent_back",
         })),

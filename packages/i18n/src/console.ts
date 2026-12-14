@@ -33,7 +33,7 @@ export const consoleWords = {
   operatorRole: { platform_admin: "Platform admin", platform_support: "Support" } satisfies Record<OperatorRole, string>,
   requestKind: { suspend: "Suspend", resume: "Resume", break_glass: "Support access" } satisfies Record<OperatorRequestKind, string>,
   requestState: {
-    waiting: "Waiting for a second operator",
+    waiting: "Needs approval",
     approved: "Approved",
     declined: "Declined",
     running: "Running",

@@ -17,12 +17,12 @@ export function planState(p: PlanSummary, today: string, lang: Lang): { text: st
       if (p.reviewWaiting) return p.reviewWaiting.forMe ? { text: w.readyForYou, tone: "warning" } : { text: w.withReviewer(p.reviewWaiting.reviewer), tone: "muted" };
       return { text: p.version > 1 ? w.draftReview : status.draft, tone: "muted" };
     case "signing":
-      if (p.changeRequest) return { text: w.changesBy(terms(lang).signerRole[p.changeRequest.role]), tone: "warning" };
+      if (p.changeRequest) return { text: w.changesBy, tone: "warning" };
       return { text: w.waiting(p.signatures.total - p.signatures.signed), tone: "warning" };
     case "final": {
       if (!p.reviewDue) return { text: status.final, tone: "ok" };
       const days = daysBetween(today, p.reviewDue);
-      if (days < 0) return { text: w.reviewOverdue(f.dateShort(p.reviewDue)), tone: "error" };
+      if (days < 0) return { text: w.reviewOverdue, tone: "error" };
       if (days <= 30) return { text: w.reviewDue(f.dateShort(p.reviewDue)), tone: "warning" };
       return { text: status.final, tone: "ok" };
     }

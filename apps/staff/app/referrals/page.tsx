@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { REFERRAL_CLOCK_HOURS, REFERRAL_PAGE_SIZE, REFERRAL_VIEWS } from "@tendline/contracts";
 import { CircleCheck, Inbox } from "@tendline/ui/icons";
@@ -25,10 +26,12 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const { t, terms, f } = await getWords();
   const w = t.clients.referrals;
   const view = REFERRAL_VIEWS.find((v) => v === raw.view) ?? "open";
-  const [list, centers, bcbas] = await Promise.all([listReferrals(view, raw.page), listRegionalCenters(), listStaff("bcba")]);
+  // DASH-02: Today links here with ?due=late to list only the open referrals past their answer time.
+  const late = view === "open" && raw.due === "late";
+  const [list, centers, bcbas] = await Promise.all([listReferrals(view, raw.page, late ? "late" : undefined), listRegionalCenters(), listStaff("bcba")]);
   const today = list.now.day;
 
-  const query = new URLSearchParams(Object.entries({ view: view === "open" ? undefined : view, page: list.page > 1 ? String(list.page) : undefined }).filter(([, v]) => v) as [string, string][]).toString();
+  const query = new URLSearchParams(Object.entries({ view: view === "open" ? undefined : view, due: late ? "late" : undefined, page: list.page > 1 ? String(list.page) : undefined }).filter(([, v]) => v) as [string, string][]).toString();
   const href = (v: string) => `/referrals${v === "open" ? "" : `?view=${v}`}`;
   const back = `/referrals${query ? `?${query}` : ""}`;
 
@@ -69,6 +72,13 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           </Alert>
         )}
 
+        {list.late !== null && (
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span>{w.lateOnly(list.late)}</span>
+            <Link href="/referrals" className="link link-primary font-semibold">{w.showAllOpen}</Link>
+          </p>
+        )}
+
         <StatusTabs
           label={w.statusTabs}
           tabs={REFERRAL_VIEWS.map((v) => ({ label: terms.referralView[v], href: href(v), count: list.counts[v], current: v === view }))}
@@ -80,7 +90,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
               <ReferralsTable items={list.items} selected={detail.id} today={today} query={query} />
-              <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.counts[view]} />
+              <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[view]} />
               <p className="text-sm text-secondary">
                 {view === "open" && due.length > 0 && w.onClock(due.length)}
                 {monthLine}

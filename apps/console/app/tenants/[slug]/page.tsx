@@ -152,7 +152,7 @@ export default async function TenantPage({ params }: Props) {
                         {/* Stacked on a phone: the app on its own line, then DNS with the buttons beside it. */}
                         <td data-label="App" className={STACK_LINE}>{domainKind[d.kind]}</td>
                         <td data-label="DNS">
-                          {d.verifiedAt ? <StateLabel text="Verified" tone="ok" /> : <StateLabel text="Not pointed yet" tone="warning" />}
+                          {d.verifiedAt ? <StateLabel text="Verified" tone="ok" /> : <StateLabel text="Not pointed" tone="warning" />}
                         </td>
                         <td className="w-px text-end whitespace-nowrap">
                           <DomainActions domain={d} canEdit={isAdmin} />

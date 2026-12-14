@@ -93,8 +93,9 @@ function DockLink({ item, Link }: { item: SidebarItem; Link: ElementType }) {
       ) : (
         <Icon aria-hidden />
       )}
-      <DockLabel>
-        {item.label}
+      {/* One line under the icon, never two (navigation.md §11, §12). */}
+      <DockLabel className="max-w-full truncate">
+        {item.dockLabel ?? item.label}
         {extra && <span className="sr-only">, {extra}</span>}
       </DockLabel>
     </Link>

@@ -119,7 +119,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
                           {i.paidCents === null ? (
                             <StateLabel text={w.awaitingPayment} tone="warning" />
                           ) : short > 0 ? (
-                            <StateLabel text={w.paidShort(f.dateShort(i.paidOn!), dollars(short))} tone="error" />
+                            <StateLabel text={w.paidShort(dollars(short))} tone="error" />
                           ) : (
                             <StateLabel text={w.paidOn(f.dateShort(i.paidOn!))} tone="ok" />
                           )}

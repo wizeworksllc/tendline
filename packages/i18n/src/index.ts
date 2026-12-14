@@ -34,6 +34,8 @@ const nav = {
     notices: "Notices",
     noticesCount: "unread",
     library: "News and library",
+    /** The phone dock's one-line label for the same place (navigation.md §11). */
+    libraryDock: "News",
     libraryCount: "waiting for you",
     caseload: "Caseload",
     referrals: "Referrals",
@@ -74,6 +76,7 @@ const nav = {
     notices: "Avisos",
     noticesCount: "sin leer",
     library: "Noticias y biblioteca",
+    libraryDock: "Noticias",
     libraryCount: "le esperan",
     caseload: "Casos",
     referrals: "Referidos",

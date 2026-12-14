@@ -60,7 +60,8 @@ export function visitState(v: Pick<VisitSummary, "status" | "verification" | "fl
   if (v.status === "missed") return { text: k.visitStatus.missed, tone: "warning" };
   if (v.late) return { text: staffWords(lang).shared.visit.notCheckedIn, tone: "warning" };
   if (v.status === "scheduled") return { text: k.visitStatus.scheduled, tone: "muted" };
-  if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlag[v.flags[0].code], tone: "warning" };
+  // D-62: a badge says the check in a word or two; the row or the record gives the reason.
+  if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlagShort[v.flags[0].code], tone: "warning" };
   if (v.status === "in_progress") return { text: k.visitStatus.in_progress, tone: "ok" };
   return { text: k.visitPinState.verified, tone: "ok" };
 }

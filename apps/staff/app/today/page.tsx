@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, BookOpen, CalendarDays, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin, Smartphone } from "@tendline/ui/icons";
+import { AlertTriangle, BookOpen, CalendarDays, ChevronRight, CircleCheck, CircleX, Megaphone, PenLine, PhoneCall, Pin, Smartphone } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
@@ -16,9 +16,8 @@ import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
-import { dueText } from "@/lib/referrals";
 import { getReport, overdueNotes } from "@/app/reports/data";
-import { NotesOverdue, ReferralsOnClock, SHORT_LIST, TeamHours } from "./panels";
+import { NotesOverdue, PanelHead, ReferralsOnClock, SEE_ALL, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -40,11 +39,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.today.title };
 }
 
-// On a phone each link is a full 44 px tap target; beside a heading it keeps its line.
-const SEE_ALL_LINK = "link link-primary inline-flex min-h-11 shrink-0 items-center text-sm font-semibold sm:min-h-0";
+const SEE_ALL_LINK = SEE_ALL;
 
 /** Plans waiting for a signature shown one by one; past this, one line counts the rest. */
 const SIGN_SHOWN = 3;
+
+/** "Needs you" lines shown before "Show N more" (D-62). */
+const TASKS_SHOWN = 5;
+
+/** Today's visits the card shows: a late one first, then one under way, then the next to start (D-62). */
+const visitRank = (v: { late: boolean; status: string }) => (v.late ? 0 : v.status === "in_progress" ? 1 : v.status === "scheduled" ? 2 : 3);
 
 /** One thing someone has to act on, and where to act on it. */
 interface Task {
@@ -65,6 +69,10 @@ interface Task {
  * and the crisis calls for their clients since yesterday (DASH-03, CRISIS-05).
  * Each number comes from the same query as the page it links to, and each part
  * shows only for the roles that may see it (PLAT-01).
+ *
+ * D-62: "Needs you" holds only what no panel on the page shows. Overdue notes,
+ * referrals on the clock, visits waiting for review and authorizations ending
+ * have their own panels, each with its count, its first three and "See all".
  */
 export default async function TodayPage() {
   const user = await currentUser();
@@ -140,8 +148,6 @@ export default async function TodayPage() {
   const nextStep = setupSteps.find((s) => !s.done);
 
   const late = day?.items.filter((v) => v.late).length ?? 0;
-  const flagged = review?.items.filter((v) => v.verification === "flagged").length ?? 0;
-  const oldest = review?.items[0];
 
   const tasks: Task[] = [];
   if (nextStep) {
@@ -164,21 +170,6 @@ export default async function TodayPage() {
       action: t.seeVisits,
     });
   }
-  if (review?.counts.review) {
-    tasks.push({
-      key: "review",
-      tone: "warning",
-      title: t.review.title(review.counts.review),
-      detail: [
-        oldest ? t.review.oldest(f.shortDay(oldest.scheduledStart.day)) : "",
-        flagged ? t.review.flagged(flagged) : t.review.noneFlagged,
-      ]
-        .filter(Boolean)
-        .join(" "),
-      href: "/approvals",
-      action: t.review.action,
-    });
-  }
   if (review?.counts.sent_back) {
     tasks.push({
       key: "sent-back",
@@ -196,16 +187,6 @@ export default async function TodayPage() {
       title: t.unauthorized.title(clients.attention.unauthorized),
       detail: t.unauthorized.text,
       href: "/clients?attention=unauthorized",
-      action: t.seeClients,
-    });
-  }
-  if (may.renewals && clients?.attention.ending) {
-    tasks.push({
-      key: "ending",
-      tone: "warning",
-      title: t.ending.title(clients.attention.ending),
-      detail: t.ending.text(clients.attention.ending),
-      href: "/clients?attention=ending&sort=ending",
       action: t.seeClients,
     });
   }
@@ -229,42 +210,9 @@ export default async function TodayPage() {
       action: t.seeStaff,
     });
   }
-  // DASH-02: new referrals on the 24-hour clock (REF-04).
+  // DASH-02: new referrals on the 24-hour clock (REF-04). Their panel lists them; the late ones get their own link.
   const onClock = (referrals?.items ?? []).filter((r) => r.status === "new" && r.minutesLeft !== null).sort((a, b) => a.minutesLeft! - b.minutesLeft!);
   const pastDue = onClock.filter((r) => r.minutesLeft! < 0).length;
-  const dueSoon = onClock.filter((r) => r.minutesLeft! >= 0 && r.minutesLeft! < 24 * 60).length;
-  if (pastDue) {
-    tasks.push({
-      key: "referrals-overdue",
-      tone: "error",
-      title: t.referralsOverdue.title(pastDue),
-      detail: t.referralsOverdue.text,
-      href: "/referrals",
-      action: t.answer,
-    });
-  }
-  if (dueSoon) {
-    tasks.push({
-      key: "referrals-due",
-      tone: "warning",
-      title: t.referralsDue.title(dueSoon),
-      detail: t.referralsDue.text,
-      href: "/referrals",
-      action: t.answer,
-    });
-  }
-  // DASH-02: a new referral shows from the moment it arrives, not only in its last day.
-  const later = onClock.filter((r) => r.minutesLeft! >= 24 * 60);
-  if (later.length && !dueSoon) {
-    tasks.push({
-      key: "referrals-new",
-      tone: "info",
-      title: t.referralsNew.title(later.length),
-      detail: t.referralsNew.text(dueText(later[0]!.respondBy, day?.today ?? onCall?.today.day ?? "", lang)),
-      href: "/referrals",
-      action: t.answer,
-    });
-  }
   // DASH-02: month-end readiness. Last month's worksheets that are not yet in the eBilling portal.
   const lastMonth = billing?.previous;
   const notEntered = lastMonth?.centers.filter((c) => c.lines > 0 && (c.state === "draft" || c.state === "ready")) ?? [];
@@ -277,19 +225,6 @@ export default async function TodayPage() {
       detail: [t.monthEnd.text, held ? t.monthEnd.held(held) : ""].filter(Boolean).join(" "),
       href: `/billing?month=${lastMonth.month}`,
       action: t.openBilling,
-    });
-  }
-  // DASH-03: notes not signed a day after check-out.
-  const overdue = notes?.items ?? [];
-  if (overdue.length) {
-    const first = overdue[0]!;
-    tasks.push({
-      key: "notes",
-      tone: "warning",
-      title: t.notes.title(overdue.length),
-      detail: t.notes.text(notes!.hours, first.staff.name, f.shortDay(first.checkedOut.day)),
-      href: overdue.length === 1 ? `/visits/${first.visitId}` : "#notes-overdue",
-      action: overdue.length === 1 ? t.openVisit : t.seeNotes,
     });
   }
   // CRISIS-05: a BCBA reads the calls for their clients the next morning.
@@ -399,6 +334,10 @@ export default async function TodayPage() {
   const branding = await getBranding();
   const readerDay = today0;
   const seeAll = SEE_ALL_LINK;
+  const nextVisits = day
+    ? [...day.items].sort((a, b) => visitRank(a) - visitRank(b)).slice(0, SHORT_LIST).sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))
+    : [];
+  const newsMore = news.more + Math.max(0, news.cards.length - SHORT_LIST);
 
   return (
     <div className="flex flex-col gap-6">
@@ -429,9 +368,9 @@ export default async function TodayPage() {
         </Alert>
       )}
 
-      {/* The side panels sit two across on a tablet, beside the work from 1024 px of page, and two across beside it again on a wide screen, so no line runs too long. */}
+      {/* The side panels sit two across on a tablet, beside the work from 56 rem of page (a 1280 px screen with the sidebar open), and two across beside it again on a wide screen, so no line runs too long. */}
       <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-6 @5xl:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-cols-[minmax(0,1fr)_49.5rem]">
+      <div className="grid grid-cols-1 items-start gap-6 @[56rem]:grid-cols-[minmax(0,1fr)_22rem] @5xl:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-cols-[minmax(0,1fr)_49.5rem]">
         <div className="flex min-w-0 flex-col gap-6 @container">
           <Card>
             <CardBody className="gap-1">
@@ -439,24 +378,17 @@ export default async function TodayPage() {
                 {t.needsYou}
               </Heading>
               {tasks.length ? (
-                <List>
-                  {tasks.map((t) => {
-                    const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : t.tone === "sign" ? PenLine : PhoneCall;
-                    return (
-                      <ListRow key={t.key} className="flex-wrap items-start gap-x-3 gap-y-1 px-0 py-3">
-                        <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : t.tone === "warning" ? "text-warning" : "text-primary"}`} />
-                        <ListColGrow className="flex min-w-0 basis-0 flex-col gap-0.5">
-                          <span className="font-semibold">{t.title}</span>
-                          <span className="text-secondary">{t.detail}</span>
-                        </ListColGrow>
-                        {/* Beside the words from 640 px; under them, lined up with the words, on a phone. */}
-                        <Link href={t.href} className="link link-primary ml-8 inline-flex min-h-11 basis-full items-center font-semibold sm:ml-0 sm:min-h-0 sm:basis-auto sm:self-center">
-                          {t.action}
-                        </Link>
-                      </ListRow>
-                    );
-                  })}
-                </List>
+                <>
+                  <TaskList tasks={tasks.slice(0, TASKS_SHOWN)} />
+                  {tasks.length > TASKS_SHOWN && (
+                    <Collapse ghost>
+                      <CollapseTitle className="min-h-11 px-0 font-semibold text-primary">{t.showMore(tasks.length - TASKS_SHOWN)}</CollapseTitle>
+                      <CollapseContent className="px-0">
+                        <TaskList tasks={tasks.slice(TASKS_SHOWN)} />
+                      </CollapseContent>
+                    </Collapse>
+                  )}
+                </>
               ) : (
                 <EmptyState
                   icon={<CircleCheck aria-hidden />}
@@ -475,11 +407,11 @@ export default async function TodayPage() {
                     {t.office}
                   </Heading>
                   <Link href="/library" className={seeAll}>
-                    {news.more ? t.moreInLibrary(news.more) : t.library}
+                    {newsMore ? t.moreInLibrary(newsMore) : t.library}
                   </Link>
                 </div>
                 <List>
-                  {news.cards.map((c) => {
+                  {news.cards.slice(0, SHORT_LIST).map((c) => {
                     const Icon = c.kind === "announcement" ? Megaphone : BookOpen;
                     return (
                       <ListRow key={c.id} className="items-start gap-3 px-0 py-3">
@@ -507,27 +439,42 @@ export default async function TodayPage() {
           )}
 
           {!day ? null : day.items.length ? (
-            // "Print schedule" prints only this, under the agency's logo (WEB-08) and a line naming the agency and the day.
+            // "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day.
+            // On screen the card shows three (D-62): late, under way, then next.
             <div data-print className="print:w-full">
-            <VisitsTable
-              visits={day.items}
-              header={
-                <CardBody className="flex-row flex-wrap items-baseline justify-between gap-2 pb-2">
-                  {branding && (
-                    <span className="hidden w-full pb-2 print:block">
-                      <AgencyLockup branding={branding} size="sm" />
-                    </span>
-                  )}
-                  <Heading level={2} size={5}>
-                    <span className="print:hidden">{t.visits}</span>
-                    <span className="hidden print:inline">{t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}</span>
-                  </Heading>
-                  <Link href="/visits" className={`${seeAll} print:hidden`}>
-                    {t.openVisits}
-                  </Link>
-                </CardBody>
-              }
-            />
+              <div className="print:hidden">
+                <VisitsTable
+                  fullNames
+                  visits={nextVisits}
+                  header={
+                    <CardBody className="pb-2">
+                      <PanelHead
+                        title={t.visits}
+                        count={day.items.length}
+                        all={{ href: "/visits", label: day.items.length > SHORT_LIST ? t.seeAll(day.items.length) : t.openVisits }}
+                      />
+                    </CardBody>
+                  }
+                />
+              </div>
+              <div className="hidden print:block">
+                <VisitsTable
+                  fullNames
+                  visits={day.items}
+                  header={
+                    <CardBody className="pb-2">
+                      {branding && (
+                        <span className="w-full pb-2">
+                          <AgencyLockup branding={branding} size="sm" />
+                        </span>
+                      )}
+                      <Heading level={2} size={5}>
+                        {t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}
+                      </Heading>
+                    </CardBody>
+                  }
+                />
+              </div>
             </div>
           ) : (
             <Card>
@@ -545,7 +492,7 @@ export default async function TodayPage() {
           )}
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @5xl:grid-cols-1 @[96rem]:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @[56rem]:grid-cols-1 @[96rem]:grid-cols-2">
           {/* CRISIS-05: an agency with no crisis line has no one to be on call. */}
           {onCall && (await getBranding())?.crisisLineNumber && <OnCallNow week={onCall} />}
 
@@ -553,21 +500,16 @@ export default async function TodayPage() {
 
           {notes && <NotesOverdue items={notes.items} hours={notes.hours} />}
 
-          {referrals && <ReferralsOnClock items={onClock} total={onClock.length} />}
+          {referrals && <ReferralsOnClock items={onClock} late={pastDue} />}
 
           {review && (
           <Card>
             <CardBody className="gap-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Heading level={2} size={5}>
-                  {t.waitingLongest}
-                </Heading>
-                {review.counts.review > SHORT_LIST && (
-                  <Link href="/approvals" className={seeAll}>
-                    {t.seeAll(review.counts.review)}
-                  </Link>
-                )}
-              </div>
+              <PanelHead
+                title={t.waitingLongest}
+                count={review.counts.review}
+                all={review.counts.review > SHORT_LIST ? { href: "/approvals", label: t.seeAll(review.counts.review) } : null}
+              />
               {waiting.length ? (
                 <List>
                   {waiting.map((v) => (
@@ -594,16 +536,11 @@ export default async function TodayPage() {
           {clients && (
           <Card>
             <CardBody className="gap-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Heading level={2} size={5}>
-                  {t.authEnding}
-                </Heading>
-                {clients.attention.ending > SHORT_LIST && (
-                  <Link href="/clients?attention=ending&sort=ending" className={seeAll}>
-                    {t.seeAll(clients.attention.ending)}
-                  </Link>
-                )}
-              </div>
+              <PanelHead
+                title={t.authEnding}
+                count={clients.attention.ending}
+                all={clients.attention.ending > SHORT_LIST ? { href: "/clients?attention=ending&sort=ending", label: t.seeAll(clients.attention.ending) } : null}
+              />
               {ending.length ? (
                 <List>
                   {ending.map((c) => {
@@ -620,7 +557,7 @@ export default async function TodayPage() {
                             {left >= 0 && t.left(left)}
                           </span>
                         </ListColGrow>
-                        <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} />
+                        <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} sayUsed />
                       </ListRow>
                     );
                   })}
@@ -693,5 +630,35 @@ async function OnCallNow({ week }: { week: OnCallWeek }) {
         )}
       </CardBody>
     </Card>
+  );
+}
+
+/**
+ * The "Needs you" lines. The link sits right of the words at every width and
+ * the whole row taps; on a phone it is a chevron, so a line stays two lines.
+ */
+function TaskList({ tasks }: { tasks: Task[] }) {
+  return (
+    <List>
+      {tasks.map((t) => {
+        const Icon = t.tone === "error" ? CircleX : t.tone === "warning" ? AlertTriangle : t.tone === "sign" ? PenLine : PhoneCall;
+        return (
+          <ListRow key={t.key} className="relative items-start gap-3 px-0 py-3">
+            <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-error" : t.tone === "warning" ? "text-warning" : "text-primary"}`} />
+            <ListColGrow className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-semibold">{t.title}</span>
+              <span className="text-secondary">{t.detail}</span>
+            </ListColGrow>
+            <Link
+              href={t.href}
+              className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold after:absolute after:inset-0 sm:min-h-0"
+            >
+              <span className="sr-only sm:not-sr-only">{t.action}</span>
+              <ChevronRight aria-hidden className="size-5 sm:hidden" />
+            </Link>
+          </ListRow>
+        );
+      })}
+    </List>
   );
 }

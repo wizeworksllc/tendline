@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { FacilitySession } from "@tendline/contracts";
-import type { Lang, StaffWords, Terms } from "@tendline/i18n";
+import type { StaffWords, Terms } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
 import { Definitions, Muted } from "@/components/definitions";
 import { StateLabel, type Tone } from "@/components/state-label";
@@ -30,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Where a session stands, in words, with the first flag when it has one. */
-function sessionState(s: FacilitySession, lang: Lang, terms: Terms, w: StaffWords["settings"]["facilities"]): { text: string; tone: Tone } {
+function sessionState(s: FacilitySession, terms: Terms, w: StaffWords["settings"]["facilities"]): { text: string; tone: Tone } {
   if (s.status === "cancelled") return { text: terms.facilitySessionStatus.cancelled, tone: "muted" };
   if (s.status === "scheduled") return { text: terms.facilitySessionStatus.scheduled, tone: "waiting" };
   if (s.status === "in_progress") return { text: terms.facilitySessionStatus.in_progress, tone: "waiting" };
-  if (s.flags.length) return { text: flagReason(s.flags[0]!, lang), tone: "warning" };
+  if (s.flags.length) return { text: terms.visitFlagShort[s.flags[0]!.code], tone: "warning" };
   return { text: w.doneVerified, tone: "ok" };
 }
 
@@ -117,7 +117,7 @@ async function SessionTable({ caption, sessions, staff, today }: { caption: stri
         </thead>
         <tbody>
           {sessions.map((x) => {
-            const state = sessionState(x, lang, terms, w);
+            const state = sessionState(x, terms, w);
             return (
               <tr key={x.id} className={x.status === "cancelled" ? "text-secondary" : undefined}>
                 <th scope="row" className="font-normal">
@@ -135,6 +135,7 @@ async function SessionTable({ caption, sessions, staff, today }: { caption: stri
                 <td>
                   <span className="flex flex-col items-start gap-1">
                     <StateLabel text={state.text} tone={state.tone} />
+                    {x.flags[0] && <span className="text-sm">{flagReason(x.flags[0], lang)}</span>}
                     {x.minutes !== null && <span className="text-secondary">{f.duration(x.minutes)}</span>}
                     {x.invoice && <Link className="link text-sm" href={`/billing/private-pay/${x.invoice.id}`}>{x.invoice.number ? w.invoiceNo(x.invoice.number) : w.onDraft}</Link>}
                     {x.cancelReason && <span className="text-secondary">{x.cancelReason}</span>}

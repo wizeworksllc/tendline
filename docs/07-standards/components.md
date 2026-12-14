@@ -99,9 +99,11 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 | --- | --- | --- |
 | Background work finishing (offline items sent, export ready) | Toast: `useToast().add()` | Title in the past tense and specific ("3 visits sent"). 5 s; errors stay until closed. Bottom-right on desktop, top on phones, at most 3 at once. Actions the person just took on a row get Undo in the row instead. |
 | A condition on this page to know or fix | `Alert` | Placed where the problem is. Title states the fact, the body says what to do, one link at most. After a failed submit, the error alert takes focus. |
-| The state of one thing | `Status`, with an icon and a word | The six fixed statuses: Verified, Needs review, Missed, Waiting for you, In progress, Scheduled. Add a new one here before using it. Use the same word in every app. |
+| The state of one thing | `Status`, with an icon and a word | The six fixed statuses: Verified, Needs review, Missed, Note due, In progress, Scheduled. Add a new one here before using it. Use the same word in every app. |
 | A category or label | `Badge` (chip) | Not clickable. If it does something, make it a button. |
 | A count waiting | Count badge | Counts above 99 show "99+". |
+
+**Badges are one word, two at most (D-62).** A badge (a `Status`, a `StateLabel` or a chip) says a state, never a sentence: "Over units", not "Goes past the authorized units". It may carry one value with it: a count, a date, an amount or a version ("Paid Dec 3", "Ends in 12 days", "Replaced by v3"). The reason in full goes in the row text, under the badge, or on the record. A word list a badge reads from has a short form next to its long one when both are needed (`terms().visitFlagShort` beside `terms().visitFlag`). `packages/i18n/test/badges.test.ts` fails the build when a badge word list holds more than two words; add a new badge list to it.
 
 **No PHI in toasts.** Toasts show on shared and projected screens: use initials and dates only. Never show a toast and an inline alert for the same thing. Errors that block work belong next to the problem, not in a toast.
 
@@ -159,6 +161,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 - `Breadcrumb` on any page more than one level deep.
 - `Stats`: up to 4 numbers per page. Each says what it counts and over what period, and links to the records behind it.
 - `MetadataList` for pairs of labels and values about one record.
+- **Lists on a page that is not a list (D-62).** On Today, a dashboard or a record's overview, a list panel shows its first 3 rows, its count in the heading ("Notes overdue · 21"), and "See all N" to a page that lists every one, with the same filter. Never "And 16 more" with nowhere to go, and never a link that only scrolls the same page. A to-do list such as Today's "Needs you" shows 5 and folds the rest under "Show N more". A line in "Needs you" never repeats a panel the same reader sees on the page.
 
 ## Tests
 

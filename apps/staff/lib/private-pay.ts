@@ -30,7 +30,7 @@ export function invoiceState(i: PrivateInvoiceSummary, lang: Lang): { text: stri
     case "paid": {
       const short = i.amountCents - (i.paidCents ?? 0);
       if (short <= 0) return { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
-      return { text: w.paidPart(f.dateShort(i.paidOn!), f.money(short)), tone: i.overdue ? "error" : "warning" };
+      return { text: w.paidPart(f.money(short)), tone: i.overdue ? "error" : "warning" };
     }
     case "void":
       return { text: w.void, tone: "muted" };

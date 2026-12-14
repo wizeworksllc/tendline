@@ -98,6 +98,7 @@ const LISTS = {
   visitView: VISIT_VIEWS,
   visitLocation: VISIT_LOCATIONS,
   visitFlag: VISIT_FLAG_CODES,
+  visitFlagShort: VISIT_FLAG_CODES,
   visitCheck: VISIT_CHECKS,
   checkInMethod: CHECK_IN_METHODS,
   visitCheckAsks: VISIT_CHECKS,

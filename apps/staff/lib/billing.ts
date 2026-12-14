@@ -27,7 +27,7 @@ export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): {
   const i = c.invoice;
   if (i?.paidCents != null) {
     const short = i.amountCents - i.paidCents;
-    return short > 0 ? { text: w.paidShort(f.dateShort(i.paidOn!), f.money(short)), tone: "warning" } : { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
+    return short > 0 ? { text: w.paidShort(f.money(short)), tone: "warning" } : { text: w.paid(f.dateShort(i.paidOn!)), tone: "ok" };
   }
   if (i) return { text: brief ? w.awaitingPayment : w.enteredAwaiting(f.dateShort(i.enteredOn)), tone: "muted" };
   if (!c.center.layoutChecked) return { text: w.needsSample, tone: "warning" };

@@ -8,7 +8,7 @@ const en = {
   state: {
     scheduled: "Scheduled",
     inProgress: "In progress",
-    waitingForYou: "Waiting for you",
+    waitingForYou: "Note due",
     needsReview: "Needs review",
     verified: "Verified",
     done: "Done",
@@ -80,7 +80,7 @@ const es: typeof en = {
   state: {
     scheduled: "Programada",
     inProgress: "En curso",
-    waitingForYou: "Pendiente de usted",
+    waitingForYou: "Nota pendiente",
     needsReview: "Por revisar",
     verified: "Verificada",
     done: "Terminada",

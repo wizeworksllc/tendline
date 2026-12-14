@@ -295,7 +295,7 @@ const en = {
     visit: "Visit",
     service: "Service",
     row: (initials: string, day: string, staff: string) => `${initials}, visit on ${day} with ${staff}`,
-    passed: "Passed every check",
+    passed: "All passed",
     andMore: (n: number) => ` and ${n} more`,
     back: "Back to the list",
     openRecord: "Open visit record",
@@ -572,13 +572,6 @@ const en = {
       text: (n: number) =>
         `${n === 1 ? "It was" : "Each was"} booked to start more than 15 minutes ago. Call the consultant, or move the visit.`,
     },
-    review: {
-      title: (n: number) => `${n} ${n === 1 ? "visit waits" : "visits wait"} for review`,
-      oldest: (day: string) => `The oldest is from ${day}.`,
-      flagged: (n: number) => `${n} ${n === 1 ? "is" : "are"} flagged.`,
-      noneFlagged: "None are flagged.",
-      action: "Review",
-    },
     sentBack: {
       title: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} sent back`,
       text: (n: number) => `${n === 1 ? "It waits" : "Each waits"} for its consultant to fix it or explain it.`,
@@ -586,11 +579,6 @@ const en = {
     unauthorized: {
       title: (n: number) => `${n} ${n === 1 ? "active client has" : "active clients have"} no open authorization`,
       text: "Their visits can't be billed until the Regional Center sends a new one.",
-    },
-    ending: {
-      title: (n: number) => `${n} ${n === 1 ? "authorization ends" : "authorizations end"} within 30 days`,
-      text: (n: number): string =>
-        n === 1 ? "Ask the Regional Center for the renewal before the last day." : "Ask the Regional Center for each renewal before the last day.",
     },
     lapsed: {
       title: (n: number) => `${n} ${n === 1 ? "staff member has" : "staff have"} a lapsed or missing credential`,
@@ -600,27 +588,10 @@ const en = {
       title: (n: number) => `${n} ${n === 1 ? "staff member has" : "staff have"} a credential that expires within 30 days`,
       text: "Ask for the renewed card now.",
     },
-    referralsOverdue: {
-      title: (n: number) => `${n} ${n === 1 ? "referral is" : "referrals are"} past the answer time`,
-      text: "Call or email the Service Coordinator with a decision or a waitlist date.",
-    },
-    referralsDue: {
-      title: (n: number) => `${n} ${n === 1 ? "referral needs" : "referrals need"} an answer within a day`,
-      text: "The 24-hour clock counts working days only.",
-    },
-    referralsNew: {
-      title: (n: number) => `${n} new ${n === 1 ? "referral" : "referrals"} to answer`,
-      text: (due: string) => `The first is due by ${due}. The 24-hour clock counts working days only.`,
-    },
     monthEnd: {
       title: (n: number, month: string) => `${n} ${n === 1 ? "worksheet" : "worksheets"} for ${month} ${n === 1 ? "is" : "are"} not entered`,
       text: "Enter each in the Regional Center's eBilling portal, then mark it entered.",
       held: (n: number) => `${n} ${n === 1 ? "visit is" : "visits are"} held back.`,
-    },
-    notes: {
-      title: (n: number) => `${n} ${n === 1 ? "note is" : "notes are"} overdue`,
-      text: (hours: number, staff: string, day: string) =>
-        `Not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out. The oldest is ${possessive(staff)}, from ${day}.`,
     },
     crisis: {
       title: (n: number) => `${n} ${n === 1 ? "crisis call" : "crisis calls"} for your clients since yesterday`,
@@ -674,10 +645,7 @@ const en = {
       action: "Continue",
     },
     seeStaff: "See staff",
-    answer: "Answer",
     openBilling: "Open billing",
-    openVisit: "Open visit",
-    seeNotes: "See notes",
     readLog: "Read log",
     visitsToday: (n: number, done: number, late: number) =>
       `${n} ${n === 1 ? "visit" : "visits"} today${done ? `, ${done} done` : ""}${late ? `, ${late} not checked into` : ""}.`,
@@ -692,7 +660,7 @@ const en = {
     moreInLibrary: (n: number) => `${n} more in News and library`,
     library: "News and library",
     pinned: "Pinned",
-    confirmRead: "Confirm you've read it",
+    confirmRead: "To confirm",
     updated: "Updated",
     visits: "Today's visits",
     openVisits: "Open Visits",
@@ -727,9 +695,20 @@ const en = {
     notesOverdue: "Notes overdue",
     checkedOut: (client: string, day: string, time: string) => `${client} · Checked out ${day}, ${time}`,
     sentBackMark: " · Sent back",
-    andMore: (n: number) => `And ${n} more, newer than these.`,
     noneOverdue: "No notes are overdue",
     noneOverdueText: (hours: number) => `A note not signed ${hours} hours after check-out shows here.`,
+    /** D-62: a side panel's heading carries how many there are. */
+    counted: (title: string, n: number) => `${title} · ${n}`,
+    seeLate: (n: number) => (n === 1 ? "1 is past its answer time" : `${n} are past their answer time`),
+    showMore: (n: number) => `Show ${n} more`,
+    /** DASH-03: every overdue note, the page "See all" opens. */
+    notesPage: {
+      lede: (hours: number) => `Session notes not signed ${hours === 24 ? "a day" : `${hours} hours`} after check-out, oldest first. Each waits on its consultant.`,
+      checkedOut: "Checked out",
+      note: "Note",
+      notSigned: "Not signed",
+      oldest: (n: number) => `Showing the oldest ${n}.`,
+    },
   },
   /** PLAT-04: the person's notices. */
   notices: {
@@ -1047,7 +1026,7 @@ const es: Words = {
     visit: "Visita",
     service: "Servicio",
     row: (initials, day, staff) => `${initials}, visita del ${day} con ${staff}`,
-    passed: "Pasó todas las verificaciones",
+    passed: "Todo bien",
     andMore: (n) => ` y ${n} más`,
     back: "Volver a la lista",
     openRecord: "Abrir el expediente de la visita",
@@ -1316,13 +1295,6 @@ const es: Words = {
       text: (n) =>
         `${n === 1 ? "Debía empezar" : "Cada una debía empezar"} hace más de 15 minutos. Llame al consultor o mueva la visita.`,
     },
-    review: {
-      title: (n) => `${n} ${n === 1 ? "visita espera" : "visitas esperan"} revisión`,
-      oldest: (day) => `La más antigua es del ${day}.`,
-      flagged: (n) => `${n} ${n === 1 ? "está marcada" : "están marcadas"}.`,
-      noneFlagged: "Ninguna está marcada.",
-      action: "Revisar",
-    },
     sentBack: {
       title: (n) => `${n} ${n === 1 ? "visita está devuelta" : "visitas están devueltas"}`,
       text: (n) => `${n === 1 ? "Espera" : "Cada una espera"} a que su consultor la corrija o la explique.`,
@@ -1330,11 +1302,6 @@ const es: Words = {
     unauthorized: {
       title: (n) => `${n} ${n === 1 ? "cliente activo no tiene" : "clientes activos no tienen"} autorización abierta`,
       text: "Sus visitas no se pueden facturar hasta que el Centro Regional envíe una nueva.",
-    },
-    ending: {
-      title: (n) => `${n} ${n === 1 ? "autorización termina" : "autorizaciones terminan"} en menos de 30 días`,
-      text: (n) =>
-        n === 1 ? "Pida la renovación al Centro Regional antes del último día." : "Pida cada renovación al Centro Regional antes del último día.",
     },
     lapsed: {
       title: (n) => `${n} ${n === 1 ? "miembro del personal tiene" : "miembros del personal tienen"} una credencial vencida o faltante`,
@@ -1344,27 +1311,10 @@ const es: Words = {
       title: (n) => `${n} ${n === 1 ? "miembro del personal tiene" : "miembros del personal tienen"} una credencial que vence en menos de 30 días`,
       text: "Pida ya la tarjeta renovada.",
     },
-    referralsOverdue: {
-      title: (n) => `${n} ${n === 1 ? "referido pasó" : "referidos pasaron"} la hora de respuesta`,
-      text: "Llame o escriba al Coordinador de Servicios con una decisión o una fecha de lista de espera.",
-    },
-    referralsNew: {
-      title: (n) => `${n} ${n === 1 ? "referido nuevo" : "referidos nuevos"} por responder`,
-      text: (due) => `El primero vence: ${due}. El reloj de 24 horas cuenta solo días hábiles.`,
-    },
-    referralsDue: {
-      title: (n) => `${n} ${n === 1 ? "referido necesita" : "referidos necesitan"} respuesta en menos de un día`,
-      text: "El reloj de 24 horas cuenta solo días hábiles.",
-    },
     monthEnd: {
       title: (n, month) => `${n} ${n === 1 ? "hoja de" : "hojas de"} ${month} sin registrar`,
       text: "Registre cada una en el portal eBilling del Centro Regional y luego márquela como registrada.",
       held: (n) => `${n} ${n === 1 ? "visita está retenida" : "visitas están retenidas"}.`,
-    },
-    notes: {
-      title: (n) => `${n} ${n === 1 ? "nota está vencida" : "notas están vencidas"}`,
-      text: (hours, staff, day) =>
-        `Sin firmar ${hours === 24 ? "un día" : `${hours} horas`} después de la salida. La más antigua es de ${staff}, del ${day}.`,
     },
     crisis: {
       title: (n) => `${n} ${n === 1 ? "llamada de crisis" : "llamadas de crisis"} de sus clientes desde ayer`,
@@ -1417,10 +1367,7 @@ const es: Words = {
       action: "Continuar",
     },
     seeStaff: "Ver personal",
-    answer: "Responder",
     openBilling: "Abrir facturación",
-    openVisit: "Abrir visita",
-    seeNotes: "Ver notas",
     readLog: "Leer registro",
     visitsToday: (n, done, late) =>
       `${n} ${n === 1 ? "visita" : "visitas"} hoy${done ? `, ${done} ${done === 1 ? "terminada" : "terminadas"}` : ""}${late ? `, ${late} sin llegada` : ""}.`,
@@ -1435,7 +1382,7 @@ const es: Words = {
     moreInLibrary: (n) => `${n} más en Noticias y biblioteca`,
     library: "Noticias y biblioteca",
     pinned: "Fijado",
-    confirmRead: "Confirme que lo leyó",
+    confirmRead: "Por confirmar",
     updated: "Actualizado",
     visits: "Visitas de hoy",
     openVisits: "Abrir Visitas",
@@ -1470,9 +1417,18 @@ const es: Words = {
     notesOverdue: "Notas vencidas",
     checkedOut: (client, day, time) => `${client} · Salida ${day}, ${time}`,
     sentBackMark: " · Devuelta",
-    andMore: (n) => `Y ${n} más, más recientes que estas.`,
     noneOverdue: "No hay notas vencidas",
     noneOverdueText: (hours) => `Aquí aparece una nota sin firmar ${hours} horas después de la salida.`,
+    counted: (title, n) => `${title} · ${n}`,
+    seeLate: (n) => (n === 1 ? "1 pasó su plazo de respuesta" : `${n} pasaron su plazo de respuesta`),
+    showMore: (n) => `Mostrar ${n} más`,
+    notesPage: {
+      lede: (hours) => `Notas de sesión sin firmar ${hours === 24 ? "un día" : `${hours} horas`} después de la salida, de la más antigua a la más reciente. Cada una espera a su consultor.`,
+      checkedOut: "Salida",
+      note: "Nota",
+      notSigned: "Sin firmar",
+      oldest: (n) => `Se muestran las ${n} más antiguas.`,
+    },
   },
   notices: {
     title: "Avisos",
