@@ -66,7 +66,7 @@ export function EditProfileDialog({ client, centers, facilities }: { client: Cli
   const k = t.clients.field;
   return (
     <FormDialog
-      trigger={<Button size="sm" aria-label={w.editProfile}>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editProfile}>{t.common.edit}</Button>}
       title={w.editProfile}
       description={fullName(client)}
       action={updateClient.bind(null, client.id)}
@@ -115,7 +115,7 @@ export function CoordinatorDialog({ client }: { client: ClientDetail }) {
   const k = t.clients.field;
   return (
     <FormDialog
-      trigger={<Button size="sm" aria-label={w.editCoordinator}>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editCoordinator}>{t.common.edit}</Button>}
       title={w.editCoordinator}
       description={w.coordinatorText(fullName(client), client.regionalCenter.shortName ?? client.regionalCenter.name)}
       action={updateClient.bind(null, client.id)}
@@ -172,14 +172,14 @@ export function AddAuthorizationDialog({ client, services, size }: { client: Cli
   const k = t.clients.field;
   if (!services.length) {
     return (
-      <Button disabled title={w.needsService} size={size}>
+      <Button disabled title={w.needsService} size={size} className={size ? "max-sm:min-h-11" : undefined}>
         {w.addAuthorization}
       </Button>
     );
   }
   return (
     <FormDialog
-      trigger={<Button size={size}>{w.addAuthorization}</Button>}
+      trigger={<Button size={size} className={size ? "max-sm:min-h-11" : undefined}>{w.addAuthorization}</Button>}
       title={w.addAuthorizationTitle}
       description={w.addAuthorizationText(client.regionalCenter.shortName ?? k.regionalCenter)}
       action={addAuthorization.bind(null, client.id)}
@@ -213,7 +213,7 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
   const w = t.clients.dialogs;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.changeTerms}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.changeTerms}</Button>}
       title={w.changeTitle(auth.number)}
       description={w.changeText(auth.version + 1, auth.version)}
       action={changeAuthorization.bind(null, clientId, auth.id)}

@@ -11,26 +11,31 @@ const serviceCodes = (a: Authorization) =>
   `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
 
 /** replacedBy: the version that took this one's place (AUTH-07). */
-async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; actions: boolean; today: string }) {
+async function AuthStatus({ a, replacedBy, today }: { a: Authorization; replacedBy?: Authorization; today: string }) {
   const { lang, t, f } = await getWords();
   const w = t.clients.authorizations;
   if (replacedBy) return <StateLabel text={w.replacedBy(replacedBy.version)} tone="muted" />;
-  const state = authState(a, today, lang);
-  const open = a.status !== "ended";
   return (
     <div className="flex flex-col items-start gap-1">
-      <StateLabel {...state} />
-      {a.renewalRequestedOn && <span className="text-secondary">{w.asked(f.dateShort(a.renewalRequestedOn))}</span>}
-      {actions && open && (
-        <div className="flex flex-wrap gap-2">
-          {a.status === "active" && state.tone === "warning" && (
-            <Link href={`/clients/${clientId}/authorizations#renewal-${a.id}`} className="btn btn-sm">
-              {a.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write}
-            </Link>
-          )}
-          <ChangeTermsDialog clientId={clientId} auth={a} />
-        </div>
+      <StateLabel {...authState(a, today, lang)} />
+      {a.renewalRequestedOn && <span className="text-sm text-secondary">{w.asked(f.dateShort(a.renewalRequestedOn))}</span>}
+    </div>
+  );
+}
+
+/** The row's actions, in their own last column at the row's end (layout.md, Row actions). Nothing for a replaced or ended one. */
+async function AuthActions({ a, replacedBy, clientId, today }: { a: Authorization; replacedBy?: Authorization; clientId: string; today: string }) {
+  const { lang, t } = await getWords();
+  if (replacedBy || a.status === "ended") return null;
+  const renew = a.status === "active" && authState(a, today, lang).tone === "warning";
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {renew && (
+        <Link href={`/clients/${clientId}/authorizations#renewal-${a.id}`} className="btn btn-sm max-sm:min-h-11">
+          {a.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write}
+        </Link>
       )}
+      <ChangeTermsDialog clientId={clientId} auth={a} />
     </div>
   );
 }
@@ -110,6 +115,7 @@ export async function AuthorizationsTable({
             <th scope="col">{w.dates}</th>
             <th scope="col">{w.unitsUsed}</th>
             <th scope="col">{k.status}</th>
+            {actions && <th scope="col"><span className="sr-only">{k.actions}</span></th>}
           </tr>
         </thead>
         <tbody>
@@ -129,9 +135,14 @@ export async function AuthorizationsTable({
               <td>
                 <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
               </td>
-              <td>
-                <AuthStatus a={a} replacedBy={successor.get(a.id)} clientId={clientId} actions={actions} today={today} />
+              <td data-label={k.status}>
+                <AuthStatus a={a} replacedBy={successor.get(a.id)} today={today} />
               </td>
+              {actions && (
+                <td className="whitespace-nowrap text-right">
+                  <AuthActions a={a} replacedBy={successor.get(a.id)} clientId={clientId} today={today} />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
