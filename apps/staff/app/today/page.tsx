@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { listName } from "@/lib/clients";
 import { shiftDay } from "@/lib/visits";
 import { clockLinks } from "@/lib/referrals";
-import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, type TaskTone } from "@/lib/today";
+import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, TODAY_CLASS, type TaskTone } from "@/lib/today";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/approvals/data";
@@ -406,7 +406,7 @@ export default async function TodayPage() {
           className="h-full"
           visits={nextVisits}
           header={
-            <CardBody className="pb-2">
+            <CardBody className={TODAY_CLASS.cardHead}>
               <PanelHead title={t.visits} count={day.items.length} all={{ href: "/visits", label: t.seeAll(day.items.length) }} />
             </CardBody>
           }
@@ -487,13 +487,14 @@ export default async function TodayPage() {
           <section aria-label={t.strip.label}>
             <Stats className="grid w-full grid-cols-2 bg-base-100 @lg:grid-flow-col @lg:grid-cols-none @lg:auto-cols-fr [&_.stat]:@max-lg:px-4">
               {tiles.map((x) => (
-                <Stat key={x.key} className="relative">
+                <Stat key={x.key} className={TODAY_CLASS.tile}>
                   <StatTitle>
-                    <Link href={x.href} className="link link-hover font-semibold text-base-content after:absolute after:inset-0">
+                    <Link href={x.href} className={TODAY_CLASS.tileLink}>
                       {x.label}
                     </Link>
                   </StatTitle>
-                  <StatValue className={x.key === "on_call" ? "truncate text-xl leading-tight @lg:text-2xl" : "tabular-nums"}>{x.value}</StatValue>
+                  <ChevronRight aria-hidden className={TODAY_CLASS.tileMark} />
+                  <StatValue className={x.key === "on_call" ? TODAY_CLASS.tileValueWraps : "tabular-nums"}>{x.value}</StatValue>
                   {x.note && <StatDesc>{x.note}</StatDesc>}
                 </Stat>
               ))}
