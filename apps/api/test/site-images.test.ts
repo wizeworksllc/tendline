@@ -283,6 +283,23 @@ describe("uploading website images (WEB-08)", () => {
     expect(audits.at(-1)).toMatchObject({ action: "update", detail: { slot: "hero", removed: true } });
     expect(audits.some((a) => a.detail.slot === "icon" && a.detail.uploaded === "image/svg+xml")).toBe(true);
   });
+
+  it("PLAT-01 TEN-03 the sign-in photo is a photo in its own place, and every app's branding carries it with its description", async () => {
+    const signIn = async (host: string) => ((await (await call("/branding", host)).json()) as Branding).signIn.photo;
+    expect(await signIn(staff)).toBeNull();
+    expect(await message(await put("sign_in", await picture(1600, 1200), { altEn: "Staff at a table", consent: "1" }))).toBe("Describe the photo in Spanish, in 200 characters or fewer");
+    const images = await imagesOf(await put("sign_in", await picture(1600, 1200), PHOTO));
+    const kept = images.find((i) => i.slot === "sign_in")!;
+    for (const host of [staff, "field.demo.localhost", "portal.demo.localhost"]) {
+      expect(await signIn(host)).toEqual({ src: kept.src, width: 1600, height: 1200, alt: { en: PHOTO.altEn, es: PHOTO.altEs } });
+    }
+    // Signed out, so the sign-in page can load it.
+    expect((await call(`/public${kept.src}`, "portal.demo.localhost")).status).toBe(200);
+    // Another agency's sign-in page shows its own, here none.
+    expect(await signIn("app.tk.localhost")).toBeNull();
+    expect((await call("/settings/website/images/sign_in", staff, { method: "DELETE" })).status).toBe(200);
+    expect(await signIn(staff)).toBeNull();
+  });
 });
 
 describe("the team on the website (WEB-09)", () => {

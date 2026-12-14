@@ -19,6 +19,7 @@ import { Copy, Download } from "../../icons";
 import { QrImage } from "../qr-image/qr-image";
 import { authCall } from "./auth-call";
 import { markUse } from "./last-use";
+import { FieldMessage } from "../field-message/field-message";
 
 type Stage = "password" | "scan" | "codes";
 const STAGES: Stage[] = ["password", "scan", "codes"]; // slop-ok: this page's own three steps, in order
@@ -127,7 +128,7 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
       {stage === "password" && (
         <form method="post" className="flex flex-col gap-5" noValidate onSubmit={start}>
           <input type="text" name="username" autoComplete="username" hidden readOnly />
-          <Field {...(error ? { status: "error" as const } : {})} statusMessage={error ?? ""}>
+          <Field {...(error ? { status: "error" as const } : {})}>
             <FieldLabel>{t.password}</FieldLabel>
             <FieldControl
               render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
@@ -142,6 +143,7 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
               }}
               aria-invalid={Boolean(error)}
             />
+            <FieldMessage>{error}</FieldMessage>
           </Field>
           <Button type="submit" color="primary" block loading={busy}>{t.start}</Button>
         </form>

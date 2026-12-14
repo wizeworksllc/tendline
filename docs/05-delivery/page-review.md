@@ -14,7 +14,7 @@ The page under review: Staff, Sign in.
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S01 | Sign in | `/sign-in` | none | review | | | | |
+| S01 | Sign in | `/sign-in` | none | fixing | 8 | 8 | | Split frame, logo height, language switch, error text linked |
 | S02 | Two-step setup | `/two-step` | any staff | todo | | | | |
 | S03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | S04 | Set password | `/set-password` | link from email | todo | | | | |
@@ -200,3 +200,4 @@ Fixes larger than one page, agreed to leave the page open or done without them.
 
 | From | What | What it would take | Status |
 | --- | --- | --- | --- |
+| S01 | Reset a person's two-step when they lose their phone | The Owner resets it on Settings: Users; the person sets it up again at next sign-in | Built on S54 |

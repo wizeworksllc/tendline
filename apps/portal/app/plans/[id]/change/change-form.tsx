@@ -6,6 +6,7 @@ import { PLAN_CHANGE_NOTE_MAX } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { ActionFooter } from "@/components/action-footer";
 import { askChange } from "./actions";
+import { FieldMessage } from "@tendline/ui/field-message";
 
 /** PORTAL-03: what the family wants changed, in their own words. */
 export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
@@ -37,7 +38,7 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
           </AlertContent>
         </Alert>
       )}
-      <Field {...(missing ? { status: "error" as const } : {})} statusMessage={missing ? t.changeMissing : ""}>
+      <Field {...(missing ? { status: "error" as const } : {})}>
         <FieldLabel>{t.changeLabel}</FieldLabel>
         <FieldControl
           render={<Textarea rows={6} />}
@@ -49,6 +50,7 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
           }}
         />
         <FieldDescription>{t.changeHint}</FieldDescription>
+        <FieldMessage>{missing ? t.changeMissing : null}</FieldMessage>
       </Field>
       {/* On a phone the button is fixed to the bottom; from 768 px it ends the form. */}
       <ActionFooter inline>

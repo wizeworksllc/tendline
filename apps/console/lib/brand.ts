@@ -23,6 +23,8 @@ export const TENDLINE: Branding = {
   privacyUrl: null,
   termsUrl: null,
   terminology: {},
+  signIn: { logoHeight: null, line: null, photo: null },
+  fieldApp: null,
 };
 
 /** Where an operator lands once signed in. */

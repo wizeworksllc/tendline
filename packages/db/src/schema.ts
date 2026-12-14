@@ -924,6 +924,10 @@ export const tenantBranding = platform.table("tenant_branding", {
   privacyUrl: text("privacy_url"),
   termsUrl: text("terms_url"),
   terminology: jsonb("terminology").$type<Record<string, { en: string; es: string }>>().notNull().default({}),
+  /** 0102 (D-60): the logo's height on the sign-in pages, and the panel's line in both languages. */
+  signInLogoHeight: smallint("sign_in_logo_height"),
+  signInLineEn: text("sign_in_line_en"),
+  signInLineEs: text("sign_in_line_es"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   /** 0079: the agency changed its branding in the app; the import leaves the row. */
   editedAt: timestamp("edited_at", { withTimezone: true }),

@@ -107,6 +107,15 @@ export interface AuthWords {
   codesDone: string;
 
   signOut: string;
+
+  /** PLAT-01 (D-60): the help beside or under the sign-in form. */
+  helpTitle: string;
+  helpBody: string;
+  phoneTitle: string;
+  phoneBody: string;
+  phoneLink: string;
+  /** The other language's own name, for the language switch on a signed-out page. */
+  otherLanguage: string;
 }
 
 const en: AuthWords = {
@@ -202,6 +211,13 @@ const en: AuthWords = {
   codesDone: "I saved them",
 
   signOut: "Sign out",
+
+  helpTitle: "Can't sign in?",
+  helpBody: "Call or email your office. If you lost your phone, sign in with one of your backup codes.",
+  phoneTitle: "On your phone?",
+  phoneBody: "Visits, notes and check-in are in the consultant app.",
+  phoneLink: "Open the consultant app",
+  otherLanguage: "Español",
 };
 
 const es: AuthWords = {
@@ -297,6 +313,13 @@ const es: AuthWords = {
   codesDone: "Ya los guardé",
 
   signOut: "Salir",
+
+  helpTitle: "¿No puede entrar?",
+  helpBody: "Llame o escriba a su oficina. Si perdió su teléfono, entre con uno de sus códigos de respaldo.",
+  phoneTitle: "¿Está en su teléfono?",
+  phoneBody: "Las visitas, las notas y el registro de llegada están en la aplicación de consultores.",
+  phoneLink: "Abrir la aplicación de consultores",
+  otherLanguage: "English",
 };
 
 export function authWords(lang: Lang): AuthWords {

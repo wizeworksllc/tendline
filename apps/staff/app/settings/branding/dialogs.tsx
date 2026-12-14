@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Checkbox, ColorPicker, Label } from "@wizeworks/silicaui-react";
-import type { Branding } from "@tendline/contracts";
+import { Button, Checkbox, ColorPicker, Field, FieldControl, FieldDescription, FieldLabel, Label } from "@wizeworks/silicaui-react";
+import { SIGN_IN_LINE_MAX, SIGN_IN_LOGO_HEIGHT, type Branding } from "@tendline/contracts";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { navStrings, TERM_KEYS, TERM_MAX } from "@tendline/i18n";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { updateColors, updateContact, updateWords } from "./actions";
+import { updateColors, updateContact, updateSignIn, updateWords } from "./actions";
 
 export function EditContactDialog({ branding }: { branding: Branding }) {
   const { t } = useWords();
@@ -20,6 +21,54 @@ export function EditContactDialog({ branding }: { branding: Branding }) {
           <TextField label={w.supportPhone} name="supportPhone" type="tel" defaultValue={v?.supportPhone ?? branding.supportPhone} maxLength={40} />
           <TextField label={w.privacyPage} name="privacyUrl" defaultValue={v?.privacyUrl ?? branding.privacyUrl} maxLength={300} hint={w.pageHint} />
           <TextField label={w.termsPage} name="termsUrl" defaultValue={v?.termsUrl ?? branding.termsUrl} maxLength={300} hint={w.pageHint} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/** PLAT-01 (D-60): the logo's height on the sign-in pages, with the logo drawn at that height as it is typed. */
+function LogoHeightField({ branding, initial }: { branding: Branding; initial: string }) {
+  const { t } = useWords();
+  const w = t.settings.branding;
+  const [value, setValue] = useState(initial);
+  const { min, max } = SIGN_IN_LOGO_HEIGHT;
+  const n = Number(value);
+  const height = value.trim() && Number.isInteger(n) && n >= min && n <= max ? n : null;
+  return (
+    <div className="flex flex-col gap-3">
+      <Field>
+        <FieldLabel>{w.logoHeight}</FieldLabel>
+        <FieldControl name="logoHeight" type="number" inputMode="numeric" min={min} max={max} step={1} value={value} onChange={(e) => setValue(e.target.value)} className="max-w-32" />
+        <FieldDescription>{w.logoHeightHint(min, max)}</FieldDescription>
+      </Field>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">{w.preview}</span>
+        <div className="flex min-h-28 items-center overflow-hidden rounded-box bg-base-200 p-4">
+          <AgencyLockup branding={branding} height={height} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function EditSignInDialog({ branding }: { branding: Branding }) {
+  const { t } = useWords();
+  const w = t.settings.branding;
+  const { logoHeight, line } = branding.signIn;
+  return (
+    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editSignIn} action={updateSignIn} submitLabel={w.save} size="lg">
+      {(v) => (
+        <>
+          <LogoHeightField branding={branding} initial={v?.logoHeight ?? (logoHeight ? String(logoHeight) : "")} />
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 font-semibold">{w.signInLine}</legend>
+            <p className="field-description">{w.signInLineHint(SIGN_IN_LINE_MAX)}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField label={w.english} name="lineEn" defaultValue={v?.lineEn ?? line?.en} maxLength={SIGN_IN_LINE_MAX} />
+              <TextField label={w.spanish} name="lineEs" defaultValue={v?.lineEs ?? line?.es} maxLength={SIGN_IN_LINE_MAX} />
+            </div>
+          </fieldset>
         </>
       )}
     </FormDialog>

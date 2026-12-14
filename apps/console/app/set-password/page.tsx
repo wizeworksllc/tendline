@@ -11,9 +11,8 @@ export const metadata: Metadata = { title: authWords(LANG).setTitle, robots: { i
 /** D-32: set a password from a reset link. */
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
-  const t = authWords(LANG);
   return (
-    <AuthFrame branding={TENDLINE} poweredBy={t.poweredBy} credit={false}>
+    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false}>
       <SetPasswordForm lang={LANG} token={token ?? null} />
     </AuthFrame>
   );

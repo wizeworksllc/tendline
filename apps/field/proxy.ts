@@ -6,7 +6,7 @@ import { BARE_HEADER, PATH_HEADER } from "@/lib/bare";
 import { withHudTiming } from "@tendline/adapter-hud";
 
 /** The pages that work signed out. */
-const OPEN = ["/sign-in", "/forgot-password", "/set-password"]; // slop-ok: this app's own signed-out paths
+const OPEN = ["/sign-in", "/forgot-password", "/set-password", "/language"]; // slop-ok: this app's own signed-out paths
 /** Pages drawn without the dock, signed in or not: the open pages and two-step setup. */
 const BARE = [...OPEN, "/two-step"]; // slop-ok: this app's own paths
 const COOKIES = ["tendline.session_token", "__Secure-tendline.session_token"]; // slop-ok: the session cookie's two names (plain and Secure)

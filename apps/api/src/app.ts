@@ -71,7 +71,7 @@ import { trainingRoutes } from "./training.ts";
 import { contentRoutes, Forbidden } from "./content.ts";
 import type { Auth } from "@tendline/auth";
 import { staff } from "@tendline/db";
-import { IDLE_MINUTES, STAFF_ROLES, type StaffRole } from "@tendline/contracts";
+import { IDLE_MINUTES, STAFF_ROLES, type Branding, type StaffRole } from "@tendline/contracts";
 import { eq } from "drizzle-orm";
 
 export interface AppOptions {
@@ -156,7 +156,10 @@ export function createApp(opts: AppOptions) {
       return fail(c, 404, "UNKNOWN_HOST", "Not found");
     }
     c.header("Cache-Control", "public, max-age=60");
-    return c.json(branding);
+    const { fieldHost, ...rest } = branding;
+    // PLAT-01 (D-60): the staff sign-in page's "On your phone?" link.
+    const fieldApp = fieldHost ? (opts.fieldOrigin ?? "https://{host}").replace("{host}", fieldHost) : null;
+    return c.json({ ...rest, fieldApp } satisfies Branding);
   });
 
   /** Who sent a request: the proxy's word when we run the proxy, else the socket. */

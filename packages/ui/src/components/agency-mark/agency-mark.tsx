@@ -36,16 +36,23 @@ export function AgencyLockup({
   branding,
   tone = "light",
   size = "md",
+  height,
 }: {
   branding: Branding;
   tone?: "light" | "dark";
   size?: "sm" | "md" | "lg";
+  /** PLAT-01 (D-60): the logo's height in pixels, as the agency set it for the sign-in pages. The width follows. */
+  height?: number | null | undefined;
 }) {
   const name = branding.displayName;
   const logo = tone === "dark" ? branding.logoDark : branding.logoLight;
+  if (logo && height) {
+    // The agency's own height is data, so it is set inline; a wide logo still never runs past its column.
+    return <img src={logo} alt={name} style={{ height }} className="w-auto max-w-full object-contain object-left" />;
+  }
   if (logo) {
-    const height = { sm: "h-8", md: "h-10", lg: "h-12" }[size];
-    return <img src={logo} alt={name} className={`w-auto max-w-[min(16rem,60vw)] object-contain object-left ${height}`} />;
+    const h = { sm: "h-8", md: "h-10", lg: "h-12" }[size];
+    return <img src={logo} alt={name} className={`w-auto max-w-[min(16rem,60vw)] object-contain object-left ${h}`} />;
   }
 
   const wordmark = tone === "dark" ? branding.wordmarkDark : branding.wordmarkLight;

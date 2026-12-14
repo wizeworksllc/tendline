@@ -5,6 +5,7 @@ import { SET_PASSWORD_HOURS } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { MailCheck } from "../../icons";
 import { authCall, EMAIL } from "./auth-call";
+import { FieldMessage } from "../field-message/field-message";
 
 /**
  * PLAT-01: ask for a set-password link. The answer is the same whether or not
@@ -58,7 +59,7 @@ export function ForgotForm({ lang }: { lang: Lang }) {
           </AlertContent>
         </Alert>
       )}
-      <Field {...(error ? { status: "error" as const } : {})} statusMessage={error ?? ""}>
+      <Field {...(error ? { status: "error" as const } : {})}>
         <FieldLabel>{t.workEmail}</FieldLabel>
         <FieldControl
           render={<input className="input" />}
@@ -78,6 +79,7 @@ export function ForgotForm({ lang }: { lang: Lang }) {
           onBlur={() => email && setError(check(email))}
           aria-invalid={Boolean(error)}
         />
+        <FieldMessage>{error}</FieldMessage>
       </Field>
       <Button type="submit" color="primary" block loading={busy}>{t.sendLink}</Button>
     </form>

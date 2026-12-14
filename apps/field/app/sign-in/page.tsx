@@ -17,9 +17,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const branding = await getBranding();
   if (!branding) notFound();
   if (await currentUser()) redirect(safeNext(next, "/"));
-  const t = authWords(LANG);
   return (
-    <AuthFrame branding={branding} poweredBy={t.poweredBy}>
+    <AuthFrame branding={branding} lang={LANG} languageBack={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`}>
       <SignInForm agency={branding.displayName} lang={LANG} next={safeNext(next, "/")} out={out} />
     </AuthFrame>
   );
