@@ -17,7 +17,7 @@ import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
 import { getReport, overdueNotes } from "@/app/reports/data";
-import { NotesOverdue, PanelHead, ReferralsOnClock, SEE_ALL, SHORT_LIST, TeamHours } from "./panels";
+import { NotesOverdue, PANEL_ROW, PANEL_ROW_TEXT, PanelHead, ReferralsOnClock, SEE_ALL, SHORT_LIST, TeamHours } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -451,7 +451,7 @@ export default async function TodayPage() {
                       <PanelHead
                         title={t.visits}
                         count={day.items.length}
-                        all={{ href: "/visits", label: day.items.length > SHORT_LIST ? t.seeAll(day.items.length) : t.openVisits }}
+                        all={{ href: "/visits", label: t.seeAll(day.items.length) }}
                       />
                     </CardBody>
                   }
@@ -508,13 +508,13 @@ export default async function TodayPage() {
               <PanelHead
                 title={t.waitingLongest}
                 count={review.counts.review}
-                all={review.counts.review > SHORT_LIST ? { href: "/approvals", label: t.seeAll(review.counts.review) } : null}
+                all={review.counts.review ? { href: "/approvals", label: t.seeAll(review.counts.review) } : null}
               />
               {waiting.length ? (
                 <List>
                   {waiting.map((v) => (
-                    <ListRow key={v.id} className="relative flex-wrap items-start gap-x-3 gap-y-1 px-0 py-2.5">
-                      <ListColGrow className="flex min-w-0 basis-40 flex-col gap-0.5">
+                    <ListRow key={v.id} className={PANEL_ROW}>
+                      <ListColGrow className={PANEL_ROW_TEXT}>
                         <Link href={`/approvals?visit=${v.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
                           {listName(v.client)}
                         </Link>
@@ -522,7 +522,9 @@ export default async function TodayPage() {
                           {f.label(f.shortDay(v.scheduledStart.day))} · {v.staff.name}
                         </span>
                       </ListColGrow>
-                      <StateLabel {...visitState(v, lang)} />
+                      <span className="shrink-0">
+                        <StateLabel {...visitState(v, lang)} />
+                      </span>
                     </ListRow>
                   ))}
                 </List>
@@ -539,7 +541,7 @@ export default async function TodayPage() {
               <PanelHead
                 title={t.authEnding}
                 count={clients.attention.ending}
-                all={clients.attention.ending > SHORT_LIST ? { href: "/clients?attention=ending&sort=ending", label: t.seeAll(clients.attention.ending) } : null}
+                all={clients.attention.ending ? { href: "/clients?attention=ending&sort=ending", label: t.seeAll(clients.attention.ending) } : null}
               />
               {ending.length ? (
                 <List>
@@ -547,8 +549,8 @@ export default async function TodayPage() {
                     const a = c.nextAuthorization!;
                     const left = daysUntil(a.endDate, readerDay);
                     return (
-                      <ListRow key={c.id} className="relative flex-wrap items-start gap-x-3 gap-y-2 px-0 py-2.5">
-                        <ListColGrow className="flex min-w-0 basis-40 flex-col gap-0.5">
+                      <ListRow key={c.id} className={PANEL_ROW}>
+                        <ListColGrow className={PANEL_ROW_TEXT}>
                           <Link href={`/clients/${c.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
                             {listName(c)}
                           </Link>
@@ -557,7 +559,9 @@ export default async function TodayPage() {
                             {left >= 0 && t.left(left)}
                           </span>
                         </ListColGrow>
-                        <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} sayUsed />
+                        <span className="shrink-0">
+                          <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} sayUsed />
+                        </span>
                       </ListRow>
                     );
                   })}

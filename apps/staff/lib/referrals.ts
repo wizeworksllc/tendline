@@ -49,3 +49,15 @@ export function dueText(t: LocalTime, today: string, lang: Lang): string {
   if (t.day === shiftDay(today, 1)) return w.timeTomorrow(f.clock(t.time));
   return `${f.shortDay(t.day)}, ${f.clock(t.time)}`;
 }
+
+/**
+ * DASH-02 D-62: the links of Today's "Referrals on the clock". One link per list:
+ * when every referral on the clock is late, "See all" opens the late list and no
+ * second line says the same; when only some are, "See all" opens the queue and
+ * one short line opens the late ones.
+ */
+export function clockLinks(onClock: number, late: number): { all: string | null; late: string | null } {
+  if (!onClock) return { all: null, late: null };
+  const allLate = late > 0 && late === onClock;
+  return { all: allLate ? "/referrals?due=late" : "/referrals", late: late > 0 && !allLate ? "/referrals?due=late" : null };
+}
