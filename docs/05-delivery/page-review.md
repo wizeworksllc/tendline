@@ -17,7 +17,7 @@ The page under review: Staff, Set password.
 | S01 | Sign in | `/sign-in` | none | done 2026-12-13 | 8 → 9 | 8 → 9 | #121, #122, #123 | Round 1: split frame, logo height, language switch, error text linked. Round 2: logo centred above the form (56 px default), panel content grouped in the middle, panel text colour worked out from the primary, Tab skips the forgot link. Round 3: the panel opens with what the app is for (each app its own words), the agency's line under it. Dev contact made up: (559) 555-0142, office@tk.example.org. Panel colour left until T&K sends its real colours |
 | S02 | Two-step setup | `/two-step` | any staff | later | | | | Skipped for now: needs someone to type the dev password (Brandon, 2026-12-13) |
 | S03 | Forgot password | `/forgot-password` | none | done 2026-12-13 | 8 → 9 | 8 → good enough | #124 | Reset answer time showed whether an account exists (733 ms vs 87 ms); the sent state had no way to send again or change the email |
-| S04 | Set password | `/set-password` | link from email | fixing | 7 | 7 | | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
+| S04 | Set password | `/set-password` | link from email | fixing | 7 | 7 | #125 | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
 | S05 | Today | `/today` | Owner, BCBA, Ops, Billing | todo | | | | |
 | S06 | Approvals | `/approvals` | BCBA | todo | | | | |
 | S07 | Referrals | `/referrals` | Operations | todo | | | | |
