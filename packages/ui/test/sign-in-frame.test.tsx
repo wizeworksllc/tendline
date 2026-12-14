@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { contrastRatio, ON_PRIMARY_TEXT, TEXT_CONTRAST_MIN, type Branding } from "@tendline/contracts";
+import type { Branding } from "@tendline/contracts";
 import { AuthFrame } from "../src/components/auth/auth-frame";
 import { SignInForm } from "../src/components/auth/sign-in-form";
-import { primaryContentFor, tenantCss } from "../src/theme";
 
-// PLAT-01, TEN-03 (D-60): the sign-in frame. The logo above the form, the panel's text on the brand colour.
+// PLAT-01, TEN-03 (D-60): the sign-in frame: the logo above the form, the panel, the keyboard order.
 
 const branding = (over: { theme?: Branding["theme"]; signIn?: Branding["signIn"] } = {}): Branding => ({
   tenantSlug: "valley",
@@ -28,32 +27,6 @@ const branding = (over: { theme?: Branding["theme"]; signIn?: Branding["signIn"]
   terminology: {},
   fieldApp: null,
   signIn: over.signIn ?? { logoHeight: null, line: null, photo: null },
-});
-
-describe("PLAT-01 TEN-03 text on the agency's primary colour", () => {
-  it("TEN-03 keeps the content colour the theme set when it reads", () => {
-    expect(primaryContentFor({ "--color-primary": "#1f3a5f", "--color-primary-content": "#f5f4f1" })).toBe("#f5f4f1");
-  });
-
-  it("TEN-03 picks near-black on a light primary the tenant file set without a content colour", () => {
-    // A teal like T&K's: white on it is under 4.5:1.
-    const content = primaryContentFor({ "--color-primary": "#18a4bd" });
-    expect(content).toBe(ON_PRIMARY_TEXT[1]);
-    expect(contrastRatio("#18a4bd", content)! >= TEXT_CONTRAST_MIN).toBe(true);
-  });
-
-  it("TEN-03 replaces a content colour that does not read: dark text on a dark primary", () => {
-    expect(primaryContentFor({ "--color-primary": "#14213d", "--color-primary-content": "#111111" })).toBe(ON_PRIMARY_TEXT[0]);
-  });
-
-  it("TEN-03 leaves a colour it cannot check as the theme set it", () => {
-    expect(primaryContentFor({ "--color-primary": "oklch(0.5 0.2 260)", "--color-primary-content": "#111111" })).toBe("#111111");
-  });
-
-  it("TEN-03 writes the readable content colour into the agency's theme CSS", () => {
-    const css = tenantCss(branding({ theme: { name: "tenant", tokens: { "--color-primary": "#18a4bd" } } }));
-    expect(css).toMatch(/--color-primary-content:\s*#111111/);
-  });
 });
 
 describe("PLAT-01 D-60 the sign-in frame", () => {

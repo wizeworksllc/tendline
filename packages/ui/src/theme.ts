@@ -25,7 +25,7 @@ export function primaryContentFor(tokens: Record<string, string>): string {
  * except the text on the primary colour, which is always one that reads.
  * `<` is escaped so a stored value can never close the <style> element.
  */
-export function tenantCss(branding: Branding): string {
+export function tenantCss(branding: Pick<Branding, "theme">): string {
   const { tokens: own = {}, dark, fonts } = branding.theme;
   const tokens = { ...own, "--color-primary-content": primaryContentFor(own) };
   const theme: Theme = { name: "tenant", tokens, ...(dark && { dark }), ...(fonts && { fonts }) };
