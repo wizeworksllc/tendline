@@ -17,6 +17,7 @@ import { clockLinks } from "@/lib/referrals";
 import { hours, tenths } from "@/lib/reports";
 import { visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
+import { TODAY_CLASS } from "@/lib/today";
 
 /** How many rows a panel on Today shows before "See all" (D-62). */
 export const SHORT_LIST = 3;
@@ -46,7 +47,7 @@ export async function PanelHead({ title, count, all }: { title: string; count?: 
 export async function Panel({ title, count, children, footer }: { title: string; count: number; children: React.ReactNode; footer?: React.ReactNode }) {
   const t = (await getWords()).t.visits.today;
   return (
-    <Card className="h-full">
+    <Card className={TODAY_CLASS.panel}>
       <CardBody className="gap-1">
         <Heading level={2} size={5}>
           {t.counted(title, count)}
@@ -180,8 +181,8 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
     >
       <List>
         {items.slice(0, SHORT_LIST).map((v) => (
-          <ListRow key={v.id} className={PANEL_ROW}>
-            <ListColGrow className={PANEL_ROW_TEXT}>
+          <ListRow key={v.id} className={TODAY_CLASS.badgeRow}>
+            <ListColGrow className={TODAY_CLASS.badgeText}>
               <Link href={`/approvals?visit=${v.id}`} className="link link-hover font-semibold after:absolute after:inset-0">
                 {listName(v.client)}
               </Link>
@@ -189,7 +190,7 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
                 {f.label(f.shortDay(v.scheduledStart.day))} · {v.staff.name}
               </span>
             </ListColGrow>
-            <span className="shrink-0">
+            <span className={TODAY_CLASS.badgeSlot}>
               <StateLabel {...visitState(v, lang)} />
             </span>
           </ListRow>
