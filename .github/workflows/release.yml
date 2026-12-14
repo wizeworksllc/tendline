@@ -105,6 +105,9 @@ jobs:
           file: ${{ matrix.file }}
           push: true
           tags: ${{ env.REGISTRY }}/tendline-${{ matrix.image }}:${{ needs.target.outputs.commit }}
+          # REL-02: the Next.js apps mark each build with its commit, so a page left
+          # open reloads after a release. Images without this ARG ignore it.
+          build-args: NEXT_DEPLOYMENT_ID=${{ needs.target.outputs.commit }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
           provenance: false

@@ -22,6 +22,10 @@ RUN --mount=type=cache,id=tendline-pnpm,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,id=tendline-pnpm,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@tendline/www..."
+# REL-02: the commit this image is built from (the release passes it). Next marks
+# the page and its files with it, so a page left open reloads after a release
+# instead of calling code the new server no longer has. Empty for a local build.
+ARG NEXT_DEPLOYMENT_ID=""
 RUN pnpm --filter @tendline/www build
 
 # Next's standalone output: its server and only the files that server needs.
