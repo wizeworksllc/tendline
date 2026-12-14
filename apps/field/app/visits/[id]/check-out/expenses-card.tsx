@@ -182,7 +182,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
         )}
 
         {adding && (
-          <div className="flex flex-col gap-4 pt-1" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
+          <div tabIndex={-1} autoFocus className="flex flex-col gap-4 pt-1 outline-none" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
             <Fieldset>
               <FieldsetLegend className="font-semibold">{w.whatFor}</FieldsetLegend>
               <Filter
