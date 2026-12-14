@@ -174,7 +174,7 @@ export function SheetBody({
     <>
       {onSearch && (
         <Button
-          className="w-full justify-start font-normal"
+          className="w-full shrink-0 justify-start font-normal"
           onClick={() => {
             close();
             onSearch();

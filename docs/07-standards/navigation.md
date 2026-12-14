@@ -61,7 +61,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - Tile: 32 × 32, radius 8. The tenant logo (`logoUrl`, `object-fit: contain` on white) if set; otherwise the tenant initials, 13 px bold, white on tenant primary.
    - Name: 15 px, weight 700, one line, ellipsis.
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
-2. **Search**: a full-width button, "Search or jump to…" with a `Ctrl K` key hint (`⌘K` on macOS). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
+2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
 3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
 4. **Caseload**: Referrals, Clients, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Billing, Reports.

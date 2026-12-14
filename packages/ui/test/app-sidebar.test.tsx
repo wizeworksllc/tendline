@@ -25,7 +25,7 @@ const base: SidebarProps = {
     nav: "Main",
     collapse: "Collapse sidebar",
     expand: "Expand sidebar",
-    search: "Search or jump to…",
+    search: "Search…",
     switchAgency: "Switch agency",
     settings: "Settings",
     poweredBy: "Powered by",
@@ -42,7 +42,7 @@ describe("AppSidebar", () => {
     expect(out.indexOf("Today")).toBeLessThan(out.indexOf("Caseload"));
     expect(out).toContain("Caseload");
     expect(out).not.toContain("Operations");
-    expect(out).not.toContain("Search or jump to"); // no onSearch: hidden until the palette exists
+    expect(out).not.toContain("Search…"); // no onSearch: hidden until the palette exists
   });
 
   it("NAV-06 shows a count with its words for screen readers, and none for 0", () => {
