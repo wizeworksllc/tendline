@@ -29,6 +29,7 @@ import { clockTime, CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui
 import { CircleAlert } from "@tendline/ui/icons";
 import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
+import { OptionalMark } from "@/components/optional-mark";
 import { crisisDraftId, endCall } from "@/lib/crisis-call";
 import { dropDraft, keepDraft, readDraft } from "@/lib/outbox";
 import { logCall } from "../actions";
@@ -440,7 +441,7 @@ export function CallForm({
 
         <Field>
           <FieldLabel className="font-semibold">
-            {t.whatYouDid} <span className="font-normal text-secondary">{t.optional}</span>
+            {t.whatYouDid} <OptionalMark />
           </FieldLabel>
           <FieldControl render={<Textarea rows={3} maxLength={2000} />} value={actions} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setActions(e.target.value)} />
           <FieldDescription>{t.whatYouDidHint}</FieldDescription>
@@ -512,7 +513,7 @@ export function CallForm({
               </Field>
               <Field>
                 <FieldLabel className="font-semibold">
-                  {t.note} <span className="font-normal text-secondary">{t.optional}</span>
+                  {t.note} <OptionalMark />
                 </FieldLabel>
                 <FieldControl render={<Input maxLength={500} />} value={followUpNote} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFollowUpNote(e.target.value)} />
                 <FieldDescription>{followUp === "visit" ? t.visitNoteHint : t.taskNoteHint}</FieldDescription>

@@ -26,6 +26,7 @@ import { FileDrop } from "@tendline/ui/file-drop";
 import { EXPENSE_CATEGORIES, RECEIPT_MAX_BYTES, type ApiError, type ExpenseCategory, type VisitExpense } from "@tendline/contracts";
 import { FileText, Receipt } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
+import { OptionalMark } from "@/components/optional-mark";
 import { isOffline } from "@/lib/outbox";
 import { removeExpense } from "../actions";
 
@@ -206,7 +207,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
               <FieldDescription>{w.amountHint}</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel className="font-semibold">{category === "other" ? w.whatItWasFor : w.noteOptional}</FieldLabel>
+              <FieldLabel className="font-semibold">{category === "other" ? w.whatItWasFor : <>{w.note} <OptionalMark /></>}</FieldLabel>
               <FieldControl
                 render={<Textarea rows={2} />}
                 value={note}

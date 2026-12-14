@@ -34,6 +34,7 @@ import { Car, ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/i
 import { ActionFooter } from "@/components/action-footer";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
+import { OptionalMark } from "@/components/optional-mark";
 import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
@@ -374,16 +375,17 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
                 {footerError}
               </div>
             )}
-            {!footerError && (
-              <p className="text-sm text-secondary">
-                {visit.checkOut
-                  ? t.note.signText
-                  : t.note.signAfterCheckOut}
-              </p>
+            {!footerError && <p className="text-sm text-secondary">{visit.checkOut ? t.note.signText : t.note.signAfterEnd}</p>}
+            {/* PLAT-08: a note can't be signed while the visit runs, so the action then is ending it. */}
+            {visit.checkOut ? (
+              <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
+                {t.note.signAndSubmit}
+              </Button>
+            ) : (
+              <Button render={<Link href={`/visits/${visit.id}/check-out`} />} color="primary" size="lg" className="w-full md:w-auto md:px-8">
+                {t.visit.endVisit}
+              </Button>
             )}
-            <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
-              {t.note.signAndSubmit}
-            </Button>
           </>
         )}
       </ActionFooter>
@@ -462,7 +464,7 @@ interface ControlProps {
 }
 
 /** The label, with "(optional)" on fields that may stay empty. */
-const labelOf = (f: NoteField, optional: (label: string) => string) => (f.required ? f.label : optional(f.label));
+const labelOf = (f: NoteField) => (f.required ? f.label : <>{f.label} <OptionalMark /></>);
 
 function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onChange }: ControlProps) {
   const { t } = useWords();
@@ -474,7 +476,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
     const long = f.kind === "long_text";
     return (
       <Field id={id} disabled={disabled} className="scroll-mt-20">
-        <FieldLabel className="font-semibold">{labelOf(f, t.note.optional)}</FieldLabel>
+        <FieldLabel className="font-semibold">{labelOf(f)}</FieldLabel>
         {f.kind === "number" ? (
           <NumberControl value={typeof value === "number" ? value : undefined} invalid={missing} onChange={onChange} />
         ) : (
@@ -499,7 +501,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
     const current = f.kind === "yes_no" ? (value === true ? t.note.yes : value === false ? t.note.no : undefined) : typeof value === "string" ? value : undefined;
     return (
       <Fieldset id={id} className="scroll-mt-20 gap-2">
-        <FieldsetLegend>{labelOf(f, t.note.optional)}</FieldsetLegend>
+        <FieldsetLegend>{labelOf(f)}</FieldsetLegend>
         <Filter
           color="primary"
           value={current}
@@ -527,7 +529,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
   const options = fromPlan ? [...fromPlan, ...picked.filter((p) => !fromPlan.includes(p))] : (f.options ?? []);
   return (
     <Fieldset id={id} className="scroll-mt-20 gap-2">
-      <FieldsetLegend>{labelOf(f, t.note.optional)}</FieldsetLegend>
+      <FieldsetLegend>{labelOf(f)}</FieldsetLegend>
       {options.length === 0 ? (
         <p className="text-sm text-secondary">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
@@ -555,7 +557,8 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
           )}
         </>
       )}
-      {(f.hint || fromPlan) && (
+      {/* With nothing in the plan to pick, the line above says so; a hint about the targets would describe a list that isn't there. */}
+      {options.length > 0 && (f.hint || fromPlan) && (
         <p className="text-sm text-secondary">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>
       )}
       {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}

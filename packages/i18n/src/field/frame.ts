@@ -14,6 +14,8 @@ const en = {
     done: "Done",
   },
   back: "Back",
+  /** After a field's label, through <OptionalMark /> (PLAT-08). */
+  optional: "(optional)",
   noAgency: "No agency uses this address",
   noAgencyText: "is not linked to an agency. Check the address, or ask your agency for the right one.",
   missing: "We couldn't find that page",
@@ -97,6 +99,7 @@ const es: typeof en = {
     done: "Terminada",
   },
   back: "Volver",
+  optional: "(opcional)",
   noAgency: "Ninguna agencia usa esta dirección",
   noAgencyText: "no está vinculada a una agencia. Revise la dirección o pida a su agencia la correcta.",
   missing: "No encontramos esa página",

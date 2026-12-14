@@ -122,6 +122,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 
 - Use `Field` with `FieldLabel`, `FieldDescription` and `FieldError`.
 - Every field has a visible label above it. Mark optional fields "(optional)", not required ones with an asterisk. Never use a placeholder as the label.
+- The "(optional)" mark looks the same everywhere: the label keeps its weight, the mark is muted and normal weight, never part of a bold label string. In the consultant app it is `<OptionalMark />` from `apps/field/components/optional-mark.tsx` (its word is `optional` in the field words), written inside the label: `<FieldLabel>{label} <OptionalMark /></FieldLabel>` (PLAT-08).
 - Validate when the person leaves a field. Once an error shows, re-check on every keystroke. The error goes under the field and says what to do; set `aria-invalid` on the field. Keep what was typed.
 - Choosing a control:
   - `NativeSelect` for up to about 10 fixed choices.
