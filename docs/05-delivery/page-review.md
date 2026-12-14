@@ -8,7 +8,7 @@ Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open),
 
 ## Now
 
-Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu. Round 6: public site and Tendline legal pages.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu. Round 6: public site and Tendline legal pages. Round 7: staff member, facility, Tendline home.
 
 ## Staff web app (`apps/staff`)
 
@@ -50,7 +50,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S34 | Payroll | `/billing/payroll` | Billing | ready | 8 → 9 | | #152 #160 | Miles and mileage show for each period. |
 | S35 | Pay period | `/billing/payroll/[id]` | Billing | ready | 7 → 9 | | #160 #175 | Ready badge green; Delete in More; 10 lines then Show all 91. |
 | S36 | Staff | `/staff` | Operations | ready | 6 → 9 | | #153 #161 | Rows at most two lines; language codes; credential note one line. |
-| S37 | Staff member | `/staff/[id]` | Operations | fixing | 7 → 8 | | #153 + round 2 | Good. "All 1 required credentials are current." needs plural words. |
+| S37 | Staff member | `/staff/[id]` | Operations | ready | 7 → 9 | | #153 | One credential: "The required credential is current." Checked at 1440. |
 | S38 | Training | `/training` | Operations | ready | 7 → 9 | | #153 | One short line; compact table. |
 | S39 | Course | `/training/[id]` | Operations | ready | 7 → 9 | | #173 | Take back in its own column; title lines up; EN, ES captions. |
 | S40 | My training | `/my-training` | Consultant | ready | 8 → 9 | | | My training opens the course player. |
@@ -77,13 +77,13 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | ready | 7 → 9 | | | Checked. |
 | S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | ready | 7 → 9 | | | Checked. |
 | S63 | Settings: Facilities | `/settings/facilities` | Owner | ready | 7 → 9 | | #156 | Compact rows, one badge, panel below. |
-| S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | fixing | 7 | | helper |  |
+| S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | ready | 7 → 9 | | | Facility detail checked at 1440. |
 | S65 | Settings: Audit log | `/settings/audit-log` | Owner | ready | 7 → 9 | | | Tabs scroll with arrows. |
 | S66 | Settings: Data export | `/settings/data-export` | Owner | ready | 7 → 9 | | | Checked. |
 | S67 | Settings: Record retention | `/settings/record-retention` | Owner | ready | 7 → 9 | | | Checked. |
 | S68 | Settings: Sidebar | `/settings/sidebar` | any staff | ready | 7 → 9 | | | Checked. |
 | S69 | Settings: Language | `/settings/language` | any staff | ready | 7 → 9 | | | Checked. |
-| S70 | Settings: other pages | `/settings/[page]` | Owner | todo | | | | Find what this route serves |
+| S70 | Settings: other pages | `/settings/[page]` | Owner | done | | | | No page: all 17 settings pages are built; the catch-all only shows Not found. |
 | S71 | Support access | `/support` | operator ticket | later |  | |  | Needs an operator ticket. |
 | S72 | No access | `/no-access` | Consultant | review | 8 | |  | Clear words and a way back. Fine. |
 
@@ -154,7 +154,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T01 | Home | `/` | none | fixing | 8 | | #148 | Picture of authorization pace used sentence badges. Otherwise strong at 1440 and 390. |
+| T01 | Home | `/` | none | ready | 8 → 9 | | #148 | Authorization pace badges are short (On pace). |
 | T02 | How it works | `/how-it-works` | none | ready | 8 → 9 | | | Checked at 1440 and phone width. |
 | T03 | For your agency | `/for-agencies` | none | ready | 8 → 9 | | | Checked at 1440 and phone width. |
 | T04 | Apps | `/apps` | none | ready | 8 → 9 | | | Checked at 1440 and phone width. |
