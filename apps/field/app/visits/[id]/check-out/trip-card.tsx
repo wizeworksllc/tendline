@@ -160,6 +160,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
               <FieldLabel className="font-semibold">{w.milesLabel}</FieldLabel>
               <FieldControl
                 render={<Input inputMode="decimal" />}
+                autoFocus
                 value={claimed}
                 autoComplete="off"
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setClaimed(e.target.value.replace(/[^\d.]/g, ""))}
