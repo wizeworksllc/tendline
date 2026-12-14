@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { clientScopeOf, PLAN_LIST_QUERY, PLAN_TYPES, PLAN_VIEWS, roleCan } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";

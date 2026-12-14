@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { BreakGlassPage, OperatorRequest } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { RequestActions } from "@/components/request-actions";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { PlatformHealth, UsagePage } from "@tendline/contracts";
 import { ChartColumn } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { getJson } from "@/lib/api";
 import { STACK_PAIR } from "@/lib/stack";
 import { bytes, monthName, num, readerToday } from "@/lib/format";

@@ -42,7 +42,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Card className="lg:order-2">
-          <CardBody className="flex-row items-center gap-3 py-3">
+          <CardBody className="flex-row items-center gap-3">
             <PhoneCall aria-hidden className="size-5 shrink-0 text-primary" />
             <div className="flex min-w-0 flex-col">
               <span className="font-semibold">

@@ -127,7 +127,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
             {w.title}
           </Heading>
           {!adding && (
-            <Button size="sm" variant="ghost" onClick={open} className="-my-2 min-h-11">
+            <Button size="sm" onClick={open} className="-my-2 min-h-11">
               {w.add}
             </Button>
           )}
@@ -160,7 +160,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm font-semibold tabular-nums">{f.money(e.amountCents)}</span>
-                  <Button size="sm" variant="ghost" color="neutral" loading={removing === e.id} disabled={removing !== null || saving} onClick={() => remove(e.id)}>
+                  <Button size="sm" loading={removing === e.id} disabled={removing !== null || saving} onClick={() => remove(e.id)}>
                     {w.remove}
                   </Button>
                 </div>

@@ -1,13 +1,11 @@
-/** The title row every staff page starts with: what the page is, and its main action on the right. */
-export function PageHeader({
-  title,
-  description,
-  actions,
-}: {
-  title: string;
-  description?: React.ReactNode;
-  actions?: React.ReactNode;
-}) {
+import type { ReactNode } from "react";
+
+/**
+ * D-65: the title row every staff and console page starts with: what the page
+ * is, a line under it, and the page's main actions on the right. One copy, so
+ * both apps keep the same title size, line style and action slot.
+ */
+export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   // From 768 px the actions keep their spot at the top right and the description wraps beside them;
   // between 640 and 768 px they may take the next row, still on the right.
   return (

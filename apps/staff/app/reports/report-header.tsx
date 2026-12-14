@@ -35,7 +35,7 @@ export async function ReportHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <Heading level={2} size={4}>{title ?? terms.report[name]}</Heading>
+        <Heading level={2} size={5}>{title ?? terms.report[name]}</Heading>
         <p className="max-w-prose text-secondary">{about ?? terms.reportAbout[name]}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">

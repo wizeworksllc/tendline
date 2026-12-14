@@ -61,7 +61,7 @@ export function InviteOwnerDialog({ tenant }: { tenant: TenantDetail }) {
 export function EditTenantDialog({ tenant }: { tenant: TenantDetail }) {
   return (
     <FormDialog
-      trigger={<Button size="sm" variant="ghost">Edit</Button>}
+      trigger={<Button size="sm">Edit</Button>}
       title={`Edit ${tenant.name}`}
       action={editTenant.bind(null, tenant.id)}
       submitLabel="Save"
@@ -149,15 +149,15 @@ export function DomainActions({ domain, canEdit }: { domain: TenantDomainRow; ca
   const run = (fn: () => Promise<string | null>) => start(async () => setSaid(await fn()));
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex justify-end gap-1">
+      <div className="flex justify-end gap-2">
         {!domain.verifiedAt && (
-          <Button size="sm" variant="ghost" loading={pending} onClick={() => run(() => checkDomain(domain.id))}>Check DNS</Button>
+          <Button size="sm" loading={pending} onClick={() => run(() => checkDomain(domain.id))}>Check DNS</Button>
         )}
         {!domain.isPrimary && (
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => makePrimary(domain.id))}>Make main</Button>
+          <Button size="sm" disabled={pending} onClick={() => run(() => makePrimary(domain.id))}>Make main</Button>
         )}
         <ConfirmButton
-          trigger={(open) => <Button size="sm" variant="ghost" color="error" onClick={open} aria-label={`Remove ${domain.host}…`}>Remove…</Button>}
+          trigger={(open) => <Button size="sm" onClick={open} aria-label={`Remove ${domain.host}…`}>Remove…</Button>}
           title={`Remove ${domain.host}?`}
           lines={[
             { tone: "main", result: "The address stops answering", detail: "Anyone using it sees an unknown address page." },

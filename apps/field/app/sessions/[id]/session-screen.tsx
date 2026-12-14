@@ -98,7 +98,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
 
         {live && (
           <Card>
-            <CardBody className="gap-2.5 py-3 text-sm">
+            <CardBody className="gap-2.5 text-sm">
               <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} what={t.session.place.what} who={t.session.place.who} act={s.status === "scheduled" ? t.session.place.checkIn : t.session.place.end} />
               {s.status === "scheduled" && (
                 <p className="flex items-start gap-2">
@@ -156,7 +156,7 @@ function Checks({ mine }: { mine: MySession }) {
   const { t, terms, f } = useWords();
   return (
     <Card>
-      <CardBody className="gap-2 py-3 text-sm">
+      <CardBody className="gap-2 text-sm">
         {s.status === "done" && (
           <p className="flex items-center gap-2 font-semibold">
             <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />

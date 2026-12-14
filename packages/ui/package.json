@@ -22,6 +22,7 @@
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
     "./field-message": "./src/components/field-message/field-message.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
+    "./page-header": "./src/components/page-header/page-header.tsx",
     "./paused-agency": "./src/components/paused-agency/paused-agency.tsx",
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",

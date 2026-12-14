@@ -130,7 +130,7 @@ export default async function HomePage() {
             {/* A facility on a computer: the crisis line with what to say. Smaller screens have the large card above. */}
             {facility && branding.crisisLineNumber && (
               <Card className="order-1 hidden lg:flex">
-                <CardBody className="gap-3 px-5 py-4">
+                <CardBody className="gap-3">
                   <Heading level={2} size={6}>{t.happeningNow}</Heading>
                   <a href={telHref(branding.crisisLineNumber)} className="btn btn-primary justify-start">
                     <PhoneCall aria-hidden className="size-5" />
@@ -157,7 +157,7 @@ export default async function HomePage() {
             {/* A phone has the office one tap away in Help; a wider screen shows it here. */}
             {(branding.supportPhone || branding.supportEmail) && (
               <Card className="order-8 hidden md:flex">
-                <CardBody className="gap-2 px-5 py-4">
+                <CardBody className="gap-2">
                   <Heading level={2} size={6}>{t.office}</Heading>
                   <p className="text-sm text-secondary">{t.officeHelp}</p>
                   <div className="flex flex-col gap-1">
@@ -193,7 +193,7 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
   const many = home.me.clients.length > 1;
   return (
     <Card>
-      <CardBody className="gap-2.5 px-4 py-3.5 md:px-5 md:py-4">
+      <CardBody className="gap-2.5">
         <Heading level={2} size={6}>{many ? t.nextVisits : t.nextVisit}</Heading>
         {home.me.clients.map((c) => {
           const v = home.nextVisits.find((x) => x.clientId === c.id);
@@ -234,7 +234,7 @@ function PlansInUse({ home, lang, t }: { home: PortalHome; lang: Lang; t: Portal
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
     <Card>
-      <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+      <CardBody className="gap-1 pb-1">
         <Heading level={2} size={6}>{t.plansInUse}</Heading>
         <ul className="flex flex-col">
           {home.plans.map((p) => (
@@ -265,7 +265,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
     <Card>
-      <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+      <CardBody className="gap-2">
         <Heading level={2} size={6}>{t.recentVisits}</Heading>
         {home.recentVisits.length === 0 ? (
           <p className="text-secondary">{t.noRecentVisits}</p>
@@ -305,7 +305,7 @@ function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
     <Card>
-      <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+      <CardBody className="gap-1 pb-1">
         <Heading level={2} size={6}>{t.yourTeam}</Heading>
         <ul className="flex flex-col">
           {home.team.map((m) => (
@@ -335,7 +335,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
   });
   return (
     <Card>
-      <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4 lg:pb-4">
+      <CardBody className="gap-1 pb-1 lg:pb-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} size={6}>{t.residents(agency)}</Heading>
           <span className="text-sm text-secondary">{home.me.clients.length}</span>
@@ -440,7 +440,7 @@ const STATE_COLOR: Record<HouseTrainingState, "success" | "info" | "neutral"> = 
 function OnShift({ people, lang, today, t }: { people: PortalOnShift[]; lang: Lang; today: string; t: PortalWords }) {
   return (
     <Card>
-      <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+      <CardBody className="gap-2">
         <Heading level={2} size={6}>{t.onShiftTitle}</Heading>
         {people.length === 0 ? (
           <p className="text-sm text-secondary">{t.noOneOnShift}</p>
@@ -465,7 +465,7 @@ function HouseTraining({ training, lang, today, t }: { training: PortalHouseTrai
   const last = (day: string | null) => (day ? longDay(day, lang, today) : t.neverIn);
   return (
     <Card>
-      <CardBody className="gap-3 px-4 py-3.5 md:px-5 md:py-4">
+      <CardBody className="gap-3">
         <div className="flex flex-col gap-0.5">
           <Heading level={2} size={6} id="staff-training">{t.staffTraining}</Heading>
           <p className="text-sm text-secondary">{t.staffTrainingNote}</p>

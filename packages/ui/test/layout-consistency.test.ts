@@ -91,4 +91,36 @@ describe("layout standard (D-65)", () => {
     expect(roots.filter((r) => r.gap === "6").length).toBeGreaterThan(40);
     expect(roots.filter((r) => r.gap === "5").map((r) => r.path)).toEqual([]);
   });
+
+  it("PLAT-08 a small action button is the plain button: ghost or outline only for an icon-only control with a name", () => {
+    const small = hits(/<Button\b[^>]*>/g).filter((h) => /size="sm"/.test(h) && /variant="(ghost|outline)"/.test(h));
+    expect(small.filter((h) => !h.includes("aria-label"))).toEqual([]);
+  });
+
+  it("PLAT-08 staff and console share one PageHeader from @tendline/ui, never a local copy", () => {
+    expect(read("packages/ui/package.json")).toContain('"./page-header"');
+    expect(files.filter((f) => /^apps\/[^/]+\/.*page-header\.tsx$/.test(f.path)).map((f) => f.path)).toEqual([]);
+    expect(hits(/export function PageHeader\b/g).map((h) => h.split(":")[0])).toEqual(["packages/ui/src/components/page-header/page-header.tsx"]);
+    expect(hits(/from "@\/components\/page-header"/g)).toEqual([]);
+  });
+
+  it("PLAT-08 field and portal cards share one padding: no card sets its own", () => {
+    for (const app of ["field", "portal"]) expect(read(`apps/${app}/app/layout.tsx`)).toContain("app-canvas app-compact");
+    expect(read("packages/ui/src/tokens/tendline.css")).toMatch(/\.app-compact :where\(\.card-body\) \{\s*padding: 0\.875rem 1rem;/);
+    const own = hits(/<CardBody className="[^"]*"/g, (p) => /^apps\/(field|portal)\//.test(p)).filter((h) => /\b(md:)?p[xy]?-(?!0\b|1\b)[0-9.]+\b|\b(md:)?pt-[0-9.]+/.test(h.split(": ")[1] ?? ""));
+    expect(own).toEqual([]);
+  });
+
+  it("PLAT-08 a client's name heads a field screen at one size", () => {
+    const names = hits(/<span className="[^"]*\btext-(lg|xl)\b[^"]*font-semibold[^"]*">\{(clientName\(|e\.label\.client|plan\.client)/g, (p) => p.startsWith("apps/field/"));
+    expect(names.length).toBeGreaterThan(5);
+    expect(names.filter((h) => !/text-xl font-semibold/.test(h) || /\bmd:text-/.test(h))).toEqual([]);
+  });
+
+  it("PLAT-08 report and lesson titles are section headings", () => {
+    expect(read("apps/staff/app/reports/report-header.tsx")).toContain("<Heading level={2} size={5}>");
+    for (const f of ["apps/staff/app/my-training/[id]/page.tsx", "apps/field/app/training/[id]/page.tsx", "apps/portal/app/training/[id]/page.tsx"]) {
+      expect(read(f)).not.toContain("size={4}");
+    }
+  });
 });

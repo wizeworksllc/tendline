@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { OperatorEvent, OperatorEventPage } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { ScrollText } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { getJson } from "@/lib/api";
 import { clock, plainDay } from "@/lib/format";

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { roleCan } from "@tendline/contracts";
 import { CircleCheck } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";

@@ -5,7 +5,7 @@ import { CONTENT_AUDIENCES, CONTENT_VIEWS, type ContentAudience, type ContentRow
 import type { StaffWords } from "@tendline/i18n";
 import { Newspaper, Pin, Plus, Search } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";

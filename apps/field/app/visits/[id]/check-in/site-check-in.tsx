@@ -74,7 +74,7 @@ export function SiteCheckIn({ mine, facility }: { mine: MyVisit; facility: strin
         </Card>
 
         <Card>
-          <CardBody className="gap-2.5 py-3 text-sm">
+          <CardBody className="gap-2.5 text-sm">
             <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} />
             <TimeLine mine={mine} />
             {!mine.addressOnMap && (

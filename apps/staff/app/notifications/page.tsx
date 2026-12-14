@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
 import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, Printer, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
 import { readAllNotices } from "./actions";

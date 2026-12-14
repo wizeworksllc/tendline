@@ -47,8 +47,8 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
           stepsTitle={section?.title ?? null}
           intro={
             <Card>
-              <CardBody className="gap-0.5 py-3">
-                <span className="text-lg font-semibold">{clientName(screen.client)}</span>
+              <CardBody className="gap-0.5">
+                <span className="text-xl font-semibold">{clientName(screen.client)}</span>
                 <span className="text-sm text-secondary">
                   {screen.client.uci ? t.crisis.uci(screen.client.uci) : t.crisis.noUci}
                   {screen.card ? ` · ${t.crisis.card(screen.card.shortCode)}` : ""}

@@ -30,7 +30,7 @@ export default async function HelpPage() {
         <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
         {branding.crisisLineNumber && (
           <Card>
-            <CardBody className="gap-3 px-4 py-3.5 md:px-5 md:py-4">
+            <CardBody className="gap-3">
               <Heading level={2} size={6}>{t.callCrisis}</Heading>
               <p className="text-sm text-secondary">{t.crisisHelp}</p>
               <a href={telHref(branding.crisisLineNumber)} className="btn btn-primary btn-block btn-lg">
@@ -43,7 +43,7 @@ export default async function HelpPage() {
 
         {(branding.supportPhone || branding.supportEmail) && (
           <Card>
-            <CardBody className="gap-3 px-4 py-3.5 md:px-5 md:py-4">
+            <CardBody className="gap-3">
               <Heading level={2} size={6}>{t.office}</Heading>
               <p className="text-sm text-secondary">{t.officeHelp}</p>
               <div className="flex flex-col gap-2">
@@ -67,7 +67,7 @@ export default async function HelpPage() {
         )}
 
         <Card>
-          <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+          <CardBody className="gap-2">
             <Heading level={2} size={6}>{t.account}</Heading>
             {/* The language switch is in the top bar (the header on a tablet or computer), as on every main screen. */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

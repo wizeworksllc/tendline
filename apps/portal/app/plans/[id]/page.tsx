@@ -118,7 +118,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
               <Heading id="whole-title" level={2} size={5}>{t.wholePlan}</Heading>
               {visible.map((s) => (
                 <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
-                  <CardBody className="gap-2 px-4 py-3.5 md:gap-3 md:px-6 md:py-5">
+                  <CardBody className="gap-2 md:gap-3">
                     <div className="flex items-center justify-between gap-3">
                       <Heading level={3} size={6}>{s.title}</Heading>
                       {changeOf.has(s.key) && (
@@ -145,7 +145,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
             )}
 
             <Card className="order-2">
-              <CardBody className="gap-1 px-4 pt-3.5 pb-1 md:px-5 md:pt-4">
+              <CardBody className="gap-1 pb-1">
                 <Heading level={2} size={6}>{t.inThisPlan}</Heading>
                 <ul className="flex flex-col">
                   {plan.sections.map((s) => (
@@ -163,7 +163,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
 
             {plan.mySigner && !plan.myChange && (
               <Card className="order-4 md:order-6 lg:order-none">
-                <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+                <CardBody className="gap-2">
                   <Heading level={2} size={6}>{t.askChangeTitle}</Heading>
                   <p className="text-sm text-secondary">{t.askChangeText}</p>
                   <Link href={`/plans/${plan.id}/change`} className="btn self-start">
@@ -178,7 +178,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
             </a>
 
             <Card className="order-4">
-              <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
+              <CardBody className="gap-2">
                 <Heading level={2} size={6}>{t.whoSigns}</Heading>
                 <ul className="flex flex-col gap-2.5">
                   {plan.signers.map((s, i) => (

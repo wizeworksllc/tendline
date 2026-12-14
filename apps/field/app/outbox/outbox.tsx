@@ -129,7 +129,7 @@ export function Outbox() {
               <Card key={e.id} className="border-primary">
                 <CardBody className="gap-3">
                   <div className="flex flex-col">
-                    <span className="text-lg font-semibold">{e.label.client}</span>
+                    <span className="text-xl font-semibold">{e.label.client}</span>
                     <span className="text-sm text-secondary">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
                   </div>
                   <Button color="primary" size="lg" onClick={() => endVisit(e)} disabled={ending === e.item.visitId}>

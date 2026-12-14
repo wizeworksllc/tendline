@@ -5,7 +5,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { portalWords } from "@tendline/i18n";
 import { CourseCard } from "@tendline/ui/course-parts";
 import { GraduationCap } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "./data";
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Breadcrumb } from "@wizeworks/silicaui-react";
 import type { ContentDraft } from "@tendline/contracts";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { readerToday, readerZone } from "@/lib/zone";

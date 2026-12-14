@@ -102,7 +102,7 @@ export function SignForm({
         <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-3.5 md:gap-5">
         <Card className="lg:hidden">
-          <CardBody className="gap-1 px-4 py-3 md:px-5 md:py-4">
+          <CardBody className="gap-1">
             <span className="font-semibold">{heading}</span>
             <span className="text-sm text-secondary">{sub}</span>
             {ask && <span className="text-sm font-semibold text-warning">{ask}</span>}

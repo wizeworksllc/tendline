@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { clientScopeOf, CRISIS_CALL_QUERY, CRISIS_CALL_VIEWS, roleCan } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/clients/data";

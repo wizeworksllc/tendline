@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { STAFF_LIST_QUERY } from "@tendline/contracts";
 import { Download, IdCard } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/clients/data";

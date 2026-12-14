@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@tendline/ui/page-header";
 import { today } from "@/lib/format";
 import { monthOptions } from "@/lib/reports";
 import { getWords } from "@/lib/lang";

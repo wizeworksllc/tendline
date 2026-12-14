@@ -119,7 +119,7 @@ export function ActiveButton({ customer }: { customer: CustomerDetail }) {
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button variant="ghost" onClick={open}>
+        <Button onClick={open}>
           {w.makeInactive}
         </Button>
       )}
@@ -174,7 +174,7 @@ export function RemoveRateButton({ customerId, rate }: { customerId: string; rat
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button size="sm" className="max-sm:min-h-11" variant="ghost" onClick={open}>
+        <Button size="sm" className="max-sm:min-h-11" onClick={open}>
           {w.remove}
         </Button>
       )}
@@ -197,7 +197,7 @@ export function MemoDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   return (
     <FormDialog
       trigger={
-        <Button size="sm" className="max-sm:min-h-11" variant="ghost">
+        <Button size="sm" className="max-sm:min-h-11">
           <Pencil aria-hidden />
           {invoice.memo ? w.edit : w.addFor}
         </Button>
@@ -287,7 +287,7 @@ export function RemoveLineButton({ invoiceId, lineId, label }: { invoiceId: stri
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="flex flex-col items-end gap-1">
-      <Button size="sm" className="max-sm:min-h-11" variant="ghost" aria-label={w.removeLabel(label)} disabled={pending} onClick={() => start(async () => setError(await removeLine(invoiceId, lineId)))}>
+      <Button size="sm" className="max-sm:min-h-11" aria-label={w.removeLabel(label)} disabled={pending} onClick={() => start(async () => setError(await removeLine(invoiceId, lineId)))}>
         <Trash2 aria-hidden />
         <span className="max-sm:sr-only">{pending ? w.removing : w.remove}</span>
       </Button>
@@ -301,7 +301,7 @@ export function DeleteDraftButton({ invoice }: { invoice: PrivateInvoiceDetail }
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button variant="ghost" onClick={open}>
+        <Button onClick={open}>
           <Trash2 aria-hidden />
           {w.deleteDraft}
         </Button>
@@ -413,7 +413,7 @@ export function VoidDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   const w = t.office.ppDialog;
   return (
     <FormDialog
-      trigger={<Button variant="ghost">{w.void}</Button>}
+      trigger={<Button>{w.void}</Button>}
       title={w.voidTitle(invoiceName(invoice, lang).toLowerCase())}
       description={w.voidText}
       action={voidInvoice.bind(null, invoice.id)}
