@@ -54,8 +54,8 @@ export interface SignInBrand {
   photo: { src: string; width: number; height: number; alt: LocalText } | null;
 }
 
-/** PLAT-01, TEN-03: the logo's height on the sign-in pages, in pixels. */
-export const SIGN_IN_LOGO_HEIGHT = { min: 32, max: 96 } as const;
+/** PLAT-01, TEN-03: the logo's height above the sign-in form, in pixels; `standard` when the agency set none. */
+export const SIGN_IN_LOGO_HEIGHT = { min: 32, max: 96, standard: 56 } as const;
 /** PLAT-01, TEN-03: the longest line an agency may write for its sign-in panel, in each language. */
 export const SIGN_IN_LINE_MAX = 160;
 

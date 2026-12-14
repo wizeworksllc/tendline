@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: authWords(LANG).setTitle, robots: { i
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   return (
-    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false}>
+    <AuthFrame branding={TENDLINE} lang={LANG} help={false} credit={false}>
       <SetPasswordForm lang={LANG} token={token ?? null} />
     </AuthFrame>
   );

@@ -34,7 +34,7 @@ function LogoHeightField({ branding, initial }: { branding: Branding; initial: s
   const [value, setValue] = useState(initial);
   const { min, max } = SIGN_IN_LOGO_HEIGHT;
   const n = Number(value);
-  const height = value.trim() && Number.isInteger(n) && n >= min && n <= max ? n : null;
+  const height = value.trim() && Number.isInteger(n) && n >= min && n <= max ? n : SIGN_IN_LOGO_HEIGHT.standard;
   return (
     <div className="flex flex-col gap-3">
       <Field>
@@ -44,8 +44,8 @@ function LogoHeightField({ branding, initial }: { branding: Branding; initial: s
       </Field>
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">{w.preview}</span>
-        <div className="flex min-h-28 items-center overflow-hidden rounded-box bg-base-200 p-4">
-          <AgencyLockup branding={branding} height={height} />
+        <div className="flex min-h-32 items-center justify-center overflow-hidden rounded-box bg-base-200 p-4">
+          <AgencyLockup branding={branding} size="lg" height={height} />
         </div>
       </div>
     </div>

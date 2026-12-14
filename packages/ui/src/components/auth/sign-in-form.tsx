@@ -216,10 +216,7 @@ export function SignInForm({
         <FieldMessage>{errors.email}</FieldMessage>
       </Field>
       <Field {...status("password")}>
-        <div className="flex items-baseline justify-between gap-3">
-          <FieldLabel>{t.password}</FieldLabel>
-          <a href="/forgot-password" className="link link-hover relative after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] text-sm text-primary">{t.forgotLink}</a>
-        </div>
+        <FieldLabel>{t.password}</FieldLabel>
         <FieldControl
           render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={{ show: t.showPassword, hide: t.hidePassword }} />}
           name="password"
@@ -233,6 +230,8 @@ export function SignInForm({
           aria-invalid={Boolean(errors.password)}
         />
         <FieldMessage>{errors.password}</FieldMessage>
+        {/* PLAT-01: after the password in the page, so Tab goes from the email straight to the password; drawn beside its label (the field is relative). */}
+        <a href="/forgot-password" className="link link-hover absolute top-0 right-0 text-sm text-primary after:absolute after:-inset-y-3 after:inset-x-0 after:content-['']">{t.forgotLink}</a>
       </Field>
       <Button type="submit" color="primary" block loading={busy}>{t.signIn}</Button>
     </form>

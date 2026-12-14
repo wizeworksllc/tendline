@@ -17,7 +17,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
   if (me.status === 401) redirect(next === HOME ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`);
   const t = authWords(LANG);
   return (
-    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false} wide below={<SignOutLink label={t.signOut} />}>
+    <AuthFrame branding={TENDLINE} lang={LANG} help={false} credit={false} wide below={<SignOutLink label={t.signOut} />}>
       <TwoStepSetup lang={LANG} home={next} />
     </AuthFrame>
   );

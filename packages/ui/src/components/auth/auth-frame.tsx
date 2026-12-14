@@ -1,27 +1,14 @@
 import type { ReactNode } from "react";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import { contrastRatio, ON_PRIMARY_TEXT, sitePhotoWidths, type Branding } from "@tendline/contracts";
+import { SIGN_IN_LOGO_HEIGHT, sitePhotoWidths, type Branding } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
-import { TENDLINE_COLORS } from "../../index";
 import { AgencyLockup } from "../agency-mark/agency-mark";
 
-/** PLAT-01 (D-60): a phone shows the logo above the form; past this height it would push the form down. */
+/** On a phone a taller logo would push the form under the keyboard. */
 const PHONE_LOGO_MAX = 64;
-/** The panel's logo when the agency set no height: larger than the form's, so the panel reads as the agency's. */
-const PANEL_LOGO = 56;
 
 /** A link on the coloured panel: the panel's own text colour, underlined so it reads as a link. */
 const PANEL_LINK = "link font-semibold text-current";
-
-/**
- * True when text on the agency's primary colour is light, so the colour is
- * dark and the panel shows the logo drawn for dark backgrounds.
- */
-function darkPrimary(branding: Branding): boolean {
-  const content = branding.theme.tokens?.["--color-primary-content"] ?? TENDLINE_COLORS["primary-content"];
-  const [white, black] = ON_PRIMARY_TEXT;
-  return (contrastRatio(content, black) ?? 0) > (contrastRatio(content, white) ?? 0);
-}
 
 /** How to reach the office: its phone and email from Settings: Branding, as links. Null when it set neither. */
 function OfficeLinks({ branding, className }: { branding: Branding; className: string }) {
@@ -36,13 +23,16 @@ function OfficeLinks({ branding, className }: { branding: Branding; className: s
 }
 
 /**
- * The frame every signed-out page shares (PLAT-01, D-60). From 1024 px, two
- * halves: the form, and a panel in the agency's colour with its logo at the
- * height it set, the line and photo it chose on Settings: Branding, and how to
- * get help. Under 1024 px the panel is not shown: the logo sits above the form
- * and one help line under it, so the keyboard never covers the first field.
- * The portal passes its own help (`aside`: the crisis line, PORTAL-01); the
- * console shows Tendline's brand on Graphite and no help.
+ * The frame every signed-out page shares (PLAT-01, D-60). The agency's logo
+ * sits centred above the form at every width, at the height it set on
+ * Settings: Branding: a logo can be any shape, and there it has room. From
+ * 1024 px a panel in the agency's colour sits beside the form, holding the
+ * line and photo it chose and how to get help, as one group in the middle.
+ * Its text colour is always one that reads on that colour (tenantCss). Under
+ * 1024 px the panel is not shown, and one help line sits under the form.
+ * The portal passes its own help (`aside`: the crisis line, PORTAL-01). With
+ * nothing to hold (Tendline's console: no help, no line, no photo) there is no
+ * panel, and the form stands alone in the middle.
  */
 export function AuthFrame({
   branding,
@@ -53,7 +43,6 @@ export function AuthFrame({
   help = true,
   phoneApp,
   languageBack,
-  panel = "primary",
   credit = true,
   children,
 }: {
@@ -71,8 +60,6 @@ export function AuthFrame({
   phoneApp?: string | null | undefined;
   /** The path to come back to after the language switch. Without it there is no switch (the console is English only). */
   languageBack?: string | undefined;
-  /** The panel's colour: the agency's primary, or Graphite for Tendline's console. */
-  panel?: "primary" | "neutral";
   /** The "Powered by Tendline" line. Off on Tendline's own console, where the mark is already Tendline's. */
   credit?: boolean;
   children: ReactNode;
@@ -80,10 +67,12 @@ export function AuthFrame({
   const t = authWords(lang);
   const other: Lang = lang === "en" ? "es" : "en";
   const { logoHeight, line, photo } = branding.signIn;
-  const dark = panel === "neutral" || darkPrimary(branding);
+  const logo = logoHeight ?? SIGN_IN_LOGO_HEIGHT.standard;
   const helpOnPhone = help && !aside;
+  const hasPanel = Boolean(line || photo || aside || help || phoneApp);
+  const columns = !hasPanel ? "" : wide ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "lg:grid-cols-2";
   return (
-    <div className={`grid min-h-dvh bg-base-200 ${wide ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "lg:grid-cols-2"}`}>
+    <div className={`grid min-h-dvh bg-base-200 ${columns}`}>
       <main className="relative flex flex-col items-center px-4 pt-16 pb-10 sm:justify-center sm:py-16">
         {languageBack && (
           <a
@@ -96,8 +85,11 @@ export function AuthFrame({
           </a>
         )}
         <div className={`flex w-full flex-col gap-6 ${wide ? "max-w-xl" : "max-w-sm"}`}>
-          <div className="flex justify-center lg:hidden">
-            <AgencyLockup branding={branding} height={logoHeight ? Math.min(logoHeight, PHONE_LOGO_MAX) : null} />
+          <div className="flex justify-center sm:hidden">
+            <AgencyLockup branding={branding} size="lg" height={Math.min(logo, PHONE_LOGO_MAX)} />
+          </div>
+          <div className="hidden justify-center sm:flex">
+            <AgencyLockup branding={branding} size="lg" height={logo} />
           </div>
           <Card>
             <CardBody className="gap-5 p-6 sm:p-8">{children}</CardBody>
@@ -120,43 +112,43 @@ export function AuthFrame({
         </div>
       </main>
 
-      <aside
-        aria-label={branding.displayName}
-        className={`hidden flex-col gap-10 p-12 lg:flex xl:p-16 ${panel === "neutral" ? "bg-neutral text-neutral-content" : "bg-primary text-primary-content"}`}
-      >
-        <AgencyLockup branding={branding} tone={dark ? "dark" : "light"} size="lg" height={logoHeight ?? PANEL_LOGO} />
-        {line && <p className="max-w-prose text-2xl font-semibold text-balance xl:text-3xl" lang={lang}>{line[lang]}</p>}
-        {photo && (
-          <img
-            src={photo.src}
-            srcSet={sitePhotoWidths(photo.width).map((w) => `${photo.src}${w === photo.width ? "" : `?w=${w}`} ${w}w`).join(", ")}
-            sizes="(min-width: 1024px) 40vw, 1px"
-            alt={photo.alt[lang]}
-            width={photo.width}
-            height={photo.height}
-            loading="lazy"
-            className="aspect-[4/3] max-h-[45vh] w-full max-w-xl rounded-box object-cover"
-          />
-        )}
-        {(aside || help || phoneApp) && (
-          <div className="mt-auto flex max-w-prose flex-col gap-6">
-            {aside ?? (help && (
-              <div className="flex flex-col gap-1.5">
-                <Heading level={2} size={6} className="text-current">{t.helpTitle}</Heading>
-                <p>{t.helpBody}</p>
-                <OfficeLinks branding={branding} className={PANEL_LINK} />
-              </div>
-            ))}
-            {phoneApp && (
-              <div className="flex flex-col gap-1.5">
-                <Heading level={2} size={6} className="text-current">{t.phoneTitle}</Heading>
-                <p>{t.phoneBody}</p>
-                <a href={phoneApp} className={`${PANEL_LINK} inline-flex min-h-11 items-center`}>{t.phoneLink}</a>
+      {hasPanel && (
+        <aside aria-label={branding.displayName} className="hidden flex-col justify-center bg-primary p-12 text-primary-content lg:flex xl:p-16">
+          <div className="flex max-w-xl flex-col gap-10">
+            {line && <p className="max-w-prose text-2xl font-semibold text-balance xl:text-3xl" lang={lang}>{line[lang]}</p>}
+            {photo && (
+              <img
+                src={photo.src}
+                srcSet={sitePhotoWidths(photo.width).map((w) => `${photo.src}${w === photo.width ? "" : `?w=${w}`} ${w}w`).join(", ")}
+                sizes="(min-width: 1024px) 40vw, 1px"
+                alt={photo.alt[lang]}
+                width={photo.width}
+                height={photo.height}
+                loading="lazy"
+                className="aspect-[4/3] max-h-[45vh] w-full rounded-box object-cover"
+              />
+            )}
+            {(aside || help || phoneApp) && (
+              <div className="flex max-w-prose flex-col gap-6">
+                {aside ?? (help && (
+                  <div className="flex flex-col gap-1.5">
+                    <Heading level={2} size={6} className="text-current">{t.helpTitle}</Heading>
+                    <p>{t.helpBody}</p>
+                    <OfficeLinks branding={branding} className={PANEL_LINK} />
+                  </div>
+                ))}
+                {phoneApp && (
+                  <div className="flex flex-col gap-1.5">
+                    <Heading level={2} size={6} className="text-current">{t.phoneTitle}</Heading>
+                    <p>{t.phoneBody}</p>
+                    <a href={phoneApp} className={`${PANEL_LINK} inline-flex min-h-11 items-center`}>{t.phoneLink}</a>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
-      </aside>
+        </aside>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
-import { SIGN_IN_PHOTO_SLOT, type Branding, type SiteImage } from "@tendline/contracts";
+import { SIGN_IN_LOGO_HEIGHT, SIGN_IN_PHOTO_SLOT, type Branding, type SiteImage } from "@tendline/contracts";
 import Link from "next/link";
 import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
 import { contrastRatio, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
@@ -103,9 +103,9 @@ export default async function BrandingPage() {
             <h2 id="brand-logo">{w.logo}</h2>
             <Card>
               <CardBody className="gap-4 @md:flex-row @md:items-center">
-                {/* What the sign-in pages show (WEB-08), drawn by the same part. */}
-                <div className="min-w-0 shrink-0">
-                  <AgencyLockup branding={branding} />
+                {/* What the sign-in pages show above the form (WEB-08, D-60), drawn by the same part at the same height. */}
+                <div className="flex min-w-0 shrink-0 justify-center rounded-box bg-base-200 p-4">
+                  <AgencyLockup branding={branding} size="lg" height={branding.signIn.logoHeight ?? SIGN_IN_LOGO_HEIGHT.standard} />
                 </div>
                 <p className="flex flex-col gap-1 text-secondary">
                   <span>{branding.logoLight || branding.mark || branding.wordmarkLight ? w.logoUsed : w.noLogo}</span>
