@@ -124,7 +124,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P03 | Home (facility) | `/` | House manager | todo | | | | |
 | P04 | Documents | `/documents` | Family | fixing | 8 | 8 | | News card half empty on a computer; consent status "—"; "1 KB" instead of file kind; download icon in a different place by width |
 | P05 | Plan | `/plans/[id]` | Family | fixing | 7 | 7 | | No call buttons in "When to call"; contacts without names; "In this plan" box cut off; "version 1" lowercase |
-| P06 | Sign | `/plans/[id]/sign` | Family | todo | | | | |
+| P06 | Sign | `/plans/[id]/sign` | Family | fixing | 7 | 7 | | Tick box says "and the changes" on version 1; Clear / "Type my name instead" are links; no focus on first error; Sign below the fold at 1440×900 |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | todo | | | | |
 | P08 | Shift roster | `/shifts` | House manager | todo | | | | |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
