@@ -44,7 +44,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
 
 ### Crisis mode (`CrisisFrame`)
 
-- Starts with "Log crisis call" and ends only with "End call and save".
+- Starts with "Log crisis call" and ends only with "End and save".
 - A graphite band runs across the top with a running timer, the client's initials, the caller, "Send a consultant" and "End call".
   - This is the only dark band in the product; never reuse it for anything else.
 - The client's signed plan steps are pinned beside the form at the `text-lg` step (19 px), one step above body text. The current step is outlined, and ticked steps show "Tried at".
@@ -53,7 +53,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
 - The phone app uses the same frame: band first, then steps, then the form.
 - Built as `CrisisFrame` in `@tendline/ui/crisis-frame`, with its words in `crisisFrameWords` (English and Spanish), used by the staff and consultant apps' `/crisis/new`:
   - The band is `role="region"` named "Crisis call in progress", on the theme's `neutral` (graphite) token. As on the consultant canvas (CrisisCallDesktop) it starts with a still dot in the `error` colour (Silica `Status`) and "Live crisis call"; under 32 rem only the dot shows and the words are for screen readers. Then the clock (MM:SS, H:MM:SS past an hour) and "HM · caller Mother". The band runs full-bleed across the page panel with no radius at every width. The clock is a `<time>` that changes each second; a polite live line says "Call running for 4 minutes" at most once a minute. The band shows the client's initials only, never the name, because it can be read across a room, and the caller as soon as "Who called" is typed.
-  - "End call and save" in the band runs the screen's own save, so missing answers are named as before; the form ends with the same words. Ending the call is the normal way to finish, so it is the light default button on the band, not red. "Send a consultant" is the quieter outline button in the band's light ink. "Send a consultant" sets the follow-up to a visit and puts the cursor on "Who visits". Nothing new is sent to the server.
+  - "End and save" in the band runs the screen's own save, so missing answers are named as before; the form ends with the same words. Ending the call is the normal way to finish, so it is the light default button on the band, not red. "Send a consultant" is the quieter outline button in the band's light ink. "Send a consultant" sets the follow-up to a visit and puts the cursor on "Who visits". Nothing new is sent to the server.
   - The band goes by its own width: under 56 rem it has two lines (clock, initials, the two actions; then the caller and where the typing is kept), and under 32 rem its small labels are read by screen readers only. Under 42 rem (a phone) the two actions take a row of their own, two across, each with its words; the words may wrap to two lines, and the icons go under 24 rem. No action is ever an icon alone. The caller shows beside the initials only when the band is one line (56 rem and up), and wraps there rather than being cut off. The clock is in the body font with even-width digits. It sticks under the phone bar, and at the top of the page panel from 1024 px.
   - Steps are numbered (DM Mono, muted) and ticked with a box at the end of each row; the current step (the first not ticked) has a 1 px primary line and the primary tint and says "Current step"; a ticked step says "Tried at 3:42 PM" on the reader's clock. The call saves the titles tried, not the times. Both apps end the steps panel with "Danger to life: tell the caller to call 911."
   - Leaving: a link to another page opens the "Call still running. Leave anyway?" dialog with "Stay on the call" (focused) and "Leave anyway"; a new tab, a download, a jump on the page and a phone link do not ask. Closing or reloading the tab gets the browser's own question. The browser's back button is not caught.
@@ -68,7 +68,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
   - graphite for a main effect
   - amber for something that must be resolved
   - grey for "nothing else"
-- If an effect would leave something broken, the fix goes inside the dialog and the button says it ("Remove and assign Keisha").
+- If an effect would leave something broken, the fix goes inside the dialog (the person to assign is picked there) and the button says the action in 1 to 3 words ("Remove and assign").
 - Always end with what does not change.
 - The list of changes comes from the server (`GET …/impact`), never guessed in the browser.
 
@@ -98,7 +98,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
 | Need | Use | Rules |
 | --- | --- | --- |
 | A short task: 1 to 4 fields, one decision | `Dialog` | 460 px wide, full width under 520 px. Focus starts on the first field and goes back to the trigger when it closes. Escape and the X close it. If anything was typed, ask "Discard changes?" before closing. Never open a dialog from a dialog. Anything longer than one screen gets its own page. |
-| A destructive or hard-to-reverse action | `ConsequenceDialog` (ours, on `AlertDialog`) | The title is the question and names the object ("Remove Tomás Reyes from this case?"). The body states the consequence. Buttons name the outcomes ("Remove" / "Keep him"), never Yes/No/OK. Focus starts on the safe button. For irreversible tenant-wide actions, the person types a word to confirm, plus a second operator where the spec requires one. |
+| A destructive or hard-to-reverse action | `ConsequenceDialog` (ours, on `AlertDialog`) | The title is the question and names the object ("Remove Tomás Reyes from this case?"). The body states the consequence. Buttons name the outcomes in 1 to 3 words ("Remove" / "Keep"), never Yes/No/OK, and never with the name inside (the title already names it). Focus starts on the safe button. For irreversible tenant-wide actions, the person types a word to confirm, plus a second operator where the spec requires one. |
 | A reversible action | No confirm | Do it, then offer Undo in the row (see Undo in the row below). |
 | A quick look at one row | `Drawer`, `side="right"` | 360 to 480 px, full width under 640 px. The list behind keeps its scroll and selection. Always link to the full page. Don't use it for anything that needs its own URL. |
 | Explaining one element, or 1 to 2 actions on it | `Popover` | Escape or a click outside closes it. Never put a form in one. |
@@ -156,7 +156,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
 
 - One primary button per screen or dialog. Use secondary for the other choices, ghost for toasts and empty states, and danger only inside a confirm.
 - Labels are verbs ("Approve", "Send request"), never "Submit" or "OK".
-- A label is a short verb phrase ("Check in by hand", "Try again"), never a sentence or a question. Any explanation goes in a muted line next to the button ("Can’t scan the card?" beside "Check in by hand"), never inside it. A button looks like a button at every width: never bare link text, never bold heading text.
+- A label is 1 to 3 words, a verb first ("Check in", "Try again", "Save miles"). Spanish may take 4 where English takes 3 ("Registrar a mano", "Llamar línea de crisis"). Never a sentence or a question, and never a name, number, date or other changing text inside a label (not "Check in at Harbor Lane Supported Living", not "Add 3 sessions"): the page already shows it, and a screen reader can get the full name from `aria-label`. A label may pick its form ("Check answer" or "Check answers"). A busy label ("Checking in…") counts the same. Any explanation goes in a muted line next to the button ("Can’t scan the card?" beside "Check in manually", "You can send it again in 30 s." under a disabled "Send it again"), never inside it. `packages/ui/test/button-labels.test.ts` checks every `<Button>`, `btn` element and dialog button label in the apps and `packages/ui` against the word lists, in English and Spanish. A button looks like a button at every width: never bare link text, never bold heading text.
 - Never put a display utility (`flex`, `inline-flex`, `lg:inline-flex`, `block`) on a button. Silica centres the label with its own display, and a display utility drops the label to the top. To hide a button at a width, use `max-lg:hidden` (or `lg:hidden`). `packages/ui/test/button-centring.test.ts` checks this.
 - Buttons perform actions and links go to other pages; never swap the two.
 - Prefer an enabled button that explains the error after a click over a disabled one. If a button must be disabled, say why next to it.

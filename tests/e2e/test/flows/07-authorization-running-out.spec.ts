@@ -74,7 +74,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   await expect(page.getByRole("dialog").getByRole("heading", { name: `Change authorization ${number}` })).toBeVisible();
   await page.getByRole("dialog").getByLabel("Units authorized").fill("200");
   await fillDate(page.getByRole("dialog").getByLabel("End date"), dayFrom(endDate, 182));
-  await save(page, "Add version 2");
+  await save(page, "Add version");
 
   // The old version stays as it was: its units and its end date. The new one carries the new terms.
   const versions = page.getByRole("row").filter({ hasText: number });

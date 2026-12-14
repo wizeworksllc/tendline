@@ -77,6 +77,7 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
               </span>
             </a>
           )}
+          <p className="order-4 -mb-1 text-sm font-semibold text-error">{t.dangerToLife}</p>
           <a href="tel:911" className="order-4 btn btn-lg w-full border-base-300 bg-base-100 font-semibold text-error">
             {t.call911}
           </a>

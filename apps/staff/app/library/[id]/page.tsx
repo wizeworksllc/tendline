@@ -72,7 +72,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           {item.canEdit && item.liveVersion !== null && (
             <Link href={`/library/${id}/confirmations`} className="btn">
               <Users aria-hidden />
-              {item.requireConfirm && item.confirmed !== null && item.sentTo !== null ? w.confirmedOf(item.confirmed, item.sentTo) : w.whoRead}
+              {w.whoRead}
             </Link>
           )}
           {item.canEdit && item.status !== "archived" && <ItemMoreMenu id={id} />}

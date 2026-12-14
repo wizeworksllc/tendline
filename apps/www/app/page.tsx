@@ -76,7 +76,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-6">
             <BandHead id="visits-heading" heading={s.visits.heading} intro={s.visits.intro} />
             <Points points={s.visits.points} />
-            <Link href={howItWorks.path} className="btn self-start">See a visit from start to finish<ArrowRight aria-hidden /></Link>
+            <Link href={howItWorks.path} className="btn self-start">See a visit<ArrowRight aria-hidden /></Link>
           </div>
           <div className="flex flex-col gap-4">
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -135,7 +135,7 @@ export default function HomePage() {
             {SHOWCASES.map((a) => <AgencyPreview key={a.theme} agency={a} />)}
           </div>
           <Ruled items={s.brand.items} />
-          <Link href={forAgencies.path} className="btn self-start">See what your agency sets<ArrowRight aria-hidden /></Link>
+          <Link href={forAgencies.path} className="btn self-start">See the settings<ArrowRight aria-hidden /></Link>
         </div>
       </Band>
 
@@ -145,7 +145,7 @@ export default function HomePage() {
           <Ruled items={s.security.items} />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-secondary">{s.security.note}</span>
-            <Link href={security.path} className="btn shrink-0">Read how Tendline protects data<ArrowRight aria-hidden /></Link>
+            <Link href={security.path} className="btn shrink-0">Read about security<ArrowRight aria-hidden /></Link>
           </div>
         </div>
       </Band>
@@ -167,7 +167,7 @@ export default function HomePage() {
               ))}
             </ul>
             <p className="text-secondary">{s.apps.note}</p>
-            <Link href={apps.path} className="btn self-start">See the four apps<ArrowRight aria-hidden /></Link>
+            <Link href={apps.path} className="btn self-start">See the apps<ArrowRight aria-hidden /></Link>
           </div>
           <div className="aspect-[4/5] overflow-hidden rounded-box lg:aspect-auto">
             <Photo photo={photos.motherAndDaughterWithTablet} sizes="(min-width: 1024px) 480px, 100vw" />

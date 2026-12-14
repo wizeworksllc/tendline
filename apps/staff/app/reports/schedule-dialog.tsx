@@ -12,11 +12,14 @@ export function ScheduleDialog({ report, every }: { report: ReportName; every: R
   const { t, terms } = useWords();
   const w = t.office.reports.schedule;
   return (
-    <FormDialog
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {/* The schedule sits beside the button; the button keeps its one short label. */}
+      {every && <span className="text-sm text-secondary">{w.on(terms.reportEmailEvery[every])}</span>}
+      <FormDialog
       trigger={
         <Button>
           <Mail aria-hidden />
-          {every ? w.on(terms.reportEmailEvery[every]) : w.button}
+          {w.button}
         </Button>
       }
       title={w.title}
@@ -35,7 +38,8 @@ export function ScheduleDialog({ report, every }: { report: ReportName; every: R
             ))}
           </RadioGroup>
         </Fieldset>
-      )}
-    </FormDialog>
+        )}
+      </FormDialog>
+    </span>
   );
 }

@@ -255,7 +255,7 @@ export function PortalPhone() {
       <MockupPhone>
         <div className="flex min-h-[26rem] flex-col gap-3 bg-base-200 p-4 pt-10 text-sm">
           <span className="text-base font-semibold">Mateo’s plans and visits</span>
-          <span className="btn btn-primary btn-block">Call the crisis line</span>
+          <span className="btn btn-primary btn-block">Call crisis line</span>
           <Alert color="warning" variant="soft" role="note">Sign the updated crisis plan</Alert>
           <Card className="bg-base-100"><CardBody className="gap-0.5 p-3"><span className="font-semibold">Next visit</span><span className="text-secondary">Wednesday, 8:00 AM</span></CardBody></Card>
           <Card className="bg-base-100">

@@ -17,7 +17,7 @@ export function EditTemplateDialog({ template }: { template: NoteTemplate }) {
       title={t.settings.editNamed(template.name)}
       description={w.editText(template.version + 1, template.version)}
       action={saveNoteTemplate.bind(null, template.service)}
-      submitLabel={w.saveVersion(template.version + 1)}
+      submitLabel={w.saveVersion}
       size="lg"
     >
       {(v) => (

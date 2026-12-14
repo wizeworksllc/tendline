@@ -23,7 +23,7 @@ function ApiError({ reset }: { reset: () => void }) {
         </AlertDescription>
       </AlertContent>
       <AlertActions>
-        <Button onClick={reset}>Load the page again</Button>
+        <Button onClick={reset}>Reload</Button>
       </AlertActions>
     </Alert>
   );

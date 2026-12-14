@@ -53,7 +53,9 @@ export interface AuthWords {
   lockCode: string;
   lockOpen: string;
   lockWrong: (left: number) => string;
+  /** Beside the Sign out button on the lock screen. */
   lockForgot: string;
+  lockSignOut: string;
   /** PLAT-01: changing the lock code from Me. */
   lockChange: string;
   lockChangeLede: string;
@@ -82,6 +84,7 @@ export interface AuthWords {
   forgotSent: (email: string, hours: number) => string;
   forgotNotGot: string;
   sendAgain: string;
+  /** Beside the disabled Send it again button while it waits. */
   sendAgainIn: (seconds: number) => string;
   sentAgain: string;
   useOtherEmail: string;
@@ -180,7 +183,8 @@ const en: AuthWords = {
   lockCode: "Lock code",
   lockOpen: "Open app",
   lockWrong: (left) => (left === 1 ? "That code is wrong. 1 try left, then you are signed out." : `That code is wrong. ${left} tries left.`),
-  lockForgot: "Forgot your code? Sign out",
+  lockForgot: "Forgot your code?",
+  lockSignOut: "Sign out",
   lockChange: "Change lock code",
   lockChangeLede: "Type the code you use now, then the new one twice. Wrong codes here count toward the same tries as the lock.",
   lockCurrent: "Lock code now",
@@ -206,9 +210,9 @@ const en: AuthWords = {
   forgotSent: (email, hours) => `If ${email} has an account here, a link is on its way. It works for ${hours} hours.`,
   forgotNotGot: "Didn't get it? Check your spam folder, or send it again.",
   sendAgain: "Send it again",
-  sendAgainIn: (seconds) => `Send it again in ${seconds} s`,
+  sendAgainIn: (seconds) => `You can send it again in ${seconds} s.`,
   sentAgain: "We sent another link.",
-  useOtherEmail: "Use a different email",
+  useOtherEmail: "Use another email",
 
   setTitle: "Set your password",
   setLede: "A short sentence is easy to remember and hard to guess.",
@@ -220,7 +224,7 @@ const en: AuthWords = {
   mismatch: "The two passwords don't match.",
   againMissing: "Type the password again.",
   badLink: "This link has expired or was already used.",
-  askAgain: "Get a new link",
+  askAgain: "Get new link",
   setDoneTitle: "Password set",
   setDoneBody: "Sign in with your email and your new password.",
 
@@ -302,7 +306,8 @@ const es: AuthWords = {
   lockCode: "Código de bloqueo",
   lockOpen: "Abrir la aplicación",
   lockWrong: (left) => (left === 1 ? "Ese código no es correcto. Le queda 1 intento; después se cierra la sesión." : `Ese código no es correcto. Le quedan ${left} intentos.`),
-  lockForgot: "¿Olvidó el código? Cerrar sesión",
+  lockForgot: "¿Olvidó el código?",
+  lockSignOut: "Cerrar sesión",
   lockChange: "Cambiar código de bloqueo",
   lockChangeLede: "Escriba el código que usa ahora y luego el nuevo dos veces. Los códigos incorrectos aquí cuentan para los mismos intentos que el bloqueo.",
   lockCurrent: "Código actual",
@@ -328,7 +333,7 @@ const es: AuthWords = {
   forgotSent: (email, hours) => `Si ${email} tiene una cuenta aquí, le enviamos un enlace. Funciona durante ${hours} horas.`,
   forgotNotGot: "¿No le llegó? Revise la carpeta de correo no deseado, o envíelo otra vez.",
   sendAgain: "Enviar otra vez",
-  sendAgainIn: (seconds) => `Enviar otra vez en ${seconds} s`,
+  sendAgainIn: (seconds) => `Puede enviarlo otra vez en ${seconds} s.`,
   sentAgain: "Le enviamos otro enlace.",
   useOtherEmail: "Usar otro correo",
 

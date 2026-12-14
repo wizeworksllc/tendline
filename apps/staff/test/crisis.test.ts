@@ -66,7 +66,7 @@ describe("crisis line words", () => {
   });
 
   it("CRISIS-01 names the phone roster's button with the week's count, in English and Spanish", () => {
-    expect(staffWords("en").office.crisis.seeWeek(7)).toBe("See the whole week (7)");
-    expect(staffWords("es").office.crisis.seeWeek(7)).toBe("Ver toda la semana (7)");
+    expect(staffWords("en").office.crisis.seeWeek).toBe("See whole week");
+    expect(staffWords("es").office.crisis.seeWeek).toBe("Ver toda la semana");
   });
 });

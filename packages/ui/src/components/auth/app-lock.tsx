@@ -183,7 +183,10 @@ function Locked({ t, userId, name, onOpen }: { t: AuthWords; userId: string; nam
         />
       </div>
       <Button type="submit" color="primary" block loading={busy} disabled={code.length !== LOCK_CODE_LENGTH}>{t.lockOpen}</Button>
-      <Button type="button" variant="link" className="self-center" onClick={() => void leave(userId, "1")}>{t.lockForgot}</Button>
+      <p className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-secondary">
+        {t.lockForgot}
+        <Button type="button" variant="link" size="sm" onClick={() => void leave(userId, "1")}>{t.lockSignOut}</Button>
+      </p>
     </form>
   );
 }

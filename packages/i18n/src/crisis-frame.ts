@@ -64,7 +64,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     callerIs: (c) => `caller ${c}`,
     noCaller: "Caller not entered",
     sendConsultant: "Send a consultant",
-    endCall: "End call and save",
+    endCall: "End and save",
     ending: "Saving…",
     kept: (keep, at) =>
       keep === "screen" ? "Kept on this screen until you end the call" : at ? `Saved on this device at ${at}` : "Saves on this device every 2 seconds",

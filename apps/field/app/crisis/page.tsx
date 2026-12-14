@@ -74,9 +74,9 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
             </div>
             {/* The crisis number rings whoever is on call (integrations.md). Nobody calls themself. */}
             {shift && !mine && crisisNumber && (
-              <a href={tel(crisisNumber)} className="btn btn-primary min-h-11 self-start">
+              <a href={tel(crisisNumber)} aria-label={t.crisis.callPerson(shift.staff.name.split(" ")[0]!)} className="btn btn-primary min-h-11 self-start">
                 <PhoneCall aria-hidden />
-                {t.crisis.callPerson(shift.staff.name.split(" ")[0]!)}
+                {t.crisis.callOnCall}
               </a>
             )}
             {!mine && (
@@ -176,7 +176,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
               <p className="text-sm text-secondary">{t.crisis.rosterText}</p>
             </div>
             {rows.length ? (
-              <MoreToggle count={rows.length} show={ROSTER_PHONE} more={t.crisis.seeWeek(rows.length)} less={t.crisis.showLess} wide>
+              <MoreToggle count={rows.length} show={ROSTER_PHONE} more={t.crisis.seeWeek} less={t.crisis.showLess} wide>
                 <List aria-label={t.crisis.roster}>
                   {rows.map((r, i) => {
                     const wait = i >= ROSTER_PHONE ? " hidden group-data-[open]/more:flex lg:flex" : "";

@@ -77,7 +77,7 @@ export default async function TenantPage({ params }: Props) {
             tenant.status === "active" && (
               <Link href={`/break-glass?tenant=${tenant.id}`} className="btn">
                 <Lock aria-hidden />
-                Ask for support access
+                Request access
               </Link>
             )
           }
