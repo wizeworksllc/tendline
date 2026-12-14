@@ -4,8 +4,9 @@
 // (apps/api/src/payroll.ts): approved visits and done facility sessions not yet
 // paid are grouped per person, day and pay code, the lines are kept, and the
 // work is stamped with the period. A few visits approved after the first export
-// go to the second as late lines. Each done visit has a made-up trip (EXP-01),
-// so the periods show miles and mileage the way real check-outs make them.
+// go to the second as late lines. Each done visit has a made-up trip (EXP-01,
+// fillTrips, run first), so the periods show miles and mileage the way real
+// check-outs make them.
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { sessionPayCode, VISIT_PAYABLE_STATUSES, type PrivatePayService } from "@tendline/contracts";
 import { mileageCents } from "@tendline/domain";
@@ -32,17 +33,21 @@ interface Work {
 }
 
 /**
- * EXP-01: a made-up trip to each done visit from a day on, as check-out makes
- * one. The first visit of a person's day starts at home; later ones start at
- * the visit before. Miles are 2.0 to 19.9 and the same on every run.
+ * EXP-01: a made-up trip to each done visit that has none, as check-out makes
+ * one, from the oldest pay period on (or the last 60 days before there is one).
+ * The first visit of a person's day starts at home; later ones start at the
+ * visit before. Miles are 2.0 to 19.9 and the same on every run.
+ *
+ * Runs on every seed, so an agency seeded before visits had trips gets them
+ * too. It only adds a trip where a visit has none; a trip that exists stays.
  */
-async function seedTrips(tx: Tx, from: string): Promise<void> {
+export async function fillTrips(tx: Tx): Promise<number> {
   // The made-up rates the seed gives every agency (seed.ts adds them later only when none exist).
   // The first starts early enough to cover the oldest period, even in January.
   await tx.execute(sql`insert into app.mileage_rates (rate_mills, effective_from)
     select * from (values (700, date_trunc('year', current_date - 60)::date), (725, (date_trunc('year', current_date) + interval '1 year')::date)) v
     where not exists (select 1 from app.mileage_rates)`);
-  await tx.execute(sql`
+  const made = await tx.execute(sql`
     insert into app.trips (visit_id, from_kind, from_visit_id, road_miles, estimated, calculated_miles, claimed_miles, rate_mills)
     select x.id, case when x.prev is null then 'home' else 'visit' end, x.prev, x.miles, true, x.miles, x.miles,
       (select mr.rate_mills from app.mileage_rates mr where mr.effective_from <= x.day order by mr.effective_from desc limit 1)
@@ -52,9 +57,37 @@ async function seedTrips(tx: Tx, from: string): Promise<void> {
         (2 + (abs(hashtext(v.id::text)) % 180) / 10.0)::numeric(6, 1) as miles
       from app.visits v
       where v.check_in_at is not null and v.check_out_at is not null
-        and v.scheduled_start::date between ${from}::date and current_date
-        and not exists (select 1 from app.trips t where t.visit_id = v.id)
-    ) x`);
+        and v.scheduled_start::date between coalesce((select min(pp.starts_on) from app.pay_periods pp), current_date - 60) and current_date
+    ) x
+    where not exists (select 1 from app.trips t where t.visit_id = x.id)
+    returning id`);
+  return made.length;
+}
+
+/**
+ * PAY-01: exported lines that pay no miles although their visits now have
+ * trips (an agency seeded before visits had trips) get the miles and mileage
+ * those trips pay, as an export would have counted them. Lines that already
+ * have miles stay as they are. The app login may not change exported lines,
+ * so this takes the owner login, inside the agency (withTenant). On Azure the
+ * owner bypasses row-level security, so every table names the agency itself.
+ */
+export async function fillPaidMiles(tx: Tx): Promise<number> {
+  const fixed = await tx.execute(sql`
+    update app.pay_export_lines l set miles = m.miles, mileage_cents = m.cents
+    from (
+      select l2.id, sum(t.claimed_miles) as miles, sum(coalesce(round(t.claimed_miles * t.rate_mills / 10.0), 0))::int as cents
+      from app.pay_export_lines l2
+      join app.visits v on v.tenant_id = l2.tenant_id and v.pay_period_id = l2.pay_period_id and v.staff_id = l2.staff_id and v.scheduled_start::date = l2.day
+      join app.authorizations a on a.tenant_id = v.tenant_id and a.id = v.authorization_id
+      join app.vendor_services vs on vs.tenant_id = a.tenant_id and vs.id = a.vendor_service_id and vs.service_code || coalesce('-' || vs.sub_code, '') = l2.pay_code
+      join app.trips t on t.tenant_id = v.tenant_id and t.visit_id = v.id
+      where l2.tenant_id = app.current_tenant_id() and l2.miles = 0 and l2.mileage_cents = 0
+      group by l2.id
+    ) m
+    where l.tenant_id = app.current_tenant_id() and l.id = m.id
+    returning l.id`);
+  return fixed.length;
 }
 
 /** Approved visits and done sessions not yet paid, on or before a day and not before the first period. */
@@ -134,7 +167,6 @@ export async function seedPayroll(tx: Tx): Promise<number> {
     periods.push(p!);
   }
   const [first, second] = periods;
-  await seedTrips(tx, first!.startsOn);
   const firstWork = await unpaid(tx, first!.endsOn);
   // The last few visits of the first period were approved after it was exported.
   const late = new Set(firstWork.filter((w) => w.kind === "visit").slice(-LATE).map((w) => w.id));
