@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
+import { ListAndPanel } from "@/components/list-and-panel";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";
@@ -78,9 +79,11 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         </div>
 
         {items.length && selected && detail ? (
-          // The list takes the room; the panel keeps a reading width beside it.
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
-            <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>
+          <ListAndPanel
+            chosen={!!chosen}
+            labelledBy="review-title"
+            list={
+              <>
               <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} today={today} />
               {view === "review" && counts.auto > 0 && (
                 <p className="text-sm text-secondary">
@@ -89,11 +92,12 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                 </p>
               )}
               {rulesLink("btn self-start sm:hidden")}
-            </div>
-            <section aria-labelledby="review-title" className={`min-w-0 xl:sticky xl:top-6 ${chosen ? "" : "max-xl:hidden"}`}>
+              </>
+            }
+            panel={
               <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} today={today} />
-            </section>
-          </div>
+            }
+          />
         ) : (
           <Card>
             <CardBody>

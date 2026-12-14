@@ -2446,6 +2446,8 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     // DASH-02: Today opens the list of only those past their answer time.
     const late = await get<ReferralList>("/referrals?due=late");
     expect(late.late).toBe(late.items.length);
+    // REF-04: the full list says how many are late too, for the line under the title.
+    expect((await get<ReferralList>("/referrals")).overdue).toBe(late.late);
     expect(late.items.length).toBeGreaterThan(0);
     expect(late.items.every((x) => x.status === "new" && x.minutesLeft !== null && x.minutesLeft < 0)).toBe(true);
     expect((await get<ReferralList>("/referrals")).late).toBeNull();

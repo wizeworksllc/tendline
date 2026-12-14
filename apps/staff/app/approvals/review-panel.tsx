@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import type { ApprovalView, SessionNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
-import { ChevronLeft } from "@tendline/ui/icons";
+import { SidePanel, SidePanelHeader } from "@/components/list-and-panel";
 import { UnitsBar } from "@/components/units-bar";
 import { listName } from "@/lib/clients";
 import type { StaffWords } from "@tendline/i18n";
@@ -27,17 +27,28 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
   // The latest time someone sent it back or reopened it: the reviewer should see that comment first.
   const note = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
-  // On wide screens the panel fits the window under the page header: the evidence scrolls, the decision stays in view.
+  // The shared panel: the evidence scrolls, the decision stays in view; below xl it is the page.
   return (
-    <Card className="overflow-visible xl:max-h-[calc(100dvh-14rem)] xl:overflow-hidden">
-      <CardBody className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
-        <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
-          <ChevronLeft aria-hidden className="size-4" />
-          {t.back}
-        </Link>
+    <SidePanel
+      back={back}
+      backLabel={t.back}
+      footer={
+        <>
+          {view === "review" && mine && <p className="basis-full text-sm">{t.ownVisit}</p>}
+          {view === "review" && !mine && (
+            <>
+              <ApproveButton id={v.id} next={next} />
+              {/* "Send back" drops "to consultant" when the panel is too narrow for both buttons on one row. */}
+              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} fit="container" />
+            </>
+          )}
+          {view === "auto" && <ReopenDialog id={v.id} />}
+          {view === "sent_back" && <p className="basis-full text-sm text-secondary">{t.waitingFor(v.staff.name)}</p>}
+        </>
+      }
+    >
         {/* CLIENT-01: named in full, as in the list. The service sits under the name, so the heading stays one line. */}
-        <header className="flex flex-col gap-1">
-          <Heading level={2} size={4} id="review-title" className="truncate">{listName(v.client)}</Heading>
+        <SidePanelHeader id="review-title" title={listName(v.client)}>
           <span className="font-medium">{v.service.name}</span>
           <span className="text-sm text-secondary">
             {[f.shortDay(v.scheduledStart.day), f.clockRange(from.time, to.time), length, v.units != null ? f.units(v.units, v.service.unit) : null]
@@ -49,7 +60,7 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
             {view === "review" && <span className="text-secondary"> · {t.waitingSince(daysWaiting(waitingSince(v, v.history.at(-1)), today))}</span>}
           </span>
           <Link href={`/visits/${v.id}`} className="link link-primary w-fit text-sm font-semibold">{t.openRecord}</Link>
-        </header>
+        </SidePanelHeader>
 
         {view !== "auto" &&
           v.flags.map((flag) => (
@@ -129,23 +140,7 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
             </ol>
           </section>
         )}
-      </CardBody>
-      {/* Below xl the panel is the page: the decision sticks above the dock (lg and up has no dock). */}
-      {/* A container, so "Send back" drops "to consultant" when the panel is too narrow for both buttons on one row. */}
-      <CardBody className="@container sticky bottom-16 z-10 shrink-0 rounded-b-box border-t border-base-300 bg-base-100 py-3 lg:bottom-0 xl:static">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {view === "review" && mine && <p className="basis-full text-sm">{t.ownVisit}</p>}
-          {view === "review" && !mine && (
-            <>
-              <ApproveButton id={v.id} next={next} />
-              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} fit="container" />
-            </>
-          )}
-          {view === "auto" && <ReopenDialog id={v.id} />}
-          {view === "sent_back" && <p className="basis-full text-sm text-secondary">{t.waitingFor(v.staff.name)}</p>}
-        </div>
-      </CardBody>
-    </Card>
+    </SidePanel>
   );
 }
 
