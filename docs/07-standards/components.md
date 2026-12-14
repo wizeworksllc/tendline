@@ -6,7 +6,7 @@ Build with `@wizeworks/silicaui-react` (0.62) through `@tendline/ui`. Don't hand
 
 ## Tendline's own components
 
-These six live in `@tendline/ui`, built on Silica. They are what makes the product recognisable; build them once and use them everywhere they apply. Drawings: [Tendline Components](https://claude.ai/artifact/5n5SkMtDVprD6pyjuUNPr3).
+These seven live in `@tendline/ui`, built on Silica. They are what makes the product recognisable; build them once and use them everywhere they apply. Drawings: [Tendline Components](https://claude.ai/artifact/5n5SkMtDVprD6pyjuUNPr3).
 
 ### Verification strip (`VerifyStrip`)
 
@@ -71,6 +71,19 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 - If an effect would leave something broken, the fix goes inside the dialog and the button says it ("Remove and assign Keisha").
 - Always end with what does not change.
 - The list of changes comes from the server (`GET …/impact`), never guessed in the browser.
+
+### Sync card (`SyncCard`, `SyncButton`, `SyncNotice`)
+
+- The consultant app's one way of saying how sending stands on the device (D-66, VISIT-11), in `@tendline/ui/sync-card`. Counts and times only, never a client.
+- Four states, each a round icon on a soft tint of its token, a title and a second line:
+  - All sent (success, `CloudCheck`): "All sent", "Last sent 11:42 AM", or "Nothing waiting" when nothing was ever sent from the device.
+  - Waiting (warning, `CloudUpload`): "2 waiting to send", "They send by themselves when you have signal."
+  - No signal (neutral, `CloudOff`): "No signal", "Since 11:20 AM · 2 saved on this device" (the count only above 0).
+  - Not accepted (error, `AlertTriangle`): "1 not accepted", "Open to see why, then tell the office." Comes first, even with no signal.
+- `SyncCard` is the card (the sidebar footer; under a phone's top bar). One link to Waiting to send over the whole card; a chevron only when something waits or was refused.
+- `SyncButton` is the icon alone (the collapsed rail; the end of a phone's top bar): a 44 px link named by the title and line ("All sent, last sent 11:42 AM"), with a dot while something waits.
+- `SyncNotice` is the card under a phone's top bar: nothing unless something waits or was refused.
+- The words are `outbox.sync` in `@tendline/i18n`; the field app maps the outbox to a state in `components/sync-status.ts`.
 
 ### Arc loader (`Loader`)
 

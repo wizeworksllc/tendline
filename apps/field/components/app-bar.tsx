@@ -7,8 +7,9 @@ export const PAGE = "px-4 pt-4 md:px-8 md:pt-6 lg:px-10";
 /**
  * What this screen is. Under 1024 px, a sticky top bar with the agency's
  * mark or a way back, and room for one thing at the end: by default the
- * sync state on a main screen (`sync`). From 1024 px the sidebar holds the
- * mark and the sync state, so this is the page's own heading.
+ * sync icon on a main screen (`sync`, D-66), which opens the outbox. From
+ * 1024 px the sidebar holds the mark and the sync card, so this is the
+ * page's own heading.
  */
 export function AppBar({ mark, start, title, end, sync }: { mark?: React.ReactNode; start?: React.ReactNode; title: React.ReactNode; end?: React.ReactNode; sync?: boolean }) {
   return (

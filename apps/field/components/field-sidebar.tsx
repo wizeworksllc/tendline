@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { isCurrent, PLACES, SIDEBAR_COOKIE } from "@/lib/places";
-import { syncLine, useSync } from "./outbox-sync";
-import { useWords } from "./lang";
+import { useSyncStatus } from "./outbox-sync";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -22,14 +21,13 @@ export interface FieldSidebarData {
 
 /**
  * The consultant app's sidebar from 1024 px: the agency, Today, Crisis line
- * and Me, then the sync state and the person. Under 1024 px the field dock
+ * and Me, then the sync card and the person. Under 1024 px the field dock
  * takes its place, so the shared phone navigation is off. Sign-out stays on
  * Me, where it warns about items still waiting to send.
  */
 export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   const path = usePathname();
-  const { t } = useWords();
-  const sync = useSync();
+  const status = useSyncStatus();
   const [collapsed, setCollapsed] = useState(data.collapsed);
 
   // The choice is kept on this device only: a cookie, so the server paints the right width first.
@@ -52,7 +50,7 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
       user={data.user}
       collapsed={collapsed}
       onCollapsedChange={onCollapsedChange}
-      status={sync.entries ? syncLine(sync, t.outbox.sync) : undefined}
+      status={status ?? undefined}
       phoneNav={false}
       poweredBy
       labels={data.labels}
