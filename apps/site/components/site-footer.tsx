@@ -53,7 +53,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
   const proofIcon = "mt-0.5 size-6 shrink-0 text-neutral-content/80";
 
   return (
-    <footer className="site-footer">
+    <footer id="contact" className="site-footer scroll-mt-4">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 pt-14 sm:px-8 sm:pt-20">
         <div className="flex flex-wrap items-end gap-x-12 gap-y-3">
           <Heading level={2} size="display-3" className="flex-[1_1_28rem] text-balance">{t.footerTitle}</Heading>

@@ -14,6 +14,21 @@ export function dueText(t: LocalTime, lang: Lang): string {
   return lang === "es" ? `${day} a las ${time}` : `${day} at ${time}`;
 }
 
+/**
+ * WEB-02: a phone number the site may print, or null. A number that cannot be
+ * dialed in North America (too short, an area code that starts with 0 or 1,
+ * or one digit repeated, such as "(000) 000-0000") is a placeholder: the site
+ * leaves the line out instead of showing it.
+ */
+export function dialable(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  if (digits.length !== 10) return null;
+  if (/^[01]/.test(digits) || /^(\d)\1{9}$/.test(digits)) return null;
+  return phone.trim();
+}
+
 /** A phone number as a tel: link: digits and a leading plus only. */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 

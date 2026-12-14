@@ -276,6 +276,11 @@ export function ReferralForm({
             <FieldLabel>{t.city} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
             <FieldControl name="city" maxLength={80} autoComplete="off" />
           </Field>
+          {/* REF-02: the interpreter question belongs with the family's language, on its own row. */}
+          <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
+            <input type="checkbox" name="interpreter" className="checkbox checkbox-primary" />
+            <span>{t.interpreter}</span>
+          </label>
         </div>
       </Fieldset>
         </CardBody>
@@ -308,10 +313,6 @@ export function ReferralForm({
             <FieldLabel>{t.school} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
             <FieldControl name="school" maxLength={200} autoComplete="off" />
           </Field>
-          <label className="flex min-h-11 items-center gap-3 self-end">
-            <input type="checkbox" name="interpreter" className="checkbox checkbox-primary" />
-            <span>{t.interpreter}</span>
-          </label>
         </div>
         <span id="guardian-label" className="font-semibold">{t.guardian} <span className="font-normal text-secondary">{t.optional}</span></span>
         <div role="group" aria-labelledby="guardian-label" className="grid gap-4 sm:grid-cols-3">
