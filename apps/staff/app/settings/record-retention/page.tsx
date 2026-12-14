@@ -32,7 +32,7 @@ async function Records({ records, held }: { records: RetentionRecord[]; held?: b
   const w = t.settings.retention;
   return (
     <Card>
-      <Table wrapperClassName="@container">
+      <Table size="sm" wrapperClassName="@container">
         <thead>
           <tr>
             <th scope="col">{w.client}</th>

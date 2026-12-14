@@ -33,13 +33,13 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
       actions={canCopy ? <CopyHolidaysDialog page={page} /> : undefined}
     >
       <section aria-labelledby="holiday-year" className="flex flex-col gap-3">
-        <h2 id="holiday-year" className="sr-only">{w.yearHolidays(page.year)}</h2>
+        <Heading level={2} size={5} id="holiday-year" className="sr-only">{w.yearHolidays(page.year)}</Heading>
         <StatusTabs label={w.year} tabs={page.years.map((y) => ({ label: String(y), href: href(y), current: y === page.year }))}>
           {page.year >= thisYear && <AddHolidayDialog year={page.year} />}
         </StatusTabs>
         {page.holidays.length ? (
           <Card>
-            <Table stack="2xl">
+            <Table size="sm" stack="2xl">
               <thead>
                 <tr>
                   <th scope="col">{w.date}</th>

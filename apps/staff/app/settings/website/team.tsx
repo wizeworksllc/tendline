@@ -82,7 +82,7 @@ export function TeamMemberCard({ member }: { member: WebsiteTeamMember }) {
               replacing={Boolean(member.portrait)}
             />
             <FormDialog
-              trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>}
+              trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
               title={w.editTitle(member.name)}
               action={saveTeamMember.bind(null, member.staffId)}
               submitLabel={t.common.save}

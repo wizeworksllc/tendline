@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, CardBody } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { AGENCY_TIME_ZONES } from "@tendline/contracts";
 import { LOCALES, type Lang, staffFormat } from "@tendline/i18n";
 import { Definitions, Muted } from "@/components/definitions";
@@ -48,7 +48,7 @@ export default async function GeneralPage() {
         <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
           <section aria-labelledby="agency-details" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="agency-details">{w.details}</h2>
+              <Heading level={2} size={5} id="agency-details">{w.details}</Heading>
               <EditProfileDialog profile={profile} />
             </div>
             <Definitions
@@ -63,7 +63,7 @@ export default async function GeneralPage() {
 
           <section aria-labelledby="agency-setup" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 id="agency-setup">{w.setup}</h2>
+              <Heading level={2} size={5} id="agency-setup">{w.setup}</Heading>
               {branding && (
                 <EditSetupDialog
                   setup={{ displayName: branding.displayName, crisisLine: branding.crisisLineNumber, timeZone: general.timeZone, defaultLanguage: branding.defaultLanguage }}
@@ -87,7 +87,7 @@ export default async function GeneralPage() {
 
       <section aria-labelledby="news-library" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center">
-          <h2 id="news-library">{w.news}</h2>
+          <Heading level={2} size={5} id="news-library">{w.news}</Heading>
         </div>
         <Card>
           <CardBody>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Badge, Button, Card, CardBody, Switch } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, CardBody, Heading, Switch } from "@wizeworks/silicaui-react";
 import { JOB_AREA_MAX, JOB_DESCRIPTION_MAX, JOB_SCHEDULES, JOB_TITLE_MAX, MAX_JOB_OPENINGS, type JobOpening } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -59,7 +59,7 @@ function RoleRow({ role }: { role: JobOpening }) {
         {error && <span role="alert" className="text-sm text-error">{error}</span>}
       </span>
       <span className="flex items-center gap-1">
-        <FormDialog trigger={<Button size="sm" variant="ghost" className="max-sm:min-h-11">{t.common.edit}</Button>} title={s.editNamed(title)} action={saveRole.bind(null, role.id)} submitLabel={t.common.save} size="lg">
+        <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>} title={s.editNamed(title)} action={saveRole.bind(null, role.id)} submitLabel={t.common.save} size="lg">
           {(v) => <RoleFields role={role} values={v} />}
         </FormDialog>
         <RemoveButton
@@ -101,7 +101,7 @@ export function OpenRoles({ roles }: { roles: JobOpening[] }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="open-roles">{w.heading}</h2>
+          <Heading level={2} size={5} id="open-roles">{w.heading}</Heading>
           <p className="text-secondary">{w.text}</p>
         </div>
         {roles.length < MAX_JOB_OPENINGS && (

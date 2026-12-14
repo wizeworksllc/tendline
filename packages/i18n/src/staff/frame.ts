@@ -38,7 +38,7 @@ const en = {
   language: {
     title: "Language",
     summary: "The language you read Tendline in.",
-    lede: "Choose the language for your screens. It follows you to every device you sign in on. Families and consultants choose their own.",
+    lede: "Choose the language for your screens. It follows you to every device.",
     failed: "Your language was not saved. Try again.",
     /** STAFF-01: how the person's title reads in Spanish on the family portal. */
     titleForm: "Your title in Spanish",
@@ -83,7 +83,7 @@ const es: Words = {
   language: {
     title: "Idioma",
     summary: "El idioma en que lee Tendline.",
-    lede: "Elija el idioma de sus pantallas. Le sigue a cada dispositivo donde inicie sesión. Las familias y los consultores eligen el suyo.",
+    lede: "Elija el idioma de sus pantallas. Le sigue a cada dispositivo.",
     failed: "No se guardó su idioma. Vuelva a intentarlo.",
     titleForm: "Su cargo en español",
     titleFormLede: "Las familias que leen el portal en español ven su función así. Elija la forma que usa.",

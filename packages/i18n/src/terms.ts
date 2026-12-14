@@ -229,6 +229,8 @@ export interface Terms {
   accessScope: Record<AccessScope, string>;
   /** Whose clients a role sees. */
   clientScope: Record<ClientScope, string>;
+  /** The same, short enough for a line under a person's roles in a table. */
+  clientScopeShort: Record<ClientScope, string>;
   /** PLAT-03: what an audit entry records, in the past tense. */
   auditAction: Record<AuditAction, string>;
   /** The kind of record an audit entry is about. */
@@ -636,6 +638,12 @@ const en: Terms = {
     crisis_on_call: "Crisis clients while on call, otherwise their own",
     assigned: "Clients assigned to them",
   },
+  clientScopeShort: {
+    all: "all clients",
+    supervised_and_own: "team and own clients",
+    crisis_on_call: "own, crisis on call",
+    assigned: "assigned clients",
+  },
   noteFieldKind: {
     short_text: "Short text",
     long_text: "Long text",
@@ -712,7 +720,7 @@ const en: Terms = {
     sign_in: "Sign-ins",
     break_glass: "Break-glass",
   },
-  signInState: { none: "Not invited", invited: "Invited", ready: "Account ready" },
+  signInState: { none: "Not invited", invited: "Invited", ready: "Ready" },
   auditSource: {
     staff: "Staff app",
     field: "Field app",
@@ -1125,6 +1133,12 @@ const es: Terms = {
     crisis_on_call: "Clientes de crisis durante la guardia; si no, los suyos",
     assigned: "Clientes asignados a esta persona",
   },
+  clientScopeShort: {
+    all: "todos los clientes",
+    supervised_and_own: "su equipo y los suyos",
+    crisis_on_call: "los suyos, crisis en guardia",
+    assigned: "clientes asignados",
+  },
   noteFieldKind: {
     short_text: "Texto corto",
     long_text: "Texto largo",
@@ -1201,7 +1215,7 @@ const es: Terms = {
     sign_in: "Inicios de sesión",
     break_glass: "Acceso de emergencia",
   },
-  signInState: { none: "Sin invitar", invited: "Invitado", ready: "Cuenta lista" },
+  signInState: { none: "Sin invitar", invited: "Invitado", ready: "Lista" },
   auditSource: {
     staff: "App del personal",
     field: "App de campo",

@@ -216,10 +216,10 @@ const en = {
     failed: "What this changes could not be worked out. Try again.",
   },
   signIn: {
-    noPassword: "Has not set a password yet",
+    noPassword: "No password yet",
     switchedOff: "Deactivated",
-    twoStepOn: "Two-step sign-in on",
-    twoStepNext: "Turns on two-step sign-in at next sign-in",
+    twoStepOn: "Two-step on",
+    twoStepNext: "Two-step at next sign-in",
   },
   /** TEN-10: the banner while Tendline support is in the agency. */
   support: {
@@ -446,10 +446,10 @@ const es: Words = {
     failed: "No se pudo calcular qué cambia. Vuelva a intentarlo.",
   },
   signIn: {
-    noPassword: "Aún no ha creado una contraseña",
+    noPassword: "Sin contraseña aún",
     switchedOff: "Desactivado",
-    twoStepOn: "Acceso en dos pasos activado",
-    twoStepNext: "Activará el acceso en dos pasos la próxima vez que entre",
+    twoStepOn: "Dos pasos activado",
+    twoStepNext: "Dos pasos al próximo acceso",
   },
   support: {
     title: (operator, access, until) => `${operator}, soporte de Tendline · ${access} hasta las ${until}`,

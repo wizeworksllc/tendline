@@ -217,7 +217,7 @@ function RemoveRate({ serviceId, rateId }: { serviceId: string; rateId: string }
   const [state, action, pending] = useActionState(removeRate.bind(null, serviceId, rateId), initialFormState);
   return (
     <form action={action}>
-      <Button type="submit" variant="ghost" size="sm" className="max-sm:min-h-11" loading={pending}>{t.common.remove}</Button>
+      <Button type="submit" size="sm" className="max-sm:min-h-11" loading={pending}>{t.common.remove}</Button>
       {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
     </form>
   );

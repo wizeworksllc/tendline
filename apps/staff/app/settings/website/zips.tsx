@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@wizeworks/silicaui-react";
+import { Button, Heading } from "@wizeworks/silicaui-react";
 import { MAX_SERVICE_ZIPS } from "@tendline/contracts";
 import { FormDialog, TextAreaField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -14,7 +14,7 @@ export function ServiceZips({ zips }: { zips: string[] }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="service-zips">{w.title}</h2>
+          <Heading level={2} size={5} id="service-zips">{w.title}</Heading>
           <p className="text-secondary">{w.about}</p>
         </div>
         <FormDialog
