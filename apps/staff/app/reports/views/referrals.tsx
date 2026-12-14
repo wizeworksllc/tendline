@@ -86,7 +86,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
       </p>
 
       {r.month && (
-        <Card className="@container">
+        <Card className="card-table @container">
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{w.receivedIn(f.month(r.month), r.referrals.length)}</Heading>
           </CardBody>

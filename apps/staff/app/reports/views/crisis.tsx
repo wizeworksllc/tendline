@@ -85,7 +85,7 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
             <li><Link href={reportHref("crisis", { month })}>{w.allOutcomes}</Link></li>
             <li><span aria-current="page">{listTitle}</span></li>
           </Breadcrumb>
-          <Card className="@container">
+          <Card className="card-table @container">
             <CardBody className="pb-0">
               <Heading level={3} size={5}>{listTitle} ({r.list.length})</Heading>
             </CardBody>

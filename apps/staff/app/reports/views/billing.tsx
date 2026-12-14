@@ -93,7 +93,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
       )}
 
       {r.center && (
-        <Card className="@container">
+        <Card className="card-table @container">
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{w.monthsEntered(r.center.name, r.invoices.length)}</Heading>
           </CardBody>

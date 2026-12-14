@@ -151,7 +151,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
 
       {p.lines.length ? (
         <>
-          <Card className="@container">
+          <Card className="card-table @container">
             <CardBody className="gap-3 pb-0">
               <Heading level={2} size={5}>{w.byPerson}</Heading>
             </CardBody>
@@ -203,7 +203,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
             </Table>
           </Card>
 
-          <Card id="lines" className="@container">
+          <Card id="lines" className="card-table @container">
             <CardBody className="gap-1 pb-0">
               <Heading level={2} size={5}>{w.lines(p.lines.length)}</Heading>
               <p className="text-sm text-secondary">

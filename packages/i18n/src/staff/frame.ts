@@ -16,6 +16,8 @@ const en = {
     /** For a screen reader, when a page has several Edit buttons. */
     editNamed: (what: string) => `Edit ${what}`,
     remove: "Remove",
+    /** The icon button that opens a header's rare or destructive actions (D-65). */
+    more: "More",
     search: "Search",
     clearSearch: "Clear search",
     /** Under a type-to-pick list when nothing matches what was typed. */
@@ -62,6 +64,7 @@ const es: Words = {
     edit: "Editar",
     editNamed: (what: string) => `Editar ${what}`,
     remove: "Quitar",
+    more: "Más",
     search: "Buscar",
     clearSearch: "Borrar la búsqueda",
     noOptionMatch: "Nada coincide. Revise cómo lo escribió.",

@@ -99,7 +99,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
             </CardBody>
           </Card>
 
-          <Card className="order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
+          <Card className="card-table order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
             <CardBody className="gap-0 p-0">
               <div className="px-6 pt-5 pb-3">
                 <Heading level={2} size={5}>Last 30 days</Heading>

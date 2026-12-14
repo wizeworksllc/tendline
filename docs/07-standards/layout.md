@@ -25,6 +25,15 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 - Field and portal: the title is in `AppBar` / `TopBar`.
 - The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`.
 
+### Header actions
+
+The same in `PageHeader`'s action slot and in a record's own header:
+
+- At most three buttons: one primary (`color="primary"`, the page's main job) and at most two plain default buttons (`btn`, `<Button>`), at the primary's size. A link that looks like a button is `className="btn"`.
+- Never bare link text, never `ghost` or `outline`, never a red button in the header.
+- A rare or destructive action (Cancel visit, Delete, Void, Take down, Make inactive, Make active) goes in the More menu: `MoreMenu` from `@tendline/ui/more-menu`, the last thing in the row, an icon button named "More" (`t.common.more`). Each item opens its confirm dialog, which the page holds with `open` and `onOpenChange`.
+- A status change with its own choices (a staff member's or a client's status) stays its own labelled menu.
+
 ## Headings
 
 There are three heading sizes in an app page, and only three.
@@ -43,7 +52,8 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 
 ## Cards
 
-- `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width. In staff and console, `tendline.css` pads that table's wrapper 12 px on each side, so the table's text lines up with the card heading (24 px). A page never pads it itself.
+- `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width.
+- **A card with a title over a table takes `card-table`** (`<Card className="card-table @container">`). `tendline.css` moves the table's first and last columns to the card's padding, so the title and the first column share one left edge, in table and stacked layouts, in every app. A table inside the title's `CardBody` works too.
 - Field and portal cards: one padding, 14 by 16 px on a phone and 16 by 20 px from 768 px. The shells are marked `app-compact` and `tendline.css` pads every `card-body` inside, so a `CardBody` never sets its own `px-*`/`py-*`. It may trim one side (`pb-2` above a list) or take `p-0` for a list that fills the card.
 - Field and portal: a client's name at the top of a screen or a card is `text-xl font-semibold`.
 - No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.
@@ -55,10 +65,6 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 - `stack` at the width the table stops fitting, as a container query on the card (`@container`).
 - The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.
 - Muted second lines in a cell: `text-sm text-secondary` (or `text-secondary` under a `th`).
-
-## Page header actions
-
-- A page or record header holds its main action (primary) and one or two plain default buttons. Anything rare or dangerous (Void, Delete, Make inactive, Make active) goes in a More menu: `MoreMenu` (`apps/staff/components/more-menu.tsx`), an ellipsis square button with an `aria-label` ("More actions") on a Silica `DropdownMenu`. Each item opens the same confirm dialog the button did.
 
 ## Row actions
 

@@ -38,10 +38,41 @@ function hits(pattern: RegExp, only: (path: string) => boolean = () => true): st
   return out;
 }
 
+/** Each Card's own markup up to its first Table, for cards that hold one (not through a nested Card). */
+function cardsWithTables(): { at: string; open: string; head: string }[] {
+  const out: { at: string; open: string; head: string }[] = [];
+  for (const f of files) {
+    for (const m of f.text.matchAll(/<Card(\s[^>]*)?>/g)) {
+      const from = (m.index ?? 0) + 5;
+      const body = f.text.slice(from, f.text.indexOf("</Card>", from));
+      const table = body.search(/<Table[\s>]/);
+      const nested = body.search(/<Card[\s>]/);
+      if (table < 0 || (nested >= 0 && nested < table)) continue;
+      out.push({ at: `${f.path}:${f.text.slice(0, m.index).split("\n").length}`, open: m[0], head: body.slice(0, table) });
+    }
+  }
+  return out;
+}
+
+/** The action markup of every page header: PageHeader's actions slot and a record header's own. */
+function headerActions(): { at: string; text: string }[] {
+  const out: { at: string; text: string }[] = [];
+  for (const f of files.filter((x) => /^apps\/(staff|console)\//.test(x.path))) {
+    for (const m of f.text.matchAll(/<PageHeader\b[\s\S]*?actions=\{/g)) {
+      let depth = 1;
+      let i = (m.index ?? 0) + m[0].length;
+      for (; i < f.text.length && depth; i++) depth += f.text[i] === "{" ? 1 : f.text[i] === "}" ? -1 : 0;
+      out.push({ at: f.path, text: f.text.slice((m.index ?? 0) + m[0].length, i) });
+    }
+    for (const m of f.text.matchAll(/<header\b[\s\S]*?<\/header>/g)) out.push({ at: f.path, text: m[0].replace(/<h1[\s\S]*?<\/h1>|<p\b[\s\S]*?<\/p>/g, "") });
+  }
+  return out;
+}
+
 describe("layout standard (D-65)", () => {
   it("PLAT-08 the standard is written down and linked", () => {
     const doc = read("docs/07-standards/layout.md");
-    for (const part of ["## Page stack", "## Headings", "## Tables", "## Row actions", "## Status cells", "## Muted text", "## Allowed arbitrary values"]) {
+    for (const part of ["## Page stack", "### Header actions", "## Headings", "## Tables", "## Row actions", "## Status cells", "## Muted text", "## Allowed arbitrary values"]) {
       expect(doc).toContain(part);
     }
     expect(read("docs/07-standards/components.md")).toContain("(layout.md)");
@@ -132,5 +163,26 @@ describe("layout standard (D-65)", () => {
     for (const f of ["apps/staff/app/my-training/[id]/page.tsx", "apps/field/app/training/[id]/page.tsx", "apps/portal/app/training/[id]/page.tsx"]) {
       expect(read(f)).not.toContain("size={4}");
     }
+  });
+
+  it("PLAT-08 a card with a title over a table lines the title up with the first column (card-table)", () => {
+    expect(read("packages/ui/src/tokens/tendline.css")).toContain(".card-table .table tr {");
+    const titled = cardsWithTables().filter((c) => /<CardBody[\s>]/.test(c.head) && /<Heading|<h2|<h3/.test(c.head));
+    expect(titled.length).toBeGreaterThan(15);
+    expect(titled.filter((c) => !c.open.includes("card-table")).map((c) => c.at)).toEqual([]);
+  });
+
+  it("PLAT-08 a page header's actions are real buttons: no bare link text, ghost, outline or red button", () => {
+    const headers = headerActions();
+    expect(headers.length).toBeGreaterThan(30);
+    const bad = headers.filter((h) => /<Button\b[^>]*(variant="(ghost|outline)"|color="error")|<(a|Link)\b[^>]*className="link\b/.test(h.text)).map((h) => h.at);
+    expect(bad).toEqual([]);
+  });
+
+  it("PLAT-08 rare and destructive header actions wait behind the shared More menu", () => {
+    expect(read("packages/ui/package.json")).toContain('"./more-menu"');
+    expect(read("apps/staff/app/visits/visit-record.tsx")).toContain("<VisitMoreMenu");
+    expect(read("apps/staff/app/visits/visit-record.tsx")).not.toContain("<CancelVisitDialog");
+    expect(read("apps/staff/app/clients/[id]/layout.tsx")).toContain("<ClientMoreMenu");
   });
 });

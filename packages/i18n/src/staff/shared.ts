@@ -82,7 +82,6 @@ const en = {
     /** D-62: badge words. The date or amount rides beside the badge as small text. */
     partPaid: "Part paid",
     /** The ellipsis button that holds a header's rare actions (Void, Delete, Make inactive). */
-    moreActions: "More actions",
     owed: (amount: string) => `${amount} owed`,
     awaitingPayment: "Awaiting payment",
     needsSample: "Needs sample",
@@ -332,7 +331,6 @@ const es: Words = {
   billing: {
     paidShort: (short) => `Faltan ${short}`,
     partPaid: "Pago parcial",
-    moreActions: "Más acciones",
     owed: (amount) => `se deben ${amount}`,
     awaitingPayment: "Pago pendiente",
     needsSample: "Falta muestra",

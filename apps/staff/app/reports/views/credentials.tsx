@@ -75,7 +75,7 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
       <p className="-mt-2 text-sm text-secondary">{w.note}</p>
 
       {r.type && (
-        <Card className="@container">
+        <Card className="card-table @container">
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{r.type.name} ({r.people.length})</Heading>
           </CardBody>

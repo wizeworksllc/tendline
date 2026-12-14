@@ -68,8 +68,8 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
   const { lang, t, terms, f } = say;
   const total = course.lessons.length;
   return (
-    <Card className="@container min-w-0 self-start">
-      <CardBody className={`gap-1 ${course.enrollments.length ? "px-3 pb-2" : "pb-0"}`}>
+    <Card className="card-table @container min-w-0 self-start">
+      <CardBody className="gap-1 pb-0">
         <Heading level={2} size={5}>{t.whoHasIt}</Heading>
         <p className="text-sm text-secondary">
           {course.enrollments.length
