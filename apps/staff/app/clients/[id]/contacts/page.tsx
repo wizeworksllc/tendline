@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { LEGAL_REPRESENTATIVES, type ClientContact } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
 import { LastActive } from "@/components/last-active";
-import { StateLabel, type Tone } from "@/components/state-label";
-import type { StaffFormat, StaffWords } from "@tendline/i18n";
+import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { getClient, getContacts } from "../../data";
+import { releaseState } from "./release-state";
 import { ContactDialog, PortalInviteButton, PortalOffButton, RemoveContactButton } from "../people-dialogs";
 import { TabLede } from "@/components/tab-lede";
 import { rights } from "@/lib/rights";
@@ -17,17 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.clients.contacts.pageTitle };
 }
 
-/** Days before a release ends when it shows as ending soon. */
-const SOON_DAYS = 30;
-
-/** Whether the agency may share with a contact: they speak for the client, or a release covers today. */
-function releaseState(k: ClientContact, today: string, w: StaffWords["clients"]["contacts"], f: StaffFormat): { text: string; tone: Tone } {
-  if (LEGAL_REPRESENTATIVES.includes(k.relationship)) return { text: w.speaksFor, tone: "ok" };
-  if (!k.releaseExpiresOn) return { text: w.noRelease, tone: "warning" };
-  if (k.releaseExpiresOn < today) return { text: w.releaseEnded(f.dateShort(k.releaseExpiresOn)), tone: "error" };
-  const days = Math.round((Date.parse(`${k.releaseExpiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-  return { text: w.releaseUntil(f.dateShort(k.releaseExpiresOn)), tone: days <= SOON_DAYS ? "warning" : "ok" };
-}
 
 /** CLIENT-01: the people and places the agency may reach about the client, and how. */
 export default async function ClientContactsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -48,7 +36,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
       {list.items.length ? (
         <div className="@container">
           <Card>
-            <Table stack="2xl">
+            <Table size="sm" stack="2xl">
               <thead>
                 <tr>
                   <th scope="col">{w.contact}</th>
@@ -83,7 +71,15 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                     <td className="hidden @5xl:table-cell">{terms.language[k.language]}</td>
                     <td className="hidden @4xl:table-cell">{reached}</td>
                     <td data-label={w.sharing}>
-                      <StateLabel {...releaseState(k, list.today, w, f)} />
+                      {(() => {
+                        const r = releaseState(k, list.today, w, f);
+                        return (
+                          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <StateLabel text={r.text} tone={r.tone} />
+                            {r.detail && <span className="whitespace-nowrap text-sm text-secondary">{r.detail}</span>}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td data-label={w.portal}>
                       {k.portalInvitedOn ? (

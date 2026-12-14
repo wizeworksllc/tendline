@@ -15,8 +15,9 @@ export function ClientTabs({ id, counts, tabs }: { id: string; counts: ClientDet
   const path = usePathname();
   const base = `/clients/${id}`;
   const href = (tab: ClientTab) => (tab === "overview" ? base : `${base}/${tab}`);
-  const current = tabs.find((tab) => tab !== "overview" && path.startsWith(href(tab))) ?? "overview";
-  const box = useCenteredTab(current);
+  // A page under the record that is not a tab (the Card) selects no tab: Overview is selected only on its own page.
+  const current = tabs.find((tab) => tab !== "overview" && path.startsWith(href(tab))) ?? (path === base ? "overview" : null);
+  const box = useCenteredTab(current ?? undefined);
   return (
     // On a phone the tab list scrolls sideways with its own arrows instead of wrapping.
     <div ref={box} className="min-w-0">

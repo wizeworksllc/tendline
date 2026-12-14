@@ -44,7 +44,8 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
   const w = t.clients.visits;
   return (
     <Card>
-      <Table hover stack="2xl" size={compact ? "sm" : undefined}>
+      {/* Compact on the Visits tab too: the same row height as Approvals and the other lists. */}
+      <Table hover size="sm" stack="2xl">
         <thead>
           <tr>
             <th scope="col">{w.date}</th>
@@ -70,13 +71,12 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                     {v.checkOut ? f.clockRange(from.time, v.checkOut.time) : f.clock(from.time)}
                   </div>
                 </th>
-                <td data-label={w.consultant}>{v.staff.name}</td>
+                <td data-label={w.consultant} className="whitespace-nowrap">{v.staff.name}</td>
                 {!compact && (
-                  <td className="hidden @4xl:table-cell">
-                    <div className="flex flex-col gap-0.5">
-                      <span>{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
-                      <span className="text-secondary">{terms.visitLocation[v.location]}</span>
-                    </div>
+                  <td className="hidden whitespace-nowrap @4xl:table-cell">
+                    {/* The short service name and where, on one line: "Crisis · Home". */}
+                    {v.service.kind ? terms.service[v.service.kind] : v.service.name}
+                    <span className="text-secondary"> · {terms.visitLocation[v.location]}</span>
                   </td>
                 )}
                 <td data-label={w.length} className="whitespace-nowrap tabular-nums">

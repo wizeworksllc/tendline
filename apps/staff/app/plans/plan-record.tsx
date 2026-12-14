@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
-import type { Branding, ClientContact, PlanContent, PlanDetail, PlanReviewers, PlanRow, PlanSectionTemplate, PlanStep, SearchIndex } from "@tendline/contracts";
+import { isDialablePhone, type Branding, type ClientContact, type PlanContent, type PlanDetail, type PlanReviewers, type PlanRow, type PlanSectionTemplate, type PlanStep, type SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, FileText, QrCode } from "@tendline/ui/icons";
 import { initials } from "@tendline/ui";
 import { clientInitials, fullName, listName } from "@/lib/clients";
@@ -494,7 +494,8 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
                 ) : (
                   <span className="text-secondary">{w.stepsHere}</span>
                 )}
-                {branding?.crisisLineNumber && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
+                {/* CLIENT-04: only a number people can dial; a placeholder never shows as the crisis line. */}
+                {branding?.crisisLineNumber && isDialablePhone(branding.crisisLineNumber) && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
               </div>
               <QrCode aria-hidden className="size-12 shrink-0 text-secondary" />
             </div>

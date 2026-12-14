@@ -74,7 +74,7 @@ export default async function ClientDocumentsPage({
       ) : (
         <div className="@container">
           <Card>
-            <Table stack="2xl">
+            <Table size="sm" stack="2xl">
               <thead>
                 <tr>
                   <th scope="col">{w.document}</th>

@@ -78,7 +78,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
       {list.items.length ? (
         <div className="@container">
           <Card>
-            <Table hover stack="xl">
+            <Table hover size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{w.plan}</th>

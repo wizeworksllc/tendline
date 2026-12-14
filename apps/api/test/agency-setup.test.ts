@@ -50,6 +50,8 @@ describe("agency setup on Settings: General (PLAT-07)", () => {
     expect(await message(await send({ ...setup, timeZone: "Europe/Paris" }))).toBe("Choose a time zone");
     expect(await message(await send({ ...setup, defaultLanguage: "fr" }))).toBe("Choose English or Spanish");
     expect((await send({ ...setup, crisisLine: "5".repeat(41) })).status).toBe(400);
+    // CLIENT-04: a placeholder cannot reach the cards.
+    expect((await send({ ...setup, crisisLine: "(000) 000-0000" })).status).toBe(400);
   });
 
   it("PLAT-07 audits the change, and the tenant import leaves the agency's own values alone", async () => {

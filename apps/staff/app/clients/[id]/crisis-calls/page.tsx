@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  Card, CardBody, EmptyState, Heading, List, ListRow, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Stats,
+  Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Stats, Table,
 } from "@wizeworks/silicaui-react";
 import type { CrisisCall } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
@@ -35,8 +35,9 @@ async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: strin
   return (
     <Card id="call" className="scroll-mt-20">
       <CardBody className="gap-4">
+        {/* The same panel heading as Approvals: one line, the details under it. */}
         <div className="flex flex-col gap-0.5">
-          <Heading level={2} size={6}>{received(call.receivedAt, now, lang)}</Heading>
+          <Heading level={2} size={4} id="call-title">{received(call.receivedAt, now, lang)}</Heading>
           <p className="text-secondary">
             {w.takenBy(call.takenBy.name)}
             {call.minutes !== null && ` · ${f.duration(call.minutes)}`}
@@ -129,31 +130,49 @@ export default async function ClientCallsPage({
       )}
 
       {chosen ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="flex min-w-0 flex-col gap-3">
+        // The Approvals layout (D-64): a compact list that takes the room, and the open call at a reading width beside it.
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
+          <div className="@container flex min-w-0 flex-col gap-3">
             <Card>
-              <List aria-label={w.calls}>
-                {list.items.map((k) => {
-                  const follow = followUpState(k.followUp, lang);
-                  const current = k.id === chosen.id;
-                  return (
-                    <ListRow key={k.id} className={current ? "bg-primary/5" : undefined}>
-                      <Link href={href(k.id)} aria-current={current ? "true" : undefined} className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <span className="font-semibold">{received(k.receivedAt, now, lang)}</span>
-                          <span className="text-sm text-secondary">{terms.crisisOutcome[k.outcome]}</span>
-                        </span>
-                        <span className="line-clamp-2 text-sm text-secondary">{k.situation}</span>
-                        {follow && !k.followUp.doneOn && <span className="mt-1"><StateLabel {...follow} /></span>}
-                      </Link>
-                    </ListRow>
-                  );
-                })}
-              </List>
+              <Table hover size="sm" stack="lg" aria-label={w.calls}>
+                <thead>
+                  <tr>
+                    <th scope="col">{w.received}</th>
+                    <th scope="col">{w.outcome}</th>
+                    <th scope="col" className="hidden @3xl:table-cell">{w.happened}</th>
+                    <th scope="col">{w.followUp}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.items.map((k) => {
+                    const follow = followUpState(k.followUp, lang);
+                    const current = k.id === chosen.id;
+                    return (
+                      <tr key={k.id} aria-current={current ? "true" : undefined} className="row-link-host">
+                        <th scope="row" className="font-normal">
+                          <div className="flex flex-col @max-lg:flex-row @max-lg:items-baseline @max-lg:gap-2">
+                            <Link href={href(k.id)} className="row-link whitespace-nowrap font-semibold">{received(k.receivedAt, now, lang)}</Link>
+                            <span className="truncate text-sm text-secondary">{k.takenBy.name}</span>
+                          </div>
+                        </th>
+                        <td className="whitespace-nowrap">{terms.crisisOutcome[k.outcome]}</td>
+                        <td className="hidden w-full max-w-0 @3xl:table-cell">
+                          <span className="block truncate text-secondary">{k.situation}</span>
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {follow && !k.followUp.doneOn ? <StateLabel {...follow} /> : <span className="text-secondary">{k.followUp.doneOn ? w.followedUp : "—"}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
             </Card>
             <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts.all} />
           </div>
-          <CallDetail call={chosen} now={now} canMark={can.crisisLog} />
+          <section aria-labelledby="call-title" className="min-w-0 xl:sticky xl:top-6">
+            <CallDetail call={chosen} now={now} canMark={can.crisisLog} />
+          </section>
         </div>
       ) : (
         <Card>
