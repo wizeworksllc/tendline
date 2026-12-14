@@ -137,6 +137,7 @@ async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, 
       poweredBy: t.poweredBy,
       close: nav("close"),
       more: nav("more"),
+      ...(me ? { signOut: t.signOut } : {}),
     },
   };
 }
