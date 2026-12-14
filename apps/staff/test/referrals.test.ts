@@ -55,10 +55,27 @@ describe("referrals page", () => {
     }
   });
 
-  it("REF-05 puts the decisions in the panel's pinned row", () => {
+  it("REF-05 puts the decisions in the panel's pinned row, on one row", () => {
     const panel = read("app/referrals/referral-panel.tsx");
     const footer = panel.slice(panel.indexOf("footer={"), panel.indexOf("<SidePanelHeader"));
-    for (const control of ["<AcceptDialog", 'status="contacted"', 'status="waitlisted"', 'status="declined"']) expect(footer).toContain(control);
+    expect(footer).toContain("<ReferralDecisions");
+    const dialogs = read("app/referrals/dialogs.tsx");
+    const row = dialogs.slice(dialogs.indexOf("export function ReferralDecisions"));
+    for (const control of ["<AcceptDialog", 'status="contacted"', '"waitlisted"', '"declined"']) expect(row).toContain(control);
+    // Waitlist and Decline are buttons only where all four fit; otherwise they sit under More.
+    expect(row).toContain('className="hidden @2xl:contents"');
+    expect(row).toContain('className="contents @2xl:hidden"');
+    // "Accept" until the row has room for the whole label.
+    expect(dialogs).toMatch(/@lg:hidden">\{w\.acceptShort\}/);
+    for (const lang of ["en", "es"] as const) expect(staffWords(lang).clients.referrals.acceptShort.split(" ")).toHaveLength(1);
+  });
+
+  it("REF-05 PLAT-08 lets the panel reach the bottom of the window, however short the list", () => {
+    const layout = read("components/list-and-panel.tsx");
+    expect(layout).toContain("<FitPanel");
+    expect(layout).toContain("xl:h-[var(--panel-h,");
+    expect(layout).not.toContain("xl:max-h-");
+    expect(read("components/fit-panel.tsx")).toContain('setProperty("--panel-h"');
   });
 
   it("REF-04 makes the coordinator and guardian phones real links, and cuts a long email at its end", () => {

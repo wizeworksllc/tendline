@@ -1,33 +1,35 @@
 import Link from "next/link";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { ChevronLeft } from "@tendline/ui/icons";
+import { FitPanel } from "./fit-panel";
 
 /**
  * A list with one of its records open beside it (Approvals, Referrals). The list
  * takes the room; the panel keeps a reading width. Below xl only one shows: the
- * list, or the record once one is chosen.
+ * list, or the record once one is chosen. On wide screens the panel reaches from
+ * under the page header to the bottom of the window, however short the list is.
  */
 export function ListAndPanel({ chosen, labelledBy, list, panel }: { chosen: boolean; labelledBy: string; list: React.ReactNode; panel: React.ReactNode }) {
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
       <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>{list}</div>
-      <section aria-labelledby={labelledBy} className={`min-w-0 xl:sticky xl:top-6 ${chosen ? "" : "max-xl:hidden"}`}>
+      <FitPanel labelledBy={labelledBy} className={`min-w-0 xl:sticky xl:top-6 xl:h-[var(--panel-h,calc(100dvh-14rem))] ${chosen ? "" : "max-xl:hidden"}`}>
         {panel}
-      </section>
+      </FitPanel>
     </div>
   );
 }
 
 /**
- * The record beside the list. On wide screens it fits the window under the page
- * header: the details scroll, and the decision row stays in view. Below xl the
+ * The record beside the list. On wide screens it fills the panel's height (see
+ * ListAndPanel): the details scroll, and the decision row stays in view. Below xl the
  * panel is the page: "Back to the list" shows, and the decision row sticks above
  * the dock (lg and up has no dock). The decision row is a container, so its
  * buttons can shorten their words when the panel is narrow.
  */
 export function SidePanel({ back, backLabel, footer, children }: { back: string; backLabel: string; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card className="overflow-visible xl:max-h-[calc(100dvh-14rem)] xl:overflow-hidden">
+    <Card className="overflow-visible xl:h-full xl:overflow-hidden">
       <CardBody className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
         <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
           <ChevronLeft aria-hidden className="size-4" />

@@ -20,7 +20,7 @@ import { received } from "@/lib/crisis";
 import { ageOn, fileSize } from "@/lib/format";
 import { clockState, dueText } from "@/lib/referrals";
 import { getWords } from "@/lib/lang";
-import { AcceptDialog, MoveDialog } from "./dialogs";
+import { ReferralDecisions } from "./dialogs";
 import { MaskedUci } from "@/components/masked-uci";
 import { ReferralClock, ReferralStatusBadge } from "./referrals-table";
 
@@ -32,7 +32,6 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
   const { lang, t, terms, f } = await getWords();
   const w = t.clients.referrals;
   const k = t.clients.field;
-  const name = `${r.firstName} ${r.lastName}`;
   const open = !REFERRAL_FINAL.includes(r.status);
   const clock = clockState(r, lang);
   const age = ageOn(r.dob, today);
@@ -42,14 +41,7 @@ export async function ReferralPanel({ referral: r, bcbas, today, back }: { refer
       back={back}
       backLabel={w.back}
       footer={
-        open ? (
-          <>
-            <AcceptDialog referral={r} bcbas={bcbas} />
-            <MoveDialog id={r.id} status="contacted" name={name} />
-            {r.status !== "waitlisted" && <MoveDialog id={r.id} status="waitlisted" name={name} />}
-            <MoveDialog id={r.id} status="declined" name={name} />
-          </>
-        ) : undefined
+open ? <ReferralDecisions referral={r} bcbas={bcbas} /> : undefined
       }
     >
         {/* CLIENT-01: named as in the list. The service and the reference sit under the name, so the heading stays one line. */}
