@@ -41,6 +41,10 @@ configMapGenerator:
       # Staging and production leave it unset: 15 minutes. The API refuses
       # to start with more than 15 anywhere but dev.
       - IDLE_MINUTES=480
+      # PLAT-01, D-61: the same for the consultant app's lock code: dev locks
+      # after 8 hours without use. Staging and production leave it unset:
+      # 5 minutes. The field app refuses more than 5 anywhere but dev.
+      - LOCK_MINUTES=480
       # D-37: the WizeLens HUD. Each service also sends its scrubbed traces to
       # the dev hub (hud/), and each page shows the HUD to whoever has the
       # hub's token. Dev only.

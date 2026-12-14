@@ -20,7 +20,7 @@ import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import "./globals.css";
-import { LOCK_MINUTES } from "@tendline/contracts";
+import { lockMinutesFrom } from "@tendline/contracts";
 import { AppLock } from "@tendline/ui/auth";
 import { lockScript } from "@tendline/ui/lock-script";
 
@@ -86,7 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={fontsHref(branding)} />
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
-        {me && <script dangerouslySetInnerHTML={{ __html: lockScript(LOCK_MINUTES) }} />}
+        {me && <script dangerouslySetInnerHTML={{ __html: lockScript(lockMinutesFrom(process.env)) }} />}
       </head>
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
               <FieldDock />
               <OutboxSync />
-              {me && <AppLock branding={branding} minutes={LOCK_MINUTES} lang={lang} userId={me.id} name={me.name} />}
+              {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}
             </>
           )}
           <ServiceWorker />
