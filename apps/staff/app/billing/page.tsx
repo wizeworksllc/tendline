@@ -6,7 +6,7 @@ import { Building2, CircleCheck, Receipt, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
-import { centerState, monthShort, monthTabs } from "@/lib/billing";
+import { centerState, monthShort, monthTabs, previousMonthOf } from "@/lib/billing";
 import { dollars } from "@/lib/format";
 import { rights } from "@/lib/rights";
 import { getBilling } from "./data";
@@ -17,8 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.billing.title };
 }
 
-/** How many held visits show before "Show all". */
-const HELD_SHOWN = 8;
+/** How many held visits show before "Show all" (list cap: Billing is not a list page). */
+const HELD_SHOWN = 3;
 
 const sum = (rows: BillingCenterMonth[], key: "lines" | "held" | "units" | "amountCents") => rows.reduce((s, r) => s + r[key], 0);
 
@@ -35,6 +35,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const sheet = (id: string, m: string) => `/billing/${id}${m === current ? "" : `?month=${m}`}`;
   const allHeld = raw.held === "all";
   const ready = b.centers.filter((c) => c.state === "ready" && c.lines).length;
+  // Last month's held visits stay listed until that month is entered (NAV-06), so the list matches the sidebar count.
+  const earlier = b.held.some((h) => h.day < `${b.month}-01`);
+  const setUpAny = b.centers.some((c) => !c.center.layoutChecked && !c.invoice && can.settings);
 
   const description = b.monthOver
     ? ready
@@ -79,7 +82,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <th scope="col" className="hidden text-end @2xl:table-cell">{w.units}</th>
                 <th scope="col" className="text-end">{w.amount}</th>
                 <th scope="col" className="hidden @4xl:table-cell">{w.status}</th>
-                <th scope="col"><span className="sr-only">{w.actions}</span></th>
+                {setUpAny && <th scope="col"><span className="sr-only">{w.actions}</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -87,30 +90,34 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 const s = centerState(c, lang);
                 // Only someone who may change settings is sent to set the center up; Billing opens the worksheet, which says what is missing.
                 const setUp = !c.center.layoutChecked && !c.invoice && can.settings;
-                // D-64: one destination, so the whole row opens the worksheet; a center still to set up has two.
+                // D-64: the whole row opens the worksheet; a center still to set up also has "Set up", on top of the row.
                 return (
-                  <tr key={c.center.id} className={setUp ? undefined : "row-link-host"}>
+                  <tr key={c.center.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={sheet(c.center.id, b.month)} className={`link link-hover font-semibold ${setUp ? "" : "row-link"}`}>{c.center.name}</Link>
+                        <Link href={sheet(c.center.id, b.month)} className="link link-hover font-semibold row-link">{c.center.name}</Link>
                         {c.center.shortName && <span className="text-sm text-secondary">{c.center.shortName}</span>}
                         {/* Narrower than a full table: the state sits under the name instead of squeezing every column. */}
-                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel text={s.text} tone={s.tone} /></span>
+                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel {...s} /></span>
                       </span>
                     </th>
                     <td data-label={w.lines} className="text-end tabular-nums">{c.lines}</td>
                     <td data-label={w.held} className={`text-end tabular-nums ${c.held ? "font-semibold text-error" : ""}`}>{c.held}</td>
                     <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(c.units, 2)}</td>
                     <td data-label={w.amount} className="text-end tabular-nums">{dollars(c.amountCents)}</td>
-                    <td data-label={w.status} className="hidden @4xl:table-cell"><StateLabel text={s.text} tone={s.tone} /></td>
-                    <td className="text-end">
-                      <Link
-                        href={setUp ? `/settings/regional-centers/${c.center.id}` : sheet(c.center.id, b.month)}
-                        className="link link-primary inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
-                      >
-                        {setUp ? w.setUp : can.billing && c.state === "ready" && c.lines && c.center.layoutChecked ? w.openEnter : w.openWorksheet}
-                      </Link>
-                    </td>
+                    <td data-label={w.status} className="hidden @4xl:table-cell"><StateLabel {...s} /></td>
+                    {setUpAny && (
+                      <td className="text-end">
+                        {setUp && (
+                          <Link
+                            href={`/settings/regional-centers/${c.center.id}`}
+                            className="link link-primary row-link-over inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap @xl:min-h-0"
+                          >
+                            {w.setUp}
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -123,7 +130,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(sum(b.centers, "units"), 2)}</td>
                 <td data-label={w.amount} className="text-end tabular-nums">{dollars(sum(b.centers, "amountCents"))}</td>
                 <td className="hidden @4xl:table-cell" />
-                <td className="@max-xl:hidden" />
+                {setUpAny && <td className="@max-xl:hidden" />}
               </tr>
             </tfoot>
           </Table>
@@ -147,8 +154,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <Heading level={2} size={5}>{w.heldTitle(b.held.length)}</Heading>
             {b.held.length ? (
               <>
-                <p className="text-sm text-secondary">{w.heldLede}</p>
-                <HeldList items={allHeld ? b.held : b.held.slice(0, HELD_SHOWN)} showCenter />
+                <p className="text-sm text-secondary">{earlier ? w.heldLedeEarlier(f.month(previousMonthOf(b.month))) : w.heldLede}</p>
+                <HeldList items={allHeld ? b.held : b.held.slice(0, HELD_SHOWN)} names="full" showCenter />
                 {b.held.length > HELD_SHOWN && (
                   <Link href={allHeld ? href(b.month) : `${href(b.month)}${b.month === current ? "?" : "&"}held=all`} scroll={false} className="link link-primary self-start text-sm font-semibold">
                     {allHeld ? w.showFewer : w.showAll(b.held.length)}
@@ -180,7 +187,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                           {i ? w.entered(f.dateShort(i.enteredOn), i.enteredBy, dollars(i.amountCents)) : w.notEntered(dollars(c.amountCents))}
                         </span>
                       </span>
-                      <StateLabel text={s.text} tone={s.tone} />
+                      <StateLabel {...s} />
                     </ListRow>
                   );
                 })}

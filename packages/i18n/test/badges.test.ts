@@ -34,10 +34,16 @@ function badges(lang: Lang): Record<string, string> {
     awaitingPayment: s.shared.billing.awaitingPayment,
     needsSample: s.shared.billing.needsSample,
     nothingToBill: s.shared.billing.nothingToBill,
+    someHeld: s.shared.billing.someHeld,
+    partPaid: s.shared.billing.partPaid,
+    overdue: s.shared.billing.overdue,
+    dueWord: s.shared.billing.dueWord,
     draft: s.shared.billing.draft,
     draftNotIssued: s.shared.billing.draftNotIssued,
     void: s.shared.billing.void,
   });
+  add("customerRate", { inEffect: s.office.customers.inEffect, upcoming: s.office.customers.upcoming, replaced: s.office.customers.replaced });
+  add("payroll", { exported: s.shared.payroll.exported, ready: s.shared.payroll.ready, open: s.shared.payroll.open });
   add("signIn", { switchedOff: s.shared.signIn.switchedOff });
   add("visit", { notCheckedIn: s.shared.visit.notCheckedIn });
   add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });

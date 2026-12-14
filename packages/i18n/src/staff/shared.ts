@@ -78,15 +78,14 @@ const en = {
   },
   /** BILL-01 to BILL-07: a center's month, held visits and private-pay invoices. */
   billing: {
-    paid: (day: string) => `Paid ${day}`,
     paidShort: (short: string) => `${short} short`,
-    /** BILL-07: a private-pay invoice paid in part; the rest is still owed. */
-    paidPart: (owed: string) => `${owed} owed`,
+    /** D-62: badge words. The date or amount rides beside the badge as small text. */
+    partPaid: "Part paid",
+    owed: (amount: string) => `${amount} owed`,
     awaitingPayment: "Awaiting payment",
-    enteredAwaiting: (day: string) => `Entered ${day}`,
     needsSample: "Needs sample",
     nothingToBill: "Nothing billable",
-    readyHeld: (held: number) => `Ready, ${held} held`,
+    someHeld: "Some held",
     draft: "Draft",
     held: {
       sentBack: "Sent back to the consultant. It bills once it is approved.",
@@ -110,7 +109,9 @@ const en = {
       `${n} ${{ hour: one ? "hour" : "hours", session: one ? "session" : "sessions" }[unit]}`,
     draftNotIssued: "Draft",
     overdueSince: (day: string) => `Overdue since ${day}`,
-    due: (day: string) => `Due ${day}`,
+    overdue: "Overdue",
+    since: (day: string) => `since ${day}`,
+    dueWord: "Due",
     void: "Void",
   },
   /** STAFF-02: credentials. */
@@ -135,9 +136,11 @@ const en = {
   },
   /** PAY-01: pay periods. */
   payroll: {
-    exported: (day: string) => `Exported ${day}`,
-    readyToExport: "Ready to export",
-    openUntil: (day: string) => `Open until ${day}`,
+    /** D-62: badge words; the date rides beside the badge as small text. */
+    exported: "Exported",
+    ready: "Ready",
+    open: "Open",
+    until: (day: string) => `until ${day}`,
   },
   /** CRISIS-01 to CRISIS-04: shifts, calls and follow-ups. */
   crisis: {
@@ -318,14 +321,13 @@ const es: Words = {
     noneListed: "Nadie en la lista",
   },
   billing: {
-    paid: (day) => `Pagado el ${day}`,
     paidShort: (short) => `Faltan ${short}`,
-    paidPart: (owed) => `Se deben ${owed}`,
+    partPaid: "Pago parcial",
+    owed: (amount) => `se deben ${amount}`,
     awaitingPayment: "Pago pendiente",
-    enteredAwaiting: (day) => `Registrado ${day}`,
     needsSample: "Falta muestra",
     nothingToBill: "Nada facturable",
-    readyHeld: (held) => `Listo, ${held} ${held === 1 ? "retenida" : "retenidas"}`,
+    someHeld: "Con retenidas",
     draft: "Borrador",
     held: {
       sentBack: "Devuelta al consultor. Se factura cuando se apruebe.",
@@ -348,7 +350,9 @@ const es: Words = {
     quantity: (n, unit, one) => `${n} ${{ hour: one ? "hora" : "horas", session: one ? "sesión" : "sesiones" }[unit]}`,
     draftNotIssued: "Borrador",
     overdueSince: (day) => `Vencida desde el ${day}`,
-    due: (day) => `Vence el ${day}`,
+    overdue: "Vencida",
+    since: (day) => `desde el ${day}`,
+    dueWord: "Vence",
     void: "Anulada",
   },
   credential: {
@@ -370,9 +374,10 @@ const es: Words = {
     inEffect: "Vigente",
   },
   payroll: {
-    exported: (day) => `Exportado el ${day}`,
-    readyToExport: "Listo para exportar",
-    openUntil: (day) => `Abierto hasta el ${day}`,
+    exported: "Exportado",
+    ready: "Listo",
+    open: "Abierto",
+    until: (day) => `hasta el ${day}`,
   },
   crisis: {
     span: (from, to) => `${from} a ${to}`,

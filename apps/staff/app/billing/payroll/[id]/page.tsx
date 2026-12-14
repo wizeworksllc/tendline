@@ -97,7 +97,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 id="period-title">{w.heading(label)}</h1>
-            <StateLabel text={state.text} tone={state.tone} />
+            <StateLabel {...state} />
           </div>
           <p className="text-secondary">{summary}</p>
         </div>
@@ -176,7 +176,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                     {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{s.sessions}</td>}
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(s.hours)}</td>
                     <td data-label={pw.miles} className="text-end tabular-nums">{milesText(s.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{s.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(s.mileageCents)}</td>
+                    <td data-label={pw.mileage} className="text-end tabular-nums">{s.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(s.mileageCents)}</td>
                     {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(s.expensesCents)}</td>}
                   </tr>
                 ))}
@@ -189,7 +189,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                   {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{p.sessions}</td>}
                   <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(p.hours)}</td>
                   <td data-label={pw.miles} className="text-end tabular-nums">{milesText(p.miles)}</td>
-                  <td data-label={pw.mileage} className="text-end tabular-nums">{p.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(p.mileageCents)}</td>
+                  <td data-label={pw.mileage} className="text-end tabular-nums">{p.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(p.mileageCents)}</td>
                   {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(p.expensesCents)}</td>}
                 </tr>
               </tfoot>
@@ -232,7 +232,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                     <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
                     <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{l.unratedMiles > 0 ? <span className="font-semibold">{w.noRate}</span> : dollars(l.mileageCents)}</td>
+                    <td data-label={pw.mileage} className="text-end tabular-nums">{l.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(l.mileageCents)}</td>
                     {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(l.expensesCents)}</td>}
                   </tr>
                 ))}

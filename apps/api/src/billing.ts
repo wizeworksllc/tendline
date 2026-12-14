@@ -216,11 +216,15 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
       const rows = [];
       const held: HeldLine[] = [];
       const previous: BillingCenterMonth[] = [];
+      const current = month === today.slice(0, 7);
       for (const center of centers) {
         const m = await centerMonth(tx, center, month, now.get(center.id) ?? null, monthOver);
         rows.push(m.summary);
         held.push(...(await heldOut(tx, m.held, center)));
-        previous.push((await centerMonth(tx, center, before, then.get(center.id) ?? null, true)).summary);
+        const p = await centerMonth(tx, center, before, then.get(center.id) ?? null, true);
+        previous.push(p.summary);
+        // NAV-06: in the current month, last month's held visits stay in the list until that month is entered, as the sidebar counts them.
+        if (current && !then.has(center.id)) held.push(...(await heldOut(tx, p.held, center)));
       }
       held.sort((a, b) => a.day.localeCompare(b.day));
       await tx.insert(auditEvents).values(audit(c, "view", "invoice", null, null, { list: "billing", month, held: held.length }));
@@ -421,14 +425,14 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
 export async function billingHolds(tx: Tx): Promise<number> {
   const today = await agencyToday(tx);
   const month = today.slice(0, 7);
-  const centers = await tx.select({ id: regionalCenters.id }).from(regionalCenters).where(eq(regionalCenters.active, true));
-  const entered = new Set(
-    (await tx.select({ c: invoices.regionalCenterId }).from(invoices).where(eq(invoices.month, monthStart(previousMonth(month))))).map((x) => x.c),
-  );
+  const before = previousMonth(month);
+  const centers = await tx.select().from(regionalCenters).where(eq(regionalCenters.active, true));
+  const [now, then] = await Promise.all([invoicesFor(tx, month), invoicesFor(tx, before)]);
+  // The same held visits the Billing page lists for the current month (GET /billing), so the two always agree.
   let n = 0;
   for (const c of centers) {
-    n += (await worksheetFor(tx, c.id, month)).held.length;
-    if (!entered.has(c.id)) n += (await worksheetFor(tx, c.id, previousMonth(month))).held.length;
+    n += (await centerMonth(tx, c, month, now.get(c.id) ?? null, false)).held.length;
+    if (!then.has(c.id)) n += (await centerMonth(tx, c, before, null, true)).held.length;
   }
   return n;
 }

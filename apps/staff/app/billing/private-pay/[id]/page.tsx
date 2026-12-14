@@ -145,7 +145,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 id="invoice-title">{draft ? w.draftFor(c.name) : `${name} · ${c.name}`}</h1>
-            <StateLabel text={state.text} tone={state.tone} />
+            <StateLabel {...state} />
           </div>
           <p className="text-secondary">
             {dollars(i.amountCents)} · {w.lineCount(i.lines.length)}
