@@ -44,9 +44,9 @@ async function Records({ records, held }: { records: RetentionRecord[]; held?: b
         </thead>
         <tbody>
           {records.map((r) => (
-            <tr key={r.clientId}>
+            <tr key={r.clientId} className="row-link-host">
               <th scope="row" className="font-normal">
-                <Link href={`/clients/${r.clientId}`} className="link link-hover font-semibold">{r.name}</Link>
+                <Link href={`/clients/${r.clientId}`} className="link link-hover font-semibold row-link">{r.name}</Link>
                 <span className="block text-secondary @2xl:hidden">{w.dischargedOn(f.date(r.discharged))}</span>
                 <span className="block text-secondary @2xl:hidden">{w.keepUntilDay(f.date(r.keepUntil))}</span>
                 {held && <span className="block text-secondary @2xl:hidden">{r.hold}</span>}
@@ -54,7 +54,7 @@ async function Records({ records, held }: { records: RetentionRecord[]; held?: b
               <td className="hidden whitespace-nowrap @2xl:table-cell">{f.date(r.discharged)}</td>
               <td className="hidden whitespace-nowrap @2xl:table-cell">{f.date(r.keepUntil)}</td>
               {held && <td className="hidden max-w-xs text-secondary @2xl:table-cell">{r.hold}</td>}
-              <td className="w-px whitespace-nowrap text-end">{held ? <ReleaseHoldDialog record={r} /> : <HoldDialog record={r} />}</td>
+              <td className="w-px whitespace-nowrap text-end"><span className="row-link-over inline-block">{held ? <ReleaseHoldDialog record={r} /> : <HoldDialog record={r} />}</span></td>
             </tr>
           ))}
         </tbody>

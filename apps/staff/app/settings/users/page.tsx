@@ -99,9 +99,9 @@ async function PeopleTable({ people }: { people: StaffList }) {
           </thead>
           <tbody>
             {people.items.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className="row-link-host">
                 <th scope="row" className="font-normal">
-                  <Link href={`/staff/${p.id}`} className="link link-hover font-semibold">{p.name}</Link>
+                  <Link href={`/staff/${p.id}`} className="link link-hover font-semibold row-link">{p.name}</Link>
                   <div className="text-secondary">{p.email}</div>
                 </th>
                 <td data-label={w.roles}>
@@ -119,7 +119,7 @@ async function PeopleTable({ people }: { people: StaffList }) {
                   <LastActive at={p.lastActive} />
                 </td>
                 <td className="whitespace-nowrap text-right">
-                  <div className="flex justify-end gap-2">
+                  <div className="row-link-over flex justify-end gap-2">
                     {p.signIn !== "ready" && <InviteDialog person={p} />}
                     <RolesDialog person={p} />
                   </div>

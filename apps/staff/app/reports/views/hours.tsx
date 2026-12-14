@@ -114,14 +114,14 @@ function GroupView({ r, month, h }: { r: HoursReport; month: string | undefined;
           </thead>
           <tbody>
             {r.rows.map((row) => (
-              <tr key={row.key}>
+              <tr key={row.key} className="row-link-host">
                 <th scope="row">
-                  <Link href={href(row)} className="link link-hover font-semibold">{row.label}</Link>
+                  <Link href={href(row)} className="link link-hover font-semibold row-link">{row.label}</Link>
                 </th>
                 <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(row.hours)}</td>
                 <td data-label={h.targetSoFar} className="text-end tabular-nums">
                   {row.targetToDate === null ? (
-                    people ? <Link href={target(row.key)} className="link link-primary">{h.setTarget}</Link> : <span className="text-secondary">{h.noneSet}</span>
+                    people ? <Link href={target(row.key)} className="link link-primary row-link-over">{h.setTarget}</Link> : <span className="text-secondary">{h.noneSet}</span>
                   ) : (
                     hours(row.targetToDate)
                   )}
@@ -218,15 +218,15 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
             </thead>
             <tbody>
               {r.visits.map((v) => (
-                <tr key={v.id}>
+                <tr key={v.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/visits/${v.id}`} className="link link-hover font-semibold">{f.dateShort(v.day)}</Link>
+                      <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">{f.dateShort(v.day)}</Link>
                       <span className="text-sm text-secondary">{f.clockRange(v.start, v.end)}</span>
                     </span>
                   </th>
                   <td data-label={h.client}>
-                    <Link href={`/clients/${v.client.id}`} className="link link-hover">{fullName(v.client)}</Link>
+                    <Link href={`/clients/${v.client.id}`} className="link link-hover row-link-over">{fullName(v.client)}</Link>
                   </td>
                   <td data-label={h.service} className="hidden @2xl:table-cell">{v.service}</td>
                   <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(v.hours)}</td>

@@ -473,6 +473,16 @@
   }
 }
 
+/* D-64, Brandon 2026-12-14 ("main link + small one on top"): a row with one
+   main destination and other controls (a client and their next visit, a call
+   and its "Done" button). The main link takes `row-link`; every other link or
+   button in the row takes `row-link-over`, which lifts it above the stretched
+   link so it still works on its own. */
+@utility row-link-over {
+  position: relative;
+  z-index: 1;
+}
+
 /* Type scale: ratio 1.2 from 16 px (do-not-do §2). Replaces Tailwind's default. */
 @theme {
   --text-xs: 0.8125rem;

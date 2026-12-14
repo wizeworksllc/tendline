@@ -94,9 +94,9 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                 {list.items.map((p) => {
                   const state = planState(p, now, lang);
                   return (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="row-link-host">
                     <th scope="row">
-                      <Link href={`/plans/${p.id}`} className="link link-hover">{p.title}</Link>
+                      <Link href={`/plans/${p.id}`} className="link link-hover row-link">{p.title}</Link>
                       <div className="font-normal text-secondary">{t.clients.field.version(p.version)}</div>
                     </th>
                     <td>
@@ -105,7 +105,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
                     </td>
                     <td data-label={w.signatures} className="tabular-nums">{signatureCount(p, lang)}</td>
                     <td data-label={w.lastChange}>{planWhen(p, now, lang)}</td>
-                    <td className="whitespace-nowrap text-end">{revisable(p) && <ReviseDialog plan={p} due={state.tone !== "ok"} />}</td>
+                    <td className="whitespace-nowrap text-end">{revisable(p) && <span className="row-link-over inline-block"><ReviseDialog plan={p} due={state.tone !== "ok"} /></span>}</td>
                   </tr>
                   );
                 })}
