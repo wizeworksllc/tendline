@@ -11,10 +11,14 @@ export const hour = (time: string, lang: Lang) => staffFormat(lang).clock(time).
 /** "Mon 8 AM". */
 export const at = (t: LocalTime, lang: Lang) => `${weekdayShort(t.day, lang)} ${hour(t.time, lang)}`;
 
-/** "Mon 8 AM to Tue 8 AM". A shift that started before `from` (the week shown) names its date: "Fri, Dec 4, 8 AM to Mon 8 AM". */
+/**
+ * "Mon 8 AM – Tue 8 AM". A shift that started before `from` (the week shown)
+ * names its date in place of the weekday, which would read as this week's:
+ * "Dec 4, 8 AM – Mon 8 AM".
+ */
 export const span = (s: { start: LocalTime; end: LocalTime }, lang: Lang, from?: string) =>
   staffWords(lang).shared.crisis.span(
-    from && s.start.day < from ? `${weekdayShort(s.start.day, lang)}, ${monthDay(s.start.day, lang)}, ${hour(s.start.time, lang)}` : at(s.start, lang),
+    from && s.start.day < from ? `${monthDay(s.start.day, lang)}, ${hour(s.start.time, lang)}` : at(s.start, lang),
     at(s.end, lang),
   );
 
@@ -51,6 +55,19 @@ export function received(t: LocalTime, today: string, lang: Lang): string {
   if (t.day === shiftDay(today, -1)) return w.yesterday(time);
   // It starts its line or heading, so a Spanish weekday takes a capital (NAV-12).
   return f.label(`${f.shortDay(t.day)}, ${time}`);
+}
+
+/**
+ * CRISIS-04, D-62: a call's follow-up as a one- or two-word badge ("Visit",
+ * "Task done") and, apart from it, the person it is assigned to. Null when
+ * there is none.
+ */
+export function followUpBadge(f: CrisisCall["followUp"], lang: Lang): { text: string; tone: Tone; who: string | null } | null {
+  if (f.kind === "none") return null;
+  const kind = terms(lang).followUpKind[f.kind];
+  return f.doneOn
+    ? { text: staffWords(lang).shared.crisis.done(kind), tone: "ok", who: f.staff?.name ?? null }
+    : { text: kind, tone: "warning", who: f.staff?.name ?? null };
 }
 
 /** Where a call's follow-up stands, as words and a tone; null when there is none. */

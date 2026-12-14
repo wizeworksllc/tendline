@@ -145,7 +145,7 @@ const en = {
   },
   /** CRISIS-01 to CRISIS-04: shifts, calls and follow-ups. */
   crisis: {
-    span: (from: string, to: string) => `${from} to ${to}`,
+    span: (from: string, to: string) => `${from} – ${to}`,
     weekSameMonth: (month: string, first: string, last: string) => `${month} ${first} to ${last}`,
     weekTwoMonths: (first: string, last: string) => `${first} to ${last}`,
     /** "Dec 7", from the month and day already formatted. */
@@ -381,7 +381,7 @@ const es: Words = {
     until: (day) => `hasta el ${day}`,
   },
   crisis: {
-    span: (from, to) => `${from} a ${to}`,
+    span: (from, to) => `${from} – ${to}`,
     weekSameMonth: (month, first, last) => `${first} al ${last} de ${month}`,
     weekTwoMonths: (first, last) => `${first} al ${last}`,
     monthDay: (month, day) => `${day} ${month}`,

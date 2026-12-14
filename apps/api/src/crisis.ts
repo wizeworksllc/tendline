@@ -20,6 +20,7 @@ import {
 import { audit } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCrisisCall, parseOnCallWeek } from "./parse.ts";
+import { seesAllNames } from "./notifications.ts";
 import { loadDetail } from "./plans.ts";
 import { addDays, atTime, dayOf, local, split, stamp, viewerNow, viewerToday } from "./time.ts";
 
@@ -34,13 +35,24 @@ const at = atTime;
 const takers = alias(staff, "taker");
 const followers = alias(staff, "follower");
 
-function callsQuery(tx: Tx) {
+/**
+ * CLIENT-01: who may read a client's full name on a call: an Owner or
+ * Operations, or the client's own BCBA or team member. Anyone else sees
+ * initials, as on Today and Notices.
+ */
+type Reader = { me: string | null; all: boolean };
+const readerOf = (c: Context<Env>): Reader => ({ me: c.var.userId ?? null, all: seesAllNames(c.var.roles) });
+
+function callsQuery(tx: Tx, r: Reader) {
+  const named = sql<boolean>`(${r.all}::boolean or ${clients.bcbaId} = ${r.me} or exists (
+    select 1 from app.client_team ct where ct.client_id = ${clients.id} and ct.staff_id = ${r.me} and ct.ended_on is null))`;
   return tx
     .select({
       k: crisisCalls,
       received: local(crisisCalls.receivedAt),
       doneOn: dayOf(crisisCalls.followUpDoneAt),
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
+      named,
       taker: { id: takers.id, name: takers.name },
       follower: { id: followers.id, name: followers.name },
     })
@@ -57,7 +69,7 @@ function callOut(r: CallRow): CrisisCall {
     id: r.k.id,
     receivedAt: split(r.received)!,
     minutes: r.k.minutes,
-    client: r.client,
+    client: { ...r.client, named: r.named === true },
     takenBy: r.taker,
     caller: r.k.caller,
     callerLanguage: r.k.callerLanguage,
@@ -207,7 +219,7 @@ export function crisisRoutes(db: Db) {
       };
       const counts = Object.fromEntries(await Promise.all(CRISIS_CALL_VIEWS.map(async (v) => [v, await count(v)] as const))) as Record<CrisisCallView, number>;
       const pages = recent ? 1 : Math.max(1, Math.ceil(counts[view] / PAGE_SIZE));
-      const q = callsQuery(tx)
+      const q = callsQuery(tx, readerOf(c))
         .where(and(scope, view === "open" ? openFollowUp : undefined))
         .orderBy(desc(crisisCalls.receivedAt));
       const rows = recent ? await q : await q.limit(PAGE_SIZE).offset((Math.min(page, pages) - 1) * PAGE_SIZE);
@@ -258,7 +270,7 @@ export function crisisRoutes(db: Db) {
         .returning({ id: crisisCalls.id });
       if (input.phoneCallId) await tx.update(phoneCalls).set({ crisisCallId: row!.id }).where(eq(phoneCalls.id, input.phoneCallId));
       await tx.insert(auditEvents).values(audit(c, "create", "crisis_call", row!.id, input.clientId, { outcome: input.outcome, followUp: input.followUp, ...(input.phoneCallId ? { phoneLine: true } : {}) }));
-      const [out] = await callsQuery(tx).where(eq(crisisCalls.id, row!.id));
+      const [out] = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.id, row!.id));
       return callOut(out!);
     });
     return c.json(call, 201);
@@ -276,7 +288,7 @@ export function crisisRoutes(db: Db) {
         await tx.update(crisisCalls).set({ followUpDoneAt: sql`now()` }).where(eq(crisisCalls.id, id));
         await tx.insert(auditEvents).values(audit(c, "update", "crisis_call", id, k.clientId, { followUp: "done" }));
       }
-      const [out] = await callsQuery(tx).where(eq(crisisCalls.id, id));
+      const [out] = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.id, id));
       return callOut(out!);
     });
     return call ? c.json(call) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
@@ -318,7 +330,7 @@ export function crisisRoutes(db: Db) {
         .from(cards)
         .where(and(eq(cards.clientId, id), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)))
         .limit(1);
-      const calls = await callsQuery(tx).where(eq(crisisCalls.clientId, id)).orderBy(desc(crisisCalls.receivedAt)).limit(5);
+      const calls = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.clientId, id)).orderBy(desc(crisisCalls.receivedAt)).limit(5);
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "crisis", plan: plan?.id ?? null }));
       return { client, plan, card: card ?? null, calls: calls.map(callOut) };
     });

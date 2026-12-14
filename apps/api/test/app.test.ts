@@ -2293,6 +2293,23 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await as(b)).items.map((x) => x.id)).not.toContain(logged.id);
   });
 
+  it("CRISIS-02 CLIENT-01 marks a call's client as named in full for the Owner and for the client's own BCBA", async () => {
+    const own = (await json<StaffDetail>(await send("/staff", "POST", { name: "Named Supervisor", email: "named.bcba@demo.example.test", roles: ["bcba"], title: "BCBA" }))).id;
+    expect((await send(`/clients/${clientId}`, "PATCH", { bcbaId: own })).status).toBe(200);
+    const logged = await json<CrisisCall>(
+      await send("/crisis-calls", "POST", {
+        clientId, takenBy: a, receivedAt: agencyNow(20), minutes: 4, caller: "Aunt", concerns: ["other"], situation: "Asked about the plan",
+        actions: "", outcome: "calmed", followUp: "none",
+      }),
+    );
+    const named = async (id?: string) => {
+      const list = await json<CrisisCallList>(await call(app(), "/crisis-calls?view=all&recent=1", host, id ? { headers: { "x-tendline-dev-staff": id } } : {}));
+      return list.items.find((x) => x.id === logged.id)?.client.named;
+    };
+    expect(await named()).toBe(true);
+    expect(await named(own)).toBe(true);
+  });
+
   it("CRISIS-02 refuses a call in the future, a follow-up with nobody to do it, an unknown outcome, and no or an unknown kind", async () => {
     const base = { clientId, takenBy: a, caller: "Father", concerns: ["harm_others"], situation: "Shouting", outcome: "calmed" };
     const later = new Date(Date.now() + 2 * 3_600_000);
