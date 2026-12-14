@@ -8,7 +8,7 @@ Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open),
 
 ## Now
 
-Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu.
 
 ## Staff web app (`apps/staff`)
 
@@ -38,12 +38,12 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S22 | Visits: List | `/visits/list` | Operations | ready | 8 → 9 | | #149 | Compact rows; whole row opens the visit. |
 | S23 | Visits: Map | `/visits/map` | Operations | ready | 8 → 9 | | #149 | Side list count in the heading. |
 | S24 | Visit detail | `/visits/[id]` | BCBA | ready | 6 → 9 | | #149 #162 | Distance 50 m, place matches the note. Past visits show Missed. |
-| S25 | Crisis line | `/crisis` | Consultant on call | ready | 7 → 9 | | #151 #165 #169 | Roster one row; each card start, end, name. |
+| S25 | Crisis line | `/crisis` | Consultant on call | ready | 7 → 9 | | #151 #165 #169 #180 | Phone: shift now and next, then See the whole week. |
 | S26 | Log a crisis call | `/crisis/new` | Consultant on call | later |  | |  | Needs a consultant on call to sign in. Owner sees No access (correct). |
 | S27 | Crisis calls | `/crisis/calls` | BCBA | ready | 7 → 9 | | #151 | Compact table, full names, short follow-up badges. |
 | S28 | Billing | `/billing` | Billing | ready | 7 → 9 | | #152 | Sidebar and page both say 40 held. Short badges, one link per row. |
 | S29 | Billing worksheet | `/billing/[centerId]` | Billing | ready | 8 → 9 | | #152 #160 | Worksheet: totals add up; stat strip matches private pay. |
-| S30 | Private pay | `/billing/private-pay` | Billing | fixing | 8 | | #168 + #176 | Finish draft and Record payment are still text links; #176 makes them buttons. |
+| S30 | Private pay | `/billing/private-pay` | Billing | ready | 8 → 9 | | #176 #178 #182 #183 | Finish draft and Record payment are buttons; phone rows: name + badge, then customer · amount. |
 | S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | ready | 7 → 9 | | #175 | Void in the More menu; Lines heading lines up with the table; phone checked. |
 | S32 | Customers | `/billing/private-pay/customers` | Billing | ready | 8 → 9 | | | Customers list checked. |
 | S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | ready | 7 → 9 | | #175 | Make inactive in the More menu; phone checked. |
@@ -59,9 +59,9 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S43 | Reports | `/reports` | Owner | ready | 7 → 9 | | #157 | Report tabs above, full width. |
 | S44 | Report | `/reports/[report]` | Owner | ready | 7 → 9 | | #157 | Compact tables, short headers, empty months in one line, notes under the table. |
 | S45 | News and library | `/library` | Owner | ready | 7 → 9 | | #154 | Who sees it on one line; short status badges. |
-| S46 | Article | `/library/[id]` | Consultant | ready | 8 → 9 | | #174 | Header buttons: Español, Edit, 7 of 10 confirmed, More (Take down). |
-| S47 | Editor: new | `/library/new` | Owner | fixing | 7 → 8 | | #174 + #177 | Bold shows as bold; boxes grow; Publish row. Last day still a browser date box (#177). |
-| S48 | Editor: edit | `/library/[id]/edit` | Owner | fixing | 7 → 8 | | #174 + #177 | Same editor as S47. |
+| S46 | Article | `/library/[id]` | Consultant | ready | 8 → 9 | | #174 #181 | Shared More menu; header buttons normal size. |
+| S47 | Editor: new | `/library/new` | Owner | ready | 7 → 9 | | #174 #177 | Bold shows as bold; Last day uses the date picker. |
+| S48 | Editor: edit | `/library/[id]/edit` | Owner | ready | 7 → 9 | | #174 #177 | Same editor as S47. |
 | S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | ready | 8 → 9 | | #174 | Opened is a grey badge. |
 | S50 | Settings (index) | `/settings` | Owner | ready | 7 → 9 | | | Opens General. |
 | S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
