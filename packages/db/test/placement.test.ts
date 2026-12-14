@@ -53,6 +53,31 @@ describe("the dev seed (PAY-01, EXP-01)", () => {
     expect(Number(row!.miles)).toBeGreaterThan(0);
     expect(row!.cents).toBeGreaterThan(0);
   });
+
+  it("PAY-01 EXP-01 an agency seeded before visits had trips gets them on the next seed, and its exported lines the miles", async () => {
+    const paid = async () => {
+      const r = (await withTenant(shared.owner.db, { tenantId: demo }, (tx) =>
+        tx.execute<{ miles: string; cents: number; trips: number }>(sql`select coalesce(sum(miles), 0) as miles, coalesce(sum(mileage_cents), 0)::int as cents,
+          (select count(*)::int from app.trips) as trips from app.pay_export_lines`),
+      ))[0]!;
+      return { miles: Number(r.miles), cents: r.cents, trips: r.trips };
+    };
+    const before = await paid();
+    // As dev was before trips were seeded: no trips, and exported lines that pay no miles.
+    await withTenant(shared.owner.db, { tenantId: demo }, async (tx) => {
+      await tx.execute(sql`delete from app.trips where tenant_id = ${demo}`);
+      await tx.execute(sql`update app.pay_export_lines set miles = 0, mileage_cents = 0 where tenant_id = ${demo}`);
+    });
+    expect(await paid()).toEqual({ miles: 0, cents: 0, trips: 0 });
+    const lines = await seedDev(shared.ownerUrl, shared.appUrl, { tk: 6, demo: 4 });
+    expect(lines.some((l) => l.startsWith("demo: made-up trips for"))).toBe(true);
+    // The same miles and mileage as a first seed pays (trips before the oldest period are not filled again).
+    const after = await paid();
+    expect([after.miles, after.cents]).toEqual([before.miles, before.cents]);
+    expect(after.trips).toBeGreaterThan(0);
+    // Run again: nothing left to fill.
+    expect((await seedDev(shared.ownerUrl, shared.appUrl, { tk: 6, demo: 4 })).some((l) => l.includes("made-up trips") || l.includes("miles put on"))).toBe(false);
+  }, 180_000);
 });
 
 describe("moving an agency to its own database (TEN-09)", () => {

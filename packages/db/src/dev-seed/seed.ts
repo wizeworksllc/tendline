@@ -26,7 +26,7 @@ import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
 import { seedContent, seedReads } from "./content.ts";
 import { seedFieldDay } from "./field.ts";
-import { seedPayroll } from "./payroll.ts";
+import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
 import { seedPrivatePay } from "./private-pay.ts";
 import { seedStaffTraining } from "./training.ts";
@@ -378,8 +378,13 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       if (day) lines.push(`${t.slug}: ${day} sessions and visits for ${FIELD_LOGIN}'s day`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
+      // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.
+      const trips = await withTenant(db, { tenantId: t.id }, (tx) => fillTrips(tx));
+      if (trips) lines.push(`${t.slug}: made-up trips for ${trips} done visits`);
       const paid = await withTenant(db, { tenantId: t.id }, (tx) => seedPayroll(tx));
       lines.push(paid ? `${t.slug}: 3 pay periods, 2 exported with ${paid} lines` : `${t.slug}: already has pay periods, left as is`);
+      const paidMiles = await withTenant(owner.db, { tenantId: t.id }, (tx) => fillPaidMiles(tx));
+      if (paidMiles) lines.push(`${t.slug}: miles put on ${paidMiles} exported pay lines`);
       const portal = await withTenant(db, { tenantId: t.id }, (tx) => seedPortal(tx, t.slug));
       if (portal) lines.push(`${t.slug}: ${portal} plans and contacts for the portal logins`);
       const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
