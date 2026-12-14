@@ -135,6 +135,7 @@ export function myClientRoutes(db: Db) {
           city: k.city,
           zip: k.zip,
           facility: row.facility,
+          point: k.addressLat !== null && k.addressLng !== null ? { lat: Number(k.addressLat), lng: Number(k.addressLng) } : null,
         },
         contacts: contacts.map(({ id: cid, name, relationship, detail, phone, language, contactBy }) => ({ id: cid, name, relationship, detail, phone, language, contactBy })),
         bcba: bcba ? { name: bcba.name, phone: bcba.phone } : null,

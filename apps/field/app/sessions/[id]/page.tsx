@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { tilesFromEnv } from "@tendline/adapter-map";
 import type { MySession } from "@tendline/contracts";
 import { AppBar } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
@@ -22,7 +23,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <AppBar start={<BackLink href="/" label={t.session.backToToday} />} title={title} />
-      <SessionScreen mine={mine} />
+      <SessionScreen mine={mine} tiles={tilesFromEnv(process.env)} />
     </>
   );
 }

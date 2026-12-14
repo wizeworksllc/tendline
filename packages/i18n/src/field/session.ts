@@ -17,6 +17,7 @@ const en = {
   checkIn: "Check in",
   /** Opens the facility's address in a map app. A facility is a business: the link holds no client and no session. */
   directions: "Directions",
+  placeMap: "Map of the facility’s location",
   callFacility: (name: string) => `Call ${name}`,
   endSession: "End session",
   done: (length: string, ended: string) => `Done · ${length}, ended ${ended}`,
@@ -38,6 +39,7 @@ const es: typeof en = {
   ending: "Terminando…",
   checkIn: "Registrar llegada",
   directions: "Cómo llegar",
+  placeMap: "Mapa de la ubicación del centro",
   callFacility: (name) => `Llamar a ${name}`,
   endSession: "Terminar sesión",
   done: (length, ended) => `Terminada · ${length}, terminó a las ${ended}`,

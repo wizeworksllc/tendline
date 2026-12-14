@@ -977,6 +977,8 @@ export interface MySession {
   addressOnMap: boolean;
   /** Where the facility is, for the address and directions on the session screen. A facility is a business: no client is in it. */
   place: { addressLine: string; city: string; zip: string; phone: string | null };
+  /** The facility as a map point, for the small map on the session screen; null until its address is geocoded. */
+  point: { lat: number; lng: number } | null;
 }
 /** A done session not billed yet, offered on a draft private-pay invoice of the facility's customer. */
 export interface SessionToBill {
@@ -3591,6 +3593,8 @@ export interface MyClient {
     city: string | null;
     zip: string | null;
     facility: string | null;
+    /** The address as a map point, for the small map drawn in the app (never sent to a map service); null until geocoded. */
+    point: { lat: number; lng: number } | null;
   };
   /** Who to call: name, who they are and how to reach them. */
   contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail" | "phone" | "language" | "contactBy">>;

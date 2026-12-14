@@ -151,6 +151,9 @@ importers:
       '@tendline/adapter-hud':
         specifier: workspace:*
         version: link:../../packages/adapters/hud
+      '@tendline/adapter-map':
+        specifier: workspace:*
+        version: link:../../packages/adapters/map
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

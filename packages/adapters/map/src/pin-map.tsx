@@ -21,6 +21,11 @@ export interface PinMapProps<P extends MapPin> {
   className?: string | undefined;
   /** Where the map looks when there are no pins. */
   home?: { lat: number; lng: number; zoom: number } | undefined;
+  /**
+   * A small map inside a page that scrolls: the scroll wheel and one finger move the page,
+   * not the map. Zoom with Ctrl (or two fingers on a phone), or with the + and - buttons.
+   */
+  cooperative?: boolean | undefined;
 }
 
 const WHOLE_COUNTRY = { lat: 39.8, lng: -98.6, zoom: 3 };
@@ -36,7 +41,7 @@ function registerPmtiles(maplibre: typeof import("maplibre-gl")): Promise<void> 
   return pmtilesReady;
 }
 
-export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label, className, home = WHOLE_COUNTRY }: PinMapProps<P>) {
+export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label, className, home = WHOLE_COUNTRY, cooperative = false }: PinMapProps<P>) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const lib = useRef<typeof import("maplibre-gl") | null>(null);
@@ -57,7 +62,7 @@ export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label,
         center: [home.lng, home.lat],
         zoom: home.zoom,
         attributionControl: tiles.attribution ? { compact: true, customAttribution: tiles.attribution } : { compact: true },
-        cooperativeGestures: false,
+        cooperativeGestures: cooperative,
       });
       m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
       map.current = m;

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { tilesFromEnv } from "@tendline/adapter-map";
 import type { VisitSummary } from "@tendline/contracts";
 import { Building2, ChevronRight, House, PhoneCall } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PlanSteps } from "@/components/plan-steps";
 import { StateLabel, statusTone } from "@/components/state-label";
+import { PlaceMap } from "@/components/place-map";
 import { getWords } from "@/lib/lang";
 import { myClient } from "../data";
 
@@ -18,7 +20,8 @@ export async function generateMetadata() {
 /**
  * VISIT-15: one of the consultant's clients. Where they live, who to call, the
  * plan steps, units left and the visits with this consultant. The address has
- * no map link: a map address would carry it to another company.
+ * no map link: a map address would carry it to another company. The small map
+ * is drawn in the app (PLAT-10): its tile requests carry only the area shown.
  */
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,21 +62,24 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 lg:order-2 lg:grid-cols-1">
             <Card>
-              <CardBody className="flex-row items-start gap-3">
-                {c.facility ? <Building2 aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /> : <House aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />}
-                <div className="flex min-w-0 flex-col">
-                  <Heading level={2} size={6}>{t.clients.address}</Heading>
-                  {c.facility && <span>{t.clients.facility(c.facility)}</span>}
-                  {c.addressLine ? (
-                    <span>
-                      {c.addressLine}
-                      <br />
-                      {[c.city, c.zip].filter(Boolean).join(" ")}
-                    </span>
-                  ) : (
-                    <span className="text-sm text-secondary">{t.clients.noAddress}</span>
-                  )}
+              <CardBody className="gap-3">
+                <div className="flex items-start gap-3">
+                  {c.facility ? <Building2 aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /> : <House aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />}
+                  <div className="flex min-w-0 flex-col">
+                    <Heading level={2} size={6}>{t.clients.address}</Heading>
+                    {c.facility && <span>{t.clients.facility(c.facility)}</span>}
+                    {c.addressLine ? (
+                      <span>
+                        {c.addressLine}
+                        <br />
+                        {[c.city, c.zip].filter(Boolean).join(" ")}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-secondary">{t.clients.noAddress}</span>
+                    )}
+                  </div>
                 </div>
+                {c.addressLine && <PlaceMap tiles={tilesFromEnv(process.env)} point={c.point} label={t.clients.addressMap} />}
               </CardBody>
             </Card>
 

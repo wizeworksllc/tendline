@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
+import type { MapTiles } from "@tendline/adapter-map";
 import type { MySession } from "@tendline/contracts";
 import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
+import { PlaceMap } from "@/components/place-map";
 import { LateLine } from "@/components/state-label";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
@@ -24,7 +26,7 @@ type Step = "idle" | "locating" | "sending";
  * facility, with no card. Under way: the time so far, and end it. Done: what
  * was recorded. The location is read once at each end.
  */
-export function SessionScreen({ mine }: { mine: MySession }) {
+export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTiles | null }) {
   const s = mine.session;
   const { t, terms, f } = useWords();
   const router = useRouter();
@@ -113,6 +115,7 @@ export function SessionScreen({ mine }: { mine: MySession }) {
                 </span>
               </div>
             )}
+            {live && <PlaceMap tiles={tiles} point={mine.point} label={t.session.placeMap} />}
             {s.status === "scheduled" && (
               <p className="flex items-start gap-2 text-sm">
                 <Building2 aria-hidden className="mt-0.5 size-4 shrink-0" />
