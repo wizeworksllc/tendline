@@ -152,6 +152,15 @@ export interface PinnedStepsProps {
   onTry: (title: string, tried: boolean) => void;
 }
 
+/** A step's words without the quote marks around them, in one pass (no backtracking regex on plan text). */
+function unquote(text: string): string {
+  let from = 0;
+  let to = text.length;
+  while (from < to && (text[from] === '"' || text[from] === "“")) from++;
+  while (to > from && (text[to - 1] === '"' || text[to - 1] === "”")) to--;
+  return text.slice(from, to);
+}
+
 /**
  * The plan's steps at the lg step (19 px), beside the form (CrisisCallDesktop): numbered,
  * the current one with a primary line and tint, a box at the end of each row
@@ -187,7 +196,7 @@ export function PinnedSteps({ w, lang, title, steps, tried, onTry }: PinnedSteps
                     {now && <span className="text-sm font-semibold text-primary">{w.current}</span>}
                     {done && <span className="text-sm text-secondary">{at ? w.triedAt(clockTime(at, lang)) : w.tried}</span>}
                     {s.do && <span className="text-secondary">{s.do}</span>}
-                    {s.say && <span className="text-secondary">{w.say(s.say.replace(/^["“]+|["”]+$/g, ""))}</span>}
+                    {s.say && <span className="text-secondary">{w.say(unquote(s.say))}</span>}
                   </span>
                   <Checkbox
                     color="primary"
