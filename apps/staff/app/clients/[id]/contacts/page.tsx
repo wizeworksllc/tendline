@@ -100,7 +100,7 @@ export default async function ClientContactsPage({ params }: { params: Promise<{
                     </td>
                     <td className="whitespace-nowrap text-right">
                       {open && (
-                        <span className="inline-flex gap-1">
+                        <span className="flex justify-end gap-2">
                           <ContactDialog clientId={client.id} contact={k} />
                           <RemoveContactButton clientId={client.id} contact={k} />
                         </span>
