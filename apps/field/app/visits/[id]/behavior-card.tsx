@@ -28,7 +28,8 @@ function lasted(seconds: number): string {
  * on the phone when there is no signal (VISIT-06).
  */
 export function BehaviorCard({ visitId, client, initial }: { visitId: string; client: string; initial: BehaviorTally[] }) {
-  const w = useWords().t.visit.behavior;
+  const words = useWords().t;
+  const w = words.visit.behavior;
   const [items, setItems] = useState(initial);
   const [saving, setSaving] = useState<Saving>("saved");
   // The behavior being timed, and when its timer started.
@@ -74,9 +75,10 @@ export function BehaviorCard({ visitId, client, initial }: { visitId: string; cl
     const sent = await sendOrQueue(() => saveBehavior(visitId, body), "behavior", visitId, { items: body }, { client, what: w.what });
     if (mine !== run.current) return;
     if (sent.queued) return setSaving("queued");
+    if (sent.result === null) return setSaving({ error: words.outbox.failed });
     if (sent.result.error !== null) return setSaving({ error: sent.result.error });
     setSaving("saved");
-  }, [visitId, client, w.what]);
+  }, [visitId, client, w.what, words.outbox.failed]);
 
   function change(behavior: string, f: (t: BehaviorTally) => BehaviorTally) {
     const next = latest.current.map((t) => (t.behavior === behavior ? f(t) : t));

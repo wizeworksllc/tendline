@@ -16,7 +16,8 @@ const en = {
   /** The next visit today, so the consultant knows when to leave. */
   upNext: "Up next",
   leaveBy: (time: string) => `Leave by ${time}`,
-  billsIfNow: (units: string) => `Bills ${units} if you check out now`,
+  /** The billed time in plain words ("30 min", "1 h 30 min", "1 day"), not a count of units. */
+  billsIfNow: (time: string) => `Bills ${time} if you check out now`,
   checks: "Checks",
   flaggedText: "Your supervisor reviews this visit because of what is flagged above.",
   allPassText: "Every check passes so far. The time and units are checked again when you check out.",
@@ -32,6 +33,7 @@ const en = {
   leaveText: "Check out as you leave. Your location is recorded once more.",
   locating: "Finding your location…",
   sending: "Checking out…",
+  failed: "Check-out didn’t go through. Try again.",
   checkOut: "Check out",
   cancel: "Cancel",
   trip: {
@@ -103,7 +105,7 @@ const es: typeof en = {
   bookedRange: (range) => `Programada ${range}`,
   upNext: "Siguiente",
   leaveBy: (time) => `Salga a las ${time}`,
-  billsIfNow: (units) => `Se factura: ${units} si registra la salida ahora`,
+  billsIfNow: (time) => `Se factura: ${time} si registra la salida ahora`,
   checks: "Verificaciones",
   flaggedText: "Su supervisor revisa esta visita por lo que está marcado arriba.",
   allPassText: "Todas las verificaciones están bien por ahora. El tiempo y las unidades se revisan de nuevo al registrar la salida.",
@@ -119,6 +121,7 @@ const es: typeof en = {
   leaveText: "Registre la salida al irse. Su ubicación se registra una vez más.",
   locating: "Buscando su ubicación…",
   sending: "Registrando la salida…",
+  failed: "No se registró la salida. Inténtelo de nuevo.",
   checkOut: "Registrar salida",
   cancel: "Cancelar",
   trip: {

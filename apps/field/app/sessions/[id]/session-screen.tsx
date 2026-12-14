@@ -9,8 +9,10 @@ import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin } fro
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
+import { LateLine } from "@/components/state-label";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { flagLine } from "@/lib/visit-flag";
 import { PlaceLine } from "../../visits/[id]/check-in/lines";
 import { Elapsed } from "../../visits/[id]/elapsed";
 import { sessionCheckIn, sessionCheckOut } from "./actions";
@@ -56,8 +58,9 @@ export function SessionScreen({ mine }: { mine: MySession }) {
       { client: s.facility.name },
     );
     if (sent.queued) return openOutbox();
-    if (sent.result.error !== null) {
-      setError(sent.result.error);
+    const result = sent.result ?? { error: t.outbox.failed };
+    if (result.error !== null) {
+      setError(result.error);
       setStep("idle");
       return;
     }
@@ -153,7 +156,8 @@ export function SessionScreen({ mine }: { mine: MySession }) {
 /** What the checks found, after check-in. */
 function Checks({ mine }: { mine: MySession }) {
   const s = mine.session;
-  const { t, terms, f } = useWords();
+  const w = useWords();
+  const { t, f } = w;
   return (
     <Card>
       <CardBody className="gap-2 text-sm">
@@ -170,12 +174,17 @@ function Checks({ mine }: { mine: MySession }) {
             {t.session.atFacility}
           </p>
         )}
-        {s.flags.map((flag) => (
-          <p key={flag.code} className="flex items-start gap-2">
-            <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-            {terms.visitFlag[flag.code]}
-          </p>
-        ))}
+        {s.flags.map((flag) =>
+          // The same words as the visit screen: how far away, and late as on Today.
+          flag.code === "OFF_SCHEDULE" && (flag.minutes ?? 0) > 0 ? (
+            <LateLine key={flag.code} text={flagLine(flag, s.scheduledStart, w)} />
+          ) : (
+            <p key={flag.code} className="flex items-start gap-2">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+              {flagLine(flag, s.scheduledStart, w)}
+            </p>
+          ),
+        )}
         {s.flags.length > 0 && <p className="pl-6 text-secondary">{t.session.officeReviews}</p>}
       </CardBody>
     </Card>

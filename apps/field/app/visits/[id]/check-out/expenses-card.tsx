@@ -51,6 +51,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const xhr = useRef<XMLHttpRequest | null>(null);
+  const add = useRef<HTMLButtonElement>(null);
   const total = expenses.reduce((sum, e) => sum + e.amountCents, 0);
 
   function open() {
@@ -62,10 +63,13 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
     setAdding(true);
   }
 
+  /** Stop any upload and go back to the list; the keyboard goes back to Add expense. */
   function close() {
     xhr.current?.abort();
     setProgress(null);
     setAdding(false);
+    setError(null);
+    requestAnimationFrame(() => add.current?.focus());
   }
 
   function save() {
@@ -86,7 +90,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
       xhr.current = null;
       setProgress(null);
       if (req.status === 201) {
-        setAdding(false);
+        close();
         router.refresh();
         return;
       }
@@ -128,7 +132,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
             {w.title}
           </Heading>
           {!adding && (
-            <Button size="sm" onClick={open} className="-my-2 min-h-11">
+            <Button ref={add} size="sm" onClick={open} className="-my-2 min-h-11">
               {w.add}
             </Button>
           )}
@@ -178,7 +182,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
         )}
 
         {adding && (
-          <div className="flex flex-col gap-4 pt-1">
+          <div className="flex flex-col gap-4 pt-1" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
             <Fieldset>
               <FieldsetLegend className="font-semibold">{w.whatFor}</FieldsetLegend>
               <Filter
@@ -234,11 +238,11 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
                 {error}
               </FieldStatus>
             )}
-            <div className="flex gap-2">
-              <Button onClick={save} loading={saving} className="flex-1">
+            <div className="flex flex-wrap gap-2">
+              <Button color="primary" onClick={save} loading={saving}>
                 {w.save}
               </Button>
-              <Button variant="ghost" onClick={close}>
+              <Button onClick={close}>
                 {t.checkout.cancel}
               </Button>
             </div>

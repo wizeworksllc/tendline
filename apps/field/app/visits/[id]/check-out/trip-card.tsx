@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -21,6 +21,7 @@ import type { VisitDetail, VisitTrip } from "@tendline/contracts";
 import { AlertTriangle, Car } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
+import { failedWords, withDeadline } from "@/lib/settle";
 import { saveMiles } from "../actions";
 
 /**
@@ -39,6 +40,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
   const router = useRouter();
   const { t, f } = useWords();
   const w = t.checkout.trip;
+  const change = useRef<HTMLButtonElement>(null);
 
   const worked = trip.calculatedMiles;
   const route =
@@ -72,7 +74,9 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
       return;
     }
     setSaving(true);
-    const result = await saveMiles(visit.id, { claimedMiles: typed, ...(backToWorked ? {} : { reason: reason.trim() }) });
+    const result = await withDeadline(saveMiles(visit.id, { claimedMiles: typed, ...(backToWorked ? {} : { reason: reason.trim() }) })).catch(
+      (e: unknown) => ({ visit: null, error: failedWords(e, t.outbox) }),
+    );
     setSaving(false);
     if (result.error !== null) {
       setError(result.error);
@@ -80,8 +84,15 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
     }
     setTrip(result.visit.trip!);
     setFlagged(result.visit.flags.some((f) => f.code === "MILEAGE_EDITED"));
-    setEditing(false);
+    close();
     router.refresh();
+  }
+
+  /** Back to the card as it was; the keyboard goes back to Change. */
+  function close() {
+    setEditing(false);
+    setError(null);
+    requestAnimationFrame(() => change.current?.focus());
   }
 
   return (
@@ -92,7 +103,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
             {w.title}
           </Heading>
           {!editing && (
-            <Button size="sm" onClick={open} className="-my-2 min-h-11">
+            <Button ref={change} size="sm" onClick={open} className="-my-2 min-h-11">
               {w.change}
             </Button>
           )}
@@ -144,7 +155,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
         )}
 
         {editing && (
-          <div className="flex flex-col gap-4 pt-1">
+          <div className="flex flex-col gap-4 pt-1" onKeyDown={(e) => e.key === "Escape" && !saving && (e.stopPropagation(), close())}>
             <Field>
               <FieldLabel className="font-semibold">{w.milesLabel}</FieldLabel>
               <FieldControl
@@ -172,11 +183,11 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
                 {error}
               </FieldStatus>
             )}
-            <div className="flex gap-2">
-              <Button onClick={save} disabled={saving} className="flex-1">
+            <div className="flex flex-wrap gap-2">
+              <Button color="primary" onClick={save} loading={saving}>
                 {saving ? w.saving : w.save}
               </Button>
-              <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
+              <Button onClick={close} disabled={saving}>
                 {t.checkout.cancel}
               </Button>
             </div>

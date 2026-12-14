@@ -1,48 +1,61 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Button } from "@wizeworks/silicaui-react";
+import { useRef, useState } from "react";
+import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
 import { CircleAlert } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { locate } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { failedWords } from "@/lib/settle";
 import { checkOut } from "../actions";
 
 type Step = "idle" | "locating" | "sending";
 
-/** VISIT-03: end the visit. The location is read once more; the note is next. */
+/**
+ * VISIT-03: end the visit. The location is read once more; the note is next.
+ * Whatever happens, the button comes back: a failed check-out says so beside
+ * it and can be pressed again (a repeat of the same check-out is safe).
+ */
 export function CheckOutButton({ visitId, client }: { visitId: string; client: string }) {
   const router = useRouter();
   const { t } = useWords();
   const [step, setStep] = useState<Step>("idle");
   const [error, setError] = useState<string | null>(null);
+  const alert = useRef<HTMLDivElement>(null);
+
+  function fail(message: string) {
+    setError(message);
+    setStep("idle");
+    // After a failed submit, the error takes focus (components.md).
+    requestAnimationFrame(() => alert.current?.focus());
+  }
 
   async function go() {
     setError(null);
     setStep("locating");
-    const where = await locate();
-    setStep("sending");
-    const body = { point: where.point, deviceTime: new Date().toISOString() };
-    const sent = await sendOrQueue(() => checkOut(visitId, body), "check_out", visitId, body, { client });
-    if (sent.queued) return openOutbox();
-    const result = sent.result;
-    if (result.error !== null) {
-      setError(result.error);
-      setStep("idle");
-      return;
+    try {
+      const where = await locate();
+      setStep("sending");
+      const body = { point: where.point, deviceTime: new Date().toISOString() };
+      const sent = await sendOrQueue(() => checkOut(visitId, body), "check_out", visitId, body, { client });
+      if (sent.queued) return openOutbox();
+      if (sent.result === null) return fail(t.checkout.failed);
+      if (sent.result.error !== null) return fail(sent.result.error);
+      router.replace(`/visits/${visitId}/note`);
+    } catch (e) {
+      fail(failedWords(e, { failed: t.checkout.failed, updated: t.outbox.updated }));
     }
-    router.replace(`/visits/${visitId}/note`);
   }
 
   return (
     <ActionFooter>
       {error ? (
-        <p role="alert" className="flex items-start gap-2 text-sm text-error">
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </p>
+        <Alert ref={alert} tabIndex={-1} color="error" variant="soft" size="sm" className="outline-none md:max-w-md">
+          <CircleAlert aria-hidden />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : (
         <p className="text-sm text-secondary">{t.checkout.leaveText}</p>
       )}

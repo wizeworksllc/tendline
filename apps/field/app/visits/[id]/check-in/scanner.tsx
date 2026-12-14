@@ -73,7 +73,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       const body = { method: "qr" as const, token, point: where.point, deviceTime: new Date().toISOString() };
       const sent = await sendOrQueue(() => checkIn(v.id, body), "check_in", v.id, body, { client: clientName(v.client), what: t.checkin.outboxWhat });
       if (sent.queued) return openOutbox();
-      const result = sent.result;
+      const result = sent.result ?? { error: t.outbox.failed };
       if (result.error !== null) {
         setError(result.error);
         setBusy(false);
@@ -82,7 +82,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       }
       router.replace(`/visits/${v.id}`);
     },
-    [router, v.id, t.checkin.outboxWhat],
+    [router, v.id, t.checkin.outboxWhat, t.outbox.failed],
   );
   const notACard = t.checkin.scanner.notACard;
 
