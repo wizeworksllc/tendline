@@ -19,6 +19,9 @@ const config: NextConfig = {
   // The container image runs .next/standalone: the server and only the files it
   // needs. The repository root is traced so workspace packages are included.
   output: "standalone",
+  // REL-02: the build's commit, from the image build. An open page from an older
+  // build reloads on its next move instead of failing (version skew).
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   outputFileTracingRoot: resolve(process.cwd(), "../.."),
 };
 

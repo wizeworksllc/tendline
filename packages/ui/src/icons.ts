@@ -71,6 +71,7 @@ export {
   PinOff,
   Plus,
   Printer,
+  RefreshCw,
   QrCode,
   Receipt,
   Route,

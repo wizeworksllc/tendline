@@ -9,6 +9,7 @@ export type Lang = "en" | "es";
 export { possessive } from "./possessive.ts";
 export { fileDropWords, type FileDropWords } from "./file-drop.ts";
 export { pausedAgencyWords, type PausedAgencyWords } from "./paused-agency.ts";
+export { appUpdatedWords, type AppUpdatedWords } from "./app-updated.ts";
 export { aiPackWords, type AiPackWords } from "./ai-pack.ts";
 export { signImpactWords, type SignImpactWords } from "./sign-impact.ts";
 
