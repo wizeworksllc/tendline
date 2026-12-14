@@ -5,6 +5,7 @@ import type { MyVisit, SessionNotePage, VisitDetail } from "@tendline/contracts"
 import { AlertTriangle, CircleCheck, Clock, MapPin, PhoneCall, QrCode } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PlanSteps } from "@/components/plan-steps";
+import { LateLine } from "@/components/state-label";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { api, getBranding } from "@/lib/api";
@@ -152,12 +153,17 @@ function CheckedIn({ v, w }: { v: VisitDetail; w: Words }) {
   }
   return (
     <div className="flex flex-col gap-1 text-sm">
-      {v.flags.map((flag) => (
-        <p key={flag.code} className="flex items-start gap-2">
-          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-          {flagLine(flag, v.scheduledStart, w)}
-        </p>
-      ))}
+      {v.flags.map((flag) =>
+        // Late reads as on Today and the check-in screens.
+        flag.code === "OFF_SCHEDULE" && (flag.minutes ?? 0) > 0 ? (
+          <LateLine key={flag.code} text={flagLine(flag, v.scheduledStart, w)} />
+        ) : (
+          <p key={flag.code} className="flex items-start gap-2">
+            <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            {flagLine(flag, v.scheduledStart, w)}
+          </p>
+        ),
+      )}
       <p className="pl-6 text-secondary">{t.visit.supervisorReviews}</p>
     </div>
   );
