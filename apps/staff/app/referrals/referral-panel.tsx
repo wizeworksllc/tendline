@@ -137,7 +137,7 @@ open ? <ReferralDecisions referral={r} bcbas={bcbas} /> : undefined
                 <ul className="flex flex-wrap gap-1.5">
                   {r.risks.map((risk) => (
                     <li key={risk}>
-                      <Badge color="warning" variant="soft" className="h-auto min-h-5 whitespace-normal py-0.5">
+                      <Badge color="warning" variant="soft" className="whitespace-nowrap">
                         <AlertTriangle aria-hidden />
                         {terms.referralRiskShort[risk]}
                       </Badge>

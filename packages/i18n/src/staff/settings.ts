@@ -478,6 +478,7 @@ const en = {
     activeClients: "Active clients",
     /** The table column: short, so the header keeps one line. */
     clientsCol: "Clients",
+    countiesCol: "Counties",
     worksheet: "Worksheet",
     inactive: " (inactive)",
     vendored: "Vendored services",
@@ -1505,6 +1506,7 @@ const es: Words = {
     services: "Servicios",
     activeClients: "Clientes activos",
     clientsCol: "Clientes",
+    countiesCol: "Condados",
     worksheet: "Hoja",
     inactive: " (inactivo)",
     vendored: "Servicios contratados",

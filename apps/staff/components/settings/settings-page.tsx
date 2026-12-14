@@ -41,7 +41,8 @@ export async function SettingsPage({
       </div>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         <SettingsNav groups={settingsFor((await currentUser())?.roles ?? [])} />
-        <div className="flex min-w-0 flex-1 flex-col gap-7">{children}</div>
+        {/* A table header in settings keeps one line (page review); a narrow table stacks instead. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-7 [&_thead_th]:whitespace-nowrap">{children}</div>
       </div>
     </div>
   );

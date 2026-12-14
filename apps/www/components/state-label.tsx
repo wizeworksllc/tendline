@@ -12,7 +12,7 @@ export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
   if (tone === "muted") return <Badge color="neutral" variant="soft">{text}</Badge>;
   const Icon = ICON[tone];
   return (
-    <Badge color={COLOR[tone]} variant="soft" className="h-auto min-h-5 justify-start whitespace-normal py-0.5 text-left">
+    <Badge color={COLOR[tone]} variant="soft" className="shrink-0 whitespace-nowrap">
       <Icon aria-hidden />
       {text}
     </Badge>
