@@ -14,7 +14,7 @@ type Row = MyClientRow & { next: string | null };
 /**
  * Find a client by name. The typed words stay in the page, never in the address.
  * F13 (D-65): one list at every width, the same compact table as the staff lists. On a phone each row
- * is a card: the name and "Crisis plan" on line 1, the place under it, then "Next visit Today, 10:30 AM".
+ * is a card: the name and "No plan" (no crisis plan) on line 1, the place under it, then "Next visit Today, 10:30 AM".
  * From 36rem of list it is a table: Client, Place, Next visit. The whole row opens the client (D-64).
  */
 export function ClientList({ clients }: { clients: Row[] }) {
@@ -82,9 +82,10 @@ export function ClientList({ clients }: { clients: Row[] }) {
                       <Link href={`/clients/${c.id}`} className="row-link font-semibold">
                         {clientName(c)}
                       </Link>
-                      {c.plan && (
-                        <Badge variant="soft" color="primary" className="shrink-0">
-                          {w.plan}
+                      {/* Brandon 2026-12-14: flag the gap, not the normal case. The same badge as the Crisis page. */}
+                      {!c.plan && (
+                        <Badge variant="soft" color="warning" className="shrink-0">
+                          {w.noPlanBadge}
                         </Badge>
                       )}
                     </div>
