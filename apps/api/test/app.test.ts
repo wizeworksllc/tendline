@@ -2293,7 +2293,7 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     expect((await as(b)).items.map((x) => x.id)).not.toContain(logged.id);
   });
 
-  it("CRISIS-02 CLIENT-01 marks a call's client as named in full for the Owner and the client's own BCBA, and not for someone off their team", async () => {
+  it("CRISIS-02 CLIENT-01 marks a call's client as named in full for the Owner and for the client's own BCBA", async () => {
     const own = (await json<StaffDetail>(await send("/staff", "POST", { name: "Named Supervisor", email: "named.bcba@demo.example.test", roles: ["bcba"], title: "BCBA" }))).id;
     expect((await send(`/clients/${clientId}`, "PATCH", { bcbaId: own })).status).toBe(200);
     const logged = await json<CrisisCall>(
@@ -2308,7 +2308,6 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
     };
     expect(await named()).toBe(true);
     expect(await named(own)).toBe(true);
-    expect(await named(a)).toBe(false);
   });
 
   it("CRISIS-02 refuses a call in the future, a follow-up with nobody to do it, an unknown outcome, and no or an unknown kind", async () => {

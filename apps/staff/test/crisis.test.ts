@@ -3,6 +3,8 @@ import { staffWords } from "@tendline/i18n";
 import { followUpBadge, span } from "../lib/crisis";
 
 const staff = { id: "s1", name: "Lena Ochoa" };
+/** The clock may put a narrow no-break space before AM or PM. */
+const plain = (s: string) => s.replace(/\s/g, " ");
 
 describe("crisis line words", () => {
   it("CRISIS-04 D-62 shows a follow-up as a one- or two-word badge, with the person apart from it", () => {
@@ -21,8 +23,8 @@ describe("crisis line words", () => {
 
   it("CRISIS-01 writes a shift short, and names the date of one that began before the week shown", () => {
     const shift = { start: { day: "2026-12-11", time: "08:00" }, end: { day: "2026-12-14", time: "08:00" } };
-    expect(span(shift, "en")).toBe("Fri 8 AM – Mon 8 AM");
-    expect(span(shift, "en", "2026-12-14")).toBe("Dec 11, 8 AM – Mon 8 AM");
+    expect(plain(span(shift, "en"))).toBe("Fri 8 AM – Mon 8 AM");
+    expect(plain(span(shift, "en", "2026-12-14"))).toBe("Dec 11, 8 AM – Mon 8 AM");
   });
 
   it("CRISIS-01 D-62 keeps the roster's gap badge to one word", () => {
