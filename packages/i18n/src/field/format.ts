@@ -84,7 +84,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
     units: (units, unit) => {
       const n = units.toLocaleString(locale, { maximumFractionDigits: 2 });
       const one = units === 1;
-      if (unit === "hour") return `${n} h`;
+      if (unit === "hour") return `${n} ${es ? (one ? "hora" : "horas") : one ? "hour" : "hours"}`;
       if (unit === "15min") return `${n} ${es ? (one ? "unidad" : "unidades") : one ? "unit" : "units"}`;
       if (unit === "day") return `${n} ${es ? (one ? "día" : "días") : one ? "day" : "days"}`;
       return `${n} ${es ? (one ? "visita" : "visitas") : one ? "visit" : "visits"}`;

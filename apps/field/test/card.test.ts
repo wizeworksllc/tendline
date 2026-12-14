@@ -28,6 +28,7 @@ describe("visit times", () => {
     expect(elapsed(42)).toBe("0:42");
     expect(elapsed(65)).toBe("1:05");
     expect(units(5, "15min")).toBe("5 units");
-    expect(units(1.25, "hour")).toBe("1.25 h");
+    expect(units(1.25, "hour")).toBe("1.25 hours");
+    expect(units(1, "hour")).toBe("1 hour");
   });
 });
