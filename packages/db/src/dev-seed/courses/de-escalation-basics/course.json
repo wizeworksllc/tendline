@@ -1,0 +1,53 @@
+{
+  "_note": "Synthetic course for local development only. The agency's real courses load from their own folder with pnpm --filter @tendline/db load-course.",
+  "title": { "en": "De-escalation basics", "es": "Conceptos básicos de desescalada" },
+  "summary": {
+    "en": "Three short lessons on calming a hard moment during a visit.",
+    "es": "Tres lecciones cortas para calmar un momento difícil durante una visita."
+  },
+  "lessons": [
+    {
+      "key": "noticing-escalation",
+      "title": { "en": "Noticing escalation early", "es": "Notar la escalada a tiempo" },
+      "summary": { "en": "The small changes that come before a crisis.", "es": "Los pequeños cambios que llegan antes de una crisis." },
+      "minutes": 5,
+      "file": "lesson.mp4",
+      "captions": { "en": "lesson.en.vtt", "es": "lesson.es.vtt" },
+      "quiz": [
+        {
+          "question": { "en": "Which is an early sign of escalation?", "es": "¿Cuál es una señal temprana de escalada?" },
+          "choices": [
+            { "en": "Pacing and a louder voice", "es": "Caminar de un lado a otro y hablar más fuerte" },
+            { "en": "Asking for a snack", "es": "Pedir algo de comer" },
+            { "en": "Sitting quietly", "es": "Estar sentado en silencio" }
+          ],
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "key": "voice-and-space",
+      "title": { "en": "Your voice and your space", "es": "Su voz y su espacio" },
+      "summary": { "en": "How to speak, where to stand and what to offer.", "es": "Cómo hablar, dónde pararse y qué ofrecer." },
+      "minutes": 4,
+      "file": "voice-and-space.pdf",
+      "quiz": [
+        {
+          "question": { "en": "Where do you stand?", "es": "¿Dónde se para?" },
+          "choices": [
+            { "en": "Between the person and the door", "es": "Entre la persona y la puerta" },
+            { "en": "At an angle, about two arm lengths away", "es": "De lado, a unos dos brazos de distancia" }
+          ],
+          "answer": 1
+        }
+      ]
+    },
+    {
+      "key": "after-the-moment",
+      "title": { "en": "After the moment passes", "es": "Cuando pasa el momento" },
+      "summary": { "en": "What to do and write down once everyone is calm.", "es": "Qué hacer y anotar cuando todos están tranquilos." },
+      "minutes": 3,
+      "file": "after-the-moment.pdf"
+    }
+  ]
+}

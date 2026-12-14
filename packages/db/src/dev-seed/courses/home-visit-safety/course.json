@@ -1,0 +1,34 @@
+{
+  "_note": "Synthetic course for local development only. The agency's real courses load from their own folder with pnpm --filter @tendline/db load-course.",
+  "title": { "en": "Home visit safety", "es": "Seguridad en las visitas a domicilio" },
+  "summary": {
+    "en": "Two short readings on getting ready for a visit and leaving one safely.",
+    "es": "Dos lecturas cortas sobre prepararse para una visita y salir de ella con seguridad."
+  },
+  "lessons": [
+    {
+      "key": "before-you-go",
+      "title": { "en": "Before you go", "es": "Antes de salir" },
+      "summary": { "en": "What to check before you drive to a visit.", "es": "Qué revisar antes de manejar a una visita." },
+      "minutes": 3,
+      "file": "before-you-go.pdf"
+    },
+    {
+      "key": "leaving-early",
+      "title": { "en": "Leaving a visit early", "es": "Salir antes de una visita" },
+      "summary": { "en": "When and how to leave, and who to call after.", "es": "Cuándo y cómo salir, y a quién llamar después." },
+      "minutes": 2,
+      "file": "leaving-early.pdf",
+      "quiz": [
+        {
+          "question": { "en": "Do you need permission to leave a visit where you feel unsafe?", "es": "¿Necesita permiso para salir de una visita donde no se siente seguro?" },
+          "choices": [
+            { "en": "No", "es": "No" },
+            { "en": "Yes, from the office", "es": "Sí, de la oficina" }
+          ],
+          "answer": 0
+        }
+      ]
+    }
+  ]
+}

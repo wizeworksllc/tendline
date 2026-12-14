@@ -37,6 +37,8 @@ The password never goes in this repository, a commit, a PR or a screenshot.
 
 The second agency (`demo`, Harbor Behavioral) has the same people at `@demo.example.org`. Use it to check that a page holds up in a second brand.
 
+For My training, sign in as Kayla Whitfield: she has a course in each state. De-escalation basics is not started, Parent training has 2 of 4 lessons done, and Home visit safety is finished, with its certificate. Nhia Vue has Parent training, not started.
+
 Two-step sign-in: the first sign-in asks for an authenticator key. Claude keeps the key in its own scratchpad, never in the repository, and makes each code from it.
 
 ## The pass, for each page
