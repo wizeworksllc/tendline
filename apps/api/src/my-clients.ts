@@ -13,7 +13,7 @@ import { PLAN_TYPES, type MyClient, type MyClientList, type MyClientRow, type Pl
 import { audit } from "./audit.ts";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { dayStart, split, viewerToday } from "./time.ts";
+import { dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 
 const NOT_FOUND = "No client of yours with that ID";
@@ -114,8 +114,12 @@ export function myClientRoutes(db: Db) {
         .where(and(eq(authorizations.clientId, id), ne(authorizations.status, "ended")))
         .orderBy(asc(authorizations.endDate));
       const mine = and(eq(visits.staffId, me), eq(visits.clientId, id), ne(visits.status, "cancelled"));
-      const upcoming = await rowsQuery(tx, and(mine, sql`${visits.scheduledEnd} >= now()`)).limit(VISITS_SHOWN);
-      const past = await rowsQuery(tx, and(mine, sql`${visits.scheduledEnd} < now()`, sql`${visits.scheduledStart} >= now() - interval '180 days'`));
+      // A visit today that is not done yet (not checked in, or checked in and not out) is still
+      // to come, even after its booked end: a late visit sits first under the next visits, not
+      // under the last ones.
+      const openToday = sql`(${visits.status} = 'scheduled' or (${visits.status} = 'in_progress' and ${visits.checkOutAt} is null)) and ${visits.scheduledStart} >= ${viewerTodayStart}`;
+      const upcoming = await rowsQuery(tx, and(mine, sql`(${visits.scheduledEnd} >= now() or ${openToday})`)).limit(VISITS_SHOWN);
+      const past = await rowsQuery(tx, and(mine, sql`${visits.scheduledEnd} < now()`, sql`not (${openToday})`, sql`${visits.scheduledStart} >= now() - interval '180 days'`));
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_client" }));
       return {
         today,

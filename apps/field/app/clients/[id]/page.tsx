@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
 import { Building2, ChevronRight, House, PhoneCall } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PlanSteps } from "@/components/plan-steps";
+import { StateLabel, statusTone } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { myClient } from "../data";
 
@@ -38,7 +39,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </Link>
               <span className="text-sm text-secondary">{v.service.name}</span>
             </span>
-            <Badge variant="soft" className="shrink-0">{terms.visitStatus[v.status]}</Badge>
+            {v.late ? <StateLabel text={t.clients.late} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />}
             <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
           </ListRow>
         ))}
@@ -114,7 +115,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                       <ListRow key={i} className="flex-col items-start gap-0.5 px-1 py-2.5">
                         <span className="font-semibold">{u.service}</span>
                         <span className="text-sm text-secondary">
-                          {[t.clients.unitsLeft(f.number(u.left, 1)), t.clients.unitIs(terms.unit[u.unit]), t.clients.until(f.shortDay(u.endDate))].join(" · ")}
+                          {[t.clients.unitsLeft(f.units(u.left, u.unit), u.unit === "15min" ? f.units(u.left / 4, "hour") : undefined), t.clients.until(f.shortDay(u.endDate))].join(" · ")}
                         </span>
                       </ListRow>
                     ))}
