@@ -31,8 +31,13 @@ export interface FieldFormat {
   phone: (raw: string) => string;
   /** A number in this language: "1,234.5" · "1,234.5" (US Spanish keeps the point). */
   number: (n: number, digits?: number) => string;
-  /** "8:00 AM" today, "8:00 AM tomorrow", or "Sat, Dec 12, 8:00 AM" further out. */
+  /** "8:00 AM" today, "tomorrow, 8:00 AM", or "Sat, Dec 12, 8:00 AM" further out: for a line that already says the day is today. */
   when: (t: LocalTime, today: string) => string;
+  /**
+   * Always names the day, day first: "today, 10:30 AM", "tomorrow, 9:00 AM", "Thu, Dec 17, 8:45 AM".
+   * For a list whose rows fall on different days (a client's next visit). Wrap it in label() where it starts a line.
+   */
+  dayTime: (t: LocalTime, today: string) => string;
   /** "Saved 8:47 AM", or the day when it was not today. */
   saved: (t: LocalTime, today: string) => string;
   /** The first letter as a capital, for a day that starts a line or heading: "viernes, 11 de diciembre" → "Viernes, 11 de diciembre". */
@@ -97,9 +102,10 @@ export function fieldFormat(lang: Lang): FieldFormat {
       return us ? `(${us.slice(0, 3)}) ${us.slice(3, 6)}-${us.slice(6)}` : raw;
     },
     number: (n, digits = 0) => n.toLocaleString(locale, { maximumFractionDigits: digits }),
-    when: (t, today) => {
-      if (t.day === today) return clock(t.time);
-      if (t.day === tomorrowOf(today)) return es ? `mañana, ${clock(t.time)}` : `${clock(t.time)} tomorrow`;
+    when: (t, today) => (t.day === today ? clock(t.time) : f.dayTime(t, today)),
+    dayTime: (t, today) => {
+      if (t.day === today) return `${es ? "hoy" : "today"}, ${clock(t.time)}`;
+      if (t.day === tomorrowOf(today)) return `${es ? "mañana" : "tomorrow"}, ${clock(t.time)}`;
       return `${shortDay(t.day)}, ${clock(t.time)}`;
     },
     saved: (t, today) => (es ? `Guardado ${t.day === today ? clock(t.time) : shortDay(t.day)}` : `Saved ${t.day === today ? clock(t.time) : shortDay(t.day)}`),
