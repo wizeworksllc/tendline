@@ -49,7 +49,8 @@ export function RemoveButton({
 
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={openDialog}>{label}</Button>
+      {/* A row action: the same small button as every other row action (Settings: Users "Change roles"), 44 px on a phone. */}
+      <Button size="sm" className="max-sm:min-h-11" onClick={openDialog}>{label}</Button>
       <ConsequenceDialog
         open={open}
         onOpenChange={setOpen}
