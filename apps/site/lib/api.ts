@@ -6,6 +6,7 @@
 import { headers } from "next/headers";
 import { cache } from "react";
 import { TIME_ZONE_HEADER, type Branding, type PublicSite } from "@tendline/contracts";
+import { dialable } from "@/lib/format";
 import { readerZone } from "@/lib/zone";
 
 const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
@@ -42,12 +43,15 @@ export const getBranding = cache(async (): Promise<Branding | null> => {
   const res = await api("/branding");
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GET /branding failed with ${res.status}`);
-  return (await res.json()) as Branding;
+  const branding = (await res.json()) as Branding;
+  // WEB-02: a placeholder number is never printed, linked or put in a legal page.
+  return { ...branding, crisisLineNumber: dialable(branding.crisisLineNumber), supportPhone: dialable(branding.supportPhone) };
 });
 
 /** What the website shows, from the agency's settings. Fetched once per request. */
 export const getSite = cache(async (): Promise<PublicSite> => {
   const res = await api("/public/site");
   if (!res.ok) throw new Error(`GET /public/site failed with ${res.status}`);
-  return (await res.json()) as PublicSite;
+  const site = (await res.json()) as PublicSite;
+  return { ...site, mainPhone: dialable(site.mainPhone) };
 });

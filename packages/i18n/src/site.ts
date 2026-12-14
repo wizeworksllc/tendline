@@ -11,6 +11,12 @@ export interface SiteWords {
   footerNav: string;
   services: string;
   makeReferral: string;
+  /** The referral button in a phone's header, where the long label does not fit. */
+  referShort: string;
+  /** The phone dock under 768 px (NAV-11): the site's places at the bottom of the screen. */
+  dockLabel: string;
+  home: string;
+  contact: string;
   staffSignIn: string;
   familySignIn: string;
   privacy: string;
@@ -256,6 +262,10 @@ const en: SiteWords = {
   footerNav: "Footer",
   services: "Services",
   makeReferral: "Make a referral",
+  referShort: "Refer",
+  dockLabel: "Site",
+  home: "Home",
+  contact: "Contact",
   staffSignIn: "Staff sign in",
   familySignIn: "Family sign in",
   privacy: "Privacy",
@@ -786,6 +796,10 @@ const es: SiteWords = {
   footerNav: "Pie de página",
   services: "Servicios",
   makeReferral: "Enviar un referido",
+  referShort: "Referir",
+  dockLabel: "Sitio",
+  home: "Inicio",
+  contact: "Contacto",
   staffSignIn: "Acceso del personal",
   familySignIn: "Acceso para familias",
   privacy: "Privacidad",

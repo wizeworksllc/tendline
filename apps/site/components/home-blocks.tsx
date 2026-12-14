@@ -3,7 +3,7 @@
 // not. A section with nothing to show leaves itself off the page.
 import { takesReferrals } from "@/lib/referral";
 import Link from "next/link";
-import { Heading } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import {
   AUDIENCES,
   SERVICE_PHOTO_SLOT,
@@ -21,6 +21,7 @@ import type { Lang, SiteWords, Terms } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { Check, PhoneCall } from "@tendline/ui/icons";
 import { longDay, telHref } from "@/lib/format";
+import { ResourceList } from "./resource-list";
 import { ZipCheck } from "./zip-check";
 
 export const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
@@ -187,30 +188,41 @@ function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   );
 }
 
-/** WEB-01, WEB-08: each service the agency is vendored for, with its photo and codes. */
+/** How many cards share a row, by how many services the agency offers: never a row two-thirds empty. */
+const SERVICE_GRID: Record<number, string> = { 1: "max-w-xl", 2: "sm:grid-cols-2" };
+
+/**
+ * WEB-01, WEB-08: each service the agency is vendored for, as one card in a
+ * row: its photo when the agency uploaded one, its name, one sentence, and its
+ * service code in small text for the Service Coordinators who look for it.
+ */
 function Services({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, terms, lang, site } = ctx;
   if (site.services.length === 0) return null;
   return (
     <section id="services" aria-labelledby="services-title" className="scroll-mt-4 py-14 sm:py-20">
-      <div className={`${SHELL} flex flex-col gap-12`}>
+      <div className={`${SHELL} flex flex-col gap-8 sm:gap-10`}>
         <SectionHead id="services-title" title={own(block.title, lang) ?? t.whatWeDo} body={own(block.body, lang)} />
-        <ul className="flex flex-col gap-14">
-          {site.services.map((s, i) => {
+        <ul className={`grid gap-4 sm:gap-5 ${SERVICE_GRID[site.services.length] ?? "sm:grid-cols-2 lg:grid-cols-3"}`}>
+          {site.services.map((s) => {
             const photo = photoOf(site, SERVICE_PHOTO_SLOT[s.kind]);
             return (
-              <li key={s.kind} className={`flex flex-wrap items-center gap-x-16 gap-y-8 ${i % 2 ? "flex-wrap-reverse md:flex-row-reverse" : ""}`}>
-                {photo && (
-                  <Photo image={photo} lang={lang} sizes="(min-width: 1024px) 45vw, 100vw" className="aspect-[4/3] w-full flex-[1_1_22rem] rounded-box" />
-                )}
-                <div className="flex flex-[1_1_22rem] flex-col gap-3">
-                  <Heading level={3} size={3}>{terms.serviceLong[s.kind]}</Heading>
-                  <p className="text-secondary">{t.serviceAbout[s.kind]}</p>
-                  <span className="flex items-center gap-2 font-mono text-sm text-secondary">
-                    <Check aria-hidden className="size-4 text-primary" />
-                    {t.serviceCodes(s.codes)}
-                  </span>
-                </div>
+              <li key={s.kind} className="flex">
+                <Card className="flex-1">
+                  {photo && (
+                    <figure>
+                      <Photo image={photo} lang={lang} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw" className="aspect-[4/3] w-full" />
+                    </figure>
+                  )}
+                  <CardBody className="gap-2.5">
+                    <Heading level={3} size={4}>{terms.serviceLong[s.kind]}</Heading>
+                    <p className="flex-1 text-secondary">{t.serviceAbout[s.kind]}</p>
+                    <span className="flex items-center gap-1.5 pt-1 text-sm text-secondary">
+                      <Check aria-hidden className="size-4 shrink-0 text-primary" />
+                      {t.serviceCodes(s.codes)}
+                    </span>
+                  </CardBody>
+                </Card>
               </li>
             );
           })}
@@ -327,7 +339,11 @@ function Area({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
 // slop-ok: class names for three cards in a row (the mockup), not a value list
 const ARTICLE_LOOK = ["bg-primary text-primary-content", "bg-primary/10 text-base-content", "border border-base-300 bg-base-100 text-base-content"];
 
-/** WEB-10, CONTENT-08: the three newest articles the agency posted for the public. */
+/**
+ * WEB-10, CONTENT-08: the three newest articles the agency posted for the
+ * public, as three cards in a row. With one or two, the row would stand mostly
+ * empty, so they show as the list on /resources instead.
+ */
 function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, terms, lang, articles, branding } = ctx;
   if (articles.length === 0) return null;
@@ -338,6 +354,9 @@ function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
           <Heading level={2} id="articles-title">{own(block.title, lang) ?? t.fromAgency(branding.displayName)}</Heading>
           <Link href="/resources" className="font-semibold">{t.allArticles}</Link>
         </div>
+        {articles.length < 3 ? (
+          <ResourceList items={articles} t={t} terms={terms} lang={lang} />
+        ) : (
         <ul className="grid gap-4 md:grid-cols-3">
           {articles.slice(0, 3).map((a, i) => (
             <li key={a.id}>
@@ -350,6 +369,7 @@ function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
             </li>
           ))}
         </ul>
+        )}
       </div>
     </section>
   );
