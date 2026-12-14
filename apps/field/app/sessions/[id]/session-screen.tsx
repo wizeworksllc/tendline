@@ -11,7 +11,7 @@ import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
-import { PlaceLine } from "../../visits/[id]/check-in/scanner";
+import { PlaceLine } from "../../visits/[id]/check-in/lines";
 import { Elapsed } from "../../visits/[id]/elapsed";
 import { sessionCheckIn, sessionCheckOut } from "./actions";
 

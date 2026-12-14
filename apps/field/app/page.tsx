@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentToday, FacilitySession, MyDay, MyDrive, MyUnitsLeft, VisitSummary } from "@tendline/contracts";
-import { AlertTriangle, Bell, Car, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, Hourglass, MapPin, QrCode } from "@tendline/ui/icons";
+import { Bell, Car, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, Hourglass, MapPin, QrCode } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
-import { StateLabel, visitState } from "@/components/state-label";
+import { LateLine, StateLabel, visitState } from "@/components/state-label";
 import { TenantTile } from "@/components/tenant-tile";
 import { api, getBranding } from "@/lib/api";
 import { clientName } from "@/lib/format";
@@ -246,10 +246,7 @@ function NextVisit({ v, w, drive, units, moved }: { v: VisitSummary; w: Words } 
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
             {v.late && !now ? (
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <AlertTriangle aria-hidden className="size-4 shrink-0 text-warning" />
-                {t.home.late(f.clock(v.scheduledStart.time))}
-              </span>
+              <LateLine text={t.home.late(f.clock(v.scheduledStart.time))} />
             ) : (
               <span className="text-sm font-semibold text-primary">
                 {now ? t.home.nowSince(f.clock(v.checkIn!.time)) : t.home.next(f.clock(v.scheduledStart.time))}

@@ -2,7 +2,7 @@
 
 import { PAGE } from "@/components/app-bar";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   AlertContent,
@@ -27,9 +27,10 @@ import { CircleAlert, Clock } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
-import { locate } from "@/lib/geo";
+import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { checkIn } from "../../actions";
+import { PlaceLine, TimeLine } from "../lines";
 
 const NOTE_MAX = 500;
 type Step = "idle" | "locating" | "sending";
@@ -51,6 +52,17 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState<string | null>(null);
   const reasons = useRef<HTMLFieldSetElement>(null);
+  // Its own screen reads the location as it opens and says how it went, as the scan screen does.
+  // Beside the camera, the scan screen already shows it, so the panel reads it when it sends.
+  const place = useRef<Promise<Located> | null>(null);
+  const [located, setLocated] = useState<Located | null>(null);
+  const findPlace = useCallback(() => {
+    setLocated(null);
+    place.current = locate().then((l) => (setLocated(l), l));
+  }, []);
+  useEffect(() => {
+    if (variant === "page") findPlace();
+  }, [variant, findPlace]);
 
   useEffect(() => {
     const tick = () => setNow(new Date().toTimeString().slice(0, 5));
@@ -67,7 +79,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
     }
     setError(null);
     setStep("locating");
-    const where = await locate();
+    const where = await (place.current ?? locate());
     setStep("sending");
     const body = { method: "manual" as const, reason, note: note.trim() || undefined, point: where.point, deviceTime: new Date().toISOString() };
     const sent = await sendOrQueue(() => checkIn(v.id, body), "check_in", v.id, body, { client: clientName(v.client), what: m.outboxWhat });
@@ -91,7 +103,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
               </span>
             </div>
             {now && (
-              <span className="flex shrink-0 items-center gap-1.5 font-mono text-sm tabular-nums" aria-label={m.now(f.clock(now))}>
+              <span className="flex shrink-0 items-center gap-1.5 text-sm tabular-nums" aria-label={m.now(f.clock(now))}>
                 <Clock aria-hidden className="size-4" />
                 {f.clock(now)}
               </span>
@@ -184,6 +196,12 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
     <>
       <main className={`${PAGE} flex max-w-2xl flex-col gap-5 pb-36 lg:pb-12`}>
         {visitCard}
+        <Card>
+          <CardBody className="gap-2.5 text-sm">
+            <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} />
+            <TimeLine mine={mine} />
+          </CardBody>
+        </Card>
         {fields}
       </main>
       <ActionFooter>

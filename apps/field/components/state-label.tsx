@@ -61,3 +61,16 @@ export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
     </Badge>
   );
 }
+
+/**
+ * A visit not checked into 15 minutes after its start (VISIT-01), as Today says it:
+ * "Late · was due 8:30 AM" (`home.late`), amber icon and words. Today and every check-in screen use this one.
+ */
+export function LateLine({ text }: { text: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-sm font-semibold">
+      <AlertTriangle aria-hidden className="size-4 shrink-0 text-warning" />
+      {text}
+    </span>
+  );
+}

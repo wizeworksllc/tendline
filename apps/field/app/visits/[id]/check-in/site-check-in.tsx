@@ -12,7 +12,7 @@ import { clientName } from "@/lib/format";
 import { locate, type Located } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { checkIn } from "../actions";
-import { PlaceLine, TimeLine } from "./scanner";
+import { PlaceLine, TimeLine } from "./lines";
 
 type Step = "idle" | "locating" | "sending";
 

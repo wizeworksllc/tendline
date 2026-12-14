@@ -7,15 +7,17 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MyVisit } from "@tendline/contracts";
-import { AlertTriangle, CameraOff, CircleAlert, CircleCheck, Clock, MapPin } from "@tendline/ui/icons";
-import { startCamera, type CameraProblem } from "@/lib/camera";
+import { AlertTriangle, Camera as CameraIcon, CameraOff, CircleAlert } from "@tendline/ui/icons";
+import { CAMERA_WAIT_MS, cameraView, problemOf, startCamera, type CameraProblem } from "@/lib/camera";
 import { tokenFrom } from "@/lib/card";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
 import { locate, type Located } from "@/lib/geo";
+import { usePermission } from "@/lib/permission";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { QrImage } from "@tendline/ui/qr-image";
 import { checkIn } from "../actions";
+import { PlaceLine, TimeLine, TryAgain } from "./lines";
 import { ManualForm } from "./manual/manual-form";
 
 type Camera = "starting" | "on" | CameraProblem;
@@ -42,6 +44,10 @@ export function Scanner({ mine }: { mine: MyVisit }) {
   const reading = useRef(true);
   const place = useRef<Promise<Located> | null>(null);
   const [camera, setCamera] = useState<Camera>("starting");
+  /** The camera took longer than CAMERA_WAIT_MS with the browser not asking. */
+  const [waitedOut, setWaitedOut] = useState(false);
+  const permission = usePermission("camera");
+  const view = cameraView(camera, permission, waitedOut);
   // Read after the page loads: the server does not know which address the phone should open.
   const [origin, setOrigin] = useState<string | null>(null);
   useEffect(() => setOrigin(window.location.origin), []);
@@ -111,6 +117,9 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       timer = setTimeout(read, READ_EVERY_MS);
     };
 
+    setWaitedOut(false);
+    // The camera never spins for ever: past the wait, the screen says it hasn't started (cameraView).
+    const wait = setTimeout(() => setWaitedOut(true), CAMERA_WAIT_MS);
     (async () => {
       setCamera("starting");
       const started = await startCamera();
@@ -123,13 +132,14 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         await el.play();
         setCamera("on");
         read();
-      } catch {
-        setCamera("busy");
+      } catch (e) {
+        if (!stopped) setCamera(problemOf(e));
       }
     })();
 
     return () => {
       stopped = true;
+      clearTimeout(wait);
       if (timer) clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
@@ -139,37 +149,39 @@ export function Scanner({ mine }: { mine: MyVisit }) {
     <main className={`${PAGE} flex flex-col gap-4 pb-8 lg:pb-12`}>
       {/* A phone reads one column. From 768 px the camera is on the left and the rest beside it. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-      <div className="relative order-2 aspect-square w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:col-start-1 md:row-start-1">
-        <video ref={video} muted playsInline aria-label={t.checkin.scanner.cameraView} className={camera === "on" ? "size-full object-cover" : "hidden"} />
-        {camera === "on" && (
+      {/* On a phone the box is capped so the title, the camera, the checks and "Check in by hand" fit a 390 × 844 screen. */}
+      <div className="relative order-2 h-[min(18rem,38dvh)] w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:col-start-1 md:row-start-1 md:aspect-square md:h-auto">
+        <video ref={video} muted playsInline aria-label={t.checkin.scanner.cameraView} className={view === "on" ? "size-full object-cover" : "hidden"} />
+        {view === "on" && (
           <div aria-hidden className="absolute inset-[18%]">
             {CORNERS.map((c) => (
               <span key={c} className={`absolute size-9 border-neutral-content ${c}`} />
             ))}
           </div>
         )}
-        {camera !== "on" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            {camera === "starting" ? (
+        {view !== "on" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center" aria-live="polite">
+            {view === "starting" ? (
               <>
                 <span className="loading loading-spinner loading-lg" aria-hidden />
                 <p className="max-w-64 text-sm">{t.checkin.scanner.cameraStarting}</p>
               </>
+            ) : view === "asking" ? (
+              <>
+                <CameraIcon aria-hidden className="size-8" />
+                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraAsking}</p>
+              </>
             ) : (
               <>
                 <CameraOff aria-hidden className="size-8" />
-                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff[camera]}</p>
-                {camera !== "none" && camera !== "unsupported" && (
-                  <Button onClick={() => setAttempt((n) => n + 1)} className="min-h-11">
-                    {t.checkin.scanner.tryCamera}
-                  </Button>
-                )}
+                <p className="max-w-64 text-sm">{t.checkin.scanner.cameraOff[view]}</p>
+                {view !== "none" && view !== "unsupported" && <TryAgain onClick={() => setAttempt((n) => n + 1)} />}
               </>
             )}
           </div>
         )}
         <p className="absolute inset-x-0 bottom-3 text-center text-sm" aria-live="polite">
-          {busy ? t.checkin.checkingIn : camera === "on" ? t.checkin.scanner.holdInFrame : ""}
+          {busy ? t.checkin.checkingIn : view === "on" ? t.checkin.scanner.holdInFrame : ""}
         </p>
       </div>
 
@@ -204,7 +216,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
 
       {/* A laptop seldom has a camera to scan with: this opens the same check-in on the phone.
           The code holds this app's address and the visit's ID, nothing about the client. */}
-      {camera !== "on" && camera !== "starting" && origin && (
+      {view !== "on" && view !== "starting" && origin && (
         <Card className="order-6 hidden lg:flex">
           <CardBody className="flex-row items-center gap-4">
             <QrImage value={`${origin}/visits/${v.id}/check-in`} label={t.checkin.scanner.onPhoneLabel} size={112} className="shrink-0 rounded-field" />
@@ -216,15 +228,17 @@ export function Scanner({ mine }: { mine: MyVisit }) {
         </Card>
       )}
 
-      {/* A phone or tablet opens the form as its own screen. From 1024 px it opens beside the camera. */}
-      <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} size="lg" className="order-5 h-auto min-h-12 w-full py-2 text-center whitespace-normal md:w-auto md:self-start lg:hidden">
-        {t.checkin.scanner.byHand}
-      </Button>
-      {!byHand && (
-        <Button size="lg" onClick={() => setByHand(true)} className="order-5 hidden h-auto min-h-12 py-2 whitespace-normal lg:inline-flex lg:self-start">
+      {/* The line says why; the button only what it does. A phone or tablet opens the form as its own
+          screen (the link); from 1024 px the button opens it beside the camera. Only one of the two shows. */}
+      <div className={`order-5 flex flex-wrap items-center gap-x-3 gap-y-2 ${byHand ? "lg:hidden" : ""}`}>
+        <span className="text-sm text-secondary">{t.checkin.scanner.cantScan}</span>
+        <Button render={<Link href={`/visits/${v.id}/check-in/manual`} />} className="min-h-11 lg:hidden">
           {t.checkin.scanner.byHand}
         </Button>
-      )}
+        <Button onClick={() => setByHand(true)} className="hidden min-h-11 lg:inline-flex">
+          {t.checkin.scanner.byHand}
+        </Button>
+      </div>
       {byHand && (
         <div className="order-5 hidden lg:block">
           <ManualForm mine={mine} variant="panel" />
@@ -233,60 +247,5 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       </div>
       </div>
     </main>
-  );
-}
-
-/** `what`, `who` and `act` default to the visit's words; the session screen passes its own. */
-export function PlaceLine({ located, limit, onRetry, ...say }: { located: Located | null; limit: number; onRetry: () => void; what?: string; who?: string; act?: string }) {
-  const { t, f } = useWords();
-  const w = t.checkin.place;
-  const what = say.what ?? w.what;
-  const who = say.who ?? w.who;
-  const act = say.act ?? w.act;
-  if (!located) {
-    return (
-      <p className="flex items-center gap-2 text-secondary">
-        <MapPin aria-hidden className="size-4 shrink-0" />
-        {t.checkin.findingLocation}
-      </p>
-    );
-  }
-  if (located.point) {
-    const rough = located.point.accuracyMeters > limit;
-    const Icon = rough ? AlertTriangle : CircleCheck;
-    return (
-      <p className="flex items-start gap-2">
-        <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${rough ? "text-warning" : "text-success"}`} />
-        {rough
-          ? w.rough(f.number(located.point.accuracyMeters))
-          : w.found(f.number(located.point.accuracyMeters))}
-      </p>
-    );
-  }
-  return (
-    <div className="flex items-start gap-2">
-      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-      <span className="flex flex-1 flex-col gap-1">
-        {located.why === "blocked"
-          ? w.blocked(act, who, what)
-          : w.notFound(act, who, what)}
-        <Button size="sm" variant="link" className="-my-2.5 h-auto min-h-11 self-start px-0" onClick={onRetry}>
-          {w.tryAgain}
-        </Button>
-      </span>
-    </div>
-  );
-}
-
-export function TimeLine({ mine }: { mine: MyVisit }) {
-  const { t, f } = useWords();
-  const off = mine.minutesFromStart;
-  const booked = f.clock(mine.visit.scheduledStart.time);
-  const onTime = Math.abs(off) <= mine.limits.scheduleWindowMinutes;
-  return (
-    <p className="flex items-start gap-2">
-      {onTime ? <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
-      {onTime ? t.checkin.time.onTime(booked) : off < 0 ? t.checkin.time.early(f.duration(-off), booked) : t.checkin.time.late(f.duration(off), booked)}
-    </p>
   );
 }

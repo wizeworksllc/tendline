@@ -142,6 +142,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 
 - One primary button per screen or dialog. Use secondary for the other choices, ghost for toasts and empty states, and danger only inside a confirm.
 - Labels are verbs ("Approve", "Send request"), never "Submit" or "OK".
+- A label is a short verb phrase ("Check in by hand", "Try again"), never a sentence or a question. Any explanation goes in a muted line next to the button ("Can’t scan the card?" beside "Check in by hand"), never inside it. A button looks like a button at every width: never bare link text, never bold heading text.
 - Buttons perform actions and links go to other pages; never swap the two.
 - Prefer an enabled button that explains the error after a click over a disabled one. If a button must be disabled, say why next to it.
 - Buttons are at least 44 px tall, or 40 px in dense tables.
