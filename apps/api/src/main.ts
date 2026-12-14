@@ -9,6 +9,7 @@ import { modelFromEnv } from "@tendline/adapter-model";
 import { payrollFromEnv } from "@tendline/adapter-payroll";
 import { telephonyFromEnv } from "@tendline/adapter-telephony";
 import { createAuth } from "@tendline/auth";
+import { recordError } from "@tendline/telemetry";
 import { createApp } from "./app.ts";
 import { createEdgeApp } from "./edge.ts";
 
@@ -37,6 +38,8 @@ const auth = createAuth({
   trustProxyHeaders: trustForwardedHost,
   secureCookies: process.env.NODE_ENV === "production",
   consoleHost: process.env.CONSOLE_HOST ?? null,
+  // PLAT-01: sign-in emails go out after the answer; a failed one is counted, never shown to the asker.
+  background: (task) => void task.catch((e: unknown) => recordError(e, "auth.email")),
 });
 const app = createApp({
   db,
