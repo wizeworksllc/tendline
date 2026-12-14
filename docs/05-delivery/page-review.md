@@ -91,29 +91,29 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F01 | Sign in | `/sign-in` | none | review | 9 | |  | Same frame as S01. Fine. |
-| F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
-| F03 | Forgot password | `/forgot-password` | none | todo | | | | |
-| F04 | Set password | `/set-password` | link from email | todo | | | | |
-| F05 | Today | `/` | Consultant | todo | | | | |
-| F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | todo | | | | |
-| F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | todo | | | | |
-| F08 | Visit in progress | `/visits/[id]` | Consultant | todo | | | | |
-| F09 | Session note | `/visits/[id]/note` | Consultant | todo | | | | |
-| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
-| F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
-| F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
-| F13 | Clients | `/clients` | Consultant | todo | | | | |
-| F14 | Client | `/clients/[id]` | Consultant | todo | | | | |
-| F15 | Full plan | `/plans/[id]` | Consultant | todo | | | | |
-| F16 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
-| F17 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
-| F18 | Notices | `/notifications` | Consultant | todo | | | | |
-| F19 | My training | `/training` | Consultant | todo | | | | |
-| F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
-| F21 | Library | `/library` | Consultant | todo | | | | |
-| F22 | Article | `/library/[id]` | Consultant | todo | | | | |
-| F23 | Me | `/me` | Consultant | todo | | | | |
+| F01 | Sign in | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #121–#123 | Same sign-in frame as S01; marked done with S01 (Brandon, 2026-12-14) |
+| F02 | Two-step setup | `/two-step` | Consultant | later | | | | Goes with S02 (later) |
+| F03 | Forgot password | `/forgot-password` | none | done 2026-12-14 | 9 | 9 | #124 | Same frame as S03; words read on dev, help line adds backup codes. Marked done with S03 (Brandon, 2026-12-14) |
+| F04 | Set password | `/set-password` | link from email | done 2026-12-14 | 9 | 9 | #125 | Same frame as S04; marked done with S04 (Brandon, 2026-12-14) |
+| F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
+| F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | done | 9 | 9 | #204 #207 | Round 2: real camera and location reasons, Late line as Today, shorter phone camera box, "Can’t scan the card?" line beside a plain "Check in by hand" button, one "Try again". #207: wide-screen button label centred + guard test |
+| F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | done | 9 | 9 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
+| F08 | Visit in progress | `/visits/[id]` | Consultant | done | 9 | 9 | #206 | Round 2: "Here 21 min" timer, "Checked in 76.4 km from the address", Late line, computer two columns (note left, client and steps right, no inner scroll), no "v1" |
+| F09 | Session note | `/visits/[id]/note` | Consultant | done | 9 | 9 | #206 | Round 2: "End visit" with "Sign after you end the visit." while running, no orphan hint, no "v1", shared OptionalMark. Autosave works |
+| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | fixing | 7 | 7 | | Old flag words; "Bills 2 units" unclear; "27 min" vs "Here 27 min"; Up next misses Late; computer Up next far down; mileage editor buttons and Escape. Check-out works, but a failed POST (409 during a release) left "Checking out…" stuck with no message |
+| F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | Kayla had no facility session: dev seed being added |
+| F12 | Waiting to send | `/outbox` | Consultant | fixing | 9 | 9 | | Empty state 9. Words differ from the sync card ("Everything is sent" vs "All sent"). Full list (waiting, not accepted) needs sample items: dev preview being added |
+| F13 | Clients | `/clients` | Consultant | done | 9 | 9 | #192 #194 #200 | Round 2: day-first dates, one list, clear button, No plan badge, search above card |
+| F14 | Client | `/clients/[id]` | Consultant | done | 9 | 9 | #193 | Round 2: today's late visit first, units in hours, status colours, Version 1 badge |
+| F15 | Full plan | `/plans/[id]` | Consultant | done | 9 | 9 | #195 | Round 2: Call for help card (crisis line, 911), named contacts with call buttons, pale step circles |
+| F16 | Crisis line | `/crisis` | Consultant on call | done | 9 | 9 | #196 #200 | Round 2: Call Lena button, your shifts and week roster, off-call line, one list, search above card |
+| F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
+| F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
+| F19 | My training | `/training` | Consultant | done | 9 | 9 | #201 | Empty state 9; with seeded courses (in progress, not started, finished) 9. Small: "Watch each lesson" but some are PDFs |
+| F20 | Lesson player | `/training/[id]` | Consultant | ready | 9 | 8 | #208 #209 | Round 2: real length ("1 min"), "Check answer" for 1 question, normal-size "I read it", intro "watch it or read it". Quiz works. Stale-page crash handled in #209 |
+| F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
+| F22 | Article | `/library/[id]` | Consultant | done | 9 | 9 | #202 | Round 2: plain confirm note, dock stays, bar in article column, article title in tab. Seed roster text says "swap them" (swaps not built) |
+| F23 | Me | `/me` | Consultant | done | 9 | 9 | #203 | Round 2: one column in groups, one choice style, My training row, change lock code, Sign out on its own, counts once |
 
 ## Family and facility portal (`apps/portal`)
 
