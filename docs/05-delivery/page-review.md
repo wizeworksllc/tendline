@@ -110,7 +110,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
 | F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
 | F19 | My training | `/training` | Consultant | done | 9 | 9 | #201 | Empty state 9; with seeded courses (in progress, not started, finished) 9. Small: "Watch each lesson" but some are PDFs |
-| F20 | Lesson player | `/training/[id]` | Consultant | ready | 9 | 8 | #208 #209 | Round 2: real length ("1 min"), "Check answer" for 1 question, normal-size "I read it", intro "watch it or read it". Quiz works. Stale-page crash handled in #209 |
+| F20 | Lesson player | `/training/[id]` | Consultant | done | 9 | 9 | #208 #209 | Round 2: real length ("1 min"), "Check answer" for 1 question, normal-size "I read it", intro "watch it or read it". Quiz works. Stale-page crash handled in #209 |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
 | F22 | Article | `/library/[id]` | Consultant | done | 9 | 9 | #202 | Round 2: plain confirm note, dock stays, bar in article column, article title in tab. Seed roster text says "swap them" (swaps not built) |
 | F23 | Me | `/me` | Consultant | done | 9 | 9 | #203 | Round 2: one column in groups, one choice style, My training row, change lock code, Sign out on its own, counts once |
