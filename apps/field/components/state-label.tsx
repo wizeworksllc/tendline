@@ -3,7 +3,7 @@ import type { VisitSummary } from "@tendline/contracts";
 import type { FieldWords } from "@tendline/i18n";
 import { AlertTriangle, CircleCheck, Clock } from "@tendline/ui/icons";
 
-type Tone = "ok" | "warning" | "muted";
+type Tone = "ok" | "warning" | "error" | "muted";
 
 /**
  * Where a visit stands, in the six fixed status words (components.md):
@@ -36,7 +36,7 @@ export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
   }
   const Icon = tone === "ok" ? CircleCheck : AlertTriangle;
   return (
-    <Badge color={tone === "ok" ? "success" : "warning"} variant="soft">
+    <Badge color={tone === "ok" ? "success" : tone} variant="soft" className="shrink-0 whitespace-nowrap">
       <Icon aria-hidden />
       {text}
     </Badge>

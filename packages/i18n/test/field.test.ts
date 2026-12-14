@@ -34,6 +34,8 @@ describe("consultant app words (VISIT-11)", () => {
     expect(plain(es.when({ day: "2026-03-03", time: "08:00" }, "2026-03-02"))).toBe("mañana, 8:00 a. m.");
     expect(es.units(5, "15min")).toBe("5 unidades");
     expect(en.units(1, "visit")).toBe("1 visit");
+    expect(en.units(54, "hour")).toBe("54 hours");
+    expect(es.units(54, "hour")).toBe("54 horas");
     expect(en.money(174)).toBe("$1.74");
     expect(en.duration(72)).toBe("1 h 12 min");
   });

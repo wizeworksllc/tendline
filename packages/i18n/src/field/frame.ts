@@ -40,10 +40,14 @@ const en = {
     checkIn: "Check in",
     /** The drive to the next visit, from the stop before it. */
     leaveBy: (time: string) => `Leave by ${time} to arrive on time`,
-    /** VISIT-01: the units left on the visit's authorization, such as "12.5 h" or "6 units". */
+    /** VISIT-01: the units left on the visit's authorization, such as "12.5 hours" or "6 units". */
     unitsLeft: (units: string) => `${units} left on the authorization`,
     /** The same, short, in a row of later visits. */
     left: (units: string) => `${units} left`,
+    /** A visit whose authorization has no units left: it cannot be billed. Badge, 1–2 words (D-62). */
+    noUnits: "No units",
+    /** The line under it: what to do. */
+    noUnitsText: "Call the office before this visit.",
     /** On a visit whose client moved since this person last went there. */
     newAddress: "New address",
     thisWeek: "This week",
@@ -113,6 +117,8 @@ const es: typeof en = {
     leaveBy: (time) => `Salga a las ${time} para llegar a tiempo`,
     unitsLeft: (units) => `Quedan ${units} en la autorización`,
     left: (units) => `Quedan ${units}`,
+    noUnits: "Sin unidades",
+    noUnitsText: "Llame a la oficina antes de esta visita.",
     newAddress: "Dirección nueva",
     thisWeek: "Esta semana",
     hours: (hours) => `${hours} horas`,
