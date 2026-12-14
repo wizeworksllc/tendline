@@ -45,8 +45,8 @@ describe("referrals page", () => {
 
   it("REF-05 PLAT-08 uses the same compact table and list-and-panel layout as Approvals", () => {
     const table = read("app/referrals/referrals-table.tsx");
-    expect(table).toContain('<Table hover size="sm" stack="lg">');
-    expect(read("app/approvals/approvals-table.tsx")).toContain('<Table hover size="sm" stack="lg">');
+    expect(table).toContain('<Table size="sm" stack="lg">');
+    expect(read("app/approvals/approvals-table.tsx")).toContain('<Table size="sm" stack="lg">');
     for (const page of ["app/referrals/page.tsx", "app/approvals/page.tsx"]) expect(read(page)).toContain("<ListAndPanel");
     for (const panel of ["app/referrals/referral-panel.tsx", "app/approvals/review-panel.tsx"]) {
       const src = read(panel);
