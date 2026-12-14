@@ -2,8 +2,10 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { Lock, Plus, Send, Trash2 } from "@tendline/ui/icons";
+import { Lock, Plus, Send } from "@tendline/ui/icons";
+import { useState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
+import { MoreMenu } from "@/components/more-menu";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { createPeriod, deletePeriod, exportPeriod, pushPeriod } from "./actions";
@@ -88,26 +90,27 @@ export function PushButton({ id, label, provider, people, hours }: { id: string;
   );
 }
 
-/** Remove an open period made by mistake. Its visits stay as they are. */
-export function DeleteButton({ id, label }: { id: string; label: string }) {
-  const w = useWords().t.office.payroll.delete;
+/** Remove an open period made by mistake, from the header's More menu. Its visits stay as they are. */
+export function PeriodMore({ id, label }: { id: string; label: string }) {
+  const { t } = useWords();
+  const w = t.office.payroll.delete;
+  const [open, setOpen] = useState(false);
   return (
-    <ConfirmButton
-      trigger={(open) => (
-        <Button onClick={open}>
-          <Trash2 aria-hidden />
-          {w.button}
-        </Button>
-      )}
-      title={w.title(label)}
-      lines={[
-        { tone: "main", result: w.removed, detail: w.removedText },
-        { tone: "none", result: w.noChange, detail: w.noChangeText },
-      ]}
-      confirmLabel={w.confirm}
-      pendingLabel={w.pending}
-      cancelLabel={w.keep}
-      run={() => deletePeriod(id)}
-    />
+    <>
+      <MoreMenu label={t.shared.billing.moreActions} items={[{ label: w.button, onSelect: () => setOpen(true) }]} />
+      <ConfirmButton
+        open={open}
+        onOpenChange={setOpen}
+        title={w.title(label)}
+        lines={[
+          { tone: "main", result: w.removed, detail: w.removedText },
+          { tone: "none", result: w.noChange, detail: w.noChangeText },
+        ]}
+        confirmLabel={w.confirm}
+        pendingLabel={w.pending}
+        cancelLabel={w.keep}
+        run={() => deletePeriod(id)}
+      />
+    </>
   );
 }

@@ -7,6 +7,9 @@ import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequenc
  * A button that asks first and lists what changes, when the effects are known
  * without asking the server (components.md: ConsequenceDialog). `run` returns
  * why it was refused, or null; on success it usually redirects.
+ *
+ * With no trigger, the caller opens it (open, onOpenChange): from a More menu
+ * item, which closes before the dialog opens.
  */
 export function ConfirmButton({
   trigger,
@@ -16,8 +19,12 @@ export function ConfirmButton({
   pendingLabel,
   cancelLabel,
   run,
+  open: controlled,
+  onOpenChange,
 }: {
-  trigger: (open: () => void) => React.ReactNode;
+  trigger?: (open: () => void) => React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   lines: ConsequenceLine[];
   confirmLabel: string;
@@ -25,12 +32,14 @@ export function ConfirmButton({
   cancelLabel: string;
   run: () => Promise<string | null>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: boolean) => (onOpenChange ?? setOwn)(next);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <>
-      {trigger(() => {
+      {trigger?.(() => {
         setError(null);
         setOpen(true);
       })}

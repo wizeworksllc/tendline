@@ -23,7 +23,8 @@ export function periodState(p: PayPeriodSummary, today: string, lang: Lang): { t
   const w = staffWords(lang).shared.payroll;
   const f = staffFormat(lang);
   if (p.status === "exported") return { text: w.exported, tone: "ok", note: f.dateShort(p.exportedOn!) };
-  if (hasEnded(p, today)) return { text: w.ready, tone: "warning" };
+  // Ready is a good state, not a warning: the alert on the period says what still waits for approval.
+  if (hasEnded(p, today)) return { text: w.ready, tone: "ok" };
   return { text: w.open, tone: "muted", note: w.until(f.dateShort(p.endsOn)) };
 }
 
