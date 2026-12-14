@@ -99,7 +99,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | fixing | 7 | 7 | | Camera/location say failed while browser still asks; late words differ from Today; phone hand check-in below fold; odd big hand button, two retry styles |
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | fixing | 7 | 7 | | No-reason check-in blocked well. No Late shown; mono clock; no location status; mixed apostrophes; button labels must be short (explain beside) |
 | F08 | Visit in progress | `/visits/[id]` | Consultant | fixing | 7 | 7 | | Timer "0:00" unclear, mono, not counting; "Checked in away from the address" with no location; vague "Far from the scheduled time"; computer steps column narrow with inner scroll; "v1" jargon |
-| F09 | Session note | `/visits/[id]/note` | Consultant | todo | | | | |
+| F09 | Session note | `/visits/[id]/note` | Consultant | fixing | 7 | 7 | | Autosave works (Saved 12:21 PM, survives reload). Sign and submit looks active before check-out; orphan behaviors hint; "v1" jargon; optional marker style differs |
 | F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
 | F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
 | F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
@@ -109,10 +109,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F16 | Crisis line | `/crisis` | Consultant on call | done | 9 | 9 | #196 #200 | Round 2: Call Lena button, your shifts and week roster, off-call line, one list, search above card |
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
 | F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
-| F19 | My training | `/training` | Consultant | done | 9 | 9 | | Empty state checked (Kayla had no course). Course list checked again after a course is given. |
-| F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
+| F19 | My training | `/training` | Consultant | done | 9 | 9 | #201 | Empty state 9; with seeded courses (in progress, not started, finished) 9. Small: "Watch each lesson" but some are PDFs |
+| F20 | Lesson player | `/training/[id]` | Consultant | review | 8 | | | Video, captions, quiz opens at end work. "5 min" but video 12 s; "Check answers" for 1 question; quiz answer not tested |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
-| F22 | Article | `/library/[id]` | Consultant | fixing | 8 | 8 | | Confirm works (Confirmed Mon, Dec 14). Hard confirm note words; phone dock hidden by confirm bar; computer confirm bar full width; tab title not the article |
+| F22 | Article | `/library/[id]` | Consultant | done | 9 | 9 | #202 | Round 2: plain confirm note, dock stays, bar in article column, article title in tab. Seed roster text says "swap them" (swaps not built) |
 | F23 | Me | `/me` | Consultant | fixing | 7 | 7 | | Computer 3 columns lopsided; Spanish title choices stacked/centred unlike Language; no link to My training; no change lock code; Sign out inside two-step card; count shown twice |
 
 ## Family and facility portal (`apps/portal`)
