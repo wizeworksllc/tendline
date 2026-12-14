@@ -196,7 +196,7 @@ const en = {
     notOnMap: "Not mapped",
     /** VISIT-03: community places saved from visits. */
     places: "Community places",
-    noPlaces: "None saved. An approver saves one from a visit checked in away from home.",
+    placesHint: "An approver saves one from a visit checked in away from home.",
     placeSaved: (day: string, by: string | null) => (by ? `Saved ${day} by ${by}` : `Saved ${day}`),
     removePlace: "Remove",
     removePlaceTitle: (name: string) => `Remove ${name}?`,
@@ -1017,7 +1017,7 @@ const es: Words = {
     profile: "Perfil",
     notOnMap: "Sin mapa",
     places: "Lugares en la comunidad",
-    noPlaces: "Ninguno guardado. Quien aprueba guarda uno desde una visita registrada fuera de casa.",
+    placesHint: "Quien aprueba guarda uno desde una visita registrada fuera de casa.",
     placeSaved: (day, by) => (by ? `Guardado el ${day} por ${by}` : `Guardado el ${day}`),
     removePlace: "Quitar",
     removePlaceTitle: (name) => `¿Quitar ${name}?`,

@@ -4,7 +4,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import type { Authorization, ClientContacts, ClientDetail, ClientOverview, ClientTeam, VendorService } from "@tendline/contracts";
 import { CalendarDays, FileText } from "@tendline/ui/icons";
-import { Definitions, Muted } from "@/components/definitions";
+import { Definitions, EmptyWithHint, Muted } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
 import { planState, planWhen } from "@/lib/plans";
 import type { Rights } from "@/lib/rights";
@@ -16,8 +16,13 @@ import { ClientVisitsTable } from "./[id]/visits-table";
 import { AddAuthorizationDialog, CoordinatorDialog, EditProfileDialog, RemovePlaceDialog, type CenterOption } from "./dialogs";
 import { IssueCardButton } from "./card-dialogs";
 
-/** A section heading's link: a full 44 px tap target on a phone, a quiet line beside the heading from 640 px. */
+/**
+ * layout.md, Section headers: a heading's link that goes somewhere ("All 21 visits", "Every version") is a text link,
+ * a full 44 px tap target on a phone. One that changes something or opens a dialog ("Edit", "Change", "Print or
+ * replace") is the small default button, even when it is a link to the page that does it.
+ */
 const SECTION_LINK = "link link-hover inline-flex min-h-11 items-center text-sm sm:min-h-0";
+const SECTION_ACTION = "btn btn-sm max-sm:min-h-11";
 /** Rows Overview shows of a list before "All N" (D-62: a page that is not a list shows about three). */
 const SHOWN = 3;
 
@@ -32,7 +37,7 @@ function SectionHead({ id, title, children }: { id: string; title: string; child
       <Heading level={2} size={5} id={id}>
         {title}
       </Heading>
-      {children && <div className="flex items-center gap-4">{children}</div>}
+      {children && <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{children}</div>}
     </div>
   );
 }
@@ -206,13 +211,14 @@ export async function ClientRecord({
               {can.clientEdit && <EditProfileDialog client={client} centers={centers} facilities={facilities} />}
             </SectionHead>
             <Definitions
+              layout="stack"
               rows={[
                 [k.dob, f.date(client.dob)],
                 [k.language, terms.language[client.language]],
                 [
                   k.address,
                   client.addressLine || client.city ? (
-                    <span key="a" className="flex flex-col items-end gap-1">
+                    <span key="a" className="flex flex-col items-start gap-1">
                       <span>
                         {client.addressLine}
                         {client.addressLine && <br />}
@@ -229,9 +235,9 @@ export async function ClientRecord({
                 [
                   w.places,
                   client.places.length ? (
-                    <ul key="p" className="flex flex-col items-end gap-2">
+                    <ul key="p" className="flex flex-col items-start gap-2">
                       {client.places.map((p) => (
-                        <li key={p.id} className="flex flex-col items-end gap-1">
+                        <li key={p.id} className="flex flex-col items-start gap-1">
                           <span>{p.name}</span>
                           <span className="text-xs text-secondary">{w.placeSaved(f.shortDay(p.savedOn), p.savedBy)}</span>
                           {can.clientEdit && <RemovePlaceDialog clientId={client.id} place={p} />}
@@ -239,7 +245,7 @@ export async function ClientRecord({
                       ))}
                     </ul>
                   ) : (
-                    <Muted key="p">{w.noPlaces}</Muted>
+                    <EmptyWithHint key="p" value={t.common.none} hint={w.placesHint} />
                   ),
                 ],
                 [k.regionalCenter, client.regionalCenter.name],
@@ -251,9 +257,10 @@ export async function ClientRecord({
         <aside className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1" aria-label={w.aside}>
           <section aria-labelledby="card" className="flex flex-col gap-3">
             <SectionHead id="card" title={w.card}>
-              {overview.card && <Link href={`${base}/card`} className={SECTION_LINK}>{w.printOrReplace}</Link>}
+              {overview.card && <Link href={`${base}/card`} className={SECTION_ACTION}>{w.printOrReplace}</Link>}
             </SectionHead>
             <Definitions
+              layout="stack"
               rows={
                 overview.card
                   ? [
@@ -270,7 +277,7 @@ export async function ClientRecord({
           {!crisisOnly && (
             <section aria-labelledby="team" className="flex flex-col gap-3">
               <SectionHead id="team" title={w.careTeam}>
-                {can.clientEdit && <Link href={`${base}/team`} className={SECTION_LINK}>{w.change}</Link>}
+                {can.clientEdit && <Link href={`${base}/team`} className={SECTION_ACTION}>{w.change}</Link>}
               </SectionHead>
               <Card>
                 <List>
@@ -294,7 +301,7 @@ export async function ClientRecord({
           <section aria-labelledby="contacts" className="flex flex-col gap-3">
             <SectionHead id="contacts" title={w.contacts}>
               {(contacts.items.length > 0 || can.clientEdit) && (
-                <Link href={`${base}/contacts`} className={SECTION_LINK}>{contacts.items.length ? w.allContacts : w.add}</Link>
+                <Link href={`${base}/contacts`} className={contacts.items.length ? SECTION_LINK : SECTION_ACTION}>{contacts.items.length ? w.allContacts : w.add}</Link>
               )}
             </SectionHead>
             <Card>
@@ -327,6 +334,7 @@ export async function ClientRecord({
               {can.clientEdit && <CoordinatorDialog client={client} />}
             </SectionHead>
             <Definitions
+              layout="stack"
               rows={[
                 [k.name, client.coordinatorName ?? <Muted key="n">{k.notSet}</Muted>],
                 [

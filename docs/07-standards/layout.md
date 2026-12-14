@@ -63,6 +63,21 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 - Actions sit together at the row's end, in a `flex justify-end gap-2` cell.
 - In a row that opens on a click (D-64), each action button takes `row-link-over` (a dialog trigger is wrapped in `<span className="row-link-over inline-block">`).
 
+## Section headers
+
+A section's heading row (a record's sections, a card's title row) holds its actions at the right, `flex flex-wrap items-center justify-end gap-x-4 gap-y-1`:
+
+- A link that goes somewhere is a text link: "All 21 visits", "Every version", "All contacts", "Ended", "Who opened this record". On a phone it is a 44 px tap target (`min-h-11`).
+- A thing that changes data or opens a dialog is `<Button size="sm">` (or a `Link` with `btn btn-sm` when it opens the page that does it): "Edit", "Change", "Print or replace", "Add authorization", "Add". 44 px tall on a phone (`max-sm:min-h-11`).
+- Links come first, then the buttons, so the buttons line up at the row's end on every section.
+
+## Key and value lists
+
+- Record details (date of birth, address, the card code, a contact's email) are `Definitions` from `@/components/definitions`: Silica `MetadataList` on a card. Never a hand-made two-column grid.
+- One style per page. A page whose lists sit in columns of different widths (the client record: Profile in the main column, Card and Service Coordinator beside it) uses `layout="stack"` on every list: the label above its value, at every width. Elsewhere the default reads its own width.
+- In the two-column form the row's line runs unbroken from label to value.
+- An empty value says so in a word ("None", "Not set"), muted. A hint about how to fill it goes under it in `text-sm text-secondary` (`EmptyWithHint`), never as a long right-aligned paragraph.
+
 ## Status cells
 
 Every state in a status column is a badge, one or two words (D-62): `StateLabel` in staff, console and www, the field app's `StateLabel` in field. Its tone comes from the state:
