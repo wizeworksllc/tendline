@@ -48,6 +48,12 @@
 #   that, never checked in part. A body that is not a file upload (JSON, such
 #   as offline sync batches) is held to 5 MiB by Caddy: Coraza does not apply
 #   SecRequestBodyNoFilesLimit.
+#   Server actions: a Next.js server action called with plain values (not a
+#   form) posts its arguments as JSON with Content-Type text/plain, which the
+#   rule set refuses (920420). Rule 900230 allows text/plain only on a request
+#   that carries the Next-Action header, and reads its body as JSON, so the
+#   rules still check every argument. Without it, every such button answers
+#   403 (page review S42: opening a notice).
 #   The audit log is OFF and must stay off: it writes whole requests.
 (waf) {
 	coraza_waf {
@@ -62,6 +68,8 @@
 			SecAuditEngine Off
 			Include @crs-setup.conf.example
 			SecAction "id:900200,phase:1,pass,t:none,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"
+			SecRule REQUEST_HEADERS:Next-Action "@rx ^[0-9a-f]{32,80}$" "id:900230,phase:1,pass,t:none,nolog,chain"
+				SecRule REQUEST_HEADERS:Content-Type "@rx ^text/plain(;\s*charset=utf-8)?$" "t:lowercase,setvar:'tx.allowed_request_content_type=|application/x-www-form-urlencoded| |multipart/form-data| |multipart/related| |text/xml| |application/xml| |application/soap+xml| |application/json| |application/cloudevents+json| |application/cloudevents-batch+json| |text/plain|',ctl:requestBodyProcessor=JSON"
 			Include @owasp_crs/*.conf
 		`
 	}

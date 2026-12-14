@@ -1,7 +1,10 @@
 // PLAT-04: the signed-in person's notices. A notice row holds only its kind and
 // the record it is about; the subject is read here, at the time of reading, with
-// what this person may see. A client shows as initials only. A record the
-// person can no longer see, or that is gone, gives a null subject.
+// what this person may see. CLIENT-01: a client (or a referral's person) is
+// named in full for an Owner or Operations, or for the client's own BCBA or
+// team member, and by initials for anyone else, as on Today. The email and
+// push about new notices name nobody. A record the person can no longer see,
+// or that is gone, gives a null subject.
 import { Hono, type Context } from "hono";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { notifications, withTenant, type Db, type Tx } from "@tendline/db";
@@ -17,7 +20,8 @@ type Row = {
   entity_id: string;
   days: number | null;
   client_id: string | null;
-  initials: string | null;
+  /** The client or referral person, already in full or as initials (CLIENT-01). */
+  person: string | null;
   service: ClientService | null;
   credential: string | null;
   holder_id: string | null;
@@ -31,7 +35,7 @@ function shape(r: Row, me: string): Notification {
   switch (r.kind) {
     case "authorization_ending":
     case "authorization_units_low":
-      return { ...base, href: r.client_id ? `/clients/${r.client_id}/authorizations` : "/reports/authorizations", subject: r.initials, service: r.initials ? r.service : null };
+      return { ...base, href: r.client_id ? `/clients/${r.client_id}/authorizations` : "/reports/authorizations", subject: r.person, service: r.person ? r.service : null };
     case "credential_expiring":
       return {
         ...base,
@@ -40,32 +44,39 @@ function shape(r: Row, me: string): Notification {
       };
     case "referral_due_soon":
     case "referral_overdue":
-      return { ...base, href: `/referrals?referral=${r.entity_id}`, subject: r.initials };
+      return { ...base, href: `/referrals?referral=${r.entity_id}`, subject: r.person, service: r.person ? r.service : null };
     case "visit_sent_back":
     case "card_inactive_scan":
-      return { ...base, href: `/visits/${r.entity_id}`, subject: r.initials };
+      return { ...base, href: `/visits/${r.entity_id}`, subject: r.person };
     case "card_far_scans":
     case "card_reprint_needed":
-      return { ...base, href: r.client_id ? `/clients/${r.client_id}/card` : "/clients", subject: r.initials };
+      return { ...base, href: r.client_id ? `/clients/${r.client_id}/card` : "/clients", subject: r.person };
     case "records_due":
-      return { ...base, href: "/settings/record-retention", subject: r.initials };
+      return { ...base, href: "/settings/record-retention", subject: r.person };
     case "content_reminder":
     case "content_published":
       return { ...base, href: `/library/${r.entity_id}`, subject: r.content_title };
   }
 }
 
-export async function notificationList(tx: Tx, me: string): Promise<NotificationList> {
+/** CLIENT-01: whether the reader sees every client by full name (an Owner or Operations). */
+export const seesAllNames = (roles: readonly string[]) => roles.includes("owner") || roles.includes("operations");
+
+export async function notificationList(tx: Tx, me: string, allNames: boolean): Promise<NotificationList> {
   const rows = await tx.execute<Row>(sql`
     select n.id, n.kind, ${local(sql`n.created_at`)} as at, n.read_at is not null as read, n.entity_id,
       (n.detail->>'days')::int as days,
-      coalesce(ac.id, vc.id, kc.id, dc.id) as client_id,
-      coalesce(
-        left(coalesce(ac.first_name, vc.first_name, kc.first_name, dc.first_name), 1) || '.' || left(coalesce(ac.last_name, vc.last_name, kc.last_name, dc.last_name), 1) || '.',
-        left(r.first_name, 1) || '.' || left(r.last_name, 1) || '.'
-      ) as initials,
-      vs.kind as service,
-      ct.name as credential, cs.id as holder_id, cs.name as holder,
+      p.client_id,
+      case
+        when p.first_name is null then null
+        when ${allNames}::boolean or (p.client_id is not null and (
+          p.bcba_id = ${me}
+          or exists (select 1 from app.client_team ct where ct.client_id = p.client_id and ct.staff_id = ${me} and ct.ended_on is null)))
+          then p.last_name || ', ' || p.first_name
+        else left(p.first_name, 1) || '.' || left(p.last_name, 1) || '.'
+      end as person,
+      coalesce(vs.kind, r.service) as service,
+      cty.name as credential, cs.id as holder_id, cs.name as holder,
       (select v.title_en from app.content_items ci join app.content_versions v on v.item_id = ci.id and v.version = ci.live_version
         where n.kind in ('content_reminder', 'content_published') and ci.id = n.entity_id and ci.archived_at is null) as content_title
     from app.notifications n
@@ -73,7 +84,7 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
     left join app.clients ac on ac.id = a.client_id
     left join app.vendor_services vs on vs.id = a.vendor_service_id
     left join app.credentials c on n.kind = 'credential_expiring' and c.id = n.entity_id
-    left join app.credential_types ct on ct.id = c.credential_type_id
+    left join app.credential_types cty on cty.id = c.credential_type_id
     left join app.staff cs on cs.id = c.staff_id
     left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue') and r.id = n.entity_id
     left join app.visits v on n.kind in ('visit_sent_back', 'card_inactive_scan', 'card_reprint_needed') and v.id = n.entity_id
@@ -81,6 +92,11 @@ export async function notificationList(tx: Tx, me: string): Promise<Notification
     left join app.cards k on n.kind = 'card_far_scans' and k.id = n.entity_id
     left join app.clients kc on kc.id = k.client_id
     left join app.clients dc on n.kind = 'records_due' and dc.id = n.entity_id
+    cross join lateral (select
+        coalesce(ac.id, vc.id, kc.id, dc.id) as client_id,
+        coalesce(ac.bcba_id, vc.bcba_id, kc.bcba_id, dc.bcba_id) as bcba_id,
+        coalesce(ac.first_name, vc.first_name, kc.first_name, dc.first_name, r.first_name) as first_name,
+        coalesce(ac.last_name, vc.last_name, kc.last_name, dc.last_name, r.last_name) as last_name) p
     where n.staff_id = ${me}
     order by n.created_at desc, n.id
     limit ${NOTIFICATION_PAGE_SIZE}`);
@@ -96,7 +112,7 @@ export function notificationRoutes(db: Db) {
   r.get("/me/notifications", async (c) => {
     const me = c.var.userId;
     if (!me) return c.json({ unread: 0, items: [] } satisfies NotificationList);
-    return c.json(await inTenant(c, (tx) => notificationList(tx, me)));
+    return c.json(await inTenant(c, (tx) => notificationList(tx, me, seesAllNames(c.var.roles))));
   });
 
   // POST /me/notifications/read  { ids?: string[] }: those notices, or every unread one, marked read.
@@ -110,7 +126,7 @@ export function notificationRoutes(db: Db) {
       await inTenant(c, async (tx) => {
         const mine = and(eq(notifications.staffId, me), isNull(notifications.readAt));
         await tx.update(notifications).set({ readAt: new Date() }).where(ids ? and(mine, inArray(notifications.id, ids)) : mine);
-        return notificationList(tx, me);
+        return notificationList(tx, me, seesAllNames(c.var.roles));
       }),
     );
   });

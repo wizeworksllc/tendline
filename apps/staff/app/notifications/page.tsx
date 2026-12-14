@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Badge, Button, Card, CardBody, EmptyState, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, type NotificationKind } from "@tendline/contracts";
 import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, Printer, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
-import { received } from "@/lib/crisis";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
 import { readAllNotices } from "./actions";
 import { getNotifications } from "./data";
+import { noticeDays } from "./days";
 import { NoticeLink } from "./notice-link";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,12 +32,14 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
 };
 
 /**
- * PLAT-04: the signed-in person's notices, newest first. A notice names a
- * client by initials only. Opening one marks it read; the email that tells
- * the person about new notices links here and names nobody.
+ * PLAT-04: the signed-in person's notices, newest first, under a heading for
+ * each day on the reader's clock. Each row says what happened, then what it is
+ * about ("Referral · Vang, Itzel · Crisis"), and the time.
+ * CLIENT-01: the API names a client in full or by initials, by who is reading.
+ * Opening one marks it read; the email about new notices names nobody.
  */
 export default async function NotificationsPage() {
-  const [list, today, { lang, t: words, terms }] = await Promise.all([getNotifications(), readerToday(), getWords()]);
+  const [list, today, { t: words, terms, f }] = await Promise.all([getNotifications(), readerToday(), getWords()]);
   const t = words.visits.notices;
   const description = list.unread === 0 ? t.nothingUnread : t.unread(list.unread);
 
@@ -55,53 +57,58 @@ export default async function NotificationsPage() {
         }
       />
 
-      <Card>
-        <CardBody className="gap-1 py-2">
-          {list.items.length ? (
-            <List>
-              {list.items.map((n) => {
-                const { icon: Icon, tone } = LOOK[n.kind];
-                return (
-                  <ListRow key={n.id} className="relative flex-wrap items-start gap-x-3 gap-y-0.5 px-0 py-3">
-                    <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${n.read ? "text-secondary" : tone}`} />
-                    <ListColGrow className="flex min-w-0 basis-0 flex-col gap-0.5">
-                      <NoticeLink
-                        id={n.id}
-                        href={n.href}
-                        read={n.read}
-                        className={`link link-hover after:absolute after:inset-0 ${n.read ? "text-secondary" : "font-semibold"}`}
-                      >
-                        {terms.notification[n.kind](n.days)}
-                      </NoticeLink>
-                      <span className="text-sm text-secondary">
-                        {n.subject ? [n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : t.gone}
-                      </span>
-                    </ListColGrow>
-                    {/* Beside the words from 640 px; under them, lined up with the words, on a phone. */}
-                    <span className="ml-8 flex basis-full items-center gap-2 text-sm text-secondary sm:ml-0 sm:basis-auto">
-                      {!n.read && (
-                        <Badge size="sm" variant="soft" color="primary">
-                          {t.new}
-                        </Badge>
-                      )}
-                      {received(n.at, today, lang)}
-                    </span>
-                  </ListRow>
-                );
-              })}
-            </List>
-          ) : (
-            <EmptyState
-              icon={<Bell aria-hidden />}
-              title={t.none}
-              description={t.noneText}
-            />
-          )}
-          {list.items.length === NOTIFICATION_PAGE_SIZE && (
-            <p className="pb-2 text-sm text-secondary">{t.newest(NOTIFICATION_PAGE_SIZE)}</p>
-          )}
-        </CardBody>
-      </Card>
+      {list.items.length ? (
+        noticeDays(list.items, today).map((d) => (
+          <section key={d.day} aria-labelledby={`day-${d.day}`} className="flex flex-col gap-2">
+            <Heading level={2} size={5} id={`day-${d.day}`}>
+              {d.when === "today" ? t.today : d.when === "yesterday" ? t.yesterday : f.label(f.longDay(d.day))}
+            </Heading>
+            <Card>
+              <CardBody className="gap-1 py-1">
+                <List>
+                  {d.items.map((n) => {
+                    const { icon: Icon, tone } = LOOK[n.kind];
+                    const about = n.subject ? [terms.notificationAbout[n.kind], n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : t.gone;
+                    return (
+                      // The whole row opens the notice (the link stretches over it), and is at least 44 px tall.
+                      <ListRow key={n.id} className="relative min-h-11 flex-wrap items-start gap-x-3 gap-y-1 px-0 py-3">
+                        <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${n.read ? "text-secondary" : tone}`} />
+                        <ListColGrow className="flex min-w-0 basis-0 flex-col gap-0.5">
+                          <NoticeLink
+                            id={n.id}
+                            href={n.href}
+                            read={n.read}
+                            className={`link link-hover after:absolute after:inset-0 ${n.read ? "text-secondary" : "font-semibold"}`}
+                          >
+                            {terms.notification[n.kind](n.days)}
+                          </NoticeLink>
+                          <span className="text-sm text-secondary">{about}</span>
+                        </ListColGrow>
+                        {/* Beside the words from 640 px; under them, lined up with the words, on a phone. */}
+                        <span className="ml-8 flex basis-full items-center gap-2 text-sm text-secondary sm:ml-0 sm:basis-auto">
+                          {!n.read && (
+                            <Badge size="sm" variant="soft" color="primary">
+                              {t.new}
+                            </Badge>
+                          )}
+                          <time dateTime={`${n.at.day}T${n.at.time}`}>{f.clock(n.at.time)}</time>
+                        </span>
+                      </ListRow>
+                    );
+                  })}
+                </List>
+              </CardBody>
+            </Card>
+          </section>
+        ))
+      ) : (
+        <Card>
+          <CardBody>
+            <EmptyState icon={<Bell aria-hidden />} title={t.none} description={t.noneText} />
+          </CardBody>
+        </Card>
+      )}
+      {list.items.length === NOTIFICATION_PAGE_SIZE && <p className="text-sm text-secondary">{t.newest(NOTIFICATION_PAGE_SIZE)}</p>}
     </div>
   );
 }

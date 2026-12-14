@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition, type MouseEvent, type ReactNode } from "react";
+import { openNotice } from "@tendline/ui/open-notice";
 import { readNotice } from "./actions";
 
-/** Opens the record a notice is about, marking an unread notice read first. A click that opens a new tab is left to the browser. */
+/** Opens the record a notice is about, marking an unread notice read first (the record opens even when that fails). A click that opens a new tab is left to the browser. */
 export function NoticeLink({ id, href, read, className, children }: { id: string; href: string; read: boolean; className?: string; children: ReactNode }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -13,8 +14,7 @@ export function NoticeLink({ id, href, read, className, children }: { id: string
     if (read || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     start(async () => {
-      await readNotice(id);
-      router.push(href);
+      await openNotice(() => readNotice(id), () => router.push(href));
     });
   };
   return (

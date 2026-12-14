@@ -55,7 +55,7 @@ The page under review: Staff, Notices.
 | S39 | Course | `/training/[id]` | Operations | todo | | | | |
 | S40 | My training | `/my-training` | Consultant | todo | | | | |
 | S41 | Lesson player | `/my-training/[id]` | Consultant | todo | | | | |
-| S42 | Notices | `/notifications` | BCBA | review | | | | |
+| S42 | Notices | `/notifications` | BCBA | fixing | 4 | 1 | #PR | Opening a notice showed "The Tendline API did not answer": the firewall refused every server action called with plain values (text/plain, rule 920420), so marking the notice read failed and blocked the page. Fix: firewall rule 900230 lets server actions through as JSON (tested in CI), and opening a notice no longer waits on the read mark. Clients by initials only; old warnings stayed unread; every row a full date. Fix: names by the CLIENT-01 rule, kind word on the second line, day headings, replaced warnings marked read, empty state and row skeleton |
 | S43 | Reports | `/reports` | Owner | todo | | | | |
 | S44 | Report | `/reports/[report]` | Owner | todo | | | | |
 | S45 | News and library | `/library` | Owner | todo | | | | |

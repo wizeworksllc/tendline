@@ -3244,7 +3244,7 @@ export const NOTIFICATION_PAGE_SIZE = 50;
 /** PLAT-04: a person whose every role is one of these works in the consultant app, so the email about their notices links there. */
 export const FIELD_APP_ROLES: readonly StaffRole[] = ["consultant"];
 
-/** One notice, as the reader may see it. Clients show as initials only. */
+/** One notice, as the reader may see it. CLIENT-01: a client is named in full for an Owner, Operations or the client's own BCBA or team, and by initials for anyone else. */
 export interface Notification {
   id: string;
   kind: NotificationKind;
@@ -3252,9 +3252,9 @@ export interface Notification {
   read: boolean;
   /** Where to open the record. */
   href: string;
-  /** What the notice is about, in a few words: a client's initials "D.K.", or "CPR certificate · Jerome Batiste". Null when the record is gone. */
+  /** What the notice is about, in a few words: a client "Kim, Dana" or "D.K.", or "CPR certificate · Jerome Batiste". Null when the record is gone. */
   subject: string | null;
-  /** The service of an authorization notice. */
+  /** The service of an authorization or referral notice. */
   service: ClientService | null;
   /** Days left, for a credential. */
   days: number | null;
