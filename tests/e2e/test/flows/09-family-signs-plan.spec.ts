@@ -3,7 +3,7 @@
 // chooses Ashwin's mother from the contacts as a signer, signs in the app and
 // sends it. Jasmine Alvarado signs in the portal, and the signed copy is on the
 // client record. It runs twice in one test: once with a drawn signature and
-// once with "Type my name instead", each on a new version.
+// once with "Type instead", each on a new version.
 //
 // T&K, because only T&K has portal contacts in the seed. Each run adds two
 // versions of the crisis plan; the newest is always the one in use.
@@ -116,7 +116,7 @@ async function familySigns(browser: Browser, planId: string, how: "draw" | "type
   await expect(page).toHaveURL(new RegExp(`/plans/${planId}/sign$`));
 
   // PORTAL-03: tick that the plan was read, give the full name, and sign.
-  await page.getByRole("checkbox", { name: "I've read the plan and the changes" }).check();
+  await page.getByRole("checkbox", { name: /^I read the (whole plan|plan and what changed)$/ }).check();
   await page.getByRole("textbox", { name: "Your full name" }).fill(FAMILY);
   if (how === "draw") {
     const pad = page.getByRole("img", { name: /^Sign with your/ });
@@ -126,7 +126,7 @@ async function familySigns(browser: Browser, planId: string, how: "draw" | "type
     for (const [x, y] of [[0.3, 0.35], [0.45, 0.7], [0.6, 0.4], [0.8, 0.65]] as const) await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 6 });
     await page.mouse.up();
   } else {
-    await page.getByRole("button", { name: "Type my name instead" }).click();
+    await page.getByRole("button", { name: "Type instead" }).click();
     await expect(page.getByRole("img", { name: "Your typed name is your signature." })).toContainText(FAMILY);
   }
   await page.getByRole("button", { name: "Sign", exact: true }).click();

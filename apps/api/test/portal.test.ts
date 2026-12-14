@@ -465,7 +465,7 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
     expect(JSON.stringify(rows)).not.toContain("school");
   });
 
-  it("PORTAL-03 signs with the typed name alone when they choose Type my name instead", async () => {
+  it("PORTAL-03 signs with the typed name alone when they choose Type instead", async () => {
     // Version 2, sent in the test above, waits for the BCBA and for Rosa.
     const nextId = (await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).toSign[0]!.planId;
     expect(nextId).not.toBe(planId);

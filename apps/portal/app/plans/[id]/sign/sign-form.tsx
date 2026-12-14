@@ -12,9 +12,9 @@ const W = 300;
 const H = 120;
 
 /**
- * PORTAL-03: the summary, "I've read it", the person's typed name and a
- * signature drawn with a finger, a pen or a mouse. Someone who cannot draw
- * picks "Type my name instead": the typed name is then the signature. From
+ * PORTAL-03: the summary, "I read the whole plan" (or "the plan and what
+ * changed" from version 2), the person's typed name and a signature drawn with a
+ * finger, a pen or a mouse. Someone who cannot draw picks "Type instead": the typed name is then the signature. From
  * 1024 px the summary moves to the side panel the page sends (what they agree
  * to, what changed).
  */
@@ -24,6 +24,7 @@ export function SignForm({
   signerId,
   heading,
   sub,
+  changed,
   agree,
   ask,
   aside,
@@ -33,6 +34,8 @@ export function SignForm({
   signerId: string;
   heading: string;
   sub: string;
+  /** Version 2 and later: the sections that changed (empty when only the words did). Null for version 1. */
+  changed: string[] | null;
   agree: string;
   /** "Renata Alvarez asked you to sign by March 5", or null. */
   ask: string | null;
@@ -86,7 +89,12 @@ export function SignForm({
       signature: typed || lines >= 4 ? undefined : t.signMissing,
     };
     setErrors(found);
-    if (found.agreed || found.name || found.signature) return;
+    // P06: the first field with an error takes focus, in the order they are on the page.
+    const first = found.agreed ? "agreed" : found.name ? "sign-name" : found.signature ? "sign-pad" : null;
+    if (first) {
+      requestAnimationFrame(() => document.getElementById(first)?.focus());
+      return;
+    }
     setFailure(null);
     start(async () => {
       const problem = await signPlan(planId, { signerId, name: name.trim(), signature: typed ? null : path, agreed });
@@ -107,6 +115,13 @@ export function SignForm({
             <span className="text-sm text-secondary">{sub}</span>
             {ask && <span className="text-sm font-semibold text-warning">{ask}</span>}
             <span className="mt-1.5 text-sm">{agree}</span>
+            {/* From 1024 px the side panel lists what changed. */}
+            {changed && (
+              <span className="mt-1.5 flex flex-col gap-0.5 text-sm">
+                <span className="font-semibold">{t.whatChanged}</span>
+                <span className="text-secondary">{changed.length ? changed.join(", ") : t.noChanges}</span>
+              </span>
+            )}
           </CardBody>
         </Card>
 
@@ -122,6 +137,7 @@ export function SignForm({
           {/* The whole row is the tap target, at least 44px tall. */}
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <Checkbox
+              id="agreed"
               color={errors.agreed ? "error" : "primary"}
               size="lg"
               checked={agreed}
@@ -132,8 +148,12 @@ export function SignForm({
               aria-invalid={Boolean(errors.agreed)}
               aria-describedby={errors.agreed ? "agreed-error" : undefined}
             />
-            <span>{t.readIt}</span>
+            <span>{changed ? t.readItChanged : t.readIt}</span>
           </label>
+          {/* The plan opens in a new tab, so nothing typed here is lost. */}
+          <a href={`/plans/${planId}`} target="_blank" rel="noopener" className="link link-hover ms-10 inline-flex min-h-9 items-center self-start text-sm font-semibold text-primary">
+            {t.openPlan}
+          </a>
           {errors.agreed && (
             <FieldStatus id="agreed-error" status="error" attached={false}>
               {errors.agreed}
@@ -145,6 +165,7 @@ export function SignForm({
           <FieldLabel>{t.fullName}</FieldLabel>
           <FieldControl
             render={<input className="input input-lg w-full" />}
+            id="sign-name"
             name="name"
             autoComplete="name"
             maxLength={120}
@@ -166,7 +187,7 @@ export function SignForm({
               <div
                 role="img"
                 aria-labelledby="typed-label"
-                className="input relative flex aspect-[5/2] h-auto w-full max-w-2xl items-end px-[4%] pb-[9%]"
+                className="input relative flex aspect-[5/2] h-auto w-full max-w-2xl items-end px-[4%] pb-[9%] lg:max-w-md"
               >
                 {/* The same signing line as the pad. */}
                 <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
@@ -186,10 +207,14 @@ export function SignForm({
                 <span className="lg:hidden">{t.signHere}</span>
                 <span className="hidden lg:inline">{t.signHereWide}</span>
               </span>
-              {/* Silica's input box, so the border, focus ring and error colour match the name field. */}
-              <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0" data-status={errors.signature ? "error" : undefined}>
+              {/* Silica's input box, so the border, focus ring and error colour match the name field.
+                  From 1024 px it is narrower and so shorter (about 180 px), the same shape, so Sign shows
+                  without scrolling; a phone keeps the full width. */}
+              <div className="input relative aspect-[5/2] h-auto w-full max-w-2xl p-0 lg:max-w-md" data-status={errors.signature ? "error" : undefined}>
                 <svg
                   ref={pad}
+                  id="sign-pad"
+                  tabIndex={-1}
                   viewBox={`0 0 ${W} ${H}`}
                   preserveAspectRatio="none"
                   role="img"
@@ -215,17 +240,16 @@ export function SignForm({
               )}
             </>
           )}
-          {/* Clear for a drawing, and the switch between drawing and typing. Each at least 44px tall. */}
-          <div className="flex flex-wrap items-center gap-x-6">
+          {/* Clear for a drawing, and the switch between drawing and typing: small buttons. */}
+          <div className="flex flex-wrap items-center gap-2">
             {!typed && (
-              <Button type="button" variant="link" className="min-h-11 px-0" disabled={!strokes.length} onClick={() => setStrokes([])}>
+              <Button type="button" size="sm" disabled={!strokes.length} onClick={() => setStrokes([])}>
                 {t.clear}
               </Button>
             )}
             <Button
               type="button"
-              variant="link"
-              className="min-h-11 px-0"
+              size="sm"
               aria-pressed={typed}
               onClick={() => {
                 setTyped((v) => !v);

@@ -225,7 +225,14 @@ export interface PortalWords {
   /** Signing */
   signTitle: (title: string) => string;
   signAgree: (client: string) => string;
+  /** P06: version 1 has nothing that changed, so they read the whole plan. */
   readIt: string;
+  /** P06: version 2 and later. */
+  readItChanged: string;
+  /** P06: opens the plan in a new tab from the sign page. */
+  openPlan: string;
+  /** P06: the short list of changed sections on a phone. */
+  whatChanged: string;
   readItMissing: string;
   fullName: string;
   fullNameMissing: string;
@@ -530,7 +537,10 @@ const en: PortalWords = {
   signTitle: (title) => `Sign the ${inSentence(title)}`,
   // The name ends in a dot ("Keanu B."), so it never ends the sentence.
   signAgree: (client) => `By signing, you agree that ${possessive(client)} team can use this plan. You can ask for changes any time.`,
-  readIt: "I've read the plan and the changes",
+  readIt: "I read the whole plan",
+  readItChanged: "I read the plan and what changed",
+  openPlan: "Open plan",
+  whatChanged: "What changed",
   readItMissing: "Tick the box to say you read the plan.",
   fullName: "Your full name",
   fullNameMissing: "Type your full name.",
@@ -541,8 +551,8 @@ const en: PortalWords = {
   changesTitle: "Changes in this version",
   signMissing: "Sign in the box first.",
   clear: "Clear",
-  typeInstead: "Type my name instead",
-  drawInstead: "Draw my signature instead",
+  typeInstead: "Type instead",
+  drawInstead: "Draw instead",
   typedSignature: "Your typed name is your signature.",
   typedSignatureEmpty: "Type your full name above. It will show here as your signature.",
   keptNote: "We keep the signed copy in Documents.",
@@ -830,7 +840,10 @@ const es: PortalWords = {
 
   signTitle: (title) => `Firmar: ${title}`,
   signAgree: (client) => `Al firmar, acepta que el equipo de ${client} use este plan. Puede pedir cambios en cualquier momento.`,
-  readIt: "Leí el plan y los cambios",
+  readIt: "Leí todo el plan",
+  readItChanged: "Leí el plan y lo que cambió",
+  openPlan: "Abrir plan",
+  whatChanged: "Qué cambió",
   readItMissing: "Marque la casilla para decir que leyó el plan.",
   fullName: "Su nombre completo",
   fullNameMissing: "Escriba su nombre completo.",
@@ -841,8 +854,8 @@ const es: PortalWords = {
   changesTitle: "Cambios en esta versión",
   signMissing: "Primero firme en el recuadro.",
   clear: "Borrar",
-  typeInstead: "Escribir mi nombre en su lugar",
-  drawInstead: "Dibujar mi firma en su lugar",
+  typeInstead: "Escribir nombre",
+  drawInstead: "Dibujar firma",
   typedSignature: "Su nombre escrito es su firma.",
   typedSignatureEmpty: "Escriba su nombre completo arriba. Aparecerá aquí como su firma.",
   keptNote: "Guardamos la copia firmada en Documentos.",
