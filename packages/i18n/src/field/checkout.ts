@@ -10,7 +10,7 @@ const en = {
   afterTitle: "Miles and expenses",
   checkedOutRange: (range: string) => `Checked in and out ${range}`,
   afterText: "You can change the miles and expenses until you sign the note.",
-  backToNote: "Back to the note",
+  backToNote: "Back to note",
   sinceToNow: (time: string) => `${time} to now`,
   bookedRange: (range: string) => `Booked ${range}`,
   /** The next visit today, so the consultant knows when to leave. */

@@ -13,6 +13,8 @@ const en = {
   until: (when: string) => `Until ${when}`,
   officeLine: "Calls go to the office line until the next shift.",
   /** CRISIS-01 (F16): the call button on the on-call card; the crisis number rings whoever is on call. */
+  /** The visible label; callPerson names the person for a screen reader. */
+  callOnCall: "Call",
   callPerson: (first: string) => `Call ${first}`,
   /** CRISIS-01 (F16): under the on-call card, for someone not on call now. */
   youOffCall: "You are not on call now.",
@@ -28,7 +30,7 @@ const en = {
   callOffice: "Call the office",
   roster: "On call this week",
   rosterText: "Who the crisis number rings, from now to Sunday.",
-  seeWeek: (n: number) => `See the whole week (${n})`,
+  seeWeek: "See whole week",
   onCallNow: "On call now",
   nobodyRow: "Nobody on call",
   unfilled: "Unfilled",
@@ -106,7 +108,7 @@ const en = {
   visitNoteHint: "When, and what to look at.",
   taskNoteHint: "What to do.",
   saving: "Saving…",
-  saveCall: "End call and save",
+  saveCall: "End and save",
   /** Drops what was put back from this device. */
   clearForm: "Clear the form",
 };
@@ -120,6 +122,7 @@ const es: typeof en = {
   nobodyOnCall: "Nadie está de guardia ahora",
   until: (when) => `Hasta ${when}`,
   officeLine: "Las llamadas van a la línea de la oficina hasta el próximo turno.",
+  callOnCall: "Llamar",
   callPerson: (first) => `Llamar a ${first}`,
   youOffCall: "Ahora usted no está de guardia.",
   yourNextShift: (when) => `Su próximo turno: ${when}.`,
@@ -132,7 +135,7 @@ const es: typeof en = {
   callOffice: "Llamar a la oficina",
   roster: "De guardia esta semana",
   rosterText: "A quién llama el número de crisis, de ahora al domingo.",
-  seeWeek: (n) => `Ver toda la semana (${n})`,
+  seeWeek: "Ver toda la semana",
   onCallNow: "De guardia ahora",
   nobodyRow: "Nadie de guardia",
   unfilled: "Sin cubrir",
@@ -203,7 +206,7 @@ const es: typeof en = {
   visitNoteHint: "Cuándo y qué revisar.",
   taskNoteHint: "Qué hacer.",
   saving: "Guardando…",
-  saveCall: "Terminar llamada y guardar",
+  saveCall: "Terminar y guardar",
   clearForm: "Borrar el formulario",
 };
 

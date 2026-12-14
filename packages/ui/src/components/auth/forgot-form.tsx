@@ -96,8 +96,9 @@ export function ForgotForm({ lang }: { lang: Lang }) {
         <div className="flex flex-col gap-3">
           <p className="text-center text-sm text-secondary">{t.forgotNotGot}</p>
           <Button type="button" block loading={busy} disabled={wait > 0} onClick={() => void sendAgain()}>
-            {wait > 0 ? t.sendAgainIn(wait) : t.sendAgain}
+            {t.sendAgain}
           </Button>
+          {wait > 0 && <p className="text-center text-sm text-secondary">{t.sendAgainIn(wait)}</p>}
           <Button type="button" variant="link" className="self-center" onClick={startOver}>
             {t.useOtherEmail}
           </Button>

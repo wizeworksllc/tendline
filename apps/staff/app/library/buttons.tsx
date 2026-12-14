@@ -50,7 +50,7 @@ export function RemindButton({ id, waiting }: { id: string; waiting: number }) {
       trigger={(open) => (
         <Button onClick={open} disabled={!waiting}>
           <Send aria-hidden />
-          {w.remind(waiting)}
+          {w.remind}
         </Button>
       )}
       title={w.remindTitle}

@@ -149,7 +149,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
     <main className={`${PAGE} flex flex-col gap-4 pb-8 lg:pb-12`}>
       {/* A phone reads one column. From 768 px the camera is on the left and the rest beside it. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-      {/* On a phone the box is capped so the title, the camera, the checks and "Check in by hand" fit a 390 × 844 screen. */}
+      {/* On a phone the box is capped so the title, the camera, the checks and "Check in manually" fit a 390 × 844 screen. */}
       <div className="relative order-2 h-[min(18rem,38dvh)] w-full overflow-hidden rounded-box bg-neutral text-neutral-content md:col-start-1 md:row-start-1 md:aspect-square md:h-auto">
         <video ref={video} muted playsInline aria-label={t.checkin.scanner.cameraView} className={view === "on" ? "size-full object-cover" : "hidden"} />
         {view === "on" && (

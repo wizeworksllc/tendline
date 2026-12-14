@@ -140,7 +140,7 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
     week.shifts.find((s) => (!s.active || (leaveEnd(s) && stamp(s.end) > leaveEnd(s)!)) && stamp(s.start) < stamp(g.end) && stamp(s.end) > stamp(g.start));
   const heldText = (s: OnCallShift) => (s.leavesOn ? w.wasLeaving(s.staff.name, f.date(s.leavesOn)) : w.wasOff(s.staff.name));
   const handoff = handoffs(live, lang);
-  // A phone shows the shift on now and the next; the rest wait behind "See the whole week".
+  // A phone shows the shift on now and the next; the rest wait behind "See whole week".
   const first = phoneStart(slots.map((x) => x.s), week.today);
   const link = (monday: string) => (monday === thisWeek ? "/crisis" : `/crisis?week=${monday}`);
   return (

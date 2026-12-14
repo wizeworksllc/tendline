@@ -86,7 +86,7 @@ export function CopyHolidaysDialog({ page }: { page: HolidaysPage }) {
   const from = page.year - 1;
   return (
     <FormDialog
-      trigger={<Button>{w.copy(from)}</Button>}
+      trigger={<Button>{w.copy}</Button>}
       title={w.copyTitle(from, page.year)}
       description={kept ? w.copyKept(kept) : w.copyText}
       action={copyHolidays.bind(null, page.year)}

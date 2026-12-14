@@ -217,7 +217,7 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
       title={w.changeTitle(auth.number)}
       description={w.changeText(auth.version + 1, auth.version)}
       action={changeAuthorization.bind(null, clientId, auth.id)}
-      submitLabel={w.addVersion(auth.version + 1)}
+      submitLabel={w.addVersion}
     >
       {(v) => (
         <>

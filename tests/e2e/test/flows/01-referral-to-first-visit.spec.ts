@@ -69,10 +69,10 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await expect(panel.getByText("Contacted", { exact: true }).first()).toBeVisible();
 
   // 4. Accepting makes the client, without typing anything again (REF-06).
-  await panel.getByRole("button", { name: "Accept and create client" }).click();
+  await panel.getByRole("button", { name: "Accept and create" }).click();
   await save(page, "Accept referral");
   await expect(page.getByText("Referral accepted")).toBeVisible();
-  await page.getByRole("link", { name: "Open the client record" }).click();
+  await page.getByRole("link", { name: "Open client record" }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const clientUrl = page.url().replace(/\/$/, "");
 

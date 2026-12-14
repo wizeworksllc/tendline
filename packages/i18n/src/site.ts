@@ -166,6 +166,7 @@ export interface SiteWords {
   cardBody: string;
   call: (phone: string) => string;
   dayOrNight: string;
+  dangerToLife: string;
   call911: string;
   cardCode: (code: string) => string;
   cardStaffTitle: (agency: string) => string;
@@ -440,7 +441,9 @@ const en: SiteWords = {
   cardBody: "If they seem upset or unsafe, stay calm, give them space, and call us. We know them and can talk you through it.",
   call: (phone) => `Call ${phone}`,
   dayOrNight: "Day or night",
-  call911: "Danger to life? Call 911",
+  /** Beside the Call 911 button. */
+  dangerToLife: "Danger to life?",
+  call911: "Call 911",
   cardCode: (code) => `Card ${code}. Give this code when you call, so we can find the right plan.`,
   cardStaffTitle: (agency) => `${agency} staff`,
   cardStaffBody: "Scan this card from the Tendline app to check in. This page never shows who the card belongs to.",
@@ -974,7 +977,8 @@ const es: SiteWords = {
   cardBody: "Si parece alterada o en peligro, mantenga la calma, dele espacio y llámenos. La conocemos y podemos guiarle.",
   call: (phone) => `Llame al ${phone}`,
   dayOrNight: "De día o de noche",
-  call911: "¿Peligro de vida? Llame al 911",
+  dangerToLife: "¿Peligro de vida?",
+  call911: "Llame al 911",
   cardCode: (code) => `Tarjeta ${code}. Dé este código cuando llame, para encontrar el plan correcto.`,
   cardStaffTitle: (agency) => `Personal de ${agency}`,
   cardStaffBody: "Escanee esta tarjeta desde la app Tendline para registrar la llegada. Esta página nunca muestra de quién es la tarjeta.",

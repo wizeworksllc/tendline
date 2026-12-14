@@ -94,7 +94,7 @@ export function TeamMemberCard({ member }: { member: WebsiteTeamMember }) {
               title={w.takeOffTitle(member.name)}
               confirmLabel={w.takeOffConfirm}
               pendingLabel={w.takingOff}
-              cancelLabel={w.keep(member.name)}
+              cancelLabel={w.keep}
               impact={async () => ({
                 lines: [
                   { tone: "main", result: w.offNow, detail: w.recordStays },

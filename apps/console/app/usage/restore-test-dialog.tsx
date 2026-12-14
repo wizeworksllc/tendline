@@ -9,7 +9,7 @@ import { logRestoreTest } from "../actions";
 export function RestoreTestDialog({ today }: { today: string }) {
   return (
     <FormDialog
-      trigger={<Button size="sm">Log a restore test</Button>}
+      trigger={<Button size="sm">Log restore test</Button>}
       title="Log a restore test"
       description="Restore last night's backup to a scratch server, check it, then log it here. Run one each quarter."
       action={logRestoreTest}

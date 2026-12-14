@@ -132,10 +132,11 @@ export default async function HomePage() {
               <Card className="order-1 hidden lg:flex">
                 <CardBody className="gap-3">
                   <Heading level={2} size={6}>{t.happeningNow}</Heading>
-                  <a href={telHref(branding.crisisLineNumber)} className="btn btn-primary justify-start">
+                  <a href={telHref(branding.crisisLineNumber)} aria-label={t.callNumber(branding.crisisLineNumber)} className="btn btn-primary justify-start">
                     <PhoneCall aria-hidden className="size-5" />
-                    {t.callNumber(branding.crisisLineNumber)}
+                    {t.callNow}
                   </a>
+                  <p className="font-semibold">{branding.crisisLineNumber}</p>
                   <p className="text-sm text-secondary">{t.happeningNowHelp}</p>
                 </CardBody>
               </Card>

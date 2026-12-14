@@ -48,7 +48,7 @@ export function EndMemberButton({ clientId, memberId, name }: { clientId: string
       title={w.takeOffTitle(name)}
       confirmLabel={w.takeOff}
       pendingLabel={w.takingOff}
-      cancelLabel={w.keep(name.split(" ")[0]!)}
+      cancelLabel={w.keep}
       impact={() => teamImpact(clientId, memberId)}
       remove={() => endTeamMember(clientId, memberId)}
     />

@@ -48,7 +48,7 @@ test.describe("flow 6: crisis call", () => {
     await page.getByRole("textbox", { name: "What happened" }).fill(happened);
     await page.getByRole("radio", { name: "Calmed by phone" }).check();
     await page.getByRole("textbox", { name: "Length in minutes (optional)" }).fill("6");
-    await page.getByRole("button", { name: "End call and save" }).last().click();
+    await page.getByRole("button", { name: "End and save" }).last().click();
     await expect(page.getByText("Call saved")).toBeVisible();
     await field.close();
 

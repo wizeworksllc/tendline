@@ -62,7 +62,7 @@ describe("CrisisFrame band", () => {
     expect(out).toContain(">YR<");
     expect(out).toContain("caller Mother");
     expect(out).toContain("Send a consultant");
-    expect(out).toContain("End call and save");
+    expect(out).toContain("End and save");
     expect(out).toContain("bg-neutral");
     expect(out).toContain("Live crisis call");
     // Ending the call saves it: not a red, destructive button.

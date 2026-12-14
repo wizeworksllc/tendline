@@ -463,7 +463,7 @@ const es: Words = {
     showing: (range, total) => `Se muestran ${range} de ${total}`,
     pages: "Páginas",
   },
-  pin: { pin: "Fijar en la barra lateral", unpin: "Quitar de la barra" },
+  pin: { pin: "Fijar en barra lateral", unpin: "Quitar de la barra" },
   removing: {
     working: "Calculando qué cambia…",
     failed: "No se pudo calcular qué cambia. Vuelva a intentarlo.",

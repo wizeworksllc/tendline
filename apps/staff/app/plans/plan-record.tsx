@@ -73,7 +73,7 @@ export async function PlanRecord({
           {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}
           {latest && (
             <Link href={`/plans/${latest.id}`} className="btn btn-primary">
-              {w.openLatest(latest.version, terms.planStatus[latest.status])}
+              {w.openLatest}
             </Link>
           )}
         </div>

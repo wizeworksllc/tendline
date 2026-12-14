@@ -19,7 +19,7 @@ export function RosterMore({ count, children }: { count: number; children: React
       {children}
       {count > 2 && (
         <Button className="self-start @lg:hidden" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? w.showLess : w.seeWeek(count)}
+          {open ? w.showLess : w.seeWeek}
         </Button>
       )}
     </div>
