@@ -102,7 +102,7 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 
 1. Family or consultant reports it.
 2. Operations deactivates the old token and prints a new card in one action (see [Visit verification](../03-architecture/visit-verification.md)).
-3. Scans of the old card are rejected and flagged.
+3. A scan of the old card still checks the visit in, flagged `CARD_INACTIVE` for the supervisor, and every active Operations person gets a notice ([Visit verification](../03-architecture/visit-verification.md), card lifecycle).
 
 ## 9. Family or facility signs a plan
 

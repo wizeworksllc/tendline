@@ -3509,6 +3509,16 @@ export interface MyDay {
   notesToFinish: VisitSummary[];
   /** VISIT-10: today's facility sessions, not cancelled, in time order. */
   sessions: FacilitySession[];
+  /** VISIT-01: the units left on the authorization of each of today's visits still to do, not started or not checked out (the consultant's own_units_left scope). */
+  unitsLeft: MyUnitsLeft[];
+}
+
+/** VISIT-01: units left on a visit's authorization, as the field client page shows them; no authorization number. */
+export interface MyUnitsLeft {
+  visitId: string;
+  left: number;
+  unit: ServiceUnit;
+  endDate: string;
 }
 
 /** PAY-02: a pay period is open until it is exported; then it is locked. */

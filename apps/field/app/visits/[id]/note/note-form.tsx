@@ -76,7 +76,8 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
   const locked = lock !== null;
   const fields = template?.fields ?? [];
   const { done, of } = progress(fields, answers, page);
-  const justSigned = note?.signedAt && !initial.note?.signedAt;
+  // APPR-03: after a send-back the page opens on the signed version, and the fix is signed as a new one.
+  const justSigned = note?.signedAt && (!initial.note?.signedAt || note.version !== initial.note.version);
   // The footer names what is still missing, and shrinks as each one is answered.
   const stillMissing = fields.filter((field) => missing.has(field.key));
   const footerError = stillMissing.length ? t.note.answerFirst(stillMissing.map((field) => field.label).join(", ")) : null;

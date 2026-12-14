@@ -38,6 +38,7 @@ export {
   Files,
   GraduationCap,
   Heading2,
+  Hourglass,
   House,
   IdCard,
   ImageIcon,

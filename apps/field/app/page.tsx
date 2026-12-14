@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { ContentToday, FacilitySession, MyDay, MyDrive, VisitSummary } from "@tendline/contracts";
-import { AlertTriangle, Bell, Car, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, MapPin, QrCode } from "@tendline/ui/icons";
+import type { ContentToday, FacilitySession, MyDay, MyDrive, MyUnitsLeft, VisitSummary } from "@tendline/contracts";
+import { AlertTriangle, Bell, Car, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, Hourglass, MapPin, QrCode } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { StateLabel, visitState } from "@/components/state-label";
@@ -26,8 +26,8 @@ export async function generateMetadata() {
 const what = (v: VisitSummary, w: Words, drive?: MyDrive) =>
   [v.service.name, w.terms.visitLocation[v.location], drive && w.f.miles(drive.miles)].filter(Boolean).join(" · ");
 
-/** What a row needs beyond the visit: its drive, and whether the client moved since the last visit. */
-type Extra = { drive?: MyDrive | undefined; moved: boolean };
+/** What a row needs beyond the visit: its drive, the units left on its authorization (VISIT-01), and whether the client moved since the last visit. */
+type Extra = { drive?: MyDrive | undefined; units?: MyUnitsLeft | undefined; moved: boolean };
 
 export default async function TodayPage() {
   const res = await api("/me/day");
@@ -46,7 +46,11 @@ export default async function TodayPage() {
   const at = (v: VisitSummary) => `${v.scheduledStart.day}T${v.scheduledStart.time}`;
   const earlier = next ? rest.filter((v) => at(v) < at(next)) : [];
   const later = next ? rest.filter((v) => at(v) >= at(next)) : rest;
-  const extra = (v: VisitSummary): Extra => ({ drive: day.drives.find((d) => d.visitId === v.id), moved: day.newAddress.includes(v.id) });
+  const extra = (v: VisitSummary): Extra => ({
+    drive: day.drives.find((d) => d.visitId === v.id),
+    units: day.unitsLeft.find((u) => u.visitId === v.id),
+    moved: day.newAddress.includes(v.id),
+  });
   const owed = [...day.notesToFinish, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))];
 
   return (
@@ -229,7 +233,7 @@ function NewsCards({ news, agency, w }: { news: ContentToday; agency: string; w:
   );
 }
 
-function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra) {
+function NextVisit({ v, w, drive, units, moved }: { v: VisitSummary; w: Words } & Extra) {
   const { t, f } = w;
   const now = v.status === "in_progress";
   return (
@@ -265,6 +269,12 @@ function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra
               {t.home.leaveBy(f.clock(drive.leaveBy))}
             </p>
           )}
+          {units && (
+            <p className="flex items-center gap-2">
+              <Hourglass aria-hidden className="size-4 shrink-0" />
+              {t.home.unitsLeft(f.units(units.left, units.unit))}
+            </p>
+          )}
         </div>
         </div>
         {now ? (
@@ -282,14 +292,15 @@ function NextVisit({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra
   );
 }
 
-function VisitRow({ v, w, drive, moved }: { v: VisitSummary; w: Words } & Extra) {
-  const { f } = w;
+function VisitRow({ v, w, drive, units, moved }: { v: VisitSummary; w: Words } & Extra) {
+  const { t, f } = w;
   const inner = (
     <>
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(v.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{clientName(v.client)}</span>
         <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
+        {units && <span className="text-sm text-base-content/70">{t.home.left(f.units(units.left, units.unit))}</span>}
         <span className="mt-1 empty:hidden @sm:hidden"><Shown v={v} w={w} moved={moved} /></span>
       </span>
       <span className="hidden @sm:contents"><Shown v={v} w={w} moved={moved} /></span>

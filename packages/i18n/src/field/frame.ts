@@ -40,6 +40,10 @@ const en = {
     checkIn: "Check in",
     /** The drive to the next visit, from the stop before it. */
     leaveBy: (time: string) => `Leave by ${time} to arrive on time`,
+    /** VISIT-01: the units left on the visit's authorization, such as "12.5 h" or "6 units". */
+    unitsLeft: (units: string) => `${units} left on the authorization`,
+    /** The same, short, in a row of later visits. */
+    left: (units: string) => `${units} left`,
     /** On a visit whose client moved since this person last went there. */
     newAddress: "New address",
     thisWeek: "This week",
@@ -107,6 +111,8 @@ const es: typeof en = {
     openVisit: "Abrir la visita",
     checkIn: "Registrar llegada",
     leaveBy: (time) => `Salga a las ${time} para llegar a tiempo`,
+    unitsLeft: (units) => `Quedan ${units} en la autorización`,
+    left: (units) => `Quedan ${units}`,
     newAddress: "Dirección nueva",
     thisWeek: "Esta semana",
     hours: (hours) => `${hours} horas`,
