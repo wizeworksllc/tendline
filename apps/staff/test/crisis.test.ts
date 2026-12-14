@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
-import { followUpBadge, rosterColumns, span, spanLines } from "../lib/crisis";
+import { followUpBadge, phoneStart, rosterColumns, span, spanLines } from "../lib/crisis";
 
 const staff = { id: "s1", name: "Lena Ochoa" };
 /** The clock may put a narrow no-break space before AM or PM. */
@@ -55,5 +55,18 @@ describe("crisis line words", () => {
       const cols = Number(/@lg:grid-cols-(\d)/.exec(rosterColumns(n))![1]);
       expect(n % cols === 0 || n % cols >= 2, `${n} cards in ${cols} columns`).toBe(true);
     }
+  });
+
+  it("CRISIS-01 starts a phone's roster at the shift on now, or the first of a week that is over", () => {
+    const day = (d: string) => ({ end: { day: d, time: "08:00" } });
+    const week = [day("2026-12-15"), day("2026-12-16"), day("2026-12-17"), day("2026-12-18")];
+    expect(phoneStart(week, { day: "2026-12-15", time: "21:00" })).toBe(1);
+    expect(phoneStart(week, { day: "2026-12-14", time: "09:00" })).toBe(0);
+    expect(phoneStart(week, { day: "2026-12-20", time: "09:00" })).toBe(0);
+  });
+
+  it("CRISIS-01 names the phone roster's button with the week's count, in English and Spanish", () => {
+    expect(staffWords("en").office.crisis.seeWeek(7)).toBe("See the whole week (7)");
+    expect(staffWords("es").office.crisis.seeWeek(7)).toBe("Ver toda la semana (7)");
   });
 });

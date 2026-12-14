@@ -33,6 +33,16 @@ export const spanLines = (s: { start: LocalTime; end: LocalTime }, lang: Lang, f
   staffWords(lang).shared.crisis.until(at(s.end, lang)),
 ];
 
+/**
+ * CRISIS-01: where a phone's roster starts: the first slot not yet over (the
+ * shift on now, or the next one), or the first of a week that is all past.
+ */
+export function phoneStart(slots: { end: LocalTime }[], now: LocalTime): number {
+  const t = `${now.day}T${now.time}`;
+  const i = slots.findIndex((s) => `${s.end.day}T${s.end.time}` > t);
+  return i < 0 ? 0 : i;
+}
+
 /** "8 PM today", "8 AM tomorrow", or "Sat 8 AM" further out. */
 export function soon(t: LocalTime, today: string, lang: Lang): string {
   const w = staffWords(lang).shared.when;
