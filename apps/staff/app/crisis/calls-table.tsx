@@ -57,16 +57,18 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                     <Link href={callHref(k)} className="row-link whitespace-nowrap outline-none focus-visible:underline" aria-label={w.openCall(name, received(k.receivedAt, today, lang))}>
                       {received(k.receivedAt, today, lang)}
                     </Link>
-                    {k.minutes !== null && <span className="text-sm font-normal text-secondary">{f.duration(k.minutes)}</span>}
-                    <span className="truncate font-normal @4xl:hidden">
-                      {client}
-                      <span className="text-secondary"> · {k.caller}</span>
+                    {/* Under 56rem of table the client and caller have no columns: the client takes its own line, and the caller one with the length, wide enough for "Group home" or "Grandmother". */}
+                    <span className="font-normal @4xl:hidden">{client}</span>
+                    <span className="block max-w-48 truncate text-sm font-normal text-secondary @4xl:hidden" title={k.caller}>
+                      {k.minutes !== null ? `${k.caller} · ${f.duration(k.minutes)}` : k.caller}
                     </span>
+                    {k.minutes !== null && <span className="hidden text-sm font-normal text-secondary @4xl:inline">{f.duration(k.minutes)}</span>}
                   </span>
                 </th>
                 <td data-label={w.client} className="hidden align-top whitespace-nowrap @4xl:table-cell">{client}</td>
-                <td data-label={w.caller} className="hidden max-w-40 align-top @4xl:table-cell">
-                  <span className="line-clamp-1" title={k.caller}>{k.caller}</span>
+                <td data-label={w.caller} className="hidden align-top @4xl:table-cell">
+                  {/* A short caller type keeps its width; a long one stops at 11rem. */}
+                  <span className="block max-w-44 truncate whitespace-nowrap" title={k.caller}>{k.caller}</span>
                 </td>
                 <td data-label={w.whatHappened} className="align-top">
                   <span className="flex max-w-prose flex-col">
@@ -74,7 +76,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                     <span className="line-clamp-2">{k.situation}</span>
                   </span>
                 </td>
-                <td data-label={w.outcome} className="align-top">
+                <td data-label={w.outcome} className="align-top whitespace-nowrap">
                   {k.outcome === "emergency" ? <StateLabel text={terms.crisisOutcome[k.outcome]} tone="error" /> : terms.crisisOutcome[k.outcome]}
                 </td>
                 {wide && (

@@ -77,3 +77,17 @@ export function followUpState(f: CrisisCall["followUp"], lang: Lang): { text: st
   if (f.doneOn) return { text: staffWords(lang).shared.crisis.done(kind), tone: "ok" };
   return { text: f.staff ? `${kind}, ${f.staff.name}` : kind, tone: "warning" };
 }
+
+/**
+ * CRISIS-01: how many roster cards share a row, by the roster's own width.
+ * Wide (from 56rem: 1280 and up): the whole week in one even row. Middle (from
+ * 32rem: a 1024 screen): two or three to a row, never a lone card on its own
+ * row. Narrow (a phone): one under another. Literal class names, so Tailwind
+ * finds them.
+ */
+const ROSTER_WIDE = ["", "@4xl:grid-cols-1", "@4xl:grid-cols-2", "@4xl:grid-cols-3", "@4xl:grid-cols-4", "@4xl:grid-cols-5", "@4xl:grid-cols-6", "@4xl:grid-cols-7"];
+const ROSTER_MIDDLE = ["", "@lg:grid-cols-1", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-2", "@lg:grid-cols-3", "@lg:grid-cols-3", "@lg:grid-cols-4"];
+export const rosterColumns = (n: number) => {
+  const i = Math.min(Math.max(n, 1), 7);
+  return `grid grid-cols-1 gap-3 ${ROSTER_MIDDLE[i]} ${ROSTER_WIDE[i]}`;
+};
