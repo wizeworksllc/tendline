@@ -160,30 +160,30 @@ export const showsState = (v: Pick<VisitSummary, "status" | "late">) => v.status
 
 /** The narrowest the day timeline's hours get, in px: 56rem less the 11rem name column, at 1280 px. */
 export const TIMELINE_MIN_PX = 720;
+/** A block is never narrower than this, in px (6.5rem): room for "Zepeda, N." over "9:00 AM". */
+export const BLOCK_MIN_PX = 104;
 
 /**
- * VISIT-01: which blocks on one consultant's row are too narrow for their
- * client and time, and the line each one's label takes under the row so no
- * two labels overlap. Measured at the narrowest the timeline gets, with about
- * 7.5 px a character for the bold name. A block that fits has no entry.
+ * VISIT-01: the lane of each block on one consultant's row. A block is as wide
+ * as its booked time, but never under BLOCK_MIN_PX, so its client and time
+ * read inside it. Where two blocks would then overlap at the narrowest the
+ * timeline gets, the later one takes the next lane down and the row grows.
  */
-export function labelLanes(
-  blocks: readonly { id: string; start: number; end: number; name: string; time: string }[],
+export function blockLanes(
+  blocks: readonly { id: string; start: number; end: number }[],
   hours: { first: number; last: number },
   px = TIMELINE_MIN_PX,
 ): Map<string, number> {
   const perMinute = px / ((hours.last - hours.first) * 60);
   const x = (m: number) => (m - hours.first * 60) * perMinute;
-  const lanes: number[] = []; // where each lane's last label ends, in px
+  const lanes: number[] = []; // where each lane's last block ends, in px
   const out = new Map<string, number>();
-  for (const b of [...blocks].sort((a, c) => a.start - c.start)) {
-    const inside = Math.max(b.name.length, b.time.length) * 7.5 + 24; // edge and padding
-    if (x(b.end) - x(b.start) >= inside) continue;
+  for (const b of [...blocks].sort((p, q) => p.start - q.start)) {
     const left = x(b.start);
-    const width = (b.name.length + b.time.length + 3) * 6.5; // "Zepeda, N. · 9:00 AM" in small type
-    let lane = lanes.findIndex((end) => end + 8 <= left);
+    const right = Math.max(x(b.end), left + BLOCK_MIN_PX);
+    let lane = lanes.findIndex((end) => end + 4 <= left);
     if (lane < 0) lane = lanes.length;
-    lanes[lane] = left + width;
+    lanes[lane] = right;
     out.set(b.id, lane);
   }
   return out;

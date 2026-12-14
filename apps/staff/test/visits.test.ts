@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
 import { clientLabel, seesAllNames } from "../lib/clients";
-import { distance, labelLanes, showsState, timelineHours } from "../lib/visits";
+import { blockLanes, distance, showsState, timelineHours } from "../lib/visits";
 
 const isaiah = { firstName: "Isaiah", lastName: "Bhatia" };
 const at = (h: number, m = 0) => h * 60 + m;
@@ -49,22 +49,23 @@ describe("Visits pages (VISIT-01, VISIT-02, CLIENT-01)", () => {
   });
 });
 
-describe("Day timeline labels (VISIT-01)", () => {
+describe("Day timeline lanes (VISIT-01)", () => {
   const hours = { first: 7, last: 20 };
-  const block = (id: string, h: number, m: number, minutes: number) => ({ id, start: at(h, m), end: at(h, m) + minutes, name: "Zepeda, N.", time: "9:00 AM" });
+  const block = (id: string, h: number, m: number, minutes: number) => ({ id, start: at(h, m), end: at(h, m) + minutes });
 
-  it("VISIT-01 a block wide enough keeps its words inside", () => {
-    expect(labelLanes([block("a", 9, 0, 180)], hours).size).toBe(0);
+  it("VISIT-01 blocks far enough apart share one lane", () => {
+    expect([...blockLanes([block("a", 9, 0, 60), block("b", 13, 0, 60), block("c", 15, 30, 60)], hours).values()]).toEqual([0, 0, 0]);
   });
 
-  it("VISIT-01 a narrow block's words go under the row", () => {
-    expect(labelLanes([block("a", 9, 0, 60)], hours)).toEqual(new Map([["a", 0]]));
-  });
-
-  it("VISIT-01 labels that would overlap take the next line; ones far apart share a line", () => {
-    const lanes = labelLanes([block("a", 9, 0, 30), block("b", 9, 45, 30), block("c", 13, 0, 30)], hours);
+  it("VISIT-01 a block that would overlap the one before at its minimum width takes the next lane", () => {
+    const lanes = blockLanes([block("a", 9, 0, 60), block("b", 10, 0, 60), block("c", 13, 0, 60)], hours);
     expect(lanes.get("a")).toBe(0);
     expect(lanes.get("b")).toBe(1);
     expect(lanes.get("c")).toBe(0);
+  });
+
+  it("VISIT-01 a block back in the first lane once there is room", () => {
+    const lanes = blockLanes([block("a", 9, 0, 30), block("b", 9, 30, 30), block("c", 11, 0, 60)], hours);
+    expect([lanes.get("a"), lanes.get("b"), lanes.get("c")]).toEqual([0, 1, 0]);
   });
 });

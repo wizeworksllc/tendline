@@ -5,7 +5,7 @@ import type { VisitSummary } from "@tendline/contracts";
 import { LOCALES } from "@tendline/i18n";
 import { clientLabel, listName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { labelLanes, timelineHours, visitState } from "@/lib/visits";
+import { blockLanes, timelineHours, visitState } from "@/lib/visits";
 import { readerZone } from "@/lib/zone";
 import type { Tone } from "@/components/state-label";
 
@@ -17,6 +17,9 @@ export const EDGE: Record<Tone, string> = { // slop-ok: colour classes, not word
   error: "border-s-error",
   muted: "border-s-base-300",
 };
+
+/** One lane of blocks, in rem: a 2.75rem block and its gap. */
+const LANE_REM = 3.25;
 
 const minutesOf = (time: string) => {
   const [h, m] = time.split(":").map(Number);
@@ -73,59 +76,35 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
           </div>
           {people.map(([id, person]) => {
             const mine = onDay.filter((v) => v.staff.id === id);
-            const shown = mine.map((v) => ({
-              v,
-              state: visitState(v, lang),
-              name: clientLabel(v.client, fullNames, true),
-              full: fullNames ? listName(v.client) : clientLabel(v.client, false),
-              time: f.clock(v.scheduledStart.time),
-            }));
-            // A block too narrow for its name and time keeps its colour; its words go on a line under the row.
-            const lanes = labelLanes(shown.map((s) => ({ id: s.v.id, start: start(s.v), end: end(s.v), name: s.name, time: s.time })), { first, last });
-            const lines = lanes.size ? Math.max(...lanes.values()) + 1 : 0;
+            // Blocks too close for their words take a second lane; the row grows by one block height a lane.
+            const lanes = blockLanes(mine.map((v) => ({ id: v.id, start: start(v), end: end(v) })), { first, last });
+            const count = Math.max(1, ...[...lanes.values()].map((l) => l + 1));
             return (
               <div key={id} className="grid grid-cols-[11rem_minmax(0,1fr)] border-b border-base-300 last:border-b-0">
                 <Link href={`/visits?staff=${id}${day === today ? "" : `&day=${day}`}`} className="link link-hover truncate px-3 py-3.5 text-sm font-semibold">
                   {person}
                 </Link>
-                <div className="relative">
-                  <div className="relative h-13">
-                    {shown.map(({ v, state, name, full, time }) => (
+                <div className="relative" style={{ height: `${count * LANE_REM}rem` }}>
+                  {mine.map((v) => {
+                    const state = visitState(v, lang);
+                    const name = clientLabel(v.client, fullNames, true);
+                    const full = fullNames ? listName(v.client) : name;
+                    const time = f.clock(v.scheduledStart.time);
+                    const lane = lanes.get(v.id) ?? 0;
+                    return (
                       <Link
                         key={v.id}
                         href={`/visits/${v.id}`}
                         aria-label={t.block(full, state.text, time, f.clock(v.scheduledEnd.time))}
                         title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${full} · ${v.staff.name} · ${state.text}`}
-                        className={clickableCardClasses({ className: `absolute inset-y-1 justify-center gap-0 overflow-hidden border-s-4 px-2 py-0.5 leading-tight no-underline ${EDGE[state.tone]}` })}
-                        style={{ left: at(start(v)), width: `max(calc(${at(end(v))} - ${at(start(v))} - 4px), 1rem)` }}
+                        className={clickableCardClasses({ className: `absolute h-11 min-w-[6.5rem] justify-center gap-0 overflow-hidden border-s-4 px-2 py-0.5 leading-tight no-underline ${EDGE[state.tone]}` })}
+                        style={{ top: `${lane * LANE_REM + 0.25}rem`, left: at(start(v)), width: `calc(${at(end(v))} - ${at(start(v))} - 4px)` }}
                       >
-                        {!lanes.has(v.id) && (
-                          <>
-                            <span className="truncate text-sm font-semibold">{name}</span>
-                            <span className="truncate text-xs tabular-nums text-secondary">{time}</span>
-                          </>
-                        )}
+                        <span className="truncate text-sm font-semibold">{name}</span>
+                        <span className="truncate text-sm tabular-nums text-secondary">{time}</span>
                       </Link>
-                    ))}
-                  </div>
-                  {lines > 0 && (
-                    // The words of the narrow blocks, each starting under its block. Hidden from a screen reader: the block's label says it all.
-                    <div aria-hidden className="relative" style={{ height: `${lines * 1.25 + 0.25}rem` }}>
-                      {shown
-                        .filter((s) => lanes.has(s.v.id))
-                        .map(({ v, name, time }) => (
-                          <Link
-                            key={v.id}
-                            href={`/visits/${v.id}`}
-                            tabIndex={-1}
-                            className="absolute whitespace-nowrap text-xs leading-5 no-underline"
-                            style={{ left: at(start(v)), top: `${lanes.get(v.id)! * 1.25}rem` }}
-                          >
-                            <span className="font-semibold">{name}</span> <span className="tabular-nums text-secondary">· {time}</span>
-                          </Link>
-                        ))}
-                    </div>
-                  )}
+                    );
+                  })}
                   {now !== null && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-error" style={{ left: at(now) }} />}
                 </div>
               </div>
