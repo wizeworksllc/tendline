@@ -91,11 +91,11 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F01 | Sign in | `/sign-in` | none | review | 9 | |  | Same frame as S01. Fine. |
+| F01 | Sign in | `/sign-in` | none | ready | 9 | |  | Same frame as S01. Fine. |
 | F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
 | F03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | F04 | Set password | `/set-password` | link from email | todo | | | | |
-| F05 | Today | `/` | Consultant | todo | | | | |
+| F05 | Today | `/` | Consultant | fixing | 7 | 7 | | Later today low on phone; 0 units not flagged; "54 h left"; Sent back not a badge; notes below news on computer; mono times, no row arrows. |
 | F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | todo | | | | |
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | todo | | | | |
 | F08 | Visit in progress | `/visits/[id]` | Consultant | todo | | | | |
