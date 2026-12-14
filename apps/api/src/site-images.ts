@@ -44,6 +44,23 @@ sharp.concurrency(1);
 /** A brand picture is kept at most this many pixels on its longest side. */
 const BRAND_PICTURE_SIZE = 1024;
 
+/**
+ * PLAT-10, D-38: a brand image's copy for email, kept at <key>/email. Mail
+ * clients show no drawing (SVG), and Outlook on Windows shows no WebP, so it
+ * is a PNG, at most this big: about four times the size the header band
+ * shows it, for sharp screens.
+ */
+const EMAIL_BOX = { width: 600, height: 128 };
+
+/** The email copy of a brand image: a PNG that fits EMAIL_BOX. */
+export async function emailPicture(bytes: Uint8Array, facts: ImageFacts): Promise<Uint8Array> {
+  // A drawing is drawn at the size it is needed, so its edges stay sharp.
+  const scale = Math.min(EMAIL_BOX.width / (facts.width ?? EMAIL_BOX.width), EMAIL_BOX.height / (facts.height ?? EMAIL_BOX.height));
+  const input = facts.contentType === "image/svg+xml" ? sharp(bytes, { density: Math.min(2400, Math.max(1, Math.ceil(72 * scale))) }) : sharp(bytes);
+  const out = await input.resize({ ...EMAIL_BOX, fit: "inside" }).png({ compressionLevel: 9 }).toBuffer();
+  return new Uint8Array(out);
+}
+
 export interface SavedImage {
   contentType: SiteImageType;
   width: number | null;
@@ -273,6 +290,7 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
         // The files first: a row never points at a file that is not there.
         await storage.put(blobKey, saved.main, saved.contentType);
         for (const s of saved.smaller) await storage.put(`${blobKey}/${s.width}`, s.bytes, saved.contentType);
+        if (isBrand(slot)) await storage.put(`${blobKey}/email`, await emailPicture(saved.main, saved), "image/png");
         await tx.delete(siteImages).where(eq(siteImages.slot, slot));
         await tx.insert(siteImages).values({
           id,
@@ -391,20 +409,34 @@ const NO_PERSON = "No staff member with that ID";
 /**
  * WEB-08: an image's bytes, for the public website, at a smaller width when
  * asked (?w=) and kept. Public by design; the address changes when it is
- * replaced, so it is cached for a year.
+ * replaced, so it is cached for a year. A brand image's email copy (?as=email,
+ * PLAT-10) is made the first time it is asked for when the image was uploaded
+ * before email copies were kept.
  */
-export async function sendSiteImage(c: Context<Env>, db: Db, storage: StorageAdapter, id: string, width: number | null): Promise<Response> {
+export async function sendSiteImage(c: Context<Env>, db: Db, storage: StorageAdapter, id: string, ask: { width: number | null; email: boolean }): Promise<Response> {
   const row = await withTenant(db, { tenantId: c.var.tenantId, userId: null, zone: zoneOf(c) }, async (tx) => {
-    const [r] = await tx.select({ blobKey: siteImages.blobKey, contentType: siteImages.contentType, width: siteImages.width }).from(siteImages).where(eq(siteImages.id, id));
+    const [r] = await tx
+      .select({ slot: siteImages.slot, blobKey: siteImages.blobKey, contentType: siteImages.contentType, width: siteImages.width, height: siteImages.height })
+      .from(siteImages)
+      .where(eq(siteImages.id, id));
     return r ?? null;
   });
   if (!row) return fail(c, 404, "NOT_FOUND", "No image with that ID");
-  const smaller = width !== null && row.width !== null && width < row.width && sitePhotoWidths(row.width).includes(width);
-  const file = await storage.get(smaller ? `${row.blobKey}/${width}` : row.blobKey);
+  if (ask.email && !isBrand(row.slot)) return fail(c, 404, "NOT_FOUND", "Only a logo, icon or wordmark has an email copy");
+  const smaller = ask.width !== null && row.width !== null && ask.width < row.width && sitePhotoWidths(row.width).includes(ask.width);
+  const key = ask.email ? `${row.blobKey}/email` : smaller ? `${row.blobKey}/${ask.width}` : row.blobKey;
+  let file = await storage.get(key);
+  if (!file && ask.email) {
+    const main = await storage.get(row.blobKey);
+    if (main) {
+      await storage.put(key, await emailPicture(main.bytes, row), "image/png");
+      file = await storage.get(key);
+    }
+  }
   if (!file) return fail(c, 404, "NOT_FOUND", "The image is missing from storage");
   return new Response(file.bytes as Uint8Array<ArrayBuffer>, {
     headers: {
-      "Content-Type": row.contentType,
+      "Content-Type": ask.email ? "image/png" : row.contentType,
       "Content-Length": String(file.bytes.byteLength),
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",

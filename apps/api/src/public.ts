@@ -114,7 +114,8 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No image with that ID");
     const w = Number(c.req.query("w"));
-    return sendSiteImage(c, db, opts.storage, id, Number.isInteger(w) && w > 0 ? w : null);
+    // PLAT-10: ?as=email asks for a brand image's PNG copy, for the header of the agency's emails.
+    return sendSiteImage(c, db, opts.storage, id, { width: Number.isInteger(w) && w > 0 ? w : null, email: c.req.query("as") === "email" });
   });
 
   // CONTENT-08: the agency's items for the public, and one of them. No sign-in; nothing about anyone.

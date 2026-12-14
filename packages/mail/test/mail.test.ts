@@ -41,6 +41,32 @@ describe("PLAT-10 the agency's look", () => {
     expect(demo.initials).toBe("HA");
   });
 
+  it("WEB-08 puts the agency's uploaded logo in the header band, drawn for the band's colour, sized and named", () => {
+    const at = (slot: string, width: number, height: number) => ({ src: `https://app.tk.example.invalid/media/${slot}?as=email`, width, height });
+    const images = { logo: at("logo", 800, 200), logo_dark: at("logo-dark", 800, 200), icon: at("icon", 128, 128), wordmark: at("word", 600, 100), wordmark_dark: at("word-dark", 600, 100) };
+    // T&K's band is blue with white text: the images drawn for dark backgrounds.
+    const withLogo = render(signInCode, { code: "481209", minutes: 10 }, { brand: mailBrand({ ...SAMPLE_AGENCIES.tk!, emailImages: images }) }).html;
+    expect(withLogo).toContain(`<img src="https://app.tk.example.invalid/media/logo-dark?as=email" width="160" height="40" alt="T&amp;K Innovators"`);
+    expect(withLogo).not.toContain("media/logo?as=email");
+    // The logo carries the name, so neither the initials nor the name in text show beside it.
+    expect(withLogo).not.toContain(">TK</td>");
+
+    // No logo for the band: the icon stands in for the initials, the wordmark for the name.
+    const noDarkLogo = { logo: images.logo, icon: images.icon, wordmark: images.wordmark, wordmark_dark: images.wordmark_dark };
+    const parts = render(signInCode, { code: "481209", minutes: 10 }, { brand: mailBrand({ ...SAMPLE_AGENCIES.tk!, emailImages: noDarkLogo }) }).html;
+    expect(parts).toContain(`<img src="https://app.tk.example.invalid/media/icon?as=email" width="32" height="32" alt=""`);
+    expect(parts).toContain(`<img src="https://app.tk.example.invalid/media/word-dark?as=email" width="156" height="26" alt="T&amp;K Innovators"`);
+
+    // A light band with dark text takes the ordinary logo.
+    const light = mailBrand({ ...SAMPLE_AGENCIES.tk!, theme: { tokens: { "--color-primary": "#F5D547", "--color-primary-content": "#111111" } }, emailImages: images });
+    expect(light.art.logo?.src).toContain("media/logo?as=email");
+
+    // Nothing uploaded: the initials and the name, as before.
+    const plain = render(signInCode, { code: "481209", minutes: 10 }, { brand: tk }).html;
+    expect(plain).toContain(">TK</td>");
+    expect(plain).not.toContain("<img src=");
+  });
+
   it("uses the agency's own face first and Arial after it", () => {
     expect(tk.font).toBe("'DM Sans', Arial, sans-serif");
     expect(mailBrand({ ...SAMPLE_AGENCIES.tk!, theme: { fonts: { sans: { family: "Nunito" } } } }).font).toBe("'Nunito', Arial, sans-serif");

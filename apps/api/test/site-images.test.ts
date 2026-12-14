@@ -2,11 +2,12 @@
 // where each one goes, and that one agency never reaches another's.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import sharp from "sharp";
-import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { getMailBranding, importTenants, resolveTenant, siteImages, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import { memoryStorage } from "@tendline/adapter-storage";
+import { memoryStorage, siteImageKey } from "@tendline/adapter-storage";
 import type { Branding, PublicSite, SiteImage, StaffDetail, WebsiteTeamMember } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { readImage, slotProblem } from "../src/site-images.ts";
@@ -182,6 +183,41 @@ describe("uploading website images (WEB-08)", () => {
     await call("/settings/website/images/logo", staff, { method: "DELETE" });
     await call("/settings/website/images/wordmark", staff, { method: "DELETE" });
     expect(((await (await call("/branding", portal)).json()) as Branding).logoLight).toBeNull();
+  });
+
+  it("PLAT-10 WEB-08 a brand image has a PNG copy for email, and the agency's email branding gives its full address", async () => {
+    const portal = "portal.demo.localhost";
+    // A drawing: mail clients show none, so the copy is drawn into a PNG, 128 pixels tall at most.
+    const [logo] = (await imagesOf(await put("logo_dark", svg("<rect width='200' height='50' fill='#fff'/>", 'viewBox="0 0 200 50"')))).filter((i) => i.slot === "logo_dark");
+    const copy = await call(`/public${logo!.src}?as=email`, portal);
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get("content-type")).toBe("image/png");
+    const facts = await sharp(new Uint8Array(await copy.arrayBuffer())).metadata();
+    expect([facts.format, facts.height]).toEqual(["png", 128]);
+    // The drawing keeps its shape, four times as wide as it is tall, give or take the rounding of its edge.
+    expect(Math.abs(facts.width! - 512)).toBeLessThanOrEqual(4);
+
+    const mail = await getMailBranding(t.app.db, portal);
+    expect(mail!.emailImages.logo_dark).toEqual({ src: `https://${portal}${logo!.src}?as=email`, width: 200, height: 50 });
+
+    // Uploaded before email copies were kept: made the first time it is asked for.
+    const id = randomUUID();
+    const blobKey = siteImageKey(tenantId, id);
+    const old = await picture(600, 100, "png");
+    await storage.put(blobKey, old, "image/png");
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.insert(siteImages).values({ id, tenantId, slot: "wordmark_dark", blobKey, contentType: "image/png", sizeBytes: old.byteLength, sha256: "0".repeat(64), width: 600, height: 100 }),
+    );
+    const made = await call(`/public/media/${id}?as=email`, portal);
+    expect(made.headers.get("content-type")).toBe("image/png");
+    expect((await sharp(new Uint8Array(await made.arrayBuffer())).metadata()).height).toBe(100);
+
+    // A photo has no email copy.
+    const [hero] = (await imagesOf(await put("hero", await picture(1600, 1200), PHOTO))).filter((i) => i.slot === "hero");
+    expect((await call(`/public${hero!.src}?as=email`, portal)).status).toBe(404);
+    await call("/settings/website/images/hero", staff, { method: "DELETE" });
+    await call("/settings/website/images/logo_dark", staff, { method: "DELETE" });
+    await call("/settings/website/images/wordmark_dark", staff, { method: "DELETE" });
   });
 
   it("WEB-08 asks for a photo's description in both languages and the client consent check", async () => {
