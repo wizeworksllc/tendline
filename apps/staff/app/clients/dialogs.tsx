@@ -66,7 +66,7 @@ export function EditProfileDialog({ client, centers, facilities }: { client: Cli
   const k = t.clients.field;
   return (
     <FormDialog
-      trigger={<Button aria-label={w.editProfile}>{t.common.edit}</Button>}
+      trigger={<Button size="sm" aria-label={w.editProfile}>{t.common.edit}</Button>}
       title={w.editProfile}
       description={fullName(client)}
       action={updateClient.bind(null, client.id)}
@@ -115,7 +115,7 @@ export function CoordinatorDialog({ client }: { client: ClientDetail }) {
   const k = t.clients.field;
   return (
     <FormDialog
-      trigger={<Button aria-label={w.editCoordinator}>{t.common.edit}</Button>}
+      trigger={<Button size="sm" aria-label={w.editCoordinator}>{t.common.edit}</Button>}
       title={w.editCoordinator}
       description={w.coordinatorText(fullName(client), client.regionalCenter.shortName ?? client.regionalCenter.name)}
       action={updateClient.bind(null, client.id)}
@@ -164,20 +164,21 @@ export interface ServiceOption {
 }
 
 /** AUTH-01: services are limited to the client's Regional Center (AUTH-02). */
-export function AddAuthorizationDialog({ client, services }: { client: ClientDetail; services: ServiceOption[] }) {
+/** size: "sm" beside a section heading (CLIENT-01 Overview); the page header keeps the full size. */
+export function AddAuthorizationDialog({ client, services, size }: { client: ClientDetail; services: ServiceOption[]; size?: "sm" }) {
   const { t } = useWords();
   const w = t.clients.dialogs;
   const k = t.clients.field;
   if (!services.length) {
     return (
-      <Button disabled title={w.needsService}>
+      <Button disabled title={w.needsService} size={size}>
         {w.addAuthorization}
       </Button>
     );
   }
   return (
     <FormDialog
-      trigger={<Button>{w.addAuthorization}</Button>}
+      trigger={<Button size={size}>{w.addAuthorization}</Button>}
       title={w.addAuthorizationTitle}
       description={w.addAuthorizationText(client.regionalCenter.shortName ?? k.regionalCenter)}
       action={addAuthorization.bind(null, client.id)}

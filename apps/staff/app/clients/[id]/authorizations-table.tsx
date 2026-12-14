@@ -35,9 +35,67 @@ async function AuthStatus({ a, replacedBy, clientId, actions, today }: { a: Auth
   );
 }
 
+/**
+ * CLIENT-01, AUTH-03: Overview's short form. Three columns that fit beside the
+ * record's side panels with no sideways scroll: the service, with its number
+ * and dates on a second line; the units; the state. The codes and the actions
+ * stay on the Authorizations tab, where each row opens (D-64).
+ */
+async function CompactAuthorizations({ authorizations, clientId, today }: { authorizations: Authorization[]; clientId: string; today: string }) {
+  const { lang, t, f } = await getWords();
+  const w = t.clients.authorizations;
+  const k = t.clients.field;
+  return (
+    <Card>
+      <Table size="sm" stack="lg">
+        <thead>
+          <tr>
+            <th scope="col">{k.service}</th>
+            <th scope="col">{w.unitsUsed}</th>
+            <th scope="col">{k.status}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {authorizations.map((a) => (
+            <tr key={a.id} className="row-link-host">
+              <th scope="row" className="font-normal">
+                <Link href={`/clients/${clientId}/authorizations`} className="link link-hover row-link font-semibold">
+                  {a.service.name}
+                </Link>
+                <div className="text-sm text-secondary">
+                  <span className="font-mono">{a.number}</span> · <span className="whitespace-nowrap">{k.range(f.dateShort(a.startDate), f.dateShort(a.endDate))}</span>
+                </div>
+              </th>
+              <td data-label={w.unitsUsed}>
+                <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
+              </td>
+              <td className="whitespace-nowrap">
+                <StateLabel {...authState(a, today, lang)} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}
+
 /** A table that stacks each authorization into a block on a narrow screen, so nothing scrolls sideways. */
-/** today: the reader's, for "Ends in 3 days". */
-export async function AuthorizationsTable({ authorizations, clientId, actions, today }: { authorizations: Authorization[]; clientId: string; actions: boolean; today: string }) {
+/** today: the reader's, for "Ends in 3 days". compact: Overview's three-column form. */
+export async function AuthorizationsTable({
+  authorizations,
+  clientId,
+  actions,
+  today,
+  compact = false,
+}: {
+  authorizations: Authorization[];
+  clientId: string;
+  actions: boolean;
+  today: string;
+  compact?: boolean;
+}) {
+  if (compact) return <CompactAuthorizations authorizations={authorizations} clientId={clientId} today={today} />;
   const { t, f } = await getWords();
   const w = t.clients.authorizations;
   const k = t.clients.field;
