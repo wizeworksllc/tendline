@@ -1,0 +1,68 @@
+// VISIT-01, VISIT-02, VISIT-07, D-55: the seed puts right synthetic visits an
+// earlier seed left wrong, on every run, so dev agrees without a wipe.
+// Synthetic data only.
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import { metersBetween } from "@tendline/domain";
+import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
+import { seedDev } from "../src/dev-seed/seed.ts";
+import { repairVisits } from "../src/dev-seed/visits.ts";
+import { importTenants } from "../src/import-tenants.ts";
+import { tenants } from "../src/schema.ts";
+import { withTenant } from "../src/tenant.ts";
+
+let db: TestDatabase;
+let tk: string;
+const run = <T>(fn: Parameters<typeof withTenant<T>>[2]) => withTenant(db.owner.db, { tenantId: tk }, fn);
+const one = async <T>(q: ReturnType<typeof sql>) => (await run((tx) => tx.execute<T & Record<string, unknown>>(q)))[0]!;
+
+beforeAll(async () => {
+  db = await createTestDatabase();
+  await importTenants({ ownerUrl: db.ownerUrl, tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)), withLocalDomains: true });
+  tk = (await db.owner.db.select().from(tenants)).find((r) => r.slug === "tk")!.id;
+  await seedDev(db.ownerUrl, db.appUrl, { tk: 6, demo: 4 });
+}, 180_000);
+
+afterAll(async () => {
+  await db?.drop();
+});
+
+describe("VISIT-01 VISIT-02 VISIT-07 D-55 repairing synthetic visits", () => {
+  it("VISIT-01 VISIT-02 VISIT-07 D-55 puts each kind of wrong row right", async () => {
+    // A passed home visit with its check-in 13 km away, booked as community while its note says Home.
+    const passed = await one<{ id: string }>(sql`
+      select v.id from app.visits v join app.session_notes n on n.visit_id = v.id
+      where v.location_type = 'home' and v.facility_id is null and v.flags = '[]'::jsonb and v.check_in_lat is not null
+        and n.answers->>'location' = 'Home' limit 1`);
+    await run((tx) => tx.execute(sql`update app.visits set check_in_lat = check_in_lat + 0.12, check_in_lng = check_in_lng + 0.12 where id = ${passed.id}`));
+    await run((tx) => tx.execute(sql`update app.visits set location_type = 'community' where id = ${passed.id}`));
+    // A booked visit three days ago that nobody checked into.
+    const booked = await one<{ id: string }>(sql`select id from app.visits where status = 'scheduled' order by scheduled_start limit 1`);
+    await run((tx) => tx.execute(sql`update app.visits set scheduled_start = (current_date - 3 + time '08:45')::timestamptz, scheduled_end = (current_date - 3 + time '09:45')::timestamptz where id = ${booked.id}`));
+    // A visit at one minute past midnight, as a night seed run made.
+    const night = await one<{ id: string }>(sql`select id from app.visits where status = 'scheduled' and id <> ${booked.id} limit 1`);
+    await run((tx) => tx.execute(sql`update app.visits set scheduled_start = (current_date + time '00:01')::timestamptz, scheduled_end = (current_date + time '01:00')::timestamptz where id = ${night.id}`));
+
+    expect(await run((tx) => repairVisits(tx, "tk"))).toBeGreaterThanOrEqual(4);
+
+    const fixed = await one<{ lat: number; lng: number; home_lat: number; home_lng: number; place: string }>(sql`
+      select v.check_in_lat::float8 as lat, v.check_in_lng::float8 as lng, c.address_lat::float8 as home_lat, c.address_lng::float8 as home_lng,
+             v.location_type as place
+      from app.visits v join app.clients c on c.id = v.client_id join app.session_notes n on n.visit_id = v.id where v.id = ${passed.id}`);
+    expect(metersBetween({ lat: fixed.lat, lng: fixed.lng }, { lat: fixed.home_lat, lng: fixed.home_lng })).toBeLessThan(150);
+    expect(fixed.place).toBe("home");
+
+    const missed = await one<{ status: string; missed_reason: string | null }>(sql`select status, missed_reason from app.visits where id = ${booked.id}`);
+    expect(missed.status).toBe("missed");
+    expect(missed.missed_reason).not.toBeNull();
+
+    const moved = await one<{ at: string }>(sql`select to_char(scheduled_start, 'HH24:MI') as at from app.visits where id = ${night.id}`);
+    expect(moved.at).toBe("10:00");
+    const odd = await one<{ n: number }>(sql`select count(*)::int as n from app.visits where scheduled_start::time < time '07:30' or scheduled_start::time >= time '19:00'`);
+    expect(odd.n).toBe(0);
+
+    // A second run finds nothing more to do.
+    expect(await run((tx) => repairVisits(tx, "tk"))).toBe(0);
+  });
+});

@@ -3,7 +3,7 @@ import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitStatus, VisitSummary } from "@tendline/contracts";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { flagReason } from "@/lib/visits";
-import { staffWords, type Lang } from "@tendline/i18n";
+import { staffWords, type Lang, type Terms } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 
 const TONE: Record<VisitStatus, Tone> = {
@@ -23,6 +23,12 @@ const wasApproved = (s: VisitStatus) => s === "approved" || s === "billed" || s 
 
 /** An approved visit that passed every check and approved itself: nobody is named. */
 const autoApproved = (v: VisitSummary) => v.status === "approved" && !v.approvedBy;
+
+/** The visit's one status badge. A booked visit whose time passed with no check-in is "Late", never "Scheduled" (VISIT-01). */
+function statusOf(v: VisitSummary, w: ReturnType<typeof staffWords>["clients"]["visits"], terms: Terms): { text: string; tone: Tone } {
+  if (v.late) return { text: w.late, tone: "warning" };
+  return { text: autoApproved(v) ? w.autoApproved : terms.visitStatus[v.status], tone: TONE[v.status] };
+}
 
 /** What the checks found, in a few words: the first failed check, or that all passed. */
 function checkText(v: VisitSummary, lang: Lang): string {
@@ -91,7 +97,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                 <td>
                   <div className="flex flex-col items-start gap-1">
                     {/* APPR-01: one status, never a badge and a line that say the same: an approved visit nobody approved is "Auto-approved". */}
-                    <StateLabel text={autoApproved(v) ? w.autoApproved : terms.visitStatus[v.status]} tone={TONE[v.status]} />
+                    <StateLabel {...statusOf(v, w, terms)} />
                     {/* APPR-02: who approved it last, on the full Visits tab. Overview keeps one line. */}
                     {!compact && v.approvedBy && <span className="text-sm text-secondary">{w.approvedBy(v.approvedBy.name)}</span>}
                     {!compact && !v.approvedBy && wasApproved(v.status) && v.status !== "approved" && (

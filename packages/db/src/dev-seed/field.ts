@@ -10,8 +10,10 @@ import { authorizations, cards, clients, facilities, facilitySessions, staff, vi
 import { FIELD_LOGIN } from "./names.ts";
 import { random } from "./random.ts";
 
-/** The next whole hour today, at the latest 9 PM local. */
-const nextHour = sql<Date>`least(date_trunc('hour', now()) + interval '1 hour', (current_date + time '21:00')::timestamptz)`;
+/** The next whole hour today, inside the made-up working day (8 AM to 6 PM local), so a night seed run books nothing at night. */
+const nextHour = sql<Date>`least(greatest(date_trunc('hour', now()) + interval '1 hour', (current_date + time '08:00')::timestamptz), (current_date + time '18:00')::timestamptz)`;
+/** Whether it is the made-up working day now (8 AM to 6 PM local): a visit can be under way only then. */
+const workingNow = sql<boolean>`localtime between time '08:00' and time '18:00'`;
 /** A local time on a day counted from the agency's today, as an instant. */
 const localAt = (days: number, time: string) => sql<Date>`((current_date + ${days}::int) + ${time}::time)::timestamptz`;
 
@@ -70,11 +72,13 @@ export async function seedFieldDay(tx: Tx, slug: string): Promise<number> {
   }
 
   // A visit going on now: checked in a little over half an hour ago, at a client this consultant sees.
+  // Only in working hours (VISIT-01): a seed run at night books no visit at midnight.
+  const [now] = await tx.execute<{ working: boolean }>(sql`select ${workingNow} as working`);
   const [open] = await tx
     .select({ id: visits.id })
     .from(visits)
     .where(and(eq(visits.staffId, me.id), isNotNull(visits.checkInAt), isNull(visits.checkOutAt), sql`${visits.checkInAt}::date = current_date`));
-  if (!open) {
+  if (!open && now?.working) {
     const [auth] = await tx
       .select({ id: authorizations.id, clientId: authorizations.clientId, lat: clients.addressLat, lng: clients.addressLng })
       .from(authorizations)

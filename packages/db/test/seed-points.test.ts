@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { NoteField, VisitFlag } from "@tendline/contracts";
 import { locationFlags, metersBetween } from "@tendline/domain";
 import { random } from "../src/dev-seed/random.ts";
-import { pointNear, seededMeters } from "../src/dev-seed/visits.ts";
+import { DAY_CLOSES, DAY_OPENS, pointNear, SLOTS, seededMeters } from "../src/dev-seed/visits.ts";
 import { placeAnswer } from "../src/dev-seed/notes.ts";
 
 const home = { lat: 36.75, lng: -119.8 };
@@ -48,5 +48,17 @@ describe("VISIT-07 seeded note place", () => {
     const r = random("place");
     const fbs = { ...field, options: ["Home", "School", "Community"] };
     expect(fbs.options).toContain(placeAnswer(r, fbs, "facility"));
+  });
+});
+
+describe("VISIT-01 seeded visit hours", () => {
+  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+
+  it("VISIT-01 every seeded start falls inside the made-up working day", () => {
+    // The latest jitter is 30 minutes; the repair step removes anything outside DAY_OPENS to DAY_CLOSES.
+    for (const slot of SLOTS) {
+      expect(slot).toBeGreaterThanOrEqual(minutes(DAY_OPENS));
+      expect(slot + 30).toBeLessThan(minutes(DAY_CLOSES));
+    }
   });
 });
