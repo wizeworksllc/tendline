@@ -45,6 +45,9 @@ import {
   contrastRatio,
   type BrandingColorsInput,
   type BrandingContactInput,
+  type BrandingSignInInput,
+  SIGN_IN_LINE_MAX,
+  SIGN_IN_LOGO_HEIGHT,
   type BrandingWordsInput,
   type AgencySetupInput,
   CRISIS_CONCERNS,
@@ -1049,6 +1052,19 @@ export function parseBrandingContact(raw: unknown): BrandingContactInput {
     privacyUrl: pageUrl(b.privacyUrl, "Privacy page"),
     termsUrl: pageUrl(b.termsUrl, "Terms page"),
   };
+}
+
+/** PLAT-01, TEN-03 (D-60): the sign-in panel's logo height and line. A blank height keeps the standard size; both lines or neither. */
+export function parseBrandingSignIn(raw: unknown): BrandingSignInInput {
+  const b = asBody(raw);
+  const { min, max } = SIGN_IN_LOGO_HEIGHT;
+  let logoHeight: number | null = null;
+  if (b.logoHeight !== null && b.logoHeight !== undefined && b.logoHeight !== "") {
+    const n = typeof b.logoHeight === "number" ? b.logoHeight : typeof b.logoHeight === "string" ? Number(b.logoHeight.trim()) : NaN;
+    if (!Number.isInteger(n) || n < min || n > max) throw new Invalid(`Logo height must be a whole number from ${min} to ${max} pixels`);
+    logoHeight = n;
+  }
+  return { logoHeight, line: b.line === null || b.line === undefined ? null : localText(b.line, "Line", SIGN_IN_LINE_MAX) };
 }
 
 /** "#rrggbb" in lower case from "#rgb" or "#rrggbb", or null when blank. */

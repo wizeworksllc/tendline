@@ -78,4 +78,46 @@ describe("agency branding on Settings: Branding (TEN-03, TEN-04)", () => {
     expect((await branding()).terminology).toEqual({ clients: { en: "Learners", es: "Estudiantes" } });
     expect((await branding()).supportEmail).toBe("help@demo.example.test");
   });
+
+  it("PLAT-01 TEN-03 saves the sign-in logo height and the line in both languages; blank clears them", async () => {
+    expect((await branding()).signIn).toEqual({ logoHeight: null, line: null, photo: null });
+    const line = { en: "Sign in to see today's visits.", es: "Entre para ver las visitas de hoy." };
+    expect((await send("sign-in", { logoHeight: "72", line })).status).toBe(204);
+    expect((await branding()).signIn).toMatchObject({ logoHeight: 72, line });
+    // Every app at the agency gets it, the portal and the consultant app too.
+    expect((await branding("portal.demo.localhost")).signIn.logoHeight).toBe(72);
+    const tenantId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: { part: string; fields: string[] } }>(sql`select detail from app.audit_events where entity = 'agency_settings' order by at desc limit 1`),
+    );
+    expect(row!.detail).toEqual({ part: "sign_in", fields: ["logoHeight", "line"] });
+    expect((await send("sign-in", { logoHeight: "", line: { en: "", es: " " } })).status).toBe(204);
+    expect((await branding()).signIn).toMatchObject({ logoHeight: null, line: null });
+  });
+
+  it("PLAT-01 TEN-03 refuses a logo height outside 32 to 96 pixels, a long line, and a line in one language", async () => {
+    for (const logoHeight of ["31", "97", "48.5", "tall", 200]) {
+      expect(await message(await send("sign-in", { logoHeight, line: null }))).toBe("Logo height must be a whole number from 32 to 96 pixels");
+    }
+    expect(await message(await send("sign-in", { logoHeight: null, line: { en: "x".repeat(161), es: "y" } }))).toBe("Line in English must be 160 characters or fewer");
+    expect(await message(await send("sign-in", { logoHeight: null, line: { en: "Welcome", es: "" } }))).toBe("Enter the line in English and in Spanish, or clear both");
+  });
+
+  it("PLAT-01 TEN-03 the database refuses a height or line the API would refuse", async () => {
+    const tenantId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+    const set = (height: number | null, en: string | null, es: string | null) =>
+      t.app.db.execute(sql`select platform.set_agency_sign_in(${tenantId}::uuid, ${height}::integer, ${en}, ${es})`);
+    await expect(set(20, null, null)).rejects.toThrow();
+    await expect(set(120, null, null)).rejects.toThrow();
+    await expect(set(null, "x".repeat(161), "y")).rejects.toThrow();
+    await expect(set(null, "Only English", null)).rejects.toThrow();
+    await set(40, null, null);
+    expect((await branding()).signIn.logoHeight).toBe(40);
+    await set(null, null, null);
+  });
+
+  it("PLAT-01 the staff sign-in page links to the agency's consultant app", async () => {
+    expect((await branding()).fieldApp).toBe("https://field.demo.localhost");
+    expect((await branding("app.tk.localhost")).fieldApp).toBe("https://field.tk.localhost");
+  });
 });

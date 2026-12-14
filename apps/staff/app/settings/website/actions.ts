@@ -27,6 +27,8 @@ export async function removeSiteImage(slot: SiteImageSlot): Promise<string | nul
   if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
   if (!res.ok) throw new Error(`DELETE /settings/website/images/${slot} failed with ${res.status}`);
   revalidatePath("/settings/website");
+  // D-60: the sign-in photo is on Settings: Branding.
+  revalidatePath("/settings/branding");
   return null;
 }
 

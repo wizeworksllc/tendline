@@ -1,0 +1,203 @@
+# Page review: tracker
+
+Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
+
+**Done: 0 of 140 pages, 0 of 7 emails.** Update this line when a row is done.
+
+Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
+
+## Now
+
+The page under review: Staff, Sign in.
+
+## Staff web app (`apps/staff`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S01 | Sign in | `/sign-in` | none | fixing | 8 | 8 | | Split frame, logo height, language switch, error text linked |
+| S02 | Two-step setup | `/two-step` | any staff | todo | | | | |
+| S03 | Forgot password | `/forgot-password` | none | todo | | | | |
+| S04 | Set password | `/set-password` | link from email | todo | | | | |
+| S05 | Today | `/today` | Owner, BCBA, Ops, Billing | todo | | | | |
+| S06 | Approvals | `/approvals` | BCBA | todo | | | | |
+| S07 | Referrals | `/referrals` | Operations | todo | | | | |
+| S08 | Clients | `/clients` | Operations | todo | | | | |
+| S09 | Client: Overview | `/clients/[id]` | Operations | todo | | | | |
+| S10 | Client: Visits | `/clients/[id]/visits` | BCBA | todo | | | | |
+| S11 | Client: Plans | `/clients/[id]/plans` | BCBA | todo | | | | |
+| S12 | Client: Authorizations | `/clients/[id]/authorizations` | Operations | todo | | | | |
+| S13 | Client: Documents | `/clients/[id]/documents` | Operations | todo | | | | |
+| S14 | Client: Crisis calls | `/clients/[id]/crisis-calls` | BCBA | todo | | | | |
+| S15 | Client: Team | `/clients/[id]/team` | Operations | todo | | | | |
+| S16 | Client: Contacts | `/clients/[id]/contacts` | Operations | todo | | | | |
+| S17 | Client card | `/clients/[id]/card` | Operations | todo | | | | |
+| S18 | Plans | `/plans` | BCBA | todo | | | | |
+| S19 | Plan editor | `/plans/[id]` | BCBA | todo | | | | |
+| S20 | Visits: Week | `/visits/week` | Operations | todo | | | | |
+| S21 | Visits: Day | `/visits` | Operations | todo | | | | |
+| S22 | Visits: List | `/visits/list` | Operations | todo | | | | |
+| S23 | Visits: Map | `/visits/map` | Operations | todo | | | | |
+| S24 | Visit detail | `/visits/[id]` | BCBA | todo | | | | |
+| S25 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
+| S26 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
+| S27 | Crisis calls | `/crisis/calls` | BCBA | todo | | | | |
+| S28 | Billing | `/billing` | Billing | todo | | | | |
+| S29 | Billing worksheet | `/billing/[centerId]` | Billing | todo | | | | |
+| S30 | Private pay | `/billing/private-pay` | Billing | todo | | | | |
+| S31 | Private-pay invoice | `/billing/private-pay/[id]` | Billing | todo | | | | |
+| S32 | Customers | `/billing/private-pay/customers` | Billing | todo | | | | |
+| S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | todo | | | | |
+| S34 | Payroll | `/billing/payroll` | Billing | todo | | | | |
+| S35 | Pay period | `/billing/payroll/[id]` | Billing | todo | | | | |
+| S36 | Staff | `/staff` | Operations | todo | | | | |
+| S37 | Staff member | `/staff/[id]` | Operations | todo | | | | |
+| S38 | Training | `/training` | Operations | todo | | | | |
+| S39 | Course | `/training/[id]` | Operations | todo | | | | |
+| S40 | My training | `/my-training` | Consultant | todo | | | | |
+| S41 | Lesson player | `/my-training/[id]` | Consultant | todo | | | | |
+| S42 | Notices | `/notifications` | BCBA | todo | | | | |
+| S43 | Reports | `/reports` | Owner | todo | | | | |
+| S44 | Report | `/reports/[report]` | Owner | todo | | | | |
+| S45 | News and library | `/library` | Owner | todo | | | | |
+| S46 | Article | `/library/[id]` | Consultant | todo | | | | |
+| S47 | Editor: new | `/library/new` | Owner | todo | | | | |
+| S48 | Editor: edit | `/library/[id]/edit` | Owner | todo | | | | |
+| S49 | Who has confirmed | `/library/[id]/confirmations` | Owner | todo | | | | |
+| S50 | Settings (index) | `/settings` | Owner | todo | | | | |
+| S51 | Settings: General | `/settings/general` | Owner | todo | | | | |
+| S52 | Settings: Branding | `/settings/branding` | Owner | todo | | | | |
+| S53 | Settings: Website | `/settings/website` | Owner | todo | | | | |
+| S54 | Settings: Users and roles | `/settings/users` | Owner | todo | | | | |
+| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | todo | | | | |
+| S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | todo | | | | |
+| S57 | Settings: Holidays | `/settings/holidays` | Owner | todo | | | | |
+| S58 | Settings: Mileage | `/settings/mileage` | Owner | todo | | | | |
+| S59 | Settings: Payroll file | `/settings/payroll-file` | Owner | todo | | | | |
+| S60 | Settings: Note templates | `/settings/note-templates` | Owner | todo | | | | |
+| S61 | Settings: Plan templates | `/settings/plan-templates` | Owner | todo | | | | |
+| S62 | Settings: Visit verification | `/settings/visit-verification` | Owner | todo | | | | |
+| S63 | Settings: Facilities | `/settings/facilities` | Owner | todo | | | | |
+| S64 | Settings: Facility | `/settings/facilities/[id]` | Owner | todo | | | | |
+| S65 | Settings: Audit log | `/settings/audit-log` | Owner | todo | | | | |
+| S66 | Settings: Data export | `/settings/data-export` | Owner | todo | | | | |
+| S67 | Settings: Record retention | `/settings/record-retention` | Owner | todo | | | | |
+| S68 | Settings: Sidebar | `/settings/sidebar` | any staff | todo | | | | |
+| S69 | Settings: Language | `/settings/language` | any staff | todo | | | | |
+| S70 | Settings: other pages | `/settings/[page]` | Owner | todo | | | | Find what this route serves |
+| S71 | Support access | `/support` | operator ticket | todo | | | | |
+| S72 | No access | `/no-access` | Consultant | todo | | | | |
+
+## Consultant app (`apps/field`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F01 | Sign in | `/sign-in` | none | todo | | | | |
+| F02 | Two-step setup | `/two-step` | Consultant | todo | | | | |
+| F03 | Forgot password | `/forgot-password` | none | todo | | | | |
+| F04 | Set password | `/set-password` | link from email | todo | | | | |
+| F05 | Today | `/` | Consultant | todo | | | | |
+| F06 | Check in: scan card | `/visits/[id]/check-in` | Consultant | todo | | | | |
+| F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | todo | | | | |
+| F08 | Visit in progress | `/visits/[id]` | Consultant | todo | | | | |
+| F09 | Session note | `/visits/[id]/note` | Consultant | todo | | | | |
+| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | todo | | | | |
+| F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | |
+| F12 | Waiting to send | `/outbox` | Consultant | todo | | | | |
+| F13 | Clients | `/clients` | Consultant | todo | | | | |
+| F14 | Client | `/clients/[id]` | Consultant | todo | | | | |
+| F15 | Full plan | `/plans/[id]` | Consultant | todo | | | | |
+| F16 | Crisis line | `/crisis` | Consultant on call | todo | | | | |
+| F17 | Log a crisis call | `/crisis/new` | Consultant on call | todo | | | | |
+| F18 | Notices | `/notifications` | Consultant | todo | | | | |
+| F19 | My training | `/training` | Consultant | todo | | | | |
+| F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
+| F21 | Library | `/library` | Consultant | todo | | | | |
+| F22 | Article | `/library/[id]` | Consultant | todo | | | | |
+| F23 | Me | `/me` | Consultant | todo | | | | |
+
+## Family and facility portal (`apps/portal`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P01 | Sign in with a code | `/sign-in` | none | todo | | | | |
+| P02 | Home (family) | `/` | Family | todo | | | | |
+| P03 | Home (facility) | `/` | House manager | todo | | | | |
+| P04 | Documents | `/documents` | Family | todo | | | | |
+| P05 | Plan | `/plans/[id]` | Family | todo | | | | |
+| P06 | Sign | `/plans/[id]/sign` | Family | todo | | | | |
+| P07 | Ask for a change | `/plans/[id]/change` | Family | todo | | | | |
+| P08 | Shift roster | `/shifts` | House manager | todo | | | | |
+| P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
+| P10 | Training | `/training` | House manager | todo | | | | |
+| P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
+| P12 | Article | `/library/[id]` | Family | todo | | | | |
+| P13 | Help | `/help` | Family | todo | | | | |
+
+## The agency's website (`apps/site`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W01 | Home | `/` | none | todo | | | | |
+| W02 | Make a referral | `/referral` | none | todo | | | | |
+| W03 | Referral sent | `/referral/sent` | none | todo | | | | |
+| W04 | Card page | `/c/[token]` | none | todo | | | | |
+| W05 | Resources | `/resources` | none | todo | | | | |
+| W06 | Resource | `/resources/[id]` | none | todo | | | | |
+| W07 | Careers | `/careers` | none | todo | | | | |
+| W08 | Job | `/careers/[id]` | none | todo | | | | |
+| W09 | Privacy | `/privacy` | none | todo | | | | |
+| W10 | Terms | `/terms` | none | todo | | | | |
+| W11 | Accessibility | `/accessibility` | none | todo | | | | |
+| W12 | Nondiscrimination | `/nondiscrimination` | none | todo | | | | |
+
+## Tendline's own site (`apps/www`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T01 | Home | `/` | none | todo | | | | |
+| T02 | How it works | `/how-it-works` | none | todo | | | | |
+| T03 | For your agency | `/for-agencies` | none | todo | | | | |
+| T04 | Apps | `/apps` | none | todo | | | | |
+| T05 | Security | `/security` | none | todo | | | | |
+| T06 | Questions | `/questions` | none | todo | | | | |
+| T07 | Contact | `/contact` | none | todo | | | | |
+| T08 | Privacy | `/privacy` | none | todo | | | | |
+| T09 | Accessibility | `/accessibility` | none | todo | | | | |
+| T10 | Photo credits | `/photo-credits` | none | todo | | | | |
+
+## Operator console (`apps/console`)
+
+| # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C01 | Sign in | `/sign-in` | none | todo | | | | |
+| C02 | Two-step setup | `/two-step` | Platform admin | todo | | | | |
+| C03 | Forgot password | `/forgot-password` | none | todo | | | | |
+| C04 | Set password | `/set-password` | link from email | todo | | | | |
+| C05 | Tenants | `/tenants` | Platform admin | todo | | | | |
+| C06 | Tenant detail | `/tenants/[slug]` | Platform admin | todo | | | | |
+| C07 | Usage | `/usage` | Platform admin | todo | | | | |
+| C08 | Walkthroughs | `/walkthroughs` | Platform admin | todo | | | | |
+| C09 | Break-glass | `/break-glass` | Platform admin | todo | | | | |
+| C10 | Audit log | `/audit-log` | Platform admin | todo | | | | |
+
+## Emails
+
+Emails are pages too. Each is reviewed in the dev test inbox after the page that sends it is done.
+
+| # | Email | Sent by | Status | Claude | Brandon | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E01 | Set your password | Console, Settings: Users | todo | | | | |
+| E02 | Reset your password | Forgot password | todo | | | | |
+| E03 | Portal sign-in code | Portal sign in | todo | | | | |
+| E04 | Plan to sign | Plan editor | todo | | | | |
+| E05 | Referral received | Make a referral | todo | | | | |
+| E06 | Private-pay invoice | Private-pay invoice | todo | | | | |
+| E07 | Walkthrough request | www Contact | todo | | | | |
+
+## Carried
+
+Fixes larger than one page, agreed to leave the page open or done without them.
+
+| From | What | What it would take | Status |
+| --- | --- | --- | --- |
+| S01 | Reset a person's two-step when they lose their phone | The Owner resets it on Settings: Users; the person sets it up again at next sign-in | Built on S54 |

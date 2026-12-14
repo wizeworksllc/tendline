@@ -26,7 +26,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
   const lang = await staffLang();
   const t = authWords(lang);
   return (
-    <AuthFrame branding={branding} poweredBy={t.poweredBy} wide below={<SignOutLink label={t.signOut} />}>
+    <AuthFrame branding={branding} lang={lang} wide below={<SignOutLink label={t.signOut} />}>
       <TwoStepSetup lang={lang} home={next} />
     </AuthFrame>
   );

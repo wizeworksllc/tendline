@@ -16,9 +16,8 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
   const branding = await getBranding();
   if (!branding) notFound();
   const lang = await staffLang();
-  const t = authWords(lang);
   return (
-    <AuthFrame branding={branding} poweredBy={t.poweredBy}>
+    <AuthFrame branding={branding} lang={lang} languageBack={`/set-password${token ? `?token=${encodeURIComponent(token)}` : ""}`}>
       <SetPasswordForm lang={lang} token={token ?? null} />
     </AuthFrame>
   );

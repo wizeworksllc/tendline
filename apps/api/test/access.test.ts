@@ -10,6 +10,11 @@ describe("route access (PLAT-01)", () => {
     expect(refusal("GET", "/not-a-route", ["owner"])).toMatch(/not open/);
   });
 
+  it("PLAT-01 TEN-03 keeps the sign-in page's branding to the roles that change settings", () => {
+    expect(allowed("PATCH", "/settings/branding/sign-in", "owner")).toBe(true);
+    for (const role of ["billing", "bcba", "consultant", "crisis"] as const) expect(allowed("PATCH", "/settings/branding/sign-in", role)).toBe(false);
+  });
+
   it("PLAT-01 lets every staff member reach their own things", () => {
     for (const role of ["owner", "operations", "billing", "bcba", "consultant", "crisis"] as const) {
       expect(allowed("GET", "/me", role)).toBe(true);

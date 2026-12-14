@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
-import type { Branding } from "@tendline/contracts";
+import { SIGN_IN_PHOTO_SLOT, type Branding, type SiteImage } from "@tendline/contracts";
 import Link from "next/link";
 import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
 import { contrastRatio, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
@@ -12,7 +12,8 @@ import { getBranding } from "@/lib/api";
 import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { getWords } from "@/lib/lang";
 import { getBrandingSettings } from "./data";
-import { EditColorsDialog, EditContactDialog, EditWordsDialog } from "./dialogs";
+import { ImageSlot } from "../website/images";
+import { EditColorsDialog, EditContactDialog, EditSignInDialog, EditWordsDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -66,6 +67,9 @@ export default async function BrandingPage() {
   const text = color(branding, "primary-content");
   const accent = color(branding, "accent");
   const changed = TERM_KEYS.filter((k) => Boolean(branding.terminology[k]));
+  const { logoHeight, line, photo } = branding.signIn;
+  // The sign-in photo as the image part shows any uploaded photo (photos are kept as WebP).
+  const signInPhoto: SiteImage | null = photo && { slot: SIGN_IN_PHOTO_SLOT, src: photo.src, contentType: "image/webp", width: photo.width, height: photo.height, alt: photo.alt };
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
@@ -109,6 +113,33 @@ export default async function BrandingPage() {
                 </p>
               </CardBody>
             </Card>
+          </section>
+
+          <section aria-labelledby="brand-sign-in" className="flex flex-col gap-3 @2xl:col-span-2">
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="brand-sign-in">{w.signIn}</h2>
+              <EditSignInDialog branding={branding} />
+            </div>
+            <p className="text-secondary">{w.signInUsed}</p>
+            <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+              <Definitions
+                rows={[
+                  [w.logoHeight, logoHeight ? w.logoHeightValue(logoHeight) : <Muted key="h">{w.logoHeightStandard}</Muted>],
+                  [
+                    w.signInLine,
+                    line ? (
+                      <span key="l" className="flex flex-col items-end gap-0.5 text-end">
+                        <span lang="en">{line.en}</span>
+                        <span lang="es" className="text-secondary">{line.es}</span>
+                      </span>
+                    ) : (
+                      <Muted key="l">{w.noSignInLine}</Muted>
+                    ),
+                  ],
+                ]}
+              />
+              <ImageSlot slot={SIGN_IN_PHOTO_SLOT} image={signInPhoto} agencyName={branding.displayName} />
+            </div>
           </section>
 
           <section aria-labelledby="brand-colors" className="flex flex-col gap-3">

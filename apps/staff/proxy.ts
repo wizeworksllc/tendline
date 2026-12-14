@@ -8,7 +8,7 @@ import { withHudTiming } from "@tendline/adapter-hud";
 const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_DEV_NO_AUTH === "1";
 
 /** The pages that work signed out. */
-const OPEN = ["/sign-in", "/forgot-password", "/set-password", "/support"]; // slop-ok: this app's own signed-out paths
+const OPEN = ["/sign-in", "/forgot-password", "/set-password", "/support", "/language"]; // slop-ok: this app's own signed-out paths
 /** Pages drawn without the sidebar, signed in or not: the open pages and two-step setup. */
 const BARE = [...OPEN, "/two-step"]; // slop-ok: this app's own paths
 const COOKIES = [

@@ -5,6 +5,7 @@ import { MIN_PASSWORD_LENGTH } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { CircleAlert, CircleCheck } from "../../icons";
 import { authCall } from "./auth-call";
+import { FieldMessage } from "../field-message/field-message";
 
 /** PLAT-01: the page an invite or a reset email links to. Sets the password, then sends the person to sign in. */
 export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | null }) {
@@ -66,7 +67,7 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
       )}
       {/* Lets a password manager save the new password against the right account. */}
       <input type="text" name="username" autoComplete="username" hidden readOnly />
-      <Field {...(errors.password ? { status: "error" as const } : {})} statusMessage={errors.password ?? ""}>
+      <Field {...(errors.password ? { status: "error" as const } : {})}>
         <FieldLabel>{t.newPassword}</FieldLabel>
         <FieldControl
           render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={toggle} />}
@@ -84,8 +85,9 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
           aria-invalid={Boolean(errors.password)}
         />
         {!errors.password && <FieldDescription>{t.tooShort(MIN_PASSWORD_LENGTH)}</FieldDescription>}
+        <FieldMessage>{errors.password}</FieldMessage>
       </Field>
-      <Field {...(errors.again ? { status: "error" as const } : {})} statusMessage={errors.again ?? ""}>
+      <Field {...(errors.again ? { status: "error" as const } : {})}>
         <FieldLabel>{t.confirmPassword}</FieldLabel>
         <FieldControl
           render={<PasswordInput className="w-full [&_button]:relative [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']" toggleAriaLabel={toggle} />}
@@ -100,6 +102,7 @@ export function SetPasswordForm({ lang, token }: { lang: Lang; token: string | n
           onBlur={() => again && setErrors((x) => ({ ...x, again: checkAgain(again) }))}
           aria-invalid={Boolean(errors.again)}
         />
+        <FieldMessage>{errors.again}</FieldMessage>
       </Field>
       <Button type="submit" color="primary" block loading={busy}>{t.setButton}</Button>
       <a href="/sign-in" className="link link-hover self-center text-sm text-primary">{t.backToSignIn}</a>

@@ -71,7 +71,7 @@ export function AppLock({ branding, minutes, lang, userId, name }: { branding: B
   };
   return createPortal(
     <div data-app-lock="" role="dialog" aria-modal="true" aria-labelledby="app-lock-title" className="fixed inset-0 z-[100] overflow-y-auto">
-      <AuthFrame branding={branding} poweredBy={t.poweredBy}>
+      <AuthFrame branding={branding} lang={lang} help={false}>
         {state === "choose" ? (
           <Choose t={t} minutes={minutes} userId={userId} onDone={opened} />
         ) : (

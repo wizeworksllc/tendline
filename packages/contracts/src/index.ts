@@ -38,6 +38,31 @@ export interface Branding {
   privacyUrl: string | null;
   termsUrl: string | null;
   terminology: Record<string, { en: string; es: string }>;
+  /** PLAT-01, TEN-03: what the sign-in pages show beside the form, set on Settings: Branding. */
+  signIn: SignInBrand;
+  /** The consultant app's address, for "On your phone?" on the staff sign-in page; null when the agency has none. */
+  fieldApp: string | null;
+}
+
+/** PLAT-01, TEN-03: the sign-in pages' brand panel (D-60). */
+export interface SignInBrand {
+  /** The logo's height on the sign-in pages, in pixels (SIGN_IN_LOGO_HEIGHT); null keeps the standard size. Its width follows. */
+  logoHeight: number | null;
+  /** A line the agency writes for the panel, in both languages; null when it wrote none. */
+  line: LocalText | null;
+  /** The photo it uploaded for the panel, described in both languages; null when there is none. */
+  photo: { src: string; width: number; height: number; alt: LocalText } | null;
+}
+
+/** PLAT-01, TEN-03: the logo's height on the sign-in pages, in pixels. */
+export const SIGN_IN_LOGO_HEIGHT = { min: 32, max: 96 } as const;
+/** PLAT-01, TEN-03: the longest line an agency may write for its sign-in panel, in each language. */
+export const SIGN_IN_LINE_MAX = 160;
+
+/** PATCH /api/v1/settings/branding/sign-in (PLAT-01, TEN-03). A blank height or line clears it. */
+export interface BrandingSignInInput {
+  logoHeight: number | null;
+  line: LocalText | null;
 }
 
 // Every fixed list of values lives here once. The API validates against these,
@@ -3052,7 +3077,9 @@ export interface WebsiteTeamInput {
 export const BRAND_IMAGE_SLOTS = ["logo", "logo_dark", "icon", "wordmark", "wordmark_dark"] as const;
 /** WEB-08: photos on the website: the home page's, and one beside each service. */
 export const SITE_PHOTO_SLOTS = ["hero", "service_crisis", "service_fbs", "service_consulting", "service_training"] as const;
-export const SITE_IMAGE_SLOTS = [...BRAND_IMAGE_SLOTS, ...SITE_PHOTO_SLOTS] as const;
+/** PLAT-01, TEN-03: the photo beside the sign-in form, uploaded on Settings: Branding. A photo like the website's. */
+export const SIGN_IN_PHOTO_SLOT = "sign_in" as const;
+export const SITE_IMAGE_SLOTS = [...BRAND_IMAGE_SLOTS, ...SITE_PHOTO_SLOTS, SIGN_IN_PHOTO_SLOT] as const;
 /** WEB-09: every kind of stored image: the places above, and a person's portrait. */
 export const STORED_IMAGE_SLOTS = [...SITE_IMAGE_SLOTS, "portrait"] as const;
 export type StoredImageSlot = (typeof STORED_IMAGE_SLOTS)[number];

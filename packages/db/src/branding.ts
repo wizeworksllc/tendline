@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { BRAND_IMAGE_SLOTS, type BrandImageSlot } from "@tendline/contracts";
+import { BRAND_IMAGE_SLOTS, SIGN_IN_PHOTO_SLOT, type BrandImageSlot, type SignInBrand } from "@tendline/contracts";
 import type { Db } from "./client.ts";
 import { agencySettings, clientContacts, siteImages } from "./schema.ts";
 import { normalizeHost, resolveTenant, withTenant } from "./tenant.ts";
@@ -25,6 +25,17 @@ export type PublicBranding = {
   privacyUrl: string | null;
   termsUrl: string | null;
   terminology: Record<string, { en: string; es: string }>;
+  /** PLAT-01, TEN-03 (D-60): the sign-in pages' panel. */
+  signIn: SignInBrand;
+  /** The consultant app's main host, or null. The API turns it into an address. */
+  fieldHost: string | null;
+};
+
+type BrandingRow = Omit<PublicBranding, "wordmarkLight" | "wordmarkDark" | "homeScreenIcon" | "signIn"> & {
+  tenantId: string;
+  signInLogoHeight: number | null;
+  signInLineEn: string | null;
+  signInLineEs: string | null;
 };
 
 /**
@@ -34,7 +45,7 @@ export type PublicBranding = {
  * /media/<id> on the agency's own host: each app sends that on to the API.
  */
 export async function getPublicBranding(db: Db, host: string): Promise<PublicBranding | null> {
-  const [found] = await db.execute<Omit<PublicBranding, "wordmarkLight" | "wordmarkDark" | "homeScreenIcon"> & { tenantId: string }>(sql`
+  const [found] = await db.execute<BrandingRow>(sql`
     select tenant_id          as "tenantId",
            tenant_slug        as "tenantSlug",
            domain_kind        as "domainKind",
@@ -50,11 +61,15 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
            crisis_line_number as "crisisLineNumber",
            privacy_url        as "privacyUrl",
            terms_url          as "termsUrl",
-           terminology
+           terminology,
+           sign_in_logo_height as "signInLogoHeight",
+           sign_in_line_en    as "signInLineEn",
+           sign_in_line_es    as "signInLineEs",
+           field_host         as "fieldHost"
       from platform.public_branding(${normalizeHost(host)})`);
   if (!found) return null;
-  const { tenantId, ...row } = found;
-  const uploaded = await brandImagesOf(db, tenantId);
+  const { tenantId, signInLogoHeight, signInLineEn, signInLineEs, ...row } = found;
+  const [uploaded, photo] = await Promise.all([brandImagesOf(db, tenantId), signInPhotoOf(db, tenantId)]);
   const image = (slot: BrandImageSlot) => uploaded.find((i) => i.slot === slot);
   const src = (slot: BrandImageSlot) => {
     const i = image(slot);
@@ -69,7 +84,24 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
     wordmarkLight: src("wordmark"),
     wordmarkDark: src("wordmark_dark"),
     homeScreenIcon: icon && icon.contentType !== "image/svg+xml" ? `/media/${icon.id}` : null,
+    signIn: {
+      logoHeight: signInLogoHeight,
+      line: signInLineEn && signInLineEs ? { en: signInLineEn, es: signInLineEs } : null,
+      photo,
+    },
   };
+}
+
+/** PLAT-01 (D-60): the photo beside the sign-in form, from Settings: Branding. A photo always has a size and both descriptions (0060). */
+async function signInPhotoOf(db: Db, tenantId: string): Promise<SignInBrand["photo"]> {
+  const [p] = await withTenant(db, { tenantId }, (tx) =>
+    tx
+      .select({ id: siteImages.id, width: siteImages.width, height: siteImages.height, altEn: siteImages.altEn, altEs: siteImages.altEs })
+      .from(siteImages)
+      .where(eq(siteImages.slot, SIGN_IN_PHOTO_SLOT)),
+  );
+  if (!p || !p.width || !p.height || !p.altEn || !p.altEs) return null;
+  return { src: `/media/${p.id}`, width: p.width, height: p.height, alt: { en: p.altEn, es: p.altEs } };
 }
 
 /** WEB-08: the brand images the agency uploaded on Settings: Website. */

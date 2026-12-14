@@ -39,6 +39,7 @@ import {
   type ReferralUrgency,
 } from "@tendline/contracts";
 import { siteWords, type Lang, type SiteWords } from "@tendline/i18n";
+import { FieldMessage } from "@tendline/ui/field-message";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -127,7 +128,7 @@ export function ReferralForm({
    * the same children. If the tree changed, React would build a new input and
    * the person would lose what they typed and their place.
    */
-  const status = (name: FieldName) => ({ ...(errors[name] ? { status: "error" as const } : {}), statusMessage: errors[name] ?? "" });
+  const status = (name: FieldName) => (errors[name] ? { status: "error" as const } : {});
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -201,6 +202,7 @@ export function ReferralForm({
           <Field {...status("coordinatorName")}>
             <FieldLabel>{t.yourName}</FieldLabel>
             <FieldControl render={<input className="input" />} name="coordinatorName" maxLength={120} autoComplete="name" aria-invalid={Boolean(errors.coordinatorName)} />
+            <FieldMessage>{errors.coordinatorName}</FieldMessage>
           </Field>
           <Field {...status("regionalCenterId")}>
             <FieldLabel>{t.regionalCenter}</FieldLabel>
@@ -215,11 +217,13 @@ export function ReferralForm({
                 </NativeSelect>
               }
             />
+            <FieldMessage>{errors.regionalCenterId}</FieldMessage>
           </Field>
           <Field {...status("coordinatorEmail")}>
             <FieldLabel>{t.workEmail}</FieldLabel>
             <FieldControl render={<input className="input" />} name="coordinatorEmail" type="email" maxLength={200} autoComplete="email" inputMode="email" aria-invalid={Boolean(errors.coordinatorEmail)} />
             {!errors.coordinatorEmail && <FieldDescription>{t.workEmailHint}</FieldDescription>}
+            <FieldMessage>{errors.coordinatorEmail}</FieldMessage>
           </Field>
           <Field>
             <FieldLabel>{t.workPhone} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
@@ -238,19 +242,23 @@ export function ReferralForm({
           <Field {...status("firstName")}>
             <FieldLabel>{t.firstName}</FieldLabel>
             <FieldControl render={<input className="input" />} name="firstName" maxLength={80} autoComplete="off" aria-invalid={Boolean(errors.firstName)} />
+            <FieldMessage>{errors.firstName}</FieldMessage>
           </Field>
           <Field {...status("lastName")}>
             <FieldLabel>{t.lastName}</FieldLabel>
             <FieldControl render={<input className="input" />} name="lastName" maxLength={80} autoComplete="off" aria-invalid={Boolean(errors.lastName)} />
+            <FieldMessage>{errors.lastName}</FieldMessage>
           </Field>
           <Field {...status("dob")}>
             <FieldLabel>{t.dob}</FieldLabel>
             <FieldControl render={<input className="input" />} name="dob" type="date" max={new Date().toLocaleDateString("en-CA")} aria-invalid={Boolean(errors.dob)} />
+            <FieldMessage>{errors.dob}</FieldMessage>
           </Field>
           <Field {...status("uci")}>
             <FieldLabel>{t.uci} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>
             <FieldControl render={<input className="input font-mono" />} name="uci" inputMode="numeric" maxLength={7} autoComplete="off" aria-invalid={Boolean(errors.uci)} />
             {!errors.uci && <FieldDescription>{t.uciHint}</FieldDescription>}
+            <FieldMessage>{errors.uci}</FieldMessage>
           </Field>
           <Field>
             <FieldLabel>{t.homeLanguage}</FieldLabel>
@@ -382,6 +390,7 @@ export function ReferralForm({
           <FieldLabel>{t.reason}</FieldLabel>
           <FieldControl name="reason" maxLength={4000} aria-invalid={Boolean(errors.reason)} render={<Textarea rows={5} />} />
           {!errors.reason && <FieldDescription>{t.reasonHint}</FieldDescription>}
+          <FieldMessage>{errors.reason}</FieldMessage>
         </Field>
         <div className="flex flex-col gap-1.5">
           <span className="font-semibold">{t.attach} <span className="font-normal text-secondary">{t.optional}</span></span>

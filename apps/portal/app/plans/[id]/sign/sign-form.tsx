@@ -5,6 +5,7 @@ import { portalWords, type Lang } from "@tendline/i18n";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE, READING } from "@/lib/page";
 import { signPlan } from "./actions";
+import { FieldMessage } from "@tendline/ui/field-message";
 
 /** The pad's drawing box. The API accepts moves and lines inside it, whole numbers only. */
 const W = 300;
@@ -140,7 +141,7 @@ export function SignForm({
           )}
         </div>
 
-        <Field {...(errors.name ? { status: "error" as const } : {})} statusMessage={errors.name ?? ""}>
+        <Field {...(errors.name ? { status: "error" as const } : {})}>
           <FieldLabel>{t.fullName}</FieldLabel>
           <FieldControl
             render={<input className="input input-lg w-full" />}
@@ -154,6 +155,7 @@ export function SignForm({
             }}
             aria-invalid={Boolean(errors.name)}
           />
+          <FieldMessage>{errors.name}</FieldMessage>
         </Field>
 
         <div className="flex flex-col gap-1.5">

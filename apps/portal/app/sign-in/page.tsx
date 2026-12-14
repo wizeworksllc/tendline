@@ -4,7 +4,7 @@ import { CODE_MINUTES, IDLE_OUT } from "@tendline/contracts";
 import { Heading } from "@wizeworks/silicaui-react";
 import { AuthFrame, safeNext } from "@tendline/ui/auth";
 import { PhoneCall } from "@tendline/ui/icons";
-import { CrisisLineText, LanguageLink } from "@/components/top-bar";
+import { CrisisLineText } from "@/components/top-bar";
 import { apiRaw, getBranding } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -33,40 +33,41 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (await currentPerson()) redirect(safeNext(next, "/"));
   const { lang, t } = await words();
   const back = `/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`;
-  const other = lang === "en" ? "es" : "en";
   const crisis = branding.crisisLineNumber;
-  const crisisLink = crisis && (
-    <a href={telHref(crisis)} className="link link-hover inline-flex min-h-11 items-center gap-2 font-semibold text-primary">
-      <PhoneCall aria-hidden className="size-4.5" />
-      <CrisisLineText words={t.crisisLine} phone={crisis} />
-    </a>
-  );
+  // On the page in the agency's colour under the card; on the coloured panel in the panel's own text colour (D-60).
+  const crisisLink = (tone: string) =>
+    crisis && (
+      <a href={telHref(crisis)} className={`link link-hover inline-flex min-h-11 items-center gap-2 font-semibold ${tone}`}>
+        <PhoneCall aria-hidden className="size-4.5" />
+        <CrisisLineText words={t.crisisLine} phone={crisis} />
+      </a>
+    );
   return (
     <AuthFrame
       branding={branding}
-      poweredBy={t.poweredBy}
+      lang={lang}
+      languageBack={back}
       below={
-        <div className="flex flex-col items-center gap-3">
-          {crisis && (
-            <div className="flex flex-col items-center lg:hidden">
-              <span className="font-semibold">{t.helpNow}</span>
-              {crisisLink}
-              <span className="text-secondary">{t.helpNowBody}</span>
-            </div>
-          )}
-          <LanguageLink to={other} label={t.otherLanguage} back={back} />
-        </div>
+        crisis && (
+          <div className="flex flex-col items-center lg:hidden">
+            <span className="font-semibold">{t.helpNow}</span>
+            {crisisLink("text-primary")}
+            <span className="text-secondary">{t.helpNowBody}</span>
+          </div>
+        )
       }
       aside={
         <>
-          <Heading level={2} size={6}>{t.noPasswordTitle}</Heading>
-          <p className="text-sm text-secondary">{t.noPasswordBody}</p>
+          <div className="flex flex-col gap-1.5">
+            <Heading level={2} size={6} className="text-current">{t.noPasswordTitle}</Heading>
+            <p>{t.noPasswordBody}</p>
+          </div>
           {crisis && (
-            <>
-              <Heading level={2} size={6} className="mt-3">{t.helpNow}</Heading>
-              <span className="-my-2">{crisisLink}</span>
-              <p className="text-sm text-secondary">{t.helpNowBody}</p>
-            </>
+            <div className="flex flex-col gap-1.5">
+              <Heading level={2} size={6} className="text-current">{t.helpNow}</Heading>
+              <span className="-my-2">{crisisLink("text-current")}</span>
+              <p>{t.helpNowBody}</p>
+            </div>
           )}
         </>
       }

@@ -7,7 +7,7 @@ import { agencySettings, auditEvents, domainsOf, forgetHome, withTenant, type Db
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
+import { parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingSignIn, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -79,6 +79,16 @@ export function generalRoutes(db: Db) {
       sql`select platform.set_agency_contact(${c.var.tenantId}::uuid, ${v.shortName}, ${v.supportEmail}, ${v.supportPhone}, ${v.privacyUrl}, ${v.termsUrl})`,
     );
     await brandingAudit(c, "branding", Object.keys(v));
+    return c.body(null, 204);
+  });
+
+  // PLAT-01, TEN-03 (D-60): the sign-in pages' logo height and the panel's line.
+  r.patch("/branding/sign-in", async (c) => {
+    const v = parseBrandingSignIn(await c.req.json().catch(() => null));
+    await db.execute(
+      sql`select platform.set_agency_sign_in(${c.var.tenantId}::uuid, ${v.logoHeight}::integer, ${v.line?.en ?? null}, ${v.line?.es ?? null})`,
+    );
+    await brandingAudit(c, "sign_in", ["logoHeight", "line"]);
     return c.body(null, 204);
   });
 

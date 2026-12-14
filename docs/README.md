@@ -58,6 +58,7 @@ Everything here is **Draft** until the discovery session.
 | [Release](05-delivery/release.md) | Release requirements (REL-), pipelines, gates, and what must exist before the first release and the pilot |
 | [Operations](05-delivery/operations.md) | Environments, deployment, monitoring, backups, support |
 | [Training and rollout](05-delivery/training-and-rollout.md) | Pilot, go-live and getting every role using it |
+| [Page review](05-delivery/page-review.md) | Every page in every app, reviewed with Brandon to 9 out of 10; [how each page is tested](05-delivery/page-review-guide.md) |
 
 ### 06 Decisions and open items
 | Doc | What it answers |

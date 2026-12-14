@@ -24,6 +24,12 @@ export async function updateColors(prev: FormState, form: FormData): Promise<For
   return (await submit(prev, form, { path: "/settings/branding/colors", method: "PATCH", body, refresh: "/settings/branding" })).state;
 }
 
+/** PLAT-01, TEN-03 (D-60): the sign-in pages' logo height and the line beside the form. */
+export async function updateSignIn(prev: FormState, form: FormData): Promise<FormState> {
+  const body = { logoHeight: text(form, "logoHeight").trim() || null, line: { en: text(form, "lineEn"), es: text(form, "lineEs") } };
+  return (await submit(prev, form, { path: "/settings/branding/sign-in", method: "PATCH", body, refresh: "/settings/branding" })).state;
+}
+
 /** TEN-04: the agency's own names for sidebar pages. */
 export async function updateWords(prev: FormState, form: FormData): Promise<FormState> {
   const words = Object.fromEntries(TERM_KEYS.map((k) => [k, { en: text(form, `${k}.en`), es: text(form, `${k}.es`) }]));

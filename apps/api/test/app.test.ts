@@ -878,6 +878,8 @@ describe("staff and credentials (STAFF-01, STAFF-02, STAFF-03)", () => {
     );
     expect((await countsFor(consultant.id)).onCallUntil).toEqual({ day: expect.any(String), time: expect.stringMatching(/^[0-2][0-9]:[0-5][0-9]$/) });
     expect((await countsFor(biller.id)).onCallUntil).toBeUndefined();
+    // Run on a Sunday evening, the shift reaches into next week, where the roster tests expect only their own shifts.
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`delete from app.on_call_shifts where staff_id = ${consultant.id}`));
   });
 
   it("NAV-05 NAV-08 NAV-09 NAV-14 keeps each person's sidebar choice and pins to themself, at most 5, in their scope, as initials", async () => {

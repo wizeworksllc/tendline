@@ -16,7 +16,7 @@ export default async function ForgotPasswordPage() {
   const lang = await staffLang();
   const t = authWords(lang);
   return (
-    <AuthFrame branding={branding} poweredBy={t.poweredBy} below={<a href="/sign-in" className="link link-hover text-primary">{t.backToSignIn}</a>}>
+    <AuthFrame branding={branding} lang={lang} phoneApp={branding.fieldApp} languageBack="/forgot-password" below={<a href="/sign-in" className="link link-hover text-primary">{t.backToSignIn}</a>}>
       <ForgotForm lang={lang} />
     </AuthFrame>
   );

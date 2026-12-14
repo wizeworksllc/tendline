@@ -16,6 +16,7 @@ import { IDLE_MINUTES, IDLE_OUT, LOCK_TRIES, LOCKED_OUT } from "@tendline/contra
 import { authWords, type Lang } from "@tendline/i18n";
 import { authCall, EMAIL } from "./auth-call";
 import { markUse } from "./last-use";
+import { FieldMessage } from "../field-message/field-message";
 
 type Stage = "password" | "app" | "backup";
 
@@ -48,10 +49,7 @@ export function SignInForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const status = (name: keyof typeof errors) => ({
-    ...(errors[name] ? { status: "error" as const } : {}),
-    statusMessage: errors[name] ?? "",
-  });
+  const status = (name: keyof typeof errors) => (errors[name] ? { status: "error" as const } : {});
 
   const checkEmail = (value: string) => (!value.trim() ? t.emailMissing : EMAIL.test(value.trim()) ? undefined : t.emailBad);
   const checkPassword = (value: string) => (value ? undefined : t.passwordMissing);
@@ -215,6 +213,7 @@ export function SignInForm({
           onBlur={() => email && setErrors((x) => ({ ...x, email: checkEmail(email) }))}
           aria-invalid={Boolean(errors.email)}
         />
+        <FieldMessage>{errors.email}</FieldMessage>
       </Field>
       <Field {...status("password")}>
         <div className="flex items-baseline justify-between gap-3">
@@ -233,6 +232,7 @@ export function SignInForm({
           }}
           aria-invalid={Boolean(errors.password)}
         />
+        <FieldMessage>{errors.password}</FieldMessage>
       </Field>
       <Button type="submit" color="primary" block loading={busy}>{t.signIn}</Button>
     </form>

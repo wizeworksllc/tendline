@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: authWords(LANG).forgotTitle, robots: 
 export default function ForgotPasswordPage() {
   const t = authWords(LANG);
   return (
-    <AuthFrame branding={TENDLINE} poweredBy={t.poweredBy} credit={false} below={<a href="/sign-in" className="link link-hover text-primary">{t.backToSignIn}</a>}>
+    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false} below={<a href="/sign-in" className="link link-hover text-primary">{t.backToSignIn}</a>}>
       <ForgotForm lang={LANG} />
     </AuthFrame>
   );

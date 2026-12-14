@@ -4,6 +4,7 @@ import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabe
 import { authWords, portalWords, type Lang } from "@tendline/i18n";
 import { IDLE_MINUTES } from "@tendline/contracts";
 import { authCall, EMAIL, markUse } from "@tendline/ui/auth";
+import { FieldMessage } from "@tendline/ui/field-message";
 
 /** A US mobile number: 10 digits, with an optional leading 1. The API checks it again. */
 const PHONE = /^1?[2-9]\d{2}[2-9]\d{6}$/;
@@ -174,7 +175,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
       )}
       {problem}
       {via === "text" ? (
-        <Field key="phone" {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
+        <Field key="phone" {...(emailError ? { status: "error" as const } : {})}>
           <FieldLabel>{t.phone}</FieldLabel>
           <FieldControl
             render={<input className="input" />}
@@ -190,9 +191,10 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
             }}
             aria-invalid={Boolean(emailError)}
           />
+          <FieldMessage>{emailError}</FieldMessage>
         </Field>
       ) : (
-      <Field key="email" {...(emailError ? { status: "error" as const } : {})} statusMessage={emailError ?? ""}>
+      <Field key="email" {...(emailError ? { status: "error" as const } : {})}>
         <FieldLabel>{t.email}</FieldLabel>
         <FieldControl
           render={<input className="input" />}
@@ -210,6 +212,7 @@ export function CodeSignIn({ agency, lang, minutes, next, note, textOn = false }
           }}
           aria-invalid={Boolean(emailError)}
         />
+        <FieldMessage>{emailError}</FieldMessage>
       </Field>
       )}
       <Button type="submit" color="primary" block loading={busy}>{t.sendCode}</Button>

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { WALKTHROUGH_MAX } from "@tendline/contracts";
 import { contactForm as t } from "@/content/contact";
+import { FieldMessage } from "@tendline/ui/field-message";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type FieldName = "name" | "email" | "agency";
@@ -37,7 +38,7 @@ export function ContactForm() {
     setErrors((e) => ({ ...e, [name]: message ?? undefined }));
   };
   /* The message is always given (empty when fine) so Field keeps the same children and the input keeps its text. */
-  const status = (name: FieldName) => ({ ...(errors[name] ? { status: "error" as const } : {}), statusMessage: errors[name] ?? "" });
+  const status = (name: FieldName) => (errors[name] ? { status: "error" as const } : {});
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -114,15 +115,18 @@ export function ContactForm() {
         <Field {...status("name")}>
           <FieldLabel>{t.name}</FieldLabel>
           <FieldControl render={<input className="input" />} name="name" maxLength={WALKTHROUGH_MAX.name} autoComplete="name" aria-invalid={Boolean(errors.name)} />
+          <FieldMessage>{errors.name}</FieldMessage>
         </Field>
         <Field {...status("agency")}>
           <FieldLabel>{t.agency}</FieldLabel>
           <FieldControl render={<input className="input" />} name="agency" maxLength={WALKTHROUGH_MAX.agency} autoComplete="organization" aria-invalid={Boolean(errors.agency)} />
+          <FieldMessage>{errors.agency}</FieldMessage>
         </Field>
         <Field {...status("email")}>
           <FieldLabel>{t.email}</FieldLabel>
           <FieldControl render={<input className="input" />} name="email" type="email" inputMode="email" maxLength={WALKTHROUGH_MAX.email} autoComplete="email" aria-invalid={Boolean(errors.email)} />
           {!errors.email && <FieldDescription>{t.emailHint}</FieldDescription>}
+          <FieldMessage>{errors.email}</FieldMessage>
         </Field>
         <Field>
           <FieldLabel>{t.phone} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>

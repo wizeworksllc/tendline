@@ -13,9 +13,8 @@ export const metadata: Metadata = { title: authWords(LANG).signInTitle, robots: 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; out?: string }> }) {
   const { next, out } = await searchParams;
   if (await currentOperator()) redirect(safeNext(next, HOME));
-  const t = authWords(LANG);
   return (
-    <AuthFrame branding={TENDLINE} poweredBy={t.poweredBy} credit={false}>
+    <AuthFrame branding={TENDLINE} lang={LANG} panel="neutral" help={false} credit={false}>
       <SignInForm agency={TENDLINE.displayName} lang={LANG} next={safeNext(next, HOME)} out={out} lede="For Tendline operators. Agency staff sign in on their agency's own address." />
     </AuthFrame>
   );
