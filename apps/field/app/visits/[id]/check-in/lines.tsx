@@ -63,17 +63,34 @@ export function PlaceLine({ located, limit, onRetry, ...say }: { located: Locate
   );
 }
 
-/** On time or early against the booking; late reads as Today says it (VISIT-01): "Late · was due 8:30 AM". */
+/** A visit's time against its booking. */
 export function TimeLine({ mine }: { mine: MyVisit }) {
+  const { f } = useWords();
+  return <StartLine minutesFromStart={mine.minutesFromStart} booked={f.clock(mine.visit.scheduledStart.time)} windowMinutes={mine.limits.scheduleWindowMinutes} late={mine.visit.late} />;
+}
+
+/**
+ * The time against the booking, the same on a visit and a facility session.
+ * Before the start: how long until it starts ("Starts in 51 min"), a warning
+ * when that is earlier than the agency's window. From the start to the end of
+ * the window: on time. After it: late, as Today says it (VISIT-01).
+ */
+export function StartLine({ minutesFromStart: off, booked, windowMinutes, late }: { minutesFromStart: number; booked: string; windowMinutes: number; late?: boolean }) {
   const { t, f } = useWords();
-  const off = mine.minutesFromStart;
-  const booked = f.clock(mine.visit.scheduledStart.time);
-  const onTime = Math.abs(off) <= mine.limits.scheduleWindowMinutes;
-  if (mine.visit.late || (!onTime && off > 0)) return <LateLine text={t.home.late(booked)} />;
+  if (late || off > windowMinutes) return <LateLine text={t.home.late(booked)} />;
+  if (off < 0) {
+    const early = -off > windowMinutes;
+    return (
+      <p className="flex items-start gap-2">
+        {early ? <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" /> : <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />}
+        {early ? t.checkin.time.early(f.duration(-off), booked) : t.checkin.time.startsIn(f.duration(-off))}
+      </p>
+    );
+  }
   return (
     <p className="flex items-start gap-2">
-      {onTime ? <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
-      {onTime ? t.checkin.time.onTime(booked) : t.checkin.time.early(f.duration(-off), booked)}
+      <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+      {t.checkin.time.onTime(booked)}
     </p>
   );
 }

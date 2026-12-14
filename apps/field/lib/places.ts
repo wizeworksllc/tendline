@@ -17,7 +17,8 @@ export const isCurrent = (href: string, path: string) =>
  * session, the outbox), which have a footer action in its place. A News and
  * library article keeps the dock; its confirm footer sits above it.
  */
-export const dockShows = (path: string) => !(path.startsWith("/visits/") || path.startsWith("/sessions/") || path === "/outbox");
+/** Waiting to send keeps the dock (PLAT-08): it is a list to look at, and Send now sits just above the dock. */
+export const dockShows = (path: string) => !(path.startsWith("/visits/") || path.startsWith("/sessions/"));
 
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";

@@ -975,6 +975,8 @@ export interface MySession {
   minutesFromStart: number;
   minutesSoFar: number | null;
   addressOnMap: boolean;
+  /** Where the facility is, for the address and directions on the session screen. A facility is a business: no client is in it. */
+  place: { addressLine: string; city: string; zip: string; phone: string | null };
 }
 /** A done session not billed yet, offered on a draft private-pay invoice of the facility's customer. */
 export interface SessionToBill {

@@ -154,6 +154,7 @@ async function load(tx: Tx, id: string) {
       lat: sql<number | null>`${facilities.addressLat}::float8`,
       lng: sql<number | null>`${facilities.addressLng}::float8`,
       radius: facilities.addressRadiusM,
+      place: { addressLine: facilities.addressLine, city: facilities.city, zip: facilities.zip, phone: facilities.phone },
       today: viewerToday,
     })
     .from(facilitySessions)
@@ -168,7 +169,7 @@ async function load(tx: Tx, id: string) {
     clockSkewMinutes: rules.clockSkewMinutes,
   };
   const address: AddressPoint | null = row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng, radiusMeters: row.radius } : null;
-  return { s: row.s, address, limits, rules, today: row.today };
+  return { s: row.s, address, place: row.place, limits, rules, today: row.today };
 }
 
 /** Done sessions at a customer's facilities that no live invoice bills yet, oldest first. */
@@ -325,6 +326,7 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         minutesFromStart: minutesBetween(l.s.scheduledStart, now),
         minutesSoFar: l.s.checkInAt ? minutesBetween(l.s.checkInAt, l.s.checkOutAt ?? now) : null,
         addressOnMap: l.address !== null,
+        place: l.place,
       };
     });
     return body ? c.json(body) : none(c);
