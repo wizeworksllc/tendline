@@ -44,7 +44,7 @@ export function ConsequenceList({ lines }: { lines: ConsequenceLine[] }) {
           <span aria-hidden className={`mt-2 size-2 shrink-0 rounded-full ${DOT[l.tone]}`} />
           <span className="flex min-w-0 flex-col gap-0.5">
             <strong className="font-semibold">{l.result}</strong>
-            <span className="text-sm text-base-content/70">{l.detail}</span>
+            <span className="text-sm text-secondary">{l.detail}</span>
           </span>
         </li>
       ))}
@@ -61,7 +61,7 @@ export function ConsequenceBody({ lines, error, loadingLabel }: { lines: Consequ
       ) : (
         !error && (
           <div aria-busy="true" className="flex flex-col gap-3">
-            <span className="text-sm text-base-content/70">{loadingLabel}</span>
+            <span className="text-sm text-secondary">{loadingLabel}</span>
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-4/5" />
             <Skeleton className="h-10 w-3/5" />

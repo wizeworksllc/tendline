@@ -38,7 +38,7 @@ export function LanguageSetting() {
           <Languages aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
           <div className="flex flex-col gap-0.5">
             <Heading level={2} size={6}>{t.me.language}</Heading>
-            <span className="text-sm text-base-content/70">{t.me.languageText}</span>
+            <span className="text-sm text-secondary">{t.me.languageText}</span>
           </div>
         </div>
         <Filter
@@ -87,7 +87,7 @@ export function TitleFormSetting({ saved }: { saved: TitleForm }) {
           <IdCard aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
           <div className="flex flex-col gap-0.5">
             <Heading level={2} size={6}>{t.me.titleForm}</Heading>
-            <span className="text-sm text-base-content/70">{t.me.titleFormText}</span>
+            <span className="text-sm text-secondary">{t.me.titleFormText}</span>
           </div>
         </div>
         <Filter

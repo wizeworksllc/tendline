@@ -86,7 +86,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
           <CardBody className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
             <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
               <span className="truncate font-semibold">{clientName(v.client)}</span>
-              <span className="text-sm text-base-content/70">
+              <span className="text-sm text-secondary">
                 {v.service.name} · {t.checkin.bookedFor(f.clock(v.scheduledStart.time))}
               </span>
             </div>
@@ -130,7 +130,7 @@ export function ManualForm({ mine, variant }: { mine: MyVisit; variant: "page" |
 
         <Field>
           <FieldLabel>
-            {m.noteLabel} <span className="font-normal text-base-content/70">{m.optional}</span>
+            {m.noteLabel} <span className="font-normal text-secondary">{m.optional}</span>
           </FieldLabel>
           <FieldControl render={<Textarea rows={3} maxLength={NOTE_MAX} />} value={note} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)} />
           {note.length > NOTE_MAX - 50 ? (

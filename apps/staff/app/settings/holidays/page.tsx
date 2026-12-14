@@ -103,7 +103,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
       </section>
 
       <section aria-labelledby="holiday-rules" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="holiday-rules">{t.settings.rules}</Heading>
+        <Heading level={2} size={5} id="holiday-rules">{t.settings.rules}</Heading>
         <Card>
           <CardBody className="divide-y divide-base-300 py-1">
             <div className="py-4">

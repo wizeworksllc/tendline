@@ -2,7 +2,7 @@
 // bar, which reads the server, so a client component can use them too.
 
 /** A main screen's padding: clear of the dock under 1024 px, wider on a tablet or computer. */
-export const PAGE = "px-5 pt-4 pb-28 md:px-8 md:pt-6 lg:pb-12 lg:px-10";
+export const PAGE = "px-4 pt-4 pb-28 md:px-8 md:pt-6 lg:pb-12 lg:px-10";
 
 /**
  * A reading page's width (Home, a plan, signing, a lesson, Help): from

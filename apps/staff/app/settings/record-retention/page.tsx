@@ -77,7 +77,7 @@ export default async function RecordRetentionPage() {
     <SettingsPage title={t.shared.settingsNav.pages["record-retention"].label} description={w.lede}>
       <section aria-labelledby="rules" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={4} id="rules">{t.settings.rules}</Heading>
+          <Heading level={2} size={5} id="rules">{t.settings.rules}</Heading>
           <EditRetentionDialog rules={rules} />
         </div>
         <Card>
@@ -90,7 +90,7 @@ export default async function RecordRetentionPage() {
       </section>
 
       <section aria-labelledby="due" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="due">{w.due}</Heading>
+        <Heading level={2} size={5} id="due">{w.due}</Heading>
         {page.due.length ? (
           <>
             <Records records={page.due} />
@@ -106,7 +106,7 @@ export default async function RecordRetentionPage() {
       </section>
 
       <section aria-labelledby="soon" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="soon">{w.soon(RETENTION_SOON_DAYS)}</Heading>
+        <Heading level={2} size={5} id="soon">{w.soon(RETENTION_SOON_DAYS)}</Heading>
         {page.soon.length ? (
           <Records records={page.soon} />
         ) : (
@@ -119,7 +119,7 @@ export default async function RecordRetentionPage() {
       </section>
 
       <section aria-labelledby="held" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="held">{w.held}</Heading>
+        <Heading level={2} size={5} id="held">{w.held}</Heading>
         {page.held.length ? (
           <Records records={page.held} held />
         ) : (

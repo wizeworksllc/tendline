@@ -52,7 +52,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       : t.former(counts.inactive);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t.title}
         description={summary}

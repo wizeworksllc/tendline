@@ -33,7 +33,7 @@ export default async function WalkthroughsPage() {
 
       {page.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <caption className="sr-only">Walkthrough requests, newest first</caption>
             <thead>
               <tr>

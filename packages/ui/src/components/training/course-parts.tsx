@@ -112,7 +112,7 @@ export function LessonList({
             const here = l.id === shown.id;
             const body = (
               <>
-                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${mark}`}>
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${mark}`}>
                   {l.state === "done" ? <Check className="size-4" /> : l.state === "locked" ? <Lock className="size-3.5" /> : l.position}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

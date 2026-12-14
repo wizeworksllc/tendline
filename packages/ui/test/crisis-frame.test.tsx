@@ -134,7 +134,7 @@ describe("CrisisFrame plan steps", () => {
     expect(currentStep(titles, { "Lower your voice": 1, "Offer the quiet room": 2, "Call the BCBA": null })).toBe(-1);
   });
 
-  it("CRISIS-03 outlines the current step, shows when ticked steps were tried, at 20 px", () => {
+  it("CRISIS-03 outlines the current step, shows when ticked steps were tried, at the lg step", () => {
     const at = new Date(2026, 11, 11, 15, 42).getTime();
     const out = renderToStaticMarkup(<PinnedSteps w={w} lang="en" title="H.E.L.P." steps={steps} tried={{ "Lower your voice": at }} onTry={() => {}} />);
     expect(out.match(/data-step="(\w+)"/g)).toEqual(['data-step="tried"', 'data-step="current"', 'data-step="todo"']);
@@ -142,7 +142,7 @@ describe("CrisisFrame plan steps", () => {
     expect(out).toMatch(/font-mono[^>]*>1</);
     expect(out).toContain("Tried at 3:42");
     expect(out).toContain("Current step");
-    expect(out).toContain("text-[1.25rem]");
+    expect(out).toContain("text-lg leading-tight font-semibold");
     expect(out).toContain("Say: “Want to sit down?”");
   });
 

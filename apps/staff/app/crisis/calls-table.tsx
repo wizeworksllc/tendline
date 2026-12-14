@@ -29,7 +29,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
   const w = t.office.crisis.calls;
   return (
     <Card>
-      <Table hover size="sm" stack="lg">
+      <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.received}</th>

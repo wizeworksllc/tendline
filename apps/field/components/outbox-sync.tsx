@@ -126,7 +126,7 @@ export function SyncState() {
       {inner}
     </Link>
   ) : (
-    <span role="status" className={`${look} text-base-content/70`}>
+    <span role="status" className={`${look} text-secondary`}>
       {inner}
     </span>
   );

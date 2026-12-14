@@ -54,7 +54,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
   return (
     <ApprovalSearch>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         {/* Below xl a chosen visit fills the screen: the counts and filters wait on the list. */}
         <PageHeader
           title={t.title}

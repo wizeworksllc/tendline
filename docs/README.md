@@ -74,6 +74,7 @@ Everything here is **Draft** until the discovery session.
 | [Navigation: the sidebar](07-standards/navigation.md) | Exact build spec for the staff and console sidebar: anatomy, roles, states, data, accessibility, tests |
 | [Screens](07-standards/screens.md) | Every screen in every app: route, mockup link and requirements |
 | [Components](07-standards/components.md) | Which Silica component for overlays, messages, forms, tables, and the rules for each |
+| [Layout](07-standards/layout.md) | One standard for page spacing, headings, cards, tables, status badges, type and muted text in every app |
 
 ## Related material
 

@@ -44,9 +44,9 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
             </CardBody>
           </Card>
 
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="@container">
-              <Table stack="lg">
+              <Table size="sm" stack="lg">
                 <thead>
                   <tr>
                     <th scope="col">{w.person}</th>

@@ -44,7 +44,7 @@ export async function PlanRecord({
   const latest = plan.latestId ? plan.versions.find((v) => v.id === plan.latestId) : null;
 
   return (
-    <article aria-labelledby="plan-title" className="flex flex-col gap-5">
+    <article aria-labelledby="plan-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/plans">{w.title}</Link></li>
         <li><Link href={`/clients/${plan.client.id}`}>{listName(plan.client)}</Link></li>

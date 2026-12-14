@@ -29,7 +29,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     r.current ? <StateLabel text={w.inEffect} tone="ok" /> : r.upcoming ? <StateLabel text={w.upcoming} tone="waiting" /> : <StateLabel text={w.replaced} tone="muted" />;
 
   return (
-    <article aria-labelledby="customer-title" className="flex flex-col gap-5">
+    <article aria-labelledby="customer-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
@@ -41,7 +41,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 id="customer-title">{cu.name}</h1>
-            {!cu.active && <Badge variant="ghost">{w.inactive}</Badge>}
+            {!cu.active && <Badge color="neutral" variant="soft">{w.inactive}</Badge>}
           </div>
           <p className="text-secondary">
             {w.owes(dollars(cu.openCents))}
@@ -57,7 +57,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         )}
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Definitions
           rows={[
             [w.contact, cu.contactName ?? <span className="text-secondary">{w.notGiven}</span>],
@@ -84,7 +84,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {can.billing && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.allRates.length > 0} />}
           </CardBody>
           {cu.allRates.length ? (
-            <Table stack="lg" size="sm">
+            <Table size="sm" stack="lg">
               <caption className="sr-only">{w.ratesCaption(cu.name)}</caption>
               <thead>
                 <tr>
@@ -120,7 +120,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <Heading level={2} size={5}>{w.invoices(cu.invoices.length)}</Heading>
         </CardBody>
         {cu.invoices.length ? (
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.invoicesCaption(cu.name)}</caption>
             <thead>
               <tr>

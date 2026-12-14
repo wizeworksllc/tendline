@@ -99,7 +99,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={day.title}
         description={summary}

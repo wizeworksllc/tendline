@@ -38,7 +38,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><span aria-current="page">{w.title}</span></li>
@@ -73,7 +73,7 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
           />
           {p.invoices.length ? (
             <Card className="@container">
-              <Table stack="xl">
+              <Table size="sm" stack="xl">
                 <caption className="sr-only">{w.caption(terms.privateInvoiceView[p.view], overdue)}</caption>
                 <thead>
                   <tr>

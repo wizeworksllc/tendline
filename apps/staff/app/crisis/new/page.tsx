@@ -38,7 +38,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
   if (!screen) {
     const clients = await crisisClients();
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <Breadcrumb>
           <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
           <li><span aria-current="page">{w.title}</span></li>
@@ -66,7 +66,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
     .filter((x) => x.title && !seen.has(x.title) && seen.add(x.title));
   const c = screen.client;
   return (
-    <article aria-labelledby="call-title" className="flex flex-col gap-5">
+    <article aria-labelledby="call-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
         <li><span aria-current="page">{w.title}</span></li>

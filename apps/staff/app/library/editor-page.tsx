@@ -15,7 +15,7 @@ export async function EditorPage({ draft }: { draft: ContentDraft | null }) {
   const time = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...(zone ? { timeZone: zone } : {}) });
   const title = draft ? w.editTitle(draft.title.en) : w.newTitle;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/library">{t.office.library.title}</Link></li>
         {draft && <li><Link href={`/library/${draft.id}`}>{draft.title.en}</Link></li>}

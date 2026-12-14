@@ -73,7 +73,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
         <SavedCopy />
         <div className="flex max-w-prose flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="text-sm text-base-content/70">{line}</span>
+            <span className="text-sm text-secondary">{line}</span>
             {item.hasSpanish && (
               <Link href={`/library/${item.id}?lang=${other}`} lang={other} replace className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold text-primary">
                 {t.library.readIn[other]}
@@ -117,7 +117,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
               </AlertContent>
             </Alert>
           )}
-          {owed && !again && <p className="text-sm text-base-content/70">{t.library.confirmText}</p>}
+          {owed && !again && <p className="text-sm text-secondary">{t.library.confirmText}</p>}
 
           {/* CONTENT-01: up to 3 other live items of the same kind this person can open. */}
           {item.related.length > 0 && (
@@ -128,7 +128,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
                   <ListRow key={r.id} className="p-0">
                     <Link href={`/library/${r.id}`} className="flex min-h-12 w-full items-center gap-3 rounded-field px-4 py-2 font-semibold text-base-content no-underline hover:bg-base-200">
                       <span className="flex-1">{r.title}</span>
-                      <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
                     </Link>
                   </ListRow>
                 ))}

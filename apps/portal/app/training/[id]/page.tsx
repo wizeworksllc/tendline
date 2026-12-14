@@ -59,7 +59,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
         className={READING}
       />
       {/* A reading page: from 1536 px the lesson and its list stop at 80rem, so the video stays short enough to read the lesson under it. */}
-      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

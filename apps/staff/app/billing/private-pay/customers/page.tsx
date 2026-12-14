@@ -20,7 +20,7 @@ export default async function CustomersPage() {
   const { lang, t, terms } = await getWords();
   const w = t.office.customers;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
@@ -33,7 +33,7 @@ export default async function CustomersPage() {
       />
       {customers.length ? (
         <Card className="@container">
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <caption className="sr-only">{w.listTitle}</caption>
             <thead>
               <tr>
@@ -51,7 +51,7 @@ export default async function CustomersPage() {
                     <span className="flex flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-2">
                         <Link href={`${BASE}/customers/${cu.id}`} className="link link-hover font-semibold row-link">{cu.name}</Link>
-                        {!cu.active && <Badge size="sm" variant="ghost">{w.inactive}</Badge>}
+                        {!cu.active && <Badge size="sm" color="neutral" variant="soft">{w.inactive}</Badge>}
                       </span>
                       <span className="text-sm text-secondary">{[cu.contactName, cu.city].filter(Boolean).join(" · ") || w.noContact}</span>
                     </span>

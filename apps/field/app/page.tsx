@@ -63,7 +63,7 @@ export default async function TodayPage() {
           </>
         } />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
-        {day.visits.length > 0 && <p className="-mt-2 hidden text-base-content/70 lg:block">{t.home.summary(day.visits.length)}</p>}
+        {day.visits.length > 0 && <p className="-mt-2 hidden text-secondary lg:block">{t.home.summary(day.visits.length)}</p>}
         <OutboxNotice />
         {/* PLAT-04: new notices, one tap from the day. */}
         {notices.unread > 0 && (
@@ -72,7 +72,7 @@ export default async function TodayPage() {
               <Link href="/notifications" className="flex min-h-12 items-center gap-3 rounded-box px-4 py-3 font-semibold text-base-content no-underline hover:bg-base-200">
                 <Bell aria-hidden className="size-5 shrink-0 text-primary" />
                 <span className="flex-1">{t.notices.homeNew(notices.unread)}</span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
               </Link>
             </CardBody>
           </Card>
@@ -131,7 +131,7 @@ export default async function TodayPage() {
               <Heading level={2} size={6}>{t.home.thisWeek}</Heading>
               <span className="font-semibold tabular-nums">{t.home.hours(f.number(day.week.minutes / 60, 1))}</span>
             </div>
-            <p className="text-sm text-base-content/70">{t.home.hoursText}</p>
+            <p className="text-sm text-secondary">{t.home.hoursText}</p>
           </CardBody>
         </Card>
         {/* CONTENT-03: what the office sent that is new, changed or waits for a confirmation. After the next visit on a phone. */}
@@ -143,15 +143,15 @@ export default async function TodayPage() {
                 <Heading level={2} size={6}>{t.home.notesToFinish}</Heading>
                 <Badge color="warning" variant="soft">{owed.length}</Badge>
               </div>
-              <p className="text-sm text-base-content/70">{t.home.notesToFinishText}</p>
+              <p className="text-sm text-secondary">{t.home.notesToFinishText}</p>
               <List className="-mx-1 mt-1">
                 {owed.map((v) => (
                   <ListRow key={v.id} className="p-0">
                     <Link href={`/visits/${v.id}/note`} className="flex min-h-14 w-full items-center gap-3 rounded-field px-1 py-2 hover:bg-base-200">
-                      <FileText aria-hidden className="size-5 shrink-0 text-base-content/60" />
+                      <FileText aria-hidden className="size-5 shrink-0 text-secondary" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-semibold">{clientName(v.client)}</span>
-                        <span className="text-sm text-base-content/70">
+                        <span className="text-sm text-secondary">
                           {f.label(
                             [v.status === "sent_back" && t.home.sentBack, v.scheduledStart.day === day.today ? t.home.title : f.shortDay(v.scheduledStart.day), v.service.name]
                               .filter(Boolean)
@@ -159,7 +159,7 @@ export default async function TodayPage() {
                           )}
                         </span>
                       </span>
-                      <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
                     </Link>
                   </ListRow>
                 ))}
@@ -173,7 +173,7 @@ export default async function TodayPage() {
               <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
               <span className="flex flex-col">
                 <span className="font-semibold">{t.home.noNotes}</span>
-                <span className="text-sm text-base-content/70">{t.home.noNotesText}</span>
+                <span className="text-sm text-secondary">{t.home.noNotesText}</span>
               </span>
             </CardBody>
           </Card>
@@ -185,11 +185,11 @@ export default async function TodayPage() {
                 <GraduationCap aria-hidden className="size-5 shrink-0 text-primary" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-semibold">{localize(course.title, w.lang)}</span>
-                  <span className="text-sm text-base-content/70">
+                  <span className="text-sm text-secondary">
                     {t.home.training(course.done, course.lessons.length)}
                   </span>
                 </span>
-                <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
               </Link>
             </CardBody>
           </Card>
@@ -214,10 +214,10 @@ function NewsCards({ news, agency, w }: { news: ContentToday; agency: string; w:
                 <KindIcon kind={c.kind} />
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                   <span className="font-semibold">{c.title}</span>
-                  {c.summary && <span className="line-clamp-2 text-sm text-base-content/70">{c.summary}</span>}
+                  {c.summary && <span className="line-clamp-2 text-sm text-secondary">{c.summary}</span>}
                   <MarkBadge mark={cardMark(c, t.library)} />
                 </span>
-                <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-base-content/50" />
+                <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
               </Link>
             </ListRow>
           ))}
@@ -254,11 +254,11 @@ function NextVisit({ v, w, drive, units, moved }: { v: VisitSummary; w: Words } 
               </span>
             )}
             <span className="truncate text-xl font-semibold">{clientName(v.client)}</span>
-            <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
+            <span className="text-sm text-secondary">{what(v, w, drive)}</span>
           </div>
           <Shown v={v} w={w} moved={moved} />
         </div>
-        <div className="flex flex-col gap-1 text-sm text-base-content/70">
+        <div className="flex flex-col gap-1 text-sm text-secondary">
           <p className="flex items-center gap-2">
             <Clock aria-hidden className="size-4 shrink-0" />
             {t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}
@@ -299,8 +299,8 @@ function VisitRow({ v, w, drive, units, moved }: { v: VisitSummary; w: Words } &
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(v.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{clientName(v.client)}</span>
-        <span className="text-sm text-base-content/70">{what(v, w, drive)}</span>
-        {units && <span className="text-sm text-base-content/70">{t.home.left(f.units(units.left, units.unit))}</span>}
+        <span className="text-sm text-secondary">{what(v, w, drive)}</span>
+        {units && <span className="text-sm text-secondary">{t.home.left(f.units(units.left, units.unit))}</span>}
         <span className="mt-1 empty:hidden @sm:hidden"><Shown v={v} w={w} moved={moved} /></span>
       </span>
       <span className="hidden @sm:contents"><Shown v={v} w={w} moved={moved} /></span>
@@ -327,7 +327,7 @@ function SessionRow({ s, w }: { s: FacilitySession; w: Words }) {
       <span className="w-20 shrink-0 pt-0.5 font-mono text-sm">{f.clock(s.scheduledStart.time)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold">{s.facility.name}</span>
-        <span className="text-sm text-base-content/70">
+        <span className="text-sm text-secondary">
           {terms.service[s.service]}
           {s.topic ? ` · ${s.topic}` : ""}
         </span>

@@ -42,7 +42,7 @@ export default async function HomePage() {
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         {facility ? (
           <p className="text-sm text-secondary md:text-base">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
         ) : (
@@ -375,7 +375,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
             );
           })}
         </ul>
-        <Table wrapperClassName="hidden lg:block">
+        <Table size="sm" wrapperClassName="hidden lg:block">
           <caption className="sr-only">{t.residents(agency)}</caption>
           <thead>
             <tr>
@@ -513,7 +513,7 @@ function HouseTraining({ training, lang, today, t }: { training: PortalHouseTrai
                 </ul>
               </CollapseContent>
             </Collapse>
-            <Table wrapperClassName="hidden lg:block">
+            <Table size="sm" wrapperClassName="hidden lg:block">
               <caption className="sr-only">{t.staffTraining}</caption>
               <thead>
                 <tr>

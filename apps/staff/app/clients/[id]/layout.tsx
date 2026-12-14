@@ -53,7 +53,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
   ];
 
   return (
-    <article aria-labelledby="client-name" className="flex flex-col gap-5">
+    <article aria-labelledby="client-name" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/clients">{t.clients.list.title}</Link></li>
         <li><span aria-current="page">{fullName(client)}</span></li>

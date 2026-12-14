@@ -49,7 +49,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
             <Card>
               <CardBody className="gap-0.5 py-3">
                 <span className="text-lg font-semibold">{clientName(screen.client)}</span>
-                <span className="text-sm text-base-content/70">
+                <span className="text-sm text-secondary">
                   {screen.client.uci ? t.crisis.uci(screen.client.uci) : t.crisis.noUci}
                   {screen.card ? ` · ${t.crisis.card(screen.card.shortCode)}` : ""}
                 </span>
@@ -88,7 +88,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
                           {f.label(f.shortDay(k.receivedAt.day))}, {f.clock(k.receivedAt.time)} · {terms.crisisOutcome[k.outcome]}
                         </span>
                         {k.concerns.length > 0 && <span className="text-sm">{k.concerns.map((c) => terms.crisisConcern[c]).join(", ")}</span>}
-                        <span className="text-sm text-base-content/70">{k.situation}</span>
+                        <span className="text-sm text-secondary">{k.situation}</span>
                       </ListRow>
                     ))}
                   </List>

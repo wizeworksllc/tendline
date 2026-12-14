@@ -40,7 +40,7 @@ export default async function LibraryPage() {
           </Card>
         ) : (
           <>
-            <p className="max-w-prose text-sm text-base-content/70 md:text-base">{t.library.lede}</p>
+            <p className="max-w-prose text-sm text-secondary md:text-base">{t.library.lede}</p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5">
               <Shelf title={t.library.announcements} empty={t.library.noAnnouncements} items={of("announcement")} w={w} />
               <Shelf title={t.library.library} empty={t.library.noArticles} items={of("article")} w={w} />
@@ -66,7 +66,7 @@ function Shelf({ title, empty, items, w }: { title: string; empty: string; items
             ))}
           </List>
         ) : (
-          <p className="py-2 text-sm text-base-content/70">{empty}</p>
+          <p className="py-2 text-sm text-secondary">{empty}</p>
         )}
       </CardBody>
     </Card>
@@ -81,7 +81,7 @@ function Item({ x, w }: { x: ContentRow; w: Words }) {
       <KindIcon kind={x.kind} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={x.unread || x.updated ? "font-semibold" : "font-medium"}>{x.title}</span>
-        <span className="text-sm text-base-content/70">
+        <span className="text-sm text-secondary">
           {x.publishAt ? t.library.published(f.shortDay(x.publishAt.day)) : null}
           {x.endsOn ? ` · ${t.library.until(f.shortDay(x.endsOn))}` : ""}
         </span>
@@ -96,7 +96,7 @@ function Item({ x, w }: { x: ContentRow; w: Words }) {
           </span>
         )}
       </span>
-      <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-base-content/50" />
+      <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
     </Link>
   );
 }

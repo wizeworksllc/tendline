@@ -53,7 +53,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     : t.noneBooked(when, person);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t.title}
         description={summary}

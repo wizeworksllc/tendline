@@ -48,7 +48,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
               <span className="font-semibold">
                 {mine ? t.crisis.youOnCall : shift ? t.crisis.onCall(shift.staff.name) : t.crisis.nobodyOnCall}
               </span>
-              <span className="text-sm text-base-content/70">
+              <span className="text-sm text-secondary">
                 {shift ? t.crisis.until(f.when(shift.end, week.today.day)) : t.crisis.officeLine}
                 {branding?.crisisLineNumber && <span className="whitespace-nowrap"> · {branding.crisisLineNumber}</span>}
               </span>
@@ -76,7 +76,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                 <CardBody className="gap-3">
                   <div className="flex flex-col gap-0.5">
                     <Heading level={2} size={5}>{t.crisis.lineCalls}</Heading>
-                    <p className="text-sm text-base-content/70">{t.crisis.lineCallsText}</p>
+                    <p className="text-sm text-secondary">{t.crisis.lineCallsText}</p>
                   </div>
                   <List>
                     {line.items.map((call) => (
@@ -86,7 +86,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                           <Link href={`/crisis?call=${call.id}`} className="font-semibold row-link">
                             {t.crisis.lineCall(f.phone(call.from), f.when(call.receivedAt, today))}
                           </Link>
-                          <span className="text-sm text-base-content/70">
+                          <span className="text-sm text-secondary">
                             {[
                               call.state === "missed" ? t.crisis.lineMissed : call.state === "ringing" ? t.crisis.lineRinging : length(call.seconds),
                               call.routedTo ? t.crisis.lineRang(call.routedTo.name) : null,
@@ -95,7 +95,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                               .join(" · ")}
                           </span>
                         </div>
-                        <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
                       </ListRow>
                     ))}
                   </List>

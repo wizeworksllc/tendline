@@ -43,7 +43,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
 
       {r.rows.length ? (
         <Card className="@container">
-          <Table stack="lg">
+          <Table size="sm" stack="lg">
             <thead>
               <tr>
                 <th scope="col" className="min-w-44">{w.center}</th>
@@ -95,7 +95,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
             <Heading level={3} size={5}>{w.monthsEntered(r.center.name, r.invoices.length)}</Heading>
           </CardBody>
           {r.invoices.length ? (
-            <Table stack="lg">
+            <Table size="sm" stack="lg">
               <thead>
                 <tr>
                   <th scope="col">{w.month}</th>

@@ -53,7 +53,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
   const sub = (s: StaffSummary) => [s.title, s.region, s.leavesOn ? t.lastDayOn(f.date(s.leavesOn)) : null].filter(Boolean).join(" · ");
   return (
     <Card>
-      <Table hover size="sm" stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col" className="whitespace-nowrap">{t.name}</th>

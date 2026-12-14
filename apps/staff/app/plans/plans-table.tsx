@@ -87,7 +87,7 @@ export function PlansTable({ items, today, can }: { items: PlanSummary[]; today:
   }
   return (
     <Card>
-      <Table hover size="sm" stack="lg">
+      <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.client}</th>

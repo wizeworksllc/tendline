@@ -41,7 +41,7 @@ export default async function NotificationsPage() {
       <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.notices.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-prose text-sm text-base-content/70 md:text-base">
+          <p className="max-w-prose text-sm text-secondary md:text-base">
             {list.unread ? t.notices.unread(list.unread) : t.notices.noneUnread}. {t.notices.lede}
           </p>
           {list.unread > 0 && (
@@ -60,14 +60,14 @@ export default async function NotificationsPage() {
                   const title = terms.notification[n.kind](n.days);
                   const body = (
                     <>
-                      <Icon aria-hidden className={`size-5 shrink-0 ${n.read ? "text-base-content/50" : n.kind === "referral_overdue" ? "text-error" : "text-warning"}`} />
+                      <Icon aria-hidden className={`size-5 shrink-0 ${n.read ? "text-secondary" : n.kind === "referral_overdue" ? "text-error" : "text-warning"}`} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className={n.read ? "text-base-content/70" : "font-semibold"}>{title}</span>
-                        <span className="text-sm text-base-content/70">
+                        <span className={n.read ? "text-secondary" : "font-semibold"}>{title}</span>
+                        <span className="text-sm text-secondary">
                           {n.subject ? [n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : t.notices.gone}
                           {!href && n.subject ? ` · ${t.notices.atOffice}` : ""}
                         </span>
-                        <span className="flex items-center gap-2 text-sm text-base-content/70">
+                        <span className="flex items-center gap-2 text-sm text-secondary">
                           {!n.read && (
                             <Badge size="sm" variant="soft" color="primary">
                               {t.notices.isNew}
@@ -83,7 +83,7 @@ export default async function NotificationsPage() {
                       {href ? (
                         <NoticeLink id={n.id} href={href} read={n.read} className="flex min-h-14 w-full items-start gap-3 rounded-field px-1 py-3 text-base-content no-underline hover:bg-base-200">
                           {body}
-                          <ChevronRight aria-hidden className="size-4 shrink-0 self-center text-base-content/50" />
+                          <ChevronRight aria-hidden className="size-4 shrink-0 self-center text-secondary" />
                         </NoticeLink>
                       ) : (
                         <div className="flex min-h-14 w-full items-start gap-3 px-1 py-3">{body}</div>

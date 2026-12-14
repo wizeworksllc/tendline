@@ -100,7 +100,7 @@ export function ReferralsTable({ items, selected, today, query }: { items: Refer
   }
   return (
     <Card>
-      <Table hover size="sm" stack="lg">
+      <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.person}</th>

@@ -44,7 +44,7 @@ export function CheckOutButton({ visitId, client }: { visitId: string; client: s
           {error}
         </p>
       ) : (
-        <p className="text-sm text-base-content/70">{t.checkout.leaveText}</p>
+        <p className="text-sm text-secondary">{t.checkout.leaveText}</p>
       )}
       <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={go} disabled={step !== "idle"}>
         {step === "locating" ? t.checkout.locating : step === "sending" ? t.checkout.sending : t.checkout.checkOut}

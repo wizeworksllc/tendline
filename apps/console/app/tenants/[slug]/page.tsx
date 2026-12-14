@@ -130,7 +130,7 @@ export default async function TenantPage({ params }: Props) {
           <Section title="Domains" className="order-2 md:order-5 md:col-span-2 lg:order-none" action={isAdmin && <AddDomainDialog tenant={tenant} first={!hasApp} />}>
             {tenant.domains.length ? (
               <div className="@container -mx-6">
-                <Table stack="md" size="sm">
+                <Table size="sm" stack="md">
                   <caption className="sr-only">Addresses for {tenant.name}</caption>
                   <thead>
                     <tr>

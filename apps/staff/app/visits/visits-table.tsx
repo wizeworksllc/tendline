@@ -20,7 +20,7 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
   return (
     <Card className={className}>
       {header}
-      <Table hover size="sm" stack="3xl">
+      <Table size="sm" stack="3xl">
         <thead>
           <tr>
             <th scope="col">{withDate ? t.when : t.time}</th>

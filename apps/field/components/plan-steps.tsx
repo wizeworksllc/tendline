@@ -17,7 +17,7 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
           <Heading level={2} size={6}>
             {plan.title}
           </Heading>
-          <Badge variant="ghost">{t.visit.plan.version(plan.version)}</Badge>
+          <Badge variant="outline" className="font-mono">{t.visit.plan.version(plan.version)}</Badge>
         </div>
         <List className="-mx-1">
           {plan.steps.map((s, i) => (
@@ -27,8 +27,8 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
               </Badge>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="font-semibold">{s.title}</span>
-                {s.do && <span className="text-sm text-base-content/70">{s.do}</span>}
-                {s.say && <span className="text-sm text-base-content/70">{t.visit.plan.say(s.say.replace(/^["“]+|["”]+$/g, ""))}</span>}
+                {s.do && <span className="text-sm text-secondary">{s.do}</span>}
+                {s.say && <span className="text-sm text-secondary">{t.visit.plan.say(s.say.replace(/^["“]+|["”]+$/g, ""))}</span>}
               </span>
             </ListRow>
           ))}

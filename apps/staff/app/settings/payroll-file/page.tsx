@@ -73,7 +73,7 @@ export default async function PayrollFileSettingsPage() {
     <SettingsPage title={t.shared.settingsNav.pages["payroll-file"].label} description={w.lede}>
       <section aria-labelledby="layout" className="flex flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={4} id="layout">{w.layout}</Heading>
+          <Heading level={2} size={5} id="layout">{w.layout}</Heading>
           <EditPayrollFileDialog page={page} />
         </div>
         <Card>
@@ -86,7 +86,7 @@ export default async function PayrollFileSettingsPage() {
       </section>
 
       <section aria-labelledby="columns" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="columns">{w.columns}</Heading>
+        <Heading level={2} size={5} id="columns">{w.columns}</Heading>
         <Card>
           <Table size="sm" wrapperClassName="@container">
             <thead>
@@ -112,7 +112,7 @@ export default async function PayrollFileSettingsPage() {
       </section>
 
       <section aria-labelledby="missing" className="flex flex-col gap-3">
-        <Heading level={2} size={4} id="missing">{w.missing}</Heading>
+        <Heading level={2} size={5} id="missing">{w.missing}</Heading>
         {page.missing.length ? (
           <Card>
             <CardBody className="gap-3">

@@ -17,7 +17,7 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
   const w = t.settings.centers;
   return (
     <Card>
-      <Table hover size="sm" stack="lg">
+      <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.center}</th>

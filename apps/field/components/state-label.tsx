@@ -28,7 +28,7 @@ export function visitState(v: Pick<VisitSummary, "status" | "checkOut">, state: 
 export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
   if (tone === "muted") {
     return (
-      <Badge variant="ghost">
+      <Badge color="neutral" variant="soft">
         <Clock aria-hidden />
         {text}
       </Badge>

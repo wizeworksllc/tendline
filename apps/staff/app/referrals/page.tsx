@@ -46,7 +46,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
 
   return (
     <ReferralSearch>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         {/* Below xl a chosen referral fills the screen: the counts and tabs wait on the list. */}
         <PageHeader
           title={w.title}

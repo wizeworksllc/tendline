@@ -60,7 +60,7 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
   return (
     <Card>
       {/* Compact on the Visits tab too: the same row height as Approvals and the other lists. */}
-      <Table hover size="sm" stack="2xl">
+      <Table size="sm" stack="2xl">
         <thead>
           <tr>
             <th scope="col">{w.date}</th>

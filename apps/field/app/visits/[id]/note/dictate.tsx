@@ -102,7 +102,7 @@ export function Dictate({ visitId, flush, onFilled }: { visitId: string; flush: 
           {state.at === "sending" ? w.sendingVoice : w.dictate}
         </Button>
       )}
-      {state.at === "idle" && <p className="text-sm text-base-content/70">{w.dictateHint}</p>}
+      {state.at === "idle" && <p className="text-sm text-secondary">{w.dictateHint}</p>}
       <div aria-live="polite">
         {state.at === "done" && (
           <Alert color={state.filled ? "success" : "info"} variant="soft">

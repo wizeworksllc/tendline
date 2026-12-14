@@ -17,14 +17,14 @@ export default async function TrainingPage() {
   const [{ items }, { lang, t: words, f }] = await Promise.all([listCourses(), getWords()]);
   const t = words.visits.training;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t.title}
         description={t.lede}
       />
       <Card className="@container">
         {items.length ? (
-          <Table hover size="sm" stack="md">
+          <Table size="sm" stack="md">
             <caption className="sr-only">{t.caption}</caption>
             <thead>
               <tr>
