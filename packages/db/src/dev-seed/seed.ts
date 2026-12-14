@@ -94,27 +94,31 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
     if (supervisor) await tx.update(staff).set({ supervisorId: supervisor.id }).where(eq(staff.id, s.id));
   }
 
-  // STAFF-02: most credentials current; a few expire soon, one has lapsed, one is missing.
+  // STAFF-02: everyone who sees clients has every required credential on file. Most are current, a few expire
+  // soon, and one consultant's renewal slipped: one credential lapsed a few days ago, the one warning to act on.
   const types = await tx.select().from(credentialTypes).where(eq(credentialTypes.active, true));
   const creds: (typeof credentials.$inferInsert)[] = [];
   team.forEach((s, i) => {
+    let lapsed = false;
     for (const t of types.filter((ty) => ty.requiredFor.some((role) => s.roles.includes(role)))) {
       const roll = r.next();
-      if (s.active && i === 8 && t.expires) continue; // missing
-      const issued = addDays(today, -r.int(30, 600));
+      const lapses = s.active && i === 9 && t.expires && !lapsed;
+      if (lapses) lapsed = true;
       const expires = !t.expires
         ? null
-        : s.active && i === 9 && roll < 0.5
+        : lapses
           ? addDays(today, -r.int(3, 20)) // lapsed
           : roll < 0.12
             ? addDays(today, r.int(5, 29)) // expiring soon
-            : addDays(issued, 365 * 2);
+            : addDays(today, r.int(60, 700));
+      // Issued two years before it expires, or some time ago for one that does not expire.
+      const issued = expires ? addDays(expires, -365 * 2) : addDays(today, -r.int(30, 600));
       creds.push({
         staffId: s.id,
         credentialTypeId: t.id,
         number: t.expires ? `${t.name.slice(0, 2).toUpperCase()}-${r.int(100000, 999999)}` : null,
         issuedOn: isoDay(issued),
-        expiresOn: expires && expires > issued ? isoDay(expires) : expires ? isoDay(addDays(issued, 30)) : null,
+        expiresOn: expires ? isoDay(expires) : null,
       });
     }
   });
@@ -225,6 +229,37 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
  * Made-up map points for addresses that have none, standing in for the
  * geocoder. A few addresses get a wider radius, like a rural lot.
  */
+/**
+ * STAFF-02: an active person with visits or on-call shifts has every required credential on file, so the
+ * synthetic data never shows someone seeing clients with nothing on file. Runs every time; it only adds a
+ * credential where none of that type exists, so a lapsed or expiring one stays as it is.
+ */
+async function fillCredentials(tx: Tx, slug: string, today: Date): Promise<number> {
+  const r = random(`${slug}:credentials`);
+  const missing = await tx.execute<{ staff_id: string; type_id: string; expires: boolean; name: string }>(sql`
+    select s.id as staff_id, ct.id as type_id, ct.expires, ct.name
+    from app.staff s
+    join app.credential_types ct on ct.active and ct.required_for && s.roles
+    where s.active
+      and (exists (select 1 from app.visits v where v.staff_id = s.id) or exists (select 1 from app.on_call_shifts o where o.staff_id = s.id))
+      and not exists (select 1 from app.credentials c where c.staff_id = s.id and c.credential_type_id = ct.id)
+    order by s.name, ct.name`);
+  if (!missing.length) return 0;
+  await tx.insert(credentials).values(
+    missing.map((m) => {
+      const expires = m.expires ? addDays(today, r.int(60, 700)) : null;
+      return {
+        staffId: m.staff_id,
+        credentialTypeId: m.type_id,
+        number: m.expires ? `${m.name.slice(0, 2).toUpperCase()}-${r.int(100000, 999999)}` : null,
+        issuedOn: isoDay(expires ? addDays(expires, -365 * 2) : addDays(today, -r.int(30, 600))),
+        expiresOn: expires ? isoDay(expires) : null,
+      };
+    }),
+  );
+  return missing.length;
+}
+
 async function seedAddressPoints(tx: Tx, slug: string): Promise<number> {
   const r = random(`${slug}:address-points`);
   const missing = await tx.select({ id: clients.id }).from(clients).where(and(isNotNull(clients.addressLine), isNull(clients.addressLat)));
@@ -296,6 +331,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       }
       const made = await withTenant(db, { tenantId: t.id }, (tx) => seedTenant(tx, t.slug, sizes[t.slug]!, today));
       lines.push(made ? `${t.slug}: ${made} synthetic clients` : `${t.slug}: already has clients or staff, left as is`);
+      const filled = await withTenant(db, { tenantId: t.id }, (tx) => fillCredentials(tx, t.slug, today));
+      if (filled) lines.push(`${t.slug}: ${filled} missing credentials put on file`);
       const placed = await withTenant(db, { tenantId: t.id }, (tx) => seedAddressPoints(tx, t.slug));
       if (placed) lines.push(`${t.slug}: map points for ${placed} addresses`);
       const starts = await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));

@@ -7,16 +7,22 @@ import { credentialLine, languageList, roleList } from "@/lib/staff";
 import type { StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 
+/** D-62: a one-word badge, and the same small line under it on every row: which credential, when, and how many more. */
 async function Credentials({ s }: { s: StaffSummary }) {
   const { lang, t } = await getWords();
+  const w = t.visits.staff;
   // Expiry is only tracked for people who still work here.
-  if (!s.active) return <span className="text-secondary">{t.visits.staff.notTracked}</span>;
+  if (!s.active) return <span className="text-secondary">{w.notTracked}</span>;
   const line = credentialLine(s.credentials, lang);
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-0.5">
       <StateLabel text={line.text} tone={line.tone} />
-      {line.name && <span>{line.name}</span>}
-      {line.more > 0 && <span className="text-secondary">{t.visits.staff.andMore(line.more)}</span>}
+      {line.name && (
+        <span className="text-sm text-secondary">
+          {w.credentialDetail(line.name, line.when)}
+          {line.more > 0 && ` · ${w.plusMore(line.more)}`}
+        </span>
+      )}
     </div>
   );
 }
@@ -34,19 +40,23 @@ function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["st
   );
 }
 
-/** STAFF-01 list. A narrow screen stacks each person into a block; a wide one adds role, languages, supervisor, caseload and hours. */
+/**
+ * STAFF-01 list, compact like Approvals: one or two short lines per cell. A narrow
+ * screen stacks each person into a block; a wide one adds roles, languages,
+ * supervisor and clients.
+ */
 export async function StaffTable({ people, month }: { people: StaffSummary[]; month: string }) {
   const { lang, t: words, f } = await getWords();
   const t = words.visits.staff;
   return (
     <Card>
-      <Table hover stack="xl">
+      <Table hover size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{t.name}</th>
             <th scope="col" className="hidden @3xl:table-cell">{t.roles}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{t.languages}</th>
-            <th scope="col" className="hidden @5xl:table-cell">{t.supervisor}</th>
+            <th scope="col" className="hidden @5xl:table-cell">{t.languages}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{t.supervisor}</th>
             <th scope="col" className="hidden text-right @4xl:table-cell">{t.clients}</th>
             <th scope="col" className="whitespace-nowrap text-right">{t.hours(monthShort(month, lang))}</th>
             <th scope="col">{t.credentials}</th>
@@ -58,17 +68,21 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
               <th scope="row">
                 {/* D-64: the whole row opens the person. */}
                 <Link href={`/staff/${s.id}`} className="link link-hover row-link">{s.name}</Link>
-                <div className="font-normal text-secondary">{s.title}{s.region ? `, ${s.region}` : ""}</div>
-                {s.leavesOn && <div className="font-normal text-secondary">{t.lastDayOn(f.date(s.leavesOn))}</div>}
+                <div className="text-sm font-normal text-secondary">
+                  {s.title}
+                  {s.region ? ` · ${s.region}` : ""}
+                  {s.leavesOn ? ` · ${t.lastDayOn(f.date(s.leavesOn))}` : ""}
+                </div>
               </th>
               <td className="hidden @3xl:table-cell">{roleList(s.roles, lang)}</td>
-              <td className="hidden @4xl:table-cell">{languageList(s.languages, lang)}</td>
-              <td className="hidden @5xl:table-cell">{s.supervisor?.name ?? <span className="text-secondary">{words.common.none}</span>}</td>
+              <td className="hidden @5xl:table-cell">{languageList(s.languages, lang)}</td>
+              <td className="hidden whitespace-nowrap @4xl:table-cell">{s.supervisor?.name ?? <span className="text-secondary">{words.common.none}</span>}</td>
+              {/* STAFF-01: clients they work on as BCBA or on the team; a dash for those who see no clients. */}
               <td className="hidden text-right tabular-nums @4xl:table-cell">
-                {s.roles.includes("bcba") ? s.caseload : <span className="text-secondary" aria-label={t.notBcba}>–</span>}
+                {s.caseload > 0 || s.month ? s.caseload : <span className="text-secondary" aria-label={t.noClients}>–</span>}
               </td>
               <td data-label={t.hours(monthShort(month, lang))} className="@xl:text-right"><Hours m={s.month} t={t} /></td>
-              <td><Credentials s={s} /></td>
+              <td data-label={t.credentials}><Credentials s={s} /></td>
             </tr>
           ))}
         </tbody>

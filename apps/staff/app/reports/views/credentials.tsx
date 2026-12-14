@@ -3,7 +3,7 @@ import { Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizewor
 import type { CredentialsReport } from "@tendline/contracts";
 import { IdCard } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
-import { credentialState } from "@/lib/staff";
+import { credentialState, credentialWhen } from "@/lib/staff";
 import { getWords } from "@/lib/lang";
 import { percent, reportHref } from "@/lib/reports";
 import { ReportHeader } from "../report-header";
@@ -111,6 +111,13 @@ export async function CredentialsView({ r, query }: { r: CredentialsReport; quer
 async function State({ state, expiresOn, today }: { state: CredentialsReport["people"][number]["state"]; expiresOn: string | null; today: string }) {
   const { lang } = await getWords();
   const days = expiresOn ? Math.round((Date.parse(`${expiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) : null;
-  const s = credentialState(state, days, lang);
-  return <StateLabel text={s.text} tone={s.tone} />;
+  const s = credentialState(state, lang);
+  const when = credentialWhen(state, days, lang);
+  // D-62: a one-word badge, with when on the line under it.
+  return (
+    <span className="flex flex-col items-start gap-0.5">
+      <StateLabel text={s.text} tone={s.tone} />
+      {when && <span className="text-sm text-secondary">{when}</span>}
+    </span>
+  );
 }

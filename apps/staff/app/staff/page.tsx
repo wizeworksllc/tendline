@@ -48,7 +48,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           !attention.lapsed && !attention.expiring ? t.allCurrent : "",
         ]
           .filter(Boolean)
-          .join(" ")
+          .join(" · ")
       : t.former(counts.inactive);
 
   return (

@@ -5,7 +5,6 @@ import { localize } from "@tendline/i18n";
 import { GraduationCap } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { getWords } from "@/lib/lang";
-import { rights } from "@/lib/rights";
 import { listCourses } from "./data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,17 +14,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** LMS-01, LMS-02: the agency's courses for families and facilities, and how many people have each. */
 export default async function TrainingPage() {
-  const [{ items }, can, { lang, t: words, f }] = await Promise.all([listCourses(), rights(), getWords()]);
+  const [{ items }, { lang, t: words, f }] = await Promise.all([listCourses(), getWords()]);
   const t = words.visits.training;
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title={t.title}
-        description={t.lede(can.training)}
+        description={t.lede}
       />
       <Card className="@container">
         {items.length ? (
-          <Table hover stack="md">
+          <Table hover size="sm" stack="md">
             <caption className="sr-only">{t.caption}</caption>
             <thead>
               <tr>

@@ -65,7 +65,7 @@ export function ContactDialog({ person }: { person: StaffDetail }) {
     const t = words.visits.staff;
     return (
         <FormDialog
-            trigger={<Button aria-label={t.editContact}>{words.common.edit}</Button>}
+            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={t.editContact}>{words.common.edit}</Button>}
             title={t.contactTitle}
             action={updateStaff.bind(null, person.id)}
             submitLabel={words.common.save}
@@ -91,7 +91,7 @@ export function RoleDialog({ person, people }: { person: StaffDetail; people: St
     const t = words.visits.staff;
     return (
         <FormDialog
-            trigger={<Button aria-label={t.editRole}>{words.common.edit}</Button>}
+            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={t.editRole}>{words.common.edit}</Button>}
             title={t.roleTitle}
             description={t.roleText}
             action={updateStaff.bind(null, person.id)}
@@ -137,7 +137,7 @@ export function CredentialDialog({
     const selectId = useId();
     return (
         <FormDialog
-            trigger={<Button color={"secondary"} variant="soft" size={renew ? "sm" : undefined} className={renew ? "@max-xl:min-h-11 @max-xl:px-4" : undefined} aria-label={renew ? t.actOn(label, renew.name) : undefined}>{label}</Button>}
+            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={renew ? t.actOn(label, renew.name) : undefined}>{label}</Button>}
             title={renew ? t.actOn(label, renew.name) : t.addCredentialTitle}
             description={renew && label === t.renew ? t.renewText : t.addCredentialText}
             action={addCredential.bind(null, person.id)}

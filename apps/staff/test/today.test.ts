@@ -22,9 +22,12 @@ describe("Today's words (DASH-01, DASH-02)", () => {
     expect(visitState({ ...v, flags: [{ code: "UNITS_EXCEEDED" }] } as never, "en").text).toBe("Over units");
   });
 
-  it("STAFF-02 D-62 a credential's badge holds its state; the name reads beside it", () => {
+  it("STAFF-02 D-62 a credential badge is one word; the name and when read under it", () => {
     const line = credentialLine({ state: "expiring", days: 15, typeName: "Safety-Care", problems: 2 } as never, "en");
-    expect(line).toEqual({ text: "Expires in 15 days", tone: "warning", name: "Safety-Care", more: 1 });
+    expect(line).toEqual({ text: "Expiring", tone: "warning", name: "Safety-Care", when: "in 15 days", more: 1 });
+    expect(credentialLine({ state: "expired", days: -16, typeName: "CPR", problems: 1 } as never, "en")).toMatchObject({ text: "Expired", when: "16 days ago" });
+    expect(credentialLine({ state: "missing", days: null, typeName: "CPR", problems: 1 } as never, "es")).toMatchObject({ text: "Falta", when: null });
+    expect(credentialLine({ state: "current", days: null, typeName: null, problems: 0 } as never, "en").text).toBe("Current");
   });
 
   it("DASH-01 AUTH-03 says units used where no heading does", () => {

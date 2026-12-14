@@ -45,12 +45,11 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
   return (
     <article aria-labelledby="course-title" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        {many && (
-          <Breadcrumb>
-            <li><Link href="/my-training">{mine.title}</Link></li>
-            <li><span aria-current="page">{title}</span></li>
-          </Breadcrumb>
-        )}
+        {/* LMS-02: the trail always says My training. With one course, My training opens this page, so it is not a link. */}
+        <Breadcrumb>
+          <li>{many ? <Link href="/my-training">{mine.title}</Link> : <span>{mine.title}</span>}</li>
+          <li><span aria-current="page">{title}</span></li>
+        </Breadcrumb>
         <h1 id="course-title">{title}</h1>
         {course.summary && <p className="max-w-prose text-secondary">{localize(course.summary, lang)}</p>}
       </div>

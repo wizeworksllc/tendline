@@ -235,6 +235,21 @@ describe("batch 2: visits, clients and staff (VISIT-01, APPR-02, CLIENT-01, STAF
     );
     expect(logged!.n).toBe(1);
   });
+
+  it("STAFF-01 counts the clients a consultant works on through the client's team, and drops one when they leave it", async () => {
+    const member = await person("Team Fixture", "North");
+    const count = async () => (await get<StaffList>("/staff")).items.find((s) => s.id === member)!.caseload;
+    const clientsOf = async () => (await get<StaffDetail>(`/staff/${member}`)).clients.map((c) => c.id);
+    expect(await count()).toBe(0);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`insert into app.client_team (client_id, staff_id, role) values (${clientId}, ${member}, 'consultant')`));
+    expect(await count()).toBe(1);
+    expect(await clientsOf()).toEqual([clientId]);
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.client_team set ended_on = current_date where client_id = ${clientId} and staff_id = ${member} and ended_on is null`),
+    );
+    expect(await count()).toBe(0);
+    expect(await clientsOf()).toEqual([]);
+  });
 });
 
 describe("batch 3: audit log search and a custom range (PLAT-03)", () => {
