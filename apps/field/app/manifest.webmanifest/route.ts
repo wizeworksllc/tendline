@@ -1,6 +1,7 @@
 // VISIT-12: the install file, so the consultant app goes on a phone's home
 // screen under the agency's own name and mark (white-label: nothing about the
 // agency is fixed here). It names no person and no client.
+import { agencyThemeColor } from "@tendline/ui/theme";
 import { getBranding } from "@/lib/api";
 
 export async function GET() {
@@ -22,6 +23,7 @@ export async function GET() {
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
+    theme_color: agencyThemeColor(branding),
     lang: branding.defaultLanguage,
     icons,
   };

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { EmptyState } from "@wizeworks/silicaui-react";
-import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
 import { siteLang } from "@/lib/lang";
@@ -17,7 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+/** TEN-03: a phone's browser bar takes the agency's colour. */
+export async function generateViewport(): Promise<Viewport> {
+  return { width: "device-width", initialScale: 1, themeColor: agencyThemeColor(await getBranding()) };
+}
 
 /** WEB-01: each agency's public website, on its own address (TEN-02). */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
