@@ -8,7 +8,7 @@ Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open),
 
 ## Now
 
-Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu.
+Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu. Round 6: public site and Tendline legal pages.
 
 ## Staff web app (`apps/staff`)
 
@@ -139,16 +139,16 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | W01 | Home | `/` | none | ready | 7 → 9 | | #155 | Real crisis number, service cards, phone dock with Refer at the top. 1440 and 390 checked. |
 | W02 | Make a referral | `/referral` | none | ready | 8 → 9 | | #155 | Interpreter box on its own row. |
-| W03 | Referral sent | `/referral/sent` | none | todo | | | | |
+| W03 | Referral sent | `/referral/sent` | none | todo | | | | Needs one test referral sent; waiting for Brandon OK. |
 | W04 | Card page | `/c/[token]` | none | todo | | | | |
 | W05 | Resources | `/resources` | none | ready | 7 → 9 | | #155 | Full-width rows; whole row opens. |
-| W06 | Resource | `/resources/[id]` | none | todo | | | | |
-| W07 | Careers | `/careers` | none | todo | | | | |
-| W08 | Job | `/careers/[id]` | none | todo | | | | |
-| W09 | Privacy | `/privacy` | none | todo | | | | |
-| W10 | Terms | `/terms` | none | todo | | | | |
-| W11 | Accessibility | `/accessibility` | none | todo | | | | |
-| W12 | Nondiscrimination | `/nondiscrimination` | none | todo | | | | |
+| W06 | Resource | `/resources/[id]` | none | ready | 9 | | | Checked at 1440. |
+| W07 | Careers | `/careers` | none | ready | 9 | | | No open jobs: clear empty state. Checked at 1440. |
+| W08 | Job | `/careers/[id]` | none | todo | | | | Dev has no open jobs. |
+| W09 | Privacy | `/privacy` | none | ready | 9 | | | In short box and On this page. Checked at 1440. |
+| W10 | Terms | `/terms` | none | ready | 9 | | #185 | Double period after Inc. fixed. |
+| W11 | Accessibility | `/accessibility` | none | ready | 9 | | | Checked at 1440. |
+| W12 | Nondiscrimination | `/nondiscrimination` | none | ready | 9 | | | Checked at 1440. |
 
 ## Tendline's own site (`apps/www`)
 
@@ -161,9 +161,9 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | T05 | Security | `/security` | none | ready | 8 → 9 | | | Checked at 1440 and phone width. |
 | T06 | Questions | `/questions` | none | ready | 8 → 9 | | | Checked at 1440. |
 | T07 | Contact | `/contact` | none | ready | 8 → 9 | | | Checked at 1440. |
-| T08 | Privacy | `/privacy` | none | todo | | | | |
-| T09 | Accessibility | `/accessibility` | none | todo | | | | |
-| T10 | Photo credits | `/photo-credits` | none | todo | | | | |
+| T08 | Privacy | `/privacy` | none | ready | 9 | | | Checked at 1440. |
+| T09 | Accessibility | `/accessibility` | none | ready | 9 | | | Checked at 1440. |
+| T10 | Photo credits | `/photo-credits` | none | ready | 9 | | | Checked at 1440. |
 
 ## Operator console (`apps/console`)
 
