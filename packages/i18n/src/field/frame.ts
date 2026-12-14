@@ -58,6 +58,13 @@ const en = {
   },
   me: {
     title: "Me",
+    /** The groups on Me, as section headings. */
+    yourLists: "Your lists",
+    settings: "Settings",
+    account: "Account",
+    /** PLAT-01: the app lock code. */
+    lockCode: "Lock code",
+    lockCodeText: "It opens the app after it locks. It is kept only on this phone.",
     myTraining: "My training",
     coursesToFinish: (n: number) => `${n} ${n === 1 ? "course" : "courses"} to finish`,
     allFinished: "All finished. Open them again or get your certificate.",
@@ -127,6 +134,11 @@ const es: typeof en = {
   },
   me: {
     title: "Yo",
+    yourLists: "Sus listas",
+    settings: "Configuración",
+    account: "Cuenta",
+    lockCode: "Código de bloqueo",
+    lockCodeText: "Abre la aplicación cuando se bloquea. Se guarda solo en este teléfono.",
     myTraining: "Mi capacitación",
     coursesToFinish: (n) => `${n} ${n === 1 ? "curso" : "cursos"} por terminar`,
     allFinished: "Todo terminado. Ábralos de nuevo u obtenga su certificado.",

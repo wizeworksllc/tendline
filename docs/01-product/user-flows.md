@@ -50,7 +50,7 @@ flowchart LR
 
 **Card missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to reprint the card.
 
-**Phone put down:** the app locks after 5 minutes without use (PLAT-01). The consultant types the 6-digit lock code they chose the first time they signed in on that phone; it works with no signal. Five wrong codes sign them out, and they choose a new code at the next sign-in.
+**Phone put down:** the app locks after 5 minutes without use (PLAT-01). The consultant types the 6-digit lock code they chose the first time they signed in on that phone; it works with no signal. Five wrong codes sign them out, and they choose a new code at the next sign-in. To change the code, they go to Me, Lock code, and type the code they use now and the new one twice; wrong codes there count toward the same five.
 
 ## 3. Supervisor review
 

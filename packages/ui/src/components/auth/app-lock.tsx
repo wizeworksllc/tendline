@@ -26,7 +26,7 @@ function hideApp(hidden: boolean) {
 }
 
 /** Ends the session. The lock code goes too, so the next sign-in chooses a new one. */
-async function leave(userId: string, note: string): Promise<void> {
+export async function leave(userId: string, note: string): Promise<void> {
   forgetLockCode(userId);
   await fetch("/api/v1/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
   location.assign(`/sign-in?out=${note}`);
@@ -83,7 +83,7 @@ export function AppLock({ branding, minutes, lang, userId, name }: { branding: B
   );
 }
 
-function Problem({ text }: { text: string }) {
+export function Problem({ text }: { text: string }) {
   return (
     <Alert color="error" variant="soft" role="alert">
       <AlertContent>

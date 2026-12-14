@@ -1,7 +1,8 @@
 // PLAT-01 automatic logoff: the consultant app's lock code and the clock the
 // lock and the idle sign-out read. Node has no localStorage, so a small one stands in.
 import { beforeEach, describe, expect, it } from "vitest";
-import { checkLockCode, forgetLockCode, hasLockCode, saveLockCode, tooEasy, wrongTries } from "../src/components/auth/lock-code";
+import { LOCK_TRIES } from "@tendline/contracts";
+import { changeLockCode, checkLockCode, forgetLockCode, hasLockCode, saveLockCode, tooEasy, wrongTries } from "../src/components/auth/lock-code";
 import { lastUse, markUse } from "../src/components/auth/last-use";
 import { lockScript } from "../src/components/auth/lock-script";
 
@@ -60,6 +61,39 @@ describe("app lock (PLAT-01)", () => {
     expect(hasLockCode(ME)).toBe(false);
     expect(wrongTries(ME)).toBe(0);
     expect(await checkLockCode(ME, "204913")).toBe(false);
+  });
+
+  it("PLAT-01 changing the code refuses a wrong current code and counts it with the lock's tries", async () => {
+    await saveLockCode(ME, "204913");
+    expect(await changeLockCode(ME, "204914", "135792", "135792")).toEqual({ ok: false, fault: "wrong", left: LOCK_TRIES - 1 });
+    expect(wrongTries(ME)).toBe(1);
+    // The old code still opens the lock; the new one does not.
+    expect(await checkLockCode(ME, "135792")).toBe(false);
+    expect(await checkLockCode(ME, "204913")).toBe(true);
+  });
+
+  it("PLAT-01 changing the code cannot get past LOCK_TRIES: the last wrong try says sign out", async () => {
+    await saveLockCode(ME, "204913");
+    for (let i = 1; i < LOCK_TRIES; i++) await checkLockCode(ME, "000001");
+    expect(await changeLockCode(ME, "000001", "135792", "135792")).toEqual({ ok: false, fault: "out" });
+    expect(wrongTries(ME)).toBe(LOCK_TRIES);
+  });
+
+  it("PLAT-01 changing the code refuses two new codes that differ, or one too easy, and keeps the old code", async () => {
+    await saveLockCode(ME, "204913");
+    expect(await changeLockCode(ME, "204913", "135792", "135793")).toEqual({ ok: false, fault: "mismatch" });
+    expect(await changeLockCode(ME, "204913", "123456", "123456")).toEqual({ ok: false, fault: "tooEasy" });
+    expect(await checkLockCode(ME, "204913")).toBe(true);
+  });
+
+  it("PLAT-01 changing the code with the right current code stores only a hash of the new one and clears the tries", async () => {
+    await saveLockCode(ME, "204913");
+    await checkLockCode(ME, "000001");
+    expect(await changeLockCode(ME, "204913", "135792", "135792")).toEqual({ ok: true });
+    expect(wrongTries(ME)).toBe(0);
+    expect([...store.values()].join(" ")).not.toContain("135792");
+    expect(await checkLockCode(ME, "204913")).toBe(false);
+    expect(await checkLockCode(ME, "135792")).toBe(true);
   });
 
   it("PLAT-01 every tab shares one clock of last use", () => {
