@@ -113,7 +113,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F20 | Lesson player | `/training/[id]` | Consultant | todo | | | | |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
 | F22 | Article | `/library/[id]` | Consultant | fixing | 8 | 8 | | Confirm works (Confirmed Mon, Dec 14). Hard confirm note words; phone dock hidden by confirm bar; computer confirm bar full width; tab title not the article |
-| F23 | Me | `/me` | Consultant | todo | | | | |
+| F23 | Me | `/me` | Consultant | fixing | 7 | 7 | | Computer 3 columns lopsided; Spanish title choices stacked/centred unlike Language; no link to My training; no change lock code; Sign out inside two-step card; count shown twice |
 
 ## Family and facility portal (`apps/portal`)
 
