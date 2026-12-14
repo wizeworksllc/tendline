@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Heading, Progress, Table } from "@wizeworks/silicaui-react";
@@ -11,6 +12,12 @@ import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
 import { clock, daysBetween, initials, label, longDay, telHref, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
+import { signedIn } from "@/lib/session";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await words(await signedIn());
+  return { title: t.home };
+}
 
 /** A plan made final this many days ago or less shows "Read update" on a facility's list. */
 const UPDATE_DAYS = 7;
@@ -52,9 +59,9 @@ export default async function HomePage() {
           </div>
         )}
 
-        {/* A phone reads one column: crisis line, to sign, next visit, courses, plans, recent visits, team.
-            From 768 px the visits and plans are on the left, recent visits under the next one, and
-            courses and the team on the right. From 1024 px the crisis line is in the page heading,
+        {/* A phone reads one column: crisis line, to sign, next visit, courses, plans, recent visits, team, office.
+            From 768 px the same order splits in two: to sign, next visit, plans and recent visits on the
+            left; courses, the team and the office on the right. From 1024 px the crisis line is in the page heading,
             so its large card is for smaller screens. */}
         <div className="flex flex-col gap-3.5 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="contents md:flex md:flex-col md:gap-5">
@@ -64,7 +71,7 @@ export default async function HomePage() {
                   <Link
                     key={s.planId}
                     href={`/plans/${s.planId}`}
-                    className={clickableCardClasses({ className: "flex-row items-center gap-3 bg-warning/10 px-4 py-3.5 text-base-content no-underline md:px-5 md:py-4" })}
+                    className={clickableCardClasses({ className: "flex-row flex-wrap items-center gap-3 bg-warning/10 px-4 py-3.5 text-base-content no-underline md:flex-nowrap md:px-5 md:py-4" })}
                   >
                     <PenLine aria-hidden className="size-5.5 shrink-0 text-warning" />
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -76,9 +83,8 @@ export default async function HomePage() {
                         {s.signBy ? t.signByAsk(s.requestedBy, longDay(s.signBy, lang, home.today)) : t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}
                       </span>
                     </span>
-                    {/* A phone has room for the chevron only; wider, the banner says what it opens. */}
-                    <span className="hidden shrink-0 font-semibold text-primary md:inline">{t.reviewAndSign}</span>
-                    <ChevronRight aria-hidden className="size-4.5 shrink-0 md:hidden" />
+                    {/* The whole banner is the link; its action looks like the button it is. A phone puts it on its own line. */}
+                    <span className="btn btn-primary w-full shrink-0 md:w-auto">{t.reviewAndSign}</span>
                   </Link>
                 ))}
               </div>
@@ -106,7 +112,7 @@ export default async function HomePage() {
               </div>
             )}
             {family && (
-              <div className="order-6 md:order-4">
+              <div className="order-6">
                 <RecentVisits home={home} lang={lang} t={t} />
               </div>
             )}
@@ -155,9 +161,9 @@ export default async function HomePage() {
                 <YourTeam home={home} t={t} />
               </div>
             )}
-            {/* A phone has the office one tap away in Help; a wider screen shows it here. */}
+            {/* The office, at every width: a phone reads it last. */}
             {(branding.supportPhone || branding.supportEmail) && (
-              <Card className="order-8 hidden md:flex">
+              <Card className="order-8">
                 <CardBody className="gap-2">
                   <Heading level={2} size={6}>{t.office}</Heading>
                   <p className="text-sm text-secondary">{t.officeHelp}</p>
@@ -199,7 +205,7 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
         {home.me.clients.map((c) => {
           const v = home.nextVisits.find((x) => x.clientId === c.id);
           return (
-            <div key={c.id} className="flex items-start justify-between gap-3">
+            <div key={c.id} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 flex-col gap-0.5">
                 {many && <span className="text-sm font-medium text-secondary">{c.name}</span>}
                 {v ? (
@@ -216,9 +222,13 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
                 )}
               </div>
               {v && officePhone && (
-                <a href={telHref(officePhone)} className="link link-hover -my-3 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary">
-                  {t.cantMakeIt}
-                </a>
+                <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+                  <span className="text-sm text-secondary">{t.cantMakeIt}</span>
+                  <a href={telHref(officePhone)} className="btn btn-sm min-h-11 sm:min-h-9">
+                    <PhoneCall aria-hidden className="size-4" />
+                    {t.callOffice}
+                  </a>
+                </div>
               )}
             </div>
           );
@@ -288,7 +298,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
                   {many && <td data-label={t.colFor}>{name.get(v.clientId)}</td>}
                   <td data-label={t.colWho}>{v.staff}</td>
                   <td data-label={t.colLength} className="text-right whitespace-nowrap">
-                    <span className="font-mono">{t.visitLength(v.minutes)}</span>
+                    {t.visitLength(v.minutes)}
                   </td>
                 </tr>
               ))}
