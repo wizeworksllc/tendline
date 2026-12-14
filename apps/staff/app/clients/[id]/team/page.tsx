@@ -40,7 +40,7 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
 
       <div className="@container">
         <Card>
-          <Table stack="xl">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.person}</th>
@@ -84,7 +84,7 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.note && <div>{m.note}</div>}
                   </td>
                   <td data-label={w.dates} className="whitespace-nowrap">{k.range(f.dateShort(m.startedOn), f.dateShort(m.endedOn!))}</td>
-                  <td className="text-right"><Badge variant="ghost">{w.past}</Badge></td>
+                  <td className="text-right"><Badge variant="outline">{w.past}</Badge></td>
                 </tr>
               ))}
             </tbody>

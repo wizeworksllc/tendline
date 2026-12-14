@@ -15,7 +15,7 @@ export function IssueCardButton({ clientId }: { clientId: string }) {
   const [state, action, pending] = useActionState(issueClientCard.bind(null, clientId), initialFormState);
   return (
     <form action={action} className="flex flex-col items-start gap-2">
-      <Button type="submit" size="sm" loading={pending}>{t.clients.card.issue}</Button>
+      <Button type="submit" loading={pending}>{t.clients.card.issue}</Button>
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
     </form>
   );
@@ -27,7 +27,7 @@ export function ReplaceCardDialog({ clientId, shortCode }: { clientId: string; s
   const w = t.clients.card;
   return (
     <FormDialog
-      trigger={<Button size="sm">{w.replace}</Button>}
+      trigger={<Button>{w.replace}</Button>}
       title={w.replaceTitle(shortCode)}
       description={w.replaceText}
       action={issueClientCard.bind(null, clientId)}
@@ -43,7 +43,7 @@ export function ReplaceCardDialog({ clientId, shortCode }: { clientId: string; s
 export function PrintButton() {
   const { t } = useWords();
   return (
-    <Button size="sm" color="primary" onClick={() => window.print()}>
+    <Button color="primary" onClick={() => window.print()}>
       <Printer aria-hidden />
       {t.clients.card.print}
     </Button>

@@ -344,6 +344,16 @@ describe("batch 4: crisis calls and record tabs (CRISIS-02, CLIENT-01)", () => {
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.documents set archived_at = now() where title = 'Archived fixture'`));
     expect((await get<ClientDetail>(`/clients/${clientId}`)).counts.documents).toBe(1);
   });
+
+  it("CLIENT-07 counts signed plans on the Documents tab, as the tab lists them", async () => {
+    const before = (await get<ClientDetail>(`/clients/${clientId}`)).counts.documents;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at, final_at)
+        select ${clientId}, id, 'crisis', 'Signed fixture', 9, 'superseded', '[]'::jsonb, '{}'::jsonb, now(), now()
+        from app.plan_templates where type = 'crisis' limit 1`),
+    );
+    expect((await get<ClientDetail>(`/clients/${clientId}`)).counts.documents).toBe(before + 1);
+  });
 });
 
 describe("missed visits (VISIT-01)", () => {

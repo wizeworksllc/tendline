@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { Branding, ClientCardSheet } from "@tendline/contracts";
+import { isDialablePhone, type Branding, type ClientCardSheet } from "@tendline/contracts";
 import { QrImage } from "@tendline/ui/qr-image";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -48,7 +49,7 @@ function CardAgency({ branding }: { branding: Branding }) {
 }
 
 /** CLIENT-04: the H.E.L.P. steps (or a plain card), the agency, and the crisis line. No name: the card is lost sometimes. */
-async function Front({ sheet, branding }: { sheet: ClientCardSheet; branding: Branding }) {
+async function Front({ sheet, branding, crisisLine }: { sheet: ClientCardSheet; branding: Branding; crisisLine: string | null }) {
   const w = (await getWords()).t.clients.card;
   return (
     <Side label={w.front}>
@@ -67,7 +68,7 @@ async function Front({ sheet, branding }: { sheet: ClientCardSheet; branding: Br
       )}
       <span className="mt-auto flex flex-col">
         <span>{w.crisisLine}</span>
-        <span className="text-[4.2mm] font-bold">{branding.crisisLineNumber ?? branding.supportPhone ?? ""}</span>
+        <span className="text-[4.2mm] font-bold">{crisisLine ?? "—"}</span>
       </span>
     </Side>
   );
@@ -98,6 +99,9 @@ export default async function ClientCardPage({ params }: { params: Promise<{ id:
   if (!sheet || !branding) notFound();
   const card = sheet.card;
   const discharged = sheet.client.status === "discharged";
+  // CLIENT-04: the card's number is the crisis line, or the office line when there is none. A placeholder such as
+  // "(000) 000-0000" is not a number: with nothing anyone can dial, the card does not print.
+  const crisisLine = [branding.crisisLineNumber, branding.supportPhone].find((n) => isDialablePhone(n)) ?? null;
 
   return (
     <section aria-labelledby="card-title" className="flex flex-col gap-5">
@@ -114,7 +118,7 @@ export default async function ClientCardPage({ params }: { params: Promise<{ id:
         </div>
         <div className="flex flex-wrap gap-2">
           {card && can.clientEdit && <ReplaceCardDialog clientId={sheet.client.id} shortCode={card.shortCode} />}
-          {card?.url && <PrintButton />}
+          {card?.url && crisisLine && <PrintButton />}
           {!card && !discharged && can.clientEdit && <IssueCardButton clientId={sheet.client.id} />}
         </div>
       </div>
@@ -128,9 +132,21 @@ export default async function ClientCardPage({ params }: { params: Promise<{ id:
         </Alert>
       )}
 
+      {card?.url && !crisisLine && (
+        <Alert color="warning" variant="soft">
+          <AlertContent>
+            <AlertTitle>{w.noLineTitle}</AlertTitle>
+            <AlertDescription>
+              {w.noLineText}{" "}
+              {can.settings && <Link href="/settings/general" className="link">{w.noLineLink}</Link>}
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
+
       {card?.url && (
         <div data-print className="flex flex-wrap gap-6 print:gap-[6mm]">
-          <Front sheet={sheet} branding={branding} />
+          <Front sheet={sheet} branding={branding} crisisLine={crisisLine} />
           <Back code={card.shortCode} url={card.url} />
         </div>
       )}

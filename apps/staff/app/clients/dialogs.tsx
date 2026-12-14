@@ -138,7 +138,8 @@ export function TeamDialog({ client, bcbas }: { client: ClientDetail; bcbas: Sta
   const w = t.clients.dialogs;
   return (
     <FormDialog
-      trigger={<Button aria-label={w.editTeam}>{t.common.edit}</Button>}
+      // A row action in the Team table: the same small ghost button as "Take off team" beside it.
+      trigger={<Button size="sm" variant="ghost" aria-label={w.editTeam}>{t.common.edit}</Button>}
       title={w.editTeam}
       description={w.teamText}
       action={updateClient.bind(null, client.id)}

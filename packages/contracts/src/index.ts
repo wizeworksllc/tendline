@@ -2879,6 +2879,7 @@ export interface AgencySetupInput {
 }
 
 export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
+export { isDialablePhone } from "./phone.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {

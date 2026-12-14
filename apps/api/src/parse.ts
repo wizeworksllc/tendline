@@ -3,6 +3,7 @@
 // route handlers trust the result.
 import {
   CLIENT_PLACE_NAME_MAX,
+  isDialablePhone,
   type ClientPlaceInput,
   type PortalShiftInput,
   REPORT_EMAIL_EVERY,
@@ -1019,9 +1020,12 @@ export function parseAgencySetup(raw: unknown): AgencySetupInput {
   const timeZone = AGENCY_TIME_ZONES.find((z) => z === b.timeZone);
   if (!timeZone) throw new Invalid("Choose a time zone");
   if (b.defaultLanguage !== "en" && b.defaultLanguage !== "es") throw new Invalid("Choose English or Spanish");
+  const crisisLine = optionalText(b.crisisLine, "Crisis line", 40);
+  // CLIENT-04: the number prints on every client's card, so it must be one people can dial.
+  if (crisisLine !== null && !isDialablePhone(crisisLine)) throw new Invalid("Type a crisis line number people can dial, such as (559) 555-0100");
   return {
     displayName: requiredText(b.displayName, "Name people see", 1, 120),
-    crisisLine: optionalText(b.crisisLine, "Crisis line", 40),
+    crisisLine,
     timeZone,
     defaultLanguage: b.defaultLanguage,
   };
