@@ -40,6 +40,7 @@ import {
 } from "@tendline/contracts";
 import { siteWords, type Lang, type SiteWords } from "@tendline/i18n";
 import { FieldMessage } from "@tendline/ui/field-message";
+import { DateField } from "@tendline/ui/date-field";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -250,9 +251,25 @@ export function ReferralForm({
             <FieldMessage>{errors.lastName}</FieldMessage>
           </Field>
           <Field {...status("dob")}>
-            <FieldLabel>{t.dob}</FieldLabel>
-            <FieldControl render={<input className="input" />} name="dob" type="date" max={new Date().toLocaleDateString("en-CA")} aria-invalid={Boolean(errors.dob)} />
-            <FieldMessage>{errors.dob}</FieldMessage>
+            <FieldLabel id="dob-label">{t.dob}</FieldLabel>
+            {/* The date is typed, so its own boxes have no name: check it when it changes and when the person leaves it. */}
+            <div
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) requestAnimationFrame(() => recheck("dob", false));
+              }}
+            >
+              <DateField
+                mode="type"
+                lang={lang}
+                name="dob"
+                max={new Date().toLocaleDateString("en-CA")}
+                labelledBy="dob-label"
+                describedBy={errors.dob ? "dob-error" : undefined}
+                invalid={Boolean(errors.dob)}
+                onValueChange={() => requestAnimationFrame(() => recheck("dob", true))}
+              />
+            </div>
+            <FieldMessage id="dob-error">{errors.dob}</FieldMessage>
           </Field>
           <Field {...status("uci")}>
             <FieldLabel>{t.uci} <span className="font-normal text-secondary">{t.optional}</span></FieldLabel>

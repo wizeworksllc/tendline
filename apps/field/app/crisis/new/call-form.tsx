@@ -27,6 +27,7 @@ import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, type CrisisConcern, 
 import { crisisFrameWords, type CrisisKeep } from "@tendline/i18n";
 import { clockTime, CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui/crisis-frame";
 import { CircleAlert } from "@tendline/ui/icons";
+import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
 import { crisisDraftId, endCall } from "@/lib/crisis-call";
 import { dropDraft, keepDraft, readDraft } from "@/lib/outbox";
@@ -302,8 +303,8 @@ export function CallForm({
             {changingTime && (
               <div className="grid grid-cols-2 gap-3">
                 <Field>
-                  <FieldLabel>{t.date}</FieldLabel>
-                  <FieldControl render={<Input type="date" max={now.day} />} value={when.day} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWhen((w) => ({ ...w, day: e.target.value }))} />
+                  <FieldLabel id="call-day-label">{t.date}</FieldLabel>
+                  <DateField mode="type" lang={lang} labelledBy="call-day-label" max={now.day} value={when.day} onValueChange={(day) => day && setWhen((w) => ({ ...w, day }))} />
                 </Field>
                 <Field>
                   <FieldLabel>{t.time}</FieldLabel>

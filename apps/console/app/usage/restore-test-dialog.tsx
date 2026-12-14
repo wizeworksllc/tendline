@@ -2,7 +2,7 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import { consoleWords } from "@tendline/i18n";
-import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, TextAreaField, DateTextField } from "@/components/form-dialog";
 import { logRestoreTest } from "../actions";
 
 /** TEN-11: log the quarterly backup restore test. `today` is the operator's own day. */
@@ -17,7 +17,7 @@ export function RestoreTestDialog({ today }: { today: string }) {
     >
       {(v) => (
         <>
-          <TextField label="Day it ran" name="testedOn" type="date" defaultValue={v?.testedOn ?? today} required />
+          <DateTextField mode="type" label="Day it ran" name="testedOn" defaultValue={v?.testedOn ?? today} required />
           <ChoiceField label="Result" name="result" options={consoleWords.restoreResult} defaultValue={v?.result ?? "passed"} />
           <TextAreaField
             label="What was restored and checked"

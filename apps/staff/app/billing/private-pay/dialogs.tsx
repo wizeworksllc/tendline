@@ -6,7 +6,7 @@ import type { CustomerDetail, CustomerOption, CustomerRateOut, PrivateInvoiceDet
 import { Mail, Pencil, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MoreMenu } from "@tendline/ui/more-menu";
-import { ChoiceField, FormDialog, picked, TextAreaField, TextField } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { dollars } from "@/lib/format";
 import { invoiceName, rateText } from "@/lib/private-pay";
 import { useWords } from "@/components/lang";
@@ -171,7 +171,7 @@ export function RateDialog({ customerId, today, hasRates }: { customerId: string
             <ChoiceField label={w.service} name="service" options={{ consulting: terms.service.consulting, training: terms.service.training }} defaultValue={v?.service ?? "consulting"} />
             <ChoiceField label={w.billedBy} name="unit" options={{ hour: w.byHour, session: w.bySession }} defaultValue={v?.unit ?? "hour"} />
             <TextField label={w.rate} name="rate" inputMode="decimal" defaultValue={v?.rate} required hint={w.rateHint} />
-            <TextField label={w.starts} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom ?? today} required />
+            <DateTextField mode="pick" label={w.starts} name="effectiveFrom" defaultValue={v?.effectiveFrom ?? today} required />
           </div>
         </>
       )}
@@ -244,7 +244,7 @@ export function LineDialog({ invoice, primary }: { invoice: PrivateInvoiceDetail
       {(v) => (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.workDate} name="day" type="date" defaultValue={v?.day ?? invoice.today} required />
+            <DateTextField mode="type" label={w.workDate} name="day" defaultValue={v?.day ?? invoice.today} required />
             <ChoiceField label={w.service} name="service" options={Object.fromEntries(services.map((s) => [s, terms.service[s]]))} defaultValue={v?.service ?? services[0]!} />
           </div>
           <TextField label={w.description} name="description" defaultValue={v?.description} maxLength={300} required hint={w.descriptionHint} />
@@ -371,7 +371,7 @@ export function IssueDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
     >
       {(v) => (
         <>
-          <TextField label={w.invoiceDate} name="issuedOn" type="date" defaultValue={v?.issuedOn ?? invoice.today} required />
+          <DateTextField mode="type" label={w.invoiceDate} name="issuedOn" defaultValue={v?.issuedOn ?? invoice.today} required />
           {email ? (
             <Checkbox name="email" defaultChecked={v ? v.email === "on" : true} color="primary">
               {w.emailPdf(email)}
@@ -431,7 +431,7 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={rest ? w.totalPaid : pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((rest ? invoice.amountCents : (invoice.paidCents ?? invoice.amountCents)) / 100).toFixed(2)} required />
-            <TextField label={pay.date} name="paidOn" type="date" defaultValue={v?.paidOn ?? (rest ? invoice.today : (invoice.paidOn ?? invoice.today))} required />
+            <DateTextField mode="type" label={pay.date} name="paidOn" defaultValue={v?.paidOn ?? (rest ? invoice.today : (invoice.paidOn ?? invoice.today))} required />
           </div>
           <TextAreaField label={pay.note} name="note" defaultValue={v?.note ?? invoice.paymentNote} maxLength={500} rows={2} hint={w.paymentHint} />
         </>

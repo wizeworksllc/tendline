@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
+import { DateField } from "@tendline/ui/date-field";
 import { ActionFooter } from "@/components/action-footer";
 import { addShift } from "../actions";
 
@@ -51,8 +52,8 @@ export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; peopl
         </Field>
       )}
       <Field>
-        <FieldLabel>{t.shiftDay}</FieldLabel>
-        <FieldControl render={<input className="input w-full" />} type="date" value={form.day} onValueChange={(v: string) => set("day")(v)} />
+        <FieldLabel id="shift-day-label">{t.shiftDay}</FieldLabel>
+        <DateField mode="pick" lang={lang} labelledBy="shift-day-label" value={form.day} onValueChange={(v) => set("day")(v)} placeholder={t.pickDate} />
       </Field>
       {/* Start and end side by side: two short times fit even on a phone. */}
       <div className="grid grid-cols-2 gap-3">

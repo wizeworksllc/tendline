@@ -5,7 +5,7 @@ import { Button, Combobox, Fieldset, FieldsetLegend, Input, Label, NativeSelect,
 import { SIGNER_ROLES, STAFF_SIGNER_ROLES, type ClientContact, type PlanDetail, type PlanTemplate, type SearchIndex, type SignerRole } from "@tendline/contracts";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "@tendline/ui/icons";
 import { ConsequenceList, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { FormDialog, TextField } from "@/components/form-dialog";
+import { FormDialog, DateTextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { createPlan, recordSignature, revisePlan, saveSigners, sendPlan, takeBackPlan } from "./actions";
 
@@ -94,7 +94,7 @@ export function SendDialog({ plan }: { plan: PlanDetail }) {
               ))}
             </ol>
             {/* PORTAL-03: optional; the people who sign in the portal see it. */}
-            <TextField label={w.signByLabel} name="signBy" type="date" hint={w.signByHint} />
+            <DateTextField mode="pick" label={w.signByLabel} name="signBy" hint={w.signByHint} />
           </>
         ) : (
           <p className="text-secondary">{w.noSigners}</p>
@@ -331,10 +331,9 @@ export function SignDialog({ plan, signer, today, ownOnly = false }: { plan: Pla
           ) : (
             <input type="hidden" name="method" value="paper" />
           )}
-          <TextField
+          <DateTextField mode="type"
             label={w.dateSigned}
             name="signedOn"
-            type="date"
             defaultValue={v?.signedOn ?? today}
             hint={sentOn === today ? w.sentToday : w.sentBetween(f.dateShort(sentOn))}
             required

@@ -7,7 +7,7 @@ import { Alert, Button, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGrou
 import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, LANGUAGES, type FollowUpKind, type LocalTime, type PlanStep } from "@tendline/contracts";
 import { crisisFrameWords } from "@tendline/i18n";
 import { CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui/crisis-frame";
-import { CheckboxesField, picked, TextAreaField, TextField } from "@/components/form-dialog";
+import { CheckboxesField, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
 import { logCall } from "./actions";
@@ -120,7 +120,7 @@ export function CallForm({
           <input key={x.title} type="hidden" name="stepsUsed" value={x.title} />
         ))}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
-          <TextField label={w.date} name="day" type="date" defaultValue={v?.day ?? now.day} required />
+          <DateTextField mode="type" label={w.date} name="day" defaultValue={v?.day ?? now.day} required />
           <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
           <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} />
         </div>

@@ -14,7 +14,7 @@
 // turned off, so pickers and the billing page show only seeded centers again.
 import { expect, test } from "@playwright/test";
 import { sql } from "drizzle-orm";
-import { english, firstSignIn, flowPassword, inDemoDb, makeClient, open, runMark, save, staffApi } from "../../src/flows.ts";
+import { english, fillDate, firstSignIn, flowPassword, inDemoDb, makeClient, open, runMark, save, staffApi } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 /** October 2026: ended, and before the first pay period (28 October), so payroll never counts these visits. */
@@ -110,14 +110,14 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     // 3. Mark the month entered in eBilling. The approved visit locks.
     await page.getByRole("button", { name: "Mark entered" }).click();
     await expect(page.getByRole("dialog")).toContainText("1 held visit stays off this invoice");
-    await page.getByRole("dialog").getByLabel("Date entered in eBilling").fill(today);
+    await fillDate(page.getByRole("dialog").getByLabel("Date entered in eBilling"), today);
     await save(page, "Mark entered");
     await expect(page.getByText(/^Entered in eBilling on /)).toBeVisible();
 
     // 4. The center pays: record the payment.
     await page.getByRole("button", { name: "Record payment" }).click();
     await page.getByRole("dialog").getByLabel("Amount paid").fill("80.00");
-    await page.getByRole("dialog").getByLabel("Date paid").fill(today);
+    await fillDate(page.getByRole("dialog").getByLabel("Date paid"), today);
     await save(page, "Save payment");
     await expect(page.getByText(/^Paid \$80\.00 on /)).toBeVisible();
 

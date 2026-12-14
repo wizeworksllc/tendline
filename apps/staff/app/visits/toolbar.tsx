@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
-import { Input, NativeSelect } from "@wizeworks/silicaui-react";
+import { NativeSelect } from "@wizeworks/silicaui-react";
+import { DateField } from "@tendline/ui/date-field";
 import { ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { shiftDay } from "@/lib/visits";
@@ -27,7 +28,7 @@ export function VisitToolbar({
   base?: string;
   regions?: string[];
 }) {
-  const { t: words } = useWords();
+  const { t: words, lang } = useWords();
   const t = words.visits.visits;
   const router = useRouter();
   const params = useSearchParams();
@@ -60,12 +61,13 @@ export function VisitToolbar({
           {words.common.today}
         </Link>
       )}
-      <label htmlFor={dateId} className="sr-only">{t.day}</label>
-      <Input
-        id={dateId}
-        type="date"
+      <span id={`${dateId}-label`} className="sr-only">{t.day}</span>
+      <DateField
+        mode="pick"
+        lang={lang}
+        labelledBy={`${dateId}-label`}
         value={day}
-        onChange={(e) => e.target.value && router.push(href({ day: e.target.value }), { scroll: false })}
+        onValueChange={(next) => next && router.push(href({ day: next }), { scroll: false })}
         className="w-auto"
       />
       <label htmlFor={staffId} className="sr-only">{t.consultant}</label>

@@ -126,6 +126,8 @@ export interface PortalWords {
   shiftPerson: string;
   shiftFacility: string;
   shiftDay: string;
+  /** An empty calendar date field. */
+  pickDate: string;
   shiftStart: string;
   shiftEnd: string;
   shiftEndHint: string;
@@ -434,6 +436,7 @@ const en: PortalWords = {
   shiftPerson: "Who",
   shiftFacility: "Facility",
   shiftDay: "Day",
+  pickDate: "Pick a date",
   shiftStart: "Starts",
   shiftEnd: "Ends",
   shiftEndHint: "An end time before the start time ends the next day.",
@@ -726,6 +729,7 @@ const es: PortalWords = {
   shiftPerson: "Quién",
   shiftFacility: "Centro",
   shiftDay: "Día",
+  pickDate: "Elija una fecha",
   shiftStart: "Empieza",
   shiftEnd: "Termina",
   shiftEndHint: "Si la hora de fin es antes de la de inicio, termina al día siguiente.",

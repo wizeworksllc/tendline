@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { Button, Combobox, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import { MISSED_REASONS, type VisitDetail, type VisitOptions } from "@tendline/contracts";
 import { MoreMenu } from "@tendline/ui/more-menu";
-import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { FormDialog, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { cancelVisit, createVisit, markMissed, moveVisit } from "./actions";
 
@@ -200,7 +200,7 @@ export function WhenFields({ day, start, end }: { day: string; start: string; en
   const t = useWords().t.visits.dialogs;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <TextField label={t.date} name="day" type="date" defaultValue={day} required />
+      <DateTextField mode="pick" label={t.date} name="day" defaultValue={day} required />
       <TextField label={t.start} name="start" type="time" defaultValue={start} hint={t.yourTime} required />
       <TextField label={t.end} name="end" type="time" defaultValue={end} hint={t.yourTime} required />
     </div>

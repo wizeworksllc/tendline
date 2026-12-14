@@ -6,7 +6,7 @@
 // Adds per run: one referral with one file, one client, one authorization,
 // one card, one visit a week ahead. All named "Flow Test <mark>".
 import { expect, test } from "@playwright/test";
-import { choose, dayFrom, english, open, runMark, save } from "../../src/flows.ts";
+import { choose, dayFrom, fillDate, english, open, runMark, save } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 /** Seeded staff of the demo agency who are not test logins, so the flow adds nothing to a login's own day. A credential of theirs may lapse as the seed ages; the flow then acknowledges the warning, as staff would (STAFF-04). */
@@ -34,7 +34,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await form.getByLabel("Work email", { exact: true }).fill(`coordinator.${mark.toLowerCase()}@example.test`);
   await form.getByLabel("First name", { exact: true }).fill(first);
   await form.getByLabel("Last name", { exact: true }).fill(last);
-  await form.getByLabel("Date of birth", { exact: true }).fill(dayFrom(today, -12 * 365));
+  await fillDate(form.getByLabel("Date of birth", { exact: true }), dayFrom(today, -12 * 365));
   await form.getByRole("radio", { name: "Crisis behavior management" }).check();
   await form.getByLabel("What is happening", { exact: true }).fill("Synthetic referral for a flow test. Several crises at home this month.");
   await form.getByLabel("Attach the authorization (POS)").setInputFiles({ name: file, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%synthetic flow test\n") });
@@ -86,8 +86,8 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await choose(dialog.getByLabel("Service"), /^Crisis behavior consultation/);
   await dialog.getByLabel("Authorization number").fill(`FT${mark}01`);
   await dialog.getByLabel("Units authorized").fill("96");
-  await dialog.getByLabel("Start date").fill(today);
-  await dialog.getByLabel("End date").fill(dayFrom(today, 180));
+  await fillDate(dialog.getByLabel("Start date"), today);
+  await fillDate(dialog.getByLabel("End date"), dayFrom(today, 180));
   await save(page, "Add authorization");
   await expect(page.getByRole("row").filter({ hasText: `FT${mark}01` })).toBeVisible();
 
@@ -116,7 +116,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   const hour = String(8 + Math.floor(Math.random() * 9)).padStart(2, "0");
   await page.getByRole("button", { name: "Schedule visit" }).click();
   await choose(dialog.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
-  await dialog.getByLabel("Date").fill(day);
+  await fillDate(dialog.getByLabel("Date"), day);
   await dialog.getByLabel("Start").fill(`${hour}:00`);
   await dialog.getByLabel("End").fill(`${hour}:50`);
   await save(page, "Schedule visit", { acknowledge: true });

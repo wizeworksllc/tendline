@@ -19,6 +19,7 @@
     "./auth-forward": "./src/components/auth/forward.ts",
     "./lock-script": "./src/components/auth/lock-script.ts",
     "./content-body": "./src/components/content/content-body.tsx",
+    "./date-field": "./src/components/date-field/date-field.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
     "./field-message": "./src/components/field-message/field-message.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",

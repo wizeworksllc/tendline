@@ -37,7 +37,7 @@ import {
   type ReferralMove,
   type StaffMember,
 } from "@tendline/contracts";
-import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
+import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { acceptReferral, addReferral, moveReferral } from "./actions";
 
@@ -223,7 +223,7 @@ export function AddReferralDialog({ centers, now, ai = false }: { centers: Cente
         <div key={filled} className="contents">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ChoiceField label={w.cameBy} name="source" options={pick(STAFF_REFERRAL_SOURCES, terms.referralSource)} defaultValue={v?.source ?? "email"} />
-            <TextField label={w.dateReceived} name="day" type="date" defaultValue={v?.day ?? now.day} required />
+            <DateTextField mode="type" label={w.dateReceived} name="day" defaultValue={v?.day ?? now.day} required />
             <TextField label={w.timeReceived} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -231,7 +231,7 @@ export function AddReferralDialog({ centers, now, ai = false }: { centers: Cente
             <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName ?? d("lastName")} required maxLength={80} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <TextField label={k.dob} name="dob" type="date" defaultValue={v?.dob ?? d("dob")} required />
+            <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob ?? d("dob")} required />
             <TextField label={k.uci} name="uci" defaultValue={v?.uci ?? d("uci")} mono maxLength={7} hint={w.uciHint} />
             <ChoiceField label={w.languageHome} name="language" options={terms.language} defaultValue={v?.language ?? d("language") ?? "en"} />
           </div>

@@ -2,7 +2,7 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import { AUDIT_CUSTOM_MAX_DAYS } from "@tendline/contracts";
-import { FormDialog, TextField } from "@/components/form-dialog";
+import { FormDialog, DateTextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { pickRange } from "./actions";
 
@@ -20,8 +20,8 @@ export function PickDatesDialog({ keep, from, to }: { keep: string; from: string
     >
       {(v) => (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField label={w.first} name="from" type="date" defaultValue={v?.from ?? from} required />
-          <TextField label={w.last} name="to" type="date" defaultValue={v?.to ?? to} required />
+          <DateTextField mode="pick" label={w.first} name="from" defaultValue={v?.from ?? from} required />
+          <DateTextField mode="pick" label={w.last} name="to" defaultValue={v?.to ?? to} required />
         </div>
       )}
     </FormDialog>

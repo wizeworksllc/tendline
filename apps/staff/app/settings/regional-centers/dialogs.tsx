@@ -10,7 +10,7 @@ import {
   removeRate,
   updateRegionalCenter,
 } from "./actions";
-import { ChoiceField, FormDialog, TextAreaField, TextField, ViewDialog } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, ViewDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { dollars, today } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
@@ -69,10 +69,9 @@ export function EditDetailsDialog({ center }: { center: RegionalCenter }) {
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ChoiceField label={w.unitRounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? center.unitRounding} />
-            <TextField
+            <DateTextField mode="type"
               label={w.layoutCheckedOn}
               name="layoutCheckedOn"
-              type="date"
               defaultValue={v?.layoutCheckedOn ?? center.layoutCheckedOn}
               hint={w.layoutCheckedHint}
             />
@@ -132,7 +131,7 @@ export function AddServiceDialog({ center }: { center: RegionalCenter }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ChoiceField label={w.unit} name="unit" options={terms.unit} defaultValue={v?.unit ?? "hour"} />
             <TextField label={w.rateDollars} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom ?? today()} required />
+            <DateTextField mode="pick" label={s.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom ?? today()} required />
           </div>
         </>
       )}
@@ -167,7 +166,7 @@ export function RatesDialog({ service }: { service: VendorService }) {
           <p className="text-secondary">{w.addRateText}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label={w.newRate} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <TextField label={s.startsOn} name="effectiveFrom" type="date" defaultValue={v?.effectiveFrom} required />
+            <DateTextField mode="pick" label={s.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom} required />
           </div>
         </Fieldset>
       )}

@@ -130,9 +130,11 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
   - `Checkbox` for any number of choices, or for a single yes/no that is saved with the form.
   - `Switch` only for a setting that applies at once, with no Save button.
 - Each group of choices sits in a `fieldset` with a `legend`. The whole row is clickable and at least 40 px tall.
-- Dates:
-  - `DateInput` (typed MM/DD/YYYY) for known dates such as birthdays.
-  - `DatePicker` for dates coming up soon.
+- Dates: use `DateField` from `@tendline/ui/date-field` (in a staff or console dialog, `DateTextField`). It wraps Silica's two date pieces and sends the day as yyyy-mm-dd under its `name`.
+  - `mode="type"` is Silica's `DateInput`: a typed date the person knows, such as a birthday, the day a paper came in, or the day a payment was made. The order of month, day and year follows the person's language.
+  - `mode="pick"` is Silica's `DatePicker`: a day chosen from a calendar, mostly one coming up, such as a start, a last day, a holiday or the day shown on Visits.
+  - A from–to pair is two `pick` fields. Where the page follows the first day as it changes (the Visits list), the second one's `min` is that day; a dialog checks the order when it is saved.
+  - Never `type="date"`: the browser's own date box looks and works differently in each browser and phone. `packages/ui/test/date-fields.test.ts` fails the build when one comes back.
   - Display dates as "Mar 2, 2027".
 - `FileUpload` states the size and type limits before anyone picks a file. It shows progress, can be cancelled, and explains a rejected file in the field error. In the apps, use `FileDrop` from `@tendline/ui/file-drop`: it is `FileUpload` with the refusal said in the reader's language (Silica's own note is English only).
 
