@@ -2,13 +2,13 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 3 of 140 pages, 0 of 7 emails.** Update this line when a row is done.
+**Done: 4 of 140 pages, 0 of 7 emails.** Update this line when a row is done.
 
 Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
 ## Now
 
-The page under review: Staff, Today.
+The page under review: Staff, Notices.
 
 ## Staff web app (`apps/staff`)
 
@@ -18,7 +18,7 @@ The page under review: Staff, Today.
 | S02 | Two-step setup | `/two-step` | any staff | later | | | | Skipped for now: needs someone to type the dev password (Brandon, 2026-12-13) |
 | S03 | Forgot password | `/forgot-password` | none | done 2026-12-13 | 8 → 9 | 8 → good enough | #124 | Reset answer time showed whether an account exists (733 ms vs 87 ms); the sent state had no way to send again or change the email |
 | S04 | Set password | `/set-password` | link from email | done 2026-12-13 | 7 → 9 | 7 → 9 | #125 | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
-| S05 | Today | `/today` | Owner, BCBA, Ops, Billing | fixing | 7 → 8 → 8 | 5 → 8 → 8 | #127 #128 #129 #130 | Round 4: visits card rows at top, narrow badges stack, on-call name wraps, tiles look clickable. Round 3: layout A from the design study (D-63): day strip, Needs you beside Today's visits, panels in even rows, one row per panel on a phone. Round 2: badge places, one referral link, See all on authorizations; layout after the design study. Round 1: Badges were sentences; Today ran 3 screens on a phone; "See notes" only scrolled to "And 16 more"; Needs you repeated the side panels; hours past 48 read "120 h"; units said neither used nor left; clients as initials on some panels. Fix (D-62): short badges app-wide, every panel 3 rows + count + See all to a real page (new Notes overdue page, late-referral filter), Needs you drops lines a panel shows and folds past 5, full names, days past 48 h, "units used", two columns from 1280 px, one-line dock label |
+| S05 | Today | `/today` | Owner, BCBA, Ops, Billing | done 2026-12-14 | 7 → 8 → 8 → 9 | 5 → 8 → 8 → 9 | #127 #128 #129 #130 | Round 4: visits card rows at top, narrow badges stack, on-call name wraps, tiles look clickable. Round 3: layout A from the design study (D-63): day strip, Needs you beside Today's visits, panels in even rows, one row per panel on a phone. Round 2: badge places, one referral link, See all on authorizations; layout after the design study. Round 1: Badges were sentences; Today ran 3 screens on a phone; "See notes" only scrolled to "And 16 more"; Needs you repeated the side panels; hours past 48 read "120 h"; units said neither used nor left; clients as initials on some panels. Fix (D-62): short badges app-wide, every panel 3 rows + count + See all to a real page (new Notes overdue page, late-referral filter), Needs you drops lines a panel shows and folds past 5, full names, days past 48 h, "units used", two columns from 1280 px, one-line dock label |
 | S06 | Approvals | `/approvals` | BCBA | todo | | | | |
 | S07 | Referrals | `/referrals` | Operations | todo | | | | |
 | S08 | Clients | `/clients` | Operations | todo | | | | |
@@ -55,7 +55,7 @@ The page under review: Staff, Today.
 | S39 | Course | `/training/[id]` | Operations | todo | | | | |
 | S40 | My training | `/my-training` | Consultant | todo | | | | |
 | S41 | Lesson player | `/my-training/[id]` | Consultant | todo | | | | |
-| S42 | Notices | `/notifications` | BCBA | todo | | | | |
+| S42 | Notices | `/notifications` | BCBA | review | | | | |
 | S43 | Reports | `/reports` | Owner | todo | | | | |
 | S44 | Report | `/reports/[report]` | Owner | todo | | | | |
 | S45 | News and library | `/library` | Owner | todo | | | | |
@@ -201,3 +201,4 @@ Fixes larger than one page, agreed to leave the page open or done without them.
 | From | What | What it would take | Status |
 | --- | --- | --- | --- |
 | S01 | Reset a person's two-step when they lose their phone | The Owner resets it on Settings: Users; the person sets it up again at next sign-in | Built on S54 |
+| S05 | More than one person on call at a time | Today one person is on call (a database rule); phone routing and the crisis log depend on it. Pick a model (primary + backup, split by area, or ring all), then change the roster, routing, crisis log and the Today tile. Brandon, 2026-12-14: keep one for now | Later |
