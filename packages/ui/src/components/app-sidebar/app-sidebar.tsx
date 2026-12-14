@@ -98,7 +98,7 @@ function Panel(props: PanelProps) {
               onClick={onSearch}
               {...(isRail ? { shape: "square" as const } : {})}
               aria-label={isRail ? labels.search : undefined}
-              className={isRail ? "mx-auto" : "w-full justify-start font-normal"}
+              className={isRail ? "mx-auto shrink-0" : "w-full shrink-0 justify-start font-normal"}
             >
               <Search aria-hidden />
               {!isRail && (
