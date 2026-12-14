@@ -3,7 +3,7 @@ import { Heading } from "@wizeworks/silicaui-react";
 import Link from "next/link";
 import type { PublicCard } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
-import { AgencyMark } from "@tendline/ui/agency-mark";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { LanguageLink } from "@/components/language-link";
 import { api, getBranding, getSite } from "@/lib/api";
 import { telHref } from "@/lib/format";
@@ -40,8 +40,7 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
       <header className="border-b border-base-300 bg-base-100">
         <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 px-5 py-2.5 lg:max-w-5xl lg:px-8">
           <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center gap-2.5 text-base-content no-underline">
-            <AgencyMark branding={branding} size="sm" />
-            <span className="truncate font-semibold">{branding.displayName}</span>
+            <AgencyLockup branding={branding} size="sm" />
           </Link>
           <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className="flex min-h-11 items-center text-sm font-semibold" />
         </div>

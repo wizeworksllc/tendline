@@ -1,6 +1,7 @@
-// WEB-08: an image the agency uploaded, for the Website settings page. The
-// same address the website uses, sent on from the API with this agency's host.
-// Signed-in staff only (proxy.ts).
+// WEB-08: an image the agency uploaded, for the Website settings page, and its
+// logo, icon and wordmark for every page here (TEN-03). The same address the
+// website uses, sent on from the API with this agency's host. Open signed out
+// (proxy.ts), so the sign-in page shows the logo: the website shows these anyway.
 import { apiRaw } from "@/lib/api";
 
 const PASS = ["content-type", "content-length", "cache-control", "x-content-type-options", "content-security-policy"]; // slop-ok: response headers passed on as they are

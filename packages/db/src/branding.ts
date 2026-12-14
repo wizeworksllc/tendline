@@ -1,6 +1,7 @@
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { BRAND_IMAGE_SLOTS, type BrandImageSlot } from "@tendline/contracts";
 import type { Db } from "./client.ts";
-import { agencySettings, clientContacts } from "./schema.ts";
+import { agencySettings, clientContacts, siteImages } from "./schema.ts";
 import { normalizeHost, resolveTenant, withTenant } from "./tenant.ts";
 
 // A type alias, not an interface, so it satisfies execute()'s Record row bound.
@@ -15,6 +16,9 @@ export type PublicBranding = {
   logoLight: string | null;
   logoDark: string | null;
   mark: string | null;
+  wordmarkLight: string | null;
+  wordmarkDark: string | null;
+  homeScreenIcon: string | null;
   supportEmail: string | null;
   supportPhone: string | null;
   crisisLineNumber: string | null;
@@ -23,10 +27,16 @@ export type PublicBranding = {
   terminology: Record<string, { en: string; es: string }>;
 };
 
-/** Public branding for a host (TEN-03), or null: answer 404. Never client data. */
+/**
+ * Public branding for a host (TEN-03), or null: answer 404. Never client data.
+ * A brand image the agency uploaded on Settings: Website (WEB-08) comes before
+ * the one Tendline set, so every app shows the agency's own. Its address is
+ * /media/<id> on the agency's own host: each app sends that on to the API.
+ */
 export async function getPublicBranding(db: Db, host: string): Promise<PublicBranding | null> {
-  const [row] = await db.execute<PublicBranding>(sql`
-    select tenant_slug        as "tenantSlug",
+  const [found] = await db.execute<Omit<PublicBranding, "wordmarkLight" | "wordmarkDark" | "homeScreenIcon"> & { tenantId: string }>(sql`
+    select tenant_id          as "tenantId",
+           tenant_slug        as "tenantSlug",
            domain_kind        as "domainKind",
            default_language   as "defaultLanguage",
            display_name       as "displayName",
@@ -42,7 +52,29 @@ export async function getPublicBranding(db: Db, host: string): Promise<PublicBra
            terms_url          as "termsUrl",
            terminology
       from platform.public_branding(${normalizeHost(host)})`);
-  return row ?? null;
+  if (!found) return null;
+  const { tenantId, ...row } = found;
+  const uploaded = await withTenant(db, { tenantId }, (tx) =>
+    tx
+      .select({ id: siteImages.id, slot: siteImages.slot, contentType: siteImages.contentType })
+      .from(siteImages)
+      .where(inArray(siteImages.slot, [...BRAND_IMAGE_SLOTS])),
+  );
+  const image = (slot: BrandImageSlot) => uploaded.find((i) => i.slot === slot);
+  const src = (slot: BrandImageSlot) => {
+    const i = image(slot);
+    return i ? `/media/${i.id}` : null;
+  };
+  const icon = image("icon");
+  return {
+    ...row,
+    logoLight: src("logo") ?? row.logoLight,
+    logoDark: src("logo_dark") ?? row.logoDark,
+    mark: src("icon") ?? row.mark,
+    wordmarkLight: src("wordmark"),
+    wordmarkDark: src("wordmark_dark"),
+    homeScreenIcon: icon && icon.contentType !== "image/svg+xml" ? `/media/${icon.id}` : null,
+  };
 }
 
 /** TEN-06: the name and language of a suspended agency at this host, or null. Nothing else about it is served. */

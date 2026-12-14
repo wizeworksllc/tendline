@@ -12,7 +12,7 @@ import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
 import { staffLang, visitorLang } from "@/lib/lang";
 import { staffWords } from "@tendline/i18n";
-import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: branding
       ? { default: branding.displayName, template: `%s | ${branding.displayName}` }
       : staffWords(await visitorLang()).shared.unknownHost.pageTitle,
-    icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
+    icons: agencyIcons(branding),
   };
 }
 
