@@ -17,11 +17,12 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
   const w = t.settings.centers;
   return (
     <Card>
+      {/* Headers keep one line, and the Worksheet badge gets its room: the counties give way first. */}
       <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{w.center}</th>
-            <th scope="col" className="hidden @2xl:table-cell">{w.counties}</th>
+            <th scope="col" className="hidden @2xl:table-cell" title={w.counties}>{w.countiesCol}</th>
             <th scope="col" className="hidden text-right @2xl:table-cell">{w.services}</th>
             <th scope="col" className="hidden text-right @2xl:table-cell">{w.clientsCol}</th>
             <th scope="col">{w.worksheet}</th>
@@ -42,7 +43,7 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
                     {!c.active && <span className="font-sans">{w.inactive}</span>}
                   </div>
                 </th>
-                <td className="hidden max-w-56 truncate text-secondary @2xl:table-cell" title={c.counties.join(", ") || undefined}>
+                <td className="hidden max-w-44 truncate text-secondary @2xl:table-cell" title={c.counties.join(", ") || undefined}>
                   {c.counties.join(", ") || t.settings.notSet}
                 </td>
                 <td className="hidden text-right tabular-nums @2xl:table-cell">{c.serviceCount}</td>

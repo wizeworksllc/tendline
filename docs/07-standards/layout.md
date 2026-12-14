@@ -82,6 +82,7 @@ Never bold or plain text for a state, never a ghost badge (it reads as bold text
 - A state: `StateLabel`.
 - A count or a "New" marker: `<Badge color="primary" variant="soft">`, `size="sm"` in a tab or a title.
 - A code or version: `<Badge variant="outline" className="font-mono">`.
+- A badge never wraps onto a second line: `StateLabel` is `whitespace-nowrap`, `tendline.css` holds every `.badge` to one line, and no badge may ask for `whitespace-normal`. When a badge does not fit, the column gives it room: a longer neighbour (a list of counties, an address) truncates first, with its whole text in a tooltip.
 
 ## Type
 

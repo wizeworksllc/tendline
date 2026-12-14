@@ -8,7 +8,7 @@ const COLOR = { ok: "success", waiting: "info", warning: "warning", error: "erro
 const ICON = { ok: CircleCheck, waiting: Clock, warning: AlertTriangle, error: CircleX } as const;
 
 /** A long state wraps on a narrow screen instead of running past its card. */
-const FIT = "h-auto min-h-5 max-w-full justify-start whitespace-normal py-0.5 text-left";
+const FIT = "shrink-0 whitespace-nowrap";
 
 /** A state as an icon plus words, never colour alone. */
 export function StateLabel({ text, tone }: { text: string; tone: Tone }) {

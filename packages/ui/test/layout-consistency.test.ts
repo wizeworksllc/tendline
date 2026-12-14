@@ -81,6 +81,16 @@ describe("layout standard (D-65)", () => {
     }
   });
 
+  it("PLAT-08 a badge never wraps: no badge may ask for whitespace-normal, and the CSS holds it to one line", () => {
+    expect(read("packages/ui/src/tokens/tendline.css")).toMatch(/^\.badge \{\s*white-space: nowrap;/m);
+    expect(hits(/<Badge\b[^>]*whitespace-(normal|pre-wrap|break-spaces)[^>]*>/g)).toEqual([]);
+    for (const app of ["staff", "console", "www"]) {
+      const label = read(`apps/${app}/components/state-label.tsx`);
+      expect(label).toContain("whitespace-nowrap");
+      expect(label).not.toMatch(/whitespace-normal/);
+    }
+  });
+
   it("PLAT-08 a staff or console page stacks at gap-6", () => {
     const pages = files.filter((f) => /^apps\/(staff|console)\/app\/.*(page|layout|loading)\.tsx$/.test(f.path));
     const roots = pages.flatMap((f) => {

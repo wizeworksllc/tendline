@@ -10,8 +10,8 @@ export type Tone = "ok" | "waiting" | "warning" | "error" | "muted";
 const COLOR = { ok: "success", waiting: "info", warning: "warning", error: "error" } as const;
 const ICON = { ok: CircleCheck, waiting: Clock, warning: AlertTriangle, error: CircleX } as const;
 
-/** A long state wraps on a narrow screen instead of running past its card. */
-const FIT = "h-auto min-h-5 max-w-full justify-start whitespace-normal py-0.5 text-left leading-snug";
+/** D-62, D-65: a badge is one or two words and never wraps; its column gives it room. */
+const FIT = "shrink-0 whitespace-nowrap";
 
 /**
  * A state as an icon plus words, never colour alone. size sm: in a narrow tile, as on the week board.

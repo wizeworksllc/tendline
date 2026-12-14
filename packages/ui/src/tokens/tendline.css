@@ -534,6 +534,12 @@
   }
 }
 
+/* D-62, D-65: a badge is one or two words and never breaks onto a second line, whatever a
+   class on it says (unlayered, so it wins over a utility). Its column gives it room. */
+.badge {
+  white-space: nowrap;
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

@@ -89,7 +89,7 @@ async function PeopleTable({ people }: { people: StaffList }) {
           the staff record (D-64); Invite and Change roles sit on top of it. The sign-in badge carries its
           two-step note as a tooltip (the record shows it in full), and the last activity goes under it.
         */}
-        <Table size="sm" stack="2xl" className="[&_thead_th]:whitespace-nowrap">
+        <Table size="sm" stack="2xl">
           <thead>
             <tr>
               <th scope="col">{w.person}</th>
