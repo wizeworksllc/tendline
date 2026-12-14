@@ -540,6 +540,16 @@
   white-space: nowrap;
 }
 
+/* D-65: a table straight inside a card lines its text up with the card's
+   heading. Silica's card body pads 24 px and a small table's cells 12 px, so
+   the table's wrapper takes the other 12 px, stacked or not. Staff and console
+   only: the phone apps pad their cards differently (above). */
+@layer base {
+  .app-canvas:not(.app-compact) .card > .table-scroll {
+    padding-inline: 0.75rem;
+  }
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

@@ -12,7 +12,7 @@ import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { BASE, invoiceName, invoiceState, quantityText, rateText } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { getInvoice } from "../data";
-import { DeleteDraftButton, EmailAgainButton, IssueDialog, LineDialog, MemoDialog, PaymentDialog, RemoveLineButton, SessionsDialog, VoidDialog } from "../dialogs";
+import { EmailAgainButton, InvoiceMore, IssueDialog, LineDialog, MemoDialog, PaymentDialog, RemoveLineButton, SessionsDialog } from "../dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.invoice.title };
@@ -152,8 +152,6 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          {draft && edit && <DeleteDraftButton invoice={i} />}
-          {i.status === "issued" && edit && <VoidDialog invoice={i} />}
           {(i.status === "issued" || i.status === "paid") && edit && c.email && <EmailAgainButton invoice={i} />}
           {(!draft || i.lines.length > 0) && (
             <a href={pdf} target="_blank" rel="noopener" className="btn">
@@ -163,6 +161,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
           )}
           {draft && edit && i.lines.length > 0 && <IssueDialog invoice={i} />}
           {(i.status === "issued" || i.status === "paid") && edit && <PaymentDialog invoice={i} />}
+          {edit && <InvoiceMore invoice={i} />}
         </div>
       </header>
 

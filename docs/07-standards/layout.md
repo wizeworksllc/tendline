@@ -43,7 +43,7 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 
 ## Cards
 
-- `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width.
+- `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width. In staff and console, `tendline.css` pads that table's wrapper 12 px on each side, so the table's text lines up with the card heading (24 px). A page never pads it itself.
 - Field and portal cards: one padding, 14 by 16 px on a phone and 16 by 20 px from 768 px. The shells are marked `app-compact` and `tendline.css` pads every `card-body` inside, so a `CardBody` never sets its own `px-*`/`py-*`. It may trim one side (`pb-2` above a list) or take `p-0` for a list that fills the card.
 - Field and portal: a client's name at the top of a screen or a card is `text-xl font-semibold`.
 - No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.
@@ -55,6 +55,10 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Approvals,
 - `stack` at the width the table stops fitting, as a container query on the card (`@container`).
 - The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.
 - Muted second lines in a cell: `text-sm text-secondary` (or `text-secondary` under a `th`).
+
+## Page header actions
+
+- A page or record header holds its main action (primary) and one or two plain default buttons. Anything rare or dangerous (Void, Delete, Make inactive, Make active) goes in a More menu: `MoreMenu` (`apps/staff/components/more-menu.tsx`), an ellipsis square button with an `aria-label` ("More actions") on a Silica `DropdownMenu`. Each item opens the same confirm dialog the button did.
 
 ## Row actions
 

@@ -231,6 +231,7 @@ const en = {
     lateFrom: (n: number) => `${n} ${n === 1 ? "late line" : "late lines"} from an earlier period`,
     total: "Total",
     lines: (n: number) => `Lines in the file (${n})`,
+    showAllLines: (n: number) => `Show all ${n} lines`,
     linesText: (sessions: boolean) =>
       `One line per person, day and pay code. The pay code is the service code for now${sessions ? ", and FACILITY with the service for facility sessions" : ""}.`,
     lateText: (n: number) =>
@@ -1419,6 +1420,7 @@ const es: Words = {
     lateFrom: (n) => `${n} ${n === 1 ? "línea tardía" : "líneas tardías"} de un período anterior`,
     total: "Total",
     lines: (n) => `Líneas del archivo (${n})`,
+    showAllLines: (n) => `Mostrar las ${n} líneas`,
     linesText: (sessions) =>
       `Una línea por persona, día y código de pago. Por ahora, el código de pago es el código del servicio${sessions ? ", y FACILITY con el servicio para las sesiones en centro" : ""}.`,
     lateText: (n) =>

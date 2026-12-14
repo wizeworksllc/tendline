@@ -11,7 +11,7 @@ import { getWords } from "@/lib/lang";
 import { byStaff, hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
 import { getPayPeriod } from "../data";
-import { DeleteButton, ExportButton, PushButton } from "../dialogs";
+import { ExportButton, PeriodMore, PushButton } from "../dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.period.title };
@@ -69,6 +69,9 @@ function StatusAlert({ p, justExported, t, f }: { p: PayPeriodDetail; justExport
 }
 
 /** PAY-01, PAY-02: one pay period, by person and line, to review before it is exported. */
+/** Lines shown before "Show all N lines" (list cap: the period page is not a list page). */
+const LINES_SHOWN = 10;
+
 export default async function PayPeriodPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, raw, can] = await Promise.all([params, searchParams, rights()]);
   const { lang, t, f } = await getWords();
@@ -83,6 +86,10 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const showSessions = p.sessions > 0;
   const state = periodState(p, p.today, lang);
   const open = p.status === "open";
+  // The file's lines, first ten; "Show all" opens the rest in place (?lines=all), as Billing's held visits do.
+  const allLines = raw.lines === "all";
+  const shownLines = allLines ? p.lines : p.lines.slice(0, LINES_SHOWN);
+  const linesHref = allLines ? `/billing/payroll/${p.id}#lines` : `/billing/payroll/${p.id}?lines=all#lines`;
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
   return (
@@ -102,7 +109,6 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
           <p className="text-secondary">{summary}</p>
         </div>
         <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          {open && can.payroll && <DeleteButton id={p.id} label={label} />}
           {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && p.unratedMiles === 0 && (
             <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />
           )}
@@ -115,6 +121,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
               {w.download}
             </a>
           )}
+          {open && can.payroll && <PeriodMore id={p.id} label={label} />}
         </div>
       </header>
 
@@ -196,7 +203,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
             </Table>
           </Card>
 
-          <Card className="@container">
+          <Card id="lines" className="@container">
             <CardBody className="gap-1 pb-0">
               <Heading level={2} size={5}>{w.lines(p.lines.length)}</Heading>
               <p className="text-sm text-secondary">
@@ -219,7 +226,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 </tr>
               </thead>
               <tbody>
-                {p.lines.map((l) => (
+                {shownLines.map((l) => (
                   <tr key={`${l.staff.id}:${l.day}:${l.payCode}`}>
                     <th scope="row" className="font-normal whitespace-nowrap">
                       <span className="flex flex-wrap items-center gap-2">
@@ -238,6 +245,13 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 ))}
               </tbody>
             </Table>
+            {p.lines.length > LINES_SHOWN && (
+              <CardBody className="pt-3">
+                <Link href={linesHref} scroll={false} className="link link-primary self-start text-sm font-semibold">
+                  {allLines ? t.office.billing.showFewer : w.showAllLines(p.lines.length)}
+                </Link>
+              </CardBody>
+            )}
           </Card>
         </>
       ) : (

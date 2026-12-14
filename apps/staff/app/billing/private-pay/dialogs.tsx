@@ -5,6 +5,7 @@ import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import type { CustomerDetail, CustomerOption, CustomerRateOut, PrivateInvoiceDetail } from "@tendline/contracts";
 import { Mail, Pencil, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
+import { MoreMenu } from "@/components/more-menu";
 import { ChoiceField, FormDialog, picked, TextAreaField, TextField } from "@/components/form-dialog";
 import { dollars } from "@/lib/format";
 import { invoiceName, rateText } from "@/lib/private-pay";
@@ -100,13 +101,26 @@ export function CustomerDialog({ customer }: { customer?: CustomerDetail }) {
   );
 }
 
-/** Stop or start billing a customer. Their invoices stay. */
-export function ActiveButton({ customer }: { customer: CustomerDetail }) {
+/** Stop or start billing a customer, from the header's More menu (a rare change). Their invoices stay. */
+export function CustomerMore({ customer }: { customer: CustomerDetail }) {
+  const { t } = useWords();
+  const w = t.office.ppDialog;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <MoreMenu label={t.shared.billing.moreActions} items={[{ label: customer.active ? w.makeInactive : w.makeActive, onSelect: () => setOpen(true) }]} />
+      <ActiveDialog customer={customer} open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+function ActiveDialog({ customer, open, onOpenChange }: { customer: CustomerDetail; open: boolean; onOpenChange: (open: boolean) => void }) {
   const w = useWords().t.office.ppDialog;
   if (!customer.active) {
     return (
       <ConfirmButton
-        trigger={(open) => <Button onClick={open}>{w.makeActive}</Button>}
+        open={open}
+        onOpenChange={onOpenChange}
         title={w.makeActiveTitle(customer.name)}
         lines={[{ tone: "main", result: w.billedAgain, detail: w.billedAgainText }]}
         confirmLabel={w.makeActive}
@@ -118,11 +132,8 @@ export function ActiveButton({ customer }: { customer: CustomerDetail }) {
   }
   return (
     <ConfirmButton
-      trigger={(open) => (
-        <Button onClick={open}>
-          {w.makeInactive}
-        </Button>
-      )}
+      open={open}
+      onOpenChange={onOpenChange}
       title={w.makeInactiveTitle(customer.name)}
       lines={[
         { tone: "main", result: w.noNew, detail: w.noNewText },
@@ -296,16 +307,37 @@ export function RemoveLineButton({ invoiceId, lineId, label }: { invoiceId: stri
   );
 }
 
-export function DeleteDraftButton({ invoice }: { invoice: PrivateInvoiceDetail }) {
+/**
+ * The invoice header's rare and dangerous actions, behind More: "Delete draft"
+ * for a draft, "Void" once issued. Each keeps its confirm dialog.
+ */
+export function InvoiceMore({ invoice }: { invoice: PrivateInvoiceDetail }) {
+  const { t } = useWords();
+  const w = t.office.ppDialog;
+  const [open, setOpen] = useState<"delete" | "void" | null>(null);
+  const items =
+    invoice.status === "draft"
+      ? [{ label: w.deleteDraft, onSelect: () => setOpen("delete") }]
+      : invoice.status === "issued"
+        ? [{ label: w.void, onSelect: () => setOpen("void") }]
+        : [];
+  if (!items.length) return null;
+  const change = (next: boolean) => !next && setOpen(null);
+  return (
+    <>
+      <MoreMenu label={t.shared.billing.moreActions} items={items} />
+      {invoice.status === "draft" && <DeleteDraftDialog invoice={invoice} open={open === "delete"} onOpenChange={change} />}
+      {invoice.status === "issued" && <VoidDialog invoice={invoice} open={open === "void"} onOpenChange={change} />}
+    </>
+  );
+}
+
+function DeleteDraftDialog({ invoice, open, onOpenChange }: { invoice: PrivateInvoiceDetail; open: boolean; onOpenChange: (open: boolean) => void }) {
   const w = useWords().t.office.ppDialog;
   return (
     <ConfirmButton
-      trigger={(open) => (
-        <Button onClick={open}>
-          <Trash2 aria-hidden />
-          {w.deleteDraft}
-        </Button>
-      )}
+      open={open}
+      onOpenChange={onOpenChange}
       title={w.deleteDraftTitle(invoice.customer.name)}
       lines={[
         { tone: "main", result: w.draftRemoved, detail: w.draftRemovedText },
@@ -408,12 +440,13 @@ export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   );
 }
 
-export function VoidDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
+function VoidDialog({ invoice, open, onOpenChange }: { invoice: PrivateInvoiceDetail; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { lang, t } = useWords();
   const w = t.office.ppDialog;
   return (
     <FormDialog
-      trigger={<Button>{w.void}</Button>}
+      open={open}
+      onOpenChange={onOpenChange}
       title={w.voidTitle(invoiceName(invoice, lang).toLowerCase())}
       description={w.voidText}
       action={voidInvoice.bind(null, invoice.id)}
