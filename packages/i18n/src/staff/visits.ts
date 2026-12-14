@@ -18,9 +18,9 @@ const en = {
     /** VISIT-01: the day as a timeline. */
     timeline: {
       label: "The day's visits by consultant and time",
-      block: (initials: string, state: string, start: string, end: string) => `${initials} · ${state}, ${start} to ${end}`,
+      block: (client: string, state: string, start: string, end: string) => `${client} · ${state}, ${start} to ${end}`,
       now: (time: string) => `The red line is now (${time}).`,
-      key: "Each block names the client by initials and says where the visit stands. Select a block to open the visit.",
+      key: "The color on each block's edge is where the visit stands. Select a block to open it.",
     },
     exportFailed: "The export could not be made. Go back and choose a period of 92 days or fewer.",
     previousDay: "Previous day",
@@ -79,7 +79,9 @@ const en = {
     empty: (thisWeek: boolean, label: string) => `No visits booked ${thisWeek ? "this week" : `for ${label}`}`,
     emptyText: "Visits booked for the week show here, one row for each consultant.",
     table: (label: string) => `Visits, ${label}`,
-    initials: "Clients show as initials. Open a visit for the full record.",
+    /** VISIT-01: under the board. A visit only booked shows no word; its edge colour says the rest. */
+    key: "The color on each visit's edge is where it stands. A visit only booked shows no word.",
+    initials: "Clients show as initials. The color on each visit's edge is where it stands.",
   },
   /** VISIT-01, D-47: where the day's visits checked in. */
   map: {
@@ -188,9 +190,12 @@ const en = {
     accuracy: "Location accuracy",
     accuracyText: (checkIn: number, checkOut: number | null) =>
       `Within ${checkIn} m at check-in${checkOut !== null ? `, ${checkOut} m at check-out` : ""}`,
-    distance: (facility: boolean): string => (facility ? "Distance from the facility" : "Distance from the address"),
+    /** VISIT-02, VISIT-03: from where the location check measured. A community visit passes near home or near a place saved for the client. */
+    distance: (from: "facility" | "address" | "community"): string =>
+      from === "facility" ? "Distance from the facility" : from === "community" ? "Distance from home or a saved place" : "Distance from the address",
+    /** Each distance comes already in m or km. */
     distanceText: (checkIn: string | null, checkOut: string | null) =>
-      [checkIn !== null ? `${checkIn} m at check-in` : null, checkOut !== null ? `${checkOut} m at check-out` : null].filter(Boolean).join(", "),
+      [checkIn !== null ? `${checkIn} at check-in` : null, checkOut !== null ? `${checkOut} at check-out` : null].filter(Boolean).join(", "),
     notRecorded: "Not recorded",
     recorded: "Recorded",
     offline: "Offline. Every check ran again when the phone synced.",
@@ -801,9 +806,9 @@ const es: Words = {
     exportWeek: "Exportar semana",
     timeline: {
       label: "Las visitas del día por consultor y hora",
-      block: (initials, state, start, end) => `${initials} · ${state}, de ${start} a ${end}`,
+      block: (client, state, start, end) => `${client} · ${state}, de ${start} a ${end}`,
       now: (time) => `La línea roja es ahora (${time}).`,
-      key: "Cada bloque nombra al cliente por sus iniciales y dice cómo va la visita. Seleccione un bloque para abrir la visita.",
+      key: "El color del borde de cada bloque dice cómo va la visita. Seleccione un bloque para abrirla.",
     },
     exportFailed: "No se pudo hacer la exportación. Vuelva atrás y elija un período de 92 días o menos.",
     previousDay: "Día anterior",
@@ -858,7 +863,8 @@ const es: Words = {
     empty: (thisWeek, label) => `No hay visitas programadas ${thisWeek ? "esta semana" : `para ${label}`}`,
     emptyText: "Las visitas programadas para la semana aparecen aquí, una fila por consultor.",
     table: (label) => `Visitas, ${label}`,
-    initials: "Los clientes aparecen con sus iniciales. Abra una visita para ver el expediente completo.",
+    key: "El color del borde de cada visita dice cómo va. Una visita solo programada no lleva palabra.",
+    initials: "Los clientes aparecen con sus iniciales. El color del borde de cada visita dice cómo va.",
   },
   map: {
     title: "Mapa de visitas",
@@ -959,9 +965,10 @@ const es: Words = {
     scheduledFor: (length) => `Programada por ${length}`,
     accuracy: "Precisión de la ubicación",
     accuracyText: (checkIn, checkOut) => `Margen de ${checkIn} m en la llegada${checkOut !== null ? `, ${checkOut} m en la salida` : ""}`,
-    distance: (facility) => (facility ? "Distancia del centro" : "Distancia de la dirección"),
+    distance: (from) =>
+      from === "facility" ? "Distancia del centro" : from === "community" ? "Distancia de la casa o de un lugar guardado" : "Distancia de la dirección",
     distanceText: (checkIn, checkOut) =>
-      [checkIn !== null ? `${checkIn} m en la llegada` : null, checkOut !== null ? `${checkOut} m en la salida` : null].filter(Boolean).join(", "),
+      [checkIn !== null ? `${checkIn} en la llegada` : null, checkOut !== null ? `${checkOut} en la salida` : null].filter(Boolean).join(", "),
     notRecorded: "No se registró",
     recorded: "Registro",
     offline: "Sin conexión. Cada verificación se hizo de nuevo cuando el teléfono se sincronizó.",

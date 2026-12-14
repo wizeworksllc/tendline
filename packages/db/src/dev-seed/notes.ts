@@ -43,6 +43,15 @@ function answer(r: Random, f: NoteField, targets: string[]): NoteAnswers[string]
   }
 }
 
+/**
+ * VISIT-07: the note's "Location of session" agrees with where the visit was
+ * booked (home, community, facility), when the template has that choice.
+ */
+export function placeAnswer(r: Random, f: NoteField, location: string): NoteAnswers[string] {
+  const same = f.kind === "choice" ? f.options?.find((o) => o.toLowerCase() === location) : undefined;
+  return same ?? answer(r, f, []);
+}
+
 export async function seedNotes(tx: Tx, slug: string): Promise<number> {
   if ((await tx.select({ id: sessionNotes.id }).from(sessionNotes).limit(1)).length) return 0;
   const r = random(`${slug}:notes`);
@@ -75,7 +84,7 @@ export async function seedNotes(tx: Tx, slug: string): Promise<number> {
     for (const f of t.fields) {
       // A draft is half done; a signed note answers every required field and most others.
       if (draft ? r.next() < 0.5 : !f.required && r.next() < 0.3) continue;
-      answers[f.key] = answer(r, f, targets);
+      answers[f.key] = f.key === "location" ? placeAnswer(r, f, v.locationType) : answer(r, f, targets);
     }
     const written = new Date(v.checkOutAt!.getTime() + r.int(5, 40) * 60_000);
     rows.push({

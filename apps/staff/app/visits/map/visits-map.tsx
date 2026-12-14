@@ -84,7 +84,7 @@ export function VisitsMap({ tiles, pins, waiting }: { tiles: MapTiles | null; pi
       <Card className="min-w-0 flex-[1_1_300px]">
         <CardBody className="gap-3">
           <Heading level={2} size={5}>
-            {t.list} <span className="font-normal text-secondary">({pins.length})</span>
+            {words.visits.today.counted(t.list, pins.length)}
           </Heading>
           {pins.length ? (
             <ul className="-mx-2 flex max-h-[560px] flex-col overflow-y-auto">

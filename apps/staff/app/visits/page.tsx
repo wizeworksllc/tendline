@@ -8,6 +8,8 @@ import { VISIT_LIST_QUERY, VISIT_VIEWS } from "@tendline/contracts";
 import { PageHeader } from "@/components/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
+import { seesAllNames } from "@/lib/clients";
+import { currentUser } from "@/lib/session";
 import { listVisits, visitOptions, type VisitFilters } from "./data";
 import { DayTimeline } from "./day-timeline";
 import { ScheduleVisitDialog } from "./dialogs";
@@ -25,7 +27,8 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   const raw = await searchParams;
   const f: VisitFilters = Object.fromEntries(VISIT_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = VISIT_VIEWS.find((v) => v === f.view) ?? "all";
-  const [list, options, { t: words, terms, f: format }] = await Promise.all([listVisits({ ...f, view }), visitOptions(), getWords()]);
+  const [list, options, { t: words, terms, f: format }, me] = await Promise.all([listVisits({ ...f, view }), visitOptions(), getWords(), currentUser()]);
+  const fullNames = seesAllNames(me?.roles ?? []);
   const t = words.visits.visits;
   const { day, today, items, counts } = list;
 
@@ -82,8 +85,8 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
 
       {items.length ? (
         <>
-          <DayTimeline visits={items} day={day} today={today} />
-          <VisitsTable visits={items} />
+          <DayTimeline visits={items} day={day} today={today} fullNames={fullNames} />
+          <VisitsTable visits={items} fullNames={fullNames} />
         </>
       ) : (
         <Card>

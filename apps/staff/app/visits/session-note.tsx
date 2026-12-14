@@ -1,4 +1,4 @@
-import { Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
 import type { NoteAnswer, NoteField, SessionNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
 import { Muted } from "@/components/definitions";
@@ -30,7 +30,7 @@ export async function SessionNoteCard({ page, me }: { page: SessionNotePage; me:
 
   return (
     <section aria-labelledby="note" className="flex flex-col gap-3 lg:col-span-2">
-      <h2 id="note" className="flex min-h-9 items-center">{t.title}</h2>
+      <Heading level={2} size={5} id="note" className="flex min-h-9 items-center">{t.title}</Heading>
       <Card>
         <CardBody className="gap-4">
           {!template || (!note && lock && lock !== "closed") ? (

@@ -16,6 +16,16 @@ export const fullName = (c: { firstName: string; lastName: string }) => `${c.fir
 /** Sorting name for tables: "Alvarado, Isaiah". */
 export const listName = (c: { firstName: string; lastName: string }) => `${c.lastName}, ${c.firstName}`;
 
+/** A short name for a narrow tile, as on the week board: "Alvarado, I.". */
+export const shortName = (c: { firstName: string; lastName: string }) => `${c.lastName}, ${c.firstName.charAt(0)}.`;
+
+/** CLIENT-01: an Owner or Operations sees every client by full name; anyone else by initials, as on Today and Notices. */
+export const seesAllNames = (roles: readonly string[]) => roles.includes("owner") || roles.includes("operations");
+
+/** How a visit screen names a client under CLIENT-01: in full (short in a narrow tile) or by initials. */
+export const clientLabel = (c: { firstName: string; lastName: string }, full: boolean, short = false) =>
+  !full ? clientInitials(c) : short ? shortName(c) : listName(c);
+
 /** What an authorization's status means today, in words, with a tone for its icon. */
 export function authState(a: Pick<Authorization, "status" | "endDate"> & { startDate?: string }, today: string, lang: Lang): { text: string; tone: Tone } {
   const w = staffWords(lang).shared.authorization;

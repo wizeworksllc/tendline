@@ -131,3 +131,29 @@ export function flagNote(flag: VisitFlag, lang: Lang): string | null {
       return null;
   }
 }
+
+/**
+ * VISIT-01: the hours a day timeline shows. One hour before the first visit
+ * starts to one hour after the last ends, and never less than 8 hours, so a
+ * block is wide enough to read its time and client. Minutes after midnight in,
+ * whole hours out, inside the day.
+ */
+export function timelineHours(spans: readonly { start: number; end: number }[]): { first: number; last: number } {
+  if (!spans.length) return { first: 8, last: 16 };
+  let first = Math.max(0, Math.floor(Math.min(...spans.map((s) => s.start)) / 60) - 1);
+  let last = Math.min(24, Math.ceil(Math.max(...spans.map((s) => s.end)) / 60) + 1);
+  // Widen to 8 hours: later first, then earlier if the day ends.
+  if (last - first < 8) last = Math.min(24, first + 8);
+  if (last - first < 8) first = Math.max(0, last - 8);
+  return { first, last };
+}
+
+/** "850 m", "13.1 km": a distance as a person reads it (VISIT-02). */
+export function distance(meters: number, lang: Lang): string {
+  const f = staffFormat(lang);
+  const m = Math.round(meters);
+  return m < 1000 ? `${f.number(m)} m` : `${f.number(m / 1000, 1)} km`;
+}
+
+/** VISIT-01: a visit shows its state on the week board only when it is not plain booked. */
+export const showsState = (v: Pick<VisitSummary, "status" | "late">) => v.status !== "scheduled" || v.late;

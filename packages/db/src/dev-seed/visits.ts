@@ -24,6 +24,21 @@ const MANUAL_WHY = [
 
 type Insert = typeof visits.$inferInsert;
 
+/**
+ * A made-up point `meters` from `from` in a random direction (VISIT-02). A
+ * seeded check-in lands where its location check says it did: near the place,
+ * or as far out as its OUTSIDE_RADIUS flag says.
+ */
+export function pointNear(r: Random, from: { lat: number; lng: number }, meters: number): { lat: number; lng: number } {
+  const bearing = r.next() * 2 * Math.PI;
+  const lat = from.lat + (meters * Math.cos(bearing)) / 111_320;
+  const lng = from.lng + (meters * Math.sin(bearing)) / (111_320 * Math.cos((from.lat * Math.PI) / 180));
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
+/** How far from the place a seeded check-in is: inside the radius, unless it was flagged outside it. */
+export const seededMeters = (r: Random, flag: VisitFlag | null) => (flag?.code === "OUTSIDE_RADIUS" ? flag.meters! : r.int(5, 60));
+
 function token(r: Random) {
   return Array.from({ length: 26 }, () => BASE32[r.int(0, 31)]).join("");
 }
@@ -79,6 +94,12 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(and(eq(clients.status, "active"), ne(authorizations.status, "ended")));
   if (!open.length) return 0;
+  // Where each client lives, so a check-in lands near the visit's place (VISIT-02).
+  const homes = new Map(
+    (await tx.select({ id: clients.id, lat: sql<number | null>`${clients.addressLat}::float8`, lng: sql<number | null>`${clients.addressLng}::float8` }).from(clients))
+      .filter((c) => c.lat !== null && c.lng !== null)
+      .map((c) => [c.id, { lat: c.lat!, lng: c.lng! }]),
+  );
 
   // Each authorization has one consultant and a weekly rhythm: crisis visits once or twice, FBS twice.
   const plan = open.map((o) => ({
@@ -162,9 +183,12 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
               : r.weighted([["approved", 94], ["sent_back", 2], ["submitted", 4]] as const);
       const card = manual ? null : cardOf.get(p.auth.clientId)!;
       const why = manual ? r.pick(MANUAL_WHY) : null;
-      const point = () => ({ lat: 36.6 + r.next() * 0.3, lng: -119.95 + r.next() * 0.3 });
-      const inPoint = point();
-      const outPoint = point();
+      // Home and community visits check in near the client's address; a facility visit is moved
+      // to its facility when facilities are seeded (seedFacilities).
+      const home = homes.get(p.auth.clientId);
+      const box = () => ({ lat: 36.6 + r.next() * 0.3, lng: -119.95 + r.next() * 0.3 });
+      const inPoint = home ? pointNear(r, home, seededMeters(r, flag)) : box();
+      const outPoint = home ? pointNear(r, home, r.int(5, 60)) : box();
       rows.push({
         ...base,
         status,

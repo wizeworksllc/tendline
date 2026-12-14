@@ -5,6 +5,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Tx } from "../client.ts";
 import { clients, facilities, facilitySessions, staff, visits } from "../schema.ts";
 import { random } from "./random.ts";
+import { pointNear, seededMeters } from "./visits.ts";
 
 const PLACES = [
   { name: "Alder Court Home", type: "group_home", addressLine: "2140 Alder Ct", city: "Fresno", zip: "93705" },
@@ -28,18 +29,34 @@ export async function seedFacilities(tx: Tx, slug: string): Promise<number> {
         phone: `(559) 555-01${r.int(40, 99)}`,
       })),
     )
-    .returning({ id: facilities.id });
+    .returning({ id: facilities.id, lat: facilities.addressLat, lng: facilities.addressLng });
   const ids = made.map((m) => m.id);
+  const at = new Map(made.map((m) => [m.id, { lat: Number(m.lat), lng: Number(m.lng) }]));
   for (const c of await tx.select({ id: clients.id }).from(clients).where(isNull(clients.facilityId))) {
     if (r.next() < 0.2) await tx.update(clients).set({ facilityId: r.pick(ids) }).where(eq(clients.id, c.id));
   }
   // A visit at a facility is at the client's own, when they have one.
+  // Its check-in and check-out land at that facility, as its location check says (VISIT-02, VISIT-10).
   const atFacility = await tx
-    .select({ id: visits.id, own: clients.facilityId })
+    .select({ id: visits.id, own: clients.facilityId, flags: visits.flags, checkedIn: visits.checkInLat, checkedOut: visits.checkOutLat })
     .from(visits)
     .innerJoin(clients, eq(clients.id, visits.clientId))
     .where(and(eq(visits.locationType, "facility"), isNull(visits.facilityId)));
-  for (const v of atFacility) await tx.update(visits).set({ facilityId: v.own ?? r.pick(ids) }).where(eq(visits.id, v.id));
+  for (const v of atFacility) {
+    const facilityId = v.own ?? r.pick(ids);
+    const place = at.get(facilityId)!;
+    const flag = v.flags.find((f) => f.code === "OUTSIDE_RADIUS") ?? null;
+    const into = v.checkedIn !== null ? pointNear(r, place, seededMeters(r, flag)) : null;
+    const out = v.checkedOut !== null ? pointNear(r, place, r.int(5, 60)) : null;
+    await tx
+      .update(visits)
+      .set({
+        facilityId,
+        ...(into ? { checkInLat: into.lat, checkInLng: into.lng } : {}),
+        ...(out ? { checkOutLat: out.lat, checkOutLng: out.lng } : {}),
+      })
+      .where(eq(visits.id, v.id));
+  }
   return ids.length;
 }
 

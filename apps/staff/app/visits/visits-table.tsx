@@ -10,10 +10,9 @@ import { getWords } from "@/lib/lang";
 /**
  * VISIT-01: visits in time order. A narrow screen stacks each visit into a
  * block; wider ones add the consultant, the check-in times and the units.
- * withDate puts the day above the time, for a list longer than one day. Clients
- * show as initials, as on the week board and the map; the link opens the record.
- * fullNames: on Today, where the reader sees only visits their role may open,
- * the client is named in full, as on the Clients list (CLIENT-01).
+ * withDate puts the day above the time, for a list longer than one day. Compact
+ * rows (size sm), as on Approvals. fullNames: CLIENT-01, an Owner or Operations
+ * sees each client in full ("Bhatia, Isaiah"); anyone else by initials.
  */
 export async function VisitsTable({ visits, header, footer, className, withDate = false, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; footer?: React.ReactNode; className?: string; withDate?: boolean; fullNames?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
@@ -21,7 +20,7 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
   return (
     <Card className={className}>
       {header}
-      <Table hover stack="3xl">
+      <Table hover size="sm" stack="3xl">
         <thead>
           <tr>
             <th scope="col">{withDate ? t.when : t.time}</th>
