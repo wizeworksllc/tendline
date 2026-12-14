@@ -5,6 +5,9 @@ import type { Lang } from "./index.ts";
 /** A sentence that ends with the agency's name: "Golden Hour Group Home Training Co." already ends in a dot. */
 const ending = (agency: string) => (agency.endsWith(".") ? agency : `${agency}.`);
 
+/** PLAT-01 (D-60): the app a signed-out page belongs to, for the panel that says what it is for. */
+export type AuthApp = "staff" | "field" | "portal";
+
 export interface AuthWords {
   poweredBy: string;
   backToSignIn: string;
@@ -108,6 +111,9 @@ export interface AuthWords {
 
   signOut: string;
 
+  /** PLAT-01 (D-60): what the app is for, at the top of the panel beside the form. */
+  aboutTitle: (app: AuthApp, agency: string) => string;
+  aboutBody: Record<AuthApp, string>;
   /** PLAT-01 (D-60): the help beside or under the sign-in form. */
   helpTitle: string;
   helpBody: string;
@@ -212,6 +218,13 @@ const en: AuthWords = {
 
   signOut: "Sign out",
 
+  aboutTitle: (app, agency) =>
+    app === "staff" ? `${agency} staff app` : app === "field" ? `${agency} consultant app` : `${agency} portal for families and home staff`,
+  aboutBody: {
+    staff: "For the office and supervisors: clients, plans, visits, approvals and billing.",
+    field: "Check in at each visit, write the session note and log your miles, on your phone.",
+    portal: "Read and sign the plans sent to you, and finish the training you are given.",
+  },
   helpTitle: "Can't sign in?",
   helpBody: "Call or email your office. If you lost your phone, sign in with one of your backup codes.",
   phoneTitle: "On your phone?",
@@ -314,6 +327,17 @@ const es: AuthWords = {
 
   signOut: "Salir",
 
+  aboutTitle: (app, agency) =>
+    app === "staff"
+      ? `Aplicación del personal de ${agency}`
+      : app === "field"
+        ? `Aplicación de consultores de ${agency}`
+        : `Portal de ${agency} para familias y personal del hogar`,
+  aboutBody: {
+    staff: "Para la oficina y los supervisores: clientes, planes, visitas, aprobaciones y facturación.",
+    field: "Registre su llegada a cada visita, escriba la nota de la sesión y anote sus millas, en su teléfono.",
+    portal: "Lea y firme los planes que le envían y termine la capacitación que le asignan.",
+  },
   helpTitle: "¿No puede entrar?",
   helpBody: "Llame o escriba a su oficina. Si perdió su teléfono, entre con uno de sus códigos de respaldo.",
   phoneTitle: "¿Está en su teléfono?",

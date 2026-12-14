@@ -123,7 +123,7 @@ export const navStrings = nav;
 
 export { terms, type Terms } from "./terms.ts";
 export { siteWords, type SiteWords } from "./site.ts";
-export { authWords, type AuthWords } from "./auth.ts";
+export { authWords, type AuthApp, type AuthWords } from "./auth.ts";
 export { crisisFrameWords, type CrisisFrameWords, type CrisisKeep } from "./crisis-frame.ts";
 export { portalWords, type PortalWords } from "./portal.ts";
 export { certificateWords, type CertificateWords } from "./certificate.ts";

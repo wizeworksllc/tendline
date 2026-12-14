@@ -58,6 +58,31 @@ describe("PLAT-01 D-60 the sign-in frame", () => {
     expect(html).toContain("mailto:office@valleyoak.example.org");
   });
 
+  it("PLAT-01 opens the panel with what the app is for, then the agency's line, then the help", () => {
+    const html = render(branding({ signIn: { logoHeight: null, line: { en: "Serving Fresno and Tulare since 2009.", es: "En Fresno y Tulare desde 2009." }, photo: null } }), { app: "staff" });
+    const panel = html.slice(html.indexOf("<aside"));
+    const title = panel.indexOf("Valley Oak Behavior staff app");
+    const body = panel.indexOf("For the office and supervisors: clients, plans, visits, approvals and billing.");
+    const line = panel.indexOf("Serving Fresno and Tulare since 2009.");
+    const help = panel.indexOf("Can&#x27;t sign in?");
+    expect(title).toBeGreaterThan(-1);
+    expect(title).toBeLessThan(body);
+    expect(body).toBeLessThan(line);
+    expect(line).toBeLessThan(help);
+  });
+
+  it("PLAT-01 says what the consultant app and the portal are for, in Spanish too", () => {
+    expect(render(branding(), { app: "field" })).toContain("Valley Oak Behavior consultant app");
+    const es = render(branding(), { app: "portal", lang: "es" });
+    expect(es).toContain("Portal de Valley Oak Behavior para familias y personal del hogar");
+    expect(es).toContain("Lea y firme los planes que le envían");
+  });
+
+  it("PLAT-01 leaves the description off the phone layout: only the panel, hidden under 1024 px, holds it", () => {
+    const html = render(branding(), { app: "staff" });
+    expect(html.indexOf("Valley Oak Behavior staff app")).toBeGreaterThan(html.indexOf("<aside"));
+  });
+
   it("PLAT-01 has no panel when there is nothing to put in it (Tendline's console)", () => {
     const html = render(branding(), { help: false });
     expect(html).not.toContain("<aside");

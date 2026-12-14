@@ -43,7 +43,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       </a>
     );
   return (
-    <AuthFrame
+    <AuthFrame app="portal"
       branding={branding}
       lang={lang}
       languageBack={back}
