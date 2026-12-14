@@ -19,9 +19,19 @@ export interface Branding {
     dark?: Record<string, string>;
     fonts?: { sans?: { family: string; source: "system" | "google"; weights?: number[] } };
   };
+  /**
+   * TEN-03, WEB-08: the agency's brand images. Each is the one the agency
+   * uploaded on Settings: Website when it has, else the one Tendline set, else
+   * null. A logo is the mark and name together, a wordmark the name alone, the
+   * mark the square icon; the dark ones are drawn for dark backgrounds.
+   */
   logoLight: string | null;
   logoDark: string | null;
   mark: string | null;
+  wordmarkLight: string | null;
+  wordmarkDark: string | null;
+  /** The uploaded icon when it is a picture, for a phone's home screen, which shows no drawing (SVG). */
+  homeScreenIcon: string | null;
   supportEmail: string | null;
   supportPhone: string | null;
   crisisLineNumber: string | null;

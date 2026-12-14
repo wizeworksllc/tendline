@@ -35,6 +35,6 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Pages only: not the sign-in calls, file downloads, the language switch, Next's own files, or any file with an extension.
-  matcher: ["/((?!api/|files/|lessons/|language$|_next/|__nextjs|\\.well-known/|brand/|.*\\..*).*)"],
+  // Pages only: not the sign-in calls, the agency's brand images, file downloads, the language switch, Next's own files, or any file with an extension.
+  matcher: ["/((?!api/|media/|files/|lessons/|language$|_next/|__nextjs|\\.well-known/|brand/|.*\\..*).*)"],
 };

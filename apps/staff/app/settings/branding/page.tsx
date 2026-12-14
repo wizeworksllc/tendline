@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Avatar, Card, CardBody, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
 import Link from "next/link";
 import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
@@ -9,7 +9,7 @@ import { Definitions, Muted } from "@/components/definitions";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { getBranding } from "@/lib/api";
-import { initials } from "@tendline/ui";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { getWords } from "@/lib/lang";
 import { getBrandingSettings } from "./data";
 import { EditColorsDialog, EditContactDialog, EditWordsDialog } from "./dialogs";
@@ -98,14 +98,13 @@ export default async function BrandingPage() {
           <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
             <h2 id="brand-logo">{w.logo}</h2>
             <Card>
-              <CardBody className="flex-row items-center gap-4">
-                {branding.logoLight ? (
-                  <img src={branding.logoLight} alt={w.logoAlt(branding.displayName)} className="h-14 w-auto max-w-48 object-contain" />
-                ) : (
-                  <Avatar size="lg" color="primary" aria-hidden>{initials(branding.shortName, branding.displayName)}</Avatar>
-                )}
+              <CardBody className="gap-4 @md:flex-row @md:items-center">
+                {/* What the sign-in pages show (WEB-08), drawn by the same part. */}
+                <div className="min-w-0 shrink-0">
+                  <AgencyLockup branding={branding} />
+                </div>
                 <p className="flex flex-col gap-1 text-secondary">
-                  <span>{branding.logoLight ? w.logoUsed : w.noLogo}</span>
+                  <span>{branding.logoLight || branding.mark || branding.wordmarkLight ? w.logoUsed : w.noLogo}</span>
                   <Link href="/settings/website" className="link link-primary">{w.logoOnWebsite}</Link>
                 </p>
               </CardBody>

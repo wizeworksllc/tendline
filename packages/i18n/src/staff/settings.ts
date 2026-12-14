@@ -108,9 +108,8 @@ const en = {
     privacyPage: "Privacy page",
     termsPage: "Terms page",
     logo: "Logo",
-    logoAlt: (name: string) => `${name} logo`,
-    logoUsed: "On the apps, emails and printed cards.",
-    noLogo: "No logo yet. The apps show the agency's initials.",
+    logoUsed: "On the sign-in pages, the apps and the website.",
+    noLogo: "No logo yet. The apps show the agency's initials and name.",
     colors: "Colors",
     primary: "Primary",
     accent: "Accent",
@@ -216,7 +215,7 @@ const en = {
       use: {
         logo: {
           the: "the logo",
-          where: "The top of every page, and sign-in pages.",
+          where: "The top of every page, and the sign-in pages of every app.",
           without: "The icon and the wordmark, or the icon and your name.",
           shape: "Wide: the mark and the name together.",
         },
@@ -228,7 +227,7 @@ const en = {
         },
         icon: {
           the: "the icon",
-          where: "Beside your name at the top of the website and in the footer, and on the browser tab.",
+          where: "Beside your name on the website and in the menu of each app, and on the browser tab.",
           without: "Your initials on your main color.",
           shape: "Square: the mark on its own.",
         },
@@ -1125,9 +1124,8 @@ const es: Words = {
     privacyPage: "Página de privacidad",
     termsPage: "Página de términos",
     logo: "Logotipo",
-    logoAlt: (name) => `Logotipo de ${name}`,
-    logoUsed: "En las aplicaciones, los correos y las tarjetas impresas.",
-    noLogo: "Aún no hay logotipo. Las aplicaciones muestran las iniciales de la agencia.",
+    logoUsed: "En las páginas de inicio de sesión, las aplicaciones y el sitio web.",
+    noLogo: "Aún no hay logotipo. Las aplicaciones muestran las iniciales y el nombre de la agencia.",
     colors: "Colores",
     primary: "Principal",
     accent: "Acento",
@@ -1228,7 +1226,7 @@ const es: Words = {
       use: {
         logo: {
           the: "el logotipo",
-          where: "La parte de arriba de cada página y las páginas de inicio de sesión.",
+          where: "La parte de arriba de cada página y las páginas de inicio de sesión de cada aplicación.",
           without: "El ícono y el nombre en letras, o el ícono y su nombre.",
           shape: "Ancho: la marca y el nombre juntos.",
         },
@@ -1240,7 +1238,7 @@ const es: Words = {
         },
         icon: {
           the: "el ícono",
-          where: "Junto a su nombre arriba del sitio web y en el pie de página, y en la pestaña del navegador.",
+          where: "Junto a su nombre en el sitio web y en el menú de cada aplicación, y en la pestaña del navegador.",
           without: "Sus iniciales sobre su color principal.",
           shape: "Cuadrado: la marca sola.",
         },

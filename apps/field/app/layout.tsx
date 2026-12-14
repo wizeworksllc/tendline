@@ -15,7 +15,7 @@ import { initials } from "@tendline/ui";
 import { navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
-import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
   return {
     title: branding ? { default: branding.displayName, template: `%s | ${branding.displayName}` } : "Unknown address",
-    icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
+    icons: agencyIcons(branding),
     // VISIT-12: installs to the home screen and opens full screen, like an app.
     ...(branding ? { manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: branding.shortName ?? branding.displayName, statusBarStyle: "default" } } : {}),
   };

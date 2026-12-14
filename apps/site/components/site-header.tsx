@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Branding, SiteImage } from "@tendline/contracts";
+import type { Branding } from "@tendline/contracts";
 import type { Lang, SiteWords } from "@tendline/i18n";
-import { AgencyLockup } from "./agency-lockup";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { LanguageLink } from "./language-link";
 
 const NAV_LINK = "flex min-h-11 items-center font-medium text-base-content no-underline hover:text-primary";
@@ -15,7 +15,6 @@ const NAV_LINK = "flex min-h-11 items-center font-medium text-base-content no-un
  */
 export function SiteHeader({
   branding,
-  images,
   t,
   lang,
   hasServices,
@@ -24,7 +23,6 @@ export function SiteHeader({
   takesReferrals,
 }: {
   branding: Branding;
-  images: SiteImage[];
   t: SiteWords;
   lang: Lang;
   hasServices: boolean;
@@ -36,7 +34,7 @@ export function SiteHeader({
     <header id="top" className="border-b border-base-300 bg-base-100">
       <div className="mx-auto flex w-full max-w-6xl items-center gap-x-6 px-5 py-2.5 sm:px-8">
         <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center text-base-content no-underline">
-          <AgencyLockup branding={branding} images={images} tone="light" />
+          <AgencyLockup branding={branding} tone="light" />
         </Link>
         <nav aria-label={t.mainNav} className="flex shrink-0 gap-x-6">
           {hasServices && <Link href="/#services" className={`${NAV_LINK} max-sm:hidden`}>{t.services}</Link>}

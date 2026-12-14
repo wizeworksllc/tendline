@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { EmptyState } from "@wizeworks/silicaui-react";
-import { fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { TimeZone } from "@/components/time-zone";
-import { getBranding, getSite, requestHost } from "@/lib/api";
+import { getBranding, requestHost } from "@/lib/api";
 import { siteLang } from "@/lib/lang";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
@@ -10,13 +10,10 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
-  // WEB-08: the agency's own icon on the browser tab, once it uploads one.
-  const uploaded = branding ? (await getSite()).website.images.find((i) => i.slot === "icon") : undefined;
-  const icon = uploaded?.src ?? branding?.mark ?? "/brand/favicon.svg";
+
   return {
     title: branding ? { default: branding.displayName, template: `%s | ${branding.displayName}` } : "Unknown address",
-    // A phone's home screen takes a picture, not a drawing.
-    icons: { icon, apple: uploaded && uploaded.contentType !== "image/svg+xml" ? uploaded.src : "/brand/apple-touch-icon.png" },
+    icons: agencyIcons(branding),
   };
 }
 

@@ -24,3 +24,15 @@ export function fontsHref(branding: Branding): string {
   const query = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`).join("&");
   return `https://fonts.googleapis.com/css2?${query}&display=swap`;
 }
+
+/**
+ * TEN-03, WEB-08: the browser tab and home screen icons. The agency's own
+ * icon once it uploads one, else Tendline's. A phone's
+ * home screen takes a picture, not a drawing (SVG).
+ */
+export function agencyIcons(branding: Branding | null): { icon: string; apple: string } {
+  return {
+    icon: branding?.mark ?? "/brand/favicon.svg",
+    apple: branding?.homeScreenIcon ?? "/brand/apple-touch-icon.png",
+  };
+}

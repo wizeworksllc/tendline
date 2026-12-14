@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
-import { AgencyMark } from "../agency-mark/agency-mark";
+import { AgencyLockup } from "../agency-mark/agency-mark";
 
 /**
  * The frame every signed-out page shares (PLAT-01): the agency's mark and
@@ -34,9 +34,8 @@ export function AuthFrame({
   return (
     <main className="flex min-h-dvh flex-col items-center bg-base-200 px-4 py-10 sm:justify-center sm:py-16">
       <div className={`flex w-full flex-col gap-6 ${wide ? "max-w-xl" : "max-w-sm"} ${aside ? "lg:max-w-[57.5rem]" : ""}`}>
-        <div className="flex items-center justify-center gap-3">
-          <AgencyMark branding={branding} />
-          {!branding.logoLight && <span className="text-lg font-semibold">{branding.displayName}</span>}
+        <div className="flex justify-center">
+          <AgencyLockup branding={branding} />
         </div>
         {aside ? (
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-stretch">

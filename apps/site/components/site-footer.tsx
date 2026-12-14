@@ -4,7 +4,7 @@ import { Heading } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { Branding, PublicSite } from "@tendline/contracts";
 import { terms as termsIn, type Lang, type SiteWords, type Terms } from "@tendline/i18n";
-import { AgencyLockup } from "./agency-lockup";
+import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { ArrowUp, CalendarDays, GraduationCap, Languages, Lock, Mail, MapPin, PhoneCall, ShieldCheck } from "@tendline/ui/icons";
 import { telHref } from "@/lib/format";
 import { LanguageLink } from "./language-link";
@@ -136,7 +136,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
 
         <div className="flex flex-wrap gap-x-14 gap-y-8">
           <div className="flex flex-[2_1_18rem] flex-col items-start gap-4">
-            <AgencyLockup branding={branding} images={site.website.images} tone="dark" size="lg" />
+            <AgencyLockup branding={branding} tone="dark" size="lg" />
             {tagline && <p className="max-w-sm text-neutral-content/80">{tagline[lang]}</p>}
             <nav aria-label={t.language} className="flex gap-1">
               {(["en", "es"] as const).map((to) =>

@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { PublicSite, SiteImage, StaffDetail, WebsiteTeamMember } from "@tendline/contracts";
+import type { Branding, PublicSite, SiteImage, StaffDetail, WebsiteTeamMember } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { readImage, slotProblem } from "../src/site-images.ts";
 import { Invalid } from "../src/parse.ts";
@@ -160,6 +160,28 @@ describe("uploading website images (WEB-08)", () => {
     expect((await call(`/public${icon!.src}`, otherSite)).status).toBe(404);
     const other = (await (await call("/public/site", otherSite)).json()) as PublicSite;
     expect(other.website.images).toEqual([]);
+  });
+
+  it("TEN-03 WEB-08 every app's branding carries the agency's uploaded logo, icon and wordmark, and its sign-in page can load them", async () => {
+    const [logo] = (await imagesOf(await put("logo", await picture(800, 200, "png")))).filter((i) => i.slot === "logo");
+    const [wordmark] = (await imagesOf(await put("wordmark", await picture(800, 160, "png")))).filter((i) => i.slot === "wordmark");
+    const icon = (await imagesOf(await call("/settings/website", staff))).find((i) => i.slot === "icon")!;
+    const portal = "portal.demo.localhost";
+    for (const host of [staff, portal, "field.demo.localhost", site]) {
+      const branding = (await (await call("/branding", host)).json()) as Branding;
+      expect(branding).toMatchObject({ logoLight: logo!.src, mark: icon.src, wordmarkLight: wordmark!.src, logoDark: null, wordmarkDark: null });
+    }
+    // The icon above is a picture, so a phone's home screen can take it.
+    expect(((await (await call("/branding", portal)).json()) as Branding).homeScreenIcon).toBe(icon.src);
+    // Signed out, on the family portal's own address.
+    expect((await call(`/public${logo!.src}`, portal)).status).toBe(200);
+    // Another agency keeps its own.
+    expect(((await (await call("/branding", otherSite)).json()) as Branding).logoLight).toBeNull();
+
+    // Removed: the branding no longer names it.
+    await call("/settings/website/images/logo", staff, { method: "DELETE" });
+    await call("/settings/website/images/wordmark", staff, { method: "DELETE" });
+    expect(((await (await call("/branding", portal)).json()) as Branding).logoLight).toBeNull();
   });
 
   it("WEB-08 asks for a photo's description in both languages and the client consent check", async () => {
