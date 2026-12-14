@@ -101,9 +101,10 @@ export default async function ContentPage({ params, searchParams }: Props) {
           {item.requireConfirm && live && item.addressedToMe && (
             <Card>
               <CardBody className="gap-3">
-                <Heading level={2} className="text-lg">{w.confirmTitle}</Heading>
+                <Heading level={2} size={5}>{w.confirmTitle}</Heading>
                 {item.confirmedAt && !confirmedOld ? (
-                  <StateLabel text={w.confirmedAt(f.dateShort(item.confirmedAt.day), f.clock(item.confirmedAt.time))} tone="ok" />
+                  // D-62: a short badge, with the day and time beside it.
+                  <StateLabel text={t.office.library.confirmed} tone="ok" note={`${f.dateShort(item.confirmedAt.day)}, ${f.clock(item.confirmedAt.time)}`} />
                 ) : (
                   <>
                     <p className="text-secondary">
@@ -122,7 +123,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           {item.related.length > 0 && (
             <Card>
               <CardBody className="gap-1">
-                <Heading level={2} className="text-lg">{w.related}</Heading>
+                <Heading level={2} size={5}>{w.related}</Heading>
                 <List>
                   {item.related.map((r) => (
                     <ListRow key={r.id} className="row-link-host flex-col items-start gap-0.5 -mx-2 rounded-field px-2 py-2.5">

@@ -28,10 +28,11 @@ import {
   Textarea,
 } from "@wizeworks/silicaui-react";
 import {
-  CONTENT_AUDIENCES,
   CONTENT_BLOCK_KINDS,
   CONTENT_LIMITS,
   CONTENT_MEDIA_KINDS,
+  CONTENT_OUTSIDE_AUDIENCES,
+  CONTENT_STAFF_AUDIENCES,
   type ContentAudience,
   type ContentBlock,
   type ContentBlockKind,
@@ -44,7 +45,7 @@ import {
   type ContentWarning,
   type LocalTime,
 } from "@tendline/contracts";
-import { ArrowDown, ArrowUp, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
+import { ArrowDown, ArrowUp, Bold, CircleAlert, Eye, FileText, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { publishContent, reachOf, saveContent } from "./actions";
 import { MediaDialog } from "./media-dialog";
@@ -96,8 +97,8 @@ const BLOCK_ICON: Record<ContentBlockKind, LucideIcon> = { heading: Heading2, te
 /** Blocks added by uploading a picture or file first. */
 const isUpload = (k: ContentBlockKind): k is ContentMediaKind => (CONTENT_MEDIA_KINDS as readonly string[]).includes(k);
 
-const STAFF_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a !== "family" && a !== "facility" && a !== "public");
-const OUTSIDE_AUDIENCES = CONTENT_AUDIENCES.filter((a) => a === "family" || a === "facility" || a === "public");
+const STAFF_AUDIENCES = CONTENT_STAFF_AUDIENCES;
+const OUTSIDE_AUDIENCES = CONTENT_OUTSIDE_AUDIENCES;
 
 /** CONTENT-02, CONTENT-05, CONTENT-06, CONTENT-07: write an item in English and Spanish, choose who sees it, and publish. */
 export function ContentEditor({ draft, regions, today, now, agency }: { draft: ContentDraft | null; regions: string[]; today: string; now: LocalTime; agency: string }) {
@@ -126,6 +127,8 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
   const [reach, setReach] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const errorRef = useRef<HTMLDivElement>(null);
+  // CONTENT-05: each text block's box, so Bold can wrap the words selected in it.
+  const areas = useRef(new Map<number, HTMLTextAreaElement>());
   // CONTENT-05: the picture or file dialog, and which of the two it adds.
   const [adding, setAdding] = useState<ContentMediaKind | null>(null);
   const [addKind, setAddKind] = useState<ContentMediaKind>("image");
@@ -228,6 +231,19 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
   const publishLabel = when === "later" ? ew.schedule : live ? ew.publishChanges : ew.publish;
   const status = savedAt ? ew.savedAt(savedAt) : draft ? (live ? (draft.unpublished ? ew.publishedPending : ew.published) : terms.contentStatus[draft.status]) : ew.notSavedYet;
   const englishOf = (n: number) => blocks.en[n];
+  /** CONTENT-05: put ** around the selected words, the way the text is stored, and keep them selected. */
+  function makeBold(key: number) {
+    const el = areas.current.get(key);
+    if (!el) return;
+    const { selectionStart: a, selectionEnd: b, value } = el;
+    const text = `${value.slice(0, a)}**${value.slice(a, b)}**${value.slice(b)}`;
+    if (text.length > CONTENT_LIMITS.text) return;
+    setBlock(key, { text });
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(a + 2, b + 2);
+    });
+  }
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
@@ -302,6 +318,12 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                         {terms.contentBlock[d.kind]}
                       </span>
                       <span className="flex gap-1">
+                        {d.kind === "text" && (
+                          <Button size="sm" variant="ghost" className="max-sm:size-11 max-sm:px-0" aria-label={ew.boldIn(label)} onClick={() => makeBold(d.key)}>
+                            <Bold aria-hidden />
+                            <span aria-hidden className="max-sm:hidden">{ew.boldButton}</span>
+                          </Button>
+                        )}
                         <Button size="sm" variant="ghost" className="btn-square max-sm:size-11" aria-label={ew.moveUp(label)} disabled={n === 0} onClick={() => move(n, -1)}>
                           <ArrowUp aria-hidden />
                         </Button>
@@ -332,7 +354,15 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
                         <FieldLabel className="sr-only">{label}</FieldLabel>
                         <FieldControl
                           lang={lang}
-                          render={<Textarea rows={d.kind === "list" ? 4 : 5} />}
+                          render={
+                            <Textarea
+                              rows={d.kind === "list" ? 4 : 5}
+                              ref={(el: HTMLTextAreaElement | null) => {
+                                if (el) areas.current.set(d.key, el);
+                                else areas.current.delete(d.key);
+                              }}
+                            />
+                          }
                           value={d.text}
                           maxLength={CONTENT_LIMITS.text}
                           onChange={(e) => setBlock(d.key, { text: e.currentTarget.value })}
@@ -428,7 +458,7 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
         {draft && draft.versions.length > 0 && (
           <Card>
             <CardBody className="gap-3">
-              <Heading level={2} className="text-lg">{ew.versions}</Heading>
+              <Heading level={2} size={5}>{ew.versions}</Heading>
               <ul className="flex flex-col gap-1.5 text-sm">
                 {draft.versions.map((v) => (
                   <li key={v.version} className="flex flex-wrap items-center gap-2">
@@ -454,8 +484,10 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
         <Card>
           <CardBody className="gap-5">
+            {/* Each side panel starts with the same heading as every panel; the group keeps its own name for screen readers. */}
+            <Heading level={2} size={5}>{ew.kind}</Heading>
             <Fieldset>
-              <FieldsetLegend>{ew.kind}</FieldsetLegend>
+              <FieldsetLegend className="sr-only">{ew.kind}</FieldsetLegend>
               <RadioGroup value={kind} onValueChange={(v) => setKind(v as ContentKind)} color="primary">
                 <RadioOption value="announcement">{ew.announcement}</RadioOption>
                 <RadioOption value="article">{ew.article}</RadioOption>
@@ -482,6 +514,7 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
 
         <Card>
           <CardBody className="gap-5">
+            <Heading level={2} size={5}>{t.office.library.whoSees}</Heading>
             <Fieldset>
               <FieldsetLegend>{ew.staffWho}</FieldsetLegend>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2">
@@ -531,8 +564,9 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
 
         <Card className="md:col-span-2 xl:col-span-1">
           <CardBody className="gap-4">
+            <Heading level={2} size={5}>{ew.publish}</Heading>
             <Fieldset>
-              <FieldsetLegend>{ew.publish}</FieldsetLegend>
+              <FieldsetLegend className="sr-only">{ew.publish}</FieldsetLegend>
               <RadioGroup value={when} onValueChange={(v) => setWhen(v as "now" | "later")} color="primary">
                 <RadioOption value="now">{live ? ew.replaceNow : ew.now}</RadioOption>
                 <RadioOption value="later">{ew.later}</RadioOption>
