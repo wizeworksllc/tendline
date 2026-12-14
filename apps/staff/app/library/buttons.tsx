@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
-import { Archive, CircleCheck, Send } from "@tendline/ui/icons";
+import { Alert, AlertDescription, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@wizeworks/silicaui-react";
+import { ChevronDown, CircleCheck, Send } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useWords } from "@/components/lang";
 import { archiveContent, confirmContent, remindContent } from "./actions";
@@ -70,17 +70,31 @@ export function RemindButton({ id, waiting }: { id: string; waiting: number }) {
   );
 }
 
-/** Take an item down: it leaves Today, the portal and the website, and stays in the list for the record. */
-export function TakeDownButton({ id }: { id: string }) {
+/**
+ * The item's More menu. "Take down…" is its one item for now: it is destructive, so it sits
+ * in a menu, in red, and asks first. The item leaves Today, the portal and the website, and
+ * stays in the list for the record.
+ */
+export function MoreMenu({ id }: { id: string }) {
   const router = useRouter();
-  const w = useWords().t.office.library.buttons;
+  const lib = useWords().t.office.library;
+  const w = lib.buttons;
   return (
     <ConfirmButton
       trigger={(open) => (
-        <Button onClick={open} variant="ghost" color="error">
-          <Archive aria-hidden />
-          {w.takeDown}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <Button size="sm">
+              {lib.item.more}
+              <ChevronDown aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem className="text-error" onClick={open}>
+              {w.takeDownMenu}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       title={w.takeDownTitle}
       lines={[

@@ -153,6 +153,9 @@ describe("news and library", () => {
 
     const results = await json<ContentConfirmations>(await as("owner", `/content/${id}/confirmations?view=all`));
     expect(results).toMatchObject({ sentTo: 2, confirmed: 1, notOpened: 1, remindedAt: null });
+    // The item's own page gives the office the same counts, and a reader none.
+    expect(await json<ContentDetail>(await as("owner", `/content/${id}`))).toMatchObject({ sentTo: 2, confirmed: 1 });
+    expect(await json<ContentDetail>(await as("north", `/content/${id}`))).toMatchObject({ sentTo: null, confirmed: null });
     expect(results.people.find((p) => p.id === ids.south)).toMatchObject({ confirmedAt: null, openedAt: null, spanish: true });
     expect((await json<ContentConfirmations>(await as("owner", `/content/${id}/confirmations`))).people.map((p) => p.id)).toEqual([ids.south]);
     // Only the office sees who confirmed.

@@ -9,7 +9,7 @@ import { Definitions } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { getContent } from "../data";
-import { ConfirmReadButton, TakeDownButton } from "../buttons";
+import { ConfirmReadButton, MoreMenu } from "../buttons";
 import { audienceLine, kindLine } from "../lines";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> };
@@ -55,19 +55,27 @@ export default async function ContentPage({ params, searchParams }: Props) {
           </h1>
           <p className="text-secondary">{meta}</p>
         </div>
+        {/* Every action for the item is up here, small, so none hides under the side column. */}
         <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {item.hasSpanish && (
-            <Link href={`/library/${id}?lang=${other}`} lang={other} className="btn">
+            <Link href={`/library/${id}?lang=${other}`} lang={other} className="btn btn-sm">
               <Languages aria-hidden />
               {other === "es" ? "Español" : "English"}
             </Link>
           )}
           {item.canEdit && item.status !== "archived" && (
-            <Link href={`/library/${id}/edit`} className="btn">
+            <Link href={`/library/${id}/edit`} className="btn btn-sm">
               <Pencil aria-hidden />
               {w.edit}
             </Link>
           )}
+          {item.canEdit && item.liveVersion !== null && (
+            <Link href={`/library/${id}/confirmations`} className="btn btn-sm">
+              <Users aria-hidden />
+              {item.requireConfirm && item.confirmed !== null && item.sentTo !== null ? w.confirmedOf(item.confirmed, item.sentTo) : w.whoRead}
+            </Link>
+          )}
+          {item.canEdit && item.status !== "archived" && <MoreMenu id={id} />}
         </div>
       </header>
 
@@ -137,25 +145,17 @@ export default async function ContentPage({ params, searchParams }: Props) {
           )}
 
           {item.canEdit && (
-            <>
-              <Definitions
-                rows={[
-                  [w.kind, kindLine(item, t, terms, f)],
-                  [t.office.library.whoSees, audienceLine(item.audience, item.regions, terms)],
-                  [w.languages, item.hasSpanish ? w.both : w.englishOnly],
-                  [w.readConfirm, item.requireConfirm ? w.required : w.notAsked],
-                ]}
-              />
-              <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-1">
-                {item.liveVersion !== null && (
-                  <Link href={`/library/${id}/confirmations`} className="btn">
-                    <Users aria-hidden />
-                    {item.requireConfirm ? w.whoConfirmed : w.whoRead}
-                  </Link>
-                )}
-                {item.status !== "archived" && <TakeDownButton id={id} />}
-              </div>
-            </>
+            <Definitions
+              rows={[
+                [w.kind, kindLine(item, t, terms, f)],
+                [t.office.library.whoSees, audienceLine(item.audience, item.regions, terms)],
+                [w.languages, item.hasSpanish ? w.both : w.englishOnly],
+                [
+                  w.readConfirm,
+                  !item.requireConfirm ? w.notAsked : item.confirmed !== null && item.sentTo !== null ? w.requiredCount(item.confirmed, item.sentTo) : w.required,
+                ],
+              ]}
+            />
           )}
         </div>
       </div>
