@@ -55,19 +55,19 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         <Card>
           <CardBody className="gap-1">
             <span className="text-lg font-semibold">{clientName(v.client)}</span>
-            <span className="text-sm text-base-content/70">{v.service.name}</span>
+            <span className="text-sm text-secondary">{v.service.name}</span>
             {out ? (
-              <span className="text-sm text-base-content/70">{t.checkout.checkedOutRange(f.clockRange(v.checkIn.time, out.time))}</span>
+              <span className="text-sm text-secondary">{t.checkout.checkedOutRange(f.clockRange(v.checkIn.time, out.time))}</span>
             ) : (
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm text-base-content/70">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
+                <span className="text-sm text-secondary">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
                 <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{f.duration(mine.minutesSoFar ?? 0)}</span>
               </div>
             )}
             {!out && mine.unitsSoFar !== null && (
-              <span className="text-sm text-base-content/70">{t.checkout.billsIfNow(f.units(mine.unitsSoFar, v.service.unit))}</span>
+              <span className="text-sm text-secondary">{t.checkout.billsIfNow(f.units(mine.unitsSoFar, v.service.unit))}</span>
             )}
-            <span className="text-sm text-base-content/70">{t.checkout.bookedRange(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}</span>
+            <span className="text-sm text-secondary">{t.checkout.bookedRange(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}</span>
           </CardBody>
         </Card>
 
@@ -81,14 +81,14 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
               <Link href={visitPath(next)} className="-mx-1 flex items-center justify-between gap-3 rounded-field px-1 py-1 hover:bg-base-200">
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{clientName(next.client)}</span>
-                  <span className="text-sm text-base-content/70">
+                  <span className="text-sm text-secondary">
                     {[f.clockRange(next.scheduledStart.time, next.scheduledEnd.time), drive && f.miles(drive.miles)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/60" />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
               </Link>
               {drive && !next.late && (
-                <p className="flex items-center gap-2 text-sm text-base-content/70">
+                <p className="flex items-center gap-2 text-sm text-secondary">
                   <Car aria-hidden className="size-4 shrink-0" />
                   {t.checkout.leaveBy(f.clock(drive.leaveBy))}
                 </p>
@@ -111,13 +111,13 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
                   ) : l.ok === false ? (
                     <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                   ) : (
-                    <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-base-content/60" />
+                    <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
                   )}
                   <span>{l.text}</span>
                 </ListRow>
               ))}
             </List>
-            <p className="pt-1 text-sm text-base-content/70">
+            <p className="pt-1 text-sm text-secondary">
               {flagged
                 ? t.checkout.flaggedText
                 : t.checkout.allPassText}
@@ -128,7 +128,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
       </main>
       {out ? (
         <ActionFooter>
-          <p className="text-sm text-base-content/70">{t.checkout.afterText}</p>
+          <p className="text-sm text-secondary">{t.checkout.afterText}</p>
           <Link href={`/visits/${id}/note`} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">
             {t.checkout.backToNote}
           </Link>

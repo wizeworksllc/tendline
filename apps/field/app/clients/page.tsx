@@ -18,7 +18,7 @@ export default async function ClientsPage() {
     <>
       <AppBar title={t.clients.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
-        <p className="text-base-content/70">{t.clients.lede}</p>
+        <p className="max-w-prose text-sm text-secondary md:text-base">{t.clients.lede}</p>
         {items.length === 0 ? (
           <EmptyState icon={<Users aria-hidden />} title={t.clients.none} description={t.clients.noneText} />
         ) : (

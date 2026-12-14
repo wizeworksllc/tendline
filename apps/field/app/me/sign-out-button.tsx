@@ -30,7 +30,7 @@ export function SignOutButton({ label }: { label: string }) {
         {label}
       </Button>
       {waiting > 0 && (
-        <p className="text-center text-sm text-base-content/70">
+        <p className="text-center text-sm text-secondary">
           {t.me.waitingToSend(waiting)}
         </p>
       )}

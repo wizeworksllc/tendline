@@ -49,7 +49,7 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-xl font-semibold">{clientName(v.client)}</span>
-                <span className="text-sm text-base-content/70">
+                <span className="text-sm text-secondary">
                   {v.service.name} · {running ? t.visit.checkedIn(f.clock(v.checkIn!.time)) : (v.facility?.name ?? terms.visitLocation[v.location])}
                 </span>
               </div>
@@ -118,7 +118,7 @@ function Booked({ mine, w }: { mine: MyVisit; w: Words }) {
   const off = mine.minutesFromStart;
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="flex items-center gap-2 text-base-content/70">
+      <p className="flex items-center gap-2 text-secondary">
         <Clock aria-hidden className="size-4 shrink-0" />
         {t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}
       </p>
@@ -128,7 +128,7 @@ function Booked({ mine, w }: { mine: MyVisit; w: Words }) {
           {t.visit.late(f.duration(off))}
         </p>
       ) : (
-        off < 0 && <p className="pl-6 text-base-content/70">{t.visit.startsIn(f.duration(-off))}</p>
+        off < 0 && <p className="pl-6 text-secondary">{t.visit.startsIn(f.duration(-off))}</p>
       )}
     </div>
   );
@@ -153,7 +153,7 @@ function CheckedIn({ v, w }: { v: VisitDetail; w: Words }) {
           {terms.visitFlag[f.code]}
         </p>
       ))}
-      <p className="pl-6 text-base-content/70">{t.visit.supervisorReviews}</p>
+      <p className="pl-6 text-secondary">{t.visit.supervisorReviews}</p>
     </div>
   );
 }

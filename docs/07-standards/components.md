@@ -2,7 +2,7 @@
 
 Status: **Locked**. Read before building any overlay, message, form or table. Drawings for every rule are on the [Tendline Components canvas](https://claude.ai/artifact/5n5SkMtDVprD6pyjuUNPr3). If the canvas and this file disagree, this file wins and the canvas gets fixed.
 
-Build with `@wizeworks/silicaui-react` (0.62) through `@tendline/ui`. Don't hand-roll a component Silica already has. Components take the tenant's primary colour from tokens, so never hard-code a colour. Every rule in [Do not do](do-not-do.md) still applies.
+Build with `@wizeworks/silicaui-react` (0.62) through `@tendline/ui`. Don't hand-roll a component Silica already has. Components take the tenant's primary colour from tokens, so never hard-code a colour. Every rule in [Do not do](do-not-do.md) still applies. Sizes, spacing, headings, tables and status cells follow [Layout](layout.md) (D-65).
 
 ## Tendline's own components
 
@@ -47,7 +47,7 @@ These six live in `@tendline/ui`, built on Silica. They are what makes the produ
 - Starts with "Log crisis call" and ends only with "End call and save".
 - A graphite band runs across the top with a running timer, the client's initials, the caller, "Send a consultant" and "End call".
   - This is the only dark band in the product; never reuse it for anything else.
-- The client's signed plan steps are pinned beside the form at 20 px. The current step is outlined, and ticked steps show "Tried at".
+- The client's signed plan steps are pinned beside the form at the `text-lg` step (19 px), one step above body text. The current step is outlined, and ticked steps show "Tried at".
 - Navigation is dimmed but still works. Leaving asks "Call still running. Leave anyway?"
 - Notes autosave every 2 s. If the connection drops, typing continues locally and the band says so.
 - The phone app uses the same frame: band first, then steps, then the form.

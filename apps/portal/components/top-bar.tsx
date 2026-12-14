@@ -37,7 +37,7 @@ export async function TopBar({
   return (
     <Navbar
       data-app-bar
-      className={`sticky top-0 z-20 min-h-15 shrink-0 gap-2.5 border-b border-base-300 bg-base-100 px-5 md:px-8 lg:static lg:min-h-0 lg:gap-x-6 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 ${back ? "lg:flex-wrap lg:gap-y-1" : ""} ${className}`}
+      className={`sticky top-0 z-20 min-h-15 shrink-0 gap-2.5 border-b border-base-300 bg-base-100 px-4 md:px-8 lg:static lg:min-h-0 lg:gap-x-6 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 ${back ? "lg:flex-wrap lg:gap-y-1" : ""} ${className}`}
     >
       {back ? <BackLink href={back.href} label={back.label} /> : mark && <span className="lg:hidden">{mark}</span>}
       <Heading

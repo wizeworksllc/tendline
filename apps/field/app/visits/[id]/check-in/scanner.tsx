@@ -177,7 +177,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
       <div className="contents md:col-start-2 md:row-start-1 md:flex md:flex-col md:gap-4 lg:gap-6">
       <div className="order-1 flex flex-col gap-0.5">
         <p className="text-lg font-semibold">{t.checkin.scanner.scanCard(v.client.firstName)}</p>
-        <p className="text-sm text-base-content/70">{t.checkin.scanner.cardText}</p>
+        <p className="text-sm text-secondary">{t.checkin.scanner.cardText}</p>
       </div>
 
       <Card className="order-3">
@@ -210,7 +210,7 @@ export function Scanner({ mine }: { mine: MyVisit }) {
             <QrImage value={`${origin}/visits/${v.id}/check-in`} label={t.checkin.scanner.onPhoneLabel} size={112} className="shrink-0 rounded-field" />
             <span className="flex flex-col gap-1">
               <span className="font-semibold">{t.checkin.scanner.onPhone}</span>
-              <span className="text-sm text-base-content/70">{t.checkin.scanner.onPhoneText}</span>
+              <span className="text-sm text-secondary">{t.checkin.scanner.onPhoneText}</span>
             </span>
           </CardBody>
         </Card>
@@ -245,7 +245,7 @@ export function PlaceLine({ located, limit, onRetry, ...say }: { located: Locate
   const act = say.act ?? w.act;
   if (!located) {
     return (
-      <p className="flex items-center gap-2 text-base-content/70">
+      <p className="flex items-center gap-2 text-secondary">
         <MapPin aria-hidden className="size-4 shrink-0" />
         {t.checkin.findingLocation}
       </p>

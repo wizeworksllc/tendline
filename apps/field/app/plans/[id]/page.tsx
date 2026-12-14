@@ -59,7 +59,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <span className="text-lg font-semibold md:text-xl">
             {plan.client.firstName} {plan.client.lastName}
           </span>
-          <span className="text-sm text-base-content/70">
+          <span className="text-sm text-secondary">
             {[plan.finalOn ? t.plan.finalSince(f.longDay(plan.finalOn)) : null, t.plan.version(plan.version)].filter(Boolean).join(" · ")}
           </span>
         </div>
@@ -93,7 +93,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                     <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0 md:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:border-t">
                       <a href={`#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 text-base-content no-underline">
                         <span className="font-semibold">{titleOf(s, lang)}</span>
-                        <span className="line-clamp-2 text-sm text-base-content/70">{summary(s, plan.content[s.key]!, t.plan)}</span>
+                        <span className="line-clamp-2 text-sm text-secondary">{summary(s, plan.content[s.key]!, t.plan)}</span>
                       </a>
                     </li>
                   ))}
@@ -137,13 +137,13 @@ function SectionBody({ section, value, t }: { section: PlanSectionTemplate; valu
               <span className="font-semibold">{step.title}</span>
               {step.do && (
                 <span>
-                  <span className="font-medium text-base-content/70">{t.stepDo}: </span>
+                  <span className="font-medium text-secondary">{t.stepDo}: </span>
                   {step.do}
                 </span>
               )}
               {step.say && (
                 <span>
-                  <span className="font-medium text-base-content/70">{t.stepSay}: </span>“{unquote(step.say)}”
+                  <span className="font-medium text-secondary">{t.stepSay}: </span>“{unquote(step.say)}”
                 </span>
               )}
             </span>
@@ -158,7 +158,7 @@ function SectionBody({ section, value, t }: { section: PlanSectionTemplate; valu
         {(value as PlanRow[]).map((row, i) => (
           <div key={i} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5 first:border-t-0 first:pt-0 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-4">
             <dt className="font-semibold">{row.label}</dt>
-            <dd className="text-base-content/70">{row.detail}</dd>
+            <dd className="text-secondary">{row.detail}</dd>
           </div>
         ))}
       </dl>

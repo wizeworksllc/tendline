@@ -82,7 +82,7 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
       )}
 
       {renewing.length > 0 ? (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-5">
             {renewing.map((a, i) => (
               <RenewalPanel key={a.id} client={client} auth={a} start={starts[i] ?? null} canWrite={open} />

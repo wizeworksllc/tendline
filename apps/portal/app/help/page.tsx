@@ -25,7 +25,7 @@ export default async function HelpPage() {
   return (
     <>
       <TopBar title={t.helpTitle} language={<LanguageLink to={other} label={t.otherLanguage} back="/help" />} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         {/* One column on a phone; side by side from 768 px. */}
         <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-3">
         {branding.crisisLineNumber && (

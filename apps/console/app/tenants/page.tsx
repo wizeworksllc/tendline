@@ -59,7 +59,7 @@ export default async function TenantsPage() {
 
       {list.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table stack="lg" hover>
+          <Table stack="lg">
             <caption className="sr-only">Tenants, {list.items.length} in all</caption>
             <thead>
               <tr>

@@ -1,0 +1,99 @@
+# Layout
+
+Status: **Locked** (D-65). Every page in staff, field, portal and console is built to these numbers, so a table, a card or a heading looks the same wherever it is. Read with [Components](components.md), which says which Silica component to use; this file says how big, how far apart and in what colour. `packages/ui/test/layout-consistency.test.ts` fails the build on the rules a grep can check.
+
+Why: Brandon, page review, Dec 14, 2026: "tables, padding, margin, font size, etc... all need to be the same throughout so all pages feel consistent." An audit of the four apps found five page gaps, four table sizes, three muted text colours and section headings at page-title size.
+
+## Page shell
+
+| App | Shell | Page padding |
+| --- | --- | --- |
+| Staff, console | `<main className="app-canvas …">` in the app layout | `px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12`, set once in the layout |
+| Field, portal | `.app-canvas` in the layout, then `AppBar` / `TopBar` and `<main className={PAGE …}>` | `PAGE`: `px-4 pt-4 md:px-8 md:pt-6 lg:px-10`, plus the bottom room the page's dock or footer needs |
+
+A page never sets its own side padding. Bars and fixed footers use the same side padding as `PAGE` (`px-4`, `md:px-8`, `lg:px-10`).
+
+## Page stack
+
+- **Staff and console:** a page's root is `flex flex-col gap-6`. A record page's root (`<article aria-labelledby="…-title">`) is the same. A page's column grid (list beside a panel, as in `ListAndPanel`, main beside a side column) is `grid … gap-6`.
+- **Field and portal:** `main` is `flex flex-col gap-4 md:gap-5`.
+- Inside a card or a section, items sit `gap-3` or closer. `gap-4` is for a group of cards or fields, never for a page.
+
+## Page header
+
+- Staff and console: `PageHeader` (`apps/*/components/page-header.tsx`), or `SettingsPage` for a settings page, or the record's own header (client, staff member, visit, plan, sheet). One `h1` per page.
+- Field and portal: the title is in `AppBar` / `TopBar`.
+- The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`.
+
+## Headings
+
+There are three heading sizes in an app page, and only three.
+
+| What | How | Size |
+| --- | --- | --- |
+| Page title | `h1` (`PageHeader`, a record header) | Silica h1 |
+| Section or panel heading | `<Heading level={2} size={5}>`, or a bare `h2` | 18 px, 600 (the Today panel heading) |
+| Heading inside a section | `<Heading level={3} size={6}>`, or a bare `h3` | 16 px, 600 |
+
+`tendline.css` sizes a bare `h2` and `h3` inside `.app-canvas` to these steps, so a section heading never reads as a second page title. Field and portal cards use `level={2} size={6}`: the phone apps are one step smaller everywhere, on purpose.
+
+Exceptions: the Approvals review panel title (`size={4}`, the record open beside the list), the report header (`size={4}`, the report's own title under the Reports page header), sign-in pages (`size={4}` card titles in `@tendline/ui`), and the support pages (`level={1} size={4}`).
+
+## Cards
+
+- `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width.
+- Field and portal list cards: `CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4"`.
+- No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.
+
+## Tables
+
+- `Table` at the default size. `size="sm"` only where space is the point: a list beside an open record (`ListAndPanel`: Approvals, Referrals), a record's compact side panel (the client Overview's authorizations and visits, the renewal panel), a dialog, or the week grid.
+- No `hover` prop. A clickable row lights from `row-link-host` (D-64); a row that opens nothing does not light.
+- `stack` at the width the table stops fitting, as a container query on the card (`@container`).
+- The first column is `th scope="row"`. Numbers right-aligned with `tabular-nums`.
+- Muted second lines in a cell: `text-sm text-secondary` (or `text-secondary` under a `th`).
+
+## Status cells
+
+Every state in a status column is a badge, one or two words (D-62): `StateLabel` in staff, console and www, the field app's `StateLabel` in field. Its tone comes from the state:
+
+| Tone | Badge | When |
+| --- | --- | --- |
+| `ok` | soft success, check icon | done, in use, approved |
+| `waiting` | soft info | on its way, nothing to do yet |
+| `warning` | soft warning | act soon |
+| `error` | soft error | blocks work now |
+| `muted` | soft neutral (grey), no icon | over, replaced, inactive, past, draft |
+
+Never bold or plain text for a state, never a ghost badge (it reads as bold text beside a soft one), and never a second line that repeats the badge. A line under the badge may add a fact the badge does not hold (who approved it), never the state again.
+
+## Badges
+
+- A state: `StateLabel`.
+- A count or a "New" marker: `<Badge color="primary" variant="soft">`, `size="sm"` in a tab or a title.
+- A code or version: `<Badge variant="outline" className="font-mono">`.
+
+## Type
+
+- The scale is in `tendline.css` (`@theme`): `text-xs` 13 px, `text-sm` 14, `text-base` 16, `text-lg` 19, `text-xl` 23, `text-2xl` 28.
+- Staff and console body text in tables and panels is `text-sm`; field and portal body text is `text-base` and `text-sm` for secondary lines.
+- Never an arbitrary size (`text-[13px]`, `text-[1.25rem]`). Use the step.
+
+## Muted text
+
+`text-secondary` (5.3:1 on white), in every app. Never `text-base-content/70` or another opacity: it changes with the background and fails contrast on grey.
+
+## Icons
+
+- `size-4` beside text and in buttons, `size-5` as a row's leading icon, chevrons `size-4`.
+- Icons are `aria-hidden` unless they are the only content of a control.
+
+## Allowed arbitrary values
+
+The test allows these, and only these, arbitrary values in app code:
+
+- Printed card sizes in `mm` (the client card).
+- Fixed heights of a map, a skeleton or a chart (`h-[420px]` and the like), and `calc(100dvh-…)` heights.
+- Safe-area padding: `pb-[calc(…env(safe-area-inset-bottom))]`.
+- Widths: dialog `max-w-[460px]`, `max-w-[680px]` (settings forms), `w-[200px]` (settings nav), `max-w-[80rem]` / `max-w-[60rem]` (portal reading width), `min-w-[56rem]` (day timeline).
+- Grid templates (`grid-cols-[…]`) and container query sizes (`@[56rem]:`).

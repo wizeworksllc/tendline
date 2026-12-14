@@ -79,11 +79,11 @@ export function SessionScreen({ mine }: { mine: MySession }) {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xl font-semibold">{s.facility.name}</span>
-                <span className="text-sm text-base-content/70">{what}</span>
+                <span className="text-sm text-secondary">{what}</span>
               </div>
               {s.status === "in_progress" && mine.minutesSoFar !== null && <Elapsed minutes={mine.minutesSoFar} />}
             </div>
-            <p className="flex items-center gap-2 text-sm text-base-content/70">
+            <p className="flex items-center gap-2 text-sm text-secondary">
               <Clock aria-hidden className="size-4 shrink-0" />
               {t.session.booked(f.clockRange(s.scheduledStart.time, s.scheduledEnd.time), s.checkIn ? f.clock(s.checkIn.time) : null)}
             </p>
@@ -176,7 +176,7 @@ function Checks({ mine }: { mine: MySession }) {
             {terms.visitFlag[flag.code]}
           </p>
         ))}
-        {s.flags.length > 0 && <p className="pl-6 text-base-content/70">{t.session.officeReviews}</p>}
+        {s.flags.length > 0 && <p className="pl-6 text-secondary">{t.session.officeReviews}</p>}
       </CardBody>
     </Card>
   );

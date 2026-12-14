@@ -42,7 +42,7 @@ export default async function HomePage() {
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-3.5 md:gap-5`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         {facility ? (
           <p className="text-sm text-secondary md:text-base">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
         ) : (
@@ -270,7 +270,7 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
         {home.recentVisits.length === 0 ? (
           <p className="text-secondary">{t.noRecentVisits}</p>
         ) : (
-          <Table size="sm" stack="md">
+          <Table stack="md">
             <caption className="sr-only">{t.recentVisits}</caption>
             <thead>
               <tr>

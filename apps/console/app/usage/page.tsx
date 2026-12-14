@@ -35,7 +35,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
 
       {page.items.length ? (
         <Card className="@container overflow-hidden">
-          <Table stack="lg" hover>
+          <Table stack="lg">
             <caption className="sr-only">Usage for {monthName(page.month)}</caption>
             <thead>
               <tr>

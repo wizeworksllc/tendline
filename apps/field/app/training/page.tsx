@@ -24,7 +24,7 @@ export default async function TrainingPage() {
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {training.items.length ? (
           <>
-            <p className="max-w-prose text-sm text-base-content/70 md:text-base">{t.training.lede}</p>
+            <p className="max-w-prose text-sm text-secondary md:text-base">{t.training.lede}</p>
             <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
               {training.items.map((c) => (
                 <CourseCard key={c.enrollmentId} course={c} lang={lang} t={portal} day={f.shortDay} courseBase="/training" linkAs={Link} />

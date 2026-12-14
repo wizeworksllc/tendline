@@ -193,7 +193,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
   );
 
   return (
-    <article aria-labelledby="sheet-title" className="flex flex-col gap-5">
+    <article aria-labelledby="sheet-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href={back}>{f.label(month)}</Link></li>

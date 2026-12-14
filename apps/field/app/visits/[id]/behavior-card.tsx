@@ -139,9 +139,9 @@ export function BehaviorCard({ visitId, client, initial }: { visitId: string; cl
       <CardBody className="gap-1 pb-2">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} size={6}>{w.title}</Heading>
-          <span className="text-sm text-base-content/70" aria-live="polite">{status}</span>
+          <span className="text-sm text-secondary" aria-live="polite">{status}</span>
         </div>
-        <p className="text-sm text-base-content/70">{w.text}</p>
+        <p className="text-sm text-secondary">{w.text}</p>
         <List className="-mx-1">
           {items.map((t) => {
             const running = timing?.behavior === t.behavior;

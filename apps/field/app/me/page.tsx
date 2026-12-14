@@ -39,8 +39,8 @@ export default async function MePage() {
             <Avatar color="primary" size="lg" aria-hidden>{initials(null, me.name)}</Avatar>
             <div className="flex min-w-0 flex-col">
               <Heading level={1} size={5} className="truncate" title={me.name}>{me.name}</Heading>
-              <span className="truncate text-sm text-base-content/70">{me.title || me.roles.map((r) => terms.staffRole[r]).join(", ")}</span>
-              <span className="truncate text-sm text-base-content/70" title={me.email}>{me.email}</span>
+              <span className="truncate text-sm text-secondary">{me.title || me.roles.map((r) => terms.staffRole[r]).join(", ")}</span>
+              <span className="truncate text-sm text-secondary" title={me.email}>{me.email}</span>
             </div>
           </CardBody>
         </Card>
@@ -53,14 +53,14 @@ export default async function MePage() {
               <Bell aria-hidden className="size-5 shrink-0 text-primary" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-semibold">{t.notices.title}</span>
-                <span className="text-sm text-base-content/70">{notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread}</span>
+                <span className="text-sm text-secondary">{notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread}</span>
               </span>
               {notices.unread > 0 && (
                 <Badge color="primary" aria-hidden>
                   {notices.unread}
                 </Badge>
               )}
-              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
             </Link>
           </CardBody>
         </Card>
@@ -72,14 +72,14 @@ export default async function MePage() {
               <Newspaper aria-hidden className="size-5 shrink-0 text-primary" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-semibold">{t.library.title}</span>
-                <span className="text-sm text-base-content/70">{newsWaiting ? t.library.waiting(newsWaiting) : t.library.meText}</span>
+                <span className="text-sm text-secondary">{newsWaiting ? t.library.waiting(newsWaiting) : t.library.meText}</span>
               </span>
               {newsWaiting > 0 && (
                 <Badge color="primary" aria-hidden>
                   {newsWaiting}
                 </Badge>
               )}
-              <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
             </Link>
           </CardBody>
         </Card>
@@ -92,11 +92,11 @@ export default async function MePage() {
                 <GraduationCap aria-hidden className="size-5 shrink-0 text-primary" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-semibold">{t.me.myTraining}</span>
-                  <span className="text-sm text-base-content/70">
+                  <span className="text-sm text-secondary">
                     {toFinish ? t.me.coursesToFinish(toFinish) : t.me.allFinished}
                   </span>
                 </span>
-                <ChevronRight aria-hidden className="size-4.5 shrink-0 text-base-content/50" />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
               </Link>
             </CardBody>
           </Card>
@@ -115,7 +115,7 @@ export default async function MePage() {
               <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
               <div className="flex flex-col gap-0.5">
                 <span className="font-semibold">{t.me.twoStepOn}</span>
-                <span className="text-sm text-base-content/70">{t.me.twoStepText}</span>
+                <span className="text-sm text-secondary">{t.me.twoStepText}</span>
               </div>
             </div>
             <SignOutButton label={auth.signOut} />

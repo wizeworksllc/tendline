@@ -32,7 +32,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
 
   if ("error" in result) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <PageHeader title={day.title} description={t.lede} />
         <Alert color="error" variant="soft" role="alert">
           {result.error}. <Link href="/visits/list" className="link">{t.showThisMonth}</Link>

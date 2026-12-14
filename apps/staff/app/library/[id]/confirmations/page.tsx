@@ -40,7 +40,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
   const waiting = data.sentTo - data.confirmed;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/library">{t.office.library.title}</Link></li>
         <li><Link href={`/library/${id}`}>{data.title}</Link></li>
@@ -98,7 +98,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
 
       <Card className="@container">
         {data.people.length ? (
-          <Table hover stack="md">
+          <Table stack="md">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>

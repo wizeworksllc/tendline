@@ -27,7 +27,7 @@ export function ClientList({ clients }: { clients: Row[] }) {
         <Field className="@xl:max-w-md">
           <FieldLabel className="sr-only">{t.clients.search}</FieldLabel>
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-base-content/60" />
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
             <FieldControl
               render={<Input type="search" className="w-full pl-9" />}
               value={q}
@@ -48,11 +48,11 @@ export function ClientList({ clients }: { clients: Row[] }) {
                   <Link href={`/clients/${c.id}`} className="font-semibold row-link">
                     {clientName(c)}
                   </Link>
-                  {(c.facility ?? c.city) && <span className="text-sm text-base-content/70">{c.facility ?? c.city}</span>}
-                  <span className="text-sm text-base-content/70">{c.next}</span>
+                  {(c.facility ?? c.city) && <span className="text-sm text-secondary">{c.facility ?? c.city}</span>}
+                  <span className="text-sm text-secondary">{c.next}</span>
                 </span>
                 {c.plan && <Badge variant="soft" color="primary" className="shrink-0">{t.clients.plan}</Badge>}
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
               </ListRow>
             ))}
           </List>

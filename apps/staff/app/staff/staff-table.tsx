@@ -50,7 +50,7 @@ export async function StaffTable({ people, month }: { people: StaffSummary[]; mo
   const t = words.visits.staff;
   return (
     <Card>
-      <Table hover size="sm" stack="xl">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{t.name}</th>

@@ -99,7 +99,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
         </div>
 
         {trip.from === "none" ? (
-          <p className="text-sm text-base-content/70">{w.firstVisit}</p>
+          <p className="text-sm text-secondary">{w.firstVisit}</p>
         ) : (
           // The route name wraps; the miles never break.
           <MetadataList className="grid-cols-[minmax(0,1fr)_auto]">
@@ -127,14 +127,14 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
             {flagged && <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
             <span>
               {w.yourReason(trip.editReason)}
-              {flagged && <span className="block text-base-content/70">{w.supervisorChecks}</span>}
+              {flagged && <span className="block text-secondary">{w.supervisorChecks}</span>}
             </span>
           </p>
         )}
 
         {/* Once miles are typed in, "type your miles with Change" is done. */}
         {!editing && !(trip.roadMiles === null && trip.from !== "none" && typedTotal > 0) && (
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-secondary">
             {trip.roadMiles === null && trip.from !== "none"
               ? w.noRoad
               : trip.estimated

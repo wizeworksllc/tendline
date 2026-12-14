@@ -37,7 +37,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const title = localize(course.title, lang);
 
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-5">
+    <article aria-labelledby="course-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/training">{t.title}</Link></li>
         <li><span aria-current="page">{title}</span></li>

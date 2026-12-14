@@ -9,7 +9,7 @@ const ICON = { ok: CircleCheck, waiting: Clock, warning: AlertTriangle, error: C
 
 /** A state as an icon plus words, never colour alone (do-not-do §1), as the staff app shows it. */
 export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
-  if (tone === "muted") return <Badge variant="ghost">{text}</Badge>;
+  if (tone === "muted") return <Badge color="neutral" variant="soft">{text}</Badge>;
   const Icon = ICON[tone];
   return (
     <Badge color={COLOR[tone]} variant="soft" className="h-auto min-h-5 justify-start whitespace-normal py-0.5 text-left">

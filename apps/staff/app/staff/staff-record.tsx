@@ -200,7 +200,7 @@ export async function StaffRecord({
                       <ListColGrow>
                         <Link href={`/clients/${c.id}`} className="link link-primary row-link" aria-label={fullName(c)}>{listName(c)}</Link>
                       </ListColGrow>
-                      {c.status !== "active" && <Badge variant="ghost">{terms.clientStatus[c.status]}</Badge>}
+                      {c.status !== "active" && <Badge color="neutral" variant="soft">{terms.clientStatus[c.status]}</Badge>}
                     </ListRow>
                   ))}
                 </List>

@@ -68,7 +68,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const audiences: ContentAudience[] = ["consultant", "bcba", "crisis", "family", "facility", "public"];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={w.title}
         description={office ? w.ledeOffice : w.ledeReader}
@@ -104,7 +104,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
       <Card className="@container">
         {shown.length ? (
-          <Table hover stack="md">
+          <Table stack="md">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>

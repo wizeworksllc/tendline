@@ -86,7 +86,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
   return (
-    <article aria-labelledby="period-title" className="flex flex-col gap-5">
+    <article aria-labelledby="period-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href="/billing/payroll">{pw.title}</Link></li>
@@ -204,7 +204,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 {late > 0 && w.lateText(late)}
               </p>
             </CardBody>
-            <Table stack="lg" size="sm">
+            <Table stack="lg">
               <caption className="sr-only">{w.linesCaption(label)}</caption>
               <thead>
                 <tr>

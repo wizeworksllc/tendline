@@ -9,7 +9,7 @@ import { ReportsNav } from "./reports-nav";
 export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
   const { lang, t } = await getWords();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t.office.reports.title}
         description={t.office.reports.lede}

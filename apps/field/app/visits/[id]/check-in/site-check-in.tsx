@@ -60,7 +60,7 @@ export function SiteCheckIn({ mine, facility }: { mine: MyVisit; facility: strin
           <CardBody className="gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate text-xl font-semibold">{clientName(v.client)}</span>
-              <span className="text-sm text-base-content/70">
+              <span className="text-sm text-secondary">
                 {v.service.name} · {t.checkin.bookedFor(f.clock(v.scheduledStart.time))}
               </span>
             </div>

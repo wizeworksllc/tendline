@@ -54,7 +54,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
 
   return (
     <PlanSearch>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <PageHeader title={w.title} description={summary} actions={
             canWrite || canTemplates ? (
               <>
@@ -92,7 +92,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           </div>
 
           {/* Beside the list from 1024 px; under it, side by side, on a tablet. */}
-          <aside aria-label={w.types} className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-1">
+          <aside aria-label={w.types} className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
             <nav aria-labelledby="by-type" className="flex flex-col gap-1">
               <Heading id="by-type" size={6} className="text-secondary">{w.byType}</Heading>
               <List hover>

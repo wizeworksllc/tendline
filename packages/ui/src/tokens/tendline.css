@@ -495,6 +495,30 @@
   --text-4xl: 2.5rem;
 }
 
+/* D-65 (layout standard, docs/07-standards/layout.md): inside an app page the
+   only heading at title size is the page's h1. A bare h2 is a section or panel
+   heading at the Today panel size (Silica's h5 step), and a bare h3 a heading
+   inside a section (the h6 step). Silica sizes bare h2 and h3 at 24 to 30 px,
+   which made every section on a record page read as a second page title.
+   Scoped to `.app-canvas`, so the marketing sites and the sign-in frame keep
+   Silica's ramp. A heading that names its size (`<Heading size={4}>` puts
+   `.h4` on it) is left alone, and a `text-*` utility still wins (utilities
+   are a later layer). */
+@layer base {
+  .app-canvas :where(h2:not(.h1, .h2, .h3, .h4, .h5, .h6, .display)) {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .app-canvas :where(h3:not(.h1, .h2, .h3, .h4, .h5, .h6, .display)) {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

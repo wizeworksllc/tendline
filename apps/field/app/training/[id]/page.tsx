@@ -82,11 +82,11 @@ export default async function CoursePage({ params, searchParams }: Props) {
               doneOn={lesson.doneOn ? f.shortDay(lesson.doneOn) : null}
             >
               <div className="flex flex-col gap-1">
-                <span className="text-sm text-base-content/70">{lessonMeta(lesson, course.lessons.length, portal)}</span>
+                <span className="text-sm text-secondary">{lessonMeta(lesson, course.lessons.length, portal)}</span>
                 <Heading level={2} size={4}>
                   {localize(lesson.title, lang)}
                 </Heading>
-                {lesson.summary && <p className="max-w-prose text-base-content/70">{localize(lesson.summary, lang)}</p>}
+                {lesson.summary && <p className="max-w-prose text-secondary">{localize(lesson.summary, lang)}</p>}
               </div>
             </MyLesson>
           </div>

@@ -134,7 +134,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
   }
 
   return (
-    <article aria-labelledby="invoice-title" className="flex flex-col gap-5">
+    <article aria-labelledby="invoice-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
@@ -178,7 +178,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className="@container">
           <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">
             <Heading level={2} size={5}>{w.lines}</Heading>

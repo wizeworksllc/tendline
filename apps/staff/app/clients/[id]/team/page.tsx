@@ -84,7 +84,7 @@ export default async function ClientTeamPage({ params }: { params: Promise<{ id:
                     {m.note && <div>{m.note}</div>}
                   </td>
                   <td data-label={w.dates} className="whitespace-nowrap">{k.range(f.dateShort(m.startedOn), f.dateShort(m.endedOn!))}</td>
-                  <td className="text-right"><Badge variant="outline">{w.past}</Badge></td>
+                  <td className="text-right"><Badge color="neutral" variant="soft">{w.past}</Badge></td>
                 </tr>
               ))}
             </tbody>

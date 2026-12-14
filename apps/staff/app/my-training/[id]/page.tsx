@@ -43,7 +43,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
   const justDone = asked.done ? course.lessons.find((l) => l.id === asked.done && l.state === "done") : undefined;
 
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-5">
+    <article aria-labelledby="course-title" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
         {/* LMS-02: the trail always says My training. With one course, My training opens this page, so it is not a link. */}
         <Breadcrumb>

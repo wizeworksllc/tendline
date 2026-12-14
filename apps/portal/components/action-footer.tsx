@@ -13,7 +13,7 @@ export function ActionFooter({ children, inline = false, tablet = false }: { chi
   return (
     <footer
       data-action-footer={inline ? undefined : tablet ? "tablet" : "all"}
-      className={`fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] ${wide} ${tablet ? "lg:hidden" : ""}`}
+      className={`fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${wide} ${tablet ? "lg:hidden" : ""}`}
     >
       {children}
     </footer>

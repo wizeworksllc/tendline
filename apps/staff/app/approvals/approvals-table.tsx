@@ -87,7 +87,7 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
   }
   return (
     <Card>
-      <Table hover size="sm" stack="lg">
+      <Table size="sm" stack="lg">
         <thead>
           <tr>
             <th scope="col">{t.client}</th>

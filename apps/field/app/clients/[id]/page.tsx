@@ -27,7 +27,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
   const visitList = (items: VisitSummary[], empty: string, label: string) =>
     items.length === 0 ? (
-      <p className="text-sm text-base-content/70">{empty}</p>
+      <p className="text-sm text-secondary">{empty}</p>
     ) : (
       <List className="-mx-1" aria-label={label}>
         {items.map((v) => (
@@ -36,10 +36,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <Link href={`/visits/${v.id}`} className="font-semibold row-link">
                 {f.label(f.when(v.scheduledStart, k.today))}
               </Link>
-              <span className="text-sm text-base-content/70">{v.service.name}</span>
+              <span className="text-sm text-secondary">{v.service.name}</span>
             </span>
             <Badge variant="soft" className="shrink-0">{terms.visitStatus[v.status]}</Badge>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-base-content/50" />
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
           </ListRow>
         ))}
       </List>
@@ -49,7 +49,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     <>
       <AppBar start={<BackLink href="/clients" label={t.clients.back} />} title={`${c.firstName} ${c.lastName}`} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
-        <p className="text-sm text-base-content/70">
+        <p className="text-sm text-secondary">
           {[c.uci && t.clients.uci(c.uci), t.clients.speaks(terms.language[c.language])].filter(Boolean).join(" · ")}
         </p>
 
@@ -64,13 +64,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                   <Heading level={2} size={6}>{t.clients.address}</Heading>
                   {c.facility && <span>{t.clients.facility(c.facility)}</span>}
                   {c.addressLine ? (
-                    <span className="text-base-content/80">
+                    <span>
                       {c.addressLine}
                       <br />
                       {[c.city, c.zip].filter(Boolean).join(" ")}
                     </span>
                   ) : (
-                    <span className="text-sm text-base-content/70">{t.clients.noAddress}</span>
+                    <span className="text-sm text-secondary">{t.clients.noAddress}</span>
                   )}
                 </div>
               </CardBody>
@@ -87,7 +87,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                       <ListRow key={p.id} className="min-h-14 items-center gap-3 px-1 py-2.5">
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="font-semibold">{p.name}</span>
-                          <span className="text-sm text-base-content/70">
+                          <span className="text-sm text-secondary">
                             {[p.detail || terms.contactRelationship[p.relationship], terms.language[p.language]].join(" · ")}
                           </span>
                         </span>
@@ -107,13 +107,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <CardBody className="gap-1">
                 <Heading level={2} size={6}>{t.clients.units}</Heading>
                 {k.units.length === 0 ? (
-                  <p className="text-sm text-base-content/70">{t.clients.noUnits}</p>
+                  <p className="text-sm text-secondary">{t.clients.noUnits}</p>
                 ) : (
                   <List className="-mx-1" aria-label={t.clients.units}>
                     {k.units.map((u, i) => (
                       <ListRow key={i} className="flex-col items-start gap-0.5 px-1 py-2.5">
                         <span className="font-semibold">{u.service}</span>
-                        <span className="text-sm text-base-content/70">
+                        <span className="text-sm text-secondary">
                           {[t.clients.unitsLeft(f.number(u.left, 1)), t.clients.unitIs(terms.unit[u.unit]), t.clients.until(f.shortDay(u.endDate))].join(" · ")}
                         </span>
                       </ListRow>
@@ -130,7 +130,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <Card>
                 <CardBody>
                   <Heading level={2} size={6}>{t.clients.steps}</Heading>
-                  <p className="text-sm text-base-content/70">{t.clients.noPlan}</p>
+                  <p className="text-sm text-secondary">{t.clients.noPlan}</p>
                 </CardBody>
               </Card>
             )}

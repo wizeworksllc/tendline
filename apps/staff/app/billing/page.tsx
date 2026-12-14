@@ -46,7 +46,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     : w.updating(f.month(b.month));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={w.title}
         description={description}
@@ -148,7 +148,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </Card>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <CardBody className="gap-2">
             <Heading level={2} size={5}>{w.heldTitle(b.held.length)}</Heading>

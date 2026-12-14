@@ -1,7 +1,10 @@
 import { Badge } from "@wizeworks/silicaui-react";
 import { AlertTriangle, CircleCheck, CircleX, Clock } from "@tendline/ui/icons";
 
-/** ok: fine. waiting: on its way, nothing to do yet. warning: act soon. error: blocks work now. muted: nothing to do now. */
+/**
+ * ok: fine. waiting: on its way, nothing to do yet. warning: act soon. error: blocks work now. muted: over, no action.
+ * D-65: every state in a status column is this badge, muted ones too (a soft grey badge, never bold text).
+ */
 export type Tone = "ok" | "waiting" | "warning" | "error" | "muted";
 
 const COLOR = { ok: "success", waiting: "info", warning: "warning", error: "error" } as const;
@@ -18,9 +21,9 @@ const FIT = "h-auto min-h-5 max-w-full justify-start whitespace-normal py-0.5 te
 export function StateLabel({ text, tone, size, note }: { text: string; tone: Tone; size?: "sm"; note?: string | null }) {
   const Icon = tone === "muted" ? null : ICON[tone];
   const badge =
-    // A quiet state is still a badge, outlined, so a status column never mixes badges with bold text (D-62).
+    // A quiet state is still a badge, soft grey, so a status column never mixes badges with bold text (D-62, D-65).
     tone === "muted" ? (
-      <Badge variant="outline" size={size} className={FIT}>{text}</Badge>
+      <Badge color="neutral" variant="soft" size={size} className={FIT}>{text}</Badge>
     ) : (
       <Badge color={COLOR[tone]} variant="soft" size={size} className={FIT}>
         {Icon && <Icon aria-hidden />}

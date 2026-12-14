@@ -96,7 +96,7 @@ export function CrisisBand(p: CrisisBandProps) {
           <span className="@max-lg:sr-only">{p.ended ? w.ended : w.live}</span>
         </span>
         <span className="sr-only">{w.callTime}</span>
-        <time dateTime={callDuration(p.seconds)} className="font-mono text-[1.25rem] font-medium tabular-nums">
+        <time dateTime={callDuration(p.seconds)} className="font-mono text-lg font-medium tabular-nums">
           {callClock(p.seconds)}
         </time>
         <span className="sr-only" aria-live="polite">
@@ -153,7 +153,7 @@ export interface PinnedStepsProps {
 }
 
 /**
- * The plan's steps at 20 px, beside the form (CrisisCallDesktop): numbered,
+ * The plan's steps at the lg step (19 px), beside the form (CrisisCallDesktop): numbered,
  * the current one with a primary line and tint, a box at the end of each row
  * to tick it, and the ticked ones with when.
  */
@@ -179,15 +179,15 @@ export function PinnedSteps({ w, lang, title, steps, tried, onTry }: PinnedSteps
                 className={`rounded-box p-3.5 ${now ? "bg-primary/10 outline outline-primary" : ""}`}
               >
                 <label className="flex cursor-pointer items-start gap-3.5">
-                  <span aria-hidden className={`w-5 shrink-0 font-mono text-[1.375rem] leading-tight ${now ? "text-primary" : "text-base-content/70"}`}>
+                  <span aria-hidden className={`w-5 shrink-0 font-mono text-xl leading-tight ${now ? "text-primary" : "text-secondary"}`}>
                     {i + 1}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-[1.25rem] leading-tight font-semibold">{s.title}</span>
+                    <span className="text-lg leading-tight font-semibold">{s.title}</span>
                     {now && <span className="text-sm font-semibold text-primary">{w.current}</span>}
-                    {done && <span className="text-sm text-base-content/70">{at ? w.triedAt(clockTime(at, lang)) : w.tried}</span>}
-                    {s.do && <span className="text-base-content/70">{s.do}</span>}
-                    {s.say && <span className="text-base-content/70">{w.say(s.say.replace(/^["“]+|["”]+$/g, ""))}</span>}
+                    {done && <span className="text-sm text-secondary">{at ? w.triedAt(clockTime(at, lang)) : w.tried}</span>}
+                    {s.do && <span className="text-secondary">{s.do}</span>}
+                    {s.say && <span className="text-secondary">{w.say(s.say.replace(/^["“]+|["”]+$/g, ""))}</span>}
                   </span>
                   <Checkbox
                     color="primary"

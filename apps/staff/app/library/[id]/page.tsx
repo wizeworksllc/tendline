@@ -41,7 +41,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
   const live = item.status === "live";
 
   return (
-    <article aria-labelledby="item-title" className="flex flex-col gap-5">
+    <article aria-labelledby="item-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/library">{t.office.library.title}</Link></li>
         <li><span aria-current="page">{item.title}</span></li>
@@ -88,7 +88,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
       )}
 
       {/* Wide screens keep the body to a reading width with the side panel beside it. */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] 2xl:grid-cols-[minmax(0,56rem)_minmax(20rem,26rem)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] 2xl:grid-cols-[minmax(0,56rem)_minmax(20rem,26rem)]">
         <Card>
           <CardBody className="gap-4 p-5 sm:p-8">
             <div lang={item.lang}>
@@ -97,7 +97,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
           </CardBody>
         </Card>
 
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
           {item.requireConfirm && live && item.addressedToMe && (
             <Card>
               <CardBody className="gap-3">

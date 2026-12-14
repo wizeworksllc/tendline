@@ -290,7 +290,7 @@ export function CallForm({
           <CardBody className="gap-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col">
-                <span className="text-sm text-base-content/70">{t.callStarted}</span>
+                <span className="text-sm text-secondary">{t.callStarted}</span>
                 <span className="font-mono text-lg tabular-nums">
                   {when.day === now.day ? f.clock(when.time) : `${f.label(f.shortDay(when.day))}, ${f.clock(when.time)}`}
                 </span>
@@ -347,7 +347,7 @@ export function CallForm({
               </CheckboxOption>
             ))}
           </CheckboxGroup>
-          {missing.has("concerns") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <p className="text-sm text-base-content/70">{t.whatsHappeningHint}</p>}
+          {missing.has("concerns") ? <FieldStatus status="error" attached={false}>{t.needed}</FieldStatus> : <p className="text-sm text-secondary">{t.whatsHappeningHint}</p>}
         </Fieldset>
 
         <Field id="call-situation" className="scroll-mt-20">
@@ -366,7 +366,7 @@ export function CallForm({
 
         <Field>
           <FieldLabel className="font-semibold">
-            {t.whatYouDid} <span className="font-normal text-base-content/70">{t.optional}</span>
+            {t.whatYouDid} <span className="font-normal text-secondary">{t.optional}</span>
           </FieldLabel>
           <FieldControl render={<Textarea rows={3} maxLength={2000} />} value={actions} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setActions(e.target.value)} />
           <FieldDescription>{t.whatYouDidHint}</FieldDescription>
@@ -395,7 +395,7 @@ export function CallForm({
 
         <Field>
           <FieldLabel className="font-semibold">
-            {t.lengthMinutes} <span className="font-normal text-base-content/70">{t.optional}</span>
+            {t.lengthMinutes} <span className="font-normal text-secondary">{t.optional}</span>
           </FieldLabel>
           <div className="flex flex-wrap items-center gap-2">
             <FieldControl render={<Input inputMode="numeric" maxLength={3} className="w-28" />} value={minutes} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinutes(e.target.value)} />
@@ -435,7 +435,7 @@ export function CallForm({
               </Field>
               <Field>
                 <FieldLabel className="font-semibold">
-                  {t.note} <span className="font-normal text-base-content/70">{t.optional}</span>
+                  {t.note} <span className="font-normal text-secondary">{t.optional}</span>
                 </FieldLabel>
                 <FieldControl render={<Input maxLength={500} />} value={followUpNote} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFollowUpNote(e.target.value)} />
                 <FieldDescription>{followUp === "visit" ? t.visitNoteHint : t.taskNoteHint}</FieldDescription>

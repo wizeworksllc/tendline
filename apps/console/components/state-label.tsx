@@ -12,7 +12,7 @@ const FIT = "h-auto min-h-5 max-w-full justify-start whitespace-normal py-0.5 te
 
 /** A state as an icon plus words, never colour alone. */
 export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
-  if (tone === "muted") return <Badge variant="ghost" className={FIT}>{text}</Badge>;
+  if (tone === "muted") return <Badge color="neutral" variant="soft" className={FIT}>{text}</Badge>;
   const Icon = ICON[tone];
   return (
     <Badge color={COLOR[tone]} variant="soft" className={FIT}>

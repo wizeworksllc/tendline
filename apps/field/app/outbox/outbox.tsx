@@ -130,7 +130,7 @@ export function Outbox() {
                 <CardBody className="gap-3">
                   <div className="flex flex-col">
                     <span className="text-lg font-semibold">{e.label.client}</span>
-                    <span className="text-sm text-base-content/70">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
+                    <span className="text-sm text-secondary">{t.outbox.checkedInHere(at(e.item.at, f))}</span>
                   </div>
                   <Button color="primary" size="lg" onClick={() => endVisit(e)} disabled={ending === e.item.visitId}>
                     {ending === e.item.visitId ? t.outbox.locating : t.outbox.endVisit}
@@ -143,13 +143,13 @@ export function Outbox() {
               <Card>
                 <CardBody className="gap-1 pb-2">
                   <Heading level={2} size={6}>{t.outbox.notAccepted}</Heading>
-                  <p className="text-sm text-base-content/70">{t.outbox.notAcceptedText}</p>
+                  <p className="text-sm text-secondary">{t.outbox.notAcceptedText}</p>
                   <List className="-mx-1">
                     {refused.map((e) => (
                       <ListRow key={e.id} className="flex-col items-stretch gap-2 px-1 py-3">
                         <span className="flex flex-col">
                           <span className="font-semibold">{whatOf(e, t)} · {e.label.client}</span>
-                          <span className="text-sm text-base-content/70">{f.label(at(e.item.at, f))}</span>
+                          <span className="text-sm text-secondary">{f.label(at(e.item.at, f))}</span>
                           <span className="text-sm text-error">{whyRefused(e, lang, t.outbox)}</span>
                         </span>
                         <Button size="sm" className="min-h-11 self-start" onClick={() => setRemoving(e)}>{t.outbox.remove}</Button>
@@ -167,13 +167,13 @@ export function Outbox() {
             <Card>
               <CardBody className="gap-1 pb-2">
                 <Heading level={2} size={6}>{t.outbox.title}</Heading>
-                {sync.lastSent !== null && <p className="text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                {sync.lastSent !== null && <p className="text-sm text-secondary">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
                 <List className="-mx-1">
                   {waiting.map((e) => (
                     <ListRow key={e.id} className="items-center justify-between gap-3 px-1 py-3">
                       <span className="flex min-w-0 flex-col">
                         <span className="font-semibold">{whatOf(e, t)}</span>
-                        <span className="text-sm text-base-content/70">{e.label.client} · {at(e.item.at, f)}</span>
+                        <span className="text-sm text-secondary">{e.label.client} · {at(e.item.at, f)}</span>
                       </span>
                       <Badge variant="soft" color="warning" className="shrink-0">{t.outbox.waiting}</Badge>
                     </ListRow>
@@ -191,14 +191,14 @@ export function Outbox() {
                     description={t.outbox.allSentText}
                     actions={<Link href="/" className="btn">{t.outbox.backToToday}</Link>}
                   />
-                  {sync.lastSent !== null && <p className="text-center text-sm text-base-content/70">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
+                  {sync.lastSent !== null && <p className="text-center text-sm text-secondary">{t.outbox.sync.lastSent(at(new Date(sync.lastSent).toISOString(), f))}</p>}
                 </CardBody>
               </Card>
             )
           )}
 
           {entries.length > 0 && (
-            <p className="flex items-start gap-2 text-sm text-base-content/70">
+            <p className="flex items-start gap-2 text-sm text-secondary">
               <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t.outbox.sync.encrypted}
             </p>

@@ -42,7 +42,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
   const open = recent.counts.open;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={w.title}
         description={now ? w.onCallUntil(now.staff.name, at(now.end, lang)) : w.lede}

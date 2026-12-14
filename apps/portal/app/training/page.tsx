@@ -33,7 +33,7 @@ export default async function TrainingPage() {
         title={t.training}
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back="/training" />}
       />
-      <main className={`${PAGE} flex flex-col gap-3.5 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-4 md:gap-5`}>
         {training.items.length ? (
           <>
             <p className="max-w-prose text-sm text-secondary md:text-base">{t.trainingLede}</p>

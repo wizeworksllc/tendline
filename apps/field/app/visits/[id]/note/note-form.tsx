@@ -197,7 +197,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading level={2} size={6}>{t.note.title}</Heading>
-              <span className="text-sm text-base-content/70">
+              <span className="text-sm text-secondary">
                 {template && `${template.name} v${template.version}`}
                 {of > 0 && ` · ${t.note.progress(done, of)}`}
               </span>
@@ -247,7 +247,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           <span className="font-semibold">
             {clientName(visit.client)} · {visit.service.name}
           </span>
-          <span className="text-sm text-base-content/70">
+          <span className="text-sm text-secondary">
             {f.label(f.shortDay(visit.scheduledStart.day))}
             {visit.checkIn && `, ${f.clock(visit.checkIn.time)}`}
             {template && ` · ${template.name} v${template.version}`}
@@ -320,7 +320,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           </Alert>
         )}
 
-        {!locked && note?.aiDrafted && <p className="text-sm text-base-content/70">{t.note.aiDrafted}</p>}
+        {!locked && note?.aiDrafted && <p className="text-sm text-secondary">{t.note.aiDrafted}</p>}
 
         {ai && !locked && template && (
           <Dictate
@@ -377,7 +377,7 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
               </div>
             )}
             {!footerError && (
-              <p className="text-sm text-base-content/70">
+              <p className="text-sm text-secondary">
                 {visit.checkOut
                   ? t.note.signText
                   : t.note.signAfterCheckOut}
@@ -417,7 +417,7 @@ function ReadOnlyNote({ fields, answers }: { fields: NoteField[]; answers: NoteA
           {fields.map((f) => {
             const a = answers[f.key];
             return (
-              <MetadataItem key={f.key} label={f.label} className={answered(a) ? "whitespace-pre-line" : "text-base-content/60"}>
+              <MetadataItem key={f.key} label={f.label} className={answered(a) ? "whitespace-pre-line" : "text-secondary"}>
                 {!answered(a)
                   ? t.note.noAnswer
                   : Array.isArray(a)
@@ -446,7 +446,7 @@ function SaveState({ saving, savedAt, idle, today, locked }: { saving: Saving; s
   else if (savedAt) text = f.saved(savedAt, today);
   else text = idle;
   return (
-    <span role="status" aria-live="polite" className={`shrink-0 text-sm ${saving.state === "failed" ? "text-error" : "text-base-content/70"}`}>
+    <span role="status" aria-live="polite" className={`shrink-0 text-sm ${saving.state === "failed" ? "text-error" : "text-secondary"}`}>
       {text}
     </span>
   );
@@ -516,7 +516,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
             </FilterItem>
           ))}
         </Filter>
-        {f.hint && <p className="text-sm text-base-content/70">{f.hint}</p>}
+        {f.hint && <p className="text-sm text-secondary">{f.hint}</p>}
         {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
       </Fieldset>
     );
@@ -531,7 +531,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
     <Fieldset id={id} className="scroll-mt-20 gap-2">
       <FieldsetLegend>{labelOf(f, t.note.optional)}</FieldsetLegend>
       {options.length === 0 ? (
-        <p className="text-sm text-base-content/70">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
+        <p className="text-sm text-secondary">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
         <>
           <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
@@ -558,7 +558,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
         </>
       )}
       {(f.hint || fromPlan) && (
-        <p className="text-sm text-base-content/70">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>
+        <p className="text-sm text-secondary">{f.hint ?? (f.kind === "plan_steps" ? t.note.fromSteps : t.note.fromPlan)}</p>
       )}
       {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
     </Fieldset>

@@ -134,7 +134,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
         </div>
 
         {expenses.length === 0 && !adding && (
-          <p className="text-sm text-base-content/70">{w.empty}</p>
+          <p className="text-sm text-secondary">{w.empty}</p>
         )}
 
         {expenses.length > 0 && (
@@ -143,7 +143,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
               <ListRow key={e.id} className="items-start gap-3 px-1 py-2.5">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-sm font-medium">{terms.expenseCategory[e.category]}</span>
-                  {e.note && <span className="text-sm break-words text-base-content/70">{e.note}</span>}
+                  {e.note && <span className="text-sm break-words text-secondary">{e.note}</span>}
                   {e.receipt ? (
                     <a
                       href={`/expenses/${e.id}/receipt`}
@@ -155,7 +155,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
                       {w.receipt}
                     </a>
                   ) : (
-                    <span className="text-sm text-base-content/60">{w.noReceipt}</span>
+                    <span className="text-sm text-secondary">{w.noReceipt}</span>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
@@ -171,7 +171,7 @@ export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses:
 
         {expenses.length > 1 && (
           <div className="flex items-baseline justify-between gap-3 border-t border-base-300 pt-2 text-sm">
-            <span className="text-base-content/70">{w.total}</span>
+            <span className="text-secondary">{w.total}</span>
             <span className="font-semibold tabular-nums">{f.money(total)}</span>
           </div>
         )}

@@ -36,7 +36,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
     <>
       <TopBar back={{ href: "/", label: t.back }} title={t.rosterTitle} className={READING} />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
-        <p className="text-secondary">{t.rosterNote}</p>
+        <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
 
         <Card>
           <CardBody className="gap-2 px-4 py-3.5 md:px-5 md:py-4">
