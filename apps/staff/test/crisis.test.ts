@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
-import { followUpBadge, rosterColumns, span } from "../lib/crisis";
+import { followUpBadge, rosterColumns, span, spanLines } from "../lib/crisis";
 
 const staff = { id: "s1", name: "Lena Ochoa" };
 /** The clock may put a narrow no-break space before AM or PM. */
@@ -25,6 +25,10 @@ describe("crisis line words", () => {
     const shift = { start: { day: "2026-12-11", time: "08:00" }, end: { day: "2026-12-14", time: "08:00" } };
     expect(plain(span(shift, "en"))).toBe("Fri 8 AM – Mon 8 AM");
     expect(plain(span(shift, "en", "2026-12-14"))).toBe("Dec 11, 8 AM – Mon 8 AM");
+    // A roster card: the start, then the end, on two set lines.
+    expect(spanLines(shift, "en").map(plain)).toEqual(["Fri 8 AM", "to Mon 8 AM"]);
+    expect(spanLines(shift, "en", "2026-12-14").map(plain)).toEqual(["Dec 11, 8 AM", "to Mon 8 AM"]);
+    expect(plain(spanLines(shift, "es")[1]).startsWith("hasta ")).toBe(true);
   });
 
   it("CRISIS-01 D-62 keeps the roster's gap badge to one word", () => {

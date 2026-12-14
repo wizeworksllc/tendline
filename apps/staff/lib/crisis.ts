@@ -17,10 +17,21 @@ export const at = (t: LocalTime, lang: Lang) => `${weekdayShort(t.day, lang)} ${
  * "Dec 4, 8 AM – Mon 8 AM".
  */
 export const span = (s: { start: LocalTime; end: LocalTime }, lang: Lang, from?: string) =>
-  staffWords(lang).shared.crisis.span(
-    from && s.start.day < from ? `${monthDay(s.start.day, lang)}, ${hour(s.start.time, lang)}` : at(s.start, lang),
-    at(s.end, lang),
-  );
+  staffWords(lang).shared.crisis.span(startOf(s, lang, from), at(s.end, lang));
+
+/** "Mon 8 AM", or "Dec 4, 8 AM" for a shift that started before `from`. */
+const startOf = (s: { start: LocalTime }, lang: Lang, from?: string) =>
+  from && s.start.day < from ? `${monthDay(s.start.day, lang)}, ${hour(s.start.time, lang)}` : at(s.start, lang);
+
+/**
+ * CRISIS-01: a shift as two set lines for a roster card, so every card breaks
+ * in the same place: ["Mon 8 AM", "to Tue 8 AM"], or ["Dec 4, 8 AM", "to Mon 8 AM"]
+ * for a shift that started before `from`.
+ */
+export const spanLines = (s: { start: LocalTime; end: LocalTime }, lang: Lang, from?: string): [string, string] => [
+  startOf(s, lang, from),
+  staffWords(lang).shared.crisis.until(at(s.end, lang)),
+];
 
 /** "8 PM today", "8 AM tomorrow", or "Sat 8 AM" further out. */
 export function soon(t: LocalTime, today: string, lang: Lang): string {

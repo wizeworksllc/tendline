@@ -146,6 +146,8 @@ const en = {
   /** CRISIS-01 to CRISIS-04: shifts, calls and follow-ups. */
   crisis: {
     span: (from: string, to: string) => `${from} – ${to}`,
+    /** The second line of a roster card: "to Tue 8 AM". */
+    until: (to: string) => `to ${to}`,
     weekSameMonth: (month: string, first: string, last: string) => `${month} ${first} to ${last}`,
     weekTwoMonths: (first: string, last: string) => `${first} to ${last}`,
     /** "Dec 7", from the month and day already formatted. */
@@ -386,6 +388,7 @@ const es: Words = {
   },
   crisis: {
     span: (from, to) => `${from} – ${to}`,
+    until: (to) => `hasta ${to}`,
     weekSameMonth: (month, first, last) => `${first} al ${last} de ${month}`,
     weekTwoMonths: (first, last) => `${first} al ${last}`,
     monthDay: (month, day) => `${day} ${month}`,

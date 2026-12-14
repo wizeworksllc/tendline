@@ -5,7 +5,7 @@ import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts"
 import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@/components/page-header";
 import { listStaff } from "@/app/clients/data";
-import { at, handoffs, rosterColumns, span, weekLabel } from "@/lib/crisis";
+import { at, handoffs, rosterColumns, spanLines, weekLabel } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { shiftDay } from "@/lib/visits";
@@ -170,19 +170,24 @@ async function Roster({ week, thisWeek }: { week: OnCallWeek; thisWeek: string }
             <ol className={rosterColumns(slots.length)}>
               {slots.map((x) => {
                 const current = x.kind === "shift" && week.now?.id === x.s.id;
+                const [from, to] = spanLines(x.s, lang, week.week);
                 return (
                   <li key={`${x.kind}-${key(x)}`} className="min-w-0">
                     <Card className={current ? "h-full border-primary" : "h-full"}>
                       <CardBody className="gap-0.5 p-3">
-                        <span className="text-sm text-secondary">{f.label(span(x.s, lang, week.week))}</span>
+                        {/* Start, end, name: the same three lines on every card (CRISIS-01). */}
+                        <span className="flex flex-col text-sm text-secondary">
+                          <span className="whitespace-nowrap">{f.label(from)}</span>
+                          <span className="whitespace-nowrap">{to}</span>
+                        </span>
                         {x.kind === "shift" ? (
                           <>
-                            <span className={x.s.past ? "text-secondary" : "font-semibold"}>{x.s.staff.name}</span>
+                            <span className={x.s.past ? "truncate text-secondary" : "truncate font-semibold"} title={x.s.staff.name}>{x.s.staff.name}</span>
                             {x.s.leavesOn && !x.s.past && <span className="text-secondary">{w.lastDayOn(f.date(x.s.leavesOn))}</span>}
                           </>
                         ) : (
                           <>
-                            <span className="font-semibold">{w.nobodyOnCall}</span>
+                            <span className="truncate font-semibold">{w.nobodyOnCall}</span>
                             {heldBy(x.s) && <span className="text-secondary">{heldText(heldBy(x.s)!)}</span>}
                           </>
                         )}
