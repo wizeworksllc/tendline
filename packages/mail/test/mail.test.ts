@@ -2,6 +2,8 @@
 // colours and the reader's language. Synthetic agencies and data only.
 import { describe, expect, it, vi } from "vitest";
 import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
+import { NOTIFICATION_KINDS, type NotificationKind } from "@tendline/contracts";
+import { mailWords, terms } from "@tendline/i18n";
 import {
   TENDLINE_BRAND,
   courseFamily,
@@ -243,12 +245,59 @@ describe("DASH-05 the report email", () => {
   });
 });
 
-describe("PLAT-04 the notice digest", () => {
-  it("says how many and where, and nothing else", () => {
-    const m = render(notices, { count: 3, link: "https://app.tk.example.test/notifications" }, { brand: tk });
-    expect(m.subject).toBe("You have 3 new notices in Tendline");
-    expect(render(notices, { count: 1, link: "https://x.example.test" }, { brand: tk }).subject).toBe("You have a new notice in Tendline");
-    expect(m.text).toContain("Read your notices:\nhttps://app.tk.example.test/notifications");
+describe("PLAT-04 E08 the email about new notices", () => {
+  const OPEN = "https://app.tk.example.test/notifications/0c5e6f1a-2b3c-4d5e-8f90-1a2b3c4d5e6f";
+  const LINK = "https://app.tk.example.test/notifications";
+  const one = (kind: NotificationKind, language: "en" | "es" = "en", days: number | null = null) =>
+    render(notices, { items: [{ kind, days }], open: OPEN, link: LINK }, { brand: tk, language });
+
+  it("PLAT-04 E08 every kind has its line, what to do and its button, in English and Spanish", () => {
+    for (const lang of ["en", "es"] as const) {
+      const n = mailWords(lang).notices;
+      for (const kind of NOTIFICATION_KINDS) {
+        expect(n.title(kind, 30), `${lang} ${kind}`).toBe(terms(lang).notification[kind](30));
+        expect(n.action[kind].length, `${lang} ${kind} action`).toBeGreaterThan(5);
+        expect(n.open[kind].length, `${lang} ${kind} button`).toBeGreaterThan(3);
+      }
+    }
+    expect(mailWords("es").notices.action.visit_sent_back).not.toBe(mailWords("en").notices.action.visit_sent_back);
+  });
+
+  it("PLAT-04 E08 one notice says what happened and what to do, and opens it", () => {
+    const m = one("visit_sent_back");
+    expect(m.subject).toBe("Visit sent back to you");
+    expect(m.text).toContain("Fix the visit and send it again.");
+    expect(m.text).toContain(`Open the visit:\n${OPEN}`);
+    expect(m.text).toContain("For privacy, this email has no client details. Sign in to see them.");
+    expect(one("referral_overdue", "es").subject).toBe("El referido pasó su hora de respuesta");
+    expect(one("credential_expiring", "en", 30).subject).toBe("Credential expires in 30 days");
+  });
+
+  it("PLAT-04 E08 several notices: a line a kind, with how many", () => {
+    const m = render(
+      notices,
+      { items: [{ kind: "referral_overdue", days: null }, { kind: "visit_sent_back", days: null }, { kind: "referral_overdue", days: null }], open: OPEN, link: LINK },
+      { brand: tk },
+    );
+    expect(m.subject).toBe("3 new notices: Referral is past its answer time, and more");
+    expect(m.text).toContain("Referral is past its answer time: 2");
+    expect(m.text).toContain("Visit sent back to you: 1");
+    expect(m.text).toContain(`Read your notices:\n${LINK}`);
+    expect(m.text).not.toContain(OPEN);
+    const same = render(notices, { items: [{ kind: "referral_overdue", days: null }, { kind: "referral_overdue", days: null }], open: OPEN, link: LINK }, { brand: tk });
+    expect(same.subject).toBe("Referral is past its answer time (2)");
+  });
+
+  it("PLAT-04 E08 no kind carries a client detail: no name, initials, date or place", () => {
+    for (const lang of ["en", "es"] as const)
+      for (const kind of NOTIFICATION_KINDS) {
+        const m = one(kind, lang, 30);
+        const all = m.subject + m.preheader + m.text;
+        // Initials ("D.K."), a date, a time or a street: none belongs in a notice email.
+        expect(all, `${lang} ${kind}`).not.toMatch(/\b[A-Z]\.[A-Z]\./);
+        expect(all, `${lang} ${kind}`).not.toMatch(/\b\d{1,2}:\d{2}\b/);
+        expect(all.replace("100 Example Way", ""), `${lang} ${kind}`).not.toMatch(/\b\d+ [A-Z][a-z]+ (Way|St|Ave|Road)\b/);
+      }
   });
 });
 

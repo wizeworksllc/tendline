@@ -2,7 +2,7 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 5 of 140 pages, 0 of 7 emails.** Update this line when a row is done.
+**Done: 5 of 140 pages, 0 of 8 emails.** Update this line when a row is done.
 
 Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
@@ -193,6 +193,7 @@ Emails are pages too. Each is reviewed in the dev test inbox after the page that
 | E05 | Referral received | Make a referral | todo | | | | |
 | E06 | Private-pay invoice | Private-pay invoice | todo | | | | |
 | E07 | Walkthrough request | www Contact | todo | | | | |
+| E08 | New notices | Worker, every 15 minutes | fixing | | | | Brandon, 2026-12-14: "this email for notifications is useless", give context without private details. Now: the notice's own line as subject and heading, what to do, a button that opens it; several get a line a kind with how many. |
 
 ## Carried
 
