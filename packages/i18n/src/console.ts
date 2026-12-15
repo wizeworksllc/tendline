@@ -18,7 +18,7 @@ export const consoleWords = {
   /** TEN-10: the Tenants page's count of what is open on Break-glass, read from the same list as the sidebar's badge. */
   openRequests: {
     none: "No support access",
-    waiting: (n: number) => `${n} waiting for a second operator`,
+    waiting: (n: number) => `${n} waiting for approval`,
     running: (n: number) => `${n} running`,
     both: (waiting: number, running: number) => `${waiting} waiting, ${running} running`,
   },

@@ -48,7 +48,7 @@ describe("console (D-32)", () => {
     const open = openRequests({ open: [at("waiting", "suspend"), at("running")] });
     expect(open).toEqual({ waiting: 1, running: 1, total: 2 });
     expect(openRequestsLine(open)).toBe("1 waiting, 1 running");
-    expect(openRequestsLine(openRequests({ open: [at("waiting")] }))).toBe("1 waiting for a second operator");
+    expect(openRequestsLine(openRequests({ open: [at("waiting")] }))).toBe("1 waiting for approval");
     expect(openRequestsLine(openRequests({ open: [at("running")] }))).toBe("1 running");
     expect(openRequestsLine(openRequests({ open: [] }))).toBe("No support access");
   });
