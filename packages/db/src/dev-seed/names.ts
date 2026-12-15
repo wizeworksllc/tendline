@@ -67,3 +67,10 @@ export const REVIEW_LOGIN = STAFF_NAMES[6]!;
 export const PORTAL_FAMILY_EMAIL = "family.alvarado@example.test";
 export const portalFacilityContact = { name: "Imani Okafor", email: "imani.okafor@facility.example.test", detail: "House manager" } as const;
 export const DEV_PORTAL_EMAILS = [PORTAL_FAMILY_EMAIL, portalFacilityContact.email] as const;
+/** PORTAL-04: the staff at the house manager's home, for her shift roster and staff training. No portal sign-in. */
+export const portalHouseStaff = [
+  { name: "Darnell Brooks", email: "darnell.brooks@facility.example.test" },
+  { name: "Itzel Navarro", email: "itzel.navarro@facility.example.test" },
+  { name: "Kou Xiong", email: "kou.xiong@facility.example.test" },
+  { name: "Rosalinda Ibarra", email: "rosalinda.ibarra@facility.example.test" },
+] as const;

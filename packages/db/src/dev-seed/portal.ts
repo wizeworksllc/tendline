@@ -3,12 +3,13 @@
 // login) gets a final plan to read and one waiting for their signature. A
 // facility's house manager becomes a contact for each resident there, with a
 // plan waiting for the facility's signature where the agency's plans ask for
-// one. dev-logins then lets both into the portal.
+// one. dev-logins then lets both into the portal. She is the house manager
+// (PORTAL-04): her home has four staff, their courses and a shift roster.
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PlanType } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
-import { clientContacts, clients, facilities, planSigners, planTemplates, plans, staff } from "../schema.ts";
-import { portalFacilityContact, PORTAL_FAMILY_EMAIL } from "./names.ts";
+import { clientContacts, clients, courseEnrollments, courseLessons, courses, facilities, facilityShifts, lessonCompletions, planSigners, planTemplates, plans, staff } from "../schema.ts";
+import { portalFacilityContact, portalHouseStaff, PORTAL_FAMILY_EMAIL } from "./names.ts";
 import { random } from "./random.ts";
 import { version, type Who } from "./plans.ts";
 
@@ -59,7 +60,14 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
     made++;
   }
 
-  // The facility contact: one contact row per resident.
+  made += await facilityContact(tx, r);
+  made += await seedHouse(tx);
+  return made;
+}
+
+/** The facility contact: one contact row per resident. Made once; returns how many rows and plans. */
+async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<number> {
+  let made = 0;
   const [known] = await tx.select({ id: clientContacts.id }).from(clientContacts).where(eq(clientContacts.email, portalFacilityContact.email)).limit(1);
   if (known) return made;
   const places = await tx
@@ -99,6 +107,7 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
         email: portalFacilityContact.email,
         language: "en" as const,
         contactBy: ["call", "email"] as ("call" | "email")[],
+        houseManager: true,
       })),
     )
     .returning({ id: clientContacts.id, clientId: clientContacts.clientId });
@@ -126,6 +135,149 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
       await version(tx, r, await who(tx, residents[0].id), t, { n: 1, status: "final", createdDays: 90, finalDays: 75 });
       made++;
     }
+  }
+  return made;
+}
+
+/** PORTAL-04: the home's three shifts a day. */
+const SHIFTS: { start: string; end: string; nextDay: boolean }[] = [
+  { start: "07:00", end: "15:00", nextDay: false },
+  { start: "15:00", end: "23:00", nextDay: false },
+  { start: "23:00", end: "07:00", nextDay: true },
+];
+/** The house manager's own courses (who -1) and her staff's (an index into portalHouseStaff): the first `done` lessons finished. */
+const HOUSE_COURSES: { who: number; course: string; daysAgo: number; done: number | "all" }[] = [
+  { who: -1, course: "de-escalation-basics", daysAgo: 6, done: 1 },
+  { who: -1, course: "parent-training", daysAgo: 45, done: "all" },
+  { who: 0, course: "de-escalation-basics", daysAgo: 20, done: "all" },
+  { who: 1, course: "de-escalation-basics", daysAgo: 20, done: 2 },
+  { who: 2, course: "de-escalation-basics", daysAgo: 6, done: 0 },
+  { who: 3, course: "de-escalation-basics", daysAgo: 20, done: "all" },
+];
+
+/** A local day and clock, offset in days from today, in the agency's time zone (the session's). */
+const at = (days: number, clock: string) => sql`((current_date + ${days}::int)::timestamp + ${clock}::time)::timestamptz`;
+
+type Home = { id: string; clientId: string; facilityId: string | null };
+/** Each person's contact row on the first resident, by index into portalHouseStaff; -1 is the house manager. */
+type RowOf = (who: number) => string | undefined;
+
+/**
+ * PORTAL-04, every run: the facility contact is her home's house manager (dev had her before the mark
+ * existed), with four staff at the home, a course for each, and a shift roster from yesterday to a week
+ * ahead. Returns how many rows were made or marked.
+ */
+export async function seedHouse(tx: Tx): Promise<number> {
+  const marked = await tx
+    .update(clientContacts)
+    .set({ houseManager: true })
+    .where(and(eq(clientContacts.email, portalFacilityContact.email), eq(clientContacts.relationship, "facility"), eq(clientContacts.houseManager, false)))
+    .returning({ id: clientContacts.id });
+  const mine = await tx
+    .select({ id: clientContacts.id, clientId: clientContacts.clientId, phone: clientContacts.phone, facilityId: clients.facilityId })
+    .from(clientContacts)
+    .innerJoin(clients, eq(clients.id, clientContacts.clientId))
+    .where(and(eq(clientContacts.email, portalFacilityContact.email), eq(clientContacts.relationship, "facility"), isNull(clientContacts.archivedAt), eq(clients.status, "active")))
+    .orderBy(asc(clients.lastName), asc(clients.firstName));
+  const home = mine[0];
+  if (!home) return marked.length;
+  const people = await houseStaff(tx, mine);
+  const rows = await tx
+    .select({ id: clientContacts.id, email: clientContacts.email })
+    .from(clientContacts)
+    .where(and(eq(clientContacts.clientId, home.clientId), inArray(clientContacts.email, portalHouseStaff.map((p) => p.email)), isNull(clientContacts.archivedAt)));
+  const rowOf: RowOf = (who) => (who < 0 ? home.id : rows.find((s) => s.email === portalHouseStaff[who]!.email)?.id);
+  const given = await houseCourses(tx, home, rowOf);
+  const shifts = rows.length === portalHouseStaff.length ? await houseRoster(tx, home, rowOf) : 0;
+  return marked.length + people + given + shifts;
+}
+
+/** The staff: a facility contact row on each of her residents, as hers are. A row there already, even archived, is kept. */
+async function houseStaff(tx: Tx, mine: { clientId: string; phone: string | null }[]): Promise<number> {
+  const had = await tx.select({ clientId: clientContacts.clientId, email: clientContacts.email }).from(clientContacts).where(inArray(clientContacts.email, portalHouseStaff.map((p) => p.email)));
+  const missing = portalHouseStaff.flatMap((p) => mine.filter((k) => !had.some((h) => h.email === p.email && h.clientId === k.clientId)).map((k) => ({ p, k })));
+  if (!missing.length) return 0;
+  await tx.insert(clientContacts).values(
+    missing.map(({ p, k }) => ({
+      clientId: k.clientId,
+      name: p.name,
+      relationship: "facility" as const,
+      detail: "Direct support staff",
+      phone: k.phone,
+      email: p.email,
+      language: "en" as const,
+      contactBy: ["call"] as "call"[],
+    })),
+  );
+  return missing.length;
+}
+
+/** Their courses, on the first resident. One already given to the person, on any resident, is left with its progress. */
+async function houseCourses(tx: Tx, home: Home, rowOf: RowOf): Promise<number> {
+  const [ops] = await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.title, "Operations manager"), eq(staff.active, true)));
+  let made = 0;
+  for (const g of HOUSE_COURSES) {
+    const contactId = rowOf(g.who);
+    const [course] = await tx.select({ id: courses.id }).from(courses).where(and(eq(courses.key, g.course), isNull(courses.archivedAt)));
+    if (!contactId || !course) continue;
+    const email = g.who < 0 ? portalFacilityContact.email : portalHouseStaff[g.who]!.email;
+    const [given] = await tx
+      .select({ id: courseEnrollments.id })
+      .from(courseEnrollments)
+      .innerJoin(clientContacts, eq(clientContacts.id, courseEnrollments.contactId))
+      .where(and(eq(courseEnrollments.courseId, course.id), eq(clientContacts.email, email), isNull(courseEnrollments.endedAt)))
+      .limit(1);
+    if (given) continue;
+    const lessons = await tx
+      .select({ id: courseLessons.id })
+      .from(courseLessons)
+      .where(and(eq(courseLessons.courseId, course.id), isNull(courseLessons.archivedAt)))
+      .orderBy(asc(courseLessons.position));
+    const done = g.done === "all" ? lessons : lessons.slice(0, g.done);
+    const [e] = await tx
+      .insert(courseEnrollments)
+      .values({
+        courseId: course.id,
+        clientId: home.clientId,
+        contactId,
+        assignedBy: ops?.id ?? null,
+        assignedAt: sql`now() - make_interval(days => ${g.daysAgo})`,
+        completedAt: done.length === lessons.length ? sql`now() - make_interval(days => ${g.daysAgo - done.length})` : null,
+      })
+      .returning({ id: courseEnrollments.id });
+    if (done.length) {
+      await tx.insert(lessonCompletions).values(done.map((l, i) => ({ enrollmentId: e!.id, lessonId: l.id, completedAt: sql`now() - make_interval(days => ${g.daysAgo - i - 1})` })));
+    }
+    made++;
+  }
+  return made;
+}
+
+/**
+ * The roster from yesterday to a week ahead: three of the four on each day, each a shift later than the day
+ * before, so no one is on twice at once. The turn counts from a fixed Monday, so days filled on different runs
+ * agree. A day with any shift on it is left as it is, so a reviewer's changes stay.
+ */
+async function houseRoster(tx: Tx, home: Home, rowOf: RowOf): Promise<number> {
+  if (!home.facilityId) return 0;
+  const [t] = await tx.execute<{ n: number }>(sql`select (current_date - date '2000-01-03')::int as n`);
+  const days = await tx.execute<{ d: number }>(sql`
+    select distinct (starts_at::date - current_date)::int as d from app.facility_shifts
+    where facility_id = ${home.facilityId} and starts_at >= ${at(-1, "00:00")} and starts_at < ${at(7, "00:00")}`);
+  const filled = new Set(days.map((x) => x.d));
+  let made = 0;
+  for (let d = -1; d <= 6; d++) {
+    if (filled.has(d)) continue;
+    await tx.insert(facilityShifts).values(
+      SHIFTS.map((s, k) => ({
+        facilityId: home.facilityId!,
+        contactId: rowOf((t!.n + d + k) % portalHouseStaff.length)!,
+        startsAt: at(d, s.start),
+        endsAt: at(s.nextDay ? d + 1 : d, s.end),
+        createdByContact: home.id,
+      })),
+    );
+    made += SHIFTS.length;
   }
   return made;
 }
