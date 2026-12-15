@@ -121,7 +121,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P01 | Sign in with a code | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #218 | Codes were emailed to addresses with no account (fixed: sent only to real accounts, same answer either way); cursor back to the field after an error |
 | P02 | Home (family) | `/` | Family | done | 9 | 9 | #220 | Round 2: full child name for family (D-67); Review and sign button; Call the office button; office card on phones; "3 h 52 min"; one section order. Tab title fix in #225 |
-| P03 | Home (facility) | `/` | House manager | todo | | | | |
+| P03 | Home (facility) | `/` | House manager | fixing | 7 | 7 | | Heading is only the name, no home; lone "shift staff" line; Plan column says "Version 1"; next visit wraps; plan title lowercase; no Shifts or Training (seed bug: not house manager) |
 | P04 | Documents | `/documents` | Family | done | 9 | 9 | #220 | Round 2: lone news item full width; no "—" status; "PDF"; download at the right at every width |
 | P05 | Plan | `/plans/[id]` | Family | done | 9 | 9 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
 | P06 | Sign | `/plans/[id]/sign` | Family | done | 9 | 9 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
