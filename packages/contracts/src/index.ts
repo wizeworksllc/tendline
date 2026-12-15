@@ -4506,7 +4506,8 @@ export interface TenantRow extends TenantRef {
   placement: "shared" | "dedicated";
   /** The staff app's main address, else any address. */
   host: string | null;
-  otherHosts: number;
+  /** Its other addresses, after the main one. */
+  otherHosts: string[];
   /** TEN-02: one of its addresses is the agency's own domain, not a name under Tendline's. */
   customDomain: boolean;
   /** TEN-07: when it went live from setting up (0085). Null when it went live before that was kept, or has not yet. */
@@ -4523,8 +4524,6 @@ export interface TenantList {
   settingUp: number;
   /** People signed in to any agency in the last 7 days. */
   activeStaff7d: number;
-  /** Break-glass grants running now. */
-  openBreakGlass: number;
 }
 
 export interface TenantDomainRow {

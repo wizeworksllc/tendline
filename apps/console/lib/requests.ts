@@ -2,7 +2,7 @@
 // tone, and what approving it changes. The effects are fixed by the API's
 // rules, so they are written once here rather than asked for.
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import type { OperatorRequest, OperatorRequestState } from "@tendline/contracts";
+import type { BreakGlassPage, OperatorRequest, OperatorRequestState } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 
@@ -31,4 +31,24 @@ export function approveLines(r: OperatorRequest): ConsequenceLine[] {
     { tone: "main", result: "The agency's Owners are told by email", detail: "With the reason and the ticket. It is written in the agency's audit log." },
     { tone: "none", result: "Nothing else changes", detail: "The agency's records and settings stay as they are." },
   ];
+}
+
+/**
+ * TEN-10: what is open on Break-glass: requests waiting for a second operator
+ * (suspend and resume too) and support access running now. The sidebar's badge
+ * and the Tenants page's count both read this, so they always agree.
+ */
+export function openRequests(page: Pick<BreakGlassPage, "open">) {
+  const waiting = page.open.filter((r) => r.state === "waiting").length;
+  const running = page.open.filter((r) => r.state === "running").length;
+  return { waiting, running, total: waiting + running };
+}
+
+/** The line under the Tenants page's count: which of them are open. */
+export function openRequestsLine({ waiting, running }: { waiting: number; running: number }): string {
+  const w = consoleWords.openRequests;
+  if (waiting && running) return w.both(waiting, running);
+  if (waiting) return w.waiting(waiting);
+  if (running) return w.running(running);
+  return w.none;
 }

@@ -67,6 +67,8 @@ describe("operator console (TEN-06, D-32)", () => {
     const list = await json<TenantList>(res);
     const demo = list.items.find((x) => x.slug === "demo")!;
     expect(demo).toMatchObject({ status: expect.any(String), host: expect.stringContaining("demo.localhost") });
+    // The main address once, then the others for the "+3" beside it.
+    expect(demo.otherHosts).not.toContain(demo.host);
     expect(demo.activeStaff).toBeGreaterThan(0);
     const clientNames = await withTenant(t.app.db, { tenantId: demoId }, (tx) => tx.execute<{ last_name: string }>(sql`select last_name from app.clients`));
     for (const c of clientNames) expect(JSON.stringify(list)).not.toContain(c.last_name);
@@ -203,7 +205,6 @@ describe("operator console (TEN-06, D-32)", () => {
     const running = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.id === grant.id)!;
     expect(running.state).toBe("running");
     expect(new Date(running.endsAt!).getTime() - new Date(running.decidedAt!).getTime()).toBe(4 * 3_600_000);
-    expect((await json<TenantList>(await call("/platform/tenants", ops.support))).openBreakGlass).toBe(1);
 
     const mail = email.sent.find((m) => m.to === "olga@demo.example.test")!;
     // The demo agency speaks Spanish by default, and this Owner chose no language of their own (PLAT-10).

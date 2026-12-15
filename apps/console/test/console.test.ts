@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { OPERATOR_REQUEST_KINDS, TENANT_STATUSES, type OperatorRequest } from "@tendline/contracts";
 import { NAV } from "@/lib/nav";
-import { approveLines, requestState } from "@/lib/requests";
+import { approveLines, openRequests, openRequestsLine, requestState } from "@/lib/requests";
 import { tenantState } from "@/lib/tenant-state";
 
 const request = (kind: OperatorRequest["kind"]): OperatorRequest => ({
@@ -41,5 +41,15 @@ describe("console (D-32)", () => {
     }
     expect(approveLines(request("break_glass"))[0]?.detail).toContain("4 hours");
     expect(requestState({ state: "running" }).tone).toBe("warning");
+  });
+
+  it("TEN-10 counts what is open on Break-glass the same way as the sidebar badge, and says which", () => {
+    const at = (state: OperatorRequest["state"], kind: OperatorRequest["kind"] = "break_glass") => ({ ...request(kind), state });
+    const open = openRequests({ open: [at("waiting", "suspend"), at("running")] });
+    expect(open).toEqual({ waiting: 1, running: 1, total: 2 });
+    expect(openRequestsLine(open)).toBe("1 waiting, 1 running");
+    expect(openRequestsLine(openRequests({ open: [at("waiting")] }))).toBe("1 waiting for a second operator");
+    expect(openRequestsLine(openRequests({ open: [at("running")] }))).toBe("1 running");
+    expect(openRequestsLine(openRequests({ open: [] }))).toBe("No support access");
   });
 });
