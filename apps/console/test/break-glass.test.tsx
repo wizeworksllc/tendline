@@ -59,6 +59,9 @@ describe("Break-glass ask form (TEN-10)", () => {
     const html = renderToStaticMarkup(<TextAreaField label="Why" name="reason" error={shortReason("", 10)} />);
     expect(html).toContain("Say why in at least 10 characters.");
     expect(html).toContain('aria-invalid="true"');
+    // A status panel wraps the box, so clearing the error rebuilt it and lost the words typed (seen on dev).
+    expect(html).toContain("<textarea");
+    expect(html).not.toContain("field-status");
   });
 
   it("TEN-10 withdrawn and expired requests are not open: the sidebar badge and the Tenants count leave them out", () => {

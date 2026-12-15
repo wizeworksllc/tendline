@@ -15,6 +15,7 @@ import {
   Field,
   FieldControl,
   FieldDescription,
+  FieldError,
   FieldLabel,
   Label,
   NativeSelect,
@@ -209,10 +210,12 @@ export function ChoiceField({
 /** A labelled multi-line text input. */
 export function TextAreaField({ label, name, defaultValue, maxLength, required, hint, rows = 4, error, onChange }: { label: string; name: string; defaultValue?: string | null; maxLength?: number; required?: boolean; hint?: string; rows?: number; error?: string | null; onChange?: (value: string) => void }) {
   return (
-    <Field invalid={error ? true : undefined} status={error ? "error" : undefined} statusMessage={error ?? undefined}>
+    <Field invalid={error ? true : undefined}>
       <FieldLabel>{label}</FieldLabel>
       <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} onChange={onChange ? (e) => onChange(e.currentTarget.value) : undefined} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
+      {/* A plain error line: a status panel wraps the control, and the box would be rebuilt (and emptied) when the error clears. */}
+      {error && <FieldError match>{error}</FieldError>}
     </Field>
   );
 }
