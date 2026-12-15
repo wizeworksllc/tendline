@@ -129,7 +129,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P08 | Shift roster | `/shifts` | House manager | fixing | 6 | 6 | #230 | One tap removes a shift, no ask/message/undo; no edit; Remove x21 unnamed; no Today label; week jumps after add; Add shift vs Add a shift; wide On shift now card. Add a shift page crashed (fixed #230) |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
 | P10 | Training | `/training` | House manager | fixing | 8 | | | House manager has Parent training (seed); staff progress only at bottom of Home, not on Training; top line words differ from field app |
-| P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
+| P11 | Lesson player | `/training/[id]` | House manager | fixing | 6 | | #232 | PDF lesson with questions showed only "I read it"; pressing it failed "Answer the question" (questions never shown). Shared player, field too |
 | P12 | Article | `/library/[id]` | Family | todo | | | | |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
