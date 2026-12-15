@@ -20,6 +20,7 @@ export function SiteHeader({
   lang,
   hasServices,
   hasAbout,
+  hasTestimonials,
   hasResources,
   takesReferrals,
 }: {
@@ -28,6 +29,7 @@ export function SiteHeader({
   lang: Lang;
   hasServices: boolean;
   hasAbout: boolean;
+  hasTestimonials: boolean;
   hasResources: boolean;
   takesReferrals: boolean;
 }) {
@@ -41,6 +43,8 @@ export function SiteHeader({
           {hasServices && <Link href="/services" className={`${NAV_LINK} max-md:hidden`}>{t.services}</Link>}
           {/* WEB-14: only when the about page has something to show. */}
           {hasAbout && <Link href="/about" className={`${NAV_LINK} max-md:hidden`}>{t.aboutUs}</Link>}
+          {/* WEB-15: only when the agency shows a quote; on a wide screen, where it fits. */}
+          {hasTestimonials && <Link href="/testimonials" className={`${NAV_LINK} max-lg:hidden`}>{t.testimonials}</Link>}
           {/* CONTENT-08: only when the agency has live items for the public. */}
           {hasResources && <Link href="/resources" className={`${NAV_LINK} max-md:hidden`}>{t.resources}</Link>}
           <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className={NAV_LINK} />

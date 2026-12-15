@@ -25,7 +25,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-base-100 focus:px-4 focus:py-2">
         {t.skipToContent}
       </a>
-      <SiteHeader branding={branding!} t={t} lang={lang} hasServices={hasServices} hasAbout={hasAbout(site)} hasResources={site.hasResources} takesReferrals={takesReferrals(site)} />
+      <SiteHeader branding={branding!} t={t} lang={lang} hasServices={hasServices} hasAbout={hasAbout(site)} hasTestimonials={site.website.testimonials.length > 0} hasResources={site.hasResources} takesReferrals={takesReferrals(site)} />
       <main id="content" className="flex-1">{children}</main>
       <SiteFooter branding={branding!} site={site} t={t} terms={terms} lang={lang} staffHref={await staffHref(site)} portalHref={await portalHref(site)} />
       {/* Room under the footer so the dock never covers it. */}

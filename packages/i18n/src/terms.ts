@@ -83,6 +83,7 @@ import type {
   WebsiteBlockKind,
   Audience,
   JobSchedule,
+  TestimonialRole,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -182,6 +183,8 @@ export interface Terms {
   audience: Record<Audience, string>;
   /** WEB-11: how much a role works. */
   jobSchedule: Record<JobSchedule, string>;
+  /** WEB-15: who said a testimonial. */
+  testimonialRole: Record<TestimonialRole, string>;
   /** Why a view of the calls page is empty. */
   crisisCallViewEmpty: Record<CrisisCallView, string>;
   referralSource: Record<ReferralSource, string>;
@@ -486,8 +489,16 @@ const en: Terms = {
     area: "Where we work",
     articles: "Newest articles",
     careers: "Careers",
+    testimonials: "Testimonials",
   },
   jobSchedule: { full_time: "Full time", part_time: "Part time", per_diem: "Per diem" },
+  testimonialRole: {
+    family: "Family member",
+    caregiver: "Caregiver",
+    provider: "Home or program owner",
+    staff: "Home or program staff",
+    coordinator: "Service Coordinator",
+  },
   audience: {
     coordinator: "I am a service coordinator",
     family: "I am a parent or family member",
@@ -713,6 +724,7 @@ const en: Terms = {
     website_team: "Team on the website",
     website_block: "Home page section",
     website_service: "Service on the website",
+    website_testimonial: "Testimonial",
     job_opening: "Open role",
     agency_domain: "Web address",
     phone_call: "Phone call",
@@ -995,8 +1007,16 @@ const es: Terms = {
     area: "Dónde trabajamos",
     articles: "Artículos más recientes",
     careers: "Empleo",
+    testimonials: "Testimonios",
   },
   jobSchedule: { full_time: "Tiempo completo", part_time: "Medio tiempo", per_diem: "Por día" },
+  testimonialRole: {
+    family: "Familiar",
+    caregiver: "Cuidador",
+    provider: "Dueño de residencia o programa",
+    staff: "Personal de residencia o programa",
+    coordinator: "Coordinador de servicios",
+  },
   audience: {
     coordinator: "Soy coordinador de servicios",
     family: "Soy padre, madre o familiar",
@@ -1222,6 +1242,7 @@ const es: Terms = {
     website_team: "Equipo en el sitio web",
     website_block: "Sección de la página principal",
     website_service: "Servicio en el sitio web",
+    website_testimonial: "Testimonio",
     job_opening: "Puesto abierto",
     agency_domain: "Dirección web",
     phone_call: "Llamada telefónica",

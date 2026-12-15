@@ -145,3 +145,35 @@ export async function saveAbout(part: "words" | "mission" | "values" | "differen
         : { [part]: points() };
   return (await submit(prev, form, { path: "/settings/website/about", method: "PATCH", body, refresh: "/settings/website" })).state;
 }
+
+/** WEB-15: add a testimonial (the person's written agreement confirmed) or change one. */
+export async function saveTestimonial(id: string | null, prev: FormState, form: FormData): Promise<FormState> {
+  const body = {
+    quote: local(form, "quote"),
+    name: text(form, "name"),
+    role: text(form, "role"),
+    service: text(form, "service") || null,
+    position: Number(text(form, "position") || "1"),
+    ...(id ? {} : { consent: form.get("consent") === "yes" }),
+  };
+  const path = id ? `/settings/website/testimonials/${encodeURIComponent(id)}` : "/settings/website/testimonials";
+  return (await submit(prev, form, { path, method: id ? "PATCH" : "POST", body, refresh: "/settings/website" })).state;
+}
+
+/** WEB-15: show or hide a testimonial at once. Returns why it was refused, or null once done. */
+export async function setTestimonialShown(id: string, shown: boolean): Promise<string | null> {
+  const res = await api(`/settings/website/testimonials/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ shown }) });
+  if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`PATCH /settings/website/testimonials/:id failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}
+
+/** WEB-15: delete a testimonial. Returns why it was refused, or null once done. */
+export async function removeTestimonial(id: string): Promise<string | null> {
+  const res = await api(`/settings/website/testimonials/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (res.status === 400 || res.status === 404) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`DELETE /settings/website/testimonials/:id failed with ${res.status}`);
+  revalidatePath("/settings/website");
+  return null;
+}

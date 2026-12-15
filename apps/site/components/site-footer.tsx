@@ -168,6 +168,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
             <span className="mb-1 font-semibold">{t.about}</span>
             {hasAbout(site) && <Link href="/about" className={FOOT_LINK}>{t.aboutUs}</Link>}
             {site.website.team.length > 0 && <Link href="/about#team" className={FOOT_LINK}>{t.ourTeam}</Link>}
+            {site.website.testimonials.length > 0 && <Link href="/testimonials" className={FOOT_LINK}>{t.testimonials}</Link>}
             {site.regionalCenters.length > 0 && <Link href="/#where" className={FOOT_LINK}>{t.whereWeWork}</Link>}
             <Link href="/accessibility" className={FOOT_LINK}>{t.accessibilityTitle}</Link>
             {staffHref && <a href={staffHref} className={FOOT_LINK}>{t.staffSignIn}</a>}
