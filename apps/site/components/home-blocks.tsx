@@ -16,12 +16,12 @@ import {
   type WebsiteBlock,
 } from "@tendline/contracts";
 import type { Lang, SiteWords, Terms } from "@tendline/i18n";
-import { initials } from "@tendline/ui";
 import { Check, PhoneCall } from "@tendline/ui/icons";
 import { longDay, telHref } from "@/lib/format";
 import { ResourceList } from "./resource-list";
 import { ZipCheck } from "./zip-check";
 import { Photo, photoOf } from "./photo";
+import { TeamGrid } from "./team-grid";
 
 export const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -220,24 +220,8 @@ function Team({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
     <section id="team" aria-labelledby="team-title" className="scroll-mt-4 border-y border-base-300 bg-base-100 py-14 sm:py-20">
       <div className={`${SHELL} flex flex-col gap-8`}>
         <SectionHead id="team-title" title={own(block.title, lang) ?? t.teamTitle} body={own(block.body, lang) ?? t.teamBody} />
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
-          {site.website.team.map((m) => (
-            <li key={m.staffId} className="flex flex-col gap-3">
-              {/* The person's portrait, or their initials until the agency uploads one. Named in the text below. */}
-              {m.portrait ? (
-                <img src={m.portrait.src} alt="" width={m.portrait.width ?? 800} height={m.portrait.height ?? 800} loading="lazy" decoding="async" className="aspect-square h-auto w-full rounded-box object-cover" />
-              ) : (
-                <span aria-hidden className="grid aspect-square w-full place-items-center rounded-box bg-base-200 text-4xl font-semibold text-secondary">
-                  {initials(null, m.name)}
-                </span>
-              )}
-              <span className="flex flex-col">
-                <span className="text-lg font-semibold">{m.name}</span>
-                <span className="text-sm text-secondary">{m.title[lang]}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TeamGrid team={site.website.team} lang={lang} />
+        <Link href="/about" className="btn self-start">{t.aboutUs}</Link>
       </div>
     </section>
   );

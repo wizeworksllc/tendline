@@ -62,6 +62,17 @@ export interface SiteWords {
   ourTeam: string;
   teamTitle: string;
   teamBody: string;
+  /** WEB-14: the about page. */
+  aboutUs: string;
+  /** The phone dock, where the long label does not fit. */
+  aboutShort: string;
+  aboutTitle: (agency: string) => string;
+  aboutLede: string;
+  ourStory: string;
+  ourMission: string;
+  ourValues: string;
+  howDifferent: string;
+  meetTeam: string;
   whereBody: (centers: string[]) => string;
   countiesServed: string;
   outsideArea: string;
@@ -332,6 +343,15 @@ const en: SiteWords = {
   ourTeam: "Our team",
   teamTitle: "The people who come to your door",
   teamBody: "Behavior analysts and trained consultants who work in your area.",
+  aboutUs: "About us",
+  aboutShort: "About",
+  aboutTitle: (agency) => `About ${agency}`,
+  aboutLede: "Who we are, what we believe, and the people who do the work.",
+  ourStory: "Our story",
+  ourMission: "Our mission",
+  ourValues: "What we believe",
+  howDifferent: "How we are different",
+  meetTeam: "Meet the team",
   whereBody: (centers) => `We take referrals from ${list(centers, "and")}.`,
   countiesServed: "Counties",
   outsideArea: "Outside this area? Call us and we will tell you who can help.",
@@ -881,6 +901,15 @@ const es: SiteWords = {
   ourTeam: "Nuestro equipo",
   teamTitle: "Las personas que llegan a su puerta",
   teamBody: "Analistas de conducta y consultores capacitados que trabajan en su zona.",
+  aboutUs: "Quiénes somos",
+  aboutShort: "Nosotros",
+  aboutTitle: (agency) => `Acerca de ${agency}`,
+  aboutLede: "Quiénes somos, en qué creemos y las personas que hacen el trabajo.",
+  ourStory: "Nuestra historia",
+  ourMission: "Nuestra misión",
+  ourValues: "En qué creemos",
+  howDifferent: "En qué somos diferentes",
+  meetTeam: "Conozca al equipo",
   whereBody: (centers) => `Recibimos referidos de ${list(centers, "y")}.`,
   countiesServed: "Condados",
   outsideArea: "¿Está fuera de esta zona? Llámenos y le diremos quién puede ayudar.",
