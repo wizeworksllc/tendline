@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Join } from "@wizeworks/silicaui-react";
+import { ViewSwitch } from "@tendline/ui/view-switch";
 import { getWords } from "@/lib/lang";
 
 type Layout = "day" | "week" | "list" | "map";
@@ -19,22 +19,17 @@ export async function LayoutSwitch({
   mapHref?: string;
 }) {
   const t = (await getWords()).t.visits.visits.layout;
-  const item = (on: boolean) => `btn join-item max-sm:flex-auto max-sm:px-2 ${on ? "btn-active" : ""}`;
-  const links: [Layout, string, string][] = [
-    ["week", t.week, weekHref],
-    ["day", t.day, dayHref],
-    ["list", t.list, listHref],
-    ["map", t.map, mapHref],
-  ];
   return (
-    <nav aria-label={t.label}>
-      <Join className="max-sm:flex max-sm:w-full">
-        {links.map(([key, text, href]) => (
-          <Link key={key} href={href} className={item(current === key)} aria-current={current === key ? "page" : undefined}>
-            {text}
-          </Link>
-        ))}
-      </Join>
-    </nav>
+    <ViewSwitch
+      label={t.label}
+      current={current}
+      link={Link}
+      views={[
+        { key: "week", text: t.week, href: weekHref },
+        { key: "day", text: t.day, href: dayHref },
+        { key: "list", text: t.list, href: listHref },
+        { key: "map", text: t.map, href: mapHref },
+      ]}
+    />
   );
 }

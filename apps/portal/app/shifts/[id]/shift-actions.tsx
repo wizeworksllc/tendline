@@ -20,7 +20,7 @@ const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
   });
 
 /** PORTAL-04: Change opens the form; Remove asks first, then the roster offers Undo. */
-export function ShiftActions({ lang, shift, named, changeHref }: { lang: Lang; shift: PortalShift; named: string; changeHref: string }) {
+export function ShiftActions({ lang, shift, named, changeHref, back }: { lang: Lang; shift: PortalShift; named: string; changeHref: string; back: string }) {
   const t = portalWords(lang);
   const router = useRouter();
   const toast = useToast();
@@ -36,6 +36,7 @@ export function ShiftActions({ lang, shift, named, changeHref }: { lang: Lang; s
         restore: (input) => guarded(restoreShift(input)),
         toast,
         go: (href) => router.push(href),
+        back,
         refresh: () => router.refresh(),
         t,
       });

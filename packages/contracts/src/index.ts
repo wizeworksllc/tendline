@@ -4043,7 +4043,11 @@ export interface PortalShift {
   end: LocalTime;
 }
 
-/** PORTAL-04: GET /portal/shifts?from=YYYY-MM-DD: the Monday-to-Sunday week of a house manager's roster that holds that day. */
+/**
+ * PORTAL-04: GET /portal/shifts?from=YYYY-MM-DD: the Monday-to-Sunday week of a house manager's roster that holds that day.
+ * With `to` as well: the days from `from` to `to`, both included, at most PORTAL_ROSTER_MAX_DAYS (a month for the
+ * roster's Month and List views, one day for its Day view). `shifts` are those that overlap the days.
+ */
 export interface PortalRoster {
   facilities: { id: string; name: string }[];
   /** The facility staff on the residents this house manager manages, once each. */
@@ -4054,6 +4058,13 @@ export interface PortalRoster {
   onNow: PortalOnShift[];
   today: string;
 }
+
+/** PORTAL-04: the longest range GET /portal/shifts answers: six weeks, more than any month. */
+export const PORTAL_ROSTER_MAX_DAYS = 42;
+
+/** PORTAL-04: the ways the portal shows the roster, each its own address (/shifts/month, /shifts, /shifts/day, /shifts/list). */
+export const PORTAL_SHIFT_VIEWS = ["month", "week", "day", "list"] as const;
+export type PortalShiftView = (typeof PORTAL_SHIFT_VIEWS)[number];
 
 /** POST /portal/shifts and PUT /portal/shifts/:id. At most 24 hours. */
 export interface PortalShiftInput {

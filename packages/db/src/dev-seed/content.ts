@@ -179,7 +179,8 @@ const FACILITY_GUIDES: Seeded[] = [
           "Adding a shift",
           [
             { kind: "text", text: "The house manager keeps the shift roster. Staff see who is on shift on the home page." },
-            { kind: "list", items: ["Open Shifts and choose Add shift.", "Pick who works, the home, the day and the start and end times.", "An end time before the start time ends the next day."] },
+            { kind: "list", items: ["Open Shifts and choose Add shift.", "Pick who works, the day and the start and end times.", "Under the times the form says when the shift ends, with \"next day\" when it runs past midnight."] },
+            { kind: "text", text: "Month, Week, Day and List show the same roster in different ways. The arrows move through it, and Today comes back to now." },
             { kind: "text", text: "Someone missing from the list? Ask the office to add them as a contact for your residents." },
           ],
         ],
@@ -187,7 +188,8 @@ const FACILITY_GUIDES: Seeded[] = [
           "Cómo agregar un turno",
           [
             { kind: "text", text: "El encargado de la casa lleva los turnos. El personal ve quién está en turno en la página de inicio." },
-            { kind: "list", items: ["Abra Turnos y elija Agregar turno.", "Elija quién trabaja, la casa, el día y las horas de inicio y fin.", "Si la hora de fin es antes de la de inicio, termina al día siguiente."] },
+            { kind: "list", items: ["Abra Turnos y elija Agregar turno.", "Elija quién trabaja, el día y las horas de inicio y fin.", "Debajo de las horas, el formulario dice cuándo termina el turno, con \"día siguiente\" si pasa de la medianoche."] },
+            { kind: "text", text: "Mes, Semana, Día y Lista muestran los mismos turnos de distintas formas. Las flechas avanzan o retroceden, y Hoy vuelve al día de hoy." },
             { kind: "text", text: "¿Falta alguien en la lista? Pida a la oficina que lo agregue como contacto de sus residentes." },
           ],
         ],

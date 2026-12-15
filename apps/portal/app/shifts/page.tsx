@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import { LOCALES } from "@tendline/i18n";
-import { AgencyMark } from "@tendline/ui/agency-mark";
-import { ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
-import { LanguageLink, READING, TopBar } from "@/components/top-bar";
-import { getBranding } from "@/lib/api";
-import { clock, label, weekday } from "@/lib/format";
+import { Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
+import { dayOfWeek, label, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
-import { PAGE } from "@/lib/page";
 import { signedIn } from "@/lib/session";
-import { dayParam, rosterFor } from "./roster";
+import { readerToday } from "@/lib/zone";
+import { dayParam, type Place } from "./place";
+import { RosterFrame } from "./roster-frame";
+import { rosterFor } from "./roster";
+import { shiftHref, ShiftRow } from "./shift-row";
 import { shiftName, shiftWhen } from "./shift-text";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,93 +17,110 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.rosterTitle };
 }
 
-const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-
-/** PORTAL-04: the house manager's shift roster, Monday to Sunday, a place in their navigation. Anyone else gets Not found. */
-export default async function ShiftsPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+/**
+ * PORTAL-04: the house manager's shift roster, Monday to Sunday: where Shifts opens at every width. From 56rem of
+ * page, as the staff Week: one row per person, one column per day, each shift a card that opens it, today's column
+ * marked. Under that one card a day, Monday first, two or three across on a tablet and one under the other on a
+ * phone, so a phone reads the week as a list of days; a day with no one on it says so. `?from=` is the address the
+ * roster had before the views (PORTAL-04, before the Month, Day and List views), kept for links already out there.
+ */
+export default async function ShiftsPage({ searchParams }: { searchParams: Promise<{ on?: string; from?: string }> }) {
   const me = await signedIn();
-  const roster = await rosterFor(dayParam((await searchParams).from));
-  const [{ lang, t }, branding] = await Promise.all([words(me), getBranding()]);
+  const q = await searchParams;
+  const [{ lang, t }, today] = await Promise.all([words(me), readerToday()]);
+  const on = dayParam(q.on) ?? dayParam(q.from) ?? today;
+  const roster = await rosterFor(on);
+  const place: Place = { view: "week", on };
   const several = roster.facilities.length > 1;
-  const placeOf = (id: string) => roster.facilities.find((f) => f.id === id)?.name ?? "";
-  // A new shift starts on today when today is in this week, else on its Monday.
-  const firstDay = roster.days.includes(roster.today) ? roster.today : roster.from;
-  const until = (x: { day: string; time: string }) => t.until(x.day === roster.today ? clock(x.time, lang) : `${clock(x.time, lang)} (${t.nextDay})`);
-  const onNow = new Intl.ListFormat(LOCALES[lang]).format(roster.onNow.map((p) => `${p.name} ${until(p.until)}`));
+  const placeOf = (id: string) => (several ? roster.facilities.find((f) => f.id === id)?.name : undefined);
+  const period = `${label(weekday(roster.days[0]!, lang), lang)} – ${weekday(roster.days[6]!, lang)}`;
+  const onDay = (day: string) => roster.shifts.filter((s) => s.start.day === day);
+  const people = [...new Map(roster.shifts.filter((s) => roster.days.includes(s.start.day)).map((s) => [s.personId, s.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const todayBadge = (
+    <Badge color="primary" variant="soft" size="sm">
+      {t.today}
+    </Badge>
+  );
+
   return (
-    <>
-      <TopBar
-        mark={branding ? <AgencyMark branding={branding} size="sm" /> : undefined}
-        title={t.rosterTitle}
-        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={`/shifts?from=${roster.from}`} />}
-        className={READING}
-      />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
+    <RosterFrame place={place} roster={roster} period={period} onNow lang={lang} t={t}>
+      <div className="@container">
+        {people.length > 0 && (
+          <Card className="hidden @4xl:block">
+            <Table size="sm" className="table-fixed" aria-label={t.weekTable(period)}>
+              <thead>
+                <tr>
+                  <th scope="col" className="w-36">
+                    <span className="sr-only">{t.shiftPerson}</span>
+                  </th>
+                  {roster.days.map((d) => (
+                    <th key={d} scope="col" className={d === roster.today ? "bg-primary/10 text-base-content" : undefined}>
+                      <span className="flex flex-wrap items-center gap-1">
+                        {label(dayOfWeek(d, lang), lang)} {Number(d.slice(8))}
+                        {d === roster.today && todayBadge}
+                      </span>
+                      {onDay(d).length === 0 && <span className="block font-normal text-secondary">{t.noShifts}</span>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {people.map(([id, name]) => (
+                  <tr key={id}>
+                    <th scope="row" className="align-top font-semibold">{name}</th>
+                    {roster.days.map((d) => (
+                      <td key={d} className="align-top">
+                        <div className="flex flex-col gap-1.5">
+                          {onDay(d)
+                            .filter((s) => s.personId === id)
+                            .map((s) => {
+                              const when = shiftWhen(s, lang, t);
+                              const home = placeOf(s.facilityId);
+                              return (
+                                <Link
+                                  key={s.id}
+                                  href={shiftHref(s, place)}
+                                  aria-label={home ? `${shiftName(s, lang, t)}, ${home}` : shiftName(s, lang, t)}
+                                  className={clickableCardClasses({ className: "no-underline" })}
+                                >
+                                  <span className="flex flex-col px-2 py-1.5 text-sm tabular-nums">
+                                    <span>{when.from} –</span>
+                                    <span>{when.to}</span>
+                                    {home && <span className="truncate text-secondary">{home}</span>}
+                                  </span>
+                                </Link>
+                              );
+                            })}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        )}
 
-        {/* From 768 px the week steps, who is on now and Add share one row; on a phone they stack and Add is full width. */}
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-          <div className="flex shrink-0 items-center gap-2">
-            <Link href={`/shifts?from=${shift(roster.from, -7)}`} className="btn btn-square" aria-label={t.earlierWeek}>
-              <ChevronLeft aria-hidden className="size-5" />
-            </Link>
-            <span className="font-semibold">
-              {label(weekday(roster.days[0]!, lang), lang)} – {weekday(roster.days[6]!, lang)}
-            </span>
-            <Link href={`/shifts?from=${shift(roster.from, 7)}`} className="btn btn-square" aria-label={t.laterWeek}>
-              <ChevronRight aria-hidden className="size-5" />
-            </Link>
-          </div>
-          <p className="min-w-0 text-sm text-secondary md:flex-1">{roster.onNow.length === 0 ? t.noOneOnShift : t.onNowLine(onNow)}</p>
-          <Link href={`/shifts/new?from=${roster.from}&day=${firstDay}`} className="btn btn-primary w-full md:w-auto">
-            <Plus aria-hidden className="size-5" />
-            {t.addShift}
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className={`grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3 ${people.length > 0 ? "@4xl:hidden" : ""}`}>
           {roster.days.map((day) => {
-            const shifts = roster.shifts.filter((s) => s.start.day === day);
+            const shifts = onDay(day);
             const isToday = day === roster.today;
             return (
               <Card key={day} className={isToday ? "border-primary" : undefined}>
                 <CardBody className="gap-2">
                   <div className="flex items-center gap-2">
                     <Heading level={2} size={6}>{label(weekday(day, lang), lang)}</Heading>
-                    {isToday && (
-                      <Badge color="primary" variant="soft" size="sm">
-                        {t.today}
-                      </Badge>
-                    )}
+                    {isToday && todayBadge}
                   </div>
                   {shifts.length === 0 ? (
                     <p className="text-sm text-secondary">{t.noShifts}</p>
                   ) : (
                     <ul className="flex flex-col">
-                      {shifts.map((s) => {
-                        const when = shiftWhen(s, lang, t);
-                        return (
-                          <li key={s.id} className="border-t border-base-300 first:border-t-0">
-                            {/* D-64: the row opens the shift, where it can be changed or removed. */}
-                            <div className="row-link-host -mx-2 flex min-h-14 items-center gap-3 rounded-field px-2 py-2">
-                              <span className="flex min-w-0 flex-1 flex-col">
-                                <Link
-                                  href={`/shifts/${s.id}?from=${roster.from}`}
-                                  aria-label={several ? `${shiftName(s, lang, t)}, ${placeOf(s.facilityId)}` : shiftName(s, lang, t)}
-                                  className="row-link font-semibold text-base-content no-underline"
-                                >
-                                  {s.name}
-                                </Link>
-                                <span className="text-sm text-secondary">
-                                  {when.from} – {when.to}
-                                  {several && ` · ${placeOf(s.facilityId)}`}
-                                </span>
-                              </span>
-                              <ChevronRight aria-hidden className="size-4.5 shrink-0" />
-                            </div>
-                          </li>
-                        );
-                      })}
+                      {shifts.map((s) => (
+                        <li key={s.id} className="border-t border-base-300 first:border-t-0">
+                          <ShiftRow s={s} place={place} facility={placeOf(s.facilityId)} lang={lang} t={t} />
+                        </li>
+                      ))}
                     </ul>
                   )}
                 </CardBody>
@@ -112,7 +128,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
             );
           })}
         </div>
-      </main>
-    </>
+      </div>
+    </RosterFrame>
   );
 }

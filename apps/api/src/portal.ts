@@ -67,6 +67,7 @@ import {
   PLAN_REPORT_KIND,
   PLAN_TYPES,
   PORTAL_PAST_VISIT_STATUSES,
+  PORTAL_ROSTER_MAX_DAYS,
   PORTAL_TEAM_ROLES,
   type PortalTraining,
   type PortalVisit,
@@ -330,14 +331,18 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     return { people: [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)), personOf };
   }
 
-  /** PORTAL-04: the Monday-to-Sunday week of the roster holding a day (today when none), and who is on now. Null for anyone who is not a house manager. */
-  async function rosterOf(c: Context<PortalEnv>, tx: Tx, from: string | null): Promise<PortalRoster | null> {
+  /**
+   * PORTAL-04: the Monday-to-Sunday week of the roster holding a day (today when none), or with `days` that many days
+   * from `from` itself (the Month, Day and List views), and who is on now. Null for anyone who is not a house manager.
+   */
+  async function rosterOf(c: Context<PortalEnv>, tx: Tx, from: string | null, days?: number): Promise<PortalRoster | null> {
     const { clientIds, places } = await managedOf(c, tx);
     if (!places.length) return null;
     const { people, personOf } = await facilityPeople(tx, clientIds);
     const [t] = await tx.execute<{ d: string }>(sql`select app.viewer_today()::text as d`);
     const today = t!.d;
-    const start = mondayOf(from ?? today);
+    const start = days && from ? from : mondayOf(from ?? today);
+    const count = days && from ? days : 7;
     const shiftRows = (where: SQL) =>
       tx
         .select({ id: facilityShifts.id, contactId: facilityShifts.contactId, name: clientContacts.name, facilityId: facilityShifts.facilityId, start: local(facilityShifts.startsAt), end: local(facilityShifts.endsAt) })
@@ -345,7 +350,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .innerJoin(clientContacts, eq(clientContacts.id, facilityShifts.contactId))
         .where(and(inArray(facilityShifts.facilityId, places.map((p) => p.id)), where))
         .orderBy(asc(facilityShifts.startsAt), asc(clientContacts.name));
-    const week = await shiftRows(sql`${facilityShifts.endsAt} > ${dayStart(start)} and ${facilityShifts.startsAt} < ${dayStart(start, 7)}`);
+    const shown = await shiftRows(sql`${facilityShifts.endsAt} > ${dayStart(start)} and ${facilityShifts.startsAt} < ${dayStart(start, count)}`);
     const now = await shiftRows(sql`${facilityShifts.startsAt} <= now() and ${facilityShifts.endsAt} > now()`);
     // A person who left keeps their name on past shifts.
     const nameOf = (r: { contactId: string; name: string }) => people.find((p) => p.id === personOf.get(r.contactId))?.name ?? r.name;
@@ -355,8 +360,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       facilities: places,
       people,
       from: start,
-      days: Array.from({ length: 7 }, (_, i) => addDays(start, i)),
-      shifts: week.map((r) => ({ id: r.id, personId: personOf.get(r.contactId) ?? r.contactId, name: nameOf(r), facilityId: r.facilityId, start: split(r.start)!, end: split(r.end)! })),
+      days: Array.from({ length: count }, (_, i) => addDays(start, i)),
+      shifts: shown.map((r) => ({ id: r.id, personId: personOf.get(r.contactId) ?? r.contactId, name: nameOf(r), facilityId: r.facilityId, start: split(r.start)!, end: split(r.end)! })),
       onNow,
       today,
     };
@@ -480,8 +485,18 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   const NOT_MANAGER = "Only a house manager keeps the shift roster";
   r.get("/shifts", async (c) => {
     const from = c.req.query("from");
-    if (from !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail(c, 400, "VALIDATION", "from must be a date written YYYY-MM-DD");
-    const roster = await agencyScope(c, (tx) => rosterOf(c, tx, from ?? null));
+    const to = c.req.query("to");
+    const DAY = /^\d{4}-\d{2}-\d{2}$/;
+    if (from !== undefined && !DAY.test(from)) return fail(c, 400, "VALIDATION", "from must be a date written YYYY-MM-DD");
+    // A range (the Month, Day and List views): from and to both, in order, at most six weeks.
+    let days: number | undefined;
+    if (to !== undefined) {
+      if (!DAY.test(to) || from === undefined) return fail(c, 400, "VALIDATION", "to needs from, both dates written YYYY-MM-DD");
+      days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+      if (!(days >= 1)) return fail(c, 400, "VALIDATION", "to must be on or after from");
+      if (days > PORTAL_ROSTER_MAX_DAYS) return fail(c, 400, "VALIDATION", `A range is at most ${PORTAL_ROSTER_MAX_DAYS} days`);
+    }
+    const roster = await agencyScope(c, (tx) => rosterOf(c, tx, from ?? null, days));
     return roster ? c.json(roster) : fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
   });
 

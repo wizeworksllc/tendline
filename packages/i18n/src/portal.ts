@@ -3,7 +3,7 @@
 // clinical terms. The agency's name and phone numbers come from its settings.
 import { possessive } from "./possessive.ts";
 import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
-import type { ContentKind, DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
+import type { ContentKind, DocumentType, HouseTrainingState, PortalShiftView, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 export interface PortalWords {
@@ -152,16 +152,43 @@ export interface PortalWords {
   shiftRemoveFailed: string;
   /** A shift as a screen reader names it: "Kou Xiong, Mon, December 14, 7:00 AM to 3:00 PM". */
   shiftName: (name: string, day: string, from: string, to: string) => string;
-  earlierWeek: string;
-  laterWeek: string;
+  /** The roster's view switch (Month, Week, Day, List), its name, and the arrows that step by each view's unit. */
+  shiftView: Record<PortalShiftView, string>;
+  shiftViewLabel: string;
+  shiftEarlier: Record<PortalShiftView, string>;
+  shiftLater: Record<PortalShiftView, string>;
+  /** Month: a day's shifts past the first three; a phone's day cell, read aloud. */
+  moreShifts: (n: number) => string;
+  shiftCount: (n: number) => string;
+  monthTable: (month: string) => string;
+  weekTable: (week: string) => string;
+  /** Day: nothing on it; the timeline's name and what its line marks. */
+  noShiftsOn: (day: string) => string;
+  noShiftsText: string;
+  dayTimeline: string;
+  timelineNow: (time: string) => string;
+  /** List: the month's shifts, a search by name, and its columns. */
+  listCount: (n: number, month: string) => string;
+  listSearch: string;
+  noShiftsIn: (month: string) => string;
+  noShiftMatch: (q: string) => string;
+  colShiftTime: string;
+  pagerShowing: (range: string, total: number) => string;
+  pagerPages: string;
   shiftPerson: string;
+  choosePerson: string;
+  personMissing: string;
+  /** Add a shift: the line under the title, and where the shift ends, live as the times change. */
+  addShiftLede: (place: string) => string;
+  addShiftLedeMany: string;
+  changeShiftLede: string;
+  shiftEnds: (when: string) => string;
   shiftFacility: string;
   shiftDay: string;
   /** An empty calendar date field. */
   pickDate: string;
   shiftStart: string;
   shiftEnd: string;
-  shiftEndHint: string;
   saveShift: string;
   shiftFailed: string;
   noPeople: string;
@@ -515,15 +542,37 @@ const en: PortalWords = {
   shiftSaveFailed: "The shift was not saved. Try again.",
   shiftRemoveFailed: "The shift was not removed. Try again.",
   shiftName: (name, day, from, to) => `${name}, ${day}, ${from} to ${to}`,
-  earlierWeek: "Earlier",
-  laterWeek: "Later",
+  shiftView: { month: "Month", week: "Week", day: "Day", list: "List" },
+  shiftViewLabel: "Roster view",
+  shiftEarlier: { month: "Previous month", week: "Previous week", day: "Previous day", list: "Previous month" },
+  shiftLater: { month: "Next month", week: "Next week", day: "Next day", list: "Next month" },
+  moreShifts: (n) => `+${n} more`,
+  shiftCount: (n) => (n === 0 ? "No shifts" : n === 1 ? "1 shift" : `${n} shifts`),
+  monthTable: (month) => `Shifts in ${month}`,
+  weekTable: (week) => `Shifts, ${week}`,
+  noShiftsOn: (day) => `No shifts on ${day}`,
+  noShiftsText: "No one is on the roster for this day. Add a shift to fill it.",
+  dayTimeline: "Shifts across the day",
+  timelineNow: (time) => `The red line is the time now, ${time}.`,
+  listCount: (n, month) => (n === 1 ? `1 shift in ${month}` : `${n} shifts in ${month}`),
+  listSearch: "Search by name",
+  noShiftsIn: (month) => `No shifts in ${month}`,
+  noShiftMatch: (q) => `No shifts for “${q}”`,
+  colShiftTime: "Time",
+  pagerShowing: (range, total) => `Showing ${range} of ${total}`,
+  pagerPages: "Pages",
   shiftPerson: "Who",
+  choosePerson: "Choose a person",
+  personMissing: "Choose who works this shift.",
+  addShiftLede: (place) => `Add a shift to the ${place} roster.`,
+  addShiftLedeMany: "Add a shift to the roster of one of your homes.",
+  changeShiftLede: "Change who works this shift, or when.",
+  shiftEnds: (when) => `Ends ${when}`,
   shiftFacility: "Facility",
   shiftDay: "Day",
   pickDate: "Pick a date",
   shiftStart: "Starts",
   shiftEnd: "Ends",
-  shiftEndHint: "An end time before the start time ends the next day.",
   saveShift: "Save shift",
   shiftFailed: "The shift was not added. Try again.",
   noPeople: "Your facility staff are not on the list yet. Ask the agency to add them as contacts.",
@@ -849,15 +898,37 @@ const es: PortalWords = {
   shiftSaveFailed: "El turno no se guardó. Vuelva a intentarlo.",
   shiftRemoveFailed: "El turno no se quitó. Vuelva a intentarlo.",
   shiftName: (name, day, from, to) => `${name}, ${day}, de ${from} a ${to}`,
-  earlierWeek: "Antes",
-  laterWeek: "Después",
+  shiftView: { month: "Mes", week: "Semana", day: "Día", list: "Lista" },
+  shiftViewLabel: "Vista de los turnos",
+  shiftEarlier: { month: "Mes anterior", week: "Semana anterior", day: "Día anterior", list: "Mes anterior" },
+  shiftLater: { month: "Mes siguiente", week: "Semana siguiente", day: "Día siguiente", list: "Mes siguiente" },
+  moreShifts: (n) => `+${n} más`,
+  shiftCount: (n) => (n === 0 ? "Sin turnos" : n === 1 ? "1 turno" : `${n} turnos`),
+  monthTable: (month) => `Turnos de ${month}`,
+  weekTable: (week) => `Turnos, ${week}`,
+  noShiftsOn: (day) => `Sin turnos el ${day}`,
+  noShiftsText: "No hay nadie en los turnos de este día. Agregue un turno para cubrirlo.",
+  dayTimeline: "Turnos a lo largo del día",
+  timelineNow: (time) => `La línea roja es la hora actual, ${time}.`,
+  listCount: (n, month) => (n === 1 ? `1 turno en ${month}` : `${n} turnos en ${month}`),
+  listSearch: "Buscar por nombre",
+  noShiftsIn: (month) => `Sin turnos en ${month}`,
+  noShiftMatch: (q) => `No hay turnos de “${q}”`,
+  colShiftTime: "Horario",
+  pagerShowing: (range, total) => `Se muestran ${range} de ${total}`,
+  pagerPages: "Páginas",
   shiftPerson: "Quién",
+  choosePerson: "Elija a una persona",
+  personMissing: "Elija quién trabaja este turno.",
+  addShiftLede: (place) => `Agregue un turno a los turnos de ${place}.`,
+  addShiftLedeMany: "Agregue un turno a los turnos de una de sus casas.",
+  changeShiftLede: "Cambie quién trabaja este turno o cuándo.",
+  shiftEnds: (when) => `Termina ${when}`,
   shiftFacility: "Centro",
   shiftDay: "Día",
   pickDate: "Elija una fecha",
   shiftStart: "Empieza",
   shiftEnd: "Termina",
-  shiftEndHint: "Si la hora de fin es antes de la de inicio, termina al día siguiente.",
   saveShift: "Guardar turno",
   shiftFailed: "El turno no se agregó. Vuelva a intentarlo.",
   noPeople: "Su personal aún no está en la lista. Pida a la agencia que los agregue como contactos.",
