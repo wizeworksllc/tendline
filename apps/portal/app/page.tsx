@@ -10,7 +10,7 @@ import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/i
 import { CourseCard } from "@/components/course-card";
 import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
-import { clock, daysBetween, initials, label, longDay, telHref, weekday } from "@/lib/format";
+import { clock, daysBetween, label, longDay, telHref, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 
@@ -30,7 +30,7 @@ const joinNames = (list: PortalClient[], lang: Lang) => new Intl.ListFormat(lang
  * PORTAL-02: the portal's home. A family sees the crisis line, anything that
  * waits for their signature, each client's next visit, their recent visits and
  * team, and a course still to finish (PORTAL-04). A facility sees its residents
- * by initials only: shift staff share the screen.
+ * by initials only (the API names them so, D-67): shift staff share the screen.
  */
 export default async function HomePage() {
   const branding = await getBranding();
@@ -78,7 +78,7 @@ export default async function HomePage() {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold">
                         {t.signThe(s.title)}
-                        {home.me.clients.length > 1 && <span className="font-normal"> · {facility ? initials(s.client.name) : s.client.name}</span>}
+                        {home.me.clients.length > 1 && <span className="font-normal"> · {s.client.name}</span>}
                       </span>
                       <span className="text-sm text-warning">
                         {s.signBy ? t.signByAsk(s.requestedBy, longDay(s.signBy, lang, home.today)) : t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}
@@ -352,19 +352,20 @@ function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
 }
 
 /**
- * A facility's residents, by initials only: shift staff share the screen. A
- * phone or tablet reads a list; from 1024 px a table with the plan by its name,
- * the next visit and "Updated" on a plan made final in the last 7 days. A row
- * with a plan opens it, wherever it is clicked (D-64). Under the list, who else
- * sees it.
+ * A facility's residents, by initials only (the API names them so, D-67): shift
+ * staff share the screen. A phone or tablet reads a list; from 1024 px a table
+ * with the plan in use by its name, the next visit and "Updated" on a plan made
+ * final in the last 7 days. A resident with two plans in use shows the more
+ * important one (the API's order: crisis first) and "+1 more". A row with a plan
+ * opens that plan, wherever it is clicked (D-64). Under the list, who else sees it.
  */
 function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string; lang: Lang; t: PortalWords }) {
   const rows = home.me.clients.map((c) => {
-    const plan = home.plans.find((p) => p.clientId === c.id);
+    const [plan, ...others] = home.plans.filter((p) => p.clientId === c.id);
     const v = home.nextVisits.find((x) => x.clientId === c.id);
     const w = v ? visitWhen(v, home.today, lang, t) : null;
     const fresh = plan ? daysBetween(plan.finalOn, home.today) <= UPDATE_DAYS : false;
-    return { id: c.id, who: initials(c.name), plan, when: w ? `${w.day} · ${w.time}` : null, fresh };
+    return { id: c.id, who: c.name, plan, more: others.length, when: w ? `${w.day} · ${w.time}` : null, fresh };
   });
   return (
     <Card className="card-table">
@@ -374,12 +375,12 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
           <span className="text-sm text-secondary">{home.me.clients.length}</span>
         </div>
         <ul className="flex flex-col lg:hidden">
-          {rows.map(({ id, who, plan, when, fresh }) => {
+          {rows.map(({ id, who, plan, more, when, fresh }) => {
             const body = (
               <>
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                   <span className="font-semibold">{who}</span>
-                  <span className="text-sm text-secondary">{plan ? plan.title : t.noPlanYet}</span>
+                  <span className="text-sm text-secondary">{plan ? (more ? `${plan.title} ${t.morePlans(more)}` : plan.title) : t.noPlanYet}</span>
                   <span className="text-sm text-secondary">{t.visitOn(when ?? t.notBooked)}</span>
                   {fresh && (
                     <Badge color="warning" variant="soft" className="mt-1">
@@ -413,7 +414,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ id, who, plan, when, fresh }) => (
+            {rows.map(({ id, who, plan, more, when, fresh }) => (
               <tr key={id} className={plan ? "row-link-host" : undefined}>
                 <th scope="row" className="font-semibold">{who}</th>
                 <td>
@@ -423,6 +424,7 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
                         <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary row-link">
                           {plan.title}
                         </Link>
+                        {more > 0 && <span className="text-sm text-secondary">{t.morePlans(more)}</span>}
                         {fresh && (
                           <Badge color="warning" variant="soft">
                             {t.readUpdate}

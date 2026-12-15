@@ -1,7 +1,7 @@
 // Local development only: made-up announcements and library articles
 // (CONTENT-01 to CONTENT-08), and who has read and confirmed them. Every word
 // is invented; none of it is agency policy.
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import type { ContentAudience, ContentBlock } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { contentItems, contentVersions, staff } from "../schema.ts";
@@ -138,15 +138,111 @@ const ITEMS: Seeded[] = [
   },
 ];
 
+/**
+ * CONTENT-02: guides for facility staff, so a facility contact's Help has common questions and Documents has guides.
+ * Added after the items above existed on dev, so each is added on any run where no item has its English title.
+ */
+const FACILITY_GUIDES: Seeded[] = [
+  {
+    kind: "article",
+    audience: ["family", "facility"],
+    publishedDaysAgo: 12,
+    versions: [
+      {
+        en: [
+          "Using the crisis line",
+          [
+            { kind: "text", text: "Call the crisis line when a resident's behavior is not settling with the steps in their crisis plan. It is answered day and night." },
+            { kind: "list", items: ["Have the resident's crisis plan open.", "Say which steps you tried and when.", "Stay on the line until the person on call says what happens next."] },
+            { kind: "text", text: "If someone is in danger, call **911** first." },
+          ],
+        ],
+        es: [
+          "Cómo usar la línea de crisis",
+          [
+            { kind: "text", text: "Llame a la línea de crisis cuando la conducta de un residente no se calma con los pasos de su plan de crisis. Se contesta de día y de noche." },
+            { kind: "list", items: ["Tenga abierto el plan de crisis del residente.", "Diga qué pasos probó y cuándo.", "Siga en la línea hasta que la persona de guardia diga qué sigue."] },
+            { kind: "text", text: "Si alguien está en peligro, llame primero al **911**." },
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    kind: "article",
+    audience: ["facility"],
+    publishedDaysAgo: 9,
+    versions: [
+      {
+        en: [
+          "Adding a shift",
+          [
+            { kind: "text", text: "The house manager keeps the shift roster. Staff see who is on shift on the home page." },
+            { kind: "list", items: ["Open Shifts and choose Add a shift.", "Pick who works, the home, the day and the start and end times.", "An end time before the start time ends the next day."] },
+            { kind: "text", text: "Someone missing from the list? Ask the agency to add them as a contact for your residents." },
+          ],
+        ],
+        es: [
+          "Cómo agregar un turno",
+          [
+            { kind: "text", text: "El encargado de la casa lleva los turnos. El personal ve quién está en turno en la página de inicio." },
+            { kind: "list", items: ["Abra Turnos y elija Agregar un turno.", "Elija quién trabaja, la casa, el día y las horas de inicio y fin.", "Si la hora de fin es antes de la de inicio, termina al día siguiente."] },
+            { kind: "text", text: "¿Falta alguien en la lista? Pida a la agencia que lo agregue como contacto de sus residentes." },
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    kind: "article",
+    audience: ["facility"],
+    publishedDaysAgo: 5,
+    versions: [
+      {
+        en: [
+          "When a plan changes",
+          [
+            { kind: "text", text: "When the BCBA makes a new version of a resident's plan, the home page marks it **Updated** for 7 days." },
+            { kind: "list", items: ["Open the plan and read what changed.", "Tell the staff on each shift before they work with the resident.", "Follow the new steps from that day on."] },
+            { kind: "text", text: "If a plan needs your signature, it shows at the top of the home page until you sign." },
+          ],
+        ],
+        es: [
+          "Cuando cambia un plan",
+          [
+            { kind: "text", text: "Cuando el BCBA hace una nueva versión del plan de un residente, la página de inicio la marca como **Actualizado** durante 7 días." },
+            { kind: "list", items: ["Abra el plan y lea qué cambió.", "Avise al personal de cada turno antes de que trabaje con el residente.", "Siga los nuevos pasos desde ese día."] },
+            { kind: "text", text: "Si un plan necesita su firma, aparece arriba en la página de inicio hasta que firme." },
+          ],
+        ],
+      },
+    ],
+  },
+];
+
+/** Adds the facility guides an agency has none of yet, live. Returns how many. */
+export async function seedFacilityGuides(tx: Tx): Promise<number> {
+  const had = new Set(
+    (await tx.select({ title: contentVersions.titleEn }).from(contentVersions).where(inArray(contentVersions.titleEn, FACILITY_GUIDES.map((g) => g.versions[0]!.en[0])))).map((v) => v.title),
+  );
+  const missing = FACILITY_GUIDES.filter((g) => !had.has(g.versions[0]!.en[0]));
+  if (missing.length) await addItems(tx, missing);
+  return missing.length;
+}
+
 /** Adds the items once. Returns the ids of the live items that ask for a confirmation, for the reads the caller adds. */
 export async function seedContent(tx: Tx): Promise<{ made: number; confirm: string[]; live: string[] }> {
   const [any] = await tx.select({ n: sql<number>`count(*)::int` }).from(contentItems);
   if (any!.n > 0) return { made: 0, confirm: [], live: [] };
+  return { made: ITEMS.length, ...(await addItems(tx, ITEMS)) };
+}
+
+async function addItems(tx: Tx, list: Seeded[]): Promise<{ confirm: string[]; live: string[] }> {
   const [office] = await tx.select({ id: staff.id }).from(staff).where(sql`${staff.active} and ${staff.roles} && array['operations','owner']::text[]`).limit(1);
   const by = office?.id ?? null;
   const confirm: string[] = [];
   const live: string[] = [];
-  for (const it of ITEMS) {
+  for (const it of list) {
     const version = it.versions.length;
     const published = it.publishedDaysAgo !== null;
     const [row] = await tx
@@ -181,7 +277,7 @@ export async function seedContent(tx: Tx): Promise<{ made: number; confirm: stri
       if (it.confirm) confirm.push(row!.id);
     }
   }
-  return { made: ITEMS.length, confirm, live };
+  return { confirm, live };
 }
 
 /** One person's reads, written as that person: the row-level policy lets staff write only their own. */

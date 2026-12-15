@@ -98,6 +98,8 @@ export interface PortalWords {
   residents: (agency: string) => string;
   noPlanYet: string;
   readUpdate: string;
+  /** A resident's other plans in use, after the first one's name: "+1 more". */
+  morePlans: (n: number) => string;
   /** Column names of the residents table on a computer. */
   colResident: string;
   colPlan: string;
@@ -433,6 +435,7 @@ const en: PortalWords = {
   residents: (agency) => `Residents ${agency} supports`,
   noPlanYet: "No final plan yet",
   readUpdate: "Updated",
+  morePlans: (n) => `+${n} more`,
   colResident: "Resident",
   colPlan: "Plan",
   colNextVisit: "Next visit",
@@ -739,6 +742,7 @@ const es: PortalWords = {
   residents: (agency) => `Residentes que apoya ${agency}`,
   noPlanYet: "Todavía no hay plan final",
   readUpdate: "Actualizado",
+  morePlans: (n) => `+${n} más`,
   colResident: "Residente",
   colPlan: "Plan",
   colNextVisit: "Próxima visita",

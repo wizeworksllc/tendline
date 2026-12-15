@@ -24,7 +24,7 @@ import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
-import { seedContent, seedReads } from "./content.ts";
+import { seedContent, seedFacilityGuides, seedReads } from "./content.ts";
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
@@ -406,6 +406,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
         for (const p of people) reads += await withTenant(db, { tenantId: t.id, userId: p.id }, (tx) => seedReads(tx, p.id, items, () => pick.next()));
         lines.push(`${t.slug}: ${news.made} news and library items, ${reads} reads`);
       } else lines.push(`${t.slug}: already has news and library items, left as is`);
+      // Every run: the facility guides came later, so an agency seeded before them gets them too.
+      const guides = await withTenant(db, { tenantId: t.id }, (tx) => seedFacilityGuides(tx));
+      if (guides) lines.push(`${t.slug}: ${guides} guides for facility staff`);
       // Made-up agency details for the General settings page; a detail already set is kept.
       await withTenant(db, { tenantId: t.id }, (tx) =>
         tx.execute(sql`insert into app.agency_settings (legal_name, main_phone, referral_email, mailing_address)

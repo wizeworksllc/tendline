@@ -733,14 +733,38 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
       { name: "Max Rowe", lastIn: null, courses: [] },
     ]);
 
-    // D-67: a facility contact sees a resident as a first name and last initial, never the full name.
-    expect(home.me.clients).toEqual([{ id: coraId, name: "Cora H.", relationship: "facility" }]);
-    expect(JSON.stringify(home)).not.toContain("Cora House");
+    // D-67: a facility contact sees a resident as initials, never the name.
+    expect(home.me.clients).toEqual([{ id: coraId, name: "C.H.", relationship: "facility" }]);
+    expect(JSON.stringify(home)).not.toContain("Cora");
 
     const liaHome = await json<PortalHome>(await lia.call("/portal/home", PORTAL));
     expect(liaHome.me.houseManager).toBe(false);
     expect(liaHome.houseTraining).toBeNull();
     expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).houseTraining).toBeNull();
+  });
+
+  it("PORTAL-02 a facility's home lists a resident's plans in use, the crisis plan first, never a report; every screen names the resident by initials", async () => {
+    // The demo agency has templates for two kinds only; any template does, as the plan keeps its own type.
+    const final = (type: string, title: string, daysAgo: number) =>
+      sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at, final_at)
+        select ${coraId}, id, ${type}, ${title}, 1, 'final', '[]'::jsonb, '{}'::jsonb, now() - make_interval(days => ${daysAgo}), now() - make_interval(days => ${daysAgo})
+        from app.plan_templates order by type limit 1`;
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      await tx.execute(final("crisis", "Crisis plan", 40));
+      await tx.execute(final("fbs", "FBS plan", 20));
+      await tx.execute(final("progress_report", "Progress report", 2));
+      await tx.execute(final("assessment", "Assessment", 1));
+    });
+    const home = await json<PortalHome>(await keon.call("/portal/home", PORTAL));
+    expect(home.plans.map((p) => p.title)).toEqual(["Crisis plan", "FBS plan"]);
+
+    // The reports are still in Documents, and Documents names Cora the way the home does.
+    const docs = await json<PortalDocuments>(await keon.call("/portal/documents", PORTAL));
+    expect(docs.items.map((d) => d.title).sort()).toEqual(["Assessment", "Crisis plan", "FBS plan", "Progress report"]);
+    expect(new Set(docs.items.map((d) => d.client.name))).toEqual(new Set(["C.H."]));
+    const plan = await keon.call(`/portal/plans/${home.plans[0]!.planId}`, PORTAL);
+    expect((await json<PortalPlan>(plan)).client.name).toBe("C.H.");
+    expect(JSON.stringify(docs)).not.toContain("Cora");
   });
 
   it("PORTAL-04 the house manager keeps a shift roster and the home says who is on now; nobody else sees or changes it", async () => {

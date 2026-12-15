@@ -88,7 +88,8 @@ const sessionsInMonth = (month: string, extra?: SQL) =>
 
 /** Local midnight on the first of a month, in the agency's time zone. */
 const monthAt = (month: string) => sql`(${`${month}-01`}::date)::timestamp::timestamptz`;
-const initialsOf = (first: string, last: string) => `${first.charAt(0)}.${last.charAt(0)}.`;
+/** "A.S.": how a screen names a client to someone who must not see the name. */
+export const initialsOf = (first: string, last: string) => `${first.charAt(0)}.${last.charAt(0)}.`;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /** The agency's today (D-26): report months, hour targets and authorization end dates are on the agency's calendar. */
