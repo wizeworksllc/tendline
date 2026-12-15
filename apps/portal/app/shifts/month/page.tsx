@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, Table } from "@wizeworks/silicaui-react";
 import type { PortalShift } from "@tendline/contracts";
-import { clock, dayOfWeek, label, monthName, weekday } from "@/lib/format";
+import { dayOfWeek, label, monthName, shortClock, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
@@ -10,7 +10,7 @@ import { addDays, dayParam, mondayOf, monthEnd, monthStart, placeHref, type Plac
 import { RosterFrame } from "../roster-frame";
 import { rosterFor } from "../roster";
 import { shiftHref } from "../shift-row";
-import { shiftName } from "../shift-text";
+import { firstName, shiftName } from "../shift-text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
@@ -22,10 +22,11 @@ const SHOWN = 3;
 
 /**
  * PORTAL-04: a month of the roster, Monday to Sunday, so a day with no one on shift stands out. From 48rem of grid
- * each day lists its first three shifts (the start and the name, each opening the shift), then "+2 more", which
- * opens the day; a day with none says "No shifts" on a grey ground. Under that a day is too narrow for names, so the
- * whole day is one link to its Day view, with how many shifts it has; an empty day shows a dash on the grey ground.
- * Today's number is marked. Days of the months either side are blank.
+ * each day lists its first three shifts (the start short and the first name, "7 AM Itzel", each opening the shift
+ * and named in full), then "+2 more", which opens the day; a day with none shows a quiet dash on a grey ground
+ * ("No shifts" to a screen reader). Under that a day is too narrow for names, so the whole day is one link to its Day
+ * view, with how many shifts it has; an empty day shows the dash on the grey ground. Today's number is marked. Days
+ * of the months either side are blank and a shade darker, with no number.
  */
 export default async function ShiftsMonthPage({ searchParams }: { searchParams: Promise<{ on?: string }> }) {
   const me = await signedIn();
@@ -58,7 +59,7 @@ export default async function ShiftsMonthPage({ searchParams }: { searchParams: 
             {weeks.map((week) => (
               <tr key={week[0]}>
                 {week.map((d) => {
-                  if (d < first || d > last) return <td key={d} aria-hidden className="p-1 @3xl:p-1.5" />;
+                  if (d < first || d > last) return <td key={d} aria-hidden className="bg-base-300 p-1 @3xl:p-1.5" />;
                   const shifts = byDay.get(d) ?? [];
                   const isToday = d === roster.today;
                   const date = label(weekday(d, lang), lang);
@@ -81,13 +82,16 @@ export default async function ShiftsMonthPage({ searchParams }: { searchParams: 
                           {number}
                         </Link>
                         {shifts.length === 0 ? (
-                          <span className="text-sm text-secondary">{t.noShifts}</span>
+                          <span className="text-sm text-secondary">
+                            <span aria-hidden>–</span>
+                            <span className="sr-only">{t.noShifts}</span>
+                          </span>
                         ) : (
                           <ul className="flex min-w-0 flex-col gap-0.5 text-sm">
                             {shifts.slice(0, SHOWN).map((s) => (
                               <li key={s.id} className="min-w-0">
                                 <Link href={shiftHref(s, place)} aria-label={shiftName(s, lang, t)} title={shiftName(s, lang, t)} className="link link-hover block truncate text-base-content no-underline">
-                                  <span className="tabular-nums text-secondary">{clock(s.start.time, lang)}</span> {s.name}
+                                  <span className="tabular-nums text-secondary">{shortClock(s.start.time, lang)}</span> {firstName(s.name)}
                                 </Link>
                               </li>
                             ))}

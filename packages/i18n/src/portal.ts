@@ -167,6 +167,8 @@ export interface PortalWords {
   noShiftsText: string;
   dayTimeline: string;
   timelineNow: (time: string) => string;
+  /** Day: a night shift from the day before that runs into this one, marked "From Sun". */
+  fromDay: (day: string) => string;
   /** List: the month's shifts, a search by name, and its columns. */
   listCount: (n: number, month: string) => string;
   listSearch: string;
@@ -554,6 +556,7 @@ const en: PortalWords = {
   noShiftsText: "No one is on the roster for this day. Add a shift to fill it.",
   dayTimeline: "Shifts across the day",
   timelineNow: (time) => `The red line is the time now, ${time}.`,
+  fromDay: (day) => `From ${day}`,
   listCount: (n, month) => (n === 1 ? `1 shift in ${month}` : `${n} shifts in ${month}`),
   listSearch: "Search by name",
   noShiftsIn: (month) => `No shifts in ${month}`,
@@ -910,6 +913,7 @@ const es: PortalWords = {
   noShiftsText: "No hay nadie en los turnos de este día. Agregue un turno para cubrirlo.",
   dayTimeline: "Turnos a lo largo del día",
   timelineNow: (time) => `La línea roja es la hora actual, ${time}.`,
+  fromDay: (day) => `Del ${day}`,
   listCount: (n, month) => (n === 1 ? `1 turno en ${month}` : `${n} turnos en ${month}`),
   listSearch: "Buscar por nombre",
   noShiftsIn: (month) => `Sin turnos en ${month}`,

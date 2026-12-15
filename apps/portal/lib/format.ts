@@ -27,6 +27,12 @@ export function clock(time: string, lang: Lang): string {
   return new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(LOCALES[lang], { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 }
 
+/** "11 PM" and "7:30 AM" in English, "11 p.m." in Spanish: a time in a narrow cell, the minutes only when they are not :00. */
+export function shortClock(time: string, lang: Lang): string {
+  const [h, m] = time.split(":").map(Number);
+  return new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(LOCALES[lang], { hour: "numeric", ...(m ? { minute: "2-digit" } : {}), timeZone: "UTC" });
+}
+
 /** "(559) 555-0100" as a tel: link. */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 

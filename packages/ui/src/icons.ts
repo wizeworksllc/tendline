@@ -57,6 +57,7 @@ export {
   MapPin,
   Mic,
   Minus,
+  Moon,
   Newspaper,
   Menu,
   PanelLeftClose,
