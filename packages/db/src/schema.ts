@@ -140,7 +140,7 @@ export const operatorRequests = platform.table("operator_requests", {
   hours: integer("hours"),
   requestedBy: uuid("requested_by").notNull(),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
-  decision: text("decision", { enum: ["approved", "declined"] }),
+  decision: text("decision", { enum: ["approved", "declined", "withdrawn", "expired"] }),
   decidedBy: uuid("decided_by"),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),

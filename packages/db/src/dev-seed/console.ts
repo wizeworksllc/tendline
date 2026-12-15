@@ -4,10 +4,10 @@
 // changes (TEN-06, TEN-10) about the seeded agencies. Needs the seeded
 // operators, so dev-logins runs it after making them. Written as the owner:
 // these tables are the platform's, not an agency's.
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { OperatorEventAction, OperatorEventDetail } from "@tendline/contracts";
 import type { Db } from "../client.ts";
-import { operatorEvents, operators, tenantDomains, tenants, walkthroughRequests } from "../schema.ts";
+import { operatorEvents, operatorRequests, operators, tenantDomains, tenants, walkthroughRequests } from "../schema.ts";
 
 /** Made-up agencies asking for a walkthrough: who, where, and how many days ago. */
 const ASKED = [
@@ -47,7 +47,7 @@ export async function seedConsole(db: Db): Promise<number> {
   const [logged] = await db.select({ id: operatorEvents.id }).from(operatorEvents).limit(1);
   if (logged) {
     await datesFromLog(db);
-    return made;
+    return made + (await waitingRequest(db, support.id));
   }
   const agencies = await db.select({ id: tenants.id, slug: tenants.slug }).from(tenants).orderBy(asc(tenants.slug));
   const rows: { at: ReturnType<typeof daysAgo>; operatorId: string; action: OperatorEventAction; tenantId: string | null; detail: OperatorEventDetail }[] = [];
@@ -76,7 +76,32 @@ export async function seedConsole(db: Db): Promise<number> {
   for (const w of ASKED.filter((x) => x.answered)) rows.push({ at: daysAgo(w.days - 1, "09:10"), operatorId: support.id, action: "walkthrough_answered", tenantId: null, detail: {} });
   await db.insert(operatorEvents).values(rows);
   await datesFromLog(db);
-  return made + rows.length;
+  return made + rows.length + (await waitingRequest(db, support.id));
+}
+
+/**
+ * TEN-10: Break-glass in dev. A request nobody answered within 24 hours ends as
+ * expired (0106), so an old one never sits waiting for days. Then, when no
+ * support access is waiting, the support operator asks for some, so the
+ * approve path is there to try: either admin can answer it. Runs on every seed
+ * (each dev release), so dev always has one fresh waiting request.
+ */
+async function waitingRequest(db: Db, askerId: string): Promise<number> {
+  await db.execute(sql`select platform.expire_operator_requests()`);
+  const [waiting] = await db
+    .select({ id: operatorRequests.id })
+    .from(operatorRequests)
+    .where(and(eq(operatorRequests.kind, "break_glass"), isNull(operatorRequests.decision)))
+    .limit(1);
+  const [agency] = await db.select({ id: tenants.id }).from(tenants).where(inArray(tenants.status, ["onboarding", "active"])).orderBy(asc(tenants.slug)).limit(1);
+  if (waiting || !agency) return 0;
+  const ask = { access: "read" as const, hours: 1 };
+  const [made] = await db
+    .insert(operatorRequests)
+    .values({ tenantId: agency.id, kind: "break_glass", reason: "Mileage export shows the wrong total for one week", ticket: "SUP-1187", ...ask, requestedBy: askerId })
+    .returning({ id: operatorRequests.id });
+  await db.insert(operatorEvents).values({ operatorId: askerId, action: "request_made", tenantId: agency.id, detail: { requestId: made!.id, requestKind: "break_glass", ...ask } });
+  return 2;
 }
 
 /**

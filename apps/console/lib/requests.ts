@@ -6,7 +6,7 @@ import type { BreakGlassPage, OperatorRequest, OperatorRequestState } from "@ten
 import { consoleWords } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 
-const TONE: Record<OperatorRequestState, Tone> = { waiting: "waiting", approved: "ok", running: "warning", declined: "muted", ended: "muted" };
+const TONE: Record<OperatorRequestState, Tone> = { waiting: "waiting", approved: "ok", running: "warning", declined: "muted", withdrawn: "muted", expired: "muted", ended: "muted" };
 
 export const requestState = (r: Pick<OperatorRequest, "state">) => ({ text: consoleWords.requestState[r.state], tone: TONE[r.state] });
 
@@ -43,6 +43,9 @@ export function openRequests(page: Pick<BreakGlassPage, "open">) {
   const running = page.open.filter((r) => r.state === "running").length;
   return { waiting, running, total: waiting + running };
 }
+
+/** TEN-10: the Break-glass form's agency starts unchosen; sent that way, this is the field's error. */
+export const missingAgency = (value: string): string | null => (value ? null : consoleWords.breakGlass.agencyMissing);
 
 /** The line under the Tenants page's count: which of them are open. */
 export function openRequestsLine({ waiting, running }: { waiting: number; running: number }): string {

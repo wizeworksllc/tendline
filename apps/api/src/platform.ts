@@ -6,7 +6,7 @@
 import { consoleWords, terms } from "@tendline/i18n";
 import { csv } from "@tendline/documents";
 import { Hono, type Context } from "hono";
-import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
   authSchema,
   getMailBranding,
@@ -37,6 +37,7 @@ import {
   DOMAIN_KINDS,
   OPERATOR_EVENT_PAGE_SIZE,
   OPERATOR_REASON_MIN,
+  OPERATOR_REQUEST_WAIT_HOURS,
   OPERATOR_REQUEST_KINDS,
   TENANT_FLAGS,
   TENANT_FLAGS_NOT_BUILT,
@@ -136,7 +137,7 @@ export function usageCsv(page: UsagePage): string {
 
 function requestState(r: { decision: string | null; endsAt: Date | null; endedAt: Date | null; kind: string }, now: Date): OperatorRequestState {
   if (r.decision === null) return "waiting";
-  if (r.decision === "declined") return "declined";
+  if (r.decision === "declined" || r.decision === "withdrawn" || r.decision === "expired") return r.decision;
   if (r.kind !== "break_glass") return "approved";
   if (r.endedAt || (r.endsAt && r.endsAt <= now)) return "ended";
   return "running";
@@ -296,7 +297,15 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 
   const tenantRef = (t: { id: string; slug: string; name: string }): TenantRef => ({ id: t.id, slug: t.slug, name: t.name });
 
+  /**
+   * TEN-10: a request nobody answered within OPERATOR_REQUEST_WAIT_HOURS ends as
+   * expired, and is logged (0106). Called before every read or change of
+   * requests, as running access ends by time when it is read.
+   */
+  const expireWaiting = (tx: Tx) => tx.execute(sql`select platform.expire_operator_requests()`);
+
   const listRequests = async (tx: Tx, where: SQL): Promise<OperatorRequest[]> => {
+    await expireWaiting(tx);
     const rows = await tx.execute<{
       id: string; tenant_id: string; slug: string; tenant_name: string; kind: OperatorRequestKind; reason: string; ticket: string | null;
       access: "read" | "write" | null; hours: number | null; requested_by: string; requester: string; requested_at: string;
@@ -814,7 +823,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       // Every request still waiting for a second operator, of any kind, so the second operator finds it here.
       const all = await listRequests(tx, sql`r.decision is null or (r.kind = 'break_glass' and (r.ends_at > now() or r.requested_at > ${since.toISOString()}::timestamptz))`);
       const open = all.filter((x) => x.state === "waiting" || x.state === "running");
-      const recent = all.filter((x) => x.kind === "break_glass" && (x.state === "ended" || x.state === "declined"));
+      const recent = all.filter((x) => x.kind === "break_glass" && x.state !== "waiting" && x.state !== "running");
       // TEN-10: who can say yes to this operator: every other active platform admin.
       const approvers = await tx
         .select({ id: operators.id, name: operators.name })
@@ -852,6 +861,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (kind === "break_glass" && !["onboarding", "active"].includes(detail.status)) throw new Invalid("A suspended or closed agency gets no support access");
     try {
       await asOperator(c, async (tx) => {
+        // An expired request no longer holds the agency's one waiting place.
+        await expireWaiting(tx);
         const [made] = await tx.insert(operatorRequests).values({ tenantId, kind, reason, ticket, access, hours, requestedBy: c.var.operator.id }).returning({ id: operatorRequests.id });
         // The reason and ticket stay on the request: they are the operator's own words.
         await logEvent(tx, c, "request_made", tenantId, requestDetail({ id: made!.id, kind, access, hours }));
@@ -864,7 +875,18 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   });
 
   const requestRow = (c: Context<PlatformEnv>, id: string) =>
-    asOperator(c, async (tx) => (await tx.select().from(operatorRequests).where(eq(operatorRequests.id, id)))[0] ?? null);
+    asOperator(c, async (tx) => {
+      await expireWaiting(tx);
+      return (await tx.select().from(operatorRequests).where(eq(operatorRequests.id, id)))[0] ?? null;
+    });
+
+  /** Why a request can no longer be answered or withdrawn. */
+  const answered = (decision: string) =>
+    decision === "expired"
+      ? `This request ran out: nobody answered it within ${OPERATOR_REQUEST_WAIT_HOURS} hours. Ask again if it is still needed`
+      : decision === "withdrawn"
+        ? "The operator who asked withdrew this request"
+        : "This request is already decided";
 
   /**
    * Emails every active Owner of the agency that support can see its data
@@ -896,7 +918,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const id = c.req.param("id");
     const req = UUID.test(id) ? await requestRow(c, id) : null;
     if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
-    if (req.decision) throw new Invalid("This request is already decided");
+    if (req.decision) throw new Invalid(answered(req.decision));
     if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "A second operator must approve your own request");
     const now = new Date();
     const endsAt = req.kind === "break_glass" ? new Date(now.getTime() + req.hours! * 3_600_000) : null;
@@ -933,12 +955,33 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const id = c.req.param("id");
     const req = UUID.test(id) ? await requestRow(c, id) : null;
     if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
-    if (req.decision) throw new Invalid("This request is already decided");
-    if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Ask a second operator to decide, or leave it to run out");
+    if (req.decision) throw new Invalid(answered(req.decision));
+    if (req.requestedBy === c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Withdraw your own request instead, or ask a second operator to decide");
     await asOperator(c, async (tx) => {
       await tx.update(operatorRequests).set({ decision: "declined", decidedBy: c.var.operator.id, decidedAt: new Date() }).where(eq(operatorRequests.id, id));
       await logEvent(tx, c, "request_declined", req.tenantId, requestDetail(req));
     });
+    return c.json({ ok: true });
+  });
+
+  // TEN-06, TEN-10: the operator who asked takes back a request nobody has answered yet. Nobody else can.
+  r.post("/requests/:id/withdraw", async (c) => {
+    const id = c.req.param("id");
+    const req = UUID.test(id) ? await requestRow(c, id) : null;
+    if (!req) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (req.requestedBy !== c.var.operator.id) return fail(c, 403, "FORBIDDEN", "Only the operator who asked can withdraw a request");
+    if (req.decision) throw new Invalid(answered(req.decision));
+    const done = await asOperator(c, async (tx) => {
+      // Only while it still waits: a second operator may have answered a moment ago.
+      const rows = await tx
+        .update(operatorRequests)
+        .set({ decision: "withdrawn", decidedAt: new Date() })
+        .where(and(eq(operatorRequests.id, id), isNull(operatorRequests.decision)))
+        .returning({ id: operatorRequests.id });
+      if (rows.length) await logEvent(tx, c, "request_withdrawn", req.tenantId, requestDetail(req));
+      return rows.length > 0;
+    });
+    if (!done) throw new Invalid("A second operator answered this request a moment ago. Reload the page");
     return c.json({ ok: true });
   });
 

@@ -3,13 +3,16 @@
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@wizeworks/silicaui-react";
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { approve, decline, endAccess, openAgency } from "@/app/actions";
+import { consoleWords } from "@tendline/i18n";
+import { approve, decline, endAccess, openAgency, withdraw } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 
+const w = consoleWords.breakGlass;
+
 /**
- * The second operator's answer to a waiting request, or the end of running
- * support access. The API refuses anyone who may not; the buttons only show
- * to operators who may.
+ * The second operator's answer to a waiting request, the asker's withdrawal of
+ * it, or the end of running support access. The API refuses anyone who may
+ * not; the buttons only show to operators who may.
  */
 export function RequestActions({
   id,
@@ -18,6 +21,8 @@ export function RequestActions({
   canDecide,
   canEnd,
   canOpen = false,
+  canWithdraw = false,
+  tenantName,
   endTitle,
 }: {
   id: string;
@@ -28,12 +33,16 @@ export function RequestActions({
   canEnd: boolean;
   /** TEN-10: the operator who holds a running grant can open the agency's staff app. */
   canOpen?: boolean;
+  /** TEN-10: the operator who asked can take back a request nobody has answered. */
+  canWithdraw?: boolean;
+  /** The agency's name, for the withdraw question. */
+  tenantName: string;
   endTitle: string;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [opening, startOpen] = useTransition();
-  if (!canDecide && !canEnd && !canOpen) return null;
+  if (!canDecide && !canEnd && !canOpen && !canWithdraw) return null;
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap gap-2">
@@ -60,6 +69,17 @@ export function RequestActions({
               Decline
             </Button>
           </>
+        )}
+        {canWithdraw && (
+          <ConfirmButton
+            trigger={(open) => <Button size="sm" onClick={open}>{w.withdraw}</Button>}
+            title={w.withdrawTitle(tenantName)}
+            lines={[...w.withdrawLines]}
+            confirmLabel={w.withdrawConfirm}
+            pendingLabel={w.withdrawPending}
+            cancelLabel={w.withdrawKeep}
+            run={() => withdraw(id)}
+          />
         )}
         {canOpen && (
           <Button
