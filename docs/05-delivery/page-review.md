@@ -169,10 +169,10 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | Sign in | `/sign-in` | none | review | 9 | |  | Tendline logo above the form, no panel. Fine. |
-| C02 | Two-step setup | `/two-step` | Platform admin | todo | | | | |
-| C03 | Forgot password | `/forgot-password` | none | todo | | | | |
-| C04 | Set password | `/set-password` | link from email | todo | | | | |
+| C01 | Sign in | `/sign-in` | none | done | 9 | 9 |  | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
+| C02 | Two-step setup | `/two-step` | Platform admin | later |  |  | | With S02/F02 two-step |
+| C03 | Forgot password | `/forgot-password` | none | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
+| C04 | Set password | `/set-password` | link from email | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
 | C05 | Tenants | `/tenants` | Platform admin | fixing | 7 | 7 | | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
 | C06 | Tenant detail | `/tenants/[slug]` | Platform admin | todo | | | | |
 | C07 | Usage | `/usage` | Platform admin | todo | | | | |
