@@ -130,7 +130,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P09 | Add a shift | `/shifts/new` | House manager | fixing | 7 | | | Who starts on the first name, so one tap adds a shift for the wrong person; end-time hint is hard to read (show the real end day); no top line; no Español link on this page |
 | P10 | Training | `/training` | House manager | done | 9 | 9 | #234 | Round 2: house manager has only the staff course; Your staff table on Training (Home keeps a short summary); same second sentence in portal, field and staff |
 | P11 | Lesson player | `/training/[id]` | House manager | done | 9 | 9 | #232 #236 | Round 2: PDF questions show and the lesson finishes; list hint "Read, then 1 question" |
-| P12 | Article | `/library/[id]` | Family | ready | 9 | 8 | #238 | Round 2: Back goes to Help when opened from Help, Help lit; Guide/News label; More guides panel; seed says Add shift and the office. Opened from Help, Back always goes to Documents; label "Library" vs "guides"; no Related (field article has it); guide text says "Add a shift" and "the agency" (office elsewhere) |
+| P12 | Article | `/library/[id]` | Family | fixing | 9 | 7 | #238 | Round 2: Back goes to Help when opened from Help, Help lit; Guide/News label; More guides panel; seed says Add shift and the office. Opened from Help, Back always goes to Documents; label "Library" vs "guides"; no Related (field article has it); guide text says "Add a shift" and "the agency" (office elsewhere) |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
