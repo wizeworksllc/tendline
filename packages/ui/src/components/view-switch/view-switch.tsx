@@ -20,7 +20,7 @@ export function ViewSwitch<K extends string>({
   views: { key: K; text: string; href: string }[];
   link?: ElementType;
 }) {
-  const item = (on: boolean) => `btn join-item max-sm:flex-auto max-sm:px-2 ${on ? "btn-active" : ""}`;
+  const item = (on: boolean) => `btn join-item max-sm:flex-auto max-sm:px-2 ${on ? "btn-primary" : ""}`;
   return (
     <nav aria-label={label}>
       <Join className="max-sm:flex max-sm:w-full">
