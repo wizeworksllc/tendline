@@ -4762,6 +4762,9 @@ export const OPERATOR_EVENT_ACTIONS = [
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** Rows on one page of the operator audit log. */
 export const OPERATOR_EVENT_PAGE_SIZE = 25;
+/** The console audit log's filters in the address, as GET /platform/audit takes them (C10). */
+export const OPERATOR_EVENT_QUERY = ["tenant", "action", "operator", "page"] as const;
+export type OperatorEventQuery = Partial<Record<(typeof OPERATOR_EVENT_QUERY)[number], string>>;
 
 /** What a change was. Only the keys its action uses are set. */
 export interface OperatorEventDetail {
@@ -4787,6 +4790,13 @@ export interface OperatorEventDetail {
   passed?: boolean;
   /** usage_downloaded: the month, YYYY-MM. */
   month?: string;
+  /** owner_invited: who was invited. Operator-side contact data, never a client's. */
+  name?: string;
+  email?: string;
+  /** tenant_created: the addresses made with the agency. went_live: the connected addresses it went live on. */
+  hosts?: string[];
+  /** walkthrough_answered: the agency that asked, as it wrote its name on the form. */
+  agency?: string;
 }
 
 /** One row of GET /api/v1/platform/audit. `at` is ISO 8601. */
@@ -4800,7 +4810,7 @@ export interface OperatorEvent {
   detail: OperatorEventDetail;
 }
 
-/** GET /api/v1/platform/audit?tenant=&page= : newest first, OPERATOR_EVENT_PAGE_SIZE a page. */
+/** GET /api/v1/platform/audit?tenant=&action=&operator=&page= : newest first, OPERATOR_EVENT_PAGE_SIZE a page. The filters combine. */
 export interface OperatorEventPage {
   items: OperatorEvent[];
   /** 1-based. */
@@ -4810,8 +4820,14 @@ export interface OperatorEventPage {
   total: number;
   /** The agency filtered on, or null for all. */
   tenantId: string | null;
+  /** The kind of change filtered on, or null for all. */
+  action: OperatorEventAction | null;
+  /** The operator filtered on, or null for all. */
+  operatorId: string | null;
   /** Every agency, to filter by. */
   tenants: TenantRef[];
+  /** Every operator who appears in the log, by name, to filter by. */
+  operators: { id: string; name: string }[];
 }
 /** TEN-07: the clocks a new agency can start on. Any IANA zone is accepted by the API; these are the ones offered. */
 export const AGENCY_TIME_ZONES = ["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu"] as const;

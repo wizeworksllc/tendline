@@ -68,9 +68,10 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     const created = await change(() =>
       call("/platform/tenants", ops.admin, { method: "POST", body: { slug: "valleyoak", name: "Valley Oak Behavior", defaultLanguage: "en", timeZone: "America/Los_Angeles" } }),
     );
-    // TEN-02: its four addresses under Tendline's name come with it, in the same row.
+    // TEN-02: its four addresses under Tendline's name come with it, in the same row, which names them (C10).
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ action: "tenant_created", operator: ops.admin });
+    expect(created[0]!.detail).toEqual({ hosts: ["app.valleyoak.localhost", "field.valleyoak.localhost", "portal.valleyoak.localhost", "valleyoak.localhost"] });
     tenantId = created[0]!.tenant!;
 
     expect(await change(() => call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { name: "Valley Oak Behavior Group" } }))).toEqual([
@@ -100,10 +101,15 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
       { action: "domain_removed", operator: ops.admin, tenant: tenantId, detail: { host: "staff.valleyoak.localhost", domainKind: "app" } },
     ]);
 
-    // The Owner's name and email stay in the agency's own log, not here.
-    const invited = await change(() => call(`/platform/tenants/${tenantId}/owner`, ops.admin, { method: "POST", body: { name: "Rafael Owner", email: "rafael@valleyoak.example.test" } }));
-    expect(invited).toEqual([{ action: "owner_invited", operator: ops.admin, tenant: tenantId, detail: {} }]);
-    expect((await change(() => call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { status: "active" } }))).map((x) => x.action)).toEqual(["went_live"]);
+    // C10: who was invited: an Owner is the agency's staff, never a client.
+    const invited = await change(() => call(`/platform/tenants/${tenantId}/owner`, ops.admin, { method: "POST", body: { name: "Rafael Owner", email: "Rafael@ValleyOak.example.test" } }));
+    expect(invited).toEqual([{ action: "owner_invited", operator: ops.admin, tenant: tenantId, detail: { name: "Rafael Owner", email: "rafael@valleyoak.example.test" } }]);
+    // C10: the connected addresses it went live on.
+    const live = await change(() => call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { status: "active" } }));
+    expect(live.map((x) => x.action)).toEqual(["went_live"]);
+    expect([...(live[0]!.detail.hosts as string[])].sort()).toEqual(
+      ["app.valleyoak.localhost", "field.valleyoak.localhost", "office.valleyoak.localhost", "portal.valleyoak.localhost", "valleyoak.localhost"],
+    );
 
     // A refused change writes nothing.
     expect(await change(() => call(`/platform/tenants/${tenantId}`, ops.support, { method: "PATCH", body: { name: "Not allowed" } }), [403])).toEqual([]);
@@ -135,6 +141,13 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
   });
 
   it("TEN-06 records platform changes with no agency", async () => {
+    // C10: a walkthrough answered names the agency that asked; the contact's own details stay on Walkthroughs.
+    const [asked] = await t.owner.db.execute<{ id: string }>(
+      sql`insert into platform.walkthrough_requests (name, email, agency) values ('Marisol Ybarra', 'marisol@harvestbehavior.example.test', 'Harvest Behavior Partners') returning id`,
+    );
+    expect(await change(() => call(`/platform/walkthroughs/${asked!.id}/answered`, ops.second, { method: "POST" }))).toEqual([
+      { action: "walkthrough_answered", operator: ops.second, tenant: null, detail: { agency: "Harvest Behavior Partners" } },
+    ]);
     const today = new Date().toISOString().slice(0, 10);
     expect(await change(() => call("/platform/restore-tests", ops.support, { method: "POST", body: { testedOn: today, passed: true, note: "Restored the nightly dump to a scratch server" } }))).toEqual([
       { action: "restore_test_logged", operator: ops.support, tenant: null, detail: { testedOn: today, passed: true } },
@@ -164,6 +177,38 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     expect(next.page).toBe(2);
     expect(next.items.map((x) => x.id)).not.toContain(first.items.at(-1)!.id);
     expect(next.items.at(-1)!.action).toBe("tenant_created");
+  });
+
+  it("TEN-06 filters the log by kind of change and by operator, with the agency and a page at a time (C10)", async () => {
+    const all = await json<OperatorEventPage>(await call("/platform/audit", ops.support));
+    // Only operators who appear in the log are offered, by name.
+    expect(all.operators.map((o) => o.name)).toEqual(["Ines Admin", "Lupe Support", "Omar Second"]);
+    expect(all).toMatchObject({ action: null, operatorId: null });
+
+    const renamed = await json<OperatorEventPage>(await call("/platform/audit?action=tenant_renamed", ops.support));
+    expect(renamed.action).toBe("tenant_renamed");
+    expect(renamed.total).toBe(1);
+    expect(renamed.items.map((x) => x.action)).toEqual(["tenant_renamed"]);
+
+    const bySupport = await json<OperatorEventPage>(await call(`/platform/audit?operator=${ops.support}`, ops.admin));
+    expect(bySupport.operatorId).toBe(ops.support);
+    expect(bySupport.items.length).toBeGreaterThan(0);
+    expect(bySupport.items.every((x) => x.operator.id === ops.support)).toBe(true);
+    expect(new Set(bySupport.items.map((x) => x.action))).toEqual(new Set(["request_made", "access_ended", "restore_test_logged"]));
+
+    // All three together: Ines's plan changes to Valley Oak, two pages of them.
+    const plans = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&action=plan_changed&operator=${ops.admin}`, ops.support));
+    expect(plans).toMatchObject({ tenantId, action: "plan_changed", operatorId: ops.admin, total: OPERATOR_EVENT_PAGE_SIZE + 1 });
+    expect(plans.items).toHaveLength(OPERATOR_EVENT_PAGE_SIZE);
+    expect(plans.items.every((x) => x.action === "plan_changed" && x.operator.id === ops.admin && x.tenant?.id === tenantId)).toBe(true);
+    const rest = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&action=plan_changed&operator=${ops.admin}&page=2`, ops.support));
+    expect(rest.items).toHaveLength(1);
+    expect(rest.items[0]!.detail).toEqual({ from: null, to: "Option B" });
+    // A filter that matches nothing is an empty page, not an error.
+    expect((await json<OperatorEventPage>(await call(`/platform/audit?tenant=${demoId}&action=plan_changed`, ops.support))).total).toBe(0);
+    // An unknown kind or a malformed id is ignored, as an unknown agency is.
+    const odd = await json<OperatorEventPage>(await call("/platform/audit?action=dropped_tables&operator=nobody", ops.support));
+    expect(odd).toMatchObject({ action: null, operatorId: null, total: all.total });
   });
 
   it("TEN-06 keeps the log from anyone but an operator, and from every change", async () => {
