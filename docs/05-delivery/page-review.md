@@ -66,7 +66,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S50 | Settings (index) | `/settings` | Owner | ready | 7 → 9 | | | Opens General. |
 | S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
 | S52 | Settings: Branding | `/settings/branding` | Owner | ready | 7 → 9 | | | Checked. |
-| S52b | Settings: Domains | `/settings/domains` | Owner | fixing | 9 | | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
+| S52b | Settings: Domains | `/settings/domains` | Owner | done | 9 | 9 | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
 | S53 | Settings: Website | `/settings/website` | Owner | ready | 7 → 9 | | #164 | Replace and Remove match. |
 | S54 | Settings: Users and roles | `/settings/users` | Owner | ready | 7 → 9 | | #163 | Rows two lines; sign-in badge with last active under it. |
 | S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 | Badges never wrap; Counties column narrower. |
@@ -179,7 +179,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C07 | Usage | `/usage` | Platform admin | done | 9 | 9 | #252 | Past months show today's Files stored (Oct = Dec numbers); "(D-16)" decision ID in the help text; says "use it for invoices" but no download; long column help on phone |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | done | 9 | 9 | #250 | Mark answered button stacked under the badge in State; no Email button (only a mailto link); phone card label/value ragged, "4 days ago" floats with no label |
 | C09 | Break-glass | `/break-glass` | Platform admin | fixing | 7 | 7 | | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page |
-| C10 | Audit log | `/audit-log` | Platform admin | review | 7 | | | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
+| C10 | Audit log | `/audit-log` | Platform admin | fixing | 7 | | | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
 
 ## Emails
 
