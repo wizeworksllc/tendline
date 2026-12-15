@@ -41,6 +41,7 @@ import {
   TRIP_STARTS,
   CLIENT_SERVICES,
   TESTIMONIAL_ROLES,
+  MESSAGE_TOPICS,
   type NoteField,
   type NoteAnswers,
   CLIENT_STATUSES,
@@ -737,6 +738,22 @@ export const websiteServices = app.table("website_services", {
   body: jsonb("body").$type<LocalText>(),
   steps: jsonb("steps").$type<LocalText[]>().notNull().default([]),
   ...audit,
+});
+
+/** WEB-16: a message a visitor sent from the website's contact page (migration 0110). */
+export const websiteMessages = app.table("website_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  key: uuid("key"),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  topic: text("topic", { enum: MESSAGE_TOPICS }).notNull(),
+  body: text("body").notNull(),
+  lang: text("lang", { enum: ["en", "es"] }).notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  doneBy: uuid("done_by"),
 });
 
 /** WEB-15: what a person said about the agency, shown with their written agreement (migration 0109). */

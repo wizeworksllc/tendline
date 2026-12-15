@@ -4,7 +4,8 @@ import { addMember, removeMember, type Auth } from "@tendline/auth";
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { billingHolds } from "./billing.ts";
-import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits,
+  websiteMessages, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   STAFF_ROLES,
@@ -530,6 +531,9 @@ export function staffRoutes(db: Db, auth?: Auth) {
           .from(referrals)
           .where(and(eq(referrals.status, "new"), sql`${referrals.respondBy} < now() + interval '24 hours'`));
         out.referrals = due!.n;
+        // WEB-16: messages from the website no one has marked done.
+        const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(websiteMessages).where(isNull(websiteMessages.doneAt));
+        out.messages = waiting!.n;
       }
       if (can(roles, "billing_worksheets", "read")) out.billingHolds = await billingHolds(tx);
       if (can(roles, "staff_records", "write")) out.expiringCredentials = await credentialProblems(tx);

@@ -67,6 +67,14 @@ export interface MailWords {
     next: string;
     why: string;
   };
+  newMessage: {
+    subject: string;
+    preheader: string;
+    heading: string;
+    lede: string;
+    open: string;
+    why: string;
+  };
   newReferral: {
     subject: (reference: string) => string;
     preheader: (due: string) => string;
@@ -254,6 +262,14 @@ const en: MailWords = {
     button: "Open Walkthroughs",
     next: "Reply to this email to write to them. Their message, if they left one, is in the Tendline console under Walkthroughs. Mark the request answered there once you have.",
     why: "You get this because your address is set to receive walkthrough requests from tendline.app.",
+  },
+  newMessage: {
+    subject: "New message from your website",
+    preheader: "Read it and answer it in Messages.",
+    heading: "Someone sent a message from your website",
+    lede: "Read it and answer it in Messages. This email leaves out who sent it and what it says.",
+    open: "Open Messages",
+    why: "Sent to the agency’s intake inbox for each message from its website contact page.",
   },
   newReferral: {
     subject: (reference) => `New referral from the website: ${reference}`,
@@ -445,6 +461,14 @@ const es: MailWords = {
     button: "Abrir Walkthroughs",
     next: "Responda a este correo para escribirle. Su mensaje, si dejó uno, está en la consola de Tendline, en Walkthroughs. Márquela como respondida allí cuando lo haga.",
     why: "Recibe esto porque su dirección está configurada para recibir las solicitudes de demostración de tendline.app.",
+  },
+  newMessage: {
+    subject: "Nuevo mensaje de su sitio web",
+    preheader: "Léalo y respóndalo en Mensajes.",
+    heading: "Alguien envió un mensaje desde su sitio web",
+    lede: "Léalo y respóndalo en Mensajes. Este correo no dice quién lo envió ni qué dice.",
+    open: "Abrir Mensajes",
+    why: "Se envía al buzón de admisión de la agencia por cada mensaje de la página de contacto de su sitio web.",
   },
   newReferral: {
     subject: (reference) => `Nueva referencia del sitio web: ${reference}`,

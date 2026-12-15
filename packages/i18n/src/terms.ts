@@ -84,6 +84,7 @@ import type {
   Audience,
   JobSchedule,
   TestimonialRole,
+  MessageTopic,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -185,6 +186,8 @@ export interface Terms {
   jobSchedule: Record<JobSchedule, string>;
   /** WEB-15: who said a testimonial. */
   testimonialRole: Record<TestimonialRole, string>;
+  /** WEB-16: what a website message is about. */
+  messageTopic: Record<MessageTopic, string>;
   /** Why a view of the calls page is empty. */
   crisisCallViewEmpty: Record<CrisisCallView, string>;
   referralSource: Record<ReferralSource, string>;
@@ -499,6 +502,7 @@ const en: Terms = {
     staff: "Home or program staff",
     coordinator: "Service Coordinator",
   },
+  messageTopic: { services: "Our services", private_pay: "Paying privately", careers: "Working here", general: "Something else" },
   audience: {
     coordinator: "I am a service coordinator",
     family: "I am a parent or family member",
@@ -725,6 +729,7 @@ const en: Terms = {
     website_block: "Home page section",
     website_service: "Service on the website",
     website_testimonial: "Testimonial",
+    website_message: "Website message",
     job_opening: "Open role",
     agency_domain: "Web address",
     phone_call: "Phone call",
@@ -1017,6 +1022,7 @@ const es: Terms = {
     staff: "Personal de residencia o programa",
     coordinator: "Coordinador de servicios",
   },
+  messageTopic: { services: "Nuestros servicios", private_pay: "Pago privado", careers: "Trabajar aquí", general: "Otra cosa" },
   audience: {
     coordinator: "Soy coordinador de servicios",
     family: "Soy padre, madre o familiar",
@@ -1243,6 +1249,7 @@ const es: Terms = {
     website_block: "Sección de la página principal",
     website_service: "Servicio en el sitio web",
     website_testimonial: "Testimonio",
+    website_message: "Mensaje del sitio web",
     job_opening: "Puesto abierto",
     agency_domain: "Dirección web",
     phone_call: "Llamada telefónica",

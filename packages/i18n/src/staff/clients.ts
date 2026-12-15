@@ -6,6 +6,27 @@
 import { possessive } from "../possessive.ts";
 
 const en = {
+  /** WEB-16: messages from the website's contact page. */
+  messages: {
+    title: "Messages",
+    lede: "What visitors wrote on your website's contact page. Answer by email or phone, then mark it done.",
+    tabs: "Messages by status",
+    waiting: "Waiting",
+    done: "Done",
+    noneWaiting: "No messages waiting. New ones from your website show here.",
+    noneDone: "No messages marked done yet.",
+    inSpanish: "Wrote in Spanish",
+    doneBy: (who: string | null, when: string) => (who ? `Done by ${who}, ${when}` : `Done ${when}`),
+    markDone: "Mark done",
+    markWaiting: "Mark waiting",
+    reply: "Email",
+    call: "Call",
+    remove: "Delete message",
+    keep: "Keep",
+    deleted: "The message is deleted",
+    cannotUndo: "You cannot undo this",
+    removeTitle: (name: string) => `Delete the message from ${name}?`,
+  },
   /** Field labels that many client, referral and plan forms share. */
   field: {
     firstName: "First name",
@@ -838,6 +859,26 @@ const en = {
 type Words = typeof en;
 
 const es: Words = {
+  messages: {
+    title: "Mensajes",
+    lede: "Lo que escribieron los visitantes en la página de contacto de su sitio web. Responda por correo o por teléfono y luego márquelo como hecho.",
+    tabs: "Mensajes por estado",
+    waiting: "En espera",
+    done: "Hechos",
+    noneWaiting: "No hay mensajes en espera. Los nuevos de su sitio web aparecen aquí.",
+    noneDone: "Aún no hay mensajes marcados como hechos.",
+    inSpanish: "Escribió en español",
+    doneBy: (who, when) => (who ? `Hecho por ${who}, ${when}` : `Hecho ${when}`),
+    markDone: "Marcar hecho",
+    markWaiting: "Marcar en espera",
+    reply: "Correo",
+    call: "Llamar",
+    remove: "Eliminar mensaje",
+    keep: "Conservar",
+    deleted: "El mensaje se elimina",
+    cannotUndo: "No se puede deshacer",
+    removeTitle: (name) => `¿Eliminar el mensaje de ${name}?`,
+  },
   field: {
     firstName: "Nombre",
     lastName: "Apellido",

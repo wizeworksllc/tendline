@@ -51,6 +51,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // Referrals.
   [READ, p("/referrals(/.*)?|/referral-files/:id"), need("referrals", "read")],
   [WRITE, p("/referrals(/.*)?"), need("referrals", "write")],
+  // WEB-16: messages from the website go to the people who answer referrals.
+  [READ, p("/website-messages"), need("referrals", "read")],
+  [WRITE, p("/website-messages/:id"), need("referrals", "write")],
 
   // Visits: booking, the visit itself, notes, data, review.
   [["POST"], p("/visits/:id/(check-in|check-out)"), need("check_in", "write")],

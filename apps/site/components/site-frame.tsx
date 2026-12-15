@@ -18,7 +18,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
     ...(hasServices ? [{ href: "/services", label: t.services, icon: "services" } as const] : []),
     ...(hasAbout(site) ? [{ href: "/about", label: t.aboutShort, icon: "about" } as const] : []),
     ...(site.hasResources ? [{ href: "/resources", label: t.resources, icon: "resources" } as const] : []),
-    { href: "#contact", label: t.contact, icon: "contact" },
+    { href: "/contact", label: t.contact, icon: "contact" },
   ];
   return (
     <>

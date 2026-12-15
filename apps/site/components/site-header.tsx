@@ -47,6 +47,8 @@ export function SiteHeader({
           {hasTestimonials && <Link href="/testimonials" className={`${NAV_LINK} max-lg:hidden`}>{t.testimonials}</Link>}
           {/* CONTENT-08: only when the agency has live items for the public. */}
           {hasResources && <Link href="/resources" className={`${NAV_LINK} max-md:hidden`}>{t.resources}</Link>}
+          {/* WEB-16 */}
+          <Link href="/contact" className={`${NAV_LINK} max-md:hidden`}>{t.contact}</Link>
           <LanguageLink to={lang === "es" ? "en" : "es"} label={t.otherLanguage} className={NAV_LINK} />
         </nav>
         {takesReferrals && (

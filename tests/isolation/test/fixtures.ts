@@ -27,6 +27,7 @@ import {
   websiteBlocks,
   websiteServices,
   websiteTestimonials,
+  websiteMessages,
   jobOpenings,
   reportSchedules,
   renewalRequests,
@@ -651,6 +652,13 @@ export const fixtures: Record<string, Fixture> = {
       .insert(websiteBlocks)
       .values({ kind: "team", position: 4, ...withTenantId(tenantId) })
       .returning({ id: websiteBlocks.id });
+    return r!.id;
+  },
+  website_messages: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(websiteMessages)
+      .values({ name: "Sam Rivera", email: "sam@example.test", topic: "general", body: "Do you have Saturday hours?", lang: "en", ...withTenantId(tenantId) })
+      .returning({ id: websiteMessages.id });
     return r!.id;
   },
   website_testimonials: async (tx, tenantId) => {

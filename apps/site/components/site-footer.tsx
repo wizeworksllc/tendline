@@ -160,6 +160,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
           <nav aria-label={t.forYou} className="flex flex-[1_1_9rem] flex-col">
             <span className="mb-1 font-semibold">{t.forYou}</span>
             {takesReferrals(site) && <Link href="/referral" className={FOOT_LINK}>{t.makeReferral}</Link>}
+            <Link href="/contact" className={FOOT_LINK}>{t.contactPage.title}</Link>
             {portalHref && <a href={portalHref} className={FOOT_LINK}>{t.familySignIn}</a>}
             {site.hasResources && <Link href="/resources" className={FOOT_LINK}>{t.resources}</Link>}
             {site.website.roles.length > 0 && <Link href="/careers" className={FOOT_LINK}>{t.careers}</Link>}
