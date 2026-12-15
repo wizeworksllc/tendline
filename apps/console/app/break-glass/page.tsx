@@ -109,10 +109,10 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
           </Card>
 
           <Card className="card-table order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
-            <CardBody className="gap-0 p-0">
-              <div className="px-6 pt-5 pb-3">
-                <Heading level={2} size={5}>Last 30 days</Heading>
-              </div>
+            <CardBody className="gap-2">
+              <Heading level={2} size={5}>Last 30 days</Heading>
+              {!page.recent.length && <p className="text-secondary">No support access ended, declined, withdrawn or expired in the last 30 days.</p>}
+            </CardBody>
               {page.recent.length ? (
                 <Table size="sm" stack="xl">
                   <caption className="sr-only">Support access that ended or never started, last 30 days</caption>
@@ -162,10 +162,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                     ))}
                   </tbody>
                 </Table>
-              ) : (
-                <p className="px-6 pb-5 text-secondary">No support access ended, declined, withdrawn or expired in the last 30 days.</p>
-              )}
-            </CardBody>
+              ) : null}
           </Card>
         </div>
         <div className="flex min-w-0 flex-col gap-6 max-lg:contents">

@@ -47,6 +47,10 @@ export function openRequests(page: Pick<BreakGlassPage, "open">) {
 /** TEN-10: the Break-glass form's agency starts unchosen; sent that way, this is the field's error. */
 export const missingAgency = (value: string): string | null => (value ? null : consoleWords.breakGlass.agencyMissing);
 
+/** TEN-10: the reason is checked in the page, so the form shows its own error and not the browser's bubble. */
+export const shortReason = (value: string, min: number): string | null =>
+  value.trim().length >= min ? null : consoleWords.breakGlass.reasonShort(min);
+
 /** The line under the Tenants page's count: which of them are open. */
 export function openRequestsLine({ waiting, running }: { waiting: number; running: number }): string {
   const w = consoleWords.openRequests;

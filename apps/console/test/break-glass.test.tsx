@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OperatorRequest } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
-import { ChoiceField } from "@/components/form-dialog";
-import { missingAgency, openRequests, requestState } from "@/lib/requests";
+import { ChoiceField, TextAreaField } from "@/components/form-dialog";
+import { missingAgency, openRequests, requestState, shortReason } from "@/lib/requests";
 
 const w = consoleWords.breakGlass;
 const agencies = { "a-1": "Riverbend Care", "a-2": "Valley Path Behavioral" };
@@ -50,6 +50,15 @@ describe("Break-glass ask form (TEN-10)", () => {
     const errorId = /<p id="([^"]+)" class="field-error">Choose the agency you need access to\.<\/p>/.exec(html)?.[1];
     expect(errorId).toBeTruthy();
     expect(html).toContain(`aria-describedby="${errorId}"`);
+  });
+
+  it("TEN-10 PLAT-08 a short reason shows the page's own error under Why, not the browser's bubble", () => {
+    expect(shortReason("too short", 10)).toBe("Say why in at least 10 characters.");
+    expect(shortReason("   padded   ", 10)).not.toBeNull();
+    expect(shortReason("long enough reason", 10)).toBeNull();
+    const html = renderToStaticMarkup(<TextAreaField label="Why" name="reason" error={shortReason("", 10)} />);
+    expect(html).toContain("Say why in at least 10 characters.");
+    expect(html).toContain('aria-invalid="true"');
   });
 
   it("TEN-10 withdrawn and expired requests are not open: the sidebar badge and the Tenants count leave them out", () => {

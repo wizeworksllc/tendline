@@ -29,6 +29,7 @@ export const consoleWords = {
     agency: "Agency",
     chooseAgency: "Choose an agency",
     agencyMissing: "Choose the agency you need access to.",
+    reasonShort: (min: number) => `Say why in at least ${min} characters.`,
     /** Under the asker's own waiting request: who answers it, and when it ends unanswered. */
     waitsFor: (expires: string) => `A second operator approves or declines it. If nobody does, it expires at ${expires}.`,
     withdraw: "Withdraw…",
