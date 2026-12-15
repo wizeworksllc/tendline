@@ -104,11 +104,17 @@ export const tenants = platform.table("tenants", {
 export const tenantDomains = platform.table("tenant_domains", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
-  host: text("host").notNull().unique(),
+  /** Unique per agency, and across agencies once verified (0104). */
+  host: text("host").notNull(),
   kind: text("kind", { enum: ["app", "field", "portal", "website", "card"] }).notNull(),
   isPrimary: boolean("is_primary").notNull().default(false),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   certificateStatus: text("certificate_status"),
+  /** TEN-02 (0104): the value of the TXT record at _tendline.<host> that proves the agency holds the address. */
+  verifyToken: text("verify_token").notNull().default(sql`replace(gen_random_uuid()::text, '-', '')`),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  checkState: text("check_state", { enum: ["connected", "waiting", "wrong"] }),
+  checkProblems: jsonb("check_problems").$type<{ code: string; found: string | null }[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

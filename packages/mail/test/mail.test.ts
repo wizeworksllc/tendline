@@ -8,6 +8,7 @@ import {
   TENDLINE_BRAND,
   courseFamily,
   courseStaff,
+  domainSteps,
   invoice,
   mailBrand,
   mailLanguage,
@@ -242,6 +243,23 @@ describe("DASH-05 the report email", () => {
     expect(m.text).toContain("each Monday");
     const es = render(reportReady, { report: "hours", every: "month", link: "https://x.example.test" }, { brand: tk, language: "es" });
     expect(es.text).toContain("el día 1 de cada mes");
+  });
+});
+
+describe("TEN-02 the steps sent to IT", () => {
+  const records = [
+    { type: "CNAME" as const, purpose: "route" as const, name: "app", fqdn: "app.tk.example.test", value: "edge.dev.tendline.app" },
+    { type: "TXT" as const, purpose: "own" as const, name: "_tendline.app", fqdn: "_tendline.app.tk.example.test", value: "tendline-verify=abc123abc123abc123" },
+  ];
+  it("TEN-02 names the address and each record with its value, in the agency's look and the reader's language", () => {
+    const m = render(domainSteps, { agency: "T&K Innovators", host: "app.tk.example.test", records }, { brand: tk });
+    expect(m.subject).toBe("Connect a web address for T&K Innovators");
+    expect(m.text).toContain("CNAME record, name app");
+    expect(m.text).toContain("edge.dev.tendline.app");
+    expect(m.text).toContain("tendline-verify=abc123abc123abc123");
+    expect(m.html).toContain(tk.light.primary);
+    const es = render(domainSteps, { agency: "T&K Innovators", host: "app.tk.example.test", records }, { brand: tk, language: "es" });
+    expect(es.text).toContain("Registro TXT, nombre _tendline.app");
   });
 });
 

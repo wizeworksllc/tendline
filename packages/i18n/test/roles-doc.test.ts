@@ -28,6 +28,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Training courses": "training",
   "Export all agency data": "data_export",
   "Record retention": "record_retention",
+  "Web addresses (domains)": "web_addresses",
   "News and library": "content",
 };
 const COLUMNS: Record<string, StaffRole> = { Owner: "owner", Ops: "operations", Billing: "billing", BCBA: "bcba", Consultant: "consultant", "Crisis (on call)": "crisis" };

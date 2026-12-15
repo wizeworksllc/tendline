@@ -28,15 +28,44 @@ export const consoleWords = {
     ai_pack: { label: "AI pack", about: "Consultants dictate session notes, reviewers check a note for gaps, and a referral PDF fills the referral form. A paid add-on." },
     phone_integration: { label: "Phone integration", about: "Crisis line calls logged from the phone system." },
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
-    nfc_cards: { label: "NFC check-in", about: "Phase 4. Consultants tap a card instead of scanning a code." },
+    nfc_cards: { label: "NFC check-in", about: "Consultants tap a card instead of scanning a code." },
     facility_portal: { label: "Facility portal", about: "Group homes and day programs sign in to the portal. Off: facility contacts can't sign in or be invited." },
   } satisfies Record<TenantFlag, { label: string; about: string }>,
-  /** TEN-08: under an add-on this server has no provider for. */
-  noProvider: {
-    ai_pack: "No AI model is set up on this server. On, the agency sees nothing new until one is.",
-    phone_integration: "No phone system is set up on this server. On, no calls come in until one is.",
-    payroll_direct: "No payroll service is set up on this server. On, the agency sees nothing new until one is.",
-  } satisfies Partial<Record<TenantFlag, string>>,
+  /** TEN-08: under an add-on this server has no provider for (no AI model, phone system or payroll service). */
+  noProvider: "Not set up on this server. Turning it on does nothing yet.",
+  /** TEN-08: a switch for something not built yet (TENANT_FLAGS_NOT_BUILT). */
+  notBuilt: "Not built",
+  notBuiltWhy: "Not built yet, so it stays off.",
+  /** TEN-08: what turning a switch off takes away, for the question asked first. Turning one on is instant. */
+  flagOff: {
+    ai_pack: [
+      { result: "Dictation, note checks and referral reading stop", detail: "The buttons go from the staff and consultant apps at once." },
+      { result: "Drafts already saved stay", detail: "Notes written with it keep their text and their AI-drafted label." },
+    ],
+    phone_integration: [
+      { result: "Calls are no longer logged from the phone system", detail: "Crisis calls are logged by hand again." },
+      { result: "Calls already logged stay", detail: "Nothing in the crisis call log is removed." },
+    ],
+    payroll_direct: [
+      { result: "Approved hours stop going to the payroll service", detail: "Billing staff download the payroll file instead." },
+      { result: "Periods already sent stay sent", detail: "Nothing is taken back from the payroll service." },
+    ],
+    nfc_cards: [
+      { result: "Consultants can't tap a card", detail: "They scan the card's code instead." },
+      { result: "Cards stay as they are", detail: "Every card keeps its code." },
+    ],
+    facility_portal: [
+      { result: "Every facility contact is signed out", detail: "Group home and day program staff lose the portal at their next click, and can't be invited." },
+      { result: "Families keep the portal", detail: "Only facility contacts are affected. Their records and invites are kept for when it is on again." },
+    ],
+  } satisfies Record<TenantFlag, { result: string; detail: string }[]>,
+  flagOffTitle: (flag: string, agency: string) => `Turn off ${flag} for ${agency}?`,
+  flagOffConfirm: "Turn off",
+  flagOffPending: "Turning off…",
+  flagOffKeep: "Keep it on",
+  /** TEN-03: the agency's primary colour under the AA contrast the buttons need. */
+  lowContrast: "Low contrast",
+  lowContrastWhy: "White text on buttons and the header band is hard to read. The agency changes it on Settings: Branding.",
   operatorRole: { platform_admin: "Platform admin", platform_support: "Support" } satisfies Record<OperatorRole, string>,
   requestKind: { suspend: "Suspend", resume: "Resume", break_glass: "Support access" } satisfies Record<OperatorRequestKind, string>,
   requestState: {
@@ -55,7 +84,9 @@ export const consoleWords = {
     flag_changed: "Switched an add-on",
     went_live: "Took the agency live",
     domain_added: "Added an address",
-    domain_verified: "Checked an address's DNS",
+    domain_verified: "Connected an address",
+    domain_checked: "Checked an address's DNS",
+    domain_steps_sent: "Sent an address's DNS steps",
     domain_made_main: "Made an address the main one",
     domain_removed: "Removed an address",
     owner_invited: "Invited an Owner",

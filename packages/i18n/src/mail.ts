@@ -119,6 +119,18 @@ export interface MailWords {
     ask: (phone: string | null) => string;
     why: (agency: string) => string;
   };
+  /** TEN-02: the steps to connect a web address, sent to whoever looks after the agency's DNS. Addresses and records only. */
+  domainSteps: {
+    subject: (agency: string) => string;
+    preheader: (host: string) => string;
+    heading: (host: string) => string;
+    lede: (agency: string, host: string) => string;
+    steps: (count: number) => string[];
+    record: (type: string, name: string) => string;
+    fullName: (fqdn: string) => string;
+    after: string;
+    why: (agency: string) => string;
+  };
   reportReady: {
     subject: (report: ReportName) => string;
     preheader: string;
@@ -283,6 +295,21 @@ const en: MailWords = {
     balance: "Balance due",
     ask: (phone) => (phone ? `To ask about it, reply to this email or call ${phone}.` : "To ask about it, reply to this email."),
     why: (agency) => `Sent because you pay ${agency} directly for services.`,
+  },
+  domainSteps: {
+    subject: (agency) => `Connect a web address for ${agency}`,
+    preheader: (host) => `Two DNS records for ${host}.`,
+    heading: (host) => `Connect ${host}`,
+    lede: (agency, host) => `${agency} uses Tendline and wants ${host} to open its app. Please add the records below in the DNS settings where ${host} is registered.`,
+    steps: (count) => [
+      "Sign in where the domain is registered and open its DNS settings.",
+      count === 1 ? "Add the record below, copying the value exactly." : `Add the ${count} records below, copying each value exactly.`,
+      "Leave any proxy or forwarding off (DNS only). The change can take up to an hour.",
+    ],
+    record: (type, name) => `${type} record, name ${name}`,
+    fullName: (fqdn) => `Full name: ${fqdn}`,
+    after: "Tendline checks the records by itself and connects the address once both are there. Nothing else to do.",
+    why: (agency) => `Sent because someone at ${agency} asked Tendline to send you these steps. It holds no client details.`,
   },
   reportReady: {
     subject: (report) => `${terms("en").report[report]}: your report is ready`,
@@ -454,6 +481,21 @@ const es: MailWords = {
     balance: "Saldo pendiente",
     ask: (phone) => (phone ? `Si tiene preguntas, responda a este correo o llame al ${phone}.` : "Si tiene preguntas, responda a este correo."),
     why: (agency) => `Se envía porque usted paga a ${agency} directamente por los servicios.`,
+  },
+  domainSteps: {
+    subject: (agency) => `Conectar una dirección web de ${agency}`,
+    preheader: (host) => `Dos registros DNS para ${host}.`,
+    heading: (host) => `Conectar ${host}`,
+    lede: (agency, host) => `${agency} usa Tendline y quiere que ${host} abra su aplicación. Agregue los registros de abajo en los ajustes de DNS donde está registrado ${host}.`,
+    steps: (count) => [
+      "Inicie sesión donde está registrado el dominio y abra sus ajustes de DNS.",
+      count === 1 ? "Agregue el registro de abajo, copiando el valor tal como está." : `Agregue los ${count} registros de abajo, copiando cada valor tal como está.`,
+      "Deje apagado cualquier proxy o redirección (solo DNS). El cambio puede tardar hasta una hora.",
+    ],
+    record: (type, name) => `Registro ${type}, nombre ${name}`,
+    fullName: (fqdn) => `Nombre completo: ${fqdn}`,
+    after: "Tendline revisa los registros por su cuenta y conecta la dirección cuando ambos están. No hay que hacer nada más.",
+    why: (agency) => `Se envía porque alguien de ${agency} pidió a Tendline que le enviara estos pasos. No incluye datos de clientes.`,
   },
   reportReady: {
     subject: (report) => `${terms("es").report[report]}: su informe está listo`,

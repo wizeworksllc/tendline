@@ -76,7 +76,7 @@ export function generalRoutes(db: Db) {
   r.get("/general", async (c) => c.json(await inTenant(c, general)));
 
   r.get("/branding", async (c) => {
-    const rows = await domainsOf(db, c.var.tenantId);
+    const rows = await domainsOf(db, c.var.tenantId, { all: true });
     const body: BrandingSettings = { domains: rows.map((d) => ({ host: d.host, kind: d.kind as AgencyDomain["kind"], primary: d.is_primary, verified: d.verified })) };
     return c.json(body);
   });

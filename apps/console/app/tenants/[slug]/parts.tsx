@@ -1,42 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition, useId } from "react";
-import { Alert, Button, Switch } from "@wizeworks/silicaui-react";
-import { DOMAIN_KINDS, type TenantDetail, type TenantDomainRow, type TenantFlag } from "@tendline/contracts";
-import { consoleWords, terms } from "@tendline/i18n";
-import { Plus } from "@tendline/ui/icons";
-import { addDomain, askFor, checkDomain, editTenant, goLive, inviteOwner, makePrimary, removeDomain, setFlag } from "@/app/actions";
+import { useActionState, useEffect, useRef, useState, useId } from "react";
+import { Alert, Badge, Button, Switch } from "@wizeworks/silicaui-react";
+import type { TenantDetail, TenantFlag } from "@tendline/contracts";
+import { consoleWords } from "@tendline/i18n";
+import { AlertTriangle } from "@tendline/ui/icons";
+import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
+import { askFor, editTenant, goLive, inviteOwner, setFlag } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
-import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import { guardAction } from "@tendline/ui/app-updated";
-
-const KINDS = Object.fromEntries(DOMAIN_KINDS.map((k) => [k, terms("en").domainKind[k]]));
-
-/** TEN-07: an address the agency's apps answer on. A .localhost address is ready at once; any other waits for its DNS record. */
-export function AddDomainDialog({ tenant, first }: { tenant: TenantDetail; first: boolean }) {
-  return (
-    <FormDialog
-      trigger={
-        <Button size="sm">
-          <Plus aria-hidden />
-          Add domain
-        </Button>
-      }
-      title={`Add a domain to ${tenant.name}`}
-      description="The address answers as soon as its DNS record points at Tendline. Nothing is deployed."
-      action={addDomain.bind(null, tenant.id)}
-      submitLabel="Add domain"
-    >
-      {(v) => (
-        <>
-          <TextField label="Domain" name="host" required mono maxLength={253} defaultValue={v?.host} hint="Without https://, for example app.agency.com." />
-          <ChoiceField label="App" name="kind" options={KINDS} defaultValue={v?.kind ?? (first ? "app" : "portal")} />
-        </>
-      )}
-    </FormDialog>
-  );
-}
 
 /** TEN-07: the agency's first Owner. They get an email with a link to set a password. */
 export function InviteOwnerDialog({ tenant }: { tenant: TenantDetail }) {
@@ -103,75 +77,93 @@ export function AskDialog({ tenant, kind }: { tenant: TenantDetail; kind: "suspe
   );
 }
 
-/** TEN-08: one add-on, saved as soon as it changes (components.md: Switch). */
-export function FlagSwitch({ tenantId, flag, on, disabled, noProvider }: { tenantId: string; flag: TenantFlag; on: boolean; disabled: boolean; noProvider: boolean }) {
+/**
+ * TEN-08: one add-on, saved as soon as it changes (components.md: Switch).
+ * Turning one on is instant; turning one off takes something away, so it asks
+ * first and lists what stops (ConsequenceDialog). A switch for something not
+ * built yet stays off and disabled, with a badge saying so.
+ */
+export function FlagSwitch({
+  tenantId,
+  agency,
+  flag,
+  on,
+  disabled,
+  noProvider,
+  notBuilt,
+}: {
+  tenantId: string;
+  agency: string;
+  flag: TenantFlag;
+  on: boolean;
+  disabled: boolean;
+  noProvider: boolean;
+  notBuilt: boolean;
+}) {
   const [state, action, pending] = useActionState(guardAction(setFlag.bind(null, tenantId, flag)), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   const value = useRef<HTMLInputElement>(null);
-  const [checked, setChecked] = useState(on);
-  useEffect(() => setChecked(on), [on, state]);
+  const [checked, setChecked] = useState(on && !notBuilt);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setChecked(on && !notBuilt), [on, notBuilt, state]);
   const words = consoleWords.tenantFlag[flag];
   // The switch is a span with role="switch", so the label around it does not name it: the ids do.
   const id = useId();
+  const save = (next: boolean) => {
+    setChecked(next);
+    value.current!.value = String(next);
+    form.current!.requestSubmit();
+  };
+  const lines: ConsequenceLine[] = [
+    ...consoleWords.flagOff[flag].map((l, i) => ({ tone: i === 0 ? ("main" as const) : ("none" as const), ...l })),
+  ];
   return (
     <form ref={form} action={action} className="flex flex-col gap-2 border-t border-base-300 py-3 first:border-t-0 first:pt-0">
       <input ref={value} type="hidden" name="on" defaultValue={String(on)} />
-      <label className="flex min-h-10 cursor-pointer items-start justify-between gap-4">
+      <label className={`flex min-h-10 items-start justify-between gap-4 ${notBuilt ? "" : "cursor-pointer"}`}>
         <span className="flex flex-col gap-0.5">
-          <span id={`${id}-name`} className="font-semibold">{words.label}</span>
-          <span id={`${id}-about`} className="text-sm text-secondary">{words.about}</span>
+          <span id={`${id}-name`} className="flex flex-wrap items-center gap-2 font-semibold">
+            {words.label}
+            {notBuilt && <Badge size="sm" variant="soft" color="neutral">{consoleWords.notBuilt}</Badge>}
+          </span>
+          <span id={`${id}-about`} className="text-sm text-secondary">
+            {words.about}
+            {notBuilt && <> {consoleWords.notBuiltWhy}</>}
+          </span>
+          {noProvider && !notBuilt && (
+            <span className="flex items-start gap-1.5 text-sm text-secondary">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+              {consoleWords.noProvider}
+            </span>
+          )}
         </span>
         <Switch
           color="primary"
           aria-labelledby={`${id}-name`}
           aria-describedby={`${id}-about`}
           checked={checked}
-          disabled={pending || disabled}
-          onCheckedChange={(next) => {
-            setChecked(next);
-            value.current!.value = String(next);
-            form.current!.requestSubmit();
-          }}
+          disabled={pending || disabled || notBuilt}
+          onCheckedChange={(next) => (next ? save(true) : setAsking(true))}
         />
       </label>
-      {noProvider && (
-        <Alert color="warning" variant="soft">{consoleWords.noProvider[flag as keyof typeof consoleWords.noProvider]}</Alert>
-      )}
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
+      <ConsequenceDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={consoleWords.flagOffTitle(words.label, agency)}
+        lines={lines}
+        error={null}
+        confirmLabel={consoleWords.flagOffConfirm}
+        pendingLabel={consoleWords.flagOffPending}
+        cancelLabel={consoleWords.flagOffKeep}
+        loadingLabel=""
+        pending={pending}
+        onConfirm={() => {
+          setAsking(false);
+          save(false);
+        }}
+      />
     </form>
-  );
-}
-
-/** One domain's buttons: check its DNS, make it the app's main address, or take it away. */
-export function DomainActions({ domain, canEdit }: { domain: TenantDomainRow; canEdit: boolean }) {
-  const [pending, start] = useTransition();
-  const [said, setSaid] = useState<string | null>(null);
-  if (!canEdit) return null;
-  const run = (fn: () => Promise<string | null>) => start(async () => setSaid(await fn()));
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex justify-end gap-2">
-        {!domain.verifiedAt && (
-          <Button size="sm" loading={pending} onClick={() => run(() => checkDomain(domain.id))}>Check DNS</Button>
-        )}
-        {!domain.isPrimary && (
-          <Button size="sm" disabled={pending} onClick={() => run(() => makePrimary(domain.id))}>Make main</Button>
-        )}
-        <ConfirmButton
-          trigger={(open) => <Button size="sm" onClick={open} aria-label={`Remove ${domain.host}…`}>Remove…</Button>}
-          title={`Remove ${domain.host}?`}
-          lines={[
-            { tone: "main", result: "The address stops answering", detail: "Anyone using it sees an unknown address page." },
-            { tone: "none", result: "Nothing else changes", detail: "The agency's other addresses and records stay as they are." },
-          ]}
-          confirmLabel="Remove domain"
-          pendingLabel="Removing…"
-          cancelLabel="Keep it"
-          run={() => removeDomain(domain.id)}
-        />
-      </div>
-      {said && <p role="alert" className="max-w-xs text-end text-sm text-error">{said}</p>}
-    </div>
   );
 }
 

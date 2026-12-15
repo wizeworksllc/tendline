@@ -21,6 +21,7 @@ import { payrollFileRoutes } from "./payroll-file.ts";
 import { holidayRoutes } from "./holidays.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { generalRoutes } from "./general.ts";
+import { domainRoutes, systemDns, type DnsLookup } from "./domains.ts";
 import { documentArt, siteImageRoutes } from "./site-images.ts";
 import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
@@ -116,8 +117,10 @@ export interface AppOptions {
    * known number as for an unknown one. Without it the request waits for the text (tests).
    */
   background?: (task: Promise<unknown>) => void;
-  /** TEN-02: the address agency domains point their CNAME at, for the console's DNS check. */
+  /** TEN-02: the address agency domains point their CNAME at, for the DNS check on Settings: Domains and in the console. */
   edgeHost?: string | undefined;
+  /** TEN-02: how a DNS check looks records up. Tests give their own answers; default the system resolver. */
+  dns?: DnsLookup;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
   /** How a link to an agency's consultant app is written, with {host}. Default https://{host}. */
@@ -212,6 +215,7 @@ export function createApp(opts: AppOptions) {
     email: opts.email ?? memoryEmail(),
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
+    dns: opts.dns ?? systemDns,
     providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll) },
   }));
 
@@ -310,6 +314,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", holidayRoutes(db));
   app.route("/settings", auditLogRoutes(db));
   app.route("/settings", generalRoutes(db));
+  app.route("/settings", domainRoutes(db, { consoleHost: opts.consoleHost ?? null, edgeHost: opts.edgeHost, dns: opts.dns ?? systemDns, email, hostOf }));
   app.route("/settings", siteImageRoutes(db, storage));
   app.route("/settings", websiteBlockRoutes(db));
   app.route("/settings", jobOpeningRoutes(db));

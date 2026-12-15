@@ -52,6 +52,7 @@ const GROUPS: Group[] = [
       { path: "/settings/general" },
       { path: "/settings/users" },
       { path: "/settings/branding" },
+      { path: "/settings/domains" },
       { path: "/settings/website" },
       { path: "/settings/audit-log" },
       { path: "/settings/record-retention" },

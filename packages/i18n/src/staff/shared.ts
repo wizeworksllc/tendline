@@ -191,6 +191,7 @@ const en = {
       sidebar: { label: "Sidebar", summary: "Your pinned clients, and whether the sidebar shows them." },
       general: { label: "General", summary: "The agency's name, time zone, referral email and default language." },
       branding: { label: "Branding", summary: "Logos, colors, fonts and the support contact families see." },
+      domains: { label: "Domains", summary: "Your web addresses, and the steps to connect your own." },
       website: { label: "Website", summary: "What the public website's footer shows: email, phone hours, tagline and BCBA certificate." },
       users: { label: "Users and roles", summary: "Who has a staff account, their roles, and what each role can do." },
       "regional-centers": { label: "Regional Centers", summary: "" },
@@ -424,6 +425,7 @@ const es: Words = {
       sidebar: { label: "Barra lateral", summary: "Sus clientes fijados, y si la barra lateral los muestra." },
       general: { label: "General", summary: "El nombre de la agencia, su zona horaria, el correo de referidos y el idioma predeterminado." },
       branding: { label: "Marca", summary: "Logotipos, colores, fuentes y el contacto de ayuda que ven las familias." },
+      domains: { label: "Dominios", summary: "Sus direcciones web y los pasos para conectar la suya." },
       website: {
         label: "Sitio web",
         summary: "Lo que muestra el pie del sitio web público: correo, horario telefónico, lema y certificado de BCBA.",

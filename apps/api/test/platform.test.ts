@@ -109,8 +109,8 @@ describe("operator console (TEN-06, D-32)", () => {
     // The console's page address uses the short name.
     expect((await json<TenantDetail>(await call("/platform/tenants/riverbend", ops.support))).id).toBe(made.id);
     expect((await call("/platform/tenants/no-such-agency", ops.support)).status).toBe(404);
-    const live = await json<TenantDetail>(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active", plan: "Option A", flags: { nfc_cards: true } } }));
-    expect(live).toMatchObject({ status: "active", plan: "Option A", flags: { nfc_cards: true, ai_pack: false } });
+    const live = await json<TenantDetail>(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { status: "active", plan: "Option A", flags: { payroll_direct: true } } }));
+    expect(live).toMatchObject({ status: "active", plan: "Option A", flags: { payroll_direct: true, ai_pack: false } });
     expect(await message(await call(`/platform/tenants/${made.id}`, ops.admin, { method: "PATCH", body: { flags: { made_up: true } } }))).toMatch(/Unknown add-on/);
     // A live agency keeps its staff app address.
     expect(await message(await call(`/platform/domains/${live.domains[0]!.id}`, ops.admin, { method: "DELETE" }))).toMatch(/keeps at least one/);

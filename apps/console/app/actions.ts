@@ -2,7 +2,7 @@
 // Every change the console makes goes through these (D-32). The API checks
 // the operator's role and the two-person rule; these only carry the form.
 import { redirect } from "next/navigation";
-import type { ApiError, DomainKind, OperatorRequestKind, SupportLink, TenantDetail, TenantFlag } from "@tendline/contracts";
+import type { ApiError, DomainInput, DomainSetupRow, OperatorRequestKind, SupportLink, TenantDetail, TenantFlag } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
 import { api } from "@/lib/api";
 import { act, submit } from "@/lib/submit";
@@ -17,10 +17,25 @@ export async function createTenant(prev: FormState, form: FormData): Promise<For
   return state;
 }
 
-/** TEN-07: an address the agency's apps answer on. */
-export async function addDomain(tenantId: string, prev: FormState, form: FormData): Promise<FormState> {
-  const body = { host: field(form, "host").toLowerCase(), kind: field(form, "kind") as DomainKind };
-  return (await submit(prev, form, { path: `/platform/tenants/${tenantId}/domains`, method: "POST", body })).state;
+/** TEN-02, TEN-07: an address the agency's apps answer on. Its id, so the page opens its setup steps. */
+export async function addDomain(tenantId: string, input: DomainInput): Promise<{ error: string } | { id: string }> {
+  const res = await api(`/platform/tenants/${tenantId}/domains`, { method: "POST", body: JSON.stringify({ host: input.host, kind: input.kind }) });
+  if (!res.ok && res.status < 500) return { error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`POST domains failed with ${res.status}`);
+  return { id: ((await res.json()) as { addedDomainId: string }).addedDomainId };
+}
+
+/** TEN-02: a DNS check, by itself every 30 s or from "Check now". The page is read again only once the address connects. */
+export async function checkDomain(domainId: string, manual: boolean): Promise<DomainSetupRow | { error: string }> {
+  const res = await api(`/platform/domains/${domainId}/check`, { method: "POST", body: JSON.stringify({ manual }) });
+  if (!res.ok && res.status < 500) return { error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`POST check failed with ${res.status}`);
+  return (await res.json()) as DomainSetupRow;
+}
+
+/** TEN-02: "Send to IT". */
+export async function sendDomainSteps(domainId: string, email: string): Promise<string | null> {
+  return act(`/platform/domains/${domainId}/send`, "POST", { email });
 }
 
 /** TEN-07: the agency's first Owner, who gets an email to set a password. */
@@ -60,10 +75,6 @@ export async function markWalkthroughAnswered(id: string): Promise<string | null
 
 export async function makePrimary(domainId: string): Promise<string | null> {
   return act(`/platform/domains/${domainId}/primary`);
-}
-
-export async function checkDomain(domainId: string): Promise<string | null> {
-  return act(`/platform/domains/${domainId}/verify`);
 }
 
 export async function removeDomain(domainId: string): Promise<string | null> {

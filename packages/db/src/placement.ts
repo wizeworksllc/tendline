@@ -144,11 +144,18 @@ export async function mirrorUser(shared: Db, tenantId: string, userId: string): 
 
 /**
  * The agency's addresses (platform.current_tenant_domains), read from the
- * shared database, which keeps them wherever the agency's data lives.
+ * shared database, which keeps them wherever the agency's data lives. Only
+ * connected ones unless `all` (TEN-02): a link built from an address whose
+ * DNS has not checked out would go nowhere.
  */
-export async function domainsOf(shared: Db, tenantId: string): Promise<{ host: string; kind: string; is_primary: boolean; verified: boolean }[]> {
-  return shared.transaction(async (tx) => {
+export async function domainsOf(
+  shared: Db,
+  tenantId: string,
+  { all = false }: { all?: boolean } = {},
+): Promise<{ host: string; kind: string; is_primary: boolean; verified: boolean }[]> {
+  const rows = await shared.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);
     return [...(await tx.execute<{ host: string; kind: string; is_primary: boolean; verified: boolean }>(sql`select * from platform.current_tenant_domains()`))];
   });
+  return all ? rows : rows.filter((d) => d.verified);
 }

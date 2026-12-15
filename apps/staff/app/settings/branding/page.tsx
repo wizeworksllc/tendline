@@ -11,7 +11,6 @@ import { StateLabel } from "@/components/state-label";
 import { getBranding } from "@/lib/api";
 import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { getWords } from "@/lib/lang";
-import { getBrandingSettings } from "./data";
 import { ImageSlot } from "../website/images";
 import { EditColorsDialog, EditContactDialog, EditSignInDialog, EditWordsDialog } from "./dialogs";
 
@@ -59,7 +58,7 @@ function ContrastCheck({ primary, text, w }: { primary: string; text: string; w:
 
 /** TEN-03, TEN-04: how the apps, portal, emails and cards look for this agency. Set up by Tendline. */
 export default async function BrandingPage() {
-  const [branding, settings, { lang, t, terms }] = await Promise.all([getBranding(), getBrandingSettings(), getWords()]);
+  const [branding, { lang, t }] = await Promise.all([getBranding(), getWords()]);
   if (!branding) notFound();
   const w = t.settings.branding;
   const notSet = <Muted>{t.settings.notSet}</Muted>;
@@ -196,40 +195,6 @@ export default async function BrandingPage() {
         </div>
       </div>
 
-      <section aria-labelledby="brand-domains" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="brand-domains">{w.domains}</Heading>
-        <Card>
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{w.address}</th>
-                <th scope="col" className="hidden @xl:table-cell">{w.serves}</th>
-                <th scope="col" className="text-right">{t.settings.status}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.domains.length ? (
-                settings.domains.map((d) => (
-                  <tr key={d.host}>
-                    <th scope="row" className="font-normal">
-                      <span className="font-mono break-all">{d.host}</span>
-                      <span className="block text-secondary @xl:hidden">{terms.domainKind[d.kind]}</span>
-                    </th>
-                    <td className="hidden @xl:table-cell">{terms.domainKind[d.kind]}</td>
-                    <td className="text-right">
-                      <StateLabel tone={d.verified ? "ok" : "warning"} text={d.verified ? w.verified : w.dnsWaiting} />
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={3} className="text-secondary">{w.noDomains}</td>
-                </tr>
-              )}
-            </tbody>
-          </Table>
-        </Card>
-      </section>
     </SettingsPage>
   );
 }

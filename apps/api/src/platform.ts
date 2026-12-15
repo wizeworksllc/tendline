@@ -3,7 +3,6 @@
 // and never returns client data: agencies, addresses, settings, requests and
 // counts. Platform tables are read with withOperator; each agency's counts are
 // made in that agency's own scope (withTenant), one agency at a time.
-import { resolveCname, resolve4 } from "node:dns/promises";
 import { terms } from "@tendline/i18n";
 import { Hono, type Context } from "hono";
 import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
@@ -28,7 +27,7 @@ import {
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { mailBrand, mailLanguage, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
+import { domainSteps, mailBrand, mailLanguage, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
 import {
   BREAK_GLASS_ACCESS,
   BREAK_GLASS_HOURS,
@@ -37,6 +36,7 @@ import {
   OPERATOR_REASON_MIN,
   OPERATOR_REQUEST_KINDS,
   TENANT_FLAGS,
+  TENANT_FLAGS_NOT_BUILT,
   USAGE_MONTHS,
   type BreakGlassPage,
   type DomainKind,
@@ -70,6 +70,7 @@ import {
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
 import { newToken, TICKET_MS, tokenHash } from "./support.ts";
+import { checkDns, cleanHost, edgeOf, HOST, setupRow, type CheckResult, type DnsLookup } from "./domains.ts";
 
 type PlatformEnv = { Variables: { operator: Operator } };
 
@@ -88,12 +89,13 @@ export interface PlatformOptions {
   staffOrigin?: string | undefined;
   /** TEN-02: the address agency domains point their CNAME at. Without it only .localhost addresses verify. */
   edgeHost?: string | undefined;
+  /** TEN-02: how a DNS check looks records up. */
+  dns: DnsLookup;
   /** TEN-08: which paid add-ons have a provider on this server (a model, a phone system, a payroll service). */
   providers?: Partial<Record<TenantFlag, boolean>>;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}$/;
-const HOST = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DAY_MS = 86_400_000;
 
@@ -332,6 +334,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     });
     if (!found) return null;
     const { t, domains, b, requests } = found;
+    const edge = await edgeOf(opts.edgeHost, opts.dns);
     const activity = await sessionActivity([id], new Date(Date.now() - 7 * DAY_MS));
     const counts = await agencyCounts(id);
     const [owners] = await withTenant(db, { tenantId: id }, (tx) =>
@@ -358,7 +361,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       createdAt: iso(t.createdAt)!,
       flags: Object.fromEntries(TENANT_FLAGS.map((f) => [f, tenantFlagOn(t.featureFlags, f)])) as Record<TenantFlag, boolean>,
       noProvider: TENANT_FLAGS.filter((f) => opts.providers?.[f] === false),
-      domains: domains.map((d) => ({ id: d.id, host: d.host, kind: d.kind, isPrimary: d.isPrimary, verifiedAt: iso(d.verifiedAt) })),
+      domains: domains.map((d) => setupRow(d, edge, apex)),
       branding: { displayName: b?.displayName ?? t.name, shortName: b?.shortName ?? null, primary: tokens["--color-primary"] ?? tokens.primary ?? null, mark: b?.mark ?? null },
       owners: owners!.n,
       requests,
@@ -410,7 +413,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         // with the agency, so "Added the agency" is their row in the log.
         if (agencySuffix) {
           for (const d of suffixDomains(slug, agencySuffix)) {
-            await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date() });
+            await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date(), checkedAt: new Date(), checkState: "connected" });
           }
         }
         return t!.id;
@@ -456,13 +459,14 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       const next: Record<string, boolean> = { ...current.flags };
       for (const [k, v] of Object.entries(flags)) {
         if (!(TENANT_FLAGS as readonly string[]).includes(k) || typeof v !== "boolean") throw new Invalid(`Unknown add-on: ${k}`);
+        if (v && TENANT_FLAGS_NOT_BUILT.includes(k as TenantFlag)) throw new Invalid(`${k} is not built yet, so it stays off`);
         next[k] = v;
       }
       set.featureFlags = next;
     }
     if ("status" in raw) {
       if (raw.status === "active" && current.status === "onboarding") {
-        if (!current.domains.some((d) => d.kind === "app")) throw new Invalid("Add the staff app address before going live");
+        if (!current.domains.some((d) => d.kind === "app" && d.verifiedAt)) throw new Invalid("Add and connect the staff app address before going live");
         if (current.owners === 0) throw new Invalid("Invite the agency's first Owner before going live");
         set.status = "active";
         set.wentLiveAt = new Date();
@@ -492,24 +496,33 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
     const raw = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-    const host = normalizeHost(text(raw.host));
+    const host = cleanHost(raw.host);
     const kind = raw.kind as DomainKind;
     if (!HOST.test(host)) throw new Invalid("Enter an address such as app.agency.org, without https://");
     if (!(DOMAIN_KINDS as readonly string[]).includes(kind)) throw new Invalid("Choose which app the address opens");
     if (isPlatformHost(host)) throw new Invalid("That address is one of Tendline's own (the console or the Tendline website)");
+    let added: string;
     try {
-      await asOperator(c, async (tx) => {
+      added = await asOperator(c, async (tx) => {
         const [t] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, id));
         if (!t) throw new Invalid("Not found");
+        const [held] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.host, host), ne(tenantDomains.tenantId, id), sql`${tenantDomains.verifiedAt} is not null`));
+        if (held) throw new Invalid("Another agency or app already uses that address");
         const [first] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, id), eq(tenantDomains.kind, kind), eq(tenantDomains.isPrimary, true)));
-        await tx.insert(tenantDomains).values({ tenantId: id, host, kind, isPrimary: !first, verifiedAt: host.endsWith(".localhost") ? new Date() : null });
+        const local = host.endsWith(".localhost");
+        const [row] = await tx
+          .insert(tenantDomains)
+          .values({ tenantId: id, host, kind, isPrimary: !first, ...(local ? { verifiedAt: new Date(), checkedAt: new Date(), checkState: "connected" as const } : {}) })
+          .returning({ id: tenantDomains.id });
         await logEvent(tx, c, "domain_added", id, { host, domainKind: kind });
+        return row!.id;
       });
     } catch (e) {
       if (pgCode(e) === "23505") throw new Invalid("Another agency or app already uses that address");
       throw e;
     }
-    return c.json(await detailOf(c, id), 201);
+    // The new address's id, so the console opens its setup steps.
+    return c.json({ ...(await detailOf(c, id))!, addedDomainId: added }, 201);
   });
 
   const domainOf = (c: Context<PlatformEnv>, domainId: string) =>
@@ -520,6 +533,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const domainId = c.req.param("id");
     const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
     if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (!d.verifiedAt) throw new Invalid("Connect the address before making it the main one: links would lead nowhere");
     await asOperator(c, async (tx) => {
       await tx.update(tenantDomains).set({ isPrimary: false }).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind)));
       await tx.update(tenantDomains).set({ isPrimary: true }).where(eq(tenantDomains.id, d.id));
@@ -534,39 +548,88 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
     if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
     const detail = await detailOf(c, d.tenantId);
-    if (detail?.status === "active" && d.kind === "app" && detail.domains.filter((x) => x.kind === "app").length === 1) {
-      throw new Invalid("A live agency keeps at least one staff app address");
+    if (detail?.status === "active" && d.kind === "app" && d.verifiedAt && !detail.domains.some((x) => x.kind === "app" && x.verifiedAt && x.id !== d.id)) {
+      throw new Invalid("A live agency keeps at least one working staff app address");
     }
     await asOperator(c, async (tx) => {
       await tx.delete(tenantDomains).where(eq(tenantDomains.id, d.id));
       await logEvent(tx, c, "domain_removed", d.tenantId, { host: d.host, domainKind: d.kind });
       // The next address of the kind becomes the main one.
       if (d.isPrimary) {
-        const [next] = await tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind))).orderBy(tenantDomains.createdAt).limit(1);
+        const [next] = await tx
+          .select({ id: tenantDomains.id })
+          .from(tenantDomains)
+          .where(and(eq(tenantDomains.tenantId, d.tenantId), eq(tenantDomains.kind, d.kind)))
+          .orderBy(sql`${tenantDomains.verifiedAt} is not null desc`, tenantDomains.createdAt)
+          .limit(1);
         if (next) await tx.update(tenantDomains).set({ isPrimary: true }).where(eq(tenantDomains.id, next.id));
       }
     });
     return c.json(await detailOf(c, d.tenantId));
   });
 
-  // TEN-02: an address is verified once its DNS points at the edge. A .localhost address needs no DNS.
-  r.post("/domains/:id/verify", async (c) => {
+  // TEN-02: the same DNS check as the agency's Settings: Domains: the TXT token and a CNAME (or A) to the edge.
+  // A .localhost address needs no DNS. Only a check an operator asked for, or one that connects the address, is logged.
+  r.post("/domains/:id/check", async (c) => {
     if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
     const domainId = c.req.param("id");
     const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
     if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
-    if (!d.host.endsWith(".localhost")) {
-      const edge = opts.edgeHost ? normalizeHost(opts.edgeHost) : null;
-      if (!edge) throw new Invalid("The edge address is not set on this server (EDGE_HOST)");
-      const names = await resolveCname(d.host).catch(() => [] as string[]);
-      const pointsAtEdge = names.map((n) => normalizeHost(n)).includes(edge) || (await sameAddress(d.host, edge));
-      if (!pointsAtEdge) throw new Invalid(`${d.host} does not point at ${edge} yet. Add a CNAME record for it, then check again. DNS can take an hour to update`);
+    const manual = ((await c.req.json().catch(() => ({}))) as { manual?: unknown }).manual === true;
+    const edge = await edgeOf(opts.edgeHost, opts.dns);
+    if (!d.verifiedAt) {
+      const [held] = await asOperator(c, (tx) =>
+        tx.select({ id: tenantDomains.id }).from(tenantDomains).where(and(eq(tenantDomains.host, d.host), ne(tenantDomains.id, d.id), sql`${tenantDomains.verifiedAt} is not null`)),
+      );
+      const taken: CheckResult = { state: "wrong", problems: [{ code: "taken", found: null }] };
+      let result: CheckResult = held ? taken : d.host.endsWith(".localhost") ? { state: "connected", problems: [] } : await checkDns(d.host, d.verifyToken, edge, opts.dns);
+      const save = (res: CheckResult) =>
+        asOperator(c, async (tx) => {
+          await tx
+            .update(tenantDomains)
+            .set({ checkedAt: new Date(), checkState: res.state, checkProblems: res.problems, ...(res.state === "connected" ? { verifiedAt: new Date() } : {}) })
+            .where(eq(tenantDomains.id, d.id));
+          if (manual) await logEvent(tx, c, "domain_checked", d.tenantId, { host: d.host, domainKind: d.kind, state: res.state });
+          if (res.state === "connected") await logEvent(tx, c, "domain_verified", d.tenantId, { host: d.host, domainKind: d.kind });
+        });
+      try {
+        await save(result);
+      } catch (e) {
+        // Another agency verified the same address a moment ago.
+        if (pgCode(e) !== "23505") throw e;
+        result = taken;
+        await save(result);
+      }
+    } else if (manual) {
+      await asOperator(c, (tx) => logEvent(tx, c, "domain_checked", d.tenantId, { host: d.host, domainKind: d.kind, state: "connected" }));
     }
-    await asOperator(c, async (tx) => {
-      await tx.update(tenantDomains).set({ verifiedAt: new Date() }).where(eq(tenantDomains.id, d.id));
-      await logEvent(tx, c, "domain_verified", d.tenantId, { host: d.host, domainKind: d.kind });
-    });
-    return c.json(await detailOf(c, d.tenantId));
+    return c.json(setupRow((await domainOf(c, d.id))!, edge, apex));
+  });
+
+  // TEN-02: "Send to IT": the records for one address, emailed in the agency's look. At most 5 an hour for one address.
+  r.post("/domains/:id/send", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can change addresses");
+    const domainId = c.req.param("id");
+    const d = UUID.test(domainId) ? await domainOf(c, domainId) : null;
+    if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    const to = text(((await c.req.json().catch(() => ({}))) as { email?: unknown }).email).toLowerCase();
+    if (!EMAIL.test(to) || to.length > 254) throw new Invalid("Type their email address, like it@agency.org");
+    const [sent] = await asOperator(c, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events
+        where action = 'domain_steps_sent' and tenant_id = ${d.tenantId}::uuid and detail->>'host' = ${d.host} and at > now() - interval '1 hour'`),
+    );
+    if (sent!.n >= 5) return fail(c, 429, "TOO_MANY", "The steps for this address were sent 5 times in the last hour. Try again later");
+    const records = setupRow(d, await edgeOf(opts.edgeHost, opts.dns), apex).records;
+    if (!records.length) throw new Invalid("This address needs no records");
+    const detail = await detailOf(c, d.tenantId);
+    const appHost = detail?.domains.find((x) => x.kind === "app" && x.isPrimary && x.verifiedAt)?.host;
+    const branding = appHost ? await getMailBranding(db, appHost) : null;
+    const brand = mailBrand(
+      branding ?? { displayName: detail?.branding.displayName ?? "", shortName: null, theme: {}, defaultLanguage: detail?.defaultLanguage ?? "en", crisisLineNumber: null, supportPhone: null, supportEmail: null, mainPhone: null, mailingAddress: null },
+    );
+    await sendMail(opts.email, domainSteps, { agency: brand.name, host: d.host, records }, { to, brand, language: mailLanguage(detail?.defaultLanguage ?? null) });
+    await asOperator(c, (tx) => logEvent(tx, c, "domain_steps_sent", d.tenantId, { host: d.host, domainKind: d.kind }));
+    return c.body(null, 204);
   });
 
   // TEN-07: the agency's first Owner gets a staff record and an email to set a password on the agency's own address.
@@ -926,10 +989,4 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 /** What the audit log keeps about a two-person request: its kind and, for support access, how much and how long. */
 function requestDetail(req: { id: string; kind: OperatorRequestKind; access: "read" | "write" | null; hours: number | null }): OperatorEventDetail {
   return { requestId: req.id, requestKind: req.kind, ...(req.access ? { access: req.access } : {}), ...(req.hours ? { hours: req.hours } : {}) };
-}
-
-/** True when two names resolve to a shared IPv4 address. */
-async function sameAddress(a: string, b: string): Promise<boolean> {
-  const [x, y] = await Promise.all([resolve4(a).catch(() => [] as string[]), resolve4(b).catch(() => [] as string[])]);
-  return x.some((ip) => y.includes(ip));
 }
