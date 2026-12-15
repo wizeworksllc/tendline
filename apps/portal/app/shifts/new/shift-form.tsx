@@ -69,9 +69,10 @@ export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; peopl
         <Field>
           <FieldLabel>{t.shiftEnd}</FieldLabel>
           <FieldControl render={<input className="input w-full" />} type="time" value={form.end} onValueChange={(v: string) => set("end")(v)} />
+          {/* A field's hint must sit inside its Field: outside one, Base UI throws and the whole page fails. */}
+          <FieldDescription>{t.shiftEndHint}</FieldDescription>
         </Field>
       </div>
-      <FieldDescription>{t.shiftEndHint}</FieldDescription>
       <ActionFooter inline>
         <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
           {t.saveShift}
