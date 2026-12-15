@@ -90,9 +90,9 @@ const en: DomainSetupWords = {
     wrong: "Something is wrong. The fix is below.",
   },
   problem: {
-    pointer_missing: () => "We don't see the CNAME or A record yet.",
+    pointer_missing: () => "We don't see the record that sends visitors to Tendline yet.",
     token_missing: () => "We don't see the TXT record yet.",
-    pointer_other: (found, want) => `We found a different value: ${found}. Change it to ${want}.`,
+    pointer_other: (found, want) => `Your address points to ${found}, not to Tendline. Change that record to ${want}.`,
     token_other: (found, want) => `The TXT record has a different value: ${found}. Change it to ${want}.`,
     taken: () => "This address can't be connected here. If it is yours, contact Tendline support.",
     no_edge: () => "This server has no address to point at yet. Contact Tendline support.",
@@ -176,9 +176,9 @@ const es: DomainSetupWords = {
     wrong: "Algo está mal. La solución está abajo.",
   },
   problem: {
-    pointer_missing: () => "Aún no vemos el registro CNAME o A.",
+    pointer_missing: () => "Aún no vemos el registro que envía a los visitantes a Tendline.",
     token_missing: () => "Aún no vemos el registro TXT.",
-    pointer_other: (found, want) => `Encontramos otro valor: ${found}. Cámbielo a ${want}.`,
+    pointer_other: (found, want) => `Su dirección apunta a ${found}, no a Tendline. Cambie ese registro a ${want}.`,
     token_other: (found, want) => `El registro TXT tiene otro valor: ${found}. Cámbielo a ${want}.`,
     taken: () => "Esta dirección no se puede conectar aquí. Si es suya, comuníquese con el soporte de Tendline.",
     no_edge: () => "Este servidor aún no tiene una dirección a la cual apuntar. Comuníquese con el soporte de Tendline.",
