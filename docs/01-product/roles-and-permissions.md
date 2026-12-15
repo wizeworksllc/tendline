@@ -72,6 +72,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Export all agency data | R | — | — | — | — | — | — | — |
 | Record retention | R W | — | — | — | — | — | — | — |
 | News and library | R W | R W | R | R | R | R | R addressed | R addressed |
+| Web addresses (domains) | R W | R | R | — | — | — | — | — |
 
 ## Rules
 

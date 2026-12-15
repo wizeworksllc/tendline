@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { OperatorEvent, OperatorEventPage } from "@tendline/contracts";
-import { consoleWords, terms } from "@tendline/i18n";
+import { consoleWords, domainSetupWords, terms } from "@tendline/i18n";
 import { ScrollText } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
@@ -28,12 +28,15 @@ function Detail({ e }: { e: OperatorEvent }) {
       return <>{d.flag ? t.tenantFlag[d.flag].label : "An add-on"} turned {d.on ? "on" : "off"}</>;
     case "domain_added":
     case "domain_verified":
+    case "domain_checked":
+    case "domain_steps_sent":
     case "domain_made_main":
     case "domain_removed":
       return (
         <span className="flex flex-col gap-0.5">
           <span className="font-mono text-sm break-all">{d.host}</span>
           {d.domainKind && <span className="text-sm text-secondary">{domainKind[d.domainKind]}</span>}
+          {d.state && <span className="text-sm text-secondary">{domainSetupWords("en").badge[d.state]}</span>}
         </span>
       );
     case "request_made":

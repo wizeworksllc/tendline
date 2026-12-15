@@ -45,7 +45,10 @@ export async function seedConsole(db: Db): Promise<number> {
   }
 
   const [logged] = await db.select({ id: operatorEvents.id }).from(operatorEvents).limit(1);
-  if (logged) return made;
+  if (logged) {
+    await datesFromLog(db);
+    return made;
+  }
   const agencies = await db.select({ id: tenants.id, slug: tenants.slug }).from(tenants).orderBy(asc(tenants.slug));
   const rows: { at: ReturnType<typeof daysAgo>; operatorId: string; action: OperatorEventAction; tenantId: string | null; detail: OperatorEventDetail }[] = [];
   for (const [i, t] of agencies.entries()) {
@@ -72,5 +75,27 @@ export async function seedConsole(db: Db): Promise<number> {
   rows.push({ at: daysAgo(29, "16:20"), operatorId: b.id, action: "restore_test_logged", tenantId: null, detail: { testedOn: tested!.d, passed: true } });
   for (const w of ASKED.filter((x) => x.answered)) rows.push({ at: daysAgo(w.days - 1, "09:10"), operatorId: support.id, action: "walkthrough_answered", tenantId: null, detail: {} });
   await db.insert(operatorEvents).values(rows);
+  await datesFromLog(db);
   return made + rows.length;
+}
+
+/**
+ * TEN-07: the log above tells a made-up history, months back; the import made
+ * each agency today and took it live today. The console shows both moments
+ * ("created", "Live since"), so each agency takes them from its own log rows,
+ * and an agency is never live before it was created. Runs on every seed, so a
+ * database seeded before this fix is put right too.
+ */
+async function datesFromLog(db: Db): Promise<void> {
+  await db.execute(sql`
+    update platform.tenants t
+       set created_at   = coalesce(e.created, t.created_at),
+           went_live_at = case when t.went_live_at is null then null else greatest(coalesce(e.live, t.went_live_at), coalesce(e.created, t.created_at)) end
+      from (select tenant_id,
+                   min(at) filter (where action = 'tenant_created') as created,
+                   min(at) filter (where action = 'went_live') as live
+              from platform.operator_events
+             where tenant_id is not null
+             group by tenant_id) e
+     where e.tenant_id = t.id`);
 }

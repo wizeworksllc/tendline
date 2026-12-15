@@ -13,6 +13,7 @@ import { invoice } from "./templates/invoice.ts";
 import { notices } from "./templates/notices.ts";
 import { reportReady } from "./templates/report-ready.ts";
 import { walkthroughRequest } from "./templates/walkthrough-request.ts";
+import { domainSteps } from "./templates/domain-steps.ts";
 import type { Template } from "./render.ts";
 
 export const SAMPLE_AGENCIES: Record<string, BrandInput> = {
@@ -74,4 +75,15 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   { template: invoice as Template<never>, data: { number: "1042", amountCents: 48000, dueOn: "2027-03-31", balanceCents: null, phone: "(559) 555-0130" } },
   { template: notices as Template<never>, data: { items: [{ kind: "visit_sent_back", days: null }], open: "https://app.tk.example.test/notifications/0c5e6f1a-2b3c-4d5e-8f90-1a2b3c4d5e6f", link: "https://app.tk.example.test/notifications" } },
   { template: reportReady as Template<never>, data: { report: "hours", every: "week", link: "https://app.tk.example.test/reports/hours" } },
+  {
+    template: domainSteps as Template<never>,
+    data: {
+      agency: "T&K Innovators",
+      host: "app.tk.example.test",
+      records: [
+        { type: "CNAME", purpose: "route", name: "app", fqdn: "app.tk.example.test", value: "edge.dev.tendline.app" },
+        { type: "TXT", purpose: "own", name: "_tendline.app", fqdn: "_tendline.app.tk.example.test", value: "tendline-verify=3f6a1c0e9b2d4e7f8a1b2c3d4e5f6a7b" },
+      ],
+    },
+  },
 ];

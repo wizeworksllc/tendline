@@ -91,8 +91,9 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     expect(second.map((x) => x.action)).toEqual(["domain_added"]);
     const detail = await json<TenantDetail>(await call(`/platform/tenants/${tenantId}`, ops.admin));
     const other = detail.domains.find((d) => d.host === "staff.valleyoak.localhost")!;
-    expect(await change(() => call(`/platform/domains/${other.id}/verify`, ops.admin, { method: "POST" }))).toEqual([
-      { action: "domain_verified", operator: ops.admin, tenant: tenantId, detail: { host: "staff.valleyoak.localhost", domainKind: "app" } },
+    // TEN-02: a name under .localhost needs no DNS: it is connected when added. A check asked for is still logged.
+    expect(await change(() => call(`/platform/domains/${other.id}/check`, ops.admin, { method: "POST", body: { manual: true } }))).toEqual([
+      { action: "domain_checked", operator: ops.admin, tenant: tenantId, detail: { host: "staff.valleyoak.localhost", domainKind: "app", state: "connected" } },
     ]);
     expect((await change(() => call(`/platform/domains/${other.id}/primary`, ops.admin, { method: "POST" }))).map((x) => x.action)).toEqual(["domain_made_main"]);
     expect(await change(() => call(`/platform/domains/${other.id}`, ops.admin, { method: "DELETE" }))).toEqual([

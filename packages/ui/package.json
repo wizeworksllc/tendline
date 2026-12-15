@@ -23,6 +23,7 @@
     "./date-field": "./src/components/date-field/date-field.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
     "./field-message": "./src/components/field-message/field-message.tsx",
+    "./domain-setup": "./src/components/domain-setup/domain-setup.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
     "./more-menu": "./src/components/more-menu/more-menu.tsx",
     "./page-header": "./src/components/page-header/page-header.tsx",

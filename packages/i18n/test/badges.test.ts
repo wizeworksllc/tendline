@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldWords, portalWords, staffWords, terms, type Lang } from "../src/index.ts";
+import { consoleWords, domainSetupWords, fieldWords, portalWords, staffWords, terms, type Lang } from "../src/index.ts";
 
 /**
  * D-62: a badge says a state in one word, two at most. A count, a date, an
@@ -52,6 +52,8 @@ function badges(lang: Lang): Record<string, string> {
   add("reports.billing", { awaitingPayment: s.office.reports.billing.awaitingPayment });
   add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });
   add("field.state", fieldWords(lang).state);
+  add("domainSetup.badge", domainSetupWords(lang).badge);
+  add("console", { notBuilt: consoleWords.notBuilt, lowContrast: consoleWords.lowContrast });
   const p = portalWords(lang);
   add("portal", { toSign: p.toSign, waiting: p.waiting, final: p.final, readUpdate: p.readUpdate, toConfirm: p.toConfirm, itemFallback: p.itemFallback });
   return out;

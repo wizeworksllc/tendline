@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, Badge, Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
-import { TENANT_FLAGS, type TenantDetail } from "@tendline/contracts";
+import { Alert, AlertContent, AlertDescription, Badge, Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { TENANT_FLAGS, TENANT_FLAGS_NOT_BUILT, type TenantDetail } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
-import { contrastRatio, initials, TENDLINE_COLORS } from "@tendline/ui";
-import { CircleCheck, CircleDashed, Lock } from "@tendline/ui/icons";
+import { contrastRatio, initials, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
+import { AlertTriangle, CircleCheck, CircleDashed, Lock } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { RequestActions } from "@/components/request-actions";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock, num } from "@/lib/format";
 import { approveLines, requestState } from "@/lib/requests";
-import { STACK_LINE } from "@/lib/stack";
 import { tenantState } from "@/lib/tenant-state";
-import { AddDomainDialog, AskDialog, DomainActions, EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog } from "./parts";
+import { AskDialog, EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog } from "./parts";
+import { TenantDomains } from "./domains";
 
 const t = consoleWords;
-const domainKind = terms("en").domainKind;
 const language = terms("en").language;
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ domain?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await getJson<TenantDetail>(`/platform/tenants/${(await params).slug}`);
@@ -43,13 +42,15 @@ function Section({ title, action, className, children }: { title: string; action
 }
 
 /** TEN-06 to TEN-09: one agency's addresses, add-ons, data placement, branding, contract and status. */
-export default async function TenantPage({ params }: Props) {
+export default async function TenantPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { domain: selected } = (await searchParams) ?? {};
   const [tenant, me, c] = await Promise.all([getJson<TenantDetail>(`/platform/tenants/${slug}`), currentOperator(), clock()]);
   if (!tenant || !me) notFound();
   const isAdmin = me.roles.includes("platform_admin");
   const s = tenantState(tenant.status);
-  const hasApp = tenant.domains.some((d) => d.kind === "app");
+  // TEN-02: only a connected address answers, so setup counts a connected staff app address.
+  const hasApp = tenant.domains.some((d) => d.kind === "app" && d.verifiedAt);
   const open = tenant.requests.find((r) => r.state === "waiting");
   const past = tenant.requests.filter((r) => r !== open).slice(0, 4);
   const ratio = tenant.branding.primary ? contrastRatio(tenant.branding.primary, TENDLINE_COLORS["primary-content"]) : null;
@@ -93,7 +94,7 @@ export default async function TenantPage({ params }: Props) {
             </div>
             <ol className="flex flex-col gap-3">
               {[
-                { done: hasApp, text: "Add the staff app address", detail: hasApp ? "Done" : "In Domains below, with App set to Staff app." },
+                { done: hasApp, text: "Connect the staff app address", detail: hasApp ? "Done" : "In Domains below, with Staff app chosen. It answers once its DNS records check out." },
                 { done: tenant.owners > 0, text: "Invite the first Owner", detail: tenant.owners ? `${tenant.owners} Owner${tenant.owners === 1 ? "" : "s"} invited` : "They set a password from the email, then invite everyone else." },
               ].map((step) => (
                 <li key={step.text} className="flex items-start gap-3">
@@ -127,52 +128,25 @@ export default async function TenantPage({ params }: Props) {
       */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6 max-lg:contents 2xl:grid 2xl:grid-cols-2 2xl:items-start">
-          <Section title="Domains" className="order-2 md:order-5 md:col-span-2 lg:order-none" action={isAdmin && <AddDomainDialog tenant={tenant} first={!hasApp} />}>
-            {tenant.domains.length ? (
-              <div className="@container -mx-6">
-                <Table size="sm" stack="xl">
-                  <caption className="sr-only">Addresses for {tenant.name}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Domain</th>
-                      <th scope="col">App</th>
-                      <th scope="col">DNS</th>
-                      <th scope="col"><span className="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tenant.domains.map((d) => (
-                      <tr key={d.id}>
-                        <th scope="row" className="font-normal">
-                          <span className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-sm break-all">{d.host}</span>
-                            {d.isPrimary && tenant.domains.filter((x) => x.kind === d.kind).length > 1 && <Badge size="sm" variant="soft">Main</Badge>}
-                          </span>
-                        </th>
-                        {/* Stacked on a phone: the app on its own line, then DNS with the buttons beside it. */}
-                        <td data-label="App" className={STACK_LINE}>{domainKind[d.kind]}</td>
-                        <td data-label="DNS">
-                          {d.verifiedAt ? <StateLabel text="Verified" tone="ok" /> : <StateLabel text="Not pointed" tone="warning" />}
-                        </td>
-                        <td className="w-px text-end whitespace-nowrap">
-                          <DomainActions domain={d} canEdit={isAdmin} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-                {/* TEN-02: said here, not on the Tenants list. */}
-                {!tenant.customDomain && <p className="mt-2 px-6 text-sm text-secondary">Custom domain not set: every address is a name under Tendline's.</p>}
-              </div>
-            ) : (
-              <p className="text-secondary">No addresses yet. Add the staff app address first: it is where the Owner signs in.</p>
-            )}
+          <Section title="Domains" className="order-2 md:order-5 md:col-span-2 lg:order-none">
+            <TenantDomains tenantId={tenant.id} slug={tenant.slug} domains={tenant.domains} canEdit={isAdmin} selected={selected ?? null} />
+            {/* TEN-02: said here, not on the Tenants list. */}
+            {tenant.domains.length > 0 && !tenant.customDomain && <p className="text-sm text-secondary">Custom domain not set: every address is a name under Tendline's.</p>}
           </Section>
 
-          <Section title="Features" className="order-3 md:order-6 lg:order-none" action={isAdmin ? <span className="text-sm text-secondary">Changes apply at once</span> : undefined}>
+          <Section title="Features" className="order-3 md:order-6 lg:order-none" action={isAdmin ? <span className="text-sm text-secondary">On applies at once. Off asks first.</span> : undefined}>
             <div className="flex flex-col">
               {TENANT_FLAGS.map((f) => (
-                <FlagSwitch key={f} tenantId={tenant.id} flag={f} on={tenant.flags[f]} disabled={!isAdmin} noProvider={tenant.noProvider.includes(f)} />
+                <FlagSwitch
+                  key={f}
+                  tenantId={tenant.id}
+                  agency={tenant.name}
+                  flag={f}
+                  on={tenant.flags[f]}
+                  disabled={!isAdmin}
+                  noProvider={tenant.noProvider.includes(f)}
+                  notBuilt={TENANT_FLAGS_NOT_BUILT.includes(f)}
+                />
               ))}
             </div>
             {!isAdmin && <p className="text-sm text-secondary">Only a platform admin can turn add-ons on or off.</p>}
@@ -297,6 +271,18 @@ export default async function TenantPage({ params }: Props) {
                 )}
               </span>
             </div>
+            {/* TEN-03: white text on the primary colour needs 4.5:1 (WCAG AA), as Settings: Branding checks. */}
+            {ratio !== null && ratio < TEXT_CONTRAST_MIN && (
+              <div className="flex flex-col gap-1">
+                <span>
+                  <Badge size="sm" color="warning" variant="soft">
+                    <AlertTriangle aria-hidden />
+                    {t.lowContrast}
+                  </Badge>
+                </span>
+                <span className="text-sm text-secondary">{t.lowContrastWhy}</span>
+              </div>
+            )}
             <p className="text-sm text-secondary">The agency edits its own branding in its Settings. Shown here read-only.</p>
           </Section>
         </div>

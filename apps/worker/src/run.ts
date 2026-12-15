@@ -34,7 +34,7 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
   const agencies = await db.execute<{ tenant_id: string; slug: string }>(sql`select tenant_id, slug from platform.working_tenants()`);
   const results: AgencyResult[] = [];
   for (const a of agencies) {
-    // Main addresses first (current_tenant_domains). They live in the shared database, wherever the agency's data is.
+    // Connected main addresses first (current_tenant_domains). They live in the shared database, wherever the agency's data is.
     const hosts = (await domainsOf(db, a.tenant_id)).filter((h) => h.kind === "app" || h.kind === "field" || h.kind === "portal");
     const result = await withTenant(db, { tenantId: a.tenant_id }, async (tx) => {
       const [lock] = await tx.execute<{ got: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('tendline.worker.' || ${a.tenant_id})) as got`);

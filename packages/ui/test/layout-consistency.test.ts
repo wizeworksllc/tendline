@@ -201,7 +201,7 @@ describe("layout standard (D-65)", () => {
 const FIXED_TABLES: Record<string, string> = {
   "apps/staff/app/visits/week/page.tsx": "the week grid: days across, consultants down",
   "apps/staff/app/settings/users/page.tsx": "the roles grid, shown only from 48rem; the people list above it stacks",
-  "apps/staff/app/settings/branding/page.tsx": "the agency's words: standard, English, Spanish; the domain list stacks",
+  "apps/staff/app/settings/branding/page.tsx": "the agency's words: standard, English, Spanish",
   "apps/staff/app/settings/mileage/page.tsx": "mileage rates: start date, rate, remove",
   "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
   "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",

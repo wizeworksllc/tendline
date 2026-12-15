@@ -82,7 +82,8 @@ function entryOut(r: Row): AuditEntry {
   if (typeof d.reason === "string") detail.reason = d.reason;
   if (typeof d.count === "number") detail.count = d.count;
   // TEN-10: support access from the console: who, the ticket, and until when.
-  if (d.event === "started" || d.event === "ended") detail.event = d.event;
+  if (d.event === "started" || d.event === "ended" || d.event === "checked" || d.event === "removed" || d.event === "sent") detail.event = d.event;
+  if (typeof d.host === "string") detail.host = d.host;
   if (typeof d.ticket === "string") detail.ticket = d.ticket;
   if (typeof d.operator === "string") detail.operator = d.operator;
   if (typeof d.until === "string") detail.until = d.until;

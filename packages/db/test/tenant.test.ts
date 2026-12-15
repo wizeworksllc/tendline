@@ -12,7 +12,9 @@ beforeAll(async () => {
   t = await createTestDatabase();
   const [row] = await t.owner.db.insert(tenants).values({ slug: "tk", name: "T&K Test", status: "active" }).returning();
   tk = row!.id;
-  await t.owner.db.insert(tenantDomains).values({ tenantId: tk, host: "app.tk.test", kind: "app", isPrimary: true });
+  await t.owner.db.insert(tenantDomains).values({ tenantId: tk, host: "app.tk.test", kind: "app", isPrimary: true, verifiedAt: new Date() });
+  // TEN-02: an address whose DNS has not proven it is the agency's answers for no one.
+  await t.owner.db.insert(tenantDomains).values({ tenantId: tk, host: "portal.tk.test", kind: "portal", isPrimary: true });
 });
 afterAll(async () => { await t?.drop(); });
 
@@ -27,6 +29,10 @@ describe("resolveTenant (TEN-02)", () => {
 
   it("returns null for an unknown host", async () => {
     expect(await resolveTenant(t.app.db, "evil.example")).toBeNull();
+  });
+
+  it("TEN-02 returns null for an address not yet connected", async () => {
+    expect(await resolveTenant(t.app.db, "portal.tk.test")).toBeNull();
   });
 
   it("is the only way in: without an operator (D-32) the app role reads no platform rows and writes none", async () => {

@@ -16,3 +16,4 @@ export { invoice, type InvoiceData } from "./templates/invoice.ts";
 export { notices, type NoticeItem, type NoticesData } from "./templates/notices.ts";
 export { reportReady } from "./templates/report-ready.ts";
 export { walkthroughRequest, type WalkthroughRequestData } from "./templates/walkthrough-request.ts";
+export { domainSteps, type DomainStepsData } from "./templates/domain-steps.ts";

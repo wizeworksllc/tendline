@@ -138,12 +138,11 @@ const en = {
     agencySays: "This agency says",
     spanish: "Spanish",
     standardWords: 'This agency uses the standard words. Change a page\'s name in the menus, for example "Clients" to "Participants", in English and Spanish.',
-    domains: "Domains",
-    address: "Address",
-    serves: "Serves",
-    verified: "Verified",
-    dnsWaiting: "DNS pending",
-    noDomains: "No addresses yet. Tendline adds them with the agency's DNS.",
+  },
+
+  /** TEN-02: the agency's web addresses. The steps themselves are domainSetupWords. */
+  domains: {
+    lede: "The web addresses your apps answer on. Add your agency's own, like app.youragency.org, and we walk you through the DNS.",
   },
 
   /** WEB-07 to WEB-11: the agency's public website. */
@@ -621,7 +620,7 @@ const en = {
     rate: "Rate per mile",
     pastKeep: "Past visits keep the rate on their date. A rate that has started can't be changed or removed.",
     noRate: "No rate per mile yet",
-    noRateText: "Set the rate before the field app counts miles. Mileage is not paid without one.",
+    noRateText: "Set the rate before the consultant app counts miles. Mileage is not paid without one.",
     firstTrip: "The first trip starts at",
     commute: "Take off the usual commute",
     commuteText: "The day's first trip from home takes off the person's usual commute, set on their staff record.",
@@ -886,7 +885,7 @@ const en = {
     manualText: "A check-in without a card scan needs a reason, and is always flagged",
     alwaysOn: "Always on",
     alwaysFlagged: "Always flagged",
-    fieldChecks: "The field app checks each visit at check-in and check-out, and again when it syncs after being offline.",
+    fieldChecks: "The consultant app checks each visit at check-in and check-out, and again when it syncs after being offline.",
     approval: "Approval",
     auto: "Approve automatically when every check passes",
     autoText: "A visit that passes every check is approved without a supervisor. Off, a supervisor approves every visit.",
@@ -972,6 +971,8 @@ const en = {
     holidays: "Holidays",
     order: "order",
     ended: (kind: string) => `${kind} ended`,
+    /** TEN-02: what happened to a web address. */
+    domainEvent: { checked: "checked", removed: "removed", sent: "steps sent" } as Record<"checked" | "removed" | "sent", string>,
     lesson: (n: string) => `lesson ${n}`,
     certificate: "certificate",
     courseFinished: "course finished",
@@ -1182,12 +1183,10 @@ const es: Words = {
     agencySays: "En inglés",
     spanish: "En español",
     standardWords: 'Esta agencia usa las palabras estándar. Cambie el nombre de una página en los menús, por ejemplo "Clientes" por "Participantes", en inglés y en español.',
-    domains: "Dominios",
-    address: "Dirección",
-    serves: "Sirve",
-    verified: "Verificado",
-    dnsWaiting: "DNS pendiente",
-    noDomains: "Aún no hay direcciones. Tendline las agrega con el DNS de la agencia.",
+  },
+
+  domains: {
+    lede: "Las direcciones web en las que responden sus aplicaciones. Agregue la de su agencia, como app.suagencia.org, y le guiamos con el DNS.",
   },
 
   website: {
@@ -1646,7 +1645,7 @@ const es: Words = {
     rate: "Tarifa por milla",
     pastKeep: "Las visitas anteriores conservan la tarifa de su fecha. Una tarifa que ya empezó no se puede cambiar ni quitar.",
     noRate: "Aún no hay tarifa por milla",
-    noRateText: "Fije la tarifa antes de que la app de campo cuente millas. Sin tarifa no se paga millaje.",
+    noRateText: "Fije la tarifa antes de que la app de consultores cuente millas. Sin tarifa no se paga millaje.",
     firstTrip: "El primer viaje empieza en",
     commute: "Descontar el trayecto habitual",
     commuteText: "El primer viaje del día desde su casa resta el trayecto habitual de la persona, que se pone en su registro de personal.",
@@ -1899,7 +1898,7 @@ const es: Words = {
     manualText: "Una llegada sin escanear la tarjeta necesita una razón, y siempre se marca",
     alwaysOn: "Siempre activo",
     alwaysFlagged: "Siempre se marca",
-    fieldChecks: "La app de campo revisa cada visita al registrar la llegada y la salida, y otra vez al sincronizar después de estar sin conexión.",
+    fieldChecks: "La app de consultores revisa cada visita al registrar la llegada y la salida, y otra vez al sincronizar después de estar sin conexión.",
     approval: "Aprobación",
     auto: "Aprobar sola cuando pasan todos los controles",
     autoText: "Una visita que pasa todos los controles se aprueba sin supervisor. Desactivado, un supervisor aprueba cada visita.",
@@ -1984,6 +1983,7 @@ const es: Words = {
     holidays: "Días festivos",
     order: "orden",
     ended: (kind) => `${kind}: terminado`,
+    domainEvent: { checked: "revisada", removed: "quitada", sent: "pasos enviados" },
     lesson: (n) => `lección ${n}`,
     certificate: "certificado",
     courseFinished: "curso terminado",

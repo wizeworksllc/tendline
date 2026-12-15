@@ -121,6 +121,11 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: `${kind} · ${e.name ?? w.staffMember}`, href: "/settings/website" };
     case "website_block":
       return { text: `${kind} · ${words.websiteBlock[e.detail.kind as WebsiteBlockKind] ?? w.order}`, href: "/settings/website" };
+    case "agency_domain": {
+      // TEN-02: the address, and what happened to it when the action alone does not say.
+      const ev = e.detail.event === "checked" || e.detail.event === "removed" || e.detail.event === "sent" ? w.domainEvent[e.detail.event] : null;
+      return { text: [kind, e.detail.host, ev].filter(Boolean).join(" · "), href: "/settings/domains" };
+    }
     case "job_opening":
       return { text: `${kind} · ${e.name ?? w.sinceRemoved}`, href: "/settings/website" };
     case "audit_log":

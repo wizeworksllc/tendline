@@ -368,7 +368,7 @@ export interface StaffInput {
 export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
-  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content",
+  "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -414,6 +414,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   record_retention: { owner: grant("read", "write") },
   // CONTENT-08: everyone reads what is addressed to them; Owner and Operations publish. An agency may let BCBAs publish too (a setting).
   content: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
+  // TEN-02: the agency's own web addresses. Adding or removing one changes where everyone signs in, so the Owner alone.
+  web_addresses: { owner: grant("read", "write"), operations: grant("read"), billing: grant("read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -2856,6 +2858,59 @@ export interface AgencyDomain {
   verified: boolean;
 }
 
+/** TEN-02: the kinds of address an agency's Owner adds on Settings: Domains. The console may add a card page too. */
+export const OWNER_DOMAIN_KINDS = ["app", "field", "portal", "website"] as const satisfies readonly DomainKind[];
+
+/** TEN-02 (0104): where an address stands after its last DNS check. */
+export const DOMAIN_STATES = ["connected", "waiting", "wrong"] as const;
+export type DomainState = (typeof DOMAIN_STATES)[number];
+
+/**
+ * TEN-02: what a DNS check found missing or wrong. *_missing: the record is
+ * not there yet (still waiting). *_other: a record is there with another value,
+ * given in `found`. taken: another agency holds the address. no_edge: this
+ * server has no edge address to point at (EDGE_HOST).
+ */
+export const DOMAIN_PROBLEMS = ["pointer_missing", "token_missing", "pointer_other", "token_other", "taken", "no_edge"] as const;
+export type DomainProblem = (typeof DOMAIN_PROBLEMS)[number];
+
+/** One DNS record the agency adds where it bought the address. */
+export interface DomainRecord {
+  type: "CNAME" | "A" | "TXT";
+  /** route: sends visitors to Tendline. own: proves the agency holds the address. */
+  purpose: "route" | "own";
+  /** The name as most DNS hosts want it, relative to the domain: "app", "_tendline.app", or "@" for the domain itself. */
+  name: string;
+  /** The full name, for hosts that want it whole. */
+  fqdn: string;
+  value: string;
+}
+
+/** TEN-02, TEN-06: one address with its setup steps and status, for Settings: Domains and the console. */
+export interface DomainSetupRow {
+  id: string;
+  host: string;
+  kind: DomainKind;
+  isPrimary: boolean;
+  verifiedAt: string | null;
+  state: DomainState;
+  problems: { code: DomainProblem; found: string | null }[];
+  /** Empty for an address Tendline made itself, which needs no record. */
+  records: DomainRecord[];
+  checkedAt: string | null;
+}
+
+/** GET /api/v1/settings/domains. */
+export interface DomainsPage {
+  domains: DomainSetupRow[];
+}
+
+/** POST /api/v1/settings/domains and /platform/tenants/{id}/domains: the address and the app it opens. */
+export interface DomainInput {
+  host: string;
+  kind: DomainKind;
+}
+
 /** GET /api/v1/settings/branding. The rest of the branding is GET /api/v1/branding. */
 export interface BrandingSettings {
   domains: AgencyDomain[];
@@ -3213,6 +3268,7 @@ export const AUDIT_ENTITIES = [
   "website_team",
   "website_block",
   "job_opening",
+  "agency_domain",
   "phone_call",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
@@ -3351,7 +3407,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended"; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string };
 }
 
 /** GET /api/v1/settings/audit */
@@ -4339,6 +4395,8 @@ export type TenantStatus = (typeof TENANT_STATUSES)[number];
 export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards", "facility_portal"] as const;
 export type TenantFlag = (typeof TENANT_FLAGS)[number];
 /** Each switch when no operator has set it for the agency. */
+/** TEN-08: switches for something not built yet. They stay off: the console shows them disabled, and the API refuses to turn one on. */
+export const TENANT_FLAGS_NOT_BUILT: readonly TenantFlag[] = ["nfc_cards"];
 export const TENANT_FLAG_DEFAULTS: Record<TenantFlag, boolean> = { ai_pack: false, phone_integration: false, payroll_direct: false, nfc_cards: false, facility_portal: true };
 /** GET /api/v1/ai/status: whether this agency has the AI pack and a model to run it. */
 export interface AiStatus {
@@ -4526,13 +4584,8 @@ export interface TenantList {
   activeStaff7d: number;
 }
 
-export interface TenantDomainRow {
-  id: string;
-  host: string;
-  kind: DomainKind;
-  isPrimary: boolean;
-  verifiedAt: string | null;
-}
+/** TEN-06: the console shows the same setup steps as the agency's own Settings: Domains. */
+export type TenantDomainRow = DomainSetupRow;
 
 export type OperatorRequestState = "waiting" | "approved" | "declined" | "running" | "ended";
 
@@ -4685,7 +4738,7 @@ export interface BreakGlassPage {
  */
 export const OPERATOR_EVENT_ACTIONS = [
   "tenant_created", "tenant_renamed", "plan_changed", "flag_changed", "went_live",
-  "domain_added", "domain_verified", "domain_made_main", "domain_removed",
+  "domain_added", "domain_verified", "domain_checked", "domain_steps_sent", "domain_made_main", "domain_removed",
   "owner_invited",
   "request_made", "request_approved", "request_declined", "access_ended",
   "restore_test_logged", "walkthrough_answered",
@@ -4705,6 +4758,8 @@ export interface OperatorEventDetail {
   /** domain_*: the address and which app it opens. */
   host?: string;
   domainKind?: DomainKind;
+  /** domain_checked: where the address stood after the check. */
+  state?: DomainState;
   /** request_*, access_ended: which request, and what it asked for. */
   requestId?: string;
   requestKind?: OperatorRequestKind;

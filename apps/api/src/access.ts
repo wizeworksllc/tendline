@@ -123,6 +123,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/settings/data-export(/history)?"), need("data_export", "read")],
   [READ, p("/settings/retention"), need("record_retention", "read")],
   [WRITE, p("/settings/retention(/holds/:id)?"), need("record_retention", "write")],
+  // TEN-02: the agency's web addresses. Changing one changes where people sign in: the Owner alone.
+  [READ, p("/settings/domains"), need("web_addresses", "read")],
+  [WRITE, p("/settings/domains(/.*)?"), need("web_addresses", "write")],
   [READ, p("/settings(/.*)?"), need("settings", "read")],
   [WRITE, p("/settings(/.*)?"), need("settings", "write")],
 ];

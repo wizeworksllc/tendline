@@ -284,8 +284,8 @@ export async function importTenants(opts: {
         const host = d.host.toLowerCase();
         await db
           .insert(tenantDomains)
-          .values({ tenantId, host, kind: d.kind, isPrimary: d.primary ?? false, verifiedAt: ours.has(host) ? new Date() : null })
-          .onConflictDoNothing({ target: tenantDomains.host });
+          .values({ tenantId, host, kind: d.kind, isPrimary: d.primary ?? false, ...(ours.has(host) ? { verifiedAt: new Date(), checkedAt: new Date(), checkState: "connected" as const } : {}) })
+          .onConflictDoNothing({ target: [tenantDomains.tenantId, tenantDomains.host] });
       }
 
       const b = await readJson<BrandingFile>(join(dir, "branding", "branding.json"));
