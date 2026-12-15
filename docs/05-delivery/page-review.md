@@ -100,9 +100,9 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F07 | Check in by hand | `/visits/[id]/check-in/manual` | Consultant | done | 9 | 9 | #204 | Round 2: location line and Late line, body-font clock, curly apostrophes. Left: "(optional)" not yet the shared OptionalMark |
 | F08 | Visit in progress | `/visits/[id]` | Consultant | done | 9 | 9 | #206 | Round 2: "Here 21 min" timer, "Checked in 76.4 km from the address", Late line, computer two columns (note left, client and steps right, no inner scroll), no "v1" |
 | F09 | Session note | `/visits/[id]/note` | Consultant | done | 9 | 9 | #206 | Round 2: "End visit" with "Sign after you end the visit." while running, no orphan hint, no "v1", shared OptionalMark. Autosave works |
-| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | fixing | 7 | 7 | | Old flag words; "Bills 2 units" unclear; "27 min" vs "Here 27 min"; Up next misses Late; computer Up next far down; mileage editor buttons and Escape. Check-out works, but a failed POST (409 during a release) left "Checking out…" stuck with no message |
-| F11 | Session at a facility | `/sessions/[id]` | Consultant | todo | | | | Kayla had no facility session: dev seed being added |
-| F12 | Waiting to send | `/outbox` | Consultant | fixing | 9 | 9 | | Empty state 9. Words differ from the sync card ("Everything is sent" vs "All sent"). Full list (waiting, not accepted) needs sample items: dev preview being added |
+| F10 | Check out and mileage | `/visits/[id]/check-out` | Consultant | done | 9 | 9 | | Old flag words; "Bills 2 units" unclear; "27 min" vs "Here 27 min"; Up next misses Late; computer Up next far down; mileage editor buttons and Escape. Check-out works, but a failed POST (409 during a release) left "Checking out…" stuck with no message |
+| F11 | Session at a facility | `/sessions/[id]` | Consultant | done | 9 | 9 | #211 | "On time" 51 min early; button is a sentence ("Check in at Harbor Lane…"); no address or directions; teal card border; title only "Session" |
+| F12 | Waiting to send | `/outbox` | Consultant | done | 9 | 9 | #211 | Preview `?preview=1`. "supervisor" vs "the office"; Remove deletes with no question; phone dock gone |
 | F13 | Clients | `/clients` | Consultant | done | 9 | 9 | #192 #194 #200 | Round 2: day-first dates, one list, clear button, No plan badge, search above card |
 | F14 | Client | `/clients/[id]` | Consultant | done | 9 | 9 | #193 | Round 2: today's late visit first, units in hours, status colours, Version 1 badge |
 | F15 | Full plan | `/plans/[id]` | Consultant | done | 9 | 9 | #195 | Round 2: Call for help card (crisis line, 911), named contacts with call buttons, pale step circles |
@@ -110,7 +110,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | F17 | Log a crisis call | `/crisis/new` | Consultant on call | done | 9 | 9 | #199 | Round 2: phone bar words, length from timer, who-called buttons, body font, no cut-off caller |
 | F18 | Notices | `/notifications` | Consultant | done | 9 | 9 | #197 | Round 2: day headings, count-only top line ("Me" lit kept: linked from Me) |
 | F19 | My training | `/training` | Consultant | done | 9 | 9 | #201 | Empty state 9; with seeded courses (in progress, not started, finished) 9. Small: "Watch each lesson" but some are PDFs |
-| F20 | Lesson player | `/training/[id]` | Consultant | ready | 9 | 8 | #208 #209 | Round 2: real length ("1 min"), "Check answer" for 1 question, normal-size "I read it", intro "watch it or read it". Quiz works. Stale-page crash handled in #209 |
+| F20 | Lesson player | `/training/[id]` | Consultant | done | 9 | 9 | #208 #209 | Round 2: real length ("1 min"), "Check answer" for 1 question, normal-size "I read it", intro "watch it or read it". Quiz works. Stale-page crash handled in #209 |
 | F21 | Library | `/library` | Consultant | done | 9 | 9 | #198 | Round 2: named News and library, pinned first |
 | F22 | Article | `/library/[id]` | Consultant | done | 9 | 9 | #202 | Round 2: plain confirm note, dock stays, bar in article column, article title in tab. Seed roster text says "swap them" (swaps not built) |
 | F23 | Me | `/me` | Consultant | done | 9 | 9 | #203 | Round 2: one column in groups, one choice style, My training row, change lock code, Sign out on its own, counts once |
@@ -119,19 +119,19 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P01 | Sign in with a code | `/sign-in` | none | todo | | | | |
-| P02 | Home (family) | `/` | Family | todo | | | | |
-| P03 | Home (facility) | `/` | House manager | todo | | | | |
-| P04 | Documents | `/documents` | Family | todo | | | | |
-| P05 | Plan | `/plans/[id]` | Family | todo | | | | |
-| P06 | Sign | `/plans/[id]/sign` | Family | todo | | | | |
-| P07 | Ask for a change | `/plans/[id]/change` | Family | todo | | | | |
-| P08 | Shift roster | `/shifts` | House manager | todo | | | | |
-| P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
-| P10 | Training | `/training` | House manager | todo | | | | |
-| P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
-| P12 | Article | `/library/[id]` | Family | todo | | | | |
-| P13 | Help | `/help` | Family | todo | | | | |
+| P01 | Sign in with a code | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #218 | Codes were emailed to addresses with no account (fixed: sent only to real accounts, same answer either way); cursor back to the field after an error |
+| P02 | Home (family) | `/` | Family | done | 9 | 9 | #220 | Round 2: full child name for family (D-67); Review and sign button; Call the office button; office card on phones; "3 h 52 min"; one section order. Tab title fix in #225 |
+| P03 | Home (facility) | `/` | House manager | done | 9 | 9 | #228 #231 | Round 2: Hi Imani + home name; plan column only plans in use; initials everywhere; Shifts in nav |
+| P04 | Documents | `/documents` | Family | done | 9 | 9 | #220 | Round 2: lone news item full width; no "—" status; "PDF"; download at the right at every width |
+| P05 | Plan | `/plans/[id]` | Family | done | 9 | 9 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
+| P06 | Sign | `/plans/[id]/sign` | Family | done | 9 | 9 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
+| P07 | Ask for a change | `/plans/[id]/change` | Family | done | 9 | 9 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
+| P08 | Shift roster | `/shifts` | House manager | done | 9 | 9 | #230 #235 #237 #239 #240 #241 | Round 3: Month, Week, Day, List switch (chosen view shown); Day shows the night shift from the day before and the whole 24 hours; short week times with a moon for next day; month first names, quiet empty days |
+| P09 | Add a shift | `/shifts/new` | House manager | done | 9 | 9 | #239 | Round 2: Who starts empty with a red error and focus; live "Ends Wed, Dec 23, 7:00 AM (next day)"; top line names the home; Español link |
+| P10 | Training | `/training` | House manager | done | 9 | 9 | #234 | Round 2: house manager has only the staff course; Your staff table on Training (Home keeps a short summary); same second sentence in portal, field and staff |
+| P11 | Lesson player | `/training/[id]` | House manager | done | 9 | 9 | #232 #236 | Round 2: PDF questions show and the lesson finishes; list hint "Read, then 1 question" |
+| P12 | Article | `/library/[id]` | Family | done | 9 | 9 | #238 #239 | Round 2: Back to Help, Guide label, More guides; guide text matches the new form and views |
+| P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
 
