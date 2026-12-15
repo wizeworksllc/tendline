@@ -177,7 +177,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C06 | Tenant detail | `/tenants/[slug]` | Platform admin | fixing | 7 | 7 | | Created Dec 11 but live since Sep 27; feature switches apply at once with no ask (Facility portal off signs people out); 3 big beige "not set up" boxes with awkward words; "Phase 4." roadmap jargon; "Field app" vs "consultant app"; brand colour 3.0:1 with white shown with no warning |
 | C07 | Usage | `/usage` | Platform admin | fixing | 7 | 7 | | Past months show today's Files stored (Oct = Dec numbers); "(D-16)" decision ID in the help text; says "use it for invoices" but no download; long column help on phone |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | fixing | 7 | 7 | | Mark answered button stacked under the badge in State; no Email button (only a mailto link); phone card label/value ragged, "4 days ago" floats with no label |
-| C09 | Break-glass | `/break-glass` | Platform admin | todo | | | | |
+| C09 | Break-glass | `/break-glass` | Platform admin | review | 7 | | | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page |
 | C10 | Audit log | `/audit-log` | Platform admin | todo | | | | |
 
 ## Emails
