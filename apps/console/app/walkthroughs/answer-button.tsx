@@ -9,7 +9,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 export function AnswerButton({ id, name, agency }: { id: string; name: string; agency: string }) {
   const [said, setSaid] = useState<string | null>(null);
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-1 @xl:items-end">
       <ConfirmButton
         trigger={(open) => <Button size="sm" onClick={open} aria-label={`Mark the request from ${name} answered…`}>Mark answered…</Button>}
         title={`Mark ${name}'s request answered?`}
