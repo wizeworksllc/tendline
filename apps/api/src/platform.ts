@@ -6,7 +6,7 @@
 import { resolveCname, resolve4 } from "node:dns/promises";
 import { terms } from "@tendline/i18n";
 import { Hono, type Context } from "hono";
-import { and, desc, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import {
   authSchema,
   getMailBranding,
@@ -310,7 +310,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         status: t.status,
         placement: t.placement,
         host: main?.host ?? null,
-        otherHosts: Math.max(0, mine.length - 1),
+        otherHosts: mine.filter((d) => d !== main).map((d) => d.host),
         customDomain: mine.some((d) => !underTendline(d.host)),
         wentLiveAt: iso(t.wentLiveAt),
         activeStaff: counts.staff,
@@ -346,7 +346,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       databaseRef: t.databaseRef,
       movingSince: t.movingSince?.toISOString() ?? null,
       host: main?.host ?? null,
-      otherHosts: Math.max(0, domains.length - 1),
+      otherHosts: domains.filter((d) => d !== main).map((d) => d.host),
       customDomain: domains.some((d) => !underTendline(d.host)),
       wentLiveAt: iso(t.wentLiveAt),
       activeStaff: counts.staff,
@@ -375,16 +375,11 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
 
   r.get("/tenants", async (c) => {
     const { items, activity } = await rowsFor(c);
-    const running = await asOperator(c, (tx) =>
-      tx.select({ n: sql<number>`count(*)::int` }).from(operatorRequests)
-        .where(and(eq(operatorRequests.kind, "break_glass"), eq(operatorRequests.decision, "approved"), isNull(operatorRequests.endedAt), gt(operatorRequests.endsAt, new Date()))),
-    );
     const body: TenantList = {
       items,
       live: items.filter((t) => t.status === "active").length,
       settingUp: items.filter((t) => t.status === "onboarding").length,
       activeStaff7d: [...activity.values()].reduce((n, a) => n + a.people, 0),
-      openBreakGlass: running[0]!.n,
     };
     return c.json(body);
   });

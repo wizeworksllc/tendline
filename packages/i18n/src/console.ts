@@ -15,6 +15,13 @@ export const consoleWords = {
   product: "Operator console",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
   noClientData: "No client data is shown here.",
+  /** TEN-10: the Tenants page's count of what is open on Break-glass, read from the same list as the sidebar's badge. */
+  openRequests: {
+    none: "No support access",
+    waiting: (n: number) => `${n} waiting for a second operator`,
+    running: (n: number) => `${n} running`,
+    both: (waiting: number, running: number) => `${waiting} waiting, ${running} running`,
+  },
   missing: { title: "We couldn't find that page", text: "The link may be old, or the agency's short name changed.", home: "Go to Tenants" },
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
@@ -65,6 +72,8 @@ export const consoleWords = {
     shared: "Shared Postgres server, row-level security by tenant",
     dedicated: "Its own database",
   } satisfies Record<"shared" | "dedicated", string>,
+  /** The Tenants list's Database column. */
+  placementShort: { shared: "Shared database", dedicated: "Own database" } satisfies Record<"shared" | "dedicated", string>,
   moving: {
     now: (since: string) => `Moving since ${since}. Changes in this agency are paused until the copy is checked, usually a few minutes. Reading still works.`,
     how: "An engineer moves an agency with the move tool, at a quiet time. Changes pause for a few minutes while the data is copied and checked. The console never holds the database passwords a move needs.",

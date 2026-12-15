@@ -4,6 +4,7 @@ import { authWords, consoleWords, navText } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { apiRaw } from "@/lib/api";
 import { NAV } from "@/lib/nav";
+import { openRequests } from "@/lib/requests";
 import { SidebarClient, type SidebarData } from "./sidebar-client";
 
 export const SIDEBAR_COOKIE = "tl_console_sidebar";
@@ -28,7 +29,7 @@ export async function ConsoleSidebar({ operator }: { operator: Operator }) {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
   // Requests waiting for a second operator, and walkthroughs nobody has answered (MKT-07).
   const [count, unanswered] = await Promise.all([
-    countOf<BreakGlassPage>("/platform/break-glass", (p) => p.open.filter((r) => r.state === "waiting").length),
+    countOf<BreakGlassPage>("/platform/break-glass", (p) => openRequests(p).waiting),
     countOf<WalkthroughList>("/platform/walkthroughs", (p) => p.waiting),
   ]);
   const data: SidebarData = {

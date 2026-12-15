@@ -161,6 +161,8 @@ export default async function TenantPage({ params }: Props) {
                     ))}
                   </tbody>
                 </Table>
+                {/* TEN-02: said here, not on the Tenants list. */}
+                {!tenant.customDomain && <p className="mt-2 px-6 text-sm text-secondary">Custom domain not set: every address is a name under Tendline's.</p>}
               </div>
             ) : (
               <p className="text-secondary">No addresses yet. Add the staff app address first: it is where the Owner signs in.</p>

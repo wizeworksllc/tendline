@@ -54,24 +54,24 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
                   <th scope="row" className="font-normal">
                     <Link href={`/tenants/${x.tenant.slug}`} className="link link-hover font-semibold row-link">{x.tenant.name}</Link>
                   </th>
-                  <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.activeStaff)}</span></td>
-                  <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.visits)}</span></td>
-                  <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.notesSigned)}</span></td>
-                  <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{bytes(x.fileBytes)}</span></td>
-                  <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.routeLookups)}</span></td>
-                  <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(x.textsSent)}</span></td>
+                  <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.activeStaff)}</td>
+                  <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.visits)}</td>
+                  <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.notesSigned)}</td>
+                  <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}>{bytes(x.fileBytes)}</td>
+                  <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.routeLookups)}</td>
+                  <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.textsSent)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="font-semibold">
                 <th scope="row" className="basis-full">All tenants</th>
-                <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.activeStaff)}</span></td>
-                <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.visits)}</span></td>
-                <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.notesSigned)}</span></td>
-                <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{bytes(page.totals.fileBytes)}</span></td>
-                <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.routeLookups)}</span></td>
-                <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}><span className="font-mono">{num(page.totals.textsSent)}</span></td>
+                <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.activeStaff)}</td>
+                <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.visits)}</td>
+                <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.notesSigned)}</td>
+                <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}>{bytes(page.totals.fileBytes)}</td>
+                <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.routeLookups)}</td>
+                <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.textsSent)}</td>
               </tr>
             </tfoot>
           </Table>
