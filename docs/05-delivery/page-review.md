@@ -130,7 +130,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
 | P10 | Training | `/training` | House manager | fixing | 8 | | | House manager has Parent training (seed); staff progress only at bottom of Home, not on Training; top line words differ from field app |
 | P11 | Lesson player | `/training/[id]` | House manager | fixing | 6 | | #232 | PDF lesson with questions showed only "I read it"; pressing it failed "Answer the question" (questions never shown). Shared player, field too |
-| P12 | Article | `/library/[id]` | Family | todo | | | | |
+| P12 | Article | `/library/[id]` | Family | review | 8 | | | Opened from Help, Back always goes to Documents; label "Library" vs "guides"; no Related (field article has it); guide text says "Add a shift" and "the agency" (office elsewhere) |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
