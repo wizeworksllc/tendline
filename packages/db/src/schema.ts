@@ -40,6 +40,7 @@ import {
   MANUAL_REASONS,
   TRIP_STARTS,
   CLIENT_SERVICES,
+  TESTIMONIAL_ROLES,
   type NoteField,
   type NoteAnswers,
   CLIENT_STATUSES,
@@ -735,6 +736,21 @@ export const websiteServices = app.table("website_services", {
   summary: jsonb("summary").$type<LocalText>(),
   body: jsonb("body").$type<LocalText>(),
   steps: jsonb("steps").$type<LocalText[]>().notNull().default([]),
+  ...audit,
+});
+
+/** WEB-15: what a person said about the agency, shown with their written agreement (migration 0109). */
+export const websiteTestimonials = app.table("website_testimonials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  quote: jsonb("quote").$type<LocalText>().notNull(),
+  name: text("name"),
+  role: text("role", { enum: TESTIMONIAL_ROLES }).notNull(),
+  service: text("service", { enum: CLIENT_SERVICES }),
+  position: smallint("position").notNull().default(1),
+  shown: boolean("shown").notNull().default(true),
+  consentedAt: timestamp("consented_at", { withTimezone: true }).notNull().defaultNow(),
+  consentedBy: uuid("consented_by"),
   ...audit,
 });
 

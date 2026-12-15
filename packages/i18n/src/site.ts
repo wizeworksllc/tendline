@@ -62,6 +62,11 @@ export interface SiteWords {
   ourTeam: string;
   teamTitle: string;
   teamBody: string;
+  /** WEB-15: the testimonials page and home section. */
+  testimonials: string;
+  testimonialsTitle: string;
+  testimonialsLede: string;
+  allTestimonials: string;
   /** WEB-14: the about page. */
   aboutUs: string;
   /** The phone dock, where the long label does not fit. */
@@ -343,6 +348,10 @@ const en: SiteWords = {
   ourTeam: "Our team",
   teamTitle: "The people who come to your door",
   teamBody: "Behavior analysts and trained consultants who work in your area.",
+  testimonials: "Testimonials",
+  testimonialsTitle: "What people say about us",
+  testimonialsLede: "In their own words, shared with their written agreement.",
+  allTestimonials: "All testimonials",
   aboutUs: "About us",
   aboutShort: "About",
   aboutTitle: (agency) => `About ${agency}`,
@@ -901,6 +910,10 @@ const es: SiteWords = {
   ourTeam: "Nuestro equipo",
   teamTitle: "Las personas que llegan a su puerta",
   teamBody: "Analistas de conducta y consultores capacitados que trabajan en su zona.",
+  testimonials: "Testimonios",
+  testimonialsTitle: "Lo que dicen de nosotros",
+  testimonialsLede: "En sus propias palabras, compartidas con su permiso por escrito.",
+  allTestimonials: "Todos los testimonios",
   aboutUs: "Quiénes somos",
   aboutShort: "Nosotros",
   aboutTitle: (agency) => `Acerca de ${agency}`,

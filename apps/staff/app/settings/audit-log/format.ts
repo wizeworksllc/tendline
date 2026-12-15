@@ -130,6 +130,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       const service = CLIENT_SERVICES.find((x) => x === e.detail.kind);
       return { text: service ? `${kind} · ${words.serviceLong[service]}` : kind, href: "/settings/website" };
     }
+    case "website_testimonial":
+      return { text: kind, href: "/settings/website" };
     case "job_opening":
       return { text: `${kind} · ${e.name ?? w.sinceRemoved}`, href: "/settings/website" };
     case "audit_log":

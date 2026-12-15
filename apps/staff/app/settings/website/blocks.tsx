@@ -31,6 +31,8 @@ function defaults(kind: WebsiteBlock["kind"], agencyName: string): { title: stri
       return { title: en.fromAgency(agencyName), body: null };
     case "careers":
       return { title: en.careersTitle, body: en.careersBody };
+    case "testimonials":
+      return { title: en.testimonialsTitle, body: null };
     default:
       return { title: null, body: null };
   }

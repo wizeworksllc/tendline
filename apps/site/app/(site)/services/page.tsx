@@ -5,6 +5,7 @@ import { Heading } from "@wizeworks/silicaui-react";
 import { SERVICE_PHOTO_SLOT } from "@tendline/contracts";
 import { Check } from "@tendline/ui/icons";
 import { Photo, photoOf } from "@/components/photo";
+import { Quote } from "@/components/quote";
 import { getSite } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -53,6 +54,7 @@ export default async function ServicesPage() {
         const steps = (mine?.steps ?? []).map((x) => x[lang]);
         const referral = s.codes.length > 0 && refer;
         const reach = s.privatePay && (site.mainPhone || email);
+        const quotes = site.website.testimonials.filter((q) => q.service === s.kind).slice(0, 2);
         return (
           <section key={s.kind} id={s.kind} aria-labelledby={`${s.kind}-title`} className="scroll-mt-4 border-b border-base-300 py-12 last:border-b-0 sm:py-16">
             {/* Who it is for and who pays on the left; more about it, the steps and how to start on the right. One column on a phone. */}
@@ -125,6 +127,16 @@ export default async function ServicesPage() {
                       </div>
                     )}
                   </div>
+                )}
+
+                {quotes.length > 0 && (
+                  <ul className="grid gap-4 sm:grid-cols-2">
+                    {quotes.map((q) => (
+                      <li key={q.id}>
+                        <Quote quote={q} lang={lang} terms={terms} />
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             </div>

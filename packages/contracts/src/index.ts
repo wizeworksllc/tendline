@@ -3037,6 +3037,49 @@ export interface WebsiteSettings {
   services: WebsiteService[];
   /** WEB-14: the about page. */
   about: WebsiteAbout;
+  /** WEB-15: what people say about the agency, in its order. The public site shows only the ones shown. */
+  testimonials: Testimonial[];
+}
+
+/** WEB-15: who said it. The words for each are in @tendline/i18n. */
+export const TESTIMONIAL_ROLES = ["family", "caregiver", "provider", "staff", "coordinator"] as const;
+export type TestimonialRole = (typeof TESTIMONIAL_ROLES)[number];
+export const TESTIMONIAL_QUOTE_MAX = 600;
+export const TESTIMONIAL_NAME_MAX = 60;
+/** Quotes one agency can keep, shown and hidden. */
+export const MAX_TESTIMONIALS = 30;
+/** How many the home page section shows; the testimonials page shows all. */
+export const HOME_TESTIMONIALS = 3;
+
+/** WEB-15: what a person said about the agency, shown with their written agreement. */
+export interface Testimonial {
+  id: string;
+  quote: LocalText;
+  /** As the person agreed to be named, as "Maria G.". Null: the role alone. */
+  name: string | null;
+  role: TestimonialRole;
+  /** The service the words are about. Null: the agency in general. */
+  service: ClientService | null;
+  /** 1 is first; quotes with the same number are newest first. */
+  position: number;
+  /** A hidden quote is kept but not on the website. */
+  shown: boolean;
+  /** When a staff member confirmed the person agreed in writing. */
+  consentedAt: string;
+}
+
+/**
+ * WEB-15: POST /settings/website/testimonials (consent: true is required) and
+ * PATCH /settings/website/testimonials/:id (send only what changes).
+ */
+export interface TestimonialInput {
+  quote: LocalText;
+  name: string | null;
+  role: TestimonialRole;
+  service: ClientService | null;
+  position: number;
+  shown: boolean;
+  consent: true;
 }
 
 /** WEB-14: one value, or one way the agency is different: a short title and a sentence or two. */
@@ -3129,7 +3172,7 @@ export type JobOpeningInput = Omit<JobOpening, "id">;
  * in its order and writes its own words. "hero" is always first and always on.
  * The crisis line and the footer are not blocks: no agency can hide them.
  */
-export const WEBSITE_BLOCKS = ["hero", "facts", "audiences", "services", "team", "how", "area", "articles", "careers"] as const;
+export const WEBSITE_BLOCKS = ["hero", "facts", "audiences", "services", "team", "how", "area", "articles", "careers", "testimonials"] as const;
 export type WebsiteBlockKind = (typeof WEBSITE_BLOCKS)[number];
 /** The blocks the agency can move and turn off. */
 export const MOVABLE_BLOCKS = WEBSITE_BLOCKS.filter((k): k is Exclude<WebsiteBlockKind, "hero"> => k !== "hero");
@@ -3144,6 +3187,7 @@ export const DEFAULT_BLOCKS: { kind: MovableBlockKind; enabled: boolean }[] = [
   { kind: "area", enabled: true },
   { kind: "articles", enabled: true },
   { kind: "careers", enabled: true },
+  { kind: "testimonials", enabled: true },
 ];
 /** What each block lets the agency write. A block shows its default words where the agency wrote none. */
 export const BLOCK_FIELDS: Record<WebsiteBlockKind, { title: boolean; body: boolean; facts: boolean; audiences: boolean }> = {
@@ -3156,6 +3200,7 @@ export const BLOCK_FIELDS: Record<WebsiteBlockKind, { title: boolean; body: bool
   area: { title: true, body: true, facts: false, audiences: false },
   articles: { title: true, body: false, facts: false, audiences: false },
   careers: { title: true, body: true, facts: false, audiences: false },
+  testimonials: { title: true, body: false, facts: false, audiences: false },
 };
 /** The people the "who are you" block speaks to, one view each. */
 export const AUDIENCES = ["coordinator", "family", "program"] as const;
@@ -3325,6 +3370,7 @@ export const AUDIT_ENTITIES = [
   "website_team",
   "website_block",
   "website_service",
+  "website_testimonial",
   "job_opening",
   "agency_domain",
   "phone_call",

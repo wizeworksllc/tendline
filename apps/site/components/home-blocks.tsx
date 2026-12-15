@@ -7,6 +7,7 @@ import { Heading } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import {
   AUDIENCES,
+  HOME_TESTIMONIALS,
   SERVICE_PHOTO_SLOT,
   type Audience,
   type Branding,
@@ -22,6 +23,7 @@ import { ResourceList } from "./resource-list";
 import { ZipCheck } from "./zip-check";
 import { Photo, photoOf } from "./photo";
 import { TeamGrid } from "./team-grid";
+import { Quote } from "./quote";
 
 export const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -339,6 +341,28 @@ function Articles({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   );
 }
 
+/** WEB-15: the agency's first quotes, up to three, with a link to all of them. */
+function Testimonials({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
+  const { t, terms, lang, site } = ctx;
+  const quotes = site.website.testimonials.slice(0, HOME_TESTIMONIALS);
+  if (quotes.length === 0) return null;
+  return (
+    <section id="testimonials" aria-labelledby="testimonials-title" className="scroll-mt-4 py-14 sm:py-20">
+      <div className={`${SHELL} flex flex-col gap-8`}>
+        <SectionHead id="testimonials-title" title={own(block.title, lang) ?? t.testimonialsTitle} body={null} />
+        <ul className={`grid gap-4 sm:gap-5 ${quotes.length === 1 ? "max-w-xl" : quotes.length === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+          {quotes.map((q) => (
+            <li key={q.id}>
+              <Quote quote={q} lang={lang} terms={terms} showService />
+            </li>
+          ))}
+        </ul>
+        <Link href="/testimonials" className="btn self-start">{t.allTestimonials}</Link>
+      </div>
+    </section>
+  );
+}
+
 /** WEB-11: the open roles, up to three, with a link to all of them. */
 function Careers({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, terms, lang, site } = ctx;
@@ -376,6 +400,7 @@ const RENDER: Record<WebsiteBlock["kind"], (p: { block: WebsiteBlock; ctx: Block
   area: Area,
   articles: Articles,
   careers: Careers,
+  testimonials: Testimonials,
 };
 
 /** The sections that are on, in the agency's order. */

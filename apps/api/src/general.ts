@@ -12,6 +12,7 @@ import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
 import { servicesOf } from "./website-services.ts";
+import { testimonialsOf } from "./website-testimonials.ts";
 
 async function general(tx: Tx): Promise<GeneralSettings> {
   const [[row], [zone]] = await Promise.all([
@@ -62,6 +63,7 @@ export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
       values: row?.aboutValues ?? [],
       different: row?.aboutDifferent ?? [],
     },
+    testimonials: await testimonialsOf(tx),
   };
 }
 

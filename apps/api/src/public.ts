@@ -95,7 +95,8 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         mailingAddress: settings?.mailingAddress ?? null,
         vendorNumbers: [...new Set(vendored.map((v) => v.vendorNumber))].sort(),
         // WEB-11: a closed role stays in the agency's settings, not on its site.
-        website: { ...website, roles: website.roles.filter((r) => r.open) },
+        // WEB-15: a hidden quote too.
+        website: { ...website, roles: website.roles.filter((r) => r.open), testimonials: website.testimonials.filter((q) => q.shown) },
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
         portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         hasResources: (await shelfOf(tx, ["public"], "en")).length > 0,

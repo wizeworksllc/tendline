@@ -106,6 +106,10 @@ import {
   type WebsiteBlockInput,
   type WebsiteServiceInput,
   type WebsiteAboutInput,
+  type TestimonialInput,
+  TESTIMONIAL_NAME_MAX,
+  TESTIMONIAL_QUOTE_MAX,
+  TESTIMONIAL_ROLES,
   type WebsitePoint,
   ABOUT_INTRO_MAX,
   ABOUT_MISSION_MAX,
@@ -1136,9 +1140,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about" | "testimonials">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about" | "testimonials">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1465,6 +1469,38 @@ export function parseWebsiteAbout(raw: unknown): WebsiteAboutInput {
   if (b.values !== undefined) out.values = parsePoints(b.values, "values", "value");
   if (b.different !== undefined) out.different = parsePoints(b.different, "differences", "difference");
   if (!Object.keys(out).length) throw new Invalid("Send a part of the about page to change");
+  return out;
+}
+
+/**
+ * WEB-15: a quote, or a change to one. A new quote needs consent: true, the
+ * staff member's word that the person agreed in writing to show it.
+ */
+export function parseTestimonial(raw: unknown, patching: boolean): Partial<TestimonialInput> {
+  const b = asBody(raw);
+  const out: Partial<TestimonialInput> = {};
+  if (!patching || b.quote !== undefined) {
+    const quote = localText(b.quote ?? {}, "Quote", TESTIMONIAL_QUOTE_MAX);
+    if (!quote) throw new Invalid("Enter the quote in English and in Spanish");
+    out.quote = quote;
+  }
+  if (!patching || b.name !== undefined) out.name = optionalText(b.name, "Name", TESTIMONIAL_NAME_MAX);
+  if (!patching || b.role !== undefined) out.role = oneOf(b.role, TESTIMONIAL_ROLES, "Who said it");
+  if (!patching || b.service !== undefined) out.service = b.service === null || b.service === undefined || b.service === "" ? null : oneOf(b.service, CLIENT_SERVICES, "Service");
+  if (!patching || b.position !== undefined) {
+    const position = b.position ?? 1;
+    if (typeof position !== "number" || !Number.isInteger(position) || position < 1 || position > 99) throw new Invalid("The place on the website is a whole number from 1 to 99");
+    out.position = position;
+  }
+  if (b.shown !== undefined) {
+    if (typeof b.shown !== "boolean") throw new Invalid("Send shown as true or false");
+    out.shown = b.shown;
+  }
+  if (!patching) {
+    if (b.consent !== true) throw new Invalid("Confirm the person agreed in writing to show their words on the website");
+    out.consent = true;
+  }
+  if (patching && !Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
 }
 
