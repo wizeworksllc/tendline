@@ -66,7 +66,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S50 | Settings (index) | `/settings` | Owner | ready | 7 → 9 | | | Opens General. |
 | S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
 | S52 | Settings: Branding | `/settings/branding` | Owner | ready | 7 → 9 | | | Checked. |
-| S52b | Settings: Domains | `/settings/domains` | Owner | fixing | 7 | | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
+| S52b | Settings: Domains | `/settings/domains` | Owner | fixing | 9 | | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
 | S53 | Settings: Website | `/settings/website` | Owner | ready | 7 → 9 | | #164 | Replace and Remove match. |
 | S54 | Settings: Users and roles | `/settings/users` | Owner | ready | 7 → 9 | | #163 | Rows two lines; sign-in badge with last active under it. |
 | S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 | Badges never wrap; Counties column narrower. |
