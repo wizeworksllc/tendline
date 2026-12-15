@@ -77,6 +77,7 @@ describe("S26 log a call form", () => {
     const src = readFileSync(new URL("../app/crisis/call-form.tsx", import.meta.url), "utf8");
     expect(src).toContain("noValidate");
     expect(src).toContain('scrollIntoView({ block: "center" })');
+    expect(src).toContain("setFocusOn({ name: first })");
     expect(src).toContain('stick="top-14 lg:-top-7"');
     for (const lang of ["en", "es"] as const) {
       const w = staffWords(lang).office.crisis.call;

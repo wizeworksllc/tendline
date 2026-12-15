@@ -61,6 +61,15 @@ export function CallForm({
   const [sending, setSending] = useState(false);
   // S26: each missing field's own error, under it. The browser's bubble is off: it opened under the band.
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The field to take the focus once its error is drawn: drawing the error redraws the field, so focus set before it is lost.
+  const [focusOn, setFocusOn] = useState<{ name: string } | null>(null);
+  useEffect(() => {
+    if (!focusOn) return;
+    const el = form.current?.querySelector<HTMLElement>(`[name="${CSS.escape(focusOn.name)}"]:not([type="hidden"])`);
+    // Centred, so the field is never under the band.
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }, [focusOn]);
   const clearError = (name: string) => setErrors((x) => { const next = { ...x }; delete next[name]; return next; });
   const takerId = useId();
   const languageId = useId();
@@ -123,10 +132,7 @@ export function CallForm({
           if (first) {
             e.preventDefault();
             setErrors(missing);
-            // Centred, so the field is never under the band.
-            const el = f.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]:not([type="hidden"])`) ?? f.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`)?.closest<HTMLElement>("[data-slot], div");
-            el?.scrollIntoView({ block: "center" });
-            el?.focus({ preventScroll: true });
+            setFocusOn({ name: first });
             return;
           }
           // Length left blank: the band's clock, in whole minutes.
