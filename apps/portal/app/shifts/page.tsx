@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
+import { Moon } from "@tendline/ui/icons";
 import { dayOfWeek, label, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
@@ -10,7 +11,7 @@ import { dayParam, type Place } from "./place";
 import { RosterFrame } from "./roster-frame";
 import { rosterFor } from "./roster";
 import { shiftHref, ShiftRow } from "./shift-row";
-import { shiftName, shiftWhen } from "./shift-text";
+import { shiftName, shortWhen } from "./shift-text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
@@ -20,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * PORTAL-04: the house manager's shift roster, Monday to Sunday: where Shifts opens at every width. From 56rem of
  * page, as the staff Week: one row per person, one column per day, each shift a card that opens it, today's column
- * marked. Under that one card a day, Monday first, two or three across on a tablet and one under the other on a
+ * marked; a cell says the times short, "11 PM – 7 AM" with a moon when the end is the next day, on one line or two,
+ * and the link names the full times. Under that one card a day, Monday first, two or three across on a tablet and one under the other on a
  * phone, so a phone reads the week as a list of days; a day with no one on it says so. `?from=` is the address the
  * roster had before the views (PORTAL-04, before the Month, Day and List views), kept for links already out there.
  */
@@ -74,7 +76,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
                           {onDay(d)
                             .filter((s) => s.personId === id)
                             .map((s) => {
-                              const when = shiftWhen(s, lang, t);
+                              const when = shortWhen(s, lang);
                               const home = placeOf(s.facilityId);
                               return (
                                 <Link
@@ -84,8 +86,13 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
                                   className={clickableCardClasses({ className: "no-underline" })}
                                 >
                                   <span className="flex flex-col px-2 py-1.5 text-sm tabular-nums">
-                                    <span>{when.from} –</span>
-                                    <span>{when.to}</span>
+                                    <span className="flex flex-wrap items-center gap-x-1">
+                                      <span className="whitespace-nowrap">{when.from} –</span>
+                                      <span className="flex items-center gap-1 whitespace-nowrap">
+                                        {when.to}
+                                        {when.nextDay && <Moon aria-hidden className="size-4 text-secondary" />}
+                                      </span>
+                                    </span>
                                     {home && <span className="truncate text-secondary">{home}</span>}
                                   </span>
                                 </Link>
