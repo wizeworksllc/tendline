@@ -43,7 +43,7 @@ export function CentersTable({ centers }: { centers: RegionalCenterSummary[] }) 
                     {!c.active && <span className="font-sans">{w.inactive}</span>}
                   </div>
                 </th>
-                <td className="hidden max-w-44 truncate text-secondary @2xl:table-cell" title={c.counties.join(", ") || undefined}>
+                <td className="hidden max-w-52 text-secondary @2xl:table-cell">
                   {c.counties.join(", ") || t.settings.notSet}
                 </td>
                 <td className="hidden text-right tabular-nums @2xl:table-cell">{c.serviceCount}</td>
