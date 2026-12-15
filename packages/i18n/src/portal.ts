@@ -297,6 +297,8 @@ export interface PortalWords {
   wrongAnswer: string;
   lessonDoneNext: (title: string) => string;
   markReadLede: string;
+  /** A PDF lesson with questions: read it, then answer them. */
+  readThenAnswer: string;
   lessonDone: string;
   lessonDoneOn: (date: string) => string;
   nextLesson: string;
@@ -606,6 +608,7 @@ const en: PortalWords = {
   wrongAnswer: "Not right yet. Try another answer.",
   lessonDoneNext: (title) => `Lesson done. Next up: ${title}`,
   markReadLede: "Open the PDF and read it. Then tell us you read it.",
+  readThenAnswer: "Open the PDF and read it. Then answer the questions below.",
   lessonDone: "Lesson done",
   lessonDoneOn: (date) => `You finished this lesson on ${date}.`,
   nextLesson: "Next lesson",
@@ -912,6 +915,7 @@ const es: PortalWords = {
   wrongAnswer: "Todavía no es correcta. Pruebe otra respuesta.",
   lessonDoneNext: (title) => `Lección terminada. Sigue: ${title}`,
   markReadLede: "Abra el PDF y léalo. Luego díganos que lo leyó.",
+  readThenAnswer: "Abra el PDF y léalo. Luego conteste las preguntas de abajo.",
   lessonDone: "Lección terminada",
   lessonDoneOn: (date) => `Terminó esta lección el ${date}.`,
   nextLesson: "Siguiente lección",
