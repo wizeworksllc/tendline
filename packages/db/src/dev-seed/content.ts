@@ -1,7 +1,7 @@
 // Local development only: made-up announcements and library articles
 // (CONTENT-01 to CONTENT-08), and who has read and confirmed them. Every word
 // is invented; none of it is agency policy.
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { ContentAudience, ContentBlock } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { contentItems, contentVersions, staff } from "../schema.ts";
@@ -140,7 +140,8 @@ const ITEMS: Seeded[] = [
 
 /**
  * CONTENT-02: guides for facility staff, so a facility contact's Help has common questions and Documents has guides.
- * Added after the items above existed on dev, so each is added on any run where no item has its English title.
+ * Added after the items above existed on dev, so each is added on any run where no item has its English title,
+ * and a guide whose live words are older than these gets these as its next version (refreshFacilityGuides).
  */
 const FACILITY_GUIDES: Seeded[] = [
   {
@@ -178,16 +179,16 @@ const FACILITY_GUIDES: Seeded[] = [
           "Adding a shift",
           [
             { kind: "text", text: "The house manager keeps the shift roster. Staff see who is on shift on the home page." },
-            { kind: "list", items: ["Open Shifts and choose Add a shift.", "Pick who works, the home, the day and the start and end times.", "An end time before the start time ends the next day."] },
-            { kind: "text", text: "Someone missing from the list? Ask the agency to add them as a contact for your residents." },
+            { kind: "list", items: ["Open Shifts and choose Add shift.", "Pick who works, the home, the day and the start and end times.", "An end time before the start time ends the next day."] },
+            { kind: "text", text: "Someone missing from the list? Ask the office to add them as a contact for your residents." },
           ],
         ],
         es: [
           "Cómo agregar un turno",
           [
             { kind: "text", text: "El encargado de la casa lleva los turnos. El personal ve quién está en turno en la página de inicio." },
-            { kind: "list", items: ["Abra Turnos y elija Agregar un turno.", "Elija quién trabaja, la casa, el día y las horas de inicio y fin.", "Si la hora de fin es antes de la de inicio, termina al día siguiente."] },
-            { kind: "text", text: "¿Falta alguien en la lista? Pida a la agencia que lo agregue como contacto de sus residentes." },
+            { kind: "list", items: ["Abra Turnos y elija Agregar turno.", "Elija quién trabaja, la casa, el día y las horas de inicio y fin.", "Si la hora de fin es antes de la de inicio, termina al día siguiente."] },
+            { kind: "text", text: "¿Falta alguien en la lista? Pida a la oficina que lo agregue como contacto de sus residentes." },
           ],
         ],
       },
@@ -228,6 +229,32 @@ export async function seedFacilityGuides(tx: Tx): Promise<number> {
   const missing = FACILITY_GUIDES.filter((g) => !had.has(g.versions[0]!.en[0]));
   if (missing.length) await addItems(tx, missing);
   return missing.length;
+}
+
+/**
+ * Puts these words live where a facility guide still shows older ones ("Add a shift" before the button was "Add shift").
+ * A version never changes, so the words go in as the guide's next version, as an edit in the app would. Runs on every
+ * release; a guide already showing these words is left alone. Returns how many changed.
+ */
+export async function refreshFacilityGuides(tx: Tx): Promise<number> {
+  let changed = 0;
+  for (const g of FACILITY_GUIDES) {
+    const { en, es } = g.versions.at(-1)!;
+    // jsonb compares by value, so the stored key order does not count as a change.
+    const [stale] = await tx.execute<{ id: string; version: number }>(sql`
+      select i.id, i.version from app.content_items i
+      join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+      where v.title_en = ${en[0]} and not (
+        v.body_en = ${JSON.stringify(en[1])}::jsonb
+        and v.title_es is not distinct from ${es?.[0] ?? null}
+        and v.body_es is not distinct from ${es ? JSON.stringify(es[1]) : null}::jsonb)`);
+    if (!stale) continue;
+    const next = stale.version + 1;
+    await tx.insert(contentVersions).values({ itemId: stale.id, version: next, titleEn: en[0], bodyEn: en[1], titleEs: es?.[0] ?? null, bodyEs: es?.[1] ?? null });
+    await tx.update(contentItems).set({ version: next, liveVersion: next, updatedAt: sql`now()` }).where(eq(contentItems.id, stale.id));
+    changed++;
+  }
+  return changed;
 }
 
 /** Adds the items once. Returns the ids of the live items that ask for a confirmation, for the reads the caller adds. */

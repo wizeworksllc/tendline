@@ -9,7 +9,7 @@ import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { portalFacilityContact, portalHouseStaff, REVIEW_LOGIN, TRAINING_LOGIN } from "../src/dev-seed/names.ts";
 import { seedHouse, seedPortal } from "../src/dev-seed/portal.ts";
-import { seedFacilityGuides } from "../src/dev-seed/content.ts";
+import { refreshFacilityGuides, seedFacilityGuides } from "../src/dev-seed/content.ts";
 import { seedFieldDay } from "../src/dev-seed/field.ts";
 import { seedStaffTraining } from "../src/dev-seed/training.ts";
 import { importTenants } from "../src/import-tenants.ts";
@@ -228,5 +228,39 @@ describe("CONTENT-02 guides for facility staff", () => {
     expect((await guides()).map((g) => g.title)).toEqual(["Adding a shift", "Using the crisis line", "When a plan changes"]);
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFacilityGuides(tx))).toBe(0);
     expect(await guides()).toHaveLength(3);
+  });
+
+  it("CONTENT-02 PLAT-08 puts a guide's current words live as its next version where older words are live, once", async () => {
+    const refresh = () => withTenant(db.app.db, { tenantId: tk }, (tx) => refreshFacilityGuides(tx));
+    const shift = async () => {
+      const [r] = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+        tx.execute<{ id: string; version: number; body: string; body_es: string }>(sql`
+          select i.id, i.live_version as version, v.body_en::text as body, v.body_es::text as body_es
+          from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+          where v.title_en = 'Adding a shift'`),
+      );
+      return r!;
+    };
+    const now = await shift();
+    expect(now.body).toContain("choose Add shift.");
+    expect(now.body).toContain("Ask the office");
+    expect(now.body_es).toContain("elija Agregar turno.");
+    expect(now.body_es).toContain("Pida a la oficina");
+    expect(await refresh()).toBe(0);
+
+    // Dev before the button was renamed: the old words are live. A version never changes, so they go in as a new one.
+    await withTenant(db.app.db, { tenantId: tk }, async (tx) => {
+      await tx.execute(sql`insert into app.content_versions (item_id, version, title_en, body_en, title_es, body_es)
+        select item_id, version + 1, title_en, replace(body_en::text, 'Add shift.', 'Add a shift.')::jsonb, title_es, body_es
+        from app.content_versions where item_id = ${now.id} and version = ${now.version}`);
+      await tx.execute(sql`update app.content_items set version = version + 1, live_version = live_version + 1 where id = ${now.id}`);
+    });
+    expect((await shift()).body).toContain("choose Add a shift.");
+
+    expect(await refresh()).toBe(1);
+    const after = await shift();
+    expect(after.version).toBe(now.version + 2);
+    expect(after.body).toContain("choose Add shift.");
+    expect(await refresh()).toBe(0);
   });
 });
