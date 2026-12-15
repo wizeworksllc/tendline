@@ -23,7 +23,16 @@ Both run on GitHub Actions and sign in to Azure by OIDC. No cloud key is stored 
 
 ### Pages left open across a release
 
-People keep the apps open all day, so a release often lands while a page is open. Each Next.js app is built with the commit as its deployment id (`NEXT_DEPLOYMENT_ID`, passed by `release.yml` to every image build). Next.js then reloads an open page on its next move when the server runs a newer build. A button pressed on the old page can still ask for code the new build no longer has. Every app's page error and layout error then say "The app was updated. Reload to go on." with one Reload button (`@tendline/ui/app-updated`). In the consultant app, work waiting to send is kept on the device (IndexedDB), so the reload loses none of it, and the page says so.
+People keep the apps open all day, so a release often lands while a page is open, sometimes with a note half typed. The page must keep working until the person chooses to reload (REL-16).
+
+Each Next.js app is built with the commit as its deployment id (`NEXT_DEPLOYMENT_ID`, passed by `release.yml` to every image build). Next.js marks every request an open page makes with it: the `X-Deployment-Id` header on page moves and server actions, `?dpl=` on script and style files. The release keeps the version that was running in a previous slot (`deploy/release/versions.sh`, just before the rollout):
+
+- What runs now is copied to `<app>-previous` for the API and the six web apps, one pod each. The previous web apps call `api-previous`, so an old page talks only to old code. The previous release runs against the new schema, which REL-07 already requires.
+- Each app gets a Service per version, `<app>-v<first 12 of the commit>`, for the new release and the previous one. It selects pods by `tendline.app/app` and `tendline.app/version` (the release stamps every pod with its version), so it finds the old pods in the live Deployment while it rolls, then the previous slot's.
+- Caddy sends a request marked with a version to that version's Service (the `to_app` snippet in the platform Caddyfile). A request with no mark, a new tab, goes to the live app.
+- The previous slot stays until the next release replaces it. A page two releases old has no Service any more: Caddy sends its request, body and all, to the live app. `deploy/images/caddy/version-test.sh` checks all of this in CI.
+
+A page two releases old can still ask for code the live build no longer has. Next.js reloads it on its next page move. A button pressed on it fails, and every app's page error and layout error then say "The app was updated. Reload to go on." with one Reload button (`@tendline/ui/app-updated`). In the consultant app, work waiting to send is kept on the device (IndexedDB), so the reload loses none of it, and the page says so.
 
 Next.js 16 answers a server action from the old page with 409 (and the `x-nextjs-action-not-found` header; without it, the body "Server Action unavailable."). A form that catches its own action errors must not turn that into "Try again": pressing again fails the same way until a reload (page review P07). So every action caller goes through the shared guard in `@tendline/ui/app-updated`: `guardAction` wraps every `useActionState` action, and a caller with its own catch calls `guardAppUpdated(error, { name: words })` first. On a release error it keeps the typed words in this tab (`sessionStorage`, restored once with `takeDraft` after the reload) and opens `AppUpdatedDialog`, which every app's layout holds: "The app was updated. Reload to go on." with one Reload button. A test fails if a `useActionState` call skips `guardAction`.
 
@@ -46,6 +55,7 @@ Next.js 16 answers a server action from the old page with 409 (and the `x-nextjs
 | REL-13 | **Emergency fixes** branch from the production tag, pass the same gates, may ship outside the window, and T&K's project lead is told the same day | Same as REL-03 to REL-05 |
 | REL-14 | **A new agency is not a release.** Adding a tenant or a tenant domain is done in the console; Caddy gets the certificate on first visit after the `ask` check | A new tenant domain serves over HTTPS with no deploy |
 | REL-15 | **Patching is automatic.** AKS applies patch versions and node images itself, in a maintenance window outside business hours. A minor Kubernetes upgrade is an OpenTofu change that goes through REL-01 | Checked monthly ([Operations](operations.md)) |
+| REL-16 | **A release never breaks an open page.** A page drawn before a release keeps working on its own version, server actions included, until the next release: the previous release runs beside the new one and Caddy sends each page's requests to the version that drew it | `version-test.sh` passes in CI; on dev, a note typed before a release saves after it |
 
 Requirement IDs go in commit messages, test names and PR titles, as for every other requirement.
 

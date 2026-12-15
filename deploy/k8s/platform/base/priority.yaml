@@ -1,0 +1,12 @@
+# REL-16: the previous release's pods (<app>-previous, deploy/release/versions.sh)
+# come below everything else. When the node is short of room, the scheduler
+# removes them to start the new release's pods, never the other way round; a
+# page left open then goes to the live app, as it would two releases on.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: tendline-previous
+value: -10
+preemptionPolicy: Never
+globalDefault: false
+description: The previous release, kept for pages left open across a release (REL-16).
