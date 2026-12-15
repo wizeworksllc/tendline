@@ -20,7 +20,7 @@ export interface CrisisFrameWords {
   running: (minutes: number) => string;
   /** Before the client's initials. The band shows initials only: it can be seen across a room. */
   client: string;
-  /** After the initials: "HM · caller Mother". */
+  /** After the initials: "HM · Caller: Mother". */
   callerIs: (caller: string) => string;
   /** Until "Who called" is filled. */
   noCaller: string;
@@ -61,7 +61,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     lasted: (n) => `The call lasted ${minutes.en(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Call started" : `Call running for ${minutes.en(n)}`),
     client: "Client",
-    callerIs: (c) => `caller ${c}`,
+    callerIs: (c) => `Caller: ${c}`,
     noCaller: "Caller not entered",
     sendConsultant: "Send a consultant",
     endCall: "End and save",
@@ -96,7 +96,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     lasted: (n) => `La llamada duró ${minutes.es(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Llamada iniciada" : `Llamada en curso desde hace ${minutes.es(n)}`),
     client: "Cliente",
-    callerIs: (c) => `llama ${c}`,
+    callerIs: (c) => `Llama: ${c}`,
     noCaller: "Falta quién llama",
     sendConsultant: "Enviar a un consultor",
     endCall: "Terminar y guardar",

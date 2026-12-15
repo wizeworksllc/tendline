@@ -69,6 +69,8 @@ export interface CrisisBandProps {
   summary: string;
   /** Negative margins and matching padding that take the band to the page panel's edges. */
   bleed?: string;
+  /** Where the band sticks: under the app's header, and at the top of the app's scroll box (its top padding pulled back, so nothing shows above the band). */
+  stick?: string;
 }
 
 /**
@@ -88,7 +90,7 @@ export function CrisisBand(p: CrisisBandProps) {
       role="region"
       aria-label={w.band}
       data-crisis-band=""
-      className={`sticky top-14 z-10 flex flex-col gap-1 bg-neutral py-2.5 text-neutral-content lg:top-0 @4xl:flex-row @4xl:items-center @4xl:gap-4 ${p.bleed ?? "px-4"}`}
+      className={`sticky z-10 flex flex-col gap-1 bg-neutral py-2.5 text-neutral-content @4xl:flex-row @4xl:items-center @4xl:gap-4 ${p.stick ?? "top-14 lg:top-0"} ${p.bleed ?? "px-4"}`}
     >
       {/* A 360 px phone: tighter gaps, a square icon button and narrower padding, so the initials keep their room. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 @sm:gap-x-2.5 @md:gap-x-4 @2xl:flex-nowrap @4xl:contents">
@@ -243,6 +245,7 @@ export interface CrisisFrameProps {
   onSendConsultant: () => void;
   /** Negative margins and matching padding that take the band to the page panel's edges, as the app pads its pages. */
   bleed?: string;
+  stick?: string;
   /** Go to a link after "Leave anyway"; a full page load when not given. */
   onLeave?: (href: string) => void;
   /** Right under the steps on every width: the line to call 911, or why there are no steps. */
@@ -328,6 +331,7 @@ export function CrisisFrame(p: CrisisFrameProps) {
         onSendConsultant={p.onSendConsultant}
         summary={ended ? w.lasted(Math.ceil(seconds / 60)) : w.running(Math.floor(seconds / 60))}
         {...(p.bleed ? { bleed: p.bleed } : {})}
+        {...(p.stick ? { stick: p.stick } : {})}
       />
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-6">
         {/* A phone reads steps, form, then the rest; from 768 px the steps column stays in view beside the form. */}

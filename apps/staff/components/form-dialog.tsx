@@ -44,6 +44,11 @@ function useFieldError(name: string) {
   return { error, status: error ? { status: "error" as const } : {}, onInput: error ? () => clear(name) : undefined };
 }
 
+/** S26: the same field errors for a form that is not in a dialog (the crisis call screen). */
+export function FieldErrorsProvider({ errors, onClear, children }: { errors: Record<string, string>; onClear: (name: string) => void; children: React.ReactNode }) {
+  return <FieldErrors value={{ errors, clear: onClear }}>{children}</FieldErrors>;
+}
+
 const WIDTH = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
 
 interface Props {

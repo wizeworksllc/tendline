@@ -60,7 +60,7 @@ describe("CrisisFrame band", () => {
     expect(out).toContain('<time dateTime="PT4M12S"');
     expect(out).toContain(">04:12</time>");
     expect(out).toContain(">YR<");
-    expect(out).toContain("caller Mother");
+    expect(out).toContain("Caller: Mother");
     expect(out).toContain("Send a consultant");
     expect(out).toContain("End and save");
     expect(out).toContain("bg-neutral");
@@ -165,5 +165,16 @@ describe("CrisisFrame plan steps", () => {
     const out = renderToStaticMarkup(<PinnedSteps w={w} lang="en" title="H.E.L.P." steps={steps} tried={{ "Lower your voice": null }} onTry={() => {}} />);
     expect(out).toContain(">Tried<");
     expect(out).not.toContain("Tried at");
+  });
+});
+
+describe("S26 CrisisFrame band sticks where the app says", () => {
+  it("CRISIS-02 PLAT-08 takes a stick class so nothing shows above the band", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { CrisisBand } = await import("../src/components/crisis-frame/crisis-frame.tsx");
+    const { crisisFrameWords } = await import("@tendline/i18n");
+    const props = { w: crisisFrameWords("en"), seconds: 5, initials: "AG", caller: "", status: "", summary: "", ended: false, offline: false, ending: false, onEndCall: () => {}, onSendConsultant: () => {} };
+    expect(renderToStaticMarkup(<CrisisBand {...(props as never)} stick="top-14 lg:-top-7" />)).toContain("lg:-top-7");
+    expect(renderToStaticMarkup(<CrisisBand {...(props as never)} />)).toContain("lg:top-0");
   });
 });

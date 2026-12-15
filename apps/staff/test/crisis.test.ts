@@ -70,3 +70,18 @@ describe("crisis line words", () => {
     expect(staffWords("es").office.crisis.seeWeek).toBe("Ver toda la semana");
   });
 });
+
+describe("S26 log a call form", () => {
+  it("CRISIS-02 PLAT-08 checks its own required fields, never the browser's bubble under the band", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../app/crisis/call-form.tsx", import.meta.url), "utf8");
+    expect(src).toContain("noValidate");
+    expect(src).toContain('scrollIntoView({ block: "center" })');
+    expect(src).toContain('stick="top-14 lg:-top-7"');
+    for (const lang of ["en", "es"] as const) {
+      const w = staffWords(lang).office.crisis.call;
+      expect(Object.keys(w.missing).sort()).toEqual(["caller", "day", "followUpStaffId", "situation", "takenBy", "time"]);
+      expect(w.lengthHint.length).toBeGreaterThan(10);
+    }
+  });
+});
