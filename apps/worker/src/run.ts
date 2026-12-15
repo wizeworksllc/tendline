@@ -2,7 +2,7 @@
 // own transaction and scope, behind a transaction lock, so two workers never
 // run the same agency at once: the second skips it and the next pass catches up.
 import { sql } from "drizzle-orm";
-import { domainsOf, endMembership, getMailBranding, switchOffLeavers, withTenant, type Db } from "@tendline/db";
+import { domainsOf, endMembership, getMailBranding, recordStorage, switchOffLeavers, withTenant, type Db } from "@tendline/db";
 import { mailBrand } from "@tendline/mail";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { makeNotices } from "./alerts.ts";
@@ -60,6 +60,11 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
     // Their sign-ins end once the switch-off is saved. Each request already refuses an inactive person.
     for (const userId of result.signIns) await endMembership(db, { tenantId: a.tenant_id, userId });
     results.push({ slug: result.slug, ran: result.ran, notices: result.notices, emails: result.emails, leavers: result.leavers });
+  }
+  // TEN-11: this month's storage for every agency the Usage page counts, suspended ones too.
+  // The month's last pass leaves its month-end size, which the page shows for a past month.
+  for (const a of await db.execute<{ tenant_id: string }>(sql`select tenant_id from platform.counted_tenants()`)) {
+    await withTenant(db, { tenantId: a.tenant_id }, (tx) => recordStorage(tx));
   }
   // TEN-11: the console's Health box shows when the worker last finished a pass.
   await db.execute(sql`select platform.record_job_run('worker')`);

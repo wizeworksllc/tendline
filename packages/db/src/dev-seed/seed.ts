@@ -28,6 +28,7 @@ import { refreshFacilityGuides, seedContent, seedFacilityGuides, seedReads } fro
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
+import { seedStorage } from "./storage.ts";
 import { seedPrivatePay } from "./private-pay.ts";
 import { DEV_COURSES, seedStaffTraining } from "./training.ts";
 import { fileURLToPath } from "node:url";
@@ -433,6 +434,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
             else crisis_line_number end,
           updated_at = now()
         where tenant_id = ${t.id}`);
+      // TEN-11: made-up month-end storage for the months before this one, after the documents are stored.
+      const sized = await withTenant(db, { tenantId: t.id }, (tx) => seedStorage(tx, t.slug));
+      if (sized) lines.push(`${t.slug}: storage sizes for the ${sized} months before this one`);
       // Made-up mileage rates: one in effect this year, one that starts next year.
       await withTenant(db, { tenantId: t.id }, (tx) =>
         tx.execute(sql`insert into app.mileage_rates (rate_mills, effective_from)

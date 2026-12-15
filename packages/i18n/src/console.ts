@@ -11,6 +11,8 @@ import type {
   TenantStatus,
 } from "@tendline/contracts";
 
+const USAGE_NAMES = { tenant: "Tenant", activeStaff: "Active staff", visits: "Visits", notesSigned: "Notes signed", fileBytes: "Files stored", routeLookups: "Route lookups", textsSent: "Texts sent" };
+
 export const consoleWords = {
   product: "Operator console",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
@@ -96,9 +98,32 @@ export const consoleWords = {
     access_ended: "Ended support access",
     restore_test_logged: "Logged a restore test",
     walkthrough_answered: "Marked a walkthrough request answered",
+    usage_downloaded: "Downloaded usage",
   } satisfies Record<OperatorEventAction, string>,
   /** TEN-11: how a backup restore test went. */
   restoreResult: { passed: "It worked", failed: "It failed" } satisfies Record<"passed" | "failed", string>,
+  /** TEN-11: the Usage page's columns, what each counts, and its download. */
+  usage: {
+    /** The columns, as "What each column counts" names them. */
+    names: USAGE_NAMES,
+    /** The table's and the CSV's headings. filesToday: the month under way, when Files stored is today's size, not the month's end. */
+    columns: (filesToday: boolean) => ({ ...USAGE_NAMES, fileBytes: filesToday ? "Files stored today" : "Files at month end" }),
+    total: "All tenants",
+    notRecorded: "Not recorded",
+    download: "Download CSV",
+    downloadRefused: "Only a platform admin can download usage. Ask one for the file.",
+    downloadFailed: "The usage file could not be made. Reload the Usage page and download it again.",
+    csvBytes: (column: string) => `${column} (bytes)`,
+    about: "What each column counts",
+    explain: {
+      activeStaff: "People who signed in to the agency's apps at least once in the month.",
+      visits: "Visits dated in the month, done or still booked. Cancelled visits are left out.",
+      notesSigned: "Visit notes signed in the month.",
+      fileBytes: "Photos, documents and signed PDFs the agency keeps: today's size for this month, the size at the month's end for a past month. A dash means no size was recorded that month. Storage cost grows with it.",
+      routeLookups: "Road-distance lookups for mileage, one per trip. Routing runs on our own server, so there is no fee for each lookup; many lookups only add load to that server.",
+      textsSent: "Text messages sent for the agency, such as portal sign-in codes. Each text costs money, so this cost grows with use.",
+    },
+  },
   placement: {
     shared: "Shared Postgres server, row-level security by tenant",
     dedicated: "Its own database",

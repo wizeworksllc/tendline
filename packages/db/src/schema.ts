@@ -1342,3 +1342,13 @@ export const textsSent = app.table("texts_sent", {
   kind: text("kind").$type<"sign_in_code">().notNull(),
   sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** 0105 (TEN-11): each agency's stored bytes at the end of each month (its own clock), for the console's Usage page. */
+export const storageSnapshots = app.table("storage_snapshots", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  /** The first day of the month. */
+  month: date("month").notNull(),
+  bytes: bigint("bytes", { mode: "number" }).notNull(),
+  takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+});

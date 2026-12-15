@@ -4671,7 +4671,12 @@ export interface UsageRow {
   activeStaff: number;
   visits: number;
   notesSigned: number;
-  fileBytes: number;
+  /**
+   * Stored bytes: now for the current month, the size recorded at the end of a
+   * past month (0105). Null when a past month has no record. 0 for an agency
+   * added after the month.
+   */
+  fileBytes: number | null;
   /** Road-distance lookups: one per trip. */
   routeLookups: number;
   /** Text messages sent (PLAT-10): each one costs money. */
@@ -4682,9 +4687,14 @@ export interface UsageRow {
 export interface UsagePage {
   month: string;
   months: string[];
+  /** True for the month under way: Files stored is what each agency keeps today, not a month-end record. */
+  filesToday: boolean;
   items: UsageRow[];
+  /** Files stored is null when any agency's is: a total that leaves one out would read as complete. */
   totals: Omit<UsageRow, "tenant">;
 }
+/** TEN-11: the Usage page's counts, in the order of its columns and of the CSV's. */
+export const USAGE_COUNTS = ["activeStaff", "visits", "notesSigned", "fileBytes", "routeLookups", "textsSent"] as const satisfies readonly (keyof Omit<UsageRow, "tenant">)[];
 
 /** TEN-11: the worker runs every few minutes; this long without a pass shows as a warning. */
 export const WORKER_LATE_MINUTES = 120;
@@ -4742,6 +4752,7 @@ export const OPERATOR_EVENT_ACTIONS = [
   "owner_invited",
   "request_made", "request_approved", "request_declined", "access_ended",
   "restore_test_logged", "walkthrough_answered",
+  "usage_downloaded",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** Rows on one page of the operator audit log. */
@@ -4769,6 +4780,8 @@ export interface OperatorEventDetail {
   /** restore_test_logged */
   testedOn?: string;
   passed?: boolean;
+  /** usage_downloaded: the month, YYYY-MM. */
+  month?: string;
 }
 
 /** One row of GET /api/v1/platform/audit. `at` is ISO 8601. */
