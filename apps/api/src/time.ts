@@ -42,6 +42,9 @@ export const addDays = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/** The Monday of a calendar day's week: a roster week runs Monday to Sunday. */
+export const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+
 /** The first moment of the reader's today. */
 export const viewerTodayStart = sql`(app.viewer_today()::timestamp at time zone app.viewer_zone())`;
 

@@ -792,12 +792,14 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).homes).toEqual([]);
     expect(roster.people.map((p) => p.name)).toEqual(["Keon Walker", "Lia Moss", "Max Rowe"]);
     expect(roster.days).toHaveLength(7);
-    expect(roster.days[0]).toBe(roster.today);
+    // The week runs Monday to Sunday and holds today.
+    expect(new Date(`${roster.days[0]}T00:00:00Z`).getUTCDay()).toBe(1);
+    expect(roster.days).toContain(roster.today);
     expect(roster.onNow).toEqual([]);
     const facilityId = roster.facilities[0]!.id;
     const liaId = roster.people.find((p) => p.name === "Lia Moss")!.id;
     const today = roster.today;
-    const tomorrow = roster.days[1]!;
+    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     const add = (body: object) => keon.call("/portal/shifts", PORTAL, { body });
 
     // A whole day, so it is on now whatever the clock says.
@@ -830,6 +832,53 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     );
     expect(rows.map((r) => [r.actor_type, r.detail.shift])).toEqual([["portal", "added"], ["portal", "removed"]]);
     expect(JSON.stringify(rows)).not.toContain("Lia");
+  });
+
+  it("PORTAL-04 the house manager changes a shift and puts a removed one back; a roster week runs Monday to Sunday; nobody else changes it", async () => {
+    // Thursday Jan 7, 2027 is in the week of Monday Jan 4.
+    const roster = await json<PortalRoster>(await keon.call("/portal/shifts?from=2027-01-07", PORTAL));
+    expect(roster.from).toBe("2027-01-04");
+    expect(roster.days).toEqual(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]);
+    const facilityId = roster.facilities[0]!.id;
+    const [liaId, maxId] = ["Lia Moss", "Max Rowe"].map((name) => roster.people.find((p) => p.name === name)!.id);
+    const shift = (personId: string, day: string, start: string, end: string) => ({ personId, facilityId, start: { day, time: start }, end: { day, time: end } });
+
+    // Added on Sunday Jan 10: the answer is that Monday-to-Sunday week.
+    const added = await json<PortalRoster>(await keon.call("/portal/shifts", PORTAL, { body: shift(liaId!, "2027-01-10", "07:00", "15:00") }));
+    expect(added.from).toBe("2027-01-04");
+    const id = added.shifts[0]!.id;
+    await keon.call("/portal/shifts", PORTAL, { body: shift(maxId!, "2027-01-11", "07:00", "15:00") });
+    const put = (body: object, who = keon, shiftId = id) => who.call(`/portal/shifts/${shiftId}`, PORTAL, { method: "PUT", body });
+
+    // New times for the same person do not clash with the shift itself.
+    const moved = await json<PortalRoster>(await put(shift(liaId!, "2027-01-10", "15:00", "23:00")));
+    expect(moved.shifts).toEqual([{ id, personId: liaId, name: "Lia Moss", facilityId, start: { day: "2027-01-10", time: "15:00" }, end: { day: "2027-01-10", time: "23:00" } }]);
+    // Someone else on another day: the answer is the week it moved to.
+    const next = await json<PortalRoster>(await put(shift(maxId!, "2027-01-12", "07:00", "15:00")));
+    expect(next.from).toBe("2027-01-11");
+    expect(next.shifts.map((s) => [s.name, s.start.day, s.id === id])).toEqual([["Max Rowe", "2027-01-11", false], ["Max Rowe", "2027-01-12", true]]);
+    expect(await message(await put(shift(maxId!, "2027-01-11", "08:00", "09:00")))).toMatch(/already has a shift/);
+    expect(await message(await put(shift(maxId!, "2027-01-12", "15:00", "07:00")))).toMatch(/ends after it starts/);
+    expect(await message(await put(shift(rosaId, "2027-01-12", "07:00", "15:00")))).toMatch(/Pick someone/);
+    expect(await message(await put({ ...shift(maxId!, "2027-01-12", "07:00", "15:00"), facilityId: crypto.randomUUID() }))).toMatch(/your facilities/);
+    expect((await put(shift(maxId!, "2027-01-13", "07:00", "15:00"), keon, crypto.randomUUID())).status).toBe(404);
+    expect((await put(shift(maxId!, "2027-01-13", "07:00", "15:00"), keon, "not-a-shift")).status).toBe(404);
+    // Lia works there but does not manage it.
+    expect((await put(shift(liaId!, "2027-01-12", "07:00", "15:00"), lia)).status).toBe(403);
+
+    // Removed, then put back as it was (the portal's Undo adds the same shift again).
+    const gone = next.shifts.find((s) => s.id === id)!;
+    expect((await json<PortalRoster>(await keon.call(`/portal/shifts/${id}`, PORTAL, { method: "DELETE" }))).shifts.map((s) => s.start.day)).toEqual(["2027-01-11"]);
+    const back = await json<PortalRoster>(
+      await keon.call("/portal/shifts", PORTAL, { body: { personId: gone.personId, facilityId: gone.facilityId, start: gone.start, end: gone.end } }),
+    );
+    const what = (r: PortalRoster) => r.shifts.map((s) => [s.personId, s.facilityId, s.start, s.end]);
+    expect(what(back)).toEqual(what(next));
+
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: { shift: string; id: string } }>(sql`select detail from app.audit_events where entity = 'facility' and entity_id = ${facilityId} and detail->>'id' = ${id} order by at`),
+    );
+    expect(rows.map((r) => r.detail.shift)).toEqual(["added", "changed", "changed", "removed"]);
   });
 });
 
