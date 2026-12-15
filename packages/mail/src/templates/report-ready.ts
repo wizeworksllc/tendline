@@ -11,6 +11,7 @@ export const reportReady: Template<{ report: ReportName; every: ReportEmailEvery
     preheader: w.reportReady.preheader,
     blocks: [
       { kind: "heading", text: w.reportReady.heading(report) },
+      { kind: "paragraph", text: w.reportReady.lede },
       { kind: "button", label: w.reportReady.button, href: link },
     ],
     why: w.reportReady.why(every),

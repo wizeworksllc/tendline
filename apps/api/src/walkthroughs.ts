@@ -6,7 +6,7 @@
 import { Hono, type Context } from "hono";
 import { sql } from "drizzle-orm";
 import { WALKTHROUGH_MAX } from "@tendline/contracts";
-import type { Db } from "@tendline/db";
+import { normalizeHost, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, sendMail, walkthroughRequest } from "@tendline/mail";
 import { UUID, fail } from "./http.ts";
@@ -21,6 +21,8 @@ export interface WalkthroughOptions {
   email: EmailAdapter;
   /** Where WizeWorks reads new requests (WALKTHROUGH_EMAIL). Null: saved, no email. */
   notify: string | null;
+  /** The console's address (CONSOLE_HOST), for the email's link to Walkthroughs. Null: the email has no button. */
+  consoleHost: string | null;
   clientAddress: (c: Context) => string;
 }
 
@@ -79,7 +81,8 @@ export function walkthroughRoutes(db: Db, opts: WalkthroughOptions) {
     if (!row?.id) return c.json({ received: true }, 201);
 
     // D-38: from a template, as Tendline. A failed send is logged by sendMail without the address; the request is saved and the console shows it.
-    if (opts.notify) await sendMail(opts.email, walkthroughRequest, { name, agency, email, phone }, { to: opts.notify, brand: TENDLINE_BRAND, language: "en", replyTo: email });
+    const link = opts.consoleHost ? `https://${normalizeHost(opts.consoleHost)}/walkthroughs` : null;
+    if (opts.notify) await sendMail(opts.email, walkthroughRequest, { name, agency, email, phone, link }, { to: opts.notify, brand: TENDLINE_BRAND, language: "en", replyTo: email });
     return c.json({ received: true }, 201);
   });
 

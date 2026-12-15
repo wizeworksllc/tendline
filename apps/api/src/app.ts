@@ -196,7 +196,7 @@ export function createApp(opts: AppOptions) {
   app.route("/telephony", telephonyWebhooks(db, { telephony: opts.telephony ?? null, hostOf }));
 
   // MKT-07: a walkthrough asked for on Tendline's own website. No sign-in, no agency.
-  app.route("/walkthrough-requests", walkthroughRoutes(db, { email: opts.email ?? memoryEmail(), notify: opts.walkthroughEmail ?? null, clientAddress }));
+  app.route("/walkthrough-requests", walkthroughRoutes(db, { email: opts.email ?? memoryEmail(), notify: opts.walkthroughEmail ?? null, consoleHost: opts.consoleHost ?? null, clientAddress }));
 
   // PLAT-01: Better Auth's own routes: sign in, codes, second factor, sign out.
   const auth = opts.auth;

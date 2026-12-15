@@ -23,7 +23,9 @@ import {
   signInCode,
   supportAccess,
   toSign,
+  walkthroughRequest,
 } from "../src/index.ts";
+import { contrast } from "../src/brand.ts";
 
 const ZONE = "America/Los_Angeles";
 import { SAMPLE_AGENCIES, SAMPLES } from "../src/preview.ts";
@@ -70,6 +72,25 @@ describe("PLAT-10 the agency's look", () => {
     expect(plain).not.toContain("<img src=");
   });
 
+  it("PLAT-08 the agency's colour on its tint reads at 4.5:1 in light and dark, whatever the colour", () => {
+    for (const primary of ["#3D5AFE", "#0F766E", "#F5D547", "#E11D48", "#A3E635"]) {
+      const b = mailBrand({ ...SAMPLE_AGENCIES.tk!, theme: { tokens: { "--color-primary": primary, "--color-warning": primary } } });
+      for (const c of [b.light, b.dark]) {
+        // A step's number and a ticket's note sit on the tint; a callout's chip sits on the card.
+        expect(contrast(c.onTint, c.tint), `${primary} on tint`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.onTint, c.card), `${primary} on card`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.onWarnTint, c.warnTint), `${primary} warning`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("PLAT-08 a step's number and a callout's chip take the dark-mode colour, not the light one", () => {
+    const m = render(portalInvite, { name: "Rosa Vargas", link: "https://portal.tk.example.test" }, { brand: tk });
+    expect(m.html).toContain(`class="tl-tint tl-ontint"`);
+    expect(m.html).toContain(`.tl-ontint { color: ${tk.dark.onTint} !important; }`);
+    expect(contrast(tk.dark.onTint, tk.dark.tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("uses the agency's own face first and Arial after it", () => {
     expect(tk.font).toBe("'DM Sans', Arial, sans-serif");
     expect(mailBrand({ ...SAMPLE_AGENCIES.tk!, theme: { fonts: { sans: { family: "Nunito" } } } }).font).toBe("'Nunito', Arial, sans-serif");
@@ -88,7 +109,7 @@ describe("PLAT-10 the sign-in code", () => {
         "481209",
         "Works for 10 minutes. Never share it, even with our staff.",
         "",
-        "Didn’t try to sign in? You can ignore this email. Nobody can get in without the code.",
+        "Didn’t expect this email? You can ignore it. Nobody can get in without the code.",
         "",
         "Need help right now? Our crisis line is open day and night. (559) 555-0100",
         "",
@@ -130,7 +151,7 @@ describe("PORTAL-01 the portal invitation", () => {
     expect(m.subject).toBe("Rosa, T&K Innovators invited you to its family portal");
     expect(m.text).toContain("1. Tap the button below.\n2. Enter this email address. We email you a 6-digit code.");
     expect(m.text).toContain("Open the family portal:\nhttps://portal.tk.example.test");
-    expect(m.text).toContain("If that’s a mistake, reply and we’ll remove you.");
+    expect(m.text).toContain("Didn’t expect this email? Reply and we’ll remove you.");
     expect(render(portalInvite, { name: "Rosa Vargas", link: "https://x.example.test" }, { brand: demo }).text).not.toContain("responda");
   });
 });
@@ -143,11 +164,11 @@ describe("PORTAL-03 something to sign", () => {
 });
 
 describe("REF-01 referral received", () => {
-  const data = { reference: "REF-27-0142", received: new Date("2027-03-02T15:41:00Z"), due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, site: "tk.example.test", canReply: true };
+  const data = { reference: "R-D2E9-A2F1", received: new Date("2027-03-02T15:41:00Z"), due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, site: "tk.example.test", canReply: true };
 
   it("gives the reference and the two times, and asks for a reply only where one reaches the agency", () => {
     const m = render(referralReceived, data, { brand: tk });
-    expect(m.subject).toBe("Referral received: REF-27-0142");
+    expect(m.subject).toBe("Referral received: R-D2E9-A2F1");
     expect(m.text).toContain("Received: Tuesday, March 2 at 7:41 AM PST\nWe reply by: Wednesday, March 3 at 5:00 PM PST");
     // On the agency's clock, in the reader's language (D-26).
     expect(render(referralReceived, data, { brand: tk, language: "es" }).text).toContain("Respondemos antes de: miércoles, 3 de marzo a las 5:00 p.m. PST");
@@ -175,6 +196,9 @@ describe("TEN-10 support access", () => {
     expect(m.text).not.toContain("100 Example Way");
     expect(m.html).toContain("SUP-118");
     expect(m.html).toContain("#2B2B2E");
+    // Tendline's mark, TL on Cobalt, beside its name, as an agency's badge sits beside its name.
+    expect(m.html).toContain("background:#3D5AFE;color:#FFFFFF;font-size:13px;font-weight:700\">TL</td>");
+    expect(m.html).toContain(">Tendline</td>");
   });
 
   it("says see and change for write access", () => {
@@ -185,10 +209,10 @@ describe("TEN-10 support access", () => {
 describe("REF-01 the intake inbox's referral notice", () => {
   it("gives the reference, the deadline and a link to Referrals, from the agency", async () => {
     const mail = memoryEmail();
-    await sendMail(mail, newReferral, { reference: "REF-27-0142", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" }, { to: "intake@tk.example.test", brand: tk });
+    await sendMail(mail, newReferral, { reference: "R-D2E9-A2F1", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" }, { to: "intake@tk.example.test", brand: tk });
     const m = mail.sent[0]!;
     expect(m.fromName).toBe("T&K Innovators");
-    expect(m.subject).toBe("New referral from the website: REF-27-0142");
+    expect(m.subject).toBe("New referral from the website: R-D2E9-A2F1");
     expect(m.text).toContain("Reply due by: Wednesday, March 3 at 5:00 PM PST");
     expect(m.text).toContain("Open Referrals:\nhttps://app.tk.example.test/referrals");
   });
@@ -243,6 +267,20 @@ describe("DASH-05 the report email", () => {
     expect(m.text).toContain("each Monday");
     const es = render(reportReady, { report: "hours", every: "month", link: "https://x.example.test" }, { brand: tk, language: "es" });
     expect(es.text).toContain("el día 1 de cada mes");
+    // Where it is and that it needs sign-in; never a number.
+    expect(m.text).toContain("It’s on the Reports page. Sign in to read it.");
+    expect(es.text).toContain("Está en la página Informes. Entre para leerlo.");
+  });
+});
+
+describe("MKT-07 the walkthrough request", () => {
+  const data = { name: "Rosa Diaz", agency: "Sunrise Behavior Services", email: "rosa@sunrise.example.test", phone: null, link: "https://console.tendline.example.test/walkthroughs" };
+
+  it("MKT-07 opens the console's Walkthroughs page from a button, and has none when the console has no address", () => {
+    const m = render(walkthroughRequest, data, { brand: TENDLINE_BRAND, language: "en" });
+    expect(m.text).toContain("Open Walkthroughs:\nhttps://console.tendline.example.test/walkthroughs");
+    expect(m.html).toContain('href="https://console.tendline.example.test/walkthroughs"');
+    expect(render(walkthroughRequest, { ...data, link: null }, { brand: TENDLINE_BRAND, language: "en" }).text).not.toContain("Open Walkthroughs");
   });
 });
 
@@ -254,12 +292,32 @@ describe("TEN-02 the steps sent to IT", () => {
   it("TEN-02 names the address and each record with its value, in the agency's look and the reader's language", () => {
     const m = render(domainSteps, { agency: "T&K Innovators", host: "app.tk.example.test", records }, { brand: tk });
     expect(m.subject).toBe("Connect a web address for T&K Innovators");
-    expect(m.text).toContain("CNAME record, name app");
-    expect(m.text).toContain("edge.dev.tendline.app");
-    expect(m.text).toContain("tendline-verify=abc123abc123abc123");
     expect(m.html).toContain(tk.light.primary);
+    // Each record numbered, each field on its own line, so the plain text copies as cleanly as the HTML.
+    expect(m.text).toContain(
+      [
+        "Record 2 of 2",
+        "Type:",
+        "TXT",
+        "Name:",
+        "_tendline.app",
+        "Full name, if your DNS host asks for it:",
+        "_tendline.app.tk.example.test",
+        "Value:",
+        "tendline-verify=abc123abc123abc123",
+      ].join("\n"),
+    );
+    expect(m.text).toContain("Record 1 of 2\nType:\nCNAME\nName:\napp\n");
     const es = render(domainSteps, { agency: "T&K Innovators", host: "app.tk.example.test", records }, { brand: tk, language: "es" });
-    expect(es.text).toContain("Registro TXT, nombre _tendline.app");
+    expect(es.text).toContain("Registro 2 de 2\nTipo:\nTXT\nNombre:\n_tendline.app");
+  });
+
+  it("TEN-02 shows each value whole, in monospace, on its own line, breaking anywhere rather than at a hyphen", () => {
+    const html = render(domainSteps, { agency: "T&K Innovators", host: "app.tk.example.test", records }, { brand: tk }).html;
+    expect(html).toMatch(/<p class="tl-text" style="[^"]*DM Mono[^"]*word-break:break-all[^"]*">tendline-verify=abc123abc123abc123<\/p>/);
+    expect(html).toMatch(/DM Mono[^"]*">_tendline\.app\.tk\.example\.test<\/p>/);
+    expect(html).not.toContain("Full name: app.tk.example.test");
+    expect(html).not.toContain("·");
   });
 });
 
@@ -344,8 +402,11 @@ describe("PLAT-10 the reader's language", () => {
 });
 
 describe("D-38 every template, for every sample agency and language", () => {
+  // T&K once more with its images uploaded, so the image checks have images to check.
+  const at = (slot: string) => ({ src: `https://app.tk.example.test/media/${slot}?as=email`, width: 400, height: 100 });
+  const tkArt = mailBrand({ ...SAMPLE_AGENCIES.tk!, emailImages: { logo: at("logo"), logo_dark: at("logo-dark"), icon: { ...at("icon"), width: 128, height: 128 } } });
   const all = SAMPLES.flatMap(({ template, data }) =>
-    [tk, demo].flatMap((brand) => (["en", "es"] as const).map((language) => ({ id: `${template.id} ${brand.name} ${language}`, m: render(template, data as never, { brand, language }) }))),
+    [tk, demo, tkArt].flatMap((brand) => (["en", "es"] as const).map((language) => ({ id: `${template.id} ${brand.name} ${language}`, m: render(template, data as never, { brand, language }) }))),
   );
 
   it.each(all)("$id stays under Gmail's 100 KB cut", ({ m }) => {
@@ -353,7 +414,16 @@ describe("D-38 every template, for every sample agency and language", () => {
   });
 
   it.each(all)("$id has no tracking, no script and no plain-http link", ({ m }) => {
-    expect(m.html).not.toMatch(/<script|<img[^>]+width="1"|href="http:/i);
+    expect(m.html).not.toMatch(/<script|<img[^>]+width="1"|(href|src)="http:/i);
+  });
+
+  it.each(all)("$id gives every image alt text", ({ m }) => {
+    for (const img of m.html.match(/<img\b[^>]*>/g) ?? []) expect(img).toMatch(/\salt="/);
+  });
+
+  it.each(all)("$id says Didn't expect this email in one form", ({ m }) => {
+    for (const line of m.text.split("\n").filter((l) => /expect|esperaba/i.test(l))) expect(line).toMatch(/(Didn’t expect this email\? |¿No esperaba este correo\? )/);
+    expect(m.text).not.toMatch(/Did not expect|Didn't|¿No lo esperaba/);
   });
 
   it.each(all)("$id has dark-mode and phone rules", ({ m }) => {

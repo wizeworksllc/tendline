@@ -20,8 +20,17 @@ export const domainSteps: Template<DomainStepsData> = {
       { kind: "heading", text: w.domainSteps.heading(d.host) },
       { kind: "paragraph", text: w.domainSteps.lede(d.agency, d.host) },
       { kind: "steps", items: w.domainSteps.steps(d.records.length) },
-      { kind: "rows", rows: d.records.map((r): [string, string] => [w.domainSteps.record(r.type, r.name), r.value]) },
-      { kind: "paragraph", text: d.records.map((r) => w.domainSteps.fullName(r.fqdn)).join(" · "), muted: true },
+      // One block a record, numbered, each field on its own line so it copies whole.
+      ...d.records.map((r, i) => ({
+        kind: "record" as const,
+        title: w.domainSteps.recordOf(i + 1, d.records.length),
+        fields: [
+          { label: w.domainSteps.type, value: r.type },
+          { label: w.domainSteps.name, value: r.name },
+          { label: w.domainSteps.fullName, value: r.fqdn },
+          { label: w.domainSteps.value, value: r.value },
+        ],
+      })),
       { kind: "paragraph", text: w.domainSteps.after },
     ],
     why: w.domainSteps.why(d.agency),

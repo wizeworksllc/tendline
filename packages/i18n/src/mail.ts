@@ -62,6 +62,8 @@ export interface MailWords {
     agency: string;
     email: string;
     phone: string;
+    /** Opens the console's Walkthroughs page. */
+    button: string;
     next: string;
     why: string;
   };
@@ -126,8 +128,13 @@ export interface MailWords {
     heading: (host: string) => string;
     lede: (agency: string, host: string) => string;
     steps: (count: number) => string[];
-    record: (type: string, name: string) => string;
-    fullName: (fqdn: string) => string;
+    /** "Record 1 of 2". */
+    recordOf: (n: number, total: number) => string;
+    type: string;
+    name: string;
+    /** The record's whole name, for DNS hosts that want it. */
+    fullName: string;
+    value: string;
     after: string;
     why: (agency: string) => string;
   };
@@ -135,6 +142,8 @@ export interface MailWords {
     subject: (report: ReportName) => string;
     preheader: string;
     heading: (report: ReportName) => string;
+    /** Where the report is, and that it needs sign-in. No numbers. */
+    lede: string;
     button: string;
     why: (every: ReportEmailEvery) => string;
   };
@@ -201,7 +210,7 @@ const en: MailWords = {
     preheader: (minutes) => `It works for ${minutes} minutes.`,
     heading: "Here’s your code",
     note: (minutes) => `Works for ${minutes} minutes. Never share it, even with our staff.`,
-    ignore: "Didn’t try to sign in? You can ignore this email. Nobody can get in without the code.",
+    ignore: "Didn’t expect this email? You can ignore it. Nobody can get in without the code.",
     why: (agency) => `Sent because someone asked to sign in to the ${agency} portal with this email address.`,
   },
   portalInvite: {
@@ -212,7 +221,7 @@ const en: MailWords = {
     steps: ["Tap the button below.", "Enter this email address. We email you a 6-digit code.", "That’s it. There is no password to remember."],
     button: "Open the family portal",
     why: (agency) => `You got this because ${agency} added you as a family contact.`,
-    whyReply: "If that’s a mistake, reply and we’ll remove you.",
+    whyReply: "Didn’t expect this email? Reply and we’ll remove you.",
   },
   toSign: {
     subject: "Something is waiting for your signature",
@@ -241,6 +250,7 @@ const en: MailWords = {
     agency: "Agency",
     email: "Email",
     phone: "Phone",
+    button: "Open Walkthroughs",
     next: "Reply to this email to write to them. Their message, if they left one, is in the Tendline console under Walkthroughs. Mark the request answered there once you have.",
     why: "You get this because your address is set to receive walkthrough requests from tendline.app.",
   },
@@ -252,7 +262,7 @@ const en: MailWords = {
     note: "The reference the coordinator has.",
     replyBy: "Reply due by",
     open: "Open Referrals",
-    why: "Sent to the agency's intake inbox for each referral from its website form.",
+    why: "Sent to the agency’s intake inbox for each referral from its website form.",
   },
   setPassword: {
     subject: "Set your password",
@@ -261,7 +271,7 @@ const en: MailWords = {
     lede: (agency) => `${agency} gave you an account. Choose a password to sign in.`,
     resetSubject: "Reset your password",
     resetHeading: "Choose a new password",
-    resetLede: (agency) => `Someone asked to reset your password for ${agency}. Choose a new one to sign in. If you did not ask, ignore this email: your password stays the same.`,
+    resetLede: (agency) => `Someone asked to reset your password for ${agency}. Choose a new one to sign in. Until you do, your password stays the same.`,
     button: "Set your password",
     note: (hours) => `The link works for ${hours} hours. Didn’t expect this email? You can ignore it.`,
     why: "Sent because your agency added you, or someone asked to reset your password.",
@@ -306,8 +316,11 @@ const en: MailWords = {
       count === 1 ? "Add the record below, copying the value exactly." : `Add the ${count} records below, copying each value exactly.`,
       "Leave any proxy or forwarding off (DNS only). The change can take up to an hour.",
     ],
-    record: (type, name) => `${type} record, name ${name}`,
-    fullName: (fqdn) => `Full name: ${fqdn}`,
+    recordOf: (n, total) => `Record ${n} of ${total}`,
+    type: "Type",
+    name: "Name",
+    fullName: "Full name, if your DNS host asks for it",
+    value: "Value",
     after: "Tendline checks the records by itself and connects the address once both are there. Nothing else to do.",
     why: (agency) => `Sent because someone at ${agency} asked Tendline to send you these steps. It holds no client details.`,
   },
@@ -315,9 +328,10 @@ const en: MailWords = {
     subject: (report) => `${terms("en").report[report]}: your report is ready`,
     preheader: "Sign in to read it.",
     heading: (report) => `${terms("en").report[report]} is ready to read`,
+    lede: "It’s on the Reports page. Sign in to read it.",
     button: "Open the report",
     why: (every) =>
-      `Sent ${every === "week" ? "each Monday" : "on the 1st of each month"} because you asked for it on the report's page, where you can stop it. This email leaves out the numbers and client details on purpose.`,
+      `Sent ${every === "week" ? "each Monday" : "on the 1st of each month"} because you asked for it on the report’s page, where you can stop it. This email leaves out the numbers and client details on purpose.`,
   },
   notices: {
     title: (kind, days) => terms("en").notification[kind](days),
@@ -368,7 +382,7 @@ const en: MailWords = {
     reason: "Reason",
     ends: "Ends",
     button: "See the audit log",
-    unexpected: "Did not expect this? Tell Tendline support.",
+    unexpected: "Didn’t expect this email? Tell Tendline support.",
     why: "Sent to the agency’s Owners whenever Tendline staff can see agency data. You can’t turn this email off.",
   },
 };
@@ -387,7 +401,7 @@ const es: MailWords = {
     preheader: (minutes) => `Sirve por ${minutes} minutos.`,
     heading: "Este es su código",
     note: (minutes) => `Sirve por ${minutes} minutos. No se lo dé a nadie, ni a nuestro personal.`,
-    ignore: "¿No intentó entrar? Puede ignorar este correo. Nadie puede entrar sin el código.",
+    ignore: "¿No esperaba este correo? Puede ignorarlo. Nadie puede entrar sin el código.",
     why: (agency) => `Se lo enviamos porque alguien pidió entrar al portal de ${agency} con este correo.`,
   },
   portalInvite: {
@@ -398,7 +412,7 @@ const es: MailWords = {
     steps: ["Toque el botón de abajo.", "Escriba este correo. Le enviamos un código de 6 dígitos.", "Eso es todo. No necesita contraseña."],
     button: "Abrir el portal familiar",
     why: (agency) => `Recibió esto porque ${agency} le agregó como contacto familiar.`,
-    whyReply: "Si es un error, responda y le quitaremos.",
+    whyReply: "¿No esperaba este correo? Responda y le quitaremos.",
   },
   toSign: {
     subject: "Tiene algo pendiente de firmar",
@@ -427,6 +441,7 @@ const es: MailWords = {
     agency: "Agencia",
     email: "Correo",
     phone: "Teléfono",
+    button: "Abrir Walkthroughs",
     next: "Responda a este correo para escribirle. Su mensaje, si dejó uno, está en la consola de Tendline, en Walkthroughs. Márquela como respondida allí cuando lo haga.",
     why: "Recibe esto porque su dirección está configurada para recibir las solicitudes de demostración de tendline.app.",
   },
@@ -447,7 +462,7 @@ const es: MailWords = {
     lede: (agency) => `${agency} le creó una cuenta. Elija una contraseña para entrar.`,
     resetSubject: "Cambie su contraseña",
     resetHeading: "Elija una contraseña nueva",
-    resetLede: (agency) => `Alguien pidió cambiar su contraseña de ${agency}. Elija una nueva para entrar. Si no lo pidió, ignore este correo: su contraseña no cambia.`,
+    resetLede: (agency) => `Alguien pidió cambiar su contraseña de ${agency}. Elija una nueva para entrar. Mientras no lo haga, su contraseña no cambia.`,
     button: "Elegir contraseña",
     note: (hours) => `El enlace sirve por ${hours} horas. ¿No esperaba este correo? Puede ignorarlo.`,
     why: "Se envía porque su agencia le agregó, o alguien pidió cambiar su contraseña.",
@@ -492,8 +507,11 @@ const es: MailWords = {
       count === 1 ? "Agregue el registro de abajo, copiando el valor tal como está." : `Agregue los ${count} registros de abajo, copiando cada valor tal como está.`,
       "Deje apagado cualquier proxy o redirección (solo DNS). El cambio puede tardar hasta una hora.",
     ],
-    record: (type, name) => `Registro ${type}, nombre ${name}`,
-    fullName: (fqdn) => `Nombre completo: ${fqdn}`,
+    recordOf: (n, total) => `Registro ${n} de ${total}`,
+    type: "Tipo",
+    name: "Nombre",
+    fullName: "Nombre completo, si su proveedor de DNS lo pide",
+    value: "Valor",
     after: "Tendline revisa los registros por su cuenta y conecta la dirección cuando ambos están. No hay que hacer nada más.",
     why: (agency) => `Se envía porque alguien de ${agency} pidió a Tendline que le enviara estos pasos. No incluye datos de clientes.`,
   },
@@ -501,6 +519,7 @@ const es: MailWords = {
     subject: (report) => `${terms("es").report[report]}: su informe está listo`,
     preheader: "Entre para leerlo.",
     heading: (report) => `${terms("es").report[report]} está listo para leer`,
+    lede: "Está en la página Informes. Entre para leerlo.",
     button: "Abrir el informe",
     why: (every) =>
       `Se envía ${every === "week" ? "cada lunes" : "el día 1 de cada mes"} porque lo pidió en la página del informe, donde puede detenerlo. Este correo no incluye las cifras ni datos de clientes a propósito.`,
@@ -554,7 +573,7 @@ const es: MailWords = {
     reason: "Motivo",
     ends: "Termina",
     button: "Ver el registro de auditoría",
-    unexpected: "¿No lo esperaba? Avise al soporte de Tendline.",
+    unexpected: "¿No esperaba este correo? Avise al soporte de Tendline.",
     why: "Se envía a los dueños de la agencia cada vez que personal de Tendline puede ver sus datos. Este correo no se puede desactivar.",
   },
 };
