@@ -18,10 +18,10 @@ async function Credentials({ s }: { s: StaffSummary }) {
     <div className="flex w-52 flex-col items-start gap-0.5 @max-xl:w-auto @max-xl:min-w-0">
       <StateLabel text={line.text} tone={line.tone} />
       {line.name && (
-        // S36: the line wraps instead of cutting, so "+1 more" is never lost; that piece stays whole.
-        <span className="block max-w-full text-sm text-secondary">
-          {w.credentialDetail(line.name, line.when)}
-          {line.more > 0 && <> · <span className="whitespace-nowrap">{w.plusMore(line.more)}</span></>}
+        // S36: one line, so a row stays two lines high. The credential words may cut; "+1 more" never does.
+        <span className="flex w-full min-w-0 gap-1 text-sm text-secondary" title={w.credentialDetail(line.name, line.when)}>
+          <span className="min-w-0 truncate">{w.credentialDetail(line.name, line.when)}</span>
+          {line.more > 0 && <span className="shrink-0 whitespace-nowrap">· {w.plusMore(line.more)}</span>}
         </span>
       )}
     </div>
