@@ -9,6 +9,7 @@ import { PDFDocument } from "pdf-lib";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type { ClientDetail, ClientList, ClientVisits, RegionalCenterDetail, RegionalCenterSummary, RenewalDraft, RenewalRequest, StaffDetail } from "@tendline/contracts";
+import { CLIENT_ATTENTION } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -253,6 +254,19 @@ describe("Intake and Export on Clients (CLIENT-01)", () => {
     const intake = await get<ClientList>("/clients?attention=intake");
     expect(intake.items.map((i) => i.id)).toContain(otherClientId);
     expect(intake.items.map((i) => i.id)).not.toContain(clientId);
+  });
+
+  it("CLIENT-01 CLIENT-02 each Show count matches its filtered list; No plan is exactly the clients with no plan in use", async () => {
+    const list = await get<ClientList>("/clients");
+    expect(list.total).toBeLessThanOrEqual(list.pageSize);
+    for (const a of CLIENT_ATTENTION) {
+      const filtered = await get<ClientList>(`/clients?attention=${a}`);
+      expect(filtered.total).toBe(list.attention[a]);
+    }
+    const noPlan = await get<ClientList>("/clients?attention=intake");
+    const expected = list.items.filter((i) => !i.planInUse && !i.crisisOnly).map((i) => i.id).sort();
+    expect(expected.length).toBeGreaterThan(0);
+    expect(noPlan.items.map((i) => i.id).sort()).toEqual(expected);
   });
 
   it("CLIENT-01 exports the filtered list as CSV, every page, and audits the export", async () => {

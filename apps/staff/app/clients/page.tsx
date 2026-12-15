@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { Download, Users } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
+import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { listRegionalCenters } from "@/app/settings/regional-centers/data";
@@ -54,21 +55,38 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   // Every client in this tab, with search and Regional Center applied.
   const allInStatus = counts[status];
 
-  // The counts only, as on Approvals ("49 active · 3 ending soon · 9 can't be billed · 8 without a plan"):
-  // the filter chips under the tabs carry the rest.
+  // The Show filters, in one list for the pills and the line under the title, so each count
+  // there uses its pill's words and opens the same filter (page review S08).
+  const shows = CLIENT_ATTENTION.map((a) => ({
+    key: a,
+    words: w.attention[a],
+    href: href({ attention: a }),
+    count: attention[a],
+    current: f.attention === a,
+    // A client with no plan yet is ordinary intake work, not a warning.
+    warn: a !== "intake",
+  }));
+
+  // The counts only, as on Approvals ("49 active · 3 ending in 30 days · 9 with no open authorization · 8 with no plan").
+  // Each count but the total opens its pill's filter.
   const summary =
-    status === "active"
-      ? [
-          w.activeCount(counts.active),
-          attention.ending ? w.ending(attention.ending) : "",
-          attention.unauthorized ? w.unauthorized(attention.unauthorized) : "",
-          attention.intake ? w.intakeCount(attention.intake) : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : status === "on_hold"
-        ? w.onHold(counts.on_hold)
-        : w.discharged(counts.discharged);
+    status === "active" ? (
+      <>
+        {w.activeCount(counts.active)}
+        {shows
+          .filter((s) => s.count > 0)
+          .map((s) => (
+            <Fragment key={s.key}>
+              {" · "}
+              <Link href={s.href} className="link link-primary">{s.words.count(s.count)}</Link>
+            </Fragment>
+          ))}
+      </>
+    ) : status === "on_hold" ? (
+      w.onHold(counts.on_hold)
+    ) : (
+      w.discharged(counts.discharged)
+    );
 
   return (
     <ClientSearchProvider>
@@ -115,9 +133,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           label={w.show}
           pills={[
             { label: w.all, href: href({ attention: undefined }), count: allInStatus, current: !f.attention },
-            { label: w.endingSoon, href: href({ attention: "ending" }), count: attention.ending, current: f.attention === "ending", warn: true },
-            { label: w.noOpenAuth, href: href({ attention: "unauthorized" }), count: attention.unauthorized, current: f.attention === "unauthorized", warn: true },
-            { label: w.intake, href: href({ attention: "intake" }), count: attention.intake, current: f.attention === "intake" },
+            ...shows.map((s) => ({ label: s.words.pill, href: s.href, count: s.count, current: s.current, warn: s.warn })),
           ]}
         />
       )}
