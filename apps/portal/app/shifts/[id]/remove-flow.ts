@@ -8,7 +8,8 @@ export const UNDO_MS = 8_000;
 
 /** The parts of Silica's toast manager the flow uses. */
 export interface Toasts {
-  add(toast: { title: string; type?: "error"; timeout?: number; actionProps?: { children: string; onClick: () => void } }): unknown;
+  add(toast: { title: string; type?: "error"; timeout?: number; actionProps?: { children: string; onClick: () => void } }): string;
+  close(id: string): void;
 }
 
 export interface RemoveSteps {
@@ -31,7 +32,8 @@ export async function removeWithUndo(shift: PortalShift, s: RemoveSteps): Promis
   if (!out.ok) return out.message ?? s.t.shiftRemoveFailed;
   s.go(`/shifts?from=${out.from}`);
   const input: PortalShiftInput = { personId: shift.personId, facilityId: shift.facilityId, start: shift.start, end: shift.end };
-  s.toast.add({ title: s.t.shiftRemoved, timeout: UNDO_MS, actionProps: { children: s.t.undo, onClick: () => void putBack(input, s) } });
+  // Undo closes its own toast first, so "Shift removed · Undo" does not stay beside "Shift put back".
+  const id: string = s.toast.add({ title: s.t.shiftRemoved, timeout: UNDO_MS, actionProps: { children: s.t.undo, onClick: () => { s.toast.close(id); void putBack(input, s); } } });
   return null;
 }
 
