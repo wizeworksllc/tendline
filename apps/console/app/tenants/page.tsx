@@ -72,7 +72,7 @@ export default async function TenantsPage() {
         </Stat>
         <Stat>
           <StatTitle>Open break-glass</StatTitle>
-          <StatValue className={`tabular-nums ${open.total ? "text-warning-content" : ""}`}>{num(open.total)}</StatValue>
+          <StatValue className="tabular-nums">{num(open.total)}</StatValue>
           <StatDesc>
             <Link href="/break-glass" className="link link-hover">{openRequestsLine(open)}</Link>
           </StatDesc>
