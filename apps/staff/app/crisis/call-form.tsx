@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Alert, Button, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { Alert, Button, Field, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, LANGUAGES, type FollowUpKind, type LocalTime, type PlanStep } from "@tendline/contracts";
 import { crisisFrameWords } from "@tendline/i18n";
 import { CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui/crisis-frame";
-import { CheckboxesField, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
+import { CheckboxesField, FieldErrorsProvider, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
+import { FieldMessage } from "@tendline/ui/field-message";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
 import { logCall } from "./actions";
@@ -58,6 +59,9 @@ export function CallForm({
   const [endedOffline, setEndedOffline] = useState(false);
   const [followUp, setFollowUp] = useState<FollowUpKind>((v?.followUp as FollowUpKind | undefined) ?? "none");
   const [sending, setSending] = useState(false);
+  // S26: each missing field's own error, under it. The browser's bubble is off: it opened under the band.
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const clearError = (name: string) => setErrors((x) => { const next = { ...x }; delete next[name]; return next; });
   const takerId = useId();
   const languageId = useId();
   const doerId = useId();
@@ -98,6 +102,8 @@ export function CallForm({
         setSending(true);
       }}
       bleed="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      // The app canvas scrolls with 28 px of top padding from lg; the band sits flush with its top edge.
+      stick="top-14 lg:-top-7"
       onLeave={(href) => router.push(href)}
       aside={aside}
       more={more}
@@ -105,17 +111,39 @@ export function CallForm({
       <form
         ref={form}
         action={action}
-        // No connection: the call stays on this screen rather than failing half-sent.
+        noValidate
         onSubmit={(e) => {
+          const f = e.currentTarget;
+          const missing: Record<string, string> = {};
+          for (const el of Array.from(f.elements)) {
+            if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) continue;
+            if (el.name in w.missing && !el.validity.valid) missing[el.name] = w.missing[el.name as keyof typeof w.missing];
+          }
+          const first = Object.keys(missing)[0];
+          if (first) {
+            e.preventDefault();
+            setErrors(missing);
+            // Centred, so the field is never under the band.
+            const el = f.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]:not([type="hidden"])`) ?? f.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`)?.closest<HTMLElement>("[data-slot], div");
+            el?.scrollIntoView({ block: "center" });
+            el?.focus({ preventScroll: true });
+            return;
+          }
+          // Length left blank: the band's clock, in whole minutes.
+          const minutes = f.elements.namedItem("minutes");
+          if (minutes instanceof HTMLInputElement && !minutes.value.trim()) minutes.value = String(Math.max(1, Math.ceil((Date.now() - startedAt) / 60_000)));
+          // No connection: the call stays on this screen rather than failing half-sent.
           setEndedOffline(!navigator.onLine);
           if (!navigator.onLine) e.preventDefault();
         }}
         onChange={(e) => {
           const el = e.target;
           if (el instanceof HTMLInputElement && el.name === "caller") setCaller(el.value);
+          if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.name in errors) clearError(el.name);
         }}
         className="flex flex-col gap-5"
       >
+        <FieldErrorsProvider errors={errors} onClear={clearError}>
         <input type="hidden" name="clientId" value={clientId} />
         {steps.filter((x) => x.title in tried).map((x) => (
           <input key={x.title} type="hidden" name="stepsUsed" value={x.title} />
@@ -123,7 +151,7 @@ export function CallForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
           <DateTextField mode="type" label={w.date} name="day" defaultValue={v?.day ?? now.day} required />
           <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
-          <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} />
+          <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} hint={w.lengthHint} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TextField label={w.caller} name="caller" defaultValue={v?.caller ?? ""} hint={w.callerHint} maxLength={120} required />
@@ -136,7 +164,7 @@ export function CallForm({
               ))}
             </NativeSelect>
           </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+          <Field className="sm:col-span-2 lg:col-span-1" {...(errors.takenBy ? { status: "error" as const } : {})}>
             <Label htmlFor={takerId}>{w.takenBy}</Label>
             <NativeSelect key={v?.takenBy ?? onCall ?? ""} id={takerId} name="takenBy" defaultValue={v?.takenBy ?? onCall ?? ""} required>
               <option value="">{w.chooseAnswered}</option>
@@ -144,7 +172,8 @@ export function CallForm({
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </NativeSelect>
-          </div>
+            <FieldMessage>{errors.takenBy}</FieldMessage>
+          </Field>
         </div>
         <CheckboxesField legend={w.happening} name="concerns" options={Object.fromEntries(CRISIS_CONCERNS.map((k) => [k, terms.crisisConcern[k]]))} checked={picked(v?.concerns)} />
         <TextAreaField label={w.happened} name="situation" defaultValue={v?.situation} maxLength={2000} rows={3} required />
@@ -168,7 +197,7 @@ export function CallForm({
           </RadioGroup>
           {followUp !== "none" && (
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
+              <Field {...(errors.followUpStaffId ? { status: "error" as const } : {})}>
                 <Label htmlFor={doerId}>{followUp === "visit" ? w.whoVisits : w.whoDoes}</Label>
                 <NativeSelect key={v?.followUpStaffId ?? ""} id={doerId} name="followUpStaffId" defaultValue={v?.followUpStaffId ?? ""} required>
                   <option value="">{w.chooseWho}</option>
@@ -176,7 +205,8 @@ export function CallForm({
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </NativeSelect>
-              </div>
+                <FieldMessage>{errors.followUpStaffId}</FieldMessage>
+              </Field>
               <TextField
                 label={w.note}
                 name="followUpNote"
@@ -188,6 +218,7 @@ export function CallForm({
           )}
         </Fieldset>
 
+        </FieldErrorsProvider>
         {(endedOffline || state.error) && (
           <Alert role="alert" color="error" variant="soft">
             {endedOffline ? crisisFrameWords(lang).endOffline("screen") : state.error}
