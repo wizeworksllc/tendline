@@ -32,8 +32,8 @@ export function websiteTestimonialRoutes(db: Db) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
   r.post("/website/testimonials", async (c) => {
-    // A new quote has every field but shown, which starts true.
-    const { consent: _, ...input } = parseTestimonial(await c.req.json().catch(() => null), false) as TestimonialInput;
+    // A new quote has every field but shown, which starts true. The parser refuses one without consent.
+    const input = parseTestimonial(await c.req.json().catch(() => null), false) as Omit<TestimonialInput, "consent">;
     const testimonials = await inTenant(c, async (tx) => {
       const [{ n }] = (await tx.select({ n: count() }).from(websiteTestimonials)) as [{ n: number }];
       if (n >= MAX_TESTIMONIALS) throw new Invalid(`Keep ${MAX_TESTIMONIALS} testimonials at most. Remove a hidden one first`);

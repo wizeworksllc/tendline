@@ -1476,9 +1476,9 @@ export function parseWebsiteAbout(raw: unknown): WebsiteAboutInput {
  * WEB-15: a quote, or a change to one. A new quote needs consent: true, the
  * staff member's word that the person agreed in writing to show it.
  */
-export function parseTestimonial(raw: unknown, patching: boolean): Partial<TestimonialInput> {
+export function parseTestimonial(raw: unknown, patching: boolean): Partial<Omit<TestimonialInput, "consent">> {
   const b = asBody(raw);
-  const out: Partial<TestimonialInput> = {};
+  const out: Partial<Omit<TestimonialInput, "consent">> = {};
   if (!patching || b.quote !== undefined) {
     const quote = localText(b.quote ?? {}, "Quote", TESTIMONIAL_QUOTE_MAX);
     if (!quote) throw new Invalid("Enter the quote in English and in Spanish");
@@ -1498,7 +1498,6 @@ export function parseTestimonial(raw: unknown, patching: boolean): Partial<Testi
   }
   if (!patching) {
     if (b.consent !== true) throw new Invalid("Confirm the person agreed in writing to show their words on the website");
-    out.consent = true;
   }
   if (patching && !Object.keys(out).length) throw new Invalid("Send a detail to change");
   return out;
