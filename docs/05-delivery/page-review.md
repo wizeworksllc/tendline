@@ -126,11 +126,11 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P05 | Plan | `/plans/[id]` | Family | done | 9 | 9 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
 | P06 | Sign | `/plans/[id]/sign` | Family | done | 9 | 9 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | done | 9 | 9 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
-| P08 | Shift roster | `/shifts` | House manager | ready | 9 | 6 | #230 #235 #237 | Round 2: row opens shift with Change/Remove; Remove asks first, toast with Undo (tested); rows named for screen readers; Today badge; stays on Mon-Sun week with Shift added toast; compact On shift now; one Add shift label |
+| P08 | Shift roster | `/shifts` | House manager | done | 9 | 9 | #230 #235 #237 | Round 2: row opens shift with Change/Remove; Remove asks first, toast with Undo (tested); rows named for screen readers; Today badge; stays on Mon-Sun week with Shift added toast; compact On shift now; one Add shift label |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
-| P10 | Training | `/training` | House manager | ready | 9 | | #234 | Round 2: house manager has only the staff course; Your staff table on Training (Home keeps a short summary); same second sentence in portal, field and staff |
-| P11 | Lesson player | `/training/[id]` | House manager | ready | 9 |  | #232 #236 | Round 2: PDF questions show and the lesson finishes; list hint "Read, then 1 question" |
-| P12 | Article | `/library/[id]` | Family | review | 8 | | | Opened from Help, Back always goes to Documents; label "Library" vs "guides"; no Related (field article has it); guide text says "Add a shift" and "the agency" (office elsewhere) |
+| P10 | Training | `/training` | House manager | done | 9 | 9 | #234 | Round 2: house manager has only the staff course; Your staff table on Training (Home keeps a short summary); same second sentence in portal, field and staff |
+| P11 | Lesson player | `/training/[id]` | House manager | done | 9 | 9 | #232 #236 | Round 2: PDF questions show and the lesson finishes; list hint "Read, then 1 question" |
+| P12 | Article | `/library/[id]` | Family | fixing | 8 | 8 | | Opened from Help, Back always goes to Documents; label "Library" vs "guides"; no Related (field article has it); guide text says "Add a shift" and "the agency" (office elsewhere) |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
