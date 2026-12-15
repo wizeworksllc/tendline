@@ -63,7 +63,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
 3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
-4. **Caseload**: Referrals, Clients, Visits, Plans, Training.
+4. **Caseload**: Referrals, Messages, Clients, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Billing, Reports.
 6. **Pinned clients** (staff app only, §9).
 7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name, role and a settings button; under a Stone divider, the "Powered by Tendline" credit.
@@ -84,6 +84,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Approvals | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner | Visits needing review in the user's scope | APPR-01 |
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
+| Messages | `Mail` | `/messages` | Owner, Ops | Messages from the website's contact page not marked done | WEB-16 |
 | Clients | `Users` | `/clients` | All staff roles | – | CLIENT-01 |
 | Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |

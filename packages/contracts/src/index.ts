@@ -880,6 +880,8 @@ export interface NavCounts {
   onCallUntil?: LocalTime;
   /** PLAT-04: the signed-in person's unread notices. */
   notices?: number;
+  /** WEB-16: messages from the website not marked done. */
+  messages?: number;
   /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
   news?: number;
 }
@@ -3041,6 +3043,48 @@ export interface WebsiteSettings {
   testimonials: Testimonial[];
 }
 
+/** WEB-16: what a message from the website's contact page is about. The words are in @tendline/i18n. */
+export const MESSAGE_TOPICS = ["services", "private_pay", "careers", "general"] as const;
+export type MessageTopic = (typeof MESSAGE_TOPICS)[number];
+export const MESSAGE_MAX = { name: 120, email: 200, phone: 40, body: 2000 } as const;
+
+/** WEB-16: POST /public/messages. An email or a phone number, or both. */
+export interface PublicMessageInput {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  topic: MessageTopic;
+  body: string;
+  /** The language the visitor read the site in. */
+  lang: "en" | "es";
+  /** The form's own key, so a second click keeps one message. */
+  key?: string;
+}
+
+/** WEB-16: a message from the website, as staff read it in Messages. */
+export interface WebsiteMessage {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  topic: MessageTopic;
+  body: string;
+  lang: "en" | "es";
+  receivedAt: string;
+  /** When someone marked it done, and who. Null while it waits. */
+  doneAt: string | null;
+  doneBy: string | null;
+}
+
+export const MESSAGE_VIEWS = ["open", "done"] as const;
+export type MessageView = (typeof MESSAGE_VIEWS)[number];
+
+/** WEB-16: GET /website-messages?view=open|done. Open ones oldest first, done ones newest first; 200 at most. */
+export interface WebsiteMessageList {
+  items: WebsiteMessage[];
+  counts: Record<MessageView, number>;
+}
+
 /** WEB-15: who said it. The words for each are in @tendline/i18n. */
 export const TESTIMONIAL_ROLES = ["family", "caregiver", "provider", "staff", "coordinator"] as const;
 export type TestimonialRole = (typeof TESTIMONIAL_ROLES)[number];
@@ -3371,6 +3415,7 @@ export const AUDIT_ENTITIES = [
   "website_block",
   "website_service",
   "website_testimonial",
+  "website_message",
   "job_opening",
   "agency_domain",
   "phone_call",

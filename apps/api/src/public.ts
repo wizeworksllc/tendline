@@ -11,7 +11,7 @@ import { auditEvents, cards, agencySettings, domainsOf, getMailBranding, normali
 import { referralReference } from "@tendline/domain";
 import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { mailBrand, newReferral, referralReceived, sendMail } from "@tendline/mail";
+import { mailBrand, newMessage, newReferral, referralReceived, sendMail } from "@tendline/mail";
 import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type ContentPage, type ContentShelf, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { cleanName, sniff } from "./documents.ts";
@@ -22,6 +22,7 @@ import { websiteOf } from "./general.ts";
 import { sendSiteImage } from "./site-images.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
+import { insertMessage, parsePublicMessage } from "./website-messages.ts";
 
 /** A card's token: 26 characters of base32 (VISIT-02). */
 const TOKEN = /^[A-Z2-7]{26}$/;
@@ -220,6 +221,32 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       return c.json({ reference: sent.reference, respondBy: sent.respondBy } satisfies PublicReferralSent, 201);
     },
   );
+
+  // WEB-16: the contact page's message. Kept in the agency's Messages; the email says only that one came in.
+  r.post("/messages", async (c) => {
+    if (!allowed(`message:${c.var.tenantId}:${opts.clientAddress(c)}`)) {
+      return fail(c, 429, "TOO_MANY", "Too many messages from here in the last hour. Call or email us instead.");
+    }
+    const raw = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!raw) throw new Invalid("Send the form again");
+    // A robot fills the field people never see: answer as if it worked, and keep nothing.
+    if (typeof raw.website === "string" && raw.website.trim() !== "") return c.json({ received: true }, 201);
+    const input = parsePublicMessage(raw);
+    const sent = await inTenant(c, async (tx) => {
+      const id = await insertMessage(tx, c, input);
+      if (!id) return null;
+      const [settings] = await tx.select({ referralEmail: agencySettings.referralEmail, publicEmail: agencySettings.publicEmail }).from(agencySettings);
+      const app = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "app");
+      return { inbox: settings?.referralEmail ?? settings?.publicEmail ?? null, appHost: app?.host ?? null };
+    });
+    // The same form sent twice: kept once, and one email.
+    if (sent?.inbox) {
+      const branding = await getMailBranding(db, opts.hostOf(c));
+      const link = sent.appHost ? `${(opts.staffOrigin ?? "https://{host}").replace("{host}", sent.appHost)}/messages` : null;
+      if (branding) await sendMail(opts.email, newMessage, { link }, { to: sent.inbox, brand: mailBrand(branding) });
+    }
+    return c.json({ received: true }, 201);
+  });
 
   // WEB-06: a card someone scanned with a phone camera. The short code only, never who it belongs to.
   r.get("/cards/:token", async (c) => {

@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, MapPin, PhoneCall, Receipt, Users,
+  Bell, CalendarDays, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, Mail, MapPin, PhoneCall, Receipt, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news";
 
 export interface NavEntry {
   id: string;
@@ -39,6 +39,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "approvals", section: "primary", labelKey: "approvals", countLabelKey: "approvalsCount", href: "/approvals", icon: ClipboardCheck, roles: ["bcba", "owner"], countKey: "approvals", req: "APPR-01" },
   { id: "myTraining", section: "primary", labelKey: "myTraining", countLabelKey: "myTrainingCount", href: "/my-training", icon: GraduationCap, roles: ALL_STAFF, countKey: "myTraining", onlyWithCount: true, req: "LMS-02" },
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04" },
+  { id: "messages", section: "caseload", labelKey: "messages", countLabelKey: "messagesCount", href: "/messages", icon: Mail, roles: ["owner", "operations"], countKey: "messages", req: "WEB-16" },
   { id: "clients", section: "caseload", labelKey: "clients", href: "/clients", icon: Users, roles: ALL_STAFF, req: "CLIENT-01" },
   { id: "visits", section: "caseload", labelKey: "visits", href: "/visits/week", area: "/visits", icon: MapPin, roles: ["owner", "operations", "bcba"], req: "VISIT-01" },
   { id: "plans", section: "caseload", labelKey: "plans", href: "/plans", icon: FileText, roles: ["owner", "operations", "bcba"], req: "CLIENT-04" },

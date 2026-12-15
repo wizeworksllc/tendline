@@ -9,6 +9,7 @@ export { toSign } from "./templates/to-sign.ts";
 export { referralReceived } from "./templates/referral-received.ts";
 export { supportAccess, type SupportAccessData } from "./templates/support-access.ts";
 export { newReferral } from "./templates/new-referral.ts";
+export { newMessage } from "./templates/new-message.ts";
 export { setPassword } from "./templates/set-password.ts";
 export { courseFamily, courseStaff } from "./templates/course.ts";
 export { contentNew } from "./templates/content-new.ts";

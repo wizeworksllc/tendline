@@ -6,6 +6,7 @@ import { toSign } from "./templates/to-sign.ts";
 import { referralReceived } from "./templates/referral-received.ts";
 import { supportAccess } from "./templates/support-access.ts";
 import { newReferral } from "./templates/new-referral.ts";
+import { newMessage } from "./templates/new-message.ts";
 import { setPassword } from "./templates/set-password.ts";
 import { courseFamily, courseStaff } from "./templates/course.ts";
 import { contentNew } from "./templates/content-new.ts";
@@ -68,6 +69,7 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   },
   { template: walkthroughRequest as Template<never>, data: { name: "Rosa Diaz", agency: "Sunrise Behavior Services", email: "rosa@sunrise.example.test", phone: "(555) 010-0142", link: "https://console.tendline.example.test/walkthroughs" } },
   { template: newReferral as Template<never>, data: { reference: "R-D2E9-A2F1", due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, link: "https://app.tk.example.test/referrals" } },
+  { template: newMessage as Template<never>, data: { link: "https://app.tk.example.test/messages" } },
   { template: setPassword as Template<never>, data: { link: "https://app.tk.example.test/set-password?token=sample", hours: 72 } },
   { template: contentNew as Template<never>, data: { link: "https://portal.tk.example.test/documents#from-agency" } },
   { template: courseFamily as Template<never>, data: { title: "Calm mornings", link: "https://portal.tk.example.test/training" } },

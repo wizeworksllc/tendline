@@ -62,6 +62,26 @@ export interface SiteWords {
   ourTeam: string;
   teamTitle: string;
   teamBody: string;
+  /** WEB-16: the contact page and its message form. */
+  contactPage: {
+    title: string;
+    lede: string;
+    name: string;
+    email: string;
+    phone: string;
+    reachHint: string;
+    topic: string;
+    body: string;
+    bodyHint: string;
+    send: string;
+    sentTitle: string;
+    sentLede: string;
+    sendAnother: string;
+    sendFailed: string;
+    referralTitle: string;
+    referralBody: string;
+    errors: { name: string; reach: string; email: string; body: string };
+  };
   /** WEB-15: the testimonials page and home section. */
   testimonials: string;
   testimonialsTitle: string;
@@ -348,6 +368,30 @@ const en: SiteWords = {
   ourTeam: "Our team",
   teamTitle: "The people who come to your door",
   teamBody: "Behavior analysts and trained consultants who work in your area.",
+  contactPage: {
+    title: "Contact us",
+    lede: "Ask us a question. We read every message and answer on business days.",
+    name: "Your name",
+    email: "Email",
+    phone: "Phone",
+    reachHint: "Give an email, a phone number, or both.",
+    topic: "What is it about?",
+    body: "Your message",
+    bodyHint: "Leave out health details. We ask for what we need when we answer.",
+    send: "Send message",
+    sentTitle: "Message sent",
+    sentLede: "Thank you. We answer on business days, by email or by phone.",
+    sendAnother: "Send another",
+    sendFailed: "The message did not send. Check your connection and send it again. Nothing you typed is lost.",
+    referralTitle: "Sending a referral?",
+    referralBody: "Service Coordinators use the referral form. It goes straight to our intake team.",
+    errors: {
+      name: "Enter your name.",
+      reach: "Enter an email address or a phone number.",
+      email: "Enter an email address, for example name@example.com.",
+      body: "Enter your message.",
+    },
+  },
   testimonials: "Testimonials",
   testimonialsTitle: "What people say about us",
   testimonialsLede: "In their own words, shared with their written agreement.",
@@ -910,6 +954,30 @@ const es: SiteWords = {
   ourTeam: "Nuestro equipo",
   teamTitle: "Las personas que llegan a su puerta",
   teamBody: "Analistas de conducta y consultores capacitados que trabajan en su zona.",
+  contactPage: {
+    title: "Contáctenos",
+    lede: "Háganos una pregunta. Leemos cada mensaje y respondemos en días hábiles.",
+    name: "Su nombre",
+    email: "Correo electrónico",
+    phone: "Teléfono",
+    reachHint: "Escriba un correo, un teléfono o los dos.",
+    topic: "¿Sobre qué es?",
+    body: "Su mensaje",
+    bodyHint: "No incluya detalles de salud. Le preguntamos lo necesario cuando respondamos.",
+    send: "Enviar mensaje",
+    sentTitle: "Mensaje enviado",
+    sentLede: "Gracias. Respondemos en días hábiles, por correo o por teléfono.",
+    sendAnother: "Enviar otro",
+    sendFailed: "El mensaje no se envió. Revise su conexión y envíelo de nuevo. No se perdió nada de lo que escribió.",
+    referralTitle: "¿Va a enviar un referido?",
+    referralBody: "Los coordinadores de servicios usan el formulario de referidos. Llega directo a nuestro equipo de admisión.",
+    errors: {
+      name: "Escriba su nombre.",
+      reach: "Escriba un correo electrónico o un teléfono.",
+      email: "Escriba un correo electrónico, por ejemplo nombre@ejemplo.com.",
+      body: "Escriba su mensaje.",
+    },
+  },
   testimonials: "Testimonios",
   testimonialsTitle: "Lo que dicen de nosotros",
   testimonialsLede: "En sus propias palabras, compartidas con su permiso por escrito.",

@@ -27,6 +27,7 @@ import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
 import { websiteServiceRoutes } from "./website-services.ts";
 import { websiteTestimonialRoutes } from "./website-testimonials.ts";
+import { websiteMessageRoutes } from "./website-messages.ts";
 import { reportScheduleRoutes } from "./report-schedules.ts";
 import { portalUserRoutes } from "./portal-users.ts";
 import { renewalRoutes } from "./renewal-requests.ts";
@@ -372,6 +373,7 @@ export function createApp(opts: AppOptions) {
     return row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null;
   };
   app.route("/", referralRoutes(db, storage, websiteOf));
+  app.route("/", websiteMessageRoutes(db));
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db, opts.payroll ?? null));
