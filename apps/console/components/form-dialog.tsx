@@ -207,11 +207,11 @@ export function ChoiceField({
 }
 
 /** A labelled multi-line text input. */
-export function TextAreaField({ label, name, defaultValue, maxLength, required, hint, rows = 4 }: { label: string; name: string; defaultValue?: string | null; maxLength?: number; required?: boolean; hint?: string; rows?: number }) {
+export function TextAreaField({ label, name, defaultValue, maxLength, required, hint, rows = 4, error, onChange }: { label: string; name: string; defaultValue?: string | null; maxLength?: number; required?: boolean; hint?: string; rows?: number; error?: string | null; onChange?: (value: string) => void }) {
   return (
-    <Field>
+    <Field invalid={error ? true : undefined} status={error ? "error" : undefined} statusMessage={error ?? undefined}>
       <FieldLabel>{label}</FieldLabel>
-      <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} />
+      <FieldControl render={<Textarea rows={rows} />} name={name} maxLength={maxLength} required={required} defaultValue={defaultValue ?? ""} onChange={onChange ? (e) => onChange(e.currentTarget.value) : undefined} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
     </Field>
   );

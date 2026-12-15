@@ -7,7 +7,7 @@ import { consoleWords } from "@tendline/i18n";
 import { askFor } from "@/app/actions";
 import { ChoiceField, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
-import { missingAgency } from "@/lib/requests";
+import { missingAgency, shortReason } from "@/lib/requests";
 import { guardAction } from "@tendline/ui/app-updated";
 
 /** components.md: a choice row is at least 40 px tall, 44 px where the console is used by touch. */
@@ -28,22 +28,28 @@ export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantR
   const form = useRef<HTMLFormElement>(null);
   const agency = useRef<HTMLSelectElement>(null);
   const [agencyError, setAgencyError] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState<string | null>(null);
   // A sent request shows in "Open now"; the form starts clean for the next one.
   useEffect(() => {
     if (state.saved > 0) form.current?.reset();
   }, [state.saved]);
-  // The agency starts unchosen, so nobody asks for the first one by mistake. Sent empty, it says so and takes focus.
-  const checkAgency = (e: React.FormEvent<HTMLFormElement>) => {
-    const problem = missingAgency(agency.current?.value ?? "");
-    if (!problem) return;
+  // The agency starts unchosen, so nobody asks for the first one by mistake. The page checks the agency and the reason
+  // itself (noValidate): each problem shows under its field, and the first one takes focus.
+  const check = (e: React.FormEvent<HTMLFormElement>) => {
+    const reason = e.currentTarget.elements.namedItem("reason") as HTMLTextAreaElement | null;
+    const a = missingAgency(agency.current?.value ?? "");
+    const r = shortReason(reason?.value ?? "", OPERATOR_REASON_MIN);
+    setAgencyError(a);
+    setReasonError(r);
+    if (!a && !r) return;
     e.preventDefault();
-    setAgencyError(problem);
-    agency.current?.focus();
+    if (a) agency.current?.focus();
+    else reason?.focus();
   };
   const v = state.values;
   const options = Object.fromEntries(tenants.map((x) => [x.id, x.name]));
   return (
-    <form ref={form} action={action} onSubmit={checkAgency} className="flex flex-col gap-4">
+    <form ref={form} action={action} onSubmit={check} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="kind" value="break_glass" />
       <ChoiceField
         label={consoleWords.breakGlass.agency}
@@ -79,6 +85,8 @@ export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantR
         maxLength={500}
         rows={3}
         defaultValue={v?.reason}
+        error={reasonError}
+        onChange={(value) => reasonError && !shortReason(value, OPERATOR_REASON_MIN) && setReasonError(null)}
         hint={`At least ${OPERATOR_REASON_MIN} characters. The agency's Owners read this word for word.`}
       />
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
