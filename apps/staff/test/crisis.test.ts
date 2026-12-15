@@ -77,11 +77,20 @@ describe("S26 log a call form", () => {
     const src = readFileSync(new URL("../app/crisis/call-form.tsx", import.meta.url), "utf8");
     expect(src).toContain("noValidate");
     expect(src).toContain('scrollIntoView({ block: "center" })');
+    expect(src).toContain("setFocusOn({ name: first })");
     expect(src).toContain('stick="top-14 lg:-top-7"');
     for (const lang of ["en", "es"] as const) {
       const w = staffWords(lang).office.crisis.call;
       expect(Object.keys(w.missing).sort()).toEqual(["caller", "day", "followUpStaffId", "situation", "takenBy", "time"]);
       expect(w.lengthHint.length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe("S26 a field keeps what is typed when its error clears", () => {
+  it("PLAT-08 TextField renders a plain input, so the status never wraps it in a new group", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../components/form-dialog.tsx", import.meta.url), "utf8");
+    expect(src).toContain('render={<input className={mono ? "input font-mono" : "input"} />}');
   });
 });
