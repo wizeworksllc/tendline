@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { EmptyState } from "@wizeworks/silicaui-react";
+import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
+import { UpdateReady } from "@tendline/ui/app-updated";
 import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
@@ -55,6 +56,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Hud on={hudOn()} />
         <TimeZone />
         {children}
+        {/* REL-16: "A new version is ready" once a newer release is live. This app has no other toasts. */}
+        <ToastProvider>
+          <UpdateReady />
+        </ToastProvider>
       </body>
     </html>
   );

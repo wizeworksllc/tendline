@@ -19,7 +19,7 @@ import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/u
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
-import { AppUpdatedDialog } from "@tendline/ui/app-updated";
+import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
 import "./globals.css";
 import { lockMinutesFrom } from "@tendline/contracts";
 import { AppLock } from "@tendline/ui/auth";
@@ -108,6 +108,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </>
           )}
           <ServiceWorker />
+          {/* REL-16: "A new version is ready" once a newer release is live. */}
+          <UpdateReady keepsOutbox />
           <TimeZone />
         </ToastProvider>
         </LangProvider>

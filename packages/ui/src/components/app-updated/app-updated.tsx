@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button, EmptyState } from "@wizeworks/silicaui-react";
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button, EmptyState, useToast } from "@wizeworks/silicaui-react";
 import { appUpdatedWords, type Lang } from "@tendline/i18n";
 import { CircleAlert, RefreshCw } from "../../icons";
+import { RELEASE_PATH } from "./release";
 
 /**
  * REL-02 PLAT-08: a release reached the server while this page was open, and
@@ -109,14 +110,91 @@ export function AppUpdatedDialog({ keepsOutbox }: { keepsOutbox?: boolean | unde
   );
 }
 
+/** How often an open page asks which version is live. */
+const CHECK_MS = 5 * 60_000;
+
+/** The live version's commit, or null when the app has none (local development) or there is no signal. */
+export async function liveVersion(): Promise<string | null> {
+  let res: Response;
+  try {
+    res = await fetch(RELEASE_PATH, { cache: "no-store" });
+  } catch (e) {
+    // No signal (fetch fails with a TypeError): the next check asks again.
+    if (e instanceof TypeError) return null;
+    throw e;
+  }
+  if (!res.ok) return null;
+  const { version } = (await res.json()) as { version: unknown };
+  return typeof version === "string" ? version : null;
+}
+
+/**
+ * REL-16: asks which version is live every few minutes and whenever the tab
+ * comes back into view, and calls onNewer once when it is not `built`. Returns
+ * the function that stops it.
+ */
+export function watchRelease(built: string, onNewer: () => void): () => void {
+  let done = false;
+  const check = async () => {
+    if (done || document.visibilityState !== "visible") return;
+    const live = await liveVersion();
+    if (done || !live || live === built) return;
+    done = true;
+    onNewer();
+  };
+  const timer = setInterval(check, CHECK_MS);
+  document.addEventListener("visibilitychange", check);
+  void check();
+  return () => {
+    done = true;
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", check);
+  };
+}
+
+/**
+ * REL-16: once a newer version is live, a toast that stays until the person
+ * acts: "A new version is ready. Finish what you are typing, then reload." with
+ * one Reload button. Until then the page keeps working on its own version (the
+ * previous release runs beside the new one), so nothing typed is lost by
+ * waiting. Inside a ToastProvider, in every app's layout.
+ */
+export function UpdateReady({ keepsOutbox }: { keepsOutbox?: boolean | undefined }) {
+  const toast = useToast();
+  // useToast gives a new object on every render, and adding a toast renders
+  // again: the watch must not restart with it, or it adds a toast on each turn.
+  const latest = useRef(toast);
+  useEffect(() => {
+    latest.current = toast;
+  }, [toast]);
+  useEffect(() => {
+    // The build's commit, put in by Next.js; none in local development.
+    const built = process.env.NEXT_DEPLOYMENT_ID;
+    if (!built) return;
+    return watchRelease(built, () => {
+      const t = appUpdatedWords(pageLang());
+      latest.current.add({
+        title: t.readyTitle,
+        description: keepsOutbox ? `${t.readyText} ${t.outboxSafe}` : t.readyText,
+        timeout: 0,
+        actionProps: { children: t.reload, onClick: () => window.location.reload() },
+      });
+    });
+  }, [keepsOutbox]);
+  return null;
+}
+
 /** The page's language, from <html lang>, or the browser's when the layout did not draw. */
 function usePageLang(): Lang {
   const [lang, setLang] = useState<Lang>("en");
-  useEffect(() => {
-    const page = document.documentElement.lang || navigator.language;
-    setLang(page.startsWith("es") ? "es" : "en");
-  }, []);
+  useEffect(() => setLang(pageLang()), []);
   return lang;
+}
+
+/** The page's language now, from <html lang> or the browser. */
+function pageLang(): Lang {
+  const page = document.documentElement.lang || navigator.language;
+  return page.startsWith("es") ? "es" : "en";
 }
 
 /** Inside the app frame the page already has its <main>; alone (the layout failed) this is the page. */
