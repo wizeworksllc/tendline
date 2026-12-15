@@ -50,16 +50,16 @@ const CLOCK_ICON: Record<ClockTone, { Icon: typeof Clock; className: string }> =
 
 /**
  * REF-04: the clock as an icon and words, red when overdue and amber in the last hours.
- * One line: in a narrow cell the words are cut, and the whole text stays in the title.
+ * The words wrap in a narrow cell instead of being cut (page review S07: "Answered in 1 h 10 m…").
  */
 export function ReferralClock({ r }: { r: ClockFields }) {
   const { lang } = useWords();
   const c = clockState(r, lang);
   const { Icon, className } = CLOCK_ICON[c.tone];
   return (
-    <span className="flex min-w-0 items-center gap-2" title={c.text}>
-      <Icon aria-hidden className={`size-4 flex-none ${className}`} />
-      <span className={`truncate ${c.tone === "overdue" ? "font-semibold text-error" : ""}`}>{c.text}</span>
+    <span className="flex min-w-0 items-start gap-2">
+      <Icon aria-hidden className={`mt-0.5 size-4 flex-none ${className}`} />
+      <span className={`min-w-0 ${c.tone === "overdue" ? "font-semibold text-error" : ""}`}>{c.text}</span>
     </span>
   );
 }
