@@ -7,7 +7,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { OperatorEventAction, OperatorEventDetail } from "@tendline/contracts";
 import type { Db } from "../client.ts";
-import { operatorEvents, operatorRequests, operators, tenantDomains, tenants, walkthroughRequests } from "../schema.ts";
+import { operatorEvents, operatorRequests, operators, staff, tenantDomains, tenants, walkthroughRequests } from "../schema.ts";
 
 /** Made-up agencies asking for a walkthrough: who, where, and how many days ago. */
 const ASKED = [
@@ -18,6 +18,24 @@ const ASKED = [
 ] as const;
 
 const daysAgo = (days: number, time = "10:00") => sql`(current_date - ${days}::int + ${time}::time)::timestamptz`;
+
+/** The agency's first Owner, as the console logs an invite (C10): staff, never a client. */
+async function ownerOf(db: Db, tenantId: string): Promise<{ name: string; email: string } | null> {
+  const [o] = await db
+    .select({ name: staff.name, email: staff.email })
+    .from(staff)
+    .where(and(eq(staff.tenantId, tenantId), sql`'owner' = any(${staff.roles})`))
+    .orderBy(asc(staff.name))
+    .limit(1);
+  return o ?? null;
+}
+
+/** The facts each seeded agency row carries (C10), so no Detail cell is empty. */
+async function agencyDetails(db: Db, tenantId: string) {
+  const hosts = (await db.select({ host: tenantDomains.host }).from(tenantDomains).where(eq(tenantDomains.tenantId, tenantId)).orderBy(asc(tenantDomains.kind))).map((d) => d.host);
+  const owner = await ownerOf(db, tenantId);
+  return { tenant_created: { hosts }, went_live: { hosts }, owner_invited: owner ?? {} } as const;
+}
 
 /** Returns how many rows were made; an existing log or list is left as it is. */
 export async function seedConsole(db: Db): Promise<number> {
@@ -54,13 +72,14 @@ export async function seedConsole(db: Db): Promise<number> {
   for (const [i, t] of agencies.entries()) {
     const start = 120 - i * 30;
     const domains = await db.select({ host: tenantDomains.host, kind: tenantDomains.kind }).from(tenantDomains).where(eq(tenantDomains.tenantId, t.id)).orderBy(asc(tenantDomains.kind));
-    rows.push({ at: daysAgo(start, "09:30"), operatorId: a.id, action: "tenant_created", tenantId: t.id, detail: {} });
+    const facts = await agencyDetails(db, t.id);
+    rows.push({ at: daysAgo(start, "09:30"), operatorId: a.id, action: "tenant_created", tenantId: t.id, detail: facts.tenant_created });
     for (const [j, d] of domains.entries()) {
       rows.push({ at: daysAgo(start, `09:${40 + j}`), operatorId: a.id, action: "domain_added", tenantId: t.id, detail: { host: d.host, domainKind: d.kind } });
       rows.push({ at: daysAgo(start - 1, `11:${10 + j}`), operatorId: a.id, action: "domain_verified", tenantId: t.id, detail: { host: d.host, domainKind: d.kind } });
     }
-    rows.push({ at: daysAgo(start - 1, "14:00"), operatorId: a.id, action: "owner_invited", tenantId: t.id, detail: {} });
-    rows.push({ at: daysAgo(start - 14, "08:45"), operatorId: b.id, action: "went_live", tenantId: t.id, detail: {} });
+    rows.push({ at: daysAgo(start - 1, "14:00"), operatorId: a.id, action: "owner_invited", tenantId: t.id, detail: facts.owner_invited });
+    rows.push({ at: daysAgo(start - 14, "08:45"), operatorId: b.id, action: "went_live", tenantId: t.id, detail: facts.went_live });
   }
   const first = agencies[0];
   if (first) {
@@ -73,7 +92,7 @@ export async function seedConsole(db: Db): Promise<number> {
   }
   const [tested] = await db.execute<{ d: string }>(sql`select (current_date - 30)::text as d`);
   rows.push({ at: daysAgo(29, "16:20"), operatorId: b.id, action: "restore_test_logged", tenantId: null, detail: { testedOn: tested!.d, passed: true } });
-  for (const w of ASKED.filter((x) => x.answered)) rows.push({ at: daysAgo(w.days - 1, "09:10"), operatorId: support.id, action: "walkthrough_answered", tenantId: null, detail: {} });
+  for (const w of ASKED.filter((x) => x.answered)) rows.push({ at: daysAgo(w.days - 1, "09:10"), operatorId: support.id, action: "walkthrough_answered", tenantId: null, detail: { agency: w.agency } });
   await db.insert(operatorEvents).values(rows);
   await datesFromLog(db);
   return made + rows.length + (await waitingRequest(db, support.id));
