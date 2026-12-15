@@ -119,7 +119,12 @@
 	reverse_proxy @versioned {
 		to {vars.app}-{release}.{ns}.svc.cluster.local:80 {vars.app}.{ns}.svc.cluster.local:80
 		lb_policy first
-		lb_try_duration 3s
+		lb_try_duration 5s
+		# In the cluster a dial takes well under a millisecond. A version whose
+		# pods are not ready may not answer at all: give up on it quickly.
+		transport http {
+			dial_timeout 1s
+		}
 		fail_duration 30s
 	}
 	reverse_proxy {vars.app}.{ns}.svc.cluster.local:80
