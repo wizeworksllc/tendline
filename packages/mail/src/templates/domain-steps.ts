@@ -15,7 +15,7 @@ export const domainSteps: Template<DomainStepsData> = {
   audience: "partner",
   build: (d, w) => ({
     subject: w.domainSteps.subject(d.agency),
-    preheader: w.domainSteps.preheader(d.host),
+    preheader: w.domainSteps.preheader(d.host, d.records.length),
     blocks: [
       { kind: "heading", text: w.domainSteps.heading(d.host) },
       { kind: "paragraph", text: w.domainSteps.lede(d.agency, d.host) },
@@ -31,7 +31,7 @@ export const domainSteps: Template<DomainStepsData> = {
           { label: w.domainSteps.value, value: r.value },
         ],
       })),
-      { kind: "paragraph", text: w.domainSteps.after },
+      { kind: "paragraph", text: w.domainSteps.after(d.records.length) },
     ],
     why: w.domainSteps.why(d.agency),
   }),
