@@ -35,6 +35,7 @@ import {
   BREAK_GLASS_ACCESS,
   BREAK_GLASS_HOURS,
   DOMAIN_KINDS,
+  OPERATOR_EVENT_ACTIONS,
   OPERATOR_EVENT_PAGE_SIZE,
   OPERATOR_REASON_MIN,
   OPERATOR_REQUEST_WAIT_HOURS,
@@ -448,16 +449,15 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         await tx.insert(tenantBranding).values({ tenantId: t!.id, displayName: name });
         await tx.insert(authSchema.organization).values({ id: t!.id, name, slug });
         await tx.update(tenants).set({ authOrgId: t!.id }).where(eq(tenants.id, t!.id));
-        await logEvent(tx, c, "tenant_created", t!.id);
         // TEN-02: the staff app, consultant app, portal and website answer on
         // Tendline's own names from the start, as the import gives seeded
         // agencies. Tendline's wildcard covers them, so no DNS check is needed.
         // The agency's own domains are added later, one by one. They come
-        // with the agency, so "Added the agency" is their row in the log.
-        if (agencySuffix) {
-          for (const d of suffixDomains(slug, agencySuffix)) {
-            await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date(), checkedAt: new Date(), checkState: "connected" });
-          }
+        // with the agency, so "Added the agency" is their row in the log, and names them.
+        const made = agencySuffix ? suffixDomains(slug, agencySuffix) : [];
+        await logEvent(tx, c, "tenant_created", t!.id, made.length ? { hosts: made.map((d) => d.host) } : {});
+        for (const d of made) {
+          await tx.insert(tenantDomains).values({ tenantId: t!.id, host: d.host, kind: d.kind, isPrimary: true, verifiedAt: new Date(), checkedAt: new Date(), checkState: "connected" });
         }
         return t!.id;
       });
@@ -527,7 +527,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
           const on = set.featureFlags?.[f];
           if (on !== undefined && on !== current.flags[f]) await logEvent(tx, c, "flag_changed", id, { flag: f, on });
         }
-        if (set.status === "active") await logEvent(tx, c, "went_live", id);
+        if (set.status === "active") await logEvent(tx, c, "went_live", id, { hosts: current.domains.filter((d) => d.verifiedAt).map((d) => d.host) });
       });
     }
     return c.json(await detailOf(c, id));
@@ -712,8 +712,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       tx.execute(sql`insert into app.audit_events (actor_id, actor_type, action, entity, entity_id, detail)
         values (${c.var.operator.id}, 'platform', 'create', 'staff', ${staffId}, ${JSON.stringify({ operator: c.var.operator.name, invited: "owner" })}::jsonb)`),
     );
-    // The Owner's name and email stay in the agency's own log; the console's log says only that one was invited.
-    await asOperator(c, (tx) => logEvent(tx, c, "owner_invited", id));
+    // C10: who was invited, so the console's log reads on its own. An Owner is the agency's staff, never a client.
+    await asOperator(c, (tx) => logEvent(tx, c, "owner_invited", id, { name, email }));
     return c.json(await detailOf(c, id), 201);
   });
 
@@ -749,9 +749,9 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
     const done = await asOperator(c, async (tx) => {
-      const rows = await tx.execute<{ id: string }>(sql`update platform.walkthrough_requests set answered_by = ${c.var.operator.id}, answered_at = now()
-        where id = ${id} and answered_at is null returning id`);
-      if (rows.length) await logEvent(tx, c, "walkthrough_answered", null);
+      const rows = await tx.execute<{ id: string; agency: string }>(sql`update platform.walkthrough_requests set answered_by = ${c.var.operator.id}, answered_at = now()
+        where id = ${id} and answered_at is null returning id, agency`);
+      if (rows.length) await logEvent(tx, c, "walkthrough_answered", null, { agency: rows[0]!.agency });
       return rows;
     });
     if (!done.length) return fail(c, 409, "ALREADY_ANSWERED", "Someone already marked this request answered, or it is gone");
@@ -1030,6 +1030,17 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
   r.get("/audit", async (c) => {
     const asked = c.req.query("tenant") ?? "";
     const tenantId = UUID.test(asked) ? asked : null;
+    const kind = c.req.query("action") ?? "";
+    const action = (OPERATOR_EVENT_ACTIONS as readonly string[]).includes(kind) ? (kind as OperatorEventAction) : null;
+    const who = c.req.query("operator") ?? "";
+    const operatorId = UUID.test(who) ? who : null;
+    // C10: the filters combine; each one left out matches every row.
+    const filters = [
+      tenantId ? sql`e.tenant_id = ${tenantId}` : null,
+      action ? sql`e.action = ${action}` : null,
+      operatorId ? sql`e.operator_id = ${operatorId}` : null,
+    ].filter((x) => x !== null);
+    const where = filters.length ? sql`where ${sql.join(filters, sql` and `)}` : sql``;
     const page = Math.max(1, Math.min(10_000, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
     const body = await asOperator(c, async (tx): Promise<OperatorEventPage> => {
       const rows = await tx.execute<{
@@ -1040,11 +1051,15 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         from platform.operator_events e
         join platform.operators o on o.id = e.operator_id
         left join platform.tenants t on t.id = e.tenant_id
-        ${tenantId ? sql`where e.tenant_id = ${tenantId}` : sql``}
+        ${where}
         order by e.at desc, e.id desc
         limit ${OPERATOR_EVENT_PAGE_SIZE} offset ${(page - 1) * OPERATOR_EVENT_PAGE_SIZE}`);
-      const [count] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events e ${tenantId ? sql`where e.tenant_id = ${tenantId}` : sql``}`);
+      const [count] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events e ${where}`);
       const list = await tx.select({ id: tenants.id, slug: tenants.slug, name: tenants.name }).from(tenants).orderBy(tenants.name);
+      const operators = await tx.execute<{ id: string; name: string }>(sql`
+        select o.id, o.name from platform.operators o
+        where exists (select 1 from platform.operator_events e where e.operator_id = o.id)
+        order by o.name, o.id`);
       const items: OperatorEvent[] = rows.map((x) => ({
         id: x.id,
         at: iso(x.at)!,
@@ -1053,7 +1068,10 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         tenant: x.tenant_id ? { id: x.tenant_id, slug: x.slug!, name: x.tenant_name! } : null,
         detail: x.detail,
       }));
-      return { items, page, pageSize: OPERATOR_EVENT_PAGE_SIZE, total: count!.n, tenantId, tenants: list };
+      return {
+        items, page, pageSize: OPERATOR_EVENT_PAGE_SIZE, total: count!.n, tenantId, action, operatorId,
+        tenants: list, operators: operators.map((o) => ({ id: o.id, name: o.name })),
+      };
     });
     return c.json(body);
   });

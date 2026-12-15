@@ -16,7 +16,6 @@ const USAGE_NAMES = { tenant: "Tenant", activeStaff: "Active staff", visits: "Vi
 export const consoleWords = {
   product: "Operator console",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
-  noClientData: "No client data is shown here.",
   /** TEN-10: the Tenants page's count of what is open on Break-glass, read from the same list as the sidebar's badge. */
   openRequests: {
     none: "No support access",
@@ -127,6 +126,20 @@ export const consoleWords = {
     walkthrough_answered: "Marked a walkthrough request answered",
     usage_downloaded: "Downloaded usage",
   } satisfies Record<OperatorEventAction, string>,
+  /** TEN-06 (C10): the audit log's filters above the list. Each select's first choice clears it. */
+  auditFilters: {
+    tenant: "Tenant",
+    allTenants: "All tenants",
+    action: "What",
+    allActions: "All changes",
+    operator: "Operator",
+    allOperators: "All operators",
+    /** The empty list when a filter is on. */
+    none: "No changes match these filters",
+    clear: "Clear filters",
+  },
+  /** TEN-06 (C10): a row's detail when the event names more addresses than fit. */
+  moreHosts: (n: number) => `and ${n} more`,
   /** TEN-11: how a backup restore test went. */
   restoreResult: { passed: "It worked", failed: "It failed" } satisfies Record<"passed" | "failed", string>,
   /** TEN-11: the Usage page's columns, what each counts, and its download. */
