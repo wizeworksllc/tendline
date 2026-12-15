@@ -25,6 +25,7 @@ import { domainRoutes, systemDns, type DnsLookup } from "./domains.ts";
 import { documentArt, siteImageRoutes } from "./site-images.ts";
 import { websiteBlockRoutes } from "./website-blocks.ts";
 import { jobOpeningRoutes } from "./job-openings.ts";
+import { websiteServiceRoutes } from "./website-services.ts";
 import { reportScheduleRoutes } from "./report-schedules.ts";
 import { portalUserRoutes } from "./portal-users.ts";
 import { renewalRoutes } from "./renewal-requests.ts";
@@ -318,6 +319,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", siteImageRoutes(db, storage));
   app.route("/settings", websiteBlockRoutes(db));
   app.route("/settings", jobOpeningRoutes(db));
+  app.route("/settings", websiteServiceRoutes(db));
   app.route("/me", reportScheduleRoutes(db));
   app.route("/settings", portalUserRoutes(db));
   app.route("/settings", mileageRoutes(db));

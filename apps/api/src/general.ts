@@ -11,6 +11,7 @@ import { CrisisLineSame, parseAgencySetup, parseBrandingColors, parseBrandingCon
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
+import { servicesOf } from "./website-services.ts";
 
 async function general(tx: Tx): Promise<GeneralSettings> {
   const [[row], [zone]] = await Promise.all([
@@ -42,6 +43,7 @@ export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
     blocks: await blocksOf(tx),
     roles: await rolesOf(tx),
     serviceZips: row?.serviceZips ?? [],
+    services: await servicesOf(tx),
   };
 }
 

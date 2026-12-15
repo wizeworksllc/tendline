@@ -8,7 +8,7 @@ const NAV_LINK = "flex min-h-11 items-center font-medium text-base-content no-un
 
 /**
  * The agency's name, the two places a visitor goes, the language switch, and
- * the referral button. Services only when the home page has that section, and
+ * the referral button. Services only when the agency offers one, and
  * Resources only when the agency posted some
  * (WEB-02: no link that goes nowhere). Under 768 px it is one row: the name,
  * the language and a short referral button; the places move to the dock at the
@@ -38,7 +38,7 @@ export function SiteHeader({
           <AgencyLockup branding={branding} tone="light" />
         </Link>
         <nav aria-label={t.mainNav} className="flex shrink-0 gap-x-6 max-md:gap-x-4">
-          {hasServices && <Link href="/#services" className={`${NAV_LINK} max-md:hidden`}>{t.services}</Link>}
+          {hasServices && <Link href="/services" className={`${NAV_LINK} max-md:hidden`}>{t.services}</Link>}
           {/* WEB-09: only when the agency shows someone. */}
           {hasTeam && <Link href="/#team" className={`${NAV_LINK} max-md:hidden`}>{t.ourTeam}</Link>}
           {/* CONTENT-08: only when the agency has live items for the public. */}

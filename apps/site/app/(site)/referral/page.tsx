@@ -27,7 +27,7 @@ export default async function ReferralPage() {
           <ReferralForm
             lang={lang}
             centers={site.regionalCenters.map((c) => ({ id: c.id, name: c.name }))}
-            services={site.services.map((s) => ({ kind: s.kind, label: terms.serviceLong[s.kind] }))}
+            services={site.services.filter((s) => s.codes.length > 0).map((s) => ({ kind: s.kind, label: terms.serviceLong[s.kind] }))}
             languages={terms.language}
             urgencies={terms.referralUrgency}
             risks={terms.referralRisk}

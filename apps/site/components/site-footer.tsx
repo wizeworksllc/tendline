@@ -152,7 +152,7 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
             <nav aria-label={t.services} className="flex flex-[1_1_9rem] flex-col">
               <span className="mb-1 font-semibold">{t.services}</span>
               {site.services.map((s) => (
-                <Link key={s.kind} href="/#services" className={FOOT_LINK}>{terms.serviceLong[s.kind]}</Link>
+                <Link key={s.kind} href={`/services#${s.kind}`} className={FOOT_LINK}>{terms.serviceLong[s.kind]}</Link>
               ))}
             </nav>
           )}

@@ -43,6 +43,17 @@ export interface SiteWords {
   whatWeDo: string;
   serviceAbout: Record<ClientService, string>;
   serviceCodes: (codes: string[]) => string;
+  /** WEB-13: the services page, and the links to it. */
+  servicesLede: string;
+  allServices: string;
+  paidByCenter: string;
+  paidPrivately: string;
+  howItWorks: string;
+  /** The buttons under a service: short verbs. The line beside each says how. */
+  serviceCall: string;
+  serviceEmail: string;
+  privateLine: string;
+  referralLine: string;
   howReferralsWork: string;
   howReferralsBody: string;
   steps: { title: string; body: string }[];
@@ -301,6 +312,15 @@ const en: SiteWords = {
     training: "Short lessons and coaching, so families and facility staff can follow the plan between visits.",
   },
   serviceCodes: (codes) => (codes.length === 1 ? `Service code ${codes[0]}` : `Service codes ${codes.join(", ")}`),
+  servicesLede: "What each service is, who it is for, who pays, and how to start.",
+  allServices: "All services",
+  paidByCenter: "Paid by the Regional Center",
+  paidPrivately: "Paid by the home, program or family",
+  howItWorks: "How it works",
+  serviceCall: "Call",
+  serviceEmail: "Email",
+  privateLine: "Ask about times and prices for your home or program.",
+  referralLine: "Service Coordinators refer through the form.",
   howReferralsWork: "How referrals work",
   howReferralsBody: "Service Coordinators refer through the form. Families can ask their coordinator to send one.",
   steps: [
@@ -841,6 +861,15 @@ const es: SiteWords = {
     training: "Lecciones cortas y acompañamiento, para que las familias y el personal de las residencias sigan el plan entre visitas.",
   },
   serviceCodes: (codes) => (codes.length === 1 ? `Código de servicio ${codes[0]}` : `Códigos de servicio ${codes.join(", ")}`),
+  servicesLede: "Qué es cada servicio, para quién es, quién lo paga y cómo empezar.",
+  allServices: "Todos los servicios",
+  paidByCenter: "Lo paga el Centro Regional",
+  paidPrivately: "Lo paga la residencia, el programa o la familia",
+  howItWorks: "Cómo funciona",
+  serviceCall: "Llamar",
+  serviceEmail: "Escribir",
+  privateLine: "Pregunte por horarios y precios para su residencia o programa.",
+  referralLine: "Los coordinadores de servicios envían el referido con el formulario.",
   howReferralsWork: "Cómo funcionan los referidos",
   howReferralsBody: "Los coordinadores de servicios envían el referido con el formulario. Las familias pueden pedir a su coordinador que lo envíe.",
   steps: [

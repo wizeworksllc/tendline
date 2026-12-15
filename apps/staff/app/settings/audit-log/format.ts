@@ -1,6 +1,6 @@
 // PLAT-03: an audit entry in words, in the reader's language. Client data shows as initials only.
 import type { AuditEntry, LocalTime, ReportName, WebsiteBlockKind } from "@tendline/contracts";
-import { PLAN_TYPES, REPORTS, type PlanType } from "@tendline/contracts";
+import { CLIENT_SERVICES, PLAN_TYPES, REPORTS, type PlanType } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { shiftDay } from "@/lib/visits";
 
@@ -125,6 +125,10 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       // TEN-02: the address, and what happened to it when the action alone does not say.
       const ev = e.detail.event === "checked" || e.detail.event === "removed" || e.detail.event === "sent" ? w.domainEvent[e.detail.event] : null;
       return { text: [kind, e.detail.host, ev].filter(Boolean).join(" · "), href: "/settings/domains" };
+    }
+    case "website_service": {
+      const service = CLIENT_SERVICES.find((x) => x === e.detail.kind);
+      return { text: service ? `${kind} · ${words.serviceLong[service]}` : kind, href: "/settings/website" };
     }
     case "job_opening":
       return { text: `${kind} · ${e.name ?? w.sinceRemoved}`, href: "/settings/website" };
