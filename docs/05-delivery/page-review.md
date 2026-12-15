@@ -174,7 +174,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C03 | Forgot password | `/forgot-password` | none | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
 | C04 | Set password | `/set-password` | link from email | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
 | C05 | Tenants | `/tenants` | Platform admin | fixing | 7 | 7 | | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
-| C06 | Tenant detail | `/tenants/[slug]` | Platform admin | review | 7 | | | Created Dec 11 but live since Sep 27; feature switches apply at once with no ask (Facility portal off signs people out); 3 big beige "not set up" boxes with awkward words; "Phase 4." roadmap jargon; 4 Remove buttons with no names; "Field app" vs "consultant app"; brand colour 3.0:1 with white shown with no warning |
+| C06 | Tenant detail | `/tenants/[slug]` | Platform admin | fixing | 7 | 7 | | Created Dec 11 but live since Sep 27; feature switches apply at once with no ask (Facility portal off signs people out); 3 big beige "not set up" boxes with awkward words; "Phase 4." roadmap jargon; "Field app" vs "consultant app"; brand colour 3.0:1 with white shown with no warning |
 | C07 | Usage | `/usage` | Platform admin | todo | | | | |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | todo | | | | |
 | C09 | Break-glass | `/break-glass` | Platform admin | todo | | | | |
