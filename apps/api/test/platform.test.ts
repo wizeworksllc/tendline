@@ -326,6 +326,61 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
   });
 
+  it("TEN-10 TEN-06 the operator who asked withdraws a waiting request; nobody else can, and it is logged", async () => {
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Asked for read and change by mistake", access: "write", hours: 1 };
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const waiting = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting" && x.tenant.id === demoId)!;
+    // Not even a platform admin takes back someone else's request, through the API or in the database.
+    expect(await message(await call(`/platform/requests/${waiting.id}/withdraw`, ops.admin, { method: "POST" }))).toMatch(/Only the operator who asked/);
+    await expect(t.owner.db.execute(sql`update platform.operator_requests set decision = 'withdrawn', decided_at = now() where id = ${waiting.id}`)).rejects.toThrow();
+    expect((await call(`/platform/requests/${waiting.id}/withdraw`, ops.support, { method: "POST" })).status).toBe(200);
+
+    const page = await json<BreakGlassPage>(await call("/platform/break-glass", ops.support));
+    expect(page.open.find((x) => x.id === waiting.id)).toBeUndefined();
+    expect(page.recent.find((x) => x.id === waiting.id)).toMatchObject({ state: "withdrawn", decidedBy: null, decidedAt: expect.any(String) });
+    // Final: nobody approves it, and it is not withdrawn twice.
+    expect(await message(await call(`/platform/requests/${waiting.id}/approve`, ops.admin, { method: "POST" }))).toMatch(/withdrew/);
+    expect((await call(`/platform/requests/${waiting.id}/withdraw`, ops.support, { method: "POST" })).status).toBe(400);
+    const logged = await t.owner.db.execute<{ action: string; operator_id: string }>(
+      sql`select action, operator_id from platform.operator_events where detail->>'requestId' = ${waiting.id} order by at`,
+    );
+    expect(logged.map((e) => [e.action, e.operator_id])).toEqual([["request_made", ops.support], ["request_withdrawn", ops.support]]);
+  });
+
+  it("TEN-10 TEN-06 a request nobody answers within 24 hours expires by itself, suspend and resume too, and is logged once", async () => {
+    // Asked 25 and 30 hours ago and never answered.
+    const [old] = await t.owner.db.execute<{ id: string }>(sql`
+      insert into platform.operator_requests (tenant_id, kind, reason, access, hours, requested_by, requested_at)
+      values (${demoId}, 'break_glass', 'Plan PDF does not open for one client', 'write', 1, ${ops.support}, now() - interval '25 hours') returning id`);
+    const [suspend] = await t.owner.db.execute<{ id: string }>(sql`
+      insert into platform.operator_requests (tenant_id, kind, reason, requested_by, requested_at)
+      values (${demoId}, 'suspend', 'Contract paused by the agency', ${ops.admin}, now() - interval '30 hours') returning id`);
+
+    const page = await json<BreakGlassPage>(await call("/platform/break-glass", ops.admin));
+    expect(page.open.map((x) => x.id)).not.toContain(old!.id);
+    expect(page.open.map((x) => x.id)).not.toContain(suspend!.id);
+    const expired = page.recent.find((x) => x.id === old!.id)!;
+    expect(expired).toMatchObject({ state: "expired", decidedBy: null });
+    expect(new Date(expired.decidedAt!).getTime() - new Date(expired.requestedAt).getTime()).toBe(24 * 3_600_000);
+    const detail = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin));
+    expect(detail.requests.find((x) => x.id === suspend!.id)?.state).toBe("expired");
+
+    // Too late to answer it; read again, it is logged once, in the asker's name.
+    expect(await message(await call(`/platform/requests/${old!.id}/approve`, ops.admin, { method: "POST" }))).toMatch(/ran out/);
+    await call("/platform/break-glass", ops.support);
+    const logged = await t.owner.db.execute<{ id: string; operator_id: string }>(
+      sql`select detail->>'requestId' as id, operator_id from platform.operator_events where action = 'request_expired' order by at`,
+    );
+    expect(logged.map((e) => `${e.id} ${e.operator_id}`).sort()).toEqual([`${old!.id} ${ops.support}`, `${suspend!.id} ${ops.admin}`].sort());
+
+    // The agency's waiting place is free again. A fresh request does not expire early, even in the database.
+    const ask = { tenantId: demoId, kind: "break_glass", reason: "Plan PDF does not open for one client", access: "read", hours: 1 };
+    expect((await call("/platform/requests", ops.support, { method: "POST", body: ask })).status).toBe(201);
+    const fresh = (await json<BreakGlassPage>(await call("/platform/break-glass", ops.support))).open.find((x) => x.state === "waiting" && x.tenant.id === demoId)!;
+    await expect(t.owner.db.execute(sql`update platform.operator_requests set decision = 'expired', decided_at = now() where id = ${fresh.id}`)).rejects.toThrow();
+    expect((await call(`/platform/requests/${fresh.id}/withdraw`, ops.support, { method: "POST" })).status).toBe(200);
+  });
+
   it("TEN-11 counts use per agency for a month, with totals", async () => {
     const usage = await json<UsagePage>(await call("/platform/usage", ops.support));
     expect(usage.months).toHaveLength(12);

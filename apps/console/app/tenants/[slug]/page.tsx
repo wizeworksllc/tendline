@@ -197,6 +197,8 @@ export default async function TenantPage({ params, searchParams }: Props) {
                     lines={approveLines(open)}
                     canDecide={isAdmin && open.requestedBy.id !== me.id}
                     canEnd={false}
+                    canWithdraw={open.requestedBy.id === me.id}
+                    tenantName={tenant.name}
                     endTitle=""
                   />
                   {open.requestedBy.id === me.id && <p className="text-sm text-secondary">A second platform admin approves or declines it.</p>}

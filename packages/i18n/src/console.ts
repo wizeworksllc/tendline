@@ -24,6 +24,29 @@ export const consoleWords = {
     running: (n: number) => `${n} running`,
     both: (waiting: number, running: number) => `${waiting} waiting, ${running} running`,
   },
+  /** TEN-10: the Break-glass page's ask form and a waiting request's own controls. */
+  breakGlass: {
+    agency: "Agency",
+    chooseAgency: "Choose an agency",
+    agencyMissing: "Choose the agency you need access to.",
+    /** Under the asker's own waiting request: who answers it, and when it ends unanswered. */
+    waitsFor: (expires: string) => `A second operator approves or declines it. If nobody does, it expires at ${expires}.`,
+    withdraw: "Withdraw…",
+    withdrawTitle: (agency: string) => `Withdraw your request for ${agency}?`,
+    withdrawLines: [
+      { tone: "main", result: "The request stops waiting", detail: "Nobody can approve it after this. Ask again if you still need it." },
+      { tone: "none", result: "The record stays", detail: "It shows as withdrawn in the history, and the audit log records it." },
+    ] as const,
+    withdrawConfirm: "Withdraw",
+    withdrawPending: "Withdrawing…",
+    withdrawKeep: "Keep waiting",
+    /** How a request that never started ended, in "Last 30 days". */
+    neverStarted: "Never started",
+    asked: (at: string) => `Asked ${at}`,
+    by: (name: string) => `by ${name}`,
+    noAnswer: (hours: number) => `No answer in ${hours} h`,
+    notApproved: "Not approved",
+  },
   missing: { title: "We couldn't find that page", text: "The link may be old, or the agency's short name changed.", home: "Go to Tenants" },
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
@@ -74,6 +97,8 @@ export const consoleWords = {
     waiting: "Needs approval",
     approved: "Approved",
     declined: "Declined",
+    withdrawn: "Withdrawn",
+    expired: "Expired",
     running: "Running",
     ended: "Ended",
   } satisfies Record<OperatorRequestState, string>,
@@ -95,6 +120,8 @@ export const consoleWords = {
     request_made: "Asked a second operator",
     request_approved: "Approved a request",
     request_declined: "Declined a request",
+    request_withdrawn: "Withdrew a request",
+    request_expired: "Request expired unanswered",
     access_ended: "Ended support access",
     restore_test_logged: "Logged a restore test",
     walkthrough_answered: "Marked a walkthrough request answered",

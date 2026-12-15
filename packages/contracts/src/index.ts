@@ -4474,6 +4474,8 @@ export type BreakGlassAccess = (typeof BREAK_GLASS_ACCESS)[number];
 export const BREAK_GLASS_HOURS = [1, 4, 24] as const;
 /** A reason long enough to mean something in the agency's audit log. */
 export const OPERATOR_REASON_MIN = 10;
+/** TEN-10: a request nobody answers ends by itself this many hours after it was asked (0106). */
+export const OPERATOR_REQUEST_WAIT_HOURS = 24;
 /** How many months back the usage page goes. */
 export const USAGE_MONTHS = 12;
 /**
@@ -4589,7 +4591,8 @@ export interface TenantList {
 /** TEN-06: the console shows the same setup steps as the agency's own Settings: Domains. */
 export type TenantDomainRow = DomainSetupRow;
 
-export type OperatorRequestState = "waiting" | "approved" | "declined" | "running" | "ended";
+/** withdrawn: the asker took it back. expired: nobody answered within OPERATOR_REQUEST_WAIT_HOURS. */
+export type OperatorRequestState = "waiting" | "approved" | "declined" | "withdrawn" | "expired" | "running" | "ended";
 
 export interface OperatorRequest {
   id: string;
@@ -4739,7 +4742,7 @@ export interface BreakGlassPage {
   approvers: { id: string; name: string }[];
   /** Every request waiting for a second operator (suspend and resume too), and support access running now. */
   open: OperatorRequest[];
-  /** Ended or declined in the last 30 days. */
+  /** Support access ended, declined, withdrawn or expired in the last 30 days. */
   recent: OperatorRequest[];
 }
 
@@ -4752,7 +4755,7 @@ export const OPERATOR_EVENT_ACTIONS = [
   "tenant_created", "tenant_renamed", "plan_changed", "flag_changed", "went_live",
   "domain_added", "domain_verified", "domain_checked", "domain_steps_sent", "domain_made_main", "domain_removed",
   "owner_invited",
-  "request_made", "request_approved", "request_declined", "access_ended",
+  "request_made", "request_approved", "request_declined", "request_withdrawn", "request_expired", "access_ended",
   "restore_test_logged", "walkthrough_answered",
   "usage_downloaded",
 ] as const;

@@ -151,19 +151,57 @@ export function TextField({
   );
 }
 
-/** A labelled choice from a short fixed list. */
-export function ChoiceField({ label, name, options, defaultValue, hint }: { label: string; name: string; options: Record<string, string>; defaultValue: string; hint?: string }) {
+/**
+ * A labelled choice from a short fixed list. With a placeholder it starts on no
+ * choice, so nobody sends the first one by mistake; the form checks it was
+ * chosen and passes the error, which goes under the select (components.md: Forms).
+ */
+export function ChoiceField({
+  label,
+  name,
+  options,
+  defaultValue,
+  hint,
+  placeholder,
+  error,
+  selectRef,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  options: Record<string, string>;
+  defaultValue: string;
+  hint?: string;
+  /** Shown while nothing is chosen ("Choose an agency"); it can't be chosen again. */
+  placeholder?: string;
+  error?: string | null;
+  selectRef?: React.Ref<HTMLSelectElement>;
+  onChange?: (value: string) => void;
+}) {
   const id = useId();
+  const describedBy = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {/* A failed save resets the form; the key makes the select take the value that was sent. */}
-      <NativeSelect key={defaultValue} id={id} name={name} defaultValue={defaultValue} aria-describedby={hint ? `${id}-hint` : undefined}>
+      <NativeSelect
+        key={defaultValue}
+        ref={selectRef}
+        id={id}
+        name={name}
+        defaultValue={defaultValue}
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+        data-invalid={error ? "" : undefined}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
+      >
+        {placeholder && <option value="" disabled>{placeholder}</option>}
         {Object.entries(options).map(([value, text]) => (
           <option key={value} value={value}>{text}</option>
         ))}
       </NativeSelect>
       {hint && <p id={`${id}-hint`} className="field-description">{hint}</p>}
+      {error && <p id={`${id}-error`} className="field-error">{error}</p>}
     </div>
   );
 }

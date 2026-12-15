@@ -42,6 +42,8 @@ function Detail({ e }: { e: OperatorEvent }) {
     case "request_made":
     case "request_approved":
     case "request_declined":
+    case "request_withdrawn":
+    case "request_expired":
     case "access_ended":
       if (!d.requestKind) return null;
       return (

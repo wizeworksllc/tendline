@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { BREAK_GLASS_ACCESS, BREAK_GLASS_HOURS, OPERATOR_REASON_MIN, type TenantRef } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { askFor } from "@/app/actions";
 import { ChoiceField, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
+import { missingAgency } from "@/lib/requests";
 import { guardAction } from "@tendline/ui/app-updated";
 
 /** components.md: a choice row is at least 40 px tall, 44 px where the console is used by touch. */
@@ -25,16 +26,35 @@ function whoApproves(approvers: { name: string }[]): string {
 export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantRef[]; approvers: { name: string }[]; tenantId: string | null }) {
   const [state, action, pending] = useActionState(guardAction(askFor), initialFormState);
   const form = useRef<HTMLFormElement>(null);
+  const agency = useRef<HTMLSelectElement>(null);
+  const [agencyError, setAgencyError] = useState<string | null>(null);
   // A sent request shows in "Open now"; the form starts clean for the next one.
   useEffect(() => {
     if (state.saved > 0) form.current?.reset();
   }, [state.saved]);
+  // The agency starts unchosen, so nobody asks for the first one by mistake. Sent empty, it says so and takes focus.
+  const checkAgency = (e: React.FormEvent<HTMLFormElement>) => {
+    const problem = missingAgency(agency.current?.value ?? "");
+    if (!problem) return;
+    e.preventDefault();
+    setAgencyError(problem);
+    agency.current?.focus();
+  };
   const v = state.values;
   const options = Object.fromEntries(tenants.map((x) => [x.id, x.name]));
   return (
-    <form ref={form} action={action} className="flex flex-col gap-4">
+    <form ref={form} action={action} onSubmit={checkAgency} className="flex flex-col gap-4">
       <input type="hidden" name="kind" value="break_glass" />
-      <ChoiceField label="Tenant" name="tenantId" options={options} defaultValue={v?.tenantId ?? tenantId ?? tenants[0]?.id ?? ""} />
+      <ChoiceField
+        label={consoleWords.breakGlass.agency}
+        name="tenantId"
+        options={options}
+        defaultValue={v?.tenantId ?? (tenantId && tenantId in options ? tenantId : "")}
+        placeholder={consoleWords.breakGlass.chooseAgency}
+        error={agencyError}
+        selectRef={agency}
+        onChange={(value) => value && setAgencyError(null)}
+      />
       <Fieldset>
         <FieldsetLegend>Access</FieldsetLegend>
         <RadioGroup name="access" defaultValue={v?.access ?? "read"} orientation="horizontal" color="primary">

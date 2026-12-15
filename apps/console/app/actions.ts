@@ -101,6 +101,11 @@ export async function decline(requestId: string): Promise<string | null> {
   return act(`/platform/requests/${requestId}/decline`);
 }
 
+/** TEN-10: the operator who asked takes back a request nobody has answered. */
+export async function withdraw(requestId: string): Promise<string | null> {
+  return act(`/platform/requests/${requestId}/withdraw`);
+}
+
 /** TEN-10: a one-time link into the agency's staff app, for the operator who holds the running grant. */
 export async function openAgency(requestId: string): Promise<{ url: string } | { error: string }> {
   const res = await api(`/platform/requests/${requestId}/open`, { method: "POST" });

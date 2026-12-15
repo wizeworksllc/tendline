@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
-import type { BreakGlassPage, OperatorRequest } from "@tendline/contracts";
+import { OPERATOR_REQUEST_WAIT_HOURS, type BreakGlassPage, type OperatorRequest } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
 import { RequestActions } from "@/components/request-actions";
@@ -15,6 +15,7 @@ import { RequestForm } from "./request-form";
 export const metadata: Metadata = { title: "Break-glass" };
 
 const t = consoleWords;
+const w = consoleWords.breakGlass;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** TEN-10: support access to an agency. Asked for with a reason, approved by a second operator, ended by time. */
@@ -27,16 +28,22 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
     r.kind === "break_glass" ? `${t.access[r.access ?? "read"]}, ${r.hours} h` : t.requestKind[r.kind];
   /** When access ended: early by hand, or when its time ran out. */
   const ended = (r: OperatorRequest) => (r.endedAt ? `Ended ${c.at(r.endedAt)}` : r.endsAt ? `Ran out ${c.at(r.endsAt)}` : null);
-  /** How a past request ended: declined (and by whom), or when its access stopped. */
+  /** A request that never started: declined, withdrawn by the asker, or expired with no answer. */
+  const neverStarted = (r: OperatorRequest) => r.state === "declined" || r.state === "withdrawn" || r.state === "expired";
+  /** How a past request ended: declined (and by whom), withdrawn (when), expired, or when its access stopped. */
   const ending = (r: OperatorRequest) =>
-    r.state === "declined" ? (
+    neverStarted(r) ? (
       <span className="flex flex-col items-start gap-0.5">
         <StateLabel {...requestState(r)} />
-        {r.decidedBy && <span className="text-sm text-secondary">by {r.decidedBy.name}</span>}
+        {r.state === "declined" && r.decidedBy && <span className="text-sm text-secondary">{w.by(r.decidedBy.name)}</span>}
+        {r.state === "withdrawn" && r.decidedAt && <span className="text-sm whitespace-nowrap text-secondary">{c.at(r.decidedAt)}</span>}
+        {r.state === "expired" && <span className="text-sm whitespace-nowrap text-secondary">{w.noAnswer(OPERATOR_REQUEST_WAIT_HOURS)}</span>}
       </span>
     ) : (
       <span className="text-sm whitespace-nowrap text-secondary">{ended(r)}</span>
     );
+  /** When a waiting request expires if nobody answers it. */
+  const expires = (r: OperatorRequest) => new Date(new Date(r.requestedAt).getTime() + OPERATOR_REQUEST_WAIT_HOURS * 3_600_000).toISOString();
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,7 +86,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                             Approved by {r.decidedBy?.name}. Ends at {c.time(r.endsAt)} ({c.left(r.endsAt)}).
                           </p>
                         )}
-                        {r.state === "waiting" && mine && <p className="text-sm text-secondary">A second operator approves or declines it.</p>}
+                        {r.state === "waiting" && mine && <p className="text-sm text-secondary">{w.waitsFor(c.at(expires(r)))}</p>}
                         <RequestActions
                           id={r.id}
                           title={r.kind === "break_glass" ? `Give ${r.requestedBy.name} access to ${r.tenant.name}?` : `${t.requestKind[r.kind]} ${r.tenant.name}?`}
@@ -87,6 +94,8 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                           canDecide={r.state === "waiting" && isAdmin && !mine}
                           canEnd={r.state === "running" && (mine || isAdmin)}
                           canOpen={r.kind === "break_glass" && r.state === "running" && mine}
+                          canWithdraw={r.state === "waiting" && mine}
+                          tenantName={r.tenant.name}
                           endTitle={`End support access to ${r.tenant.name}?`}
                         />
                       </li>
@@ -94,7 +103,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                   })}
                 </ul>
               ) : (
-                <p className="text-secondary">Nothing waiting and no access running. A request shows here until a second operator answers it, then until its time runs out.</p>
+                <p className="text-secondary">Nothing waiting and no access running. A request shows here until a second operator answers it or {OPERATOR_REQUEST_WAIT_HOURS} hours pass, then while its access runs.</p>
               )}
             </CardBody>
           </Card>
@@ -106,12 +115,12 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
               </div>
               {page.recent.length ? (
                 <Table size="sm" stack="xl">
-                  <caption className="sr-only">Ended and declined support access, last 30 days</caption>
+                  <caption className="sr-only">Support access that ended or never started, last 30 days</caption>
                   <thead>
                     <tr>
                       <th scope="col">Started</th>
                       <th scope="col">Operator</th>
-                      <th scope="col">Tenant</th>
+                      <th scope="col">{w.agency}</th>
                       <th scope="col">Reason</th>
                       <th scope="col" className="hidden whitespace-nowrap @5xl:table-cell">Approved by</th>
                       <th scope="col" className="hidden @5xl:table-cell">Ends</th>
@@ -122,10 +131,10 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                       <tr key={r.id}>
                         <th scope="row" className="font-normal">
                           <span className="flex flex-col items-start gap-0.5">
-                            {r.state === "declined" ? (
+                            {neverStarted(r) ? (
                               <>
-                                <span className="text-secondary">Never started</span>
-                                <span className="text-sm text-secondary">Asked {c.at(r.requestedAt)}</span>
+                                <span className="text-secondary">{w.neverStarted}</span>
+                                <span className="text-sm text-secondary">{w.asked(c.at(r.requestedAt))}</span>
                               </>
                             ) : (
                               <span className="whitespace-nowrap font-semibold">{r.decidedAt ? c.at(r.decidedAt) : c.at(r.requestedAt)}</span>
@@ -135,7 +144,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                           </span>
                         </th>
                         <td data-label="Operator">{r.requestedBy.name}</td>
-                        <td data-label="Tenant" className={STACK_LINE}>
+                        <td data-label={w.agency} className={STACK_LINE}>
                           <span className="inline-flex flex-col gap-0.5">
                             <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover">{r.tenant.name}</Link>
                             <span className="text-sm text-secondary">{what(r)}</span>
@@ -147,14 +156,14 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                             {r.ticket && <span className="font-mono text-sm text-secondary">{r.ticket}</span>}
                           </span>
                         </td>
-                        <td data-label="Approved by" className="hidden @5xl:table-cell">{r.state === "declined" ? <span className="text-secondary">Not approved</span> : r.decidedBy?.name}</td>
+                        <td data-label="Approved by" className="hidden @5xl:table-cell">{neverStarted(r) ? <span className="text-secondary">{w.notApproved}</span> : r.decidedBy?.name}</td>
                         <td data-label="Ends" className="hidden whitespace-nowrap @5xl:table-cell">{ending(r)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </Table>
               ) : (
-                <p className="px-6 pb-5 text-secondary">No support access ended or declined in the last 30 days.</p>
+                <p className="px-6 pb-5 text-secondary">No support access ended, declined, withdrawn or expired in the last 30 days.</p>
               )}
             </CardBody>
           </Card>
