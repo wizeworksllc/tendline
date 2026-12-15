@@ -4,7 +4,7 @@ export type Place = "home" | "documents" | "shifts" | "training" | "help";
 
 /**
  * The portal's places, for the phone dock and the sidebar. Shifts shows only to a house manager, who keeps
- * the roster, and Training only to someone with a course (PORTAL-04).
+ * the roster, and Training only to someone with a course or a house manager, whose staff's training is there (PORTAL-04).
  */
 export const PLACES: { href: string; key: Place; icon: LucideIcon }[] = [
   { href: "/", key: "home", icon: House },
@@ -24,7 +24,7 @@ export interface PlaceAccess {
 }
 
 export const placesFor = ({ training, houseManager }: PlaceAccess) =>
-  PLACES.filter((p) => (p.key === "training" ? training : p.key === "shifts" ? houseManager : true));
+  PLACES.filter((p) => (p.key === "training" ? training || houseManager : p.key === "shifts" ? houseManager : true));
 
 /** A news or library page opens from Documents, so Documents stays lit there. */
 export const isCurrent = (href: string, path: string) =>

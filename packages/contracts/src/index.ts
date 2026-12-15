@@ -4287,15 +4287,18 @@ export interface PortalCourse {
   completedOn: string | null;
 }
 
-/** GET /api/v1/portal/training. Open courses first, then finished ones. */
-export interface PortalTraining {
+/** GET /api/v1/me/training: a staff member's own courses. Open courses first, then finished ones. */
+export interface MyTraining {
   items: PortalCourse[];
   /** The agency's day, for dates that leave out this year. */
   today: string;
 }
 
-/** GET /api/v1/me/training: a staff member's own courses, the same shape as the portal's. */
-export type MyTraining = PortalTraining;
+/** GET /api/v1/portal/training: the person's own courses, the same shape as a staff member's. */
+export interface PortalTraining extends MyTraining {
+  /** PORTAL-04: a house manager's staff and their courses, as on Home; null for everyone else. */
+  staff: PortalHouseTraining | null;
+}
 
 /** POST /api/v1/portal/training/:enrollmentId/lessons/:lessonId/done. One answer per question, in order. */
 export interface PortalLessonDoneInput {

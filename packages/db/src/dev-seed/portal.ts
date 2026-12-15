@@ -189,10 +189,12 @@ const SHIFTS: { start: string; end: string; nextDay: boolean }[] = [
   { start: "15:00", end: "23:00", nextDay: false },
   { start: "23:00", end: "07:00", nextDay: true },
 ];
-/** The house manager's own courses (who -1) and her staff's (an index into portalHouseStaff): the first `done` lessons finished. */
+/**
+ * The house manager's own courses (who -1) and her staff's (an index into portalHouseStaff): the first `done`
+ * lessons finished. She takes the staff course, never a family's.
+ */
 const HOUSE_COURSES: { who: number; course: string; daysAgo: number; done: number | "all" }[] = [
   { who: -1, course: "de-escalation-basics", daysAgo: 6, done: 1 },
-  { who: -1, course: "parent-training", daysAgo: 45, done: "all" },
   { who: 0, course: "de-escalation-basics", daysAgo: 20, done: "all" },
   { who: 1, course: "de-escalation-basics", daysAgo: 20, done: 2 },
   { who: 2, course: "de-escalation-basics", daysAgo: 6, done: 0 },
@@ -209,7 +211,7 @@ type RowOf = (who: number) => string | undefined;
 /**
  * PORTAL-04, every run: the facility contact is her home's house manager (dev had her before the mark
  * existed), with four staff at the home, a course for each, and a shift roster from yesterday to a week
- * ahead. Returns how many rows were made or marked.
+ * ahead. A family course an earlier seed gave her is ended. Returns how many rows were made, marked or ended.
  */
 export async function seedHouse(tx: Tx): Promise<number> {
   const marked = await tx
@@ -232,8 +234,28 @@ export async function seedHouse(tx: Tx): Promise<number> {
     .where(and(eq(clientContacts.clientId, home.clientId), inArray(clientContacts.email, portalHouseStaff.map((p) => p.email)), isNull(clientContacts.archivedAt)));
   const rowOf: RowOf = (who) => (who < 0 ? home.id : rows.find((s) => s.email === portalHouseStaff[who]!.email)?.id);
   const given = await houseCourses(tx, home, rowOf);
+  const ended = await endFamilyCourses(tx);
   const shifts = rows.length === portalHouseStaff.length ? await houseRoster(tx, home, rowOf) : 0;
-  return marked.length + people + given + shifts;
+  return marked.length + people + given + ended + shifts;
+}
+
+/** Courses written for a family. An earlier seed gave her Parent training; she is a house manager, not a parent. */
+const FAMILY_COURSES = ["parent-training"];
+
+/** Ends a family course still open on any of her rows. Returns how many; 0 once dev is fixed. */
+async function endFamilyCourses(tx: Tx): Promise<number> {
+  const ended = await tx
+    .update(courseEnrollments)
+    .set({ endedAt: sql`now()` })
+    .where(
+      and(
+        isNull(courseEnrollments.endedAt),
+        inArray(courseEnrollments.contactId, tx.select({ id: clientContacts.id }).from(clientContacts).where(eq(clientContacts.email, portalFacilityContact.email))),
+        inArray(courseEnrollments.courseId, tx.select({ id: courses.id }).from(courses).where(inArray(courses.key, FAMILY_COURSES))),
+      ),
+    )
+    .returning({ id: courseEnrollments.id });
+  return ended.length;
 }
 
 /** The staff: a facility contact row on each of her residents, as hers are. A row there already, even archived, is kept. */

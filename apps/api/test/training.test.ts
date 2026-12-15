@@ -13,7 +13,7 @@ import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createAuth, type Auth } from "@tendline/auth";
-import type { ClientContacts, ClientDetail, CourseDetail, Courses, PortalHome, PortalLessonResult, PortalMe, PortalTraining, RegionalCenterSummary, StaffDetail, TrainingReport } from "@tendline/contracts";
+import type { ClientContacts, ClientDetail, CourseDetail, Courses, MyTraining, PortalHome, PortalLessonResult, PortalMe, PortalTraining, RegionalCenterSummary, StaffDetail, TrainingReport } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -334,14 +334,14 @@ describe("staff training (LMS-02)", () => {
 
   it("LMS-02 a staff member takes their own course and gets the certificate", async () => {
     const me = as(kim.id);
-    const list = await json<PortalTraining>(await me("/me/training"));
+    const list = await json<MyTraining>(await me("/me/training"));
     expect(list.items).toHaveLength(1);
     const course = list.items[0]!;
     expect(course.client).toBeNull();
     expect(course.lessons.map((l) => l.state)).toEqual(["open", "locked", "locked"]);
     const [one, two, three] = course.lessons;
     // Nobody else opens Kim's lessons.
-    expect((await json<PortalTraining>(await as(bcbaId)("/me/training"))).items).toEqual([]);
+    expect((await json<MyTraining>(await as(bcbaId)("/me/training"))).items).toEqual([]);
     expect((await as(bcbaId)(`/me/lessons/${one!.id}/file`)).status).toBe(404);
     expect((await me(`/me/lessons/${two!.id}/file`)).status).toBe(404);
     expect((await me(`/me/lessons/${one!.id}/file`)).status).toBe(200);

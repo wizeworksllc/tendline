@@ -118,7 +118,7 @@ describe("PORTAL-04 house manager", () => {
     expect(rows.filter((r) => r.managers > 0).map((r) => r.email)).toEqual([her]);
   });
 
-  it("PORTAL-04 gives her two courses and her staff De-escalation basics in each state", async () => {
+  it("PORTAL-04 gives her the staff course De-escalation basics, never Parent training, and her staff the same in each state", async () => {
     const rows = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
       tx.execute<{ email: string; key: string; done: number; finished: boolean }>(sql`
         select k.email, c.key, (select count(*)::int from app.lesson_completions l where l.enrollment_id = e.id) as done, e.completed_at is not null as finished
@@ -131,7 +131,6 @@ describe("PORTAL-04 house manager", () => {
     expect(rows.map((r) => ({ ...r }))).toEqual(
       [
         { email: her, key: "de-escalation-basics", done: 1, finished: false },
-        { email: her, key: "parent-training", done: 4, finished: true },
         { email: portalHouseStaff[0].email, key: "de-escalation-basics", done: 3, finished: true },
         { email: portalHouseStaff[1].email, key: "de-escalation-basics", done: 2, finished: false },
         { email: portalHouseStaff[2].email, key: "de-escalation-basics", done: 0, finished: false },
@@ -154,6 +153,33 @@ describe("PORTAL-04 house manager", () => {
   });
 
   it("PORTAL-04 adds nothing on a second run, so a reviewer's changes are kept", async () => {
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedHouse(tx))).toBe(0);
+  });
+
+  it("PORTAL-04 ends the Parent training an earlier seed gave her, once, and leaves a family's", async () => {
+    const [family] = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ id: string }>(sql`select id from app.client_contacts where relationship <> 'facility' and archived_at is null order by created_at, id limit 1`),
+    );
+    const open = () =>
+      withTenant(db.app.db, { tenantId: tk }, async (tx) =>
+        (
+          await tx.execute<{ who: string }>(sql`
+            select case when k.email = ${her} then 'her' else 'family' end as who from app.course_enrollments e
+            join app.client_contacts k on k.id = e.contact_id join app.courses c on c.id = e.course_id
+            where c.key = 'parent-training' and e.ended_at is null and (k.email = ${her} or k.id = ${family!.id}) order by who`)
+        ).map((r) => r.who),
+      );
+    // As dev was: she and a family both have Parent training.
+    await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute(sql`
+        insert into app.course_enrollments (course_id, client_id, contact_id)
+        select c.id, k.client_id, k.id from app.courses c, app.client_contacts k
+        where c.key = 'parent-training' and k.id in (
+          (select id from app.client_contacts where email = ${her} and archived_at is null order by created_at limit 1), ${family!.id})`),
+    );
+    expect(await open()).toEqual(["family", "her"]);
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedHouse(tx))).toBe(1);
+    expect(await open()).toEqual(["family"]);
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedHouse(tx))).toBe(0);
   });
 
@@ -183,7 +209,7 @@ describe("PORTAL-04 house manager", () => {
           (select count(*)::int from app.facility_shifts where facility_id = ${before!.facility_id}) as old_shifts,
           (select count(*)::int from app.facility_shifts where facility_id = ${after[0]!.facility_id} and starts_at::date between current_date and current_date + 6) as week`),
     );
-    expect({ ...r }).toEqual({ open_at_old: 0, staff_rows: portalHouseStaff.length * after[0]!.residents, courses: 6, old_shifts: 0, week: 21 });
+    expect({ ...r }).toEqual({ open_at_old: 0, staff_rows: portalHouseStaff.length * after[0]!.residents, courses: 5, old_shifts: 0, week: 21 });
 
     // The next release's seed finds her at home and changes nothing.
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedPortal(tx, "tk"))).toBe(0);

@@ -116,6 +116,9 @@ export interface PortalWords {
   houseManagerNote: string;
   staffTraining: string;
   staffTrainingNote: string;
+  /** The staff section's heading on Training, and Home's way there. */
+  yourStaff: string;
+  seeStaffTraining: string;
   /** PORTAL-04: the house manager's shift roster. */
   onShiftTitle: string;
   noOneOnShift: string;
@@ -474,6 +477,8 @@ const en: PortalWords = {
   houseManagerNote: "You are the house manager. Your shift staff see the same residents, but not the staff training.",
   staffTraining: "Staff training",
   staffTrainingNote: "Only you see this, as house manager.",
+  yourStaff: "Your staff",
+  seeStaffTraining: "See staff training",
   onShiftTitle: "Staff on shift",
   noOneOnShift: "No one is on shift now.",
   until: (time) => `until ${time}`,
@@ -802,6 +807,8 @@ const es: PortalWords = {
   houseManagerNote: "Usted es el encargado de la casa. El personal de su turno ve los mismos residentes, pero no la capacitación del personal.",
   staffTraining: "Capacitación del personal",
   staffTrainingNote: "Solo usted ve esto, como encargado de la casa.",
+  yourStaff: "Su personal",
+  seeStaffTraining: "Ver la capacitación del personal",
   onShiftTitle: "Personal en turno",
   noOneOnShift: "Nadie está en turno ahora.",
   until: (time) => `hasta las ${time}`,

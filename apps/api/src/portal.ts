@@ -856,12 +856,13 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PLAN);
   });
 
-  // PORTAL-04: the courses assigned to this person, with their progress.
+  // PORTAL-04: the courses assigned to this person, with their progress, and a house manager's staff's.
   r.get("/training", async (c) => {
     const body = await asPortal(c, async (tx): Promise<PortalTraining> => {
       const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
-      return { items: await learnerCourses(tx, await learner(c, tx)), today: t!.d };
+      return { items: await learnerCourses(tx, await learner(c, tx)), today: t!.d, staff: null };
     });
+    body.staff = await houseTrainingOf(c);
     return c.json(body);
   });
 
