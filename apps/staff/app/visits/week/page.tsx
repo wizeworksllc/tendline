@@ -42,9 +42,10 @@ async function Chip({ v, fullNames }: { v: VisitSummary; fullNames: boolean }) {
       className={clickableCardClasses({ className: `border-s-4 no-underline ${EDGE[state.tone]}` })}
     >
       <CardBody className="items-start gap-1 px-2 py-1.5 text-sm">
-        <span className="flex w-full min-w-0 gap-1">
-          <span className="shrink-0 tabular-nums text-secondary">{time}</span>
-          <span className="truncate font-semibold">{name}</span>
+        <span className="flex w-full min-w-0 flex-wrap gap-x-1">
+          <span className="shrink-0 whitespace-nowrap tabular-nums text-secondary">{time}</span>
+          {/* S20: the name moves whole under the time when the column is narrow; it cuts only if longer than the whole card. */}
+          <span className="max-w-full truncate font-semibold">{name}</span>
         </span>
         {showsState(v) && <StateLabel {...state} size="sm" />}
       </CardBody>
