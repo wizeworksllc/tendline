@@ -179,7 +179,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C07 | Usage | `/usage` | Platform admin | done | 9 | 9 | #252 | Past months show today's Files stored (Oct = Dec numbers); "(D-16)" decision ID in the help text; says "use it for invoices" but no download; long column help on phone |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | done | 9 | 9 | #250 | Mark answered button stacked under the badge in State; no Email button (only a mailto link); phone card label/value ragged, "4 days ago" floats with no label |
 | C09 | Break-glass | `/break-glass` | Platform admin | fixing | 7 | 7 | #254 #258 #260 | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page |
-| C10 | Audit log | `/audit-log` | Platform admin | fixing | 7 | | #257 #261 | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
+| C10 | Audit log | `/audit-log` | Platform admin | ready | 7 → 9 | | #257 #261 | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
 
 ## Emails
 
