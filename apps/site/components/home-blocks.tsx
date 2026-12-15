@@ -3,18 +3,16 @@
 // not. A section with nothing to show leaves itself off the page.
 import { takesReferrals } from "@/lib/referral";
 import Link from "next/link";
-import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Heading } from "@wizeworks/silicaui-react";
+import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import {
   AUDIENCES,
   SERVICE_PHOTO_SLOT,
-  sitePhotoWidths,
   type Audience,
   type Branding,
   type ContentSummary,
   type LocalText,
   type PublicSite,
-  type SiteImage,
-  type SiteImageSlot,
   type WebsiteBlock,
 } from "@tendline/contracts";
 import type { Lang, SiteWords, Terms } from "@tendline/i18n";
@@ -23,6 +21,7 @@ import { Check, PhoneCall } from "@tendline/ui/icons";
 import { longDay, telHref } from "@/lib/format";
 import { ResourceList } from "./resource-list";
 import { ZipCheck } from "./zip-check";
+import { Photo, photoOf } from "./photo";
 
 export const SHELL = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -41,26 +40,6 @@ export interface BlockContext {
 }
 
 const own = (text: LocalText | null, lang: Lang) => text?.[lang] ?? null;
-const photoOf = (site: PublicSite, slot: SiteImageSlot) => site.website.images.find((i) => i.slot === slot) ?? null;
-
-/** WEB-08: an agency photo at the width the screen needs, kept at upload. The agency described it in both languages. */
-function Photo({ image, lang, sizes, className, first }: { image: SiteImage; lang: Lang; sizes: string; className: string; first?: boolean }) {
-  const width = image.width ?? 1200;
-  return (
-    <img
-      src={image.src}
-      srcSet={sitePhotoWidths(width).map((w) => `${image.src}${w === width ? "" : `?w=${w}`} ${w}w`).join(", ")}
-      sizes={sizes}
-      alt={image.alt?.[lang] ?? ""}
-      width={width}
-      height={image.height ?? 900}
-      loading={first ? "eager" : "lazy"}
-      fetchPriority={first ? "high" : undefined}
-      decoding="async"
-      className={`h-auto object-cover ${className}`}
-    />
-  );
-}
 
 /** A section heading with its text beside it on a wide screen, under it on a phone. */
 function SectionHead({ id, title, body }: { id: string; title: string; body: string | null }) {
@@ -87,7 +66,7 @@ function Hero({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
             <div className="flex flex-wrap gap-3">
               {takesReferrals(site) && <Link href="/referral" className="btn btn-primary btn-lg">{t.makeReferral}</Link>}
               {site.services.length > 0 && site.website.blocks.some((b) => b.kind === "services" && b.enabled) && (
-                <Link href="#services" className="btn btn-lg">{t.whatWeDo}</Link>
+                <Link href="/services" className="btn btn-lg">{t.whatWeDo}</Link>
               )}
             </div>
           </div>
@@ -189,12 +168,15 @@ function Audiences({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
 }
 
 /** How many cards share a row, by how many services the agency offers: never a row two-thirds empty. */
-const SERVICE_GRID: Record<number, string> = { 1: "max-w-xl", 2: "sm:grid-cols-2" };
+const SERVICE_GRID: Record<number, string> = { 1: "max-w-xl", 2: "sm:grid-cols-2", 4: "sm:grid-cols-2" };
+const SERVICE_CARD = clickableCardClasses({ className: "group flex-1 overflow-hidden text-base-content no-underline" });
 
 /**
- * WEB-01, WEB-08: each service the agency is vendored for, as one card in a
- * row: its photo when the agency uploaded one, its name, one sentence, and its
- * service code in small text for the Service Coordinators who look for it.
+ * WEB-01, WEB-08, WEB-13: each service the website shows, as one card in a
+ * row: its photo when the agency uploaded one, its name, one sentence, and
+ * who pays: the service code for the Service Coordinators who look for it, or
+ * that the home or program pays. The whole card opens the service on the
+ * services page.
  */
 function Services({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
   const { t, terms, lang, site } = ctx;
@@ -206,27 +188,25 @@ function Services({ block, ctx }: { block: WebsiteBlock; ctx: BlockContext }) {
         <ul className={`grid gap-4 sm:gap-5 ${SERVICE_GRID[site.services.length] ?? "sm:grid-cols-2 lg:grid-cols-3"}`}>
           {site.services.map((s) => {
             const photo = photoOf(site, SERVICE_PHOTO_SLOT[s.kind]);
+            const words = site.website.services.find((w) => w.kind === s.kind);
             return (
               <li key={s.kind} className="flex">
-                <Card className="flex-1">
-                  {photo && (
-                    <figure>
-                      <Photo image={photo} lang={lang} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw" className="aspect-[4/3] w-full" />
-                    </figure>
-                  )}
-                  <CardBody className="gap-2.5">
-                    <Heading level={3} size={4}>{terms.serviceLong[s.kind]}</Heading>
-                    <p className="flex-1 text-secondary">{t.serviceAbout[s.kind]}</p>
+                <Link href={`/services#${s.kind}`} className={SERVICE_CARD}>
+                  {photo && <Photo image={photo} lang={lang} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw" className="aspect-[4/3] w-full" />}
+                  <span className="flex flex-1 flex-col gap-2.5 p-6">
+                    <Heading level={3} size={4} className="group-hover:text-primary">{terms.serviceLong[s.kind]}</Heading>
+                    <span className="flex-1 text-secondary">{own(words?.summary ?? null, lang) ?? t.serviceAbout[s.kind]}</span>
                     <span className="flex items-center gap-1.5 pt-1 text-sm text-secondary">
                       <Check aria-hidden className="size-4 shrink-0 text-primary" />
-                      {t.serviceCodes(s.codes)}
+                      {s.codes.length > 0 ? t.serviceCodes(s.codes) : t.paidPrivately}
                     </span>
-                  </CardBody>
-                </Card>
+                  </span>
+                </Link>
               </li>
             );
           })}
         </ul>
+        <Link href="/services" className="btn self-start">{t.allServices}</Link>
       </div>
     </section>
   );

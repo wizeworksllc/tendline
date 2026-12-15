@@ -104,6 +104,11 @@ import {
   type WebsiteSettings,
   type WebsiteTeamInput,
   type WebsiteBlockInput,
+  type WebsiteServiceInput,
+  MAX_SERVICE_STEPS,
+  SERVICE_BODY_MAX,
+  SERVICE_STEP_MAX,
+  SERVICE_SUMMARY_MAX,
   MAX_SERVICE_ZIPS,
   type JobOpeningInput,
   JOB_SCHEDULES,
@@ -1123,9 +1128,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1405,6 +1410,25 @@ export function parseWebsiteTeam(raw: unknown): WebsiteTeamInput {
   const position = b.position === undefined ? 1 : b.position;
   if (typeof position !== "number" || !Number.isInteger(position) || position < 1 || position > 99) throw new Invalid("The place on the website is a whole number from 1 to 99");
   return { title, position };
+}
+
+/** WEB-13: one service on the services page. Every text in both languages, or cleared. */
+export function parseWebsiteService(kind: ClientService, raw: unknown): WebsiteServiceInput {
+  const b = asBody(raw);
+  const privatePay = b.privatePay ?? false;
+  if (typeof privatePay !== "boolean") throw new Invalid("Send privatePay as true or false");
+  if (privatePay && !(PRIVATE_PAY_SERVICES as readonly string[]).includes(kind)) throw new Invalid("Only consulting and training can be offered privately");
+  const summary = b.summary === null || b.summary === undefined ? null : localText(b.summary, "Summary", SERVICE_SUMMARY_MAX);
+  const body = b.body === null || b.body === undefined ? null : localText(b.body, "Description", SERVICE_BODY_MAX);
+  const rawSteps = b.steps ?? [];
+  if (!Array.isArray(rawSteps)) throw new Invalid("Send the steps as a list");
+  // A step left blank in both languages is dropped, so the form can send every row.
+  const steps = rawSteps.flatMap((s, i) => {
+    const step = localText(s, `Step ${i + 1}`, SERVICE_STEP_MAX);
+    return step ? [step] : [];
+  });
+  if (steps.length > MAX_SERVICE_STEPS) throw new Invalid(`Enter ${MAX_SERVICE_STEPS} steps at most`);
+  return { privatePay, summary, body, steps };
 }
 
 /** WEB-10: a change to one home page section. Only the fields the kind has; every text in both languages, or cleared. */

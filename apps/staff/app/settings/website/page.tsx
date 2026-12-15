@@ -14,6 +14,7 @@ import { ImageSlot } from "./images";
 import { AddTeamMemberDialog, TeamMemberCard } from "./team";
 import { HomeSections } from "./blocks";
 import { OpenRoles } from "./roles";
+import { WebsiteServices } from "./services";
 import { ServiceZips } from "./zips";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -108,6 +109,10 @@ export default async function WebsitePage() {
           <p className="text-secondary">{w.sectionsText}</p>
         </div>
         <HomeSections blocks={website.blocks} agencyName={agencyName} />
+      </section>
+
+      <section aria-labelledby="website-services" className="flex flex-col gap-3">
+        <WebsiteServices services={website.services} />
       </section>
 
       <section aria-labelledby="website-team" className="flex flex-col gap-3">

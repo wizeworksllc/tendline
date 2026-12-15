@@ -725,6 +725,18 @@ export const websiteBlocks = app.table("website_blocks", {
   ...audit,
 });
 
+/** WEB-13: a service's own words on the services page (migration 0107). One row per kind, made on the first change. */
+export const websiteServices = app.table("website_services", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind", { enum: CLIENT_SERVICES }).notNull(),
+  privatePay: boolean("private_pay").notNull().default(false),
+  summary: jsonb("summary").$type<LocalText>(),
+  body: jsonb("body").$type<LocalText>(),
+  steps: jsonb("steps").$type<LocalText[]>().notNull().default([]),
+  ...audit,
+});
+
 /** WEB-08: an image on the agency's public website, one per slot (migration 0060). The bytes are in object storage. */
 export const siteImages = app.table("site_images", {
   id: uuid("id").primaryKey().defaultRandom(),

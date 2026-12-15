@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, type ApiError, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
+import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, MAX_SERVICE_STEPS, type ApiError, type ClientService, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
@@ -121,4 +121,15 @@ export async function removeRole(id: string): Promise<string | null> {
 /** WEB-12: the ZIP codes served, typed as a list. Blank turns the ZIP check off. */
 export async function updateServiceZips(prev: FormState, form: FormData): Promise<FormState> {
   return (await submit(prev, form, { path: "/settings/website/zips", method: "PUT", body: { serviceZips: text(form, "serviceZips") }, refresh: "/settings/website" })).state;
+}
+
+/** WEB-13: one service's words on the services page. Blank fields go back to the default words; a blank step is dropped. */
+export async function saveService(kind: ClientService, prev: FormState, form: FormData): Promise<FormState> {
+  const body = {
+    privatePay: form.get("privatePay") === "yes",
+    summary: local(form, "summary"),
+    body: local(form, "body"),
+    steps: Array.from({ length: MAX_SERVICE_STEPS }, (_, i) => local(form, `step${i}`)),
+  };
+  return (await submit(prev, form, { path: `/settings/website/services/${kind}`, method: "PUT", body, refresh: "/settings/website" })).state;
 }

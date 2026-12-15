@@ -147,6 +147,25 @@ const en = {
 
   /** WEB-07 to WEB-11: the agency's public website. */
   website: {
+    // WEB-13: the services page on the website.
+    services: {
+      heading: "Services on the website",
+      text: "Your own words for each service on the services page: who it is for, more about it, and how it works. A blank field shows the default words.",
+      centerOnly: "Shows when a Regional Center vendors you for it",
+      private: "Offered privately",
+      ownWords: "Your own words",
+      defaultWords: "Default words",
+      edit: (service: string) => `Edit ${service} on the website`,
+      privatePay: "Offer it privately",
+      privatePayHint: "Show it on the website though no Regional Center pays for it: the home, program or family pays. Visitors see your phone and email to ask.",
+      summary: "Who it is for",
+      summaryHint: "One or two sentences. It also shows on the home page card.",
+      body: "More about it",
+      bodyHint: "Leave a blank line between paragraphs.",
+      steps: "How it works",
+      stepsHint: (max: number) => `Up to ${max} steps, in order. Leave a step blank in both languages to drop it.`,
+      step: (n: number) => `Step ${n}`,
+    },
     // WEB-12: "Do we come to you?" on the website.
     zips: {
       title: "ZIP codes you serve",
@@ -335,7 +354,7 @@ const en = {
         hero: "Who you serve, the referral button, the crisis line and the home page photo. Always first.",
         facts: "Up to 4 short facts under the top of the page. Shows once you add one.",
         audiences: "One view each for coordinators, families and programs, with steps and a button.",
-        services: "Each service you are vendored for, with its photo and codes.",
+        services: "Each service you are vendored for or offer privately, with its photo, codes and a link to the services page.",
         team: "The people in Team on the website. Shows once you add someone.",
         how: "The three steps of a referral, and the referral button.",
         area: "Your Regional Centers and the counties you serve.",
@@ -1190,6 +1209,24 @@ const es: Words = {
   },
 
   website: {
+    services: {
+      heading: "Servicios en el sitio web",
+      text: "Sus propias palabras para cada servicio en la página de servicios: para quién es, más información y cómo funciona. Un campo en blanco muestra las palabras predeterminadas.",
+      centerOnly: "Se muestra cuando un Centro Regional le tiene como proveedor",
+      private: "Se ofrece de forma privada",
+      ownWords: "Sus propias palabras",
+      defaultWords: "Palabras predeterminadas",
+      edit: (service) => `Editar ${service} en el sitio web`,
+      privatePay: "Ofrecerlo de forma privada",
+      privatePayHint: "Mostrarlo en el sitio web aunque ningún Centro Regional lo pague: lo paga la residencia, el programa o la familia. Los visitantes ven su teléfono y correo para preguntar.",
+      summary: "Para quién es",
+      summaryHint: "Una o dos oraciones. También se muestra en la tarjeta de la página principal.",
+      body: "Más información",
+      bodyHint: "Deje una línea en blanco entre párrafos.",
+      steps: "Cómo funciona",
+      stepsHint: (max) => `Hasta ${max} pasos, en orden. Deje un paso en blanco en los dos idiomas para quitarlo.`,
+      step: (n) => `Paso ${n}`,
+    },
     zips: {
       title: "Códigos postales que atiende",
       about: "Para “¿Vamos a donde usted está?” en Dónde trabajamos. El visitante escribe su código postal y ve sí o no al instante. La revisión se hace en su navegador, así que el código postal no nos llega.",
@@ -1373,7 +1410,7 @@ const es: Words = {
         hero: "A quién sirve, el botón de referidos, la línea de crisis y la foto de inicio. Siempre va primero.",
         facts: "Hasta 4 datos breves bajo la parte de arriba. Aparece cuando agrega uno.",
         audiences: "Una vista para coordinadores, familias y programas, con pasos y un botón.",
-        services: "Cada servicio para el que tiene contrato, con su foto y códigos.",
+        services: "Cada servicio para el que tiene contrato o que ofrece de forma privada, con su foto, códigos y un enlace a la página de servicios.",
         team: "Las personas de Equipo en el sitio web. Aparece cuando agrega a alguien.",
         how: "Los tres pasos de un referido, y el botón de referidos.",
         area: "Sus Centros Regionales y los condados donde trabaja.",

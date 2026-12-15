@@ -2081,8 +2081,12 @@ export interface PublicSite {
   mainPhone: string | null;
   /** The Regional Centers the agency is vendored with, and the counties each one serves. */
   regionalCenters: { id: string; name: string; counties: string[] }[];
-  /** The services the agency is vendored for, in the shared order, with their Regional Center service codes. */
-  services: { kind: ClientService; codes: string[] }[];
+  /**
+   * The services the website shows, in the shared order: each one the agency is
+   * vendored for, with its Regional Center service codes, and each one it offers
+   * privately (WEB-13). A service can be both.
+   */
+  services: { kind: ClientService; codes: string[]; privatePay: boolean }[];
   /** The staff app's primary address, for "Staff sign in" (WEB-04). */
   staffHost: string | null;
   /** The family portal's primary address, for "Family sign in" (WEB-04). */
@@ -3029,7 +3033,29 @@ export interface WebsiteSettings {
   roles: JobOpening[];
   /** WEB-12: the ZIP codes the agency serves, each 5 digits or a 3-digit start, sorted. Empty: no ZIP check on the website. */
   serviceZips: string[];
+  /** WEB-13: the agency's own words for each service, every kind once, in the shared order. */
+  services: WebsiteService[];
 }
+
+/** WEB-13: what the agency writes for one service on its services page. */
+export interface WebsiteService {
+  kind: ClientService;
+  /** Shown on the website though not vendored: the home, program or family pays. Consulting and training only. */
+  privatePay: boolean;
+  /** Who the service is for, in one or two sentences. Null shows the default sentence. */
+  summary: LocalText | null;
+  /** More about the service. Paragraphs are split by blank lines. */
+  body: LocalText | null;
+  /** How it works, in order. Empty: no steps on the page. */
+  steps: LocalText[];
+}
+
+/** WEB-13: PUT /settings/website/services/:kind. The whole service each time. */
+export type WebsiteServiceInput = Omit<WebsiteService, "kind">;
+export const SERVICE_SUMMARY_MAX = 300;
+export const SERVICE_BODY_MAX = 2000;
+export const SERVICE_STEP_MAX = 200;
+export const MAX_SERVICE_STEPS = 6;
 
 /** WEB-12: ZIP codes one agency can list. */
 export const MAX_SERVICE_ZIPS = 400;
@@ -3269,6 +3295,7 @@ export const AUDIT_ENTITIES = [
   "site_image",
   "website_team",
   "website_block",
+  "website_service",
   "job_opening",
   "agency_domain",
   "phone_call",

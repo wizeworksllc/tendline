@@ -88,21 +88,24 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       const [settings] = await tx
         .select({ legalName: agencySettings.legalName, mainPhone: agencySettings.mainPhone, mailingAddress: agencySettings.mailingAddress })
         .from(agencySettings);
+      const website = await websiteOf(tx);
       return {
         legalName: settings?.legalName ?? null,
         mainPhone: settings?.mainPhone ?? null,
         mailingAddress: settings?.mailingAddress ?? null,
         vendorNumbers: [...new Set(vendored.map((v) => v.vendorNumber))].sort(),
         // WEB-11: a closed role stays in the agency's settings, not on its site.
-        website: await websiteOf(tx).then((w) => ({ ...w, roles: w.roles.filter((r) => r.open) })),
+        website: { ...website, roles: website.roles.filter((r) => r.open) },
         staffHost: domains.find((d) => d.kind === "app" && d.is_primary)?.host ?? null,
         portalHost: domains.find((d) => d.kind === "portal" && d.is_primary)?.host ?? null,
         hasResources: (await shelfOf(tx, ["public"], "en")).length > 0,
         regionalCenters: centers,
-        services: CLIENT_SERVICES.filter((k) => vendored.some((v) => v.kind === k)).map((kind) => ({
+        // WEB-13: a service the agency offers privately shows with no code.
+        services: CLIENT_SERVICES.map((kind) => ({
           kind,
           codes: [...new Set(vendored.filter((v) => v.kind === kind).map((v) => v.code))].sort(),
-        })),
+          privatePay: website.services.some((s) => s.kind === kind && s.privatePay),
+        })).filter((s) => s.codes.length > 0 || s.privatePay),
       };
     });
     c.header("Cache-Control", "public, max-age=60");
