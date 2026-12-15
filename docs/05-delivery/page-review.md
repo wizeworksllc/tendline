@@ -2,11 +2,17 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 49 of 141 pages, 0 of 8 emails.** Update this line when a row is done.
+**Done: 50 of 141 pages, 0 of 16 emails.** Update this line when a row is done.
 
 Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
 ## Now
+
+Overnight 2026-12-15 (for Brandon): every change below is on dev and checked there.
+- Waiting for your score: S08 Clients, C09 Break-glass, C10 Audit log, W04 Card page, W08 Job, S72 No access, and all 16 emails (E01 to E16, reviewed as one set in the previews).
+- Regression sweep of every `ready` staff page at 1440 and 390, the agency site and the Tendline site, by script plus screenshots where it flagged something. Four fixes: S20 week names no longer cut, S36 "+1 more" no longer cut, S55 counties wrap, W07 one role fills the Careers card.
+- Two calls to check: S20 now lets a long name drop under its time (the old note said one line per visit), and S08 rows still show an Intake stage badge while the pill says No plan.
+- Still blocked on your sign-in: S02, F02, C02, S26, S71, and the field app, portal and console pages past sign-in.
 
 Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site and the Tendline site, and started a fix for each group. Field app, portal and console pages past sign-in need Brandon to sign in. Round 2 checks on dev: Visits, Billing, Staff, Settings and the agency site; pages at 9 are `ready`. Round 3 checks on dev: clients, client tabs, crisis, reports, library, staff, payroll and the Tendline site. Round 4 checks on dev: client overview and authorizations, crisis line, visits day, billing details, training, library and all of Settings. Round 5: phone lists, date pickers, shared More menu. Round 6: public site and Tendline legal pages. Round 7: staff member, facility, Tendline home.
 
@@ -20,8 +26,8 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S04 | Set password | `/set-password` | link from email | done 2026-12-13 | 7 → 9 | 7 → 9 | #125 | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
 | S05 | Today | `/today` | Owner, BCBA, Ops, Billing | done 2026-12-14 | 7 → 8 → 8 → 9 | 5 → 8 → 8 → 9 | #127 #128 #129 #130 | Round 4: visits card rows at top, narrow badges stack, on-call name wraps, tiles look clickable. Round 3: layout A from the design study (D-63): day strip, Needs you beside Today's visits, panels in even rows, one row per panel on a phone. Round 2: badge places, one referral link, See all on authorizations; layout after the design study. Round 1: Badges were sentences; Today ran 3 screens on a phone; "See notes" only scrolled to "And 16 more"; Needs you repeated the side panels; hours past 48 read "120 h"; units said neither used nor left; clients as initials on some panels. Fix (D-62): short badges app-wide, every panel 3 rows + count + See all to a real page (new Notes overdue page, late-referral filter), Needs you drops lines a panel shows and folds past 5, full names, days past 48 h, "units used", two columns from 1280 px, one-line dock label |
 | S06 | Approvals | `/approvals` | BCBA | fixing | 7 → 8 | 7 → 8 | #132 #135 #139 | Initials only; cramped rows (5 at 1440); heading wrapped; no waiting time; rules looked like text; phone tabs cut off; empty send-back comment stayed as a pink box. Fixed: full names (CLIENT-01), compact rows with the whole row as the link, a Waiting column (longest first) and "Waiting N days" in the panel, "units used", one-line counts, plain rules button (under the list on a phone), short phone tabs, comment error under the field. Round 2 (8): the Service column cut every name to "Crisis…" at 1024; on a phone the reason sat beside the time on some rows; at 1440 the two decision buttons took two lines. Fixed: short service names (terms.service), the reason always on its own line when stacked, "Send back" without "to consultant" when the panel is narrow (container query). |
-| S07 | Referrals | `/referrals` | Operations | ready | 6 → 9 | | #144 #158 | List and panel like Approvals; panel fills the window; one decision row (Accept · Log contact · More). |
-| S08 | Clients | `/clients` | Operations | ready | 7 → 9 | | #143 | Compact rows, short summary, one-row filter pills; phone Filters sheet. |
+| S07 | Referrals | `/referrals` | Operations | done | 6 → 9 | 9 | #144 #158 #256 #259 | List and panel like Approvals; panel fills the window; one decision row (Accept · Log contact · More). Round 2: answer time wraps whole ("1 h 10 min"), never cut. |
+| S08 | Clients | `/clients` | Operations | ready | 7 → 9 | | #143 #263 | Compact rows, short summary, one-row filter pills; phone Filters sheet. Round 2 (2026-12-15): the summary counts use the pills' words and link to them; the Intake pill is now No plan. Rows still show an Intake stage badge. |
 | S09 | Client: Overview | `/clients/[id]` | Operations | ready | 6 → 9 | | #146 #172 | Section header buttons match; one label-over-value style; hint under None. |
 | S10 | Client: Visits | `/clients/[id]/visits` | BCBA | ready | 7 → 9 | | #146 #164 | Compact table; past unchecked visit says Missed; no-length shows a dash. |
 | S11 | Client: Plans | `/clients/[id]/plans` | BCBA | ready | 8 → 9 | | #146 | Badges, compact table. |
@@ -33,7 +39,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S17 | Client card | `/clients/[id]/card` | Operations | ready | 6 → 9 | | #146 | Real crisis number on the card; normal buttons; no tab selected. |
 | S18 | Plans | `/plans` | BCBA | ready | 7 → 9 | | #145 | Full names, short badges, outline Draft and In review, no Continue column. |
 | S19 | Plan editor | `/plans/[id]` | BCBA | ready | 8 → 9 | | #145 | Stepper and sections nav clean. |
-| S20 | Visits: Week | `/visits/week` | Operations | ready | 7 → 9 | | #149 | One line per visit: time and name. Full names for the Owner. |
+| S20 | Visits: Week | `/visits/week` | Operations | ready | 7 → 9 | | #149 #267 | One line per visit: time and name. Full names for the Owner. Round 2: 9 short names were cut at 1424; a name now moves whole under the time when it does not fit beside it. |
 | S21 | Visits: Day | `/visits` | Operations | ready | 5 → 9 | | #149 #162 #167 | Names inside blocks; close visits on a second lane; 7 AM to 8 PM. |
 | S22 | Visits: List | `/visits/list` | Operations | ready | 8 → 9 | | #149 | Compact rows; whole row opens the visit. |
 | S23 | Visits: Map | `/visits/map` | Operations | ready | 8 → 9 | | #149 | Side list count in the heading. |
@@ -49,7 +55,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S33 | Customer | `/billing/private-pay/customers/[id]` | Billing | ready | 7 → 9 | | #175 | Make inactive in the More menu; phone checked. |
 | S34 | Payroll | `/billing/payroll` | Billing | ready | 8 → 9 | | #152 #160 | Miles and mileage show for each period. |
 | S35 | Pay period | `/billing/payroll/[id]` | Billing | ready | 7 → 9 | | #160 #175 | Ready badge green; Delete in More; 10 lines then Show all 91. |
-| S36 | Staff | `/staff` | Operations | ready | 6 → 9 | | #153 #161 | Rows at most two lines; language codes; credential note one line. |
+| S36 | Staff | `/staff` | Operations | ready | 6 → 9 | | #153 #161 #268 #270 | Rows at most two lines; language codes; credential note one line. Round 2: "+1 more" was cut; the note stays one line and "+1 more" never cuts. |
 | S37 | Staff member | `/staff/[id]` | Operations | ready | 7 → 9 | | #153 | One credential: "The required credential is current." Checked at 1440. |
 | S38 | Training | `/training` | Operations | ready | 7 → 9 | | #153 | One short line; compact table. |
 | S39 | Course | `/training/[id]` | Operations | ready | 7 → 9 | | #173 | Take back in its own column; title lines up; EN, ES captions. |
@@ -69,7 +75,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S52b | Settings: Domains | `/settings/domains` | Owner | done | 9 | 9 | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
 | S53 | Settings: Website | `/settings/website` | Owner | ready | 7 → 9 | | #164 | Replace and Remove match. |
 | S54 | Settings: Users and roles | `/settings/users` | Owner | ready | 7 → 9 | | #163 | Rows two lines; sign-in badge with last active under it. |
-| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 | Badges never wrap; Counties column narrower. |
+| S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 #269 | Badges never wrap; Counties column narrower. Round 2: counties wrap to a second line instead of cutting. |
 | S56 | Settings: Regional Center | `/settings/regional-centers/[id]` | Owner | ready | 7 → 9 | | | Checked under the list. |
 | S57 | Settings: Holidays | `/settings/holidays` | Owner | ready | 7 → 9 | | | Checked. |
 | S58 | Settings: Mileage | `/settings/mileage` | Owner | ready | 7 → 9 | | | Checked. |
@@ -86,7 +92,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S69 | Settings: Language | `/settings/language` | any staff | ready | 7 → 9 | | | Checked. |
 | S70 | Settings: other pages | `/settings/[page]` | Owner | done | | | | No page: all 17 settings pages are built; the catch-all only shows Not found. |
 | S71 | Support access | `/support` | operator ticket | later |  | |  | Needs an operator ticket. |
-| S72 | No access | `/no-access` | Consultant | review | 8 | |  | Clear words and a way back. Fine. |
+| S72 | No access | `/no-access` | Consultant | ready | 8 → 9 | |  | Clear words and a way back, at 1440 and 390. |
 
 ## Consultant app (`apps/field`)
 
@@ -141,11 +147,11 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | W01 | Home | `/` | none | ready | 7 → 9 | | #155 | Real crisis number, service cards, phone dock with Refer at the top. 1440 and 390 checked. |
 | W02 | Make a referral | `/referral` | none | ready | 8 → 9 | | #155 | Interpreter box on its own row. |
 | W03 | Referral sent | `/referral/sent` | none | ready | 9 | | | Test referral R-C604-E6DD sent 2026-12-14 (made-up). Reference, reply-by time and reply email shown; reload keeps the page; Spanish reads well; phone fine. Referral shows in staff Referrals with 23 h left. |
-| W04 | Card page | `/c/[token]` | none | todo | | | | |
+| W04 | Card page | `/c/[token]` | none | ready | 8 → 9 | | #264 | Crisis call first, 911, card code, staff note, noindex. An unknown or retired card no longer says "This person gets behavior support from us": it says "Someone may need help". Staff note names the consultant app. |
 | W05 | Resources | `/resources` | none | ready | 7 → 9 | | #155 | Full-width rows; whole row opens. |
 | W06 | Resource | `/resources/[id]` | none | ready | 9 | | | Checked at 1440. |
-| W07 | Careers | `/careers` | none | ready | 9 | | | No open jobs: clear empty state. Checked at 1440. |
-| W08 | Job | `/careers/[id]` | none | todo | | | | Dev has no open jobs. |
+| W07 | Careers | `/careers` | none | ready | 9 | | #265 | No open jobs: clear empty state. Checked at 1440. With one role the arrow sat mid-card; one role now fills the card. |
+| W08 | Job | `/careers/[id]` | none | ready | 8 → 9 | | #265 | Checked with a made-up Behavior technician role on dev. How to apply is a button ("Call to apply" or "Email your resume") with the number or address beside it. |
 | W09 | Privacy | `/privacy` | none | ready | 9 | | | In short box and On this page. Checked at 1440. |
 | W10 | Terms | `/terms` | none | ready | 9 | | #185 | Double period after Inc. fixed. |
 | W11 | Accessibility | `/accessibility` | none | ready | 9 | | | Checked at 1440. |
@@ -178,8 +184,8 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C06 | Tenant detail | `/tenants/[slug]` | Platform admin | done | 9 | 9 | #249 #251 | Created Dec 11 but live since Sep 27; feature switches apply at once with no ask (Facility portal off signs people out); 3 big beige "not set up" boxes with awkward words; "Phase 4." roadmap jargon; "Field app" vs "consultant app"; brand colour 3.0:1 with white shown with no warning |
 | C07 | Usage | `/usage` | Platform admin | done | 9 | 9 | #252 | Past months show today's Files stored (Oct = Dec numbers); "(D-16)" decision ID in the help text; says "use it for invoices" but no download; long column help on phone |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | done | 9 | 9 | #250 | Mark answered button stacked under the badge in State; no Email button (only a mailto link); phone card label/value ragged, "4 days ago" floats with no label |
-| C09 | Break-glass | `/break-glass` | Platform admin | fixing | 7 | 7 | | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page |
-| C10 | Audit log | `/audit-log` | Platform admin | fixing | 7 | | | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
+| C09 | Break-glass | `/break-glass` | Platform admin | ready | 7 → 9 | 7 | #254 #258 #260 #262 | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page Round 2 (checked on dev 2026-12-15): withdraw tested end to end; empty form shows its own errors; Why keeps its words; history is a compact phone card. |
+| C10 | Audit log | `/audit-log` | Platform admin | ready | 7 → 9 | | #257 #261 | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
 
 ## Emails
 
@@ -187,14 +193,22 @@ Emails are pages too. Each is reviewed in the dev test inbox after the page that
 
 | # | Email | Sent by | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E01 | Set your password | Console, Settings: Users | todo | | | | |
-| E02 | Reset your password | Forgot password | todo | | | | |
-| E03 | Portal sign-in code | Portal sign in | todo | | | | |
-| E04 | Plan to sign | Plan editor | todo | | | | |
-| E05 | Referral received | Make a referral | todo | | | | |
-| E06 | Private-pay invoice | Private-pay invoice | todo | | | | |
-| E07 | Walkthrough request | www Contact | todo | | | | |
-| E08 | New notices | Worker, every 15 minutes | fixing | | | | Brandon, 2026-12-14: "this email for notifications is useless", give context without private details. Now: the notice's own line as subject and heading, what to do, a button that opens it; several get a line a kind with how many. |
+| E01 | Set your password | Console, Settings: Users | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E02 | Reset your password | Forgot password | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E03 | Portal sign-in code | Portal sign in | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E04 | Plan to sign | Plan editor | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E05 | Referral received | Make a referral | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E06 | Private-pay invoice | Private-pay invoice | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. |
+| E07 | Walkthrough request | www Contact | ready | 9 | | #266 | Reviewed as one set in the previews, dark and light (2026-12-15): step numbers read in dark mode, one "Didn't expect this email?" line, real reference format. Has an Open Walkthroughs button. |
+| E08 | New notices | Worker, every 15 minutes | ready | 9 | | | Brandon, 2026-12-14: "this email for notifications is useless", give context without private details. Now: the notice's own line as subject and heading, what to do, a button that opens it; several get a line a kind with how many. Checked in the preview 2026-12-15: "Visit sent back to you", what to do, Open the visit. |
+| E09 | Portal invite | Client contacts | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E10 | Course for families | Training | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E11 | Course for staff | Training | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E12 | New referral | Make a referral | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E13 | Support access | Console, Break-glass | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E14 | New in the library | News and library | ready | 9 | | #266 | Reviewed with the set, 2026-12-15. |
+| E15 | Report ready | Reports, weekly email | ready | 9 | | #266 | Gained a line: it's on the Reports page. |
+| E16 | Send to IT | Settings: Domains | ready | 9 | | #266 #271 | One numbered block a record, each value copies whole; the words follow the record count. |
 
 ## Carried
 
