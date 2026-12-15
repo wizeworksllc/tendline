@@ -3994,6 +3994,8 @@ export interface PortalHome {
   training: PortalCourse[];
   /** Every plan in use, newest first: a family's quick list, and the newest per client on a facility's list. */
   plans: Array<{ clientId: string; planId: string; title: string; version: number; finalOn: string }>;
+  /** PORTAL-02: a facility contact's homes, the facilities their residents live in, by name, with how many live there. Empty for a family. */
+  homes: Array<{ id: string; name: string; residents: number }>;
   today: string;
   /** PORTAL-04: a house manager only; null for everyone else. */
   houseTraining: PortalHouseTraining | null;

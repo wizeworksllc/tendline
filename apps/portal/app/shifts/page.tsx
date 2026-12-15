@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { PortalRoster } from "@tendline/contracts";
+import { AgencyMark } from "@tendline/ui/agency-mark";
 import { ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
-import { READING, TopBar } from "@/components/top-bar";
-import { api } from "@/lib/api";
+import { LanguageLink, READING, TopBar } from "@/components/top-bar";
+import { api, getBranding } from "@/lib/api";
 import { clock, label, weekday } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** PORTAL-04: the house manager's shift roster, a week at a time. Anyone else gets Not found. */
+/** PORTAL-04: the house manager's shift roster, a week at a time, a place in their navigation. Anyone else gets Not found. */
 export default async function ShiftsPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const me = await signedIn();
   const { from } = await searchParams;
@@ -28,13 +29,18 @@ export default async function ShiftsPage({ searchParams }: { searchParams: Promi
   if (res.status === 403 || res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET /portal/shifts failed with ${res.status}`);
   const roster = (await res.json()) as PortalRoster;
-  const { lang, t } = await words(me);
+  const [{ lang, t }, branding] = await Promise.all([words(me), getBranding()]);
   const time = (x: { day: string; time: string }, day: string) => (x.day === day ? clock(x.time, lang) : `${clock(x.time, lang)} (${t.nextDay})`);
   const several = roster.facilities.length > 1;
   const placeOf = (id: string) => roster.facilities.find((f) => f.id === id)?.name ?? "";
   return (
     <>
-      <TopBar back={{ href: "/", label: t.back }} title={t.rosterTitle} className={READING} />
+      <TopBar
+        mark={branding ? <AgencyMark branding={branding} size="sm" /> : undefined}
+        title={t.rosterTitle}
+        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back="/shifts" />}
+        className={READING}
+      />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
 

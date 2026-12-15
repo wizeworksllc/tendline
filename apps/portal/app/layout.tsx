@@ -75,7 +75,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const me = bare ? null : await currentPerson();
   const { lang, t } = await words(me);
-  const places = { home: t.home, documents: t.documents, training: t.training, help: t.help };
+  const places = { home: t.home, documents: t.documents, shifts: t.shifts, training: t.training, help: t.help };
+  const access = { training: me?.training ?? false, houseManager: me?.houseManager ?? false };
 
   return (
     <html lang={lang} data-theme="tenant">
@@ -94,10 +95,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <>
               {/* Under 1024 px the dock is at the bottom; from 1024 px the sidebar is on the left and the page is a panel beside it. */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
-                <PortalSidebar data={await sidebarData(branding, me, lang, t, places)} />
+                <PortalSidebar data={await sidebarData(branding, me, lang, t, places, access)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
-              <PortalDock label={t.mainNav} labels={places} training={me?.training ?? false} />
+              <PortalDock label={t.mainNav} labels={places} access={access} />
               {/* PLAT-01 automatic logoff. */}
               {me && <IdleSignOut minutes={idleMinutesFrom(process.env)} lang={lang} stillHere="/api/still-here" />}
             </>
@@ -112,7 +113,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 
 /** The sidebar's words, the agency and the person, read on the server. */
-async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"]): Promise<PortalSidebarData> {
+async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"], access: PortalSidebarData["access"]): Promise<PortalSidebarData> {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   return {
@@ -125,7 +126,7 @@ async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, 
     },
     user: { name: me?.name ?? "", role: me?.facility ? t.roleFacility : t.roleFamily, initials: me ? initials(null, me.name) : "" },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
-    training: me?.training ?? false,
+    access,
     places,
     labels: {
       nav: t.mainNav,

@@ -46,13 +46,13 @@ export default async function HomePage() {
     <>
       <TopBar
         mark={<AgencyMark branding={branding} size="sm" />}
-        title={facility ? home.me.name : t.hi(firstName)}
+        title={t.hi(firstName)}
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
         className={READING}
       />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
         {facility ? (
-          <p className="text-sm text-secondary md:text-base">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
+          <HomesLine home={home} lang={lang} t={t} />
         ) : (
           <div className="flex flex-col gap-0.5">
             <span className="text-sm text-secondary">{t.signedInFor}</span>
@@ -192,9 +192,27 @@ export default async function HomePage() {
   );
 }
 
-/** When a visit is: "today 4:00 PM" style words for a list, or the full day and time. */
-function visitWhen(v: PortalVisit, today: string, lang: Lang) {
-  return { day: v.start.day === today ? null : weekday(v.start.day, lang), time: clock(v.start.time, lang) };
+/** A next visit's day and time, as the family home and a facility's list both write it: "Today" or "Thu, December 17", and "10:45 AM". */
+function visitWhen(v: PortalVisit, today: string, lang: Lang, t: PortalWords) {
+  return { day: v.start.day === today ? t.today : label(weekday(v.start.day, lang), lang), time: clock(v.start.time, lang) };
+}
+
+/**
+ * Under a facility's greeting: the home and how many residents it has, "Sunrise Group Home · 5 residents".
+ * Residents in two or three homes name them all; more than three say how many homes.
+ */
+function HomesLine({ home, lang, t }: { home: PortalHome; lang: Lang; t: PortalWords }) {
+  const homes = home.homes.length > 3 ? t.homesCount(home.homes.length) : new Intl.ListFormat(lang, { type: "conjunction" }).format(home.homes.map((h) => h.name));
+  const count = t.residentCount(home.me.clients.length);
+  return homes ? (
+    <p className="text-xl font-semibold">
+      {homes}
+      {/* The dot stays with the home's name and the count stays whole when a phone wraps the line. */}
+      <span className="font-normal whitespace-nowrap text-secondary">{`\u00a0· ${count}`}</span>
+    </p>
+  ) : (
+    <p className="text-xl font-semibold">{count}</p>
+  );
 }
 
 function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePhone: string | null; lang: Lang; t: PortalWords }) {
@@ -205,14 +223,15 @@ function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePh
         <Heading level={2} size={6}>{many ? t.nextVisits : t.nextVisit}</Heading>
         {home.me.clients.map((c) => {
           const v = home.nextVisits.find((x) => x.clientId === c.id);
+          const when = v ? visitWhen(v, home.today, lang, t) : null;
           return (
             <div key={c.id} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 flex-col gap-0.5">
                 {many && <span className="text-sm font-medium text-secondary">{c.name}</span>}
-                {v ? (
+                {v && when ? (
                   <>
                     <span className="font-semibold">
-                      {v.start.day === home.today ? t.today : label(weekday(v.start.day, lang), lang)} · <span className="whitespace-nowrap">{clock(v.start.time, lang)}</span>
+                      {when.day} · <span className="whitespace-nowrap">{when.time}</span>
                     </span>
                     <span className="text-sm text-secondary">
                       {t.with(v.staff.name, v.staff.role, v.staff.form)} · {t.visitPlace[v.place]}
@@ -334,16 +353,18 @@ function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
 
 /**
  * A facility's residents, by initials only: shift staff share the screen. A
- * phone or tablet reads a list; from 1024 px a table with the plan, the next
- * visit and "Read the update" on a plan made final in the last 7 days.
+ * phone or tablet reads a list; from 1024 px a table with the plan by its name,
+ * the next visit and "Updated" on a plan made final in the last 7 days. A row
+ * with a plan opens it, wherever it is clicked (D-64). Under the list, who else
+ * sees it.
  */
 function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string; lang: Lang; t: PortalWords }) {
   const rows = home.me.clients.map((c) => {
     const plan = home.plans.find((p) => p.clientId === c.id);
     const v = home.nextVisits.find((x) => x.clientId === c.id);
-    const when = v ? visitWhen(v, home.today, lang) : null;
+    const w = v ? visitWhen(v, home.today, lang, t) : null;
     const fresh = plan ? daysBetween(plan.finalOn, home.today) <= UPDATE_DAYS : false;
-    return { id: c.id, who: initials(c.name), plan, when, fresh };
+    return { id: c.id, who: initials(c.name), plan, when: w ? `${w.day} · ${w.time}` : null, fresh };
   });
   return (
     <Card className="card-table">
@@ -354,17 +375,12 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
         </div>
         <ul className="flex flex-col lg:hidden">
           {rows.map(({ id, who, plan, when, fresh }) => {
-            const detail = [
-              plan ? t.residentPlan(plan.version) : t.noPlanYet,
-              when ? (when.day ? t.visitOn(`${when.day} ${when.time}`) : t.visitToday(when.time)) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ");
             const body = (
               <>
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                   <span className="font-semibold">{who}</span>
-                  <span className="text-sm text-secondary">{detail}</span>
+                  <span className="text-sm text-secondary">{plan ? plan.title : t.noPlanYet}</span>
+                  <span className="text-sm text-secondary">{t.visitOn(when ?? t.notBooked)}</span>
                   {fresh && (
                     <Badge color="warning" variant="soft" className="mt-1">
                       {t.readUpdate}
@@ -394,48 +410,37 @@ function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string
               <th scope="col">{t.colResident}</th>
               <th scope="col">{t.colPlan}</th>
               <th scope="col">{t.colNextVisit}</th>
-              <th scope="col">
-                <span className="sr-only">{t.colStatus}</span>
-              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ id, who, plan, when, fresh }) => (
-              <tr key={id} className="row-link-host">
+              <tr key={id} className={plan ? "row-link-host" : undefined}>
                 <th scope="row" className="font-semibold">{who}</th>
                 <td>
                   {plan ? (
-                    <span className="flex flex-col gap-0.5">
-                      <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary row-link">
-                        {t.planVersion(plan.version)}
-                      </Link>
+                    <span className="flex flex-col items-start gap-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary row-link">
+                          {plan.title}
+                        </Link>
+                        {fresh && (
+                          <Badge color="warning" variant="soft">
+                            {t.readUpdate}
+                          </Badge>
+                        )}
+                      </span>
                       {fresh && <span className="text-sm text-secondary">{t.finalOn(longDay(plan.finalOn, lang, home.today))}</span>}
                     </span>
                   ) : (
                     <span className="text-secondary">{t.noPlanYet}</span>
                   )}
                 </td>
-                <td>
-                  {when ? (
-                    <span className="flex flex-col gap-0.5">
-                      <span className="whitespace-nowrap">{when.day ? label(when.day, lang) : t.today}</span>
-                      <span className="text-sm text-secondary">{when.time}</span>
-                    </span>
-                  ) : (
-                    <span className="text-secondary">{t.notBooked}</span>
-                  )}
-                </td>
-                <td>
-                  {fresh && (
-                    <Badge color="warning" variant="soft">
-                      {t.readUpdate}
-                    </Badge>
-                  )}
-                </td>
+                <td className="whitespace-nowrap">{when ?? <span className="text-secondary">{t.notBooked}</span>}</td>
               </tr>
             ))}
           </tbody>
         </Table>
+        <p className="pt-2 pb-3 text-sm text-secondary lg:pb-0">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
       </CardBody>
     </Card>
   );

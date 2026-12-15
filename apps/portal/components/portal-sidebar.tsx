@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place } from "@/lib/places";
+import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place, type PlaceAccess } from "@/lib/places";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -15,14 +15,14 @@ export interface PortalSidebarData {
   user: SidebarProps["user"];
   /** The saved choice on this device, or null so the viewport decides (navigation.md §11). */
   collapsed: boolean | null;
-  training: boolean;
+  access: PlaceAccess;
   places: Record<Place, string>;
   labels: SidebarProps["labels"];
 }
 
 /**
- * The portal's sidebar from 1024 px: the agency, Home, Documents, Training
- * when a course is assigned, and Help, then the person. Under 1024 px the
+ * The portal's sidebar from 1024 px: the agency, Home, Documents, Shifts for
+ * a house manager, Training when a course is assigned, and Help, then the person. Under 1024 px the
  * portal dock takes its place. Sign out sits beside the person, as in the
  * staff app; on a phone it is on Help. The other language is at the end of
  * each page's heading.
@@ -40,7 +40,7 @@ export function PortalSidebar({ data }: { data: PortalSidebarData }) {
   const sections: SidebarProps["sections"] = [
     {
       id: "places",
-      items: placesFor(data.training).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path) })),
+      items: placesFor(data.access).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path) })),
     },
   ];
 

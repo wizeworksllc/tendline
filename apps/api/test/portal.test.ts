@@ -750,6 +750,10 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     });
     const roster = await json<PortalRoster>(await keon.call("/portal/shifts", PORTAL));
     expect(roster.facilities).toEqual([{ id: expect.any(String), name: "Oak House" }]);
+    // PORTAL-02: the home names the house and how many residents live there; a family has no house.
+    expect((await json<PortalHome>(await keon.call("/portal/home", PORTAL))).homes).toEqual([{ id: roster.facilities[0]!.id, name: "Oak House", residents: 1 }]);
+    expect((await json<PortalHome>(await lia.call("/portal/home", PORTAL))).homes).toEqual([{ id: roster.facilities[0]!.id, name: "Oak House", residents: 1 }]);
+    expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).homes).toEqual([]);
     expect(roster.people.map((p) => p.name)).toEqual(["Keon Walker", "Lia Moss", "Max Rowe"]);
     expect(roster.days).toHaveLength(7);
     expect(roster.days[0]).toBe(roster.today);
