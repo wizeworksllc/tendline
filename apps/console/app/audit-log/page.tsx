@@ -171,7 +171,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                       <span className="block text-sm text-secondary @4xl:hidden">{e.operator.name}</span>
                     </td>
                     <td className="hidden @xl:table-cell"><Agency e={e} /></td>
-                    <td className="hidden @xl:table-cell @5xl:max-w-md">{facts}</td>
+                    <td className="hidden @xl:table-cell @5xl:max-w-md">{facts ?? <span className="text-secondary">{t.detailNotRecorded}</span>}</td>
                   </tr>
                 );
               })}

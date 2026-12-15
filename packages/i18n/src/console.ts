@@ -15,6 +15,8 @@ const USAGE_NAMES = { tenant: "Tenant", activeStaff: "Active staff", visits: "Vi
 
 export const consoleWords = {
   product: "Operator console",
+  /** C10: an older log row that did not keep its facts. The log is append-only, so it stays as it was written. */
+  detailNotRecorded: "Not recorded",
   nav: { main: "Console", tenants: "Tenants", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", auditLog: "Audit log" },
   /** TEN-10: the Tenants page's count of what is open on Break-glass, read from the same list as the sidebar's badge. */
   openRequests: {
