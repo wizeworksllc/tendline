@@ -124,7 +124,8 @@ export interface MailWords {
   /** TEN-02: the steps to connect a web address, sent to whoever looks after the agency's DNS. Addresses and records only. */
   domainSteps: {
     subject: (agency: string) => string;
-    preheader: (host: string) => string;
+    /** E-mail domain steps: the count says how many records, so one record never reads "two". */
+    preheader: (host: string, count: number) => string;
     heading: (host: string) => string;
     lede: (agency: string, host: string) => string;
     steps: (count: number) => string[];
@@ -135,7 +136,7 @@ export interface MailWords {
     /** The record's whole name, for DNS hosts that want it. */
     fullName: string;
     value: string;
-    after: string;
+    after: (count: number) => string;
     why: (agency: string) => string;
   };
   reportReady: {
@@ -308,7 +309,7 @@ const en: MailWords = {
   },
   domainSteps: {
     subject: (agency) => `Connect a web address for ${agency}`,
-    preheader: (host) => `Two DNS records for ${host}.`,
+    preheader: (host, count) => (count === 1 ? `One DNS record for ${host}.` : `${count} DNS records for ${host}.`),
     heading: (host) => `Connect ${host}`,
     lede: (agency, host) => `${agency} uses Tendline and wants ${host} to open its app. Please add the records below in the DNS settings where ${host} is registered.`,
     steps: (count) => [
@@ -321,7 +322,7 @@ const en: MailWords = {
     name: "Name",
     fullName: "Full name, if your DNS host asks for it",
     value: "Value",
-    after: "Tendline checks the records by itself and connects the address once both are there. Nothing else to do.",
+    after: (count) => `Tendline checks by itself and connects the address once ${count === 1 ? "the record is" : "the records are"} there. Nothing else to do.`,
     why: (agency) => `Sent because someone at ${agency} asked Tendline to send you these steps. It holds no client details.`,
   },
   reportReady: {
@@ -499,7 +500,7 @@ const es: MailWords = {
   },
   domainSteps: {
     subject: (agency) => `Conectar una dirección web de ${agency}`,
-    preheader: (host) => `Dos registros DNS para ${host}.`,
+    preheader: (host, count) => (count === 1 ? `Un registro DNS para ${host}.` : `${count} registros DNS para ${host}.`),
     heading: (host) => `Conectar ${host}`,
     lede: (agency, host) => `${agency} usa Tendline y quiere que ${host} abra su aplicación. Agregue los registros de abajo en los ajustes de DNS donde está registrado ${host}.`,
     steps: (count) => [
@@ -512,7 +513,7 @@ const es: MailWords = {
     name: "Nombre",
     fullName: "Nombre completo, si su proveedor de DNS lo pide",
     value: "Valor",
-    after: "Tendline revisa los registros por su cuenta y conecta la dirección cuando ambos están. No hay que hacer nada más.",
+    after: (count) => `Tendline revisa por su cuenta y conecta la dirección cuando ${count === 1 ? "el registro esté listo" : "los registros estén listos"}. No hay que hacer nada más.`,
     why: (agency) => `Se envía porque alguien de ${agency} pidió a Tendline que le enviara estos pasos. No incluye datos de clientes.`,
   },
   reportReady: {
