@@ -9,7 +9,6 @@ import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock } from "@/lib/format";
 import { approveLines, requestState } from "@/lib/requests";
-import { STACK_LINE } from "@/lib/stack";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Break-glass" };
@@ -119,9 +118,9 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                   <thead>
                     <tr>
                       <th scope="col">Started</th>
-                      <th scope="col">Operator</th>
-                      <th scope="col">{w.agency}</th>
-                      <th scope="col">Reason</th>
+                      <th scope="col" className="hidden @xl:table-cell">Operator</th>
+                      <th scope="col" className="hidden @xl:table-cell">{w.agency}</th>
+                      <th scope="col" className="hidden @xl:table-cell">Reason</th>
                       <th scope="col" className="hidden whitespace-nowrap @5xl:table-cell">Approved by</th>
                       <th scope="col" className="hidden @5xl:table-cell">Ends</th>
                     </tr>
@@ -130,27 +129,37 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
                     {page.recent.map((r) => (
                       <tr key={r.id}>
                         <th scope="row" className="font-normal">
-                          <span className="flex flex-col items-start gap-0.5">
+                          {/* A phone: the same compact card as Tenants and the Audit log (C10). */}
+                          <span className="flex min-w-0 flex-col gap-0.5 @xl:hidden">
+                            <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover font-semibold">{r.tenant.name}</Link>
+                            <span className="text-sm text-secondary">
+                              {r.requestedBy.name} · {what(r)} · {neverStarted(r) ? w.asked(c.at(r.requestedAt)) : c.at(r.decidedAt ?? r.requestedAt)}
+                            </span>
+                            <span className="mt-1">{r.reason}</span>
+                            {r.ticket && <span className="font-mono text-sm text-secondary">{r.ticket}</span>}
+                            <span className="mt-1">{ending(r)}</span>
+                          </span>
+                          <span className="hidden flex-col items-start gap-0.5 @xl:flex">
                             {neverStarted(r) ? (
                               <>
                                 <span className="text-secondary">{w.neverStarted}</span>
-                                <span className="text-sm text-secondary">{w.asked(c.at(r.requestedAt))}</span>
+                                <span className="whitespace-nowrap text-sm text-secondary">{w.asked(c.at(r.requestedAt))}</span>
                               </>
                             ) : (
                               <span className="whitespace-nowrap font-semibold">{r.decidedAt ? c.at(r.decidedAt) : c.at(r.requestedAt)}</span>
                             )}
                             {/* Narrower than 1024 px there is no Ends column: how it ended sits under when it started. */}
-                            <span className="@5xl:hidden">{ending(r)}</span>
+                            <span className="whitespace-nowrap @5xl:hidden">{ending(r)}</span>
                           </span>
                         </th>
-                        <td data-label="Operator">{r.requestedBy.name}</td>
-                        <td data-label={w.agency} className={STACK_LINE}>
+                        <td className="hidden whitespace-nowrap @xl:table-cell">{r.requestedBy.name}</td>
+                        <td className="hidden @xl:table-cell">
                           <span className="inline-flex flex-col gap-0.5">
                             <Link href={`/tenants/${r.tenant.slug}`} className="link link-hover">{r.tenant.name}</Link>
                             <span className="text-sm text-secondary">{what(r)}</span>
                           </span>
                         </td>
-                        <td data-label="Reason" className={`@5xl:max-w-md ${STACK_LINE}`}>
+                        <td className="hidden @xl:table-cell @5xl:max-w-md">
                           <span className="inline-flex flex-col gap-0.5">
                             <span>{r.reason}</span>
                             {r.ticket && <span className="font-mono text-sm text-secondary">{r.ticket}</span>}
