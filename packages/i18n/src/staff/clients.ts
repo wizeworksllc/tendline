@@ -39,8 +39,6 @@ const en = {
     title: "Clients",
     loading: "Loading clients",
     activeCount: (n: number) => `${n} active`,
-    ending: (n: number) => `${n} ending soon`,
-    unauthorized: (n: number) => `${n} can't be billed`,
     onHold: (n: number) => `${n} ${n === 1 ? "client is" : "clients are"} on hold. Their records and authorizations stay as they are.`,
     discharged: (n: number) => `${n} discharged ${n === 1 ? "client" : "clients"}. Records are kept and can be made active again.`,
     statusTabs: "Client status",
@@ -49,10 +47,16 @@ const en = {
     myCaseload: "My caseload",
     show: "Show",
     all: "All",
-    endingSoon: "Ending in 30 days",
+    /**
+     * The Show pills and the counts in the line under the title: the same words in both places,
+     * so a count reads as the pill it opens (page review S08). Keyed by CLIENT_ATTENTION.
+     */
+    attention: {
+      ending: { pill: "Ending in 30 days", count: (n: number): string => `${n} ending in 30 days` },
+      unauthorized: { pill: "No open authorization", count: (n: number): string => `${n} with no open authorization` },
+      intake: { pill: "No plan", count: (n: number): string => `${n} with no plan` },
+    },
     noOpenAuth: "No open authorization",
-    intake: "Intake",
-    intakeCount: (n: number): string => `${n} without a plan`,
     intakeLabel: "Intake",
     exportClients: "Export",
     /** On a phone the center, BCBA and sort sit behind one button, with Export. */
@@ -865,8 +869,6 @@ const es: Words = {
     title: "Clientes",
     loading: "Cargando clientes",
     activeCount: (n) => `${n} ${n === 1 ? "activo" : "activos"}`,
-    ending: (n) => `${n} ${n === 1 ? "termina" : "terminan"} pronto`,
-    unauthorized: (n) => `${n} ${n === 1 ? "no se puede" : "no se pueden"} facturar`,
     onHold: (n) => `${n} ${n === 1 ? "cliente está" : "clientes están"} en pausa. Sus expedientes y autorizaciones quedan como están.`,
     discharged: (n) =>
       `${n} ${n === 1 ? "cliente dado de alta" : "clientes dados de alta"}. Los expedientes se guardan y pueden volver a activarse.`,
@@ -876,10 +878,12 @@ const es: Words = {
     myCaseload: "Mis clientes",
     show: "Mostrar",
     all: "Todos",
-    endingSoon: "Terminan en 30 días",
+    attention: {
+      ending: { pill: "Terminan en 30 días", count: (n) => `${n} ${n === 1 ? "termina" : "terminan"} en 30 días` },
+      unauthorized: { pill: "Sin autorización abierta", count: (n) => `${n} sin autorización abierta` },
+      intake: { pill: "Sin plan", count: (n) => `${n} sin plan` },
+    },
     noOpenAuth: "Sin autorización abierta",
-    intake: "Admisión",
-    intakeCount: (n) => `${n} sin plan`,
     intakeLabel: "Admisión",
     exportClients: "Exportar",
     filters: "Filtros",

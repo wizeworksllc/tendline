@@ -374,7 +374,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     });
   }
 
-  // ?status=active|on_hold|discharged  ?rc=<Regional Center id>  ?attention=ending|unauthorized  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
+  // ?status=active|on_hold|discharged  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
   // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
   r.get("/clients/export", async (c) => {

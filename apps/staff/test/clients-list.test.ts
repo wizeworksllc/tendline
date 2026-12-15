@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { CLIENT_ATTENTION } from "@tendline/contracts";
 import { staffWords, terms } from "@tendline/i18n";
 import { unitsOverShort } from "../lib/format";
 
@@ -11,12 +12,23 @@ describe("clients list (page review S08)", () => {
   it("CLIENT-01 puts the counts on one short line, in English and Spanish", () => {
     const en = staffWords("en").clients.list;
     const es = staffWords("es").clients.list;
-    expect([en.activeCount(49), en.ending(3), en.unauthorized(9), en.intakeCount(8)].join(" · ")).toBe(
-      "49 active · 3 ending soon · 9 can't be billed · 8 without a plan",
-    );
-    expect([es.activeCount(1), es.ending(1), es.unauthorized(2), es.intakeCount(8)].join(" · ")).toBe(
-      "1 activo · 1 termina pronto · 2 no se pueden facturar · 8 sin plan",
-    );
+    const line = (w: typeof en, n: number[]) => [w.activeCount(n[0]!), ...CLIENT_ATTENTION.map((a, i) => w.attention[a].count(n[i + 1]!))].join(" · ");
+    expect(line(en, [49, 3, 9, 8])).toBe("49 active · 3 ending in 30 days · 9 with no open authorization · 8 with no plan");
+    expect(line(es, [1, 1, 2, 8])).toBe("1 activo · 1 termina en 30 días · 2 sin autorización abierta · 8 sin plan");
+  });
+
+  it("CLIENT-01 CLIENT-02 says each count under the title in its Show pill's words (page review S08)", () => {
+    for (const lang of ["en", "es"] as const) {
+      const w = staffWords(lang).clients.list;
+      for (const a of CLIENT_ATTENTION) {
+        expect(w.attention[a].count(8).toLowerCase()).toContain(w.attention[a].pill.toLowerCase());
+      }
+    }
+    // The pills and the line come from one list, and each count links to its pill's filter.
+    const page = read("app/clients/page.tsx");
+    expect(page).toContain("const shows = CLIENT_ATTENTION.map(");
+    expect(page).toContain("<Link href={s.href} className=\"link link-primary\">{s.words.count(s.count)}</Link>");
+    expect(page).toContain("...shows.map((s) => ({ label: s.words.pill, href: s.href,");
   });
 
   it("CLIENT-01 names intake with a short badge (D-62)", () => {
