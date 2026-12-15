@@ -51,10 +51,10 @@ export function RangeToolbar({ from, to, today, staff }: { from: string; to: str
         <DateField mode="pick" lang={lang} labelledBy={`${toId}-label`} value={to} min={from} onValueChange={(next) => next && router.push(href({ to: next }), { scroll: false })} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
       </div>
       <Join aria-label={t.quick}>
-        <Link href={href(thisMonth)} className={`btn join-item ${on(thisMonth) ? "btn-active" : ""}`} aria-current={on(thisMonth) ? "true" : undefined}>
+        <Link href={href(thisMonth)} className={`btn join-item ${on(thisMonth) ? "btn-primary" : ""}`} aria-current={on(thisMonth) ? "true" : undefined}>
           {t.thisMonth}
         </Link>
-        <Link href={href(previous)} className={`btn join-item ${on(previous) ? "btn-active" : ""}`} aria-current={on(previous) ? "true" : undefined}>
+        <Link href={href(previous)} className={`btn join-item ${on(previous) ? "btn-primary" : ""}`} aria-current={on(previous) ? "true" : undefined}>
           {t.lastMonth}
         </Link>
       </Join>
