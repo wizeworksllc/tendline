@@ -163,6 +163,9 @@ export interface SiteWords {
   backHome: string;
   /** Card page */
   cardTitle: (agency: string) => string;
+  /** W04: a card we don't know, or one no longer in use. The page can't say who carries it. */
+  cardTitleUnknown: string;
+  cardBodyUnknown: string;
   cardBody: string;
   call: (phone: string) => string;
   dayOrNight: string;
@@ -438,6 +441,8 @@ const en: SiteWords = {
   sendAnother: "Make another referral",
   backHome: "Back to home",
   cardTitle: (agency) => `This person gets behavior support from ${agency}`,
+  cardTitleUnknown: "Someone may need help",
+  cardBodyUnknown: "If they seem upset or unsafe, stay calm, give them space, and call us. We can talk you through it.",
   cardBody: "If they seem upset or unsafe, stay calm, give them space, and call us. We know them and can talk you through it.",
   call: (phone) => `Call ${phone}`,
   dayOrNight: "Day or night",
@@ -446,7 +451,7 @@ const en: SiteWords = {
   call911: "Call 911",
   cardCode: (code) => `Card ${code}. Give this code when you call, so we can find the right plan.`,
   cardStaffTitle: (agency) => `${agency} staff`,
-  cardStaffBody: "Scan this card from the Tendline app to check in. This page never shows who the card belongs to.",
+  cardStaffBody: "Scan this card from the consultant app to check in. This page never shows who the card belongs to.",
   cardInactive: "This card is no longer in use. If someone needs help now, call us.",
   cardUnknown: "We don't know this card. If someone needs help now, call us.",
   notFoundTitle: "Page not found",
@@ -974,6 +979,8 @@ const es: SiteWords = {
   sendAnother: "Enviar otro referido",
   backHome: "Volver al inicio",
   cardTitle: (agency) => `Esta persona recibe apoyo de conducta de ${agency}`,
+  cardTitleUnknown: "Alguien puede necesitar ayuda",
+  cardBodyUnknown: "Si parece alterada o en peligro, mantenga la calma, dele espacio y llámenos. Podemos guiarle por teléfono.",
   cardBody: "Si parece alterada o en peligro, mantenga la calma, dele espacio y llámenos. La conocemos y podemos guiarle.",
   call: (phone) => `Llame al ${phone}`,
   dayOrNight: "De día o de noche",
@@ -981,7 +988,7 @@ const es: SiteWords = {
   call911: "Llame al 911",
   cardCode: (code) => `Tarjeta ${code}. Dé este código cuando llame, para encontrar el plan correcto.`,
   cardStaffTitle: (agency) => `Personal de ${agency}`,
-  cardStaffBody: "Escanee esta tarjeta desde la app Tendline para registrar la llegada. Esta página nunca muestra de quién es la tarjeta.",
+  cardStaffBody: "Escanee esta tarjeta desde la app de consultores para registrar la llegada. Esta página nunca muestra de quién es la tarjeta.",
   cardInactive: "Esta tarjeta ya no se usa. Si alguien necesita ayuda ahora, llámenos.",
   cardUnknown: "No reconocemos esta tarjeta. Si alguien necesita ayuda ahora, llámenos.",
   notFoundTitle: "No encontramos la página",

@@ -31,6 +31,8 @@ async function lookUp(token: string): Promise<string | null | "unknown"> {
 export default async function CardPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [branding, site, { t, lang }, code] = await Promise.all([getBranding(), getSite(), words(), lookUp(token)]);
+  // W04: only a card in use can say "this person gets support from us"; an unknown or retired card cannot.
+  const known = code !== "unknown" && code !== null;
   if (!branding) return null;
   const phone = branding.crisisLineNumber ?? site.mainPhone;
   const shortName = branding.shortName ?? branding.displayName;
@@ -49,8 +51,8 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
       {/* Phone: one column, the call first after the words. Desktop: the words and the card code on the left, the calls and the staff note on the right (the mockup). */}
       <main id="content" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 pt-6 pb-5 lg:max-w-5xl lg:flex-none lg:flex-row lg:items-start lg:gap-8 lg:px-8 lg:pt-14">
         <div className="contents lg:flex lg:flex-[999_1_28rem] lg:flex-col lg:gap-4">
-          <Heading level={1} size={2} className="order-1 text-balance">{t.cardTitle(branding.displayName)}</Heading>
-          <p className="order-2 text-base text-secondary lg:text-lg">{t.cardBody}</p>
+          <Heading level={1} size={2} className="order-1 text-balance">{known ? t.cardTitle(branding.displayName) : t.cardTitleUnknown}</Heading>
+          <p className="order-2 text-base text-secondary lg:text-lg">{known ? t.cardBody : t.cardBodyUnknown}</p>
           <div className="order-5">
             {code === "unknown" ? (
               <p>{t.cardUnknown}</p>
