@@ -32,7 +32,7 @@ describe("TEN-02 an address's status in words", () => {
     expect(s.badge).toBe("Fix needed");
     expect(s.tone).toBe("warning");
     expect(s.line).toBe("Something is wrong. The fix is below.");
-    expect(s.fixes).toEqual(["We found a different value: parking.example.net. Change it to edge.dev.tendline.app."]);
+    expect(s.fixes).toEqual(["Your address points to parking.example.net, not to Tendline. Change that record to edge.dev.tendline.app."]);
     const t = domainStatus(row({ state: "wrong", problems: [{ code: "token_other", found: "tendline-verify=old" }] }), es);
     expect(t.fixes[0]).toBe(`El registro TXT tiene otro valor: tendline-verify=old. Cámbielo a ${records[1]!.value}.`);
   });
