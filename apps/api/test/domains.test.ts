@@ -231,7 +231,7 @@ describe("TEN-02 Send to IT and Remove", () => {
     expect((await auditRows(ids.demo, row.id)).filter((r) => r.action === "share")).toHaveLength(5);
   });
 
-  it("TEN-02 removes an address and logs it; the agency's last working staff app address stays", async () => {
+  it("TEN-02 removes an address and logs it; an address Tendline made stays", async () => {
     const row = (await listOf("demo")).find((d) => d.host === "harbor-demo.test")!;
     expect((await staffCall("demo", `/settings/domains/${row.id}`, { method: "DELETE" })).status).toBe(200);
     expect((await listOf("demo")).some((d) => d.id === row.id)).toBe(false);
@@ -239,7 +239,11 @@ describe("TEN-02 Send to IT and Remove", () => {
 
     await t.owner.db.execute(sql`update platform.tenants set status = 'active' where id = ${ids.tk}`);
     const tkApp = (await listOf("tk")).find((d) => d.host === "app.tk.localhost")!;
-    expect(await message(await staffCall("tk", `/settings/domains/${tkApp.id}`, { method: "DELETE" }))).toMatch(/keeps at least one working staff app address/);
+    expect(tkApp.byTendline).toBe(true);
+    const refused = await staffCall("tk", `/settings/domains/${tkApp.id}`, { method: "DELETE" });
+    expect(refused.status).toBe(403);
+    expect(await message(refused)).toMatch(/Tendline looks after this address/);
+    expect((await listOf("tk")).some((d) => d.id === tkApp.id)).toBe(true);
   });
 });
 

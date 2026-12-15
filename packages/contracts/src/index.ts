@@ -2898,6 +2898,8 @@ export interface DomainSetupRow {
   /** Empty for an address Tendline made itself, which needs no record. */
   records: DomainRecord[];
   checkedAt: string | null;
+  /** TEN-02: Tendline made this address (a platform name). Only a platform admin can remove it, so an Owner can't lock their staff out. */
+  byTendline: boolean;
 }
 
 /** GET /api/v1/settings/domains. */

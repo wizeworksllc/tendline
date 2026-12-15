@@ -160,6 +160,7 @@ export function setupRow(
     state: verified ? "connected" : (d.checkState ?? "waiting"),
     problems: verified ? [] : (d.checkProblems as CheckResult["problems"]),
     records: madeByTendline(d.host, apex) ? [] : domainRecords(d.host, d.verifyToken, edge),
+    byTendline: madeByTendline(d.host, apex),
     checkedAt: d.checkedAt ? d.checkedAt.toISOString() : null,
   };
 }
@@ -268,6 +269,8 @@ export function domainRoutes(db: Db, opts: DomainRouteOptions) {
   r.delete("/domains/:id", async (c) => {
     const d = await one(c, c.req.param("id"));
     if (!d) return fail(c, 404, "NOT_FOUND", "Not found");
+    // An address Tendline made is the one staff, consultants and families already use: only Tendline takes it away.
+    if (madeByTendline(d.host, apex)) return fail(c, 403, "TENDLINE_ADDRESS", "Tendline looks after this address. Ask Tendline support to change it");
     try {
       await removeAgencyDomain(db, c.var.tenantId, d.id);
     } catch (e) {

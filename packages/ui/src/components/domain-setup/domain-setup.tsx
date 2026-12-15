@@ -73,6 +73,8 @@ export interface DomainManagerProps {
   check: (id: string, manual: boolean) => Promise<DomainSetupRow | { error: string }>;
   sendToIt: (id: string, email: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
+  /** Staff app: an address Tendline made has no Remove; only a platform admin takes it away. */
+  keepTendlineAddresses?: boolean;
   /** Console only: make an address the app's main one. */
   makeMain?: (id: string) => Promise<string | null>;
   /** After a change: open this address (or none) and read the page again. */
@@ -360,7 +362,7 @@ function DomainPanel(
           </Heading>
           <span className="text-sm text-secondary">{p.kindNames[row.kind]}</span>
         </div>
-        {canEdit && <PanelActions {...p} />}
+        {canEdit && !(p.keepTendlineAddresses && row.byTendline) && <PanelActions {...p} />}
       </div>
 
       {/* Step 5: the status, read out when it changes. */}
