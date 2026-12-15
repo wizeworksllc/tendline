@@ -3,7 +3,7 @@
 // clinical terms. The agency's name and phone numbers come from its settings.
 import { possessive } from "./possessive.ts";
 import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
-import type { DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
+import type { ContentKind, DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 export interface PortalWords {
@@ -362,7 +362,13 @@ export interface PortalWords {
   /** News and library (CONTENT-02, CONTENT-06) */
   fromAgency: (agency: string) => string;
   fromAgencyLede: string;
-  backToDocuments: string;
+  /** The article's way back, to the place it was opened from: "Back to Help". */
+  backTo: (place: string) => string;
+  /** The line under an article's title starts with what it is (page review): a guide or a news item. */
+  itemKind: Record<ContentKind, string>;
+  /** Under an article: up to three others of its kind, then the way to all of them on Documents. */
+  moreOfKind: Record<ContentKind, string>;
+  seeAllNews: (n: number) => string;
   publishedOn: (date: string) => string;
   shownUntil: (date: string) => string;
   contentFallback: string;
@@ -690,7 +696,10 @@ const en: PortalWords = {
   goHome: "Go home",
   fromAgency: (agency) => `From ${agency}`,
   fromAgencyLede: "News and guides the agency wrote for families and facilities.",
-  backToDocuments: "Back to Documents",
+  backTo: (place) => `Back to ${place}`,
+  itemKind: { article: "Guide", announcement: "News" },
+  moreOfKind: { article: "More guides", announcement: "More news" },
+  seeAllNews: (n) => `See all ${n} news items`,
   publishedOn: (date) => `Posted ${date}`,
   shownUntil: (date) => `Shown until ${date}`,
   contentFallback: "There is no Spanish version of this page yet, so it shows in English.",
@@ -1020,7 +1029,10 @@ const es: PortalWords = {
   goHome: "Ir al inicio",
   fromAgency: (agency) => `De ${agency}`,
   fromAgencyLede: "Noticias y guías que la agencia escribió para familias y centros.",
-  backToDocuments: "Volver a Documentos",
+  backTo: (place) => `Volver a ${place}`,
+  itemKind: { article: "Guía", announcement: "Noticia" },
+  moreOfKind: { article: "Más guías", announcement: "Más noticias" },
+  seeAllNews: (n) => `Ver las ${n} noticias`,
   publishedOn: (date) => `Publicado el ${date}`,
   shownUntil: (date) => `Visible hasta el ${date}`,
   contentFallback: "Esta página aún no tiene versión en español, así que se muestra en inglés.",

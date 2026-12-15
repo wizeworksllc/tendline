@@ -26,6 +26,12 @@ export interface PlaceAccess {
 export const placesFor = ({ training, houseManager }: PlaceAccess) =>
   PLACES.filter((p) => (p.key === "training" ? training || houseManager : p.key === "shifts" ? houseManager : true));
 
-/** A news or library page opens from Documents, so Documents stays lit there. */
-export const isCurrent = (href: string, path: string) =>
-  href === "/" ? path === "/" : path.startsWith(href) || (href === "/documents" && path.startsWith("/library"));
+/**
+ * Where a news or guide page was opened from: `?from=help` names one of the places, Documents when it names none.
+ * Only a place's own address comes back, never one from the query, so the way back cannot leave the portal.
+ */
+export const openedFrom = (from: string | null | undefined) => PLACES.find((p) => p.key === from) ?? PLACES.find((p) => p.key === "documents")!;
+
+/** A news or guide page keeps the place it was opened from lit (Documents unless it says otherwise). */
+export const isCurrent = (href: string, path: string, from?: string | null) =>
+  path.startsWith("/library") ? href === openedFrom(from).href : href === "/" ? path === "/" : path.startsWith(href);

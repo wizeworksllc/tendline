@@ -1,7 +1,7 @@
 // PORTAL-02, PORTAL-04: what a facility's home and the portal's places say (page review P03).
 import { describe, expect, it } from "vitest";
 import { portalWords } from "@tendline/i18n";
-import { isCurrent, placesFor } from "@/lib/places";
+import { isCurrent, openedFrom, placesFor } from "@/lib/places";
 
 const keys = (access: { training: boolean; houseManager: boolean }) => placesFor(access).map((p) => p.key);
 
@@ -16,6 +16,31 @@ describe("portal places (PORTAL-04)", () => {
   it("PORTAL-04 Shifts stays current while adding a shift", () => {
     expect(isCurrent("/shifts", "/shifts/new")).toBe(true);
     expect(isCurrent("/", "/shifts")).toBe(false);
+  });
+});
+
+describe("a guide's way back (PORTAL-02)", () => {
+  it("PORTAL-02 a guide opened from Help goes back to Help and keeps Help lit", () => {
+    expect(openedFrom("help").href).toBe("/help");
+    expect(isCurrent("/help", "/library/abc", "help")).toBe(true);
+    expect(isCurrent("/documents", "/library/abc", "help")).toBe(false);
+    expect(isCurrent("/", "/library/abc", "home")).toBe(true);
+  });
+
+  it("PORTAL-02 a guide with no place, or one that is not a place, goes back to Documents, never to an address from the query", () => {
+    for (const from of [undefined, null, "", "https://example.test", "//example.test", "/help", "constructor"]) {
+      expect(openedFrom(from).href).toBe("/documents");
+      expect(isCurrent("/documents", "/library/abc", from)).toBe(true);
+    }
+  });
+
+  it("PORTAL-02 the line under a guide's title says Guide or News, and the way back names the place, in both languages", () => {
+    const en = portalWords("en");
+    const es = portalWords("es");
+    expect([en.itemKind.article, en.itemKind.announcement, es.itemKind.article, es.itemKind.announcement]).toEqual(["Guide", "News", "Guía", "Noticia"]);
+    expect(en.backTo(en.help)).toBe("Back to Help");
+    expect(es.backTo(es.help)).toBe("Volver a Ayuda");
+    expect([en.moreOfKind.article, es.moreOfKind.announcement]).toEqual(["More guides", "Más noticias"]);
   });
 });
 

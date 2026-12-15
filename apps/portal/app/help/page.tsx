@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { ContentShelf, ContentSummary } from "@tendline/contracts";
 import { CallForHelp } from "@tendline/ui/call-for-help";
-import { BookOpen, ChevronRight, Mail, PhoneCall } from "@tendline/ui/icons";
+import { Mail, PhoneCall } from "@tendline/ui/icons";
+import { ContentPanel } from "@/components/content-panel";
 import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { api, getBranding } from "@/lib/api";
 import { telHref } from "@/lib/format";
@@ -16,9 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
   return { title: t.helpTitle };
 }
-
-/** Help shows this many of the agency's guides; the rest are on Documents. */
-const GUIDES = 3;
 
 /** CONTENT-02: the agency's guides, in its own order (pinned first, then newest). A failed call leaves Common questions out. */
 async function getGuides(): Promise<ContentSummary[]> {
@@ -85,7 +82,9 @@ export default async function HelpPage() {
           </Card>
         </div>
 
-        {guides.length > 0 && <CommonQuestions guides={guides} t={t} />}
+        {guides.length > 0 && (
+          <ContentPanel id="common-questions" heading={t.commonQuestions} items={guides} from="help" seeAll={{ href: "/documents#shelf-guides", label: t.seeAllGuides(guides.length) }} />
+        )}
 
         {branding.privacyUrl && (
           <a href={branding.privacyUrl} className="link link-hover self-center text-sm text-secondary">
@@ -99,41 +98,5 @@ export default async function HelpPage() {
         </p>
       </main>
     </>
-  );
-}
-
-type Words = Awaited<ReturnType<typeof words>>["t"];
-
-/** The agency's first three guides, each row opening its page (D-64), and the way to all of them when there are more. */
-function CommonQuestions({ guides, t }: { guides: ContentSummary[]; t: Words }) {
-  return (
-    <Card>
-      <CardBody className="gap-1 pb-2">
-        <Heading level={2} size={6} id="common-questions">{t.commonQuestions}</Heading>
-        <ul aria-labelledby="common-questions" className="flex flex-col">
-          {guides.slice(0, GUIDES).map((g) => (
-            <li key={g.id} className="border-t border-base-300 first:border-t-0">
-              <div className="row-link-host -mx-2 flex min-h-14 items-center gap-3 rounded-field px-2 py-3">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
-                  <BookOpen className="size-4.5" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <Link href={`/library/${g.id}`} className="row-link font-semibold text-base-content no-underline">
-                    {g.title}
-                  </Link>
-                  {g.summary && <span className="line-clamp-2 text-sm text-secondary">{g.summary}</span>}
-                </span>
-                <ChevronRight aria-hidden className="size-4.5 shrink-0" />
-              </div>
-            </li>
-          ))}
-        </ul>
-        {guides.length > GUIDES && (
-          <Link href="/documents#shelf-guides" className="link link-primary inline-flex min-h-11 w-fit items-center font-semibold">
-            {t.seeAllGuides(guides.length)}
-          </Link>
-        )}
-      </CardBody>
-    </Card>
   );
 }

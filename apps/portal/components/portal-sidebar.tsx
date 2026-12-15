@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
@@ -29,6 +29,7 @@ export interface PortalSidebarData {
  */
 export function PortalSidebar({ data }: { data: PortalSidebarData }) {
   const path = usePathname();
+  const from = useSearchParams().get("from");
   const [collapsed, setCollapsed] = useState(data.collapsed);
 
   // Kept on this device only: a cookie, so the server paints the right width first.
@@ -40,7 +41,7 @@ export function PortalSidebar({ data }: { data: PortalSidebarData }) {
   const sections: SidebarProps["sections"] = [
     {
       id: "places",
-      items: placesFor(data.access).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path) })),
+      items: placesFor(data.access).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path, from) })),
     },
   ];
 
