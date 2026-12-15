@@ -36,11 +36,11 @@ describe("referrals page", () => {
     expect(read("app/referrals/referral-panel.tsx")).toContain("title={listName(r)}");
   });
 
-  it("REF-04 keeps the clock on one line", () => {
+  it("REF-04 PLAT-08 wraps the clock words instead of cutting them", () => {
     const table = read("app/referrals/referrals-table.tsx");
     const clock = table.slice(table.indexOf("export function ReferralClock"), table.indexOf("const STATUS_COLOR"));
-    expect(clock).toContain("truncate");
-    expect(clock).toContain("title={c.text}");
+    expect(clock).not.toContain("truncate");
+    expect(clock).toContain("items-start");
   });
 
   it("REF-05 PLAT-08 uses the same compact table and list-and-panel layout as Approvals", () => {
