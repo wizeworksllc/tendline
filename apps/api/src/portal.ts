@@ -63,6 +63,7 @@ import {
   type PortalTeamMember,
   type PortalToSign,
   PLAN_IN_USE_TYPES,
+  PLAN_REPORT_KIND,
   PLAN_TYPES,
   PORTAL_PAST_VISIT_STATUSES,
   PORTAL_TEAM_ROLES,
@@ -536,7 +537,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       // Plans sent to sign or final (row-level security also lets a portal session see a superseded one, so it can
       // make one superseded when it signs last); row-level security limits files to those shared.
       const planRows = await tx
-        .select({ id: plans.id, title: titleIn(c), version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
+        .select({ id: plans.id, type: plans.type, title: titleIn(c), version: plans.version, status: plans.status, clientId: plans.clientId, sentOn: day(plans.sentAt), finalOn: day(plans.finalAt) })
         .from(plans)
         .where(and(inArray(plans.clientId, ids), inArray(plans.status, ["signing", "final"])));
       const fileRows = await tx
@@ -546,20 +547,22 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       const items: PortalDocument[] = [
         ...planRows
           .filter((p) => list.has(p.clientId))
-          .map(
-            (p): PortalDocument => ({
+          .map((p): PortalDocument => {
+            // PORTAL-02: a signed assessment or progress report is shared to read, like a shared report file; only a plan someone follows is "in use".
+            const report = p.status === "final" ? PLAN_REPORT_KIND[p.type] : null;
+            return {
               kind: "plan",
               id: p.id,
               title: p.title,
               client: list.get(p.clientId)!,
               date: (p.status === "final" ? p.finalOn : p.sentOn) ?? "",
-              state: p.status === "final" ? "final" : owed.has(p.id) ? "to_sign" : "waiting",
-              fileKind: null,
+              state: report ? "report" : p.status === "final" ? "final" : owed.has(p.id) ? "to_sign" : "waiting",
+              fileKind: report,
               sizeBytes: null,
-              contentType: null,
+              contentType: report ? "application/pdf" : null,
               version: p.version,
-            }),
-          ),
+            };
+          }),
         ...fileRows
           .filter((f) => list.has(f.clientId))
           .map(
@@ -693,6 +696,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       id: p.p.id,
       title: (lang === "es" && p.p.titleEs) || p.p.title,
       version: p.p.version,
+      type: p.p.type,
       status: p.p.status,
       client: list.get(p.p.clientId)!,
       bcba: p.bcba,

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import { LEGAL_REPRESENTATIVES, type ContactRelationship, type PlanRow, type PlanSectionTemplate, type PlanSectionValue, type PlanStep, type PortalPlan } from "@tendline/contracts";
+import { LEGAL_REPRESENTATIVES, PLAN_REPORT_KIND, type ContactRelationship, type PlanRow, type PlanSectionTemplate, type PlanSectionValue, type PlanStep, type PortalPlan } from "@tendline/contracts";
 import { terms as termsIn, type PortalWords } from "@tendline/i18n";
 import { CallForHelp } from "@tendline/ui/call-for-help";
 import { CircleCheck, Clock, Download, Send } from "@tendline/ui/icons";
@@ -111,7 +111,8 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
         <div className="flex flex-col gap-0.5">
           <span className="text-xl font-semibold">{plan.client.name}</span>
           <span className="text-sm text-secondary">
-            {[plan.status === "final" && plan.finalOn ? t.finalSince(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
+            {/* PORTAL-02: a signed report is shared to read, never "in use". */}
+            {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
               .filter(Boolean)
               .join(" · ")}
           </span>
