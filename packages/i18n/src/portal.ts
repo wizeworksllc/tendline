@@ -312,6 +312,9 @@ export interface PortalWords {
   emailOffice: string;
   account: string;
   signedInAs: (email: string) => string;
+  /** Help: the agency's first three guides, and the way to the rest on Documents. */
+  commonQuestions: string;
+  seeAllGuides: (n: number) => string;
   signOut: string;
   privacy: string;
   notFoundTitle: string;
@@ -616,6 +619,8 @@ const en: PortalWords = {
   emailOffice: "Email the office",
   account: "Your account",
   signedInAs: (email) => `Signed in as ${email}`,
+  commonQuestions: "Common questions",
+  seeAllGuides: (n) => `See all ${n} guides`,
   signOut: "Sign out",
   privacy: "Privacy",
   notFoundTitle: "We couldn't find that page",
@@ -919,6 +924,8 @@ const es: PortalWords = {
   emailOffice: "Escribir a la oficina",
   account: "Su cuenta",
   signedInAs: (email) => `Entró como ${email}`,
+  commonQuestions: "Preguntas comunes",
+  seeAllGuides: (n) => `Ver las ${n} guías`,
   signOut: "Cerrar sesión",
   privacy: "Privacidad",
   notFoundTitle: "No encontramos esa página",
