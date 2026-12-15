@@ -246,6 +246,13 @@ describe("CONTENT-02 guides for facility staff", () => {
     expect(now.body).toContain("Ask the office");
     expect(now.body_es).toContain("elija Agregar turno.");
     expect(now.body_es).toContain("Pida a la oficina");
+    // PORTAL-04 (page review P09): the form has no home field and says when the shift ends; the roster has four views.
+    expect(now.body).not.toContain("the home,");
+    expect(now.body).toContain("says when the shift ends");
+    expect(now.body).toContain("Month, Week, Day and List");
+    expect(now.body_es).not.toContain("la casa,");
+    expect(now.body_es).toContain("dice cuándo termina el turno");
+    expect(now.body_es).toContain("Mes, Semana, Día y Lista");
     expect(await refresh()).toBe(0);
 
     // Dev before the button was renamed: the old words are live. A version never changes, so they go in as a new one.
