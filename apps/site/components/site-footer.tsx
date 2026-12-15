@@ -8,6 +8,7 @@ import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { ArrowUp, CalendarDays, GraduationCap, Languages, Lock, Mail, MapPin, PhoneCall, ShieldCheck } from "@tendline/ui/icons";
 import { telHref } from "@/lib/format";
 import { LanguageLink } from "./language-link";
+import { hasAbout } from "@/lib/about";
 
 const FOOT_LINK = "flex min-h-11 items-center text-neutral-content/80 no-underline hover:text-neutral-content";
 const QUIET = "text-sm text-neutral-content/80";
@@ -165,6 +166,8 @@ export function SiteFooter({ branding, site, t, terms, lang, staffHref, portalHr
           </nav>
           <nav aria-label={t.about} className="flex flex-[1_1_9rem] flex-col">
             <span className="mb-1 font-semibold">{t.about}</span>
+            {hasAbout(site) && <Link href="/about" className={FOOT_LINK}>{t.aboutUs}</Link>}
+            {site.website.team.length > 0 && <Link href="/about#team" className={FOOT_LINK}>{t.ourTeam}</Link>}
             {site.regionalCenters.length > 0 && <Link href="/#where" className={FOOT_LINK}>{t.whereWeWork}</Link>}
             <Link href="/accessibility" className={FOOT_LINK}>{t.accessibilityTitle}</Link>
             {staffHref && <a href={staffHref} className={FOOT_LINK}>{t.staffSignIn}</a>}

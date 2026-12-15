@@ -147,6 +147,28 @@ const en = {
 
   /** WEB-07 to WEB-11: the agency's public website. */
   website: {
+    // WEB-14: the about page on the website.
+    about: {
+      heading: "About page",
+      text: "Who you are, your mission, what you believe and how you are different. A part you leave empty is left off the page. Your team shows at the bottom.",
+      words: "Line under the heading and story",
+      mission: "Mission",
+      values: "Values",
+      different: "How you are different",
+      notSet: "Not set: left off the page",
+      defaultLine: "Default line, no story yet",
+      set: "Set",
+      count: (n: number) => (n === 1 ? "1 point" : `${n} points`),
+      edit: (part: string) => `Edit ${part.toLowerCase()}`,
+      intro: "Line under the heading",
+      introHint: "One sentence: who you are and where you work. Blank shows the default line.",
+      story: "Story",
+      storyHint: "How the agency started and who it serves. Leave a blank line between paragraphs.",
+      missionHint: "One or two sentences.",
+      pointsHint: (max: number) => `Up to ${max}, in order. A title alone is fine. Leave a row blank to drop it.`,
+      pointTitle: (n: number) => `Title ${n}`,
+      pointBody: (n: number) => `Text ${n}`,
+    },
     // WEB-13: the services page on the website.
     services: {
       heading: "Services on the website",
@@ -1209,6 +1231,27 @@ const es: Words = {
   },
 
   website: {
+    about: {
+      heading: "Página Quiénes somos",
+      text: "Quiénes son, su misión, en qué creen y en qué son diferentes. Una parte que deje vacía no aparece en la página. Su equipo aparece al final.",
+      words: "Línea bajo el título e historia",
+      mission: "Misión",
+      values: "Valores",
+      different: "En qué son diferentes",
+      notSet: "Sin fijar: no aparece en la página",
+      defaultLine: "Línea predeterminada, sin historia todavía",
+      set: "Fijado",
+      count: (n) => (n === 1 ? "1 punto" : `${n} puntos`),
+      edit: (part) => `Editar ${part.toLowerCase()}`,
+      intro: "Línea bajo el título",
+      introHint: "Una oración: quiénes son y dónde trabajan. En blanco muestra la línea predeterminada.",
+      story: "Historia",
+      storyHint: "Cómo empezó la agencia y a quién atiende. Deje una línea en blanco entre párrafos.",
+      missionHint: "Una o dos oraciones.",
+      pointsHint: (max) => `Hasta ${max}, en orden. Basta con un título. Deje una fila en blanco para quitarla.`,
+      pointTitle: (n) => `Título ${n}`,
+      pointBody: (n) => `Texto ${n}`,
+    },
     services: {
       heading: "Servicios en el sitio web",
       text: "Sus propias palabras para cada servicio en la página de servicios: para quién es, más información y cómo funciona. Un campo en blanco muestra las palabras predeterminadas.",

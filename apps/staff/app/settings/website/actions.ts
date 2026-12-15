@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, MAX_SERVICE_STEPS, type ApiError, type ClientService, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
+import { AUDIENCES, BLOCK_FIELDS, MAX_FACTS, MAX_POINTS, MAX_SERVICE_STEPS, type ApiError, type ClientService, type MovableBlockKind, type SiteImageSlot, type WebsiteBlockKind } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
@@ -132,4 +132,16 @@ export async function saveService(kind: ClientService, prev: FormState, form: Fo
     steps: Array.from({ length: MAX_SERVICE_STEPS }, (_, i) => local(form, `step${i}`)),
   };
   return (await submit(prev, form, { path: `/settings/website/services/${kind}`, method: "PUT", body, refresh: "/settings/website" })).state;
+}
+
+/** WEB-14: one part of the about page. Two blank languages clear a text; a blank row is dropped. */
+export async function saveAbout(part: "words" | "mission" | "values" | "different", prev: FormState, form: FormData): Promise<FormState> {
+  const points = () => Array.from({ length: MAX_POINTS }, (_, i) => ({ title: local(form, `point${i}Title`), body: local(form, `point${i}Body`) }));
+  const body =
+    part === "words"
+      ? { intro: local(form, "intro"), story: local(form, "story") }
+      : part === "mission"
+        ? { mission: local(form, "mission") }
+        : { [part]: points() };
+  return (await submit(prev, form, { path: "/settings/website/about", method: "PATCH", body, refresh: "/settings/website" })).state;
 }

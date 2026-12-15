@@ -15,6 +15,7 @@ import { AddTeamMemberDialog, TeamMemberCard } from "./team";
 import { HomeSections } from "./blocks";
 import { OpenRoles } from "./roles";
 import { WebsiteServices } from "./services";
+import { AboutPage } from "./about";
 import { ServiceZips } from "./zips";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -113,6 +114,10 @@ export default async function WebsitePage() {
 
       <section aria-labelledby="website-services" className="flex flex-col gap-3">
         <WebsiteServices services={website.services} />
+      </section>
+
+      <section aria-labelledby="about-page" className="flex flex-col gap-3">
+        <AboutPage about={website.about} />
       </section>
 
       <section aria-labelledby="website-team" className="flex flex-col gap-3">

@@ -105,6 +105,14 @@ import {
   type WebsiteTeamInput,
   type WebsiteBlockInput,
   type WebsiteServiceInput,
+  type WebsiteAboutInput,
+  type WebsitePoint,
+  ABOUT_INTRO_MAX,
+  ABOUT_MISSION_MAX,
+  ABOUT_STORY_MAX,
+  MAX_POINTS,
+  POINT_BODY_MAX,
+  POINT_TITLE_MAX,
   MAX_SERVICE_STEPS,
   SERVICE_BODY_MAX,
   SERVICE_STEP_MAX,
@@ -1128,9 +1136,9 @@ function localText(raw: unknown, label: string, max: number): LocalText | null {
 }
 
 /** WEB-07: the website footer's own details. A blank field clears it. */
-export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services">> {
+export function parseWebsite(raw: unknown): Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about">> {
   const b = asBody(raw);
-  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services">> = {};
+  const out: Partial<Omit<WebsiteSettings, "images" | "team" | "blocks" | "roles" | "serviceZips" | "services" | "about">> = {};
   if (b.publicEmail !== undefined) {
     out.publicEmail = optionalText(b.publicEmail, "Public email", 200)?.toLowerCase() ?? null;
     if (out.publicEmail && !EMAIL.test(out.publicEmail)) throw new Invalid("Public email is not an email address");
@@ -1429,6 +1437,35 @@ export function parseWebsiteService(kind: ClientService, raw: unknown): WebsiteS
   });
   if (steps.length > MAX_SERVICE_STEPS) throw new Invalid(`Enter ${MAX_SERVICE_STEPS} steps at most`);
   return { privatePay, summary, body, steps };
+}
+
+/** WEB-14: values or ways the agency is different. A point blank in every field is dropped, so the form can send every row. */
+function parsePoints(raw: unknown, label: string, one: string): WebsitePoint[] {
+  if (!Array.isArray(raw)) throw new Invalid(`Send the ${label} as a list`);
+  const points = raw.flatMap((p, i): WebsitePoint[] => {
+    const b = asBody(p);
+    const title = b.title === null || b.title === undefined ? null : localText(b.title, `Title ${i + 1}`, POINT_TITLE_MAX);
+    const body = b.body === null || b.body === undefined ? null : localText(b.body, `Text ${i + 1}`, POINT_BODY_MAX);
+    if (!title && !body) return [];
+    if (!title) throw new Invalid(`Enter a title for ${one} ${i + 1}, or clear its text`);
+    return [{ title, body }];
+  });
+  if (points.length > MAX_POINTS) throw new Invalid(`Enter ${MAX_POINTS} ${label} at most`);
+  return points;
+}
+
+/** WEB-14: a change to the about page. Every text in both languages, or cleared. */
+export function parseWebsiteAbout(raw: unknown): WebsiteAboutInput {
+  const b = asBody(raw);
+  const text = (v: unknown, label: string, max: number) => (v === null ? null : localText(v, label, max));
+  const out: WebsiteAboutInput = {};
+  if (b.intro !== undefined) out.intro = text(b.intro, "Line under the heading", ABOUT_INTRO_MAX);
+  if (b.story !== undefined) out.story = text(b.story, "Story", ABOUT_STORY_MAX);
+  if (b.mission !== undefined) out.mission = text(b.mission, "Mission", ABOUT_MISSION_MAX);
+  if (b.values !== undefined) out.values = parsePoints(b.values, "values", "value");
+  if (b.different !== undefined) out.different = parsePoints(b.different, "differences", "difference");
+  if (!Object.keys(out).length) throw new Invalid("Send a part of the about page to change");
+  return out;
 }
 
 /** WEB-10: a change to one home page section. Only the fields the kind has; every text in both languages, or cleared. */

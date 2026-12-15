@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dock, DockLabel } from "@wizeworks/silicaui-react";
-import { Briefcase, House, Newspaper, PhoneCall, type LucideIcon } from "@tendline/ui/icons";
+import { Briefcase, House, Newspaper, PhoneCall, Users, type LucideIcon } from "@tendline/ui/icons";
 
 export interface DockPlace {
   href: string;
   label: string;
-  icon: "home" | "services" | "resources" | "contact";
+  icon: "home" | "services" | "about" | "resources" | "contact";
 }
 
-const ICON: Record<DockPlace["icon"], LucideIcon> = { home: House, services: Briefcase, resources: Newspaper, contact: PhoneCall };
+const ICON: Record<DockPlace["icon"], LucideIcon> = { home: House, services: Briefcase, about: Users, resources: Newspaper, contact: PhoneCall };
 
 /**
  * NAV-11, WEB-02: under 768 px the site's places sit in a dock at the bottom

@@ -74,6 +74,7 @@ import {
   JOB_SCHEDULES,
   type AudienceText,
   type WebsiteFact,
+  type WebsitePoint,
   BRAND_IMAGE_TYPES,
 } from "@tendline/contracts";
 
@@ -846,6 +847,12 @@ export const agencySettings = app.table("agency_settings", {
   bcbaCertificate: text("bcba_certificate"),
   /** WEB-12: the ZIP codes served, 5 digits or a 3-digit start (migration 0065). */
   serviceZips: text("service_zips").array().notNull().default([]),
+  /** WEB-14: the about page (migration 0108). */
+  aboutIntro: jsonb("about_intro").$type<LocalText>(),
+  aboutStory: jsonb("about_story").$type<LocalText>(),
+  aboutMission: jsonb("about_mission").$type<LocalText>(),
+  aboutValues: jsonb("about_values").$type<WebsitePoint[]>().notNull().default([]),
+  aboutDifferent: jsonb("about_different").$type<WebsitePoint[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });

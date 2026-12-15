@@ -3035,7 +3035,36 @@ export interface WebsiteSettings {
   serviceZips: string[];
   /** WEB-13: the agency's own words for each service, every kind once, in the shared order. */
   services: WebsiteService[];
+  /** WEB-14: the about page. */
+  about: WebsiteAbout;
 }
+
+/** WEB-14: one value, or one way the agency is different: a short title and a sentence or two. */
+export interface WebsitePoint {
+  title: LocalText;
+  body: LocalText | null;
+}
+
+/** WEB-14: what the agency writes for its about page. A part left empty is left off the page. */
+export interface WebsiteAbout {
+  /** The line under the page heading. Null shows the default line. */
+  intro: LocalText | null;
+  /** Who the agency is and how it started. Paragraphs are split by blank lines. */
+  story: LocalText | null;
+  mission: LocalText | null;
+  values: WebsitePoint[];
+  /** "How we are different". */
+  different: WebsitePoint[];
+}
+
+/** WEB-14: PATCH /settings/website/about. Send only the parts that change. */
+export type WebsiteAboutInput = Partial<WebsiteAbout>;
+export const ABOUT_INTRO_MAX = 300;
+export const ABOUT_STORY_MAX = 4000;
+export const ABOUT_MISSION_MAX = 600;
+export const POINT_TITLE_MAX = 80;
+export const POINT_BODY_MAX = 300;
+export const MAX_POINTS = 6;
 
 /** WEB-13: what the agency writes for one service on its services page. */
 export interface WebsiteService {

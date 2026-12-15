@@ -7,7 +7,7 @@ import { agencySettings, auditEvents, domainsOf, forgetHome, getPublicBranding, 
 import type { AgencyDomain, AgencyProfile, BrandingSettings, GeneralSettings, WebsiteSettings } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { zoneOf, type Env } from "./http.ts";
-import { CrisisLineSame, parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingSignIn, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite } from "./parse.ts";
+import { CrisisLineSame, parseAgencySetup, parseBrandingColors, parseBrandingContact, parseBrandingSignIn, parseBrandingWords, parseProfile, parseServiceZips, parseWebsite, parseWebsiteAbout } from "./parse.ts";
 import { imagesOf, teamOf } from "./site-images.ts";
 import { blocksOf } from "./website-blocks.ts";
 import { rolesOf } from "./job-openings.ts";
@@ -31,7 +31,18 @@ async function general(tx: Tx): Promise<GeneralSettings> {
 /** WEB-07: the footer's own details. Also read by the public site. */
 export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
   const [row] = await tx
-    .select({ publicEmail: agencySettings.publicEmail, phoneHours: agencySettings.phoneHours, tagline: agencySettings.tagline, bcbaCertificate: agencySettings.bcbaCertificate, serviceZips: agencySettings.serviceZips })
+    .select({
+      publicEmail: agencySettings.publicEmail,
+      phoneHours: agencySettings.phoneHours,
+      tagline: agencySettings.tagline,
+      bcbaCertificate: agencySettings.bcbaCertificate,
+      serviceZips: agencySettings.serviceZips,
+      aboutIntro: agencySettings.aboutIntro,
+      aboutStory: agencySettings.aboutStory,
+      aboutMission: agencySettings.aboutMission,
+      aboutValues: agencySettings.aboutValues,
+      aboutDifferent: agencySettings.aboutDifferent,
+    })
     .from(agencySettings);
   return {
     publicEmail: row?.publicEmail ?? null,
@@ -44,6 +55,13 @@ export async function websiteOf(tx: Tx): Promise<WebsiteSettings> {
     roles: await rolesOf(tx),
     serviceZips: row?.serviceZips ?? [],
     services: await servicesOf(tx),
+    about: {
+      intro: row?.aboutIntro ?? null,
+      story: row?.aboutStory ?? null,
+      mission: row?.aboutMission ?? null,
+      values: row?.aboutValues ?? [],
+      different: row?.aboutDifferent ?? [],
+    },
   };
 }
 
@@ -157,6 +175,22 @@ export function generalRoutes(db: Db) {
 
   r.patch("/website", async (c) => {
     const changes = parseWebsite(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      await saveSettings(c, tx, changes);
+      return websiteOf(tx);
+    });
+    return c.json(body);
+  });
+
+  // WEB-14: the about page's parts. Send only the parts that change.
+  r.patch("/website/about", async (c) => {
+    const about = parseWebsiteAbout(await c.req.json().catch(() => null));
+    const changes: Partial<typeof agencySettings.$inferInsert> = {};
+    if (about.intro !== undefined) changes.aboutIntro = about.intro;
+    if (about.story !== undefined) changes.aboutStory = about.story;
+    if (about.mission !== undefined) changes.aboutMission = about.mission;
+    if (about.values !== undefined) changes.aboutValues = about.values;
+    if (about.different !== undefined) changes.aboutDifferent = about.different;
     const body = await inTenant(c, async (tx) => {
       await saveSettings(c, tx, changes);
       return websiteOf(tx);
