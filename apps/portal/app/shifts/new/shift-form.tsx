@@ -1,17 +1,37 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect } from "@wizeworks/silicaui-react";
+import { useRouter } from "next/navigation";
+import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
+import type { PortalShift } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { DateField } from "@tendline/ui/date-field";
 import { ActionFooter } from "@/components/action-footer";
-import { addShift } from "../actions";
+import { addShift, changeShift, type ShiftResult } from "../actions";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 
-/** PORTAL-04: who, where, which day, and from when to when. */
-export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; people: { id: string; name: string }[]; facilities: { id: string; name: string }[]; day: string }) {
+/** PORTAL-04: who, where, which day, and from when to when. With `shift` it changes that shift; without, it adds one. */
+export function ShiftForm({
+  lang,
+  people,
+  facilities,
+  day,
+  shift,
+}: {
+  lang: Lang;
+  people: { id: string; name: string }[];
+  facilities: { id: string; name: string }[];
+  day: string;
+  shift?: PortalShift;
+}) {
   const t = portalWords(lang);
-  const [form, setForm] = useState({ personId: people[0]!.id, facilityId: facilities[0]!.id, day, start: "07:00", end: "15:00" });
+  const router = useRouter();
+  const toast = useToast();
+  const [form, setForm] = useState(
+    shift
+      ? { personId: shift.personId, facilityId: shift.facilityId, day: shift.start.day, start: shift.start.time, end: shift.end.time }
+      : { personId: people[0]!.id, facilityId: facilities[0]!.id, day, start: "07:00", end: "15:00" },
+  );
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -20,12 +40,19 @@ export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; peopl
     setFailure(null);
     start(async () => {
       let updated = false;
-      const message = await addShift(form).catch((e: unknown) => {
+      const out: ShiftResult | null = await (shift ? changeShift(shift.id, form) : addShift(form)).catch((e: unknown) => {
         updated = guardAppUpdated(e);
         return null;
       });
-      // After a release the page says so and reloads; a redirect means it was added; anything back is why it was not.
-      if (!updated) setFailure(message ?? t.shiftFailed);
+      // After a release the page says so and reloads.
+      if (updated) return;
+      if (!out?.ok) {
+        setFailure(out?.message ?? (shift ? t.shiftSaveFailed : t.shiftFailed));
+        return;
+      }
+      // Back to the Monday-to-Sunday week the shift is in.
+      router.push(`/shifts?from=${out.from}`);
+      toast.add({ title: shift ? t.shiftSaved : t.shiftAdded });
     });
   }
 
@@ -75,7 +102,7 @@ export function ShiftForm({ lang, people, facilities, day }: { lang: Lang; peopl
       </div>
       <ActionFooter inline>
         <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
-          {t.saveShift}
+          {shift ? t.saveShift : t.addShift}
         </Button>
       </ActionFooter>
     </div>

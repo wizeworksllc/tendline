@@ -123,10 +123,32 @@ export interface PortalWords {
   seeRoster: string;
   rosterTitle: string;
   rosterNote: string;
-  onNow: string;
+  /** One line beside the week: "On shift now: Kou Xiong until 3:00 PM and Lia Moss until 11:00 PM". */
+  onNowLine: (who: string) => string;
+  /** The button on the roster and on the form; the form's page title is addShiftTitle. */
   addShift: string;
+  addShiftTitle: string;
   noShifts: string;
+  /** PORTAL-04: one shift, opened from the roster. */
+  shiftTitle: string;
+  changeShiftTitle: string;
+  changeShift: string;
   removeShift: string;
+  keepShift: string;
+  removingShift: string;
+  removeShiftTitle: string;
+  shiftOff: string;
+  nothingElse: string;
+  undoNote: string;
+  shiftAdded: string;
+  shiftSaved: string;
+  shiftRemoved: string;
+  shiftBack: string;
+  undo: string;
+  shiftSaveFailed: string;
+  shiftRemoveFailed: string;
+  /** A shift as a screen reader names it: "Kou Xiong, Mon, December 14, 7:00 AM to 3:00 PM". */
+  shiftName: (name: string, day: string, from: string, to: string) => string;
   earlierWeek: string;
   laterWeek: string;
   shiftPerson: string;
@@ -458,10 +480,28 @@ const en: PortalWords = {
   seeRoster: "See the shift roster",
   rosterTitle: "Shift roster",
   rosterNote: "Who works when. Only you see and change it, as house manager.",
-  onNow: "On shift now",
-  addShift: "Add a shift",
+  onNowLine: (who) => `On shift now: ${who}`,
+  addShift: "Add shift",
+  addShiftTitle: "Add a shift",
   noShifts: "No shifts",
+  shiftTitle: "Shift",
+  changeShiftTitle: "Change shift",
+  changeShift: "Change",
   removeShift: "Remove",
+  keepShift: "Keep",
+  removingShift: "Removing…",
+  removeShiftTitle: "Remove this shift?",
+  shiftOff: "Off the roster",
+  nothingElse: "Nothing else changes",
+  undoNote: "Undo puts it back right after.",
+  shiftAdded: "Shift added",
+  shiftSaved: "Shift saved",
+  shiftRemoved: "Shift removed",
+  shiftBack: "Shift put back",
+  undo: "Undo",
+  shiftSaveFailed: "The shift was not saved. Try again.",
+  shiftRemoveFailed: "The shift was not removed. Try again.",
+  shiftName: (name, day, from, to) => `${name}, ${day}, ${from} to ${to}`,
   earlierWeek: "Earlier",
   laterWeek: "Later",
   shiftPerson: "Who",
@@ -471,7 +511,7 @@ const en: PortalWords = {
   shiftStart: "Starts",
   shiftEnd: "Ends",
   shiftEndHint: "An end time before the start time ends the next day.",
-  saveShift: "Add shift",
+  saveShift: "Save shift",
   shiftFailed: "The shift was not added. Try again.",
   noPeople: "Your facility staff are not on the list yet. Ask the agency to add them as contacts.",
   nextDay: "next day",
@@ -768,10 +808,28 @@ const es: PortalWords = {
   seeRoster: "Ver los turnos",
   rosterTitle: "Turnos del personal",
   rosterNote: "Quién trabaja y cuándo. Solo usted lo ve y lo cambia, como encargado de la casa.",
-  onNow: "En turno ahora",
-  addShift: "Agregar un turno",
+  onNowLine: (who) => `En turno ahora: ${who}`,
+  addShift: "Agregar turno",
+  addShiftTitle: "Agregar un turno",
   noShifts: "Sin turnos",
+  shiftTitle: "Turno",
+  changeShiftTitle: "Cambiar turno",
+  changeShift: "Cambiar",
   removeShift: "Quitar",
+  keepShift: "Conservar",
+  removingShift: "Quitando…",
+  removeShiftTitle: "¿Quitar este turno?",
+  shiftOff: "Sale de los turnos",
+  nothingElse: "Nada más cambia",
+  undoNote: "Con Deshacer vuelve enseguida.",
+  shiftAdded: "Turno agregado",
+  shiftSaved: "Turno guardado",
+  shiftRemoved: "Turno quitado",
+  shiftBack: "Turno restaurado",
+  undo: "Deshacer",
+  shiftSaveFailed: "El turno no se guardó. Vuelva a intentarlo.",
+  shiftRemoveFailed: "El turno no se quitó. Vuelva a intentarlo.",
+  shiftName: (name, day, from, to) => `${name}, ${day}, de ${from} a ${to}`,
   earlierWeek: "Antes",
   laterWeek: "Después",
   shiftPerson: "Quién",
@@ -781,7 +839,7 @@ const es: PortalWords = {
   shiftStart: "Empieza",
   shiftEnd: "Termina",
   shiftEndHint: "Si la hora de fin es antes de la de inicio, termina al día siguiente.",
-  saveShift: "Agregar turno",
+  saveShift: "Guardar turno",
   shiftFailed: "El turno no se agregó. Vuelva a intentarlo.",
   noPeople: "Su personal aún no está en la lista. Pida a la agencia que los agregue como contactos.",
   nextDay: "día siguiente",

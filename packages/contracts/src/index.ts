@@ -4043,7 +4043,7 @@ export interface PortalShift {
   end: LocalTime;
 }
 
-/** PORTAL-04: GET /portal/shifts?from=YYYY-MM-DD: seven days of a house manager's roster. */
+/** PORTAL-04: GET /portal/shifts?from=YYYY-MM-DD: the Monday-to-Sunday week of a house manager's roster that holds that day. */
 export interface PortalRoster {
   facilities: { id: string; name: string }[];
   /** The facility staff on the residents this house manager manages, once each. */
@@ -4055,7 +4055,7 @@ export interface PortalRoster {
   today: string;
 }
 
-/** POST /portal/shifts. At most 24 hours. */
+/** POST /portal/shifts and PUT /portal/shifts/:id. At most 24 hours. */
 export interface PortalShiftInput {
   personId: string;
   facilityId: string;

@@ -1,0 +1,78 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button, useToast } from "@wizeworks/silicaui-react";
+import type { PortalShift } from "@tendline/contracts";
+import { portalWords, type Lang } from "@tendline/i18n";
+import { guardAppUpdated } from "@tendline/ui/app-updated";
+import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
+import { Pencil, Trash2 } from "@tendline/ui/icons";
+import { removeShift, restoreShift, type ShiftResult } from "../actions";
+import { removeWithUndo } from "./remove-flow";
+
+/** A failed call that is not a refusal: after a release the page says so and reloads; else the caller says it failed. */
+const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
+  call.catch((e: unknown) => {
+    guardAppUpdated(e);
+    return { ok: false, message: null };
+  });
+
+/** PORTAL-04: Change opens the form; Remove asks first, then the roster offers Undo. */
+export function ShiftActions({ lang, shift, named, changeHref }: { lang: Lang; shift: PortalShift; named: string; changeHref: string }) {
+  const t = portalWords(lang);
+  const router = useRouter();
+  const toast = useToast();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function remove() {
+    setError(null);
+    start(async () => {
+      const why = await removeWithUndo(shift, {
+        remove: (id) => guarded(removeShift(id)),
+        restore: (input) => guarded(restoreShift(input)),
+        toast,
+        go: (href) => router.push(href),
+        refresh: () => router.refresh(),
+        t,
+      });
+      if (why) setError(why);
+      else setAsking(false);
+    });
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link href={changeHref} className="btn">
+        <Pencil aria-hidden className="size-4" />
+        {t.changeShift}
+      </Link>
+      <Button onClick={() => setAsking(true)}>
+        <Trash2 aria-hidden className="size-4" />
+        {t.removeShift}
+      </Button>
+      <ConsequenceDialog
+        open={asking}
+        onOpenChange={(open) => {
+          setAsking(open);
+          if (!open) setError(null);
+        }}
+        title={t.removeShiftTitle}
+        lines={[
+          { tone: "main", result: t.shiftOff, detail: named },
+          { tone: "none", result: t.nothingElse, detail: t.undoNote },
+        ]}
+        error={error}
+        pending={pending}
+        onConfirm={remove}
+        confirmLabel={t.removeShift}
+        cancelLabel={t.keepShift}
+        pendingLabel={t.removingShift}
+        loadingLabel=""
+      />
+    </div>
+  );
+}

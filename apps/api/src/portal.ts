@@ -8,7 +8,7 @@
 // Training (PORTAL-04) is the courses staff assigned to this person.
 import { Hono, type Context } from "hono";
 import type { AgencyArt } from "@tendline/documents";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
   clientContacts,
@@ -37,6 +37,7 @@ import {
   type AuditEntity,
   type PortalOnShift,
   type PortalRoster,
+  type PortalShiftInput,
   type ContentAudience,
   type ContentPage,
   type ContentShelf,
@@ -80,7 +81,7 @@ import { initialsOf } from "./reports.ts";
 
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
-import { addDays, atTime, dayOf, dayStart, local, split, viewerToday } from "./time.ts";
+import { addDays, atTime, dayOf, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
 import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
 
 /** One contact row that lets this person in. */
@@ -329,14 +330,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     return { people: [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)), personOf };
   }
 
-  /** PORTAL-04: seven days of the roster from a day, and who is on now. Null for anyone who is not a house manager. */
+  /** PORTAL-04: the Monday-to-Sunday week of the roster holding a day (today when none), and who is on now. Null for anyone who is not a house manager. */
   async function rosterOf(c: Context<PortalEnv>, tx: Tx, from: string | null): Promise<PortalRoster | null> {
     const { clientIds, places } = await managedOf(c, tx);
     if (!places.length) return null;
     const { people, personOf } = await facilityPeople(tx, clientIds);
     const [t] = await tx.execute<{ d: string }>(sql`select app.viewer_today()::text as d`);
     const today = t!.d;
-    const start = from ?? today;
+    const start = mondayOf(from ?? today);
     const shiftRows = (where: SQL) =>
       tx
         .select({ id: facilityShifts.id, contactId: facilityShifts.contactId, name: clientContacts.name, facilityId: facilityShifts.facilityId, start: local(facilityShifts.startsAt), end: local(facilityShifts.endsAt) })
@@ -484,31 +485,69 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     return roster ? c.json(roster) : fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
   });
 
+  /**
+   * PORTAL-04: checks a shift a house manager sends, for adding or changing one: one of their facilities, someone on
+   * their staff list, and no other shift for that person at that time (`except` is the shift being changed).
+   * The worker's contact row; null for anyone who is not a house manager.
+   */
+  async function shiftCheck(c: Context<PortalEnv>, tx: Tx, input: PortalShiftInput, except: string | null) {
+    const { manager, clientIds, places } = await managedOf(c, tx);
+    if (!manager || !places.length) return null;
+    if (!places.some((p) => p.id === input.facilityId)) throw new Invalid("Pick one of your facilities");
+    const { personOf } = await facilityPeople(tx, clientIds);
+    const person = personOf.get(input.personId);
+    if (!person) throw new Invalid("Pick someone on your staff list");
+    // One person, one shift at a time, across all their contact rows.
+    const rows = [...personOf].filter(([, p]) => p === person).map(([k]) => k);
+    const [clash] = await tx
+      .select({ id: facilityShifts.id })
+      .from(facilityShifts)
+      .where(
+        and(
+          inArray(facilityShifts.contactId, rows),
+          except ? ne(facilityShifts.id, except) : undefined,
+          sql`${facilityShifts.endsAt} > ${atTime(input.start)} and ${facilityShifts.startsAt} < ${atTime(input.end)}`,
+        ),
+      );
+    if (clash) throw new Invalid("This person already has a shift at that time");
+    return { manager, person, places };
+  }
+
   r.post("/shifts", async (c) => {
     const input = parsePortalShift(await c.req.json().catch(() => null));
     const roster = await agencyScope(c, async (tx) => {
-      const { manager, clientIds, places } = await managedOf(c, tx);
-      if (!manager || !places.length) return null;
-      if (!places.some((p) => p.id === input.facilityId)) throw new Invalid("Pick one of your facilities");
-      const { personOf } = await facilityPeople(tx, clientIds);
-      const person = personOf.get(input.personId);
-      if (!person) throw new Invalid("Pick someone on your staff list");
-      // One person, one shift at a time, across all their contact rows.
-      const rows = [...personOf].filter(([, p]) => p === person).map(([k]) => k);
-      const [clash] = await tx
-        .select({ id: facilityShifts.id })
-        .from(facilityShifts)
-        .where(and(inArray(facilityShifts.contactId, rows), sql`${facilityShifts.endsAt} > ${atTime(input.start)} and ${facilityShifts.startsAt} < ${atTime(input.end)}`));
-      if (clash) throw new Invalid("This person already has a shift at that time");
+      const ok = await shiftCheck(c, tx, input, null);
+      if (!ok) return null;
       const [row] = await tx
         .insert(facilityShifts)
-        .values({ facilityId: input.facilityId, contactId: person, startsAt: atTime(input.start), endsAt: atTime(input.end), createdByContact: manager })
+        .values({ facilityId: input.facilityId, contactId: ok.person, startsAt: atTime(input.start), endsAt: atTime(input.end), createdByContact: ok.manager })
         .returning({ id: facilityShifts.id });
       // Who works when is the facility's business: the audit row names the shift only.
       await tx.insert(auditEvents).values(auditRow(c, "update", "facility", input.facilityId, null, { shift: "added", id: row!.id }));
       return rosterOf(c, tx, input.start.day);
     });
     return roster ? c.json(roster) : fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
+  });
+
+  // Changes who, where and when; only a shift at one of the house manager's own facilities.
+  r.put("/shifts/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
+    const input = parsePortalShift(await c.req.json().catch(() => null));
+    const out = await agencyScope(c, async (tx) => {
+      const ok = await shiftCheck(c, tx, input, id);
+      if (!ok) return "forbidden" as const;
+      const [row] = await tx
+        .update(facilityShifts)
+        .set({ facilityId: input.facilityId, contactId: ok.person, startsAt: atTime(input.start), endsAt: atTime(input.end) })
+        .where(and(eq(facilityShifts.id, id), inArray(facilityShifts.facilityId, ok.places.map((p) => p.id))))
+        .returning({ id: facilityShifts.id });
+      if (!row) return null;
+      await tx.insert(auditEvents).values(auditRow(c, "update", "facility", input.facilityId, null, { shift: "changed", id }));
+      return rosterOf(c, tx, input.start.day);
+    });
+    if (out === "forbidden") return fail(c, 403, "NOT_HOUSE_MANAGER", NOT_MANAGER);
+    return out ? c.json(out) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
   r.delete("/shifts/:id", async (c) => {
