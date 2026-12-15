@@ -2,7 +2,7 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 5 of 140 pages, 0 of 8 emails.** Update this line when a row is done.
+**Done: 49 of 141 pages, 0 of 8 emails.** Update this line when a row is done.
 
 Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
@@ -66,6 +66,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S50 | Settings (index) | `/settings` | Owner | ready | 7 → 9 | | | Opens General. |
 | S51 | Settings: General | `/settings/general` | Owner | ready | 7 → 9 | | #156 | Crisis line (559) 555-0199, main phone (559) 555-0130. Clear. |
 | S52 | Settings: Branding | `/settings/branding` | Owner | ready | 7 → 9 | | | Checked. |
+| S52b | Settings: Domains | `/settings/domains` | Owner | done | 9 | 9 | #249 #251 #253 | New (guided domain setup). Owner could remove Tendline's own addresses (lock-out); dialog said nothing else changes; status did not name the wrong record |
 | S53 | Settings: Website | `/settings/website` | Owner | ready | 7 → 9 | | #164 | Replace and Remove match. |
 | S54 | Settings: Users and roles | `/settings/users` | Owner | ready | 7 → 9 | | #163 | Rows two lines; sign-in badge with last active under it. |
 | S55 | Settings: Regional Centers | `/settings/regional-centers` | Owner | ready | 7 → 9 | | #171 | Badges never wrap; Counties column narrower. |
@@ -169,16 +170,16 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | Sign in | `/sign-in` | none | review | 9 | |  | Tendline logo above the form, no panel. Fine. |
-| C02 | Two-step setup | `/two-step` | Platform admin | todo | | | | |
-| C03 | Forgot password | `/forgot-password` | none | todo | | | | |
-| C04 | Set password | `/set-password` | link from email | todo | | | | |
-| C05 | Tenants | `/tenants` | Platform admin | todo | | | | |
-| C06 | Tenant detail | `/tenants/[slug]` | Platform admin | todo | | | | |
-| C07 | Usage | `/usage` | Platform admin | todo | | | | |
-| C08 | Walkthroughs | `/walkthroughs` | Platform admin | todo | | | | |
-| C09 | Break-glass | `/break-glass` | Platform admin | todo | | | | |
-| C10 | Audit log | `/audit-log` | Platform admin | todo | | | | |
+| C01 | Sign in | `/sign-in` | none | done | 9 | 9 |  | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
+| C02 | Two-step setup | `/two-step` | Platform admin | later |  |  | | With S02/F02 two-step |
+| C03 | Forgot password | `/forgot-password` | none | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
+| C04 | Set password | `/set-password` | link from email | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
+| C05 | Tenants | `/tenants` | Platform admin | done | 9 | 9 | #246 #247 #248 | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
+| C06 | Tenant detail | `/tenants/[slug]` | Platform admin | done | 9 | 9 | #249 #251 | Created Dec 11 but live since Sep 27; feature switches apply at once with no ask (Facility portal off signs people out); 3 big beige "not set up" boxes with awkward words; "Phase 4." roadmap jargon; "Field app" vs "consultant app"; brand colour 3.0:1 with white shown with no warning |
+| C07 | Usage | `/usage` | Platform admin | done | 9 | 9 | #252 | Past months show today's Files stored (Oct = Dec numbers); "(D-16)" decision ID in the help text; says "use it for invoices" but no download; long column help on phone |
+| C08 | Walkthroughs | `/walkthroughs` | Platform admin | done | 9 | 9 | #250 | Mark answered button stacked under the badge in State; no Email button (only a mailto link); phone card label/value ragged, "4 days ago" floats with no label |
+| C09 | Break-glass | `/break-glass` | Platform admin | fixing | 7 | 7 | | Own waiting request cannot be withdrawn and a 1 h request has waited 4 days (no expiry); Tenant select starts on the first agency (easy to pick the wrong one); field hints 16px dark, bigger than the muted approver line; "Tenant" label on an "agency" page |
+| C10 | Audit log | `/audit-log` | Platform admin | fixing | 7 | | | Phone card label/value ragged (What and Tenant side by side, operator floating); only a Tenant filter (no What/Operator filter) as the log grows; Detail empty for Invited an Owner, Took the agency live, Marked a walkthrough answered; footer "No client data is shown here." again (removed on Tenants) |
 
 ## Emails
 
