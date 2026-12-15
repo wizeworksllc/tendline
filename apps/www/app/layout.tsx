@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { ToastProvider } from "@wizeworks/silicaui-react";
+import { UpdateReady } from "@tendline/ui/app-updated";
 import { brandColours } from "@tendline/ui/brand-colours";
 import { JsonLd } from "@/components/json-ld";
 import { SiteDock } from "@/components/site-dock";
@@ -59,6 +61,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Room under the footer so the dock never covers it. */}
         <div aria-hidden data-theme="tendline-graphite" className="h-[calc(4rem+env(safe-area-inset-bottom))] bg-base-200 lg:hidden" />
         <SiteDock />
+        {/* REL-16: "A new version is ready" once a newer release is live. This app has no other toasts. */}
+        <ToastProvider>
+          <UpdateReady />
+        </ToastProvider>
       </body>
     </html>
   );

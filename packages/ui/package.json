@@ -28,6 +28,7 @@
     "./page-header": "./src/components/page-header/page-header.tsx",
     "./paused-agency": "./src/components/paused-agency/paused-agency.tsx",
     "./app-updated": "./src/components/app-updated/app-updated.tsx",
+    "./release": "./src/components/app-updated/release.ts",
     "./consequence-dialog": "./src/components/consequence-dialog/consequence-dialog.tsx",
     "./course-parts": "./src/components/training/course-parts.tsx",
     "./lesson-view": "./src/components/training/lesson-view.tsx",

@@ -27,6 +27,8 @@ People keep the apps open all day, so a release often lands while a page is open
 
 Next.js 16 answers a server action from the old page with 409 (and the `x-nextjs-action-not-found` header; without it, the body "Server Action unavailable."). A form that catches its own action errors must not turn that into "Try again": pressing again fails the same way until a reload (page review P07). So every action caller goes through the shared guard in `@tendline/ui/app-updated`: `guardAction` wraps every `useActionState` action, and a caller with its own catch calls `guardAppUpdated(error, { name: words })` first. On a release error it keeps the typed words in this tab (`sessionStorage`, restored once with `takeDraft` after the reload) and opens `AppUpdatedDialog`, which every app's layout holds: "The app was updated. Reload to go on." with one Reload button. A test fails if a `useActionState` call skips `guardAction`.
 
+An open page also learns when a newer version is live, before anything fails. Each app answers `/release.json` with its commit. Every 5 minutes, and when the tab comes back into view, the page compares that with its own and, if they differ, shows a toast that stays: "A new version is ready. Finish what you are typing, then reload." with one Reload button (`UpdateReady` in `@tendline/ui/app-updated`, REL-16). The consultant app adds that work waiting to send stays on the device. The person picks the moment, so nothing typed is lost to a reload they did not choose.
+
 ## Requirements
 
 | ID | Requirement | Done when |

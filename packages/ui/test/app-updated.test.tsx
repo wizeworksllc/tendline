@@ -8,7 +8,8 @@ import { readdirSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { appUpdatedWords } from "@tendline/i18n";
-import { AppError, AppUpdated, guardAction, guardAppUpdated, isAppUpdated, takeDraft } from "../src/components/app-updated/app-updated";
+import { AppError, AppUpdated, guardAction, guardAppUpdated, isAppUpdated, liveVersion, takeDraft, watchRelease } from "../src/components/app-updated/app-updated";
+import { RELEASE_PATH, releaseResponse } from "../src/components/app-updated/release";
 
 const named = (name: string, message: string) => Object.assign(new Error(message), { name });
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -143,5 +144,114 @@ describe("REL-02 page review P07: a button pressed on a page older than the serv
     };
     walk(root);
     expect(bare).toEqual([]);
+  });
+});
+
+const BUILT = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+const NEWER = "0f9e8d7c6b5a0f9e8d7c6b5a0f9e8d7c6b5a0f9e";
+
+/** The live app answering RELEASE_PATH with this version, and the paths asked for. */
+function liveAnswers(version: () => string | null) {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (path: string) => {
+    asked.push(path);
+    return Response.json({ version: version() });
+  });
+  return asked;
+}
+
+/** A tab: in view or not, with its visibilitychange listeners. */
+function fakeTab() {
+  const listeners = new Set<() => void>();
+  const tab = {
+    visibilityState: "visible",
+    addEventListener: (_: string, f: () => void) => void listeners.add(f),
+    removeEventListener: (_: string, f: () => void) => void listeners.delete(f),
+    show: () => {
+      tab.visibilityState = "visible";
+      for (const f of listeners) f();
+    },
+    listeners,
+  };
+  vi.stubGlobal("document", tab);
+  return tab;
+}
+
+describe("REL-16 an open page learns a newer version is live", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("REL-16 each app answers which version is live, never from a cache", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", BUILT);
+    const res = releaseResponse();
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({ version: BUILT });
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "");
+    expect(await releaseResponse().json()).toEqual({ version: null });
+  });
+
+  it("REL-16 reads the live version, and nothing when there is no signal or no answer", async () => {
+    const asked = liveAnswers(() => NEWER);
+    expect(await liveVersion()).toBe(NEWER);
+    expect(asked).toEqual([RELEASE_PATH]);
+    vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("Failed to fetch")));
+    expect(await liveVersion()).toBeNull();
+    vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+    expect(await liveVersion()).toBeNull();
+    vi.stubGlobal("fetch", async () => Promise.reject(new Error("boom")));
+    await expect(liveVersion()).rejects.toThrow("boom");
+  });
+
+  it("REL-16 says so once, when the live version is not the page's own", async () => {
+    vi.useFakeTimers();
+    fakeTab();
+    let live = BUILT;
+    const asked = liveAnswers(() => live);
+    const onNewer = vi.fn();
+    const stop = watchRelease(BUILT, onNewer);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toHaveLength(1);
+    expect(onNewer).not.toHaveBeenCalled();
+
+    live = NEWER;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(onNewer).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(15 * 60_000);
+    expect(onNewer).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveLength(2);
+    stop();
+  });
+
+  it("REL-16 a tab out of view does not ask; it asks as soon as it is back", async () => {
+    vi.useFakeTimers();
+    const tab = fakeTab();
+    tab.visibilityState = "hidden";
+    const asked = liveAnswers(() => NEWER);
+    const onNewer = vi.fn();
+    const stop = watchRelease(BUILT, onNewer);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(asked).toEqual([]);
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onNewer).toHaveBeenCalledTimes(1);
+    stop();
+    expect(tab.listeners.size).toBe(0);
+  });
+
+  it("REL-16 the toast has its words in Spanish too", () => {
+    expect(appUpdatedWords("es").readyTitle).toBe("Hay una versión nueva");
+    expect(appUpdatedWords("en").readyText).toBe("Finish what you are typing, then reload.");
+  });
+
+  it.each(APPS)("REL-16 %s answers at /release.json and its layout holds UpdateReady", (app) => {
+    expect(read(`apps/${app}/app/release.json/route.ts`)).toContain("releaseResponse()");
+    expect(read(`apps/${app}/app/layout.tsx`)).toMatch(/<UpdateReady( keepsOutbox)? \/>/);
+  });
+
+  it("VISIT-06 the field app's toast says waiting work stays on the device", () => {
+    expect(read("apps/field/app/layout.tsx")).toContain("<UpdateReady keepsOutbox />");
   });
 });
