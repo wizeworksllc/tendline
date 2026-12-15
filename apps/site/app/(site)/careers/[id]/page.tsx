@@ -66,9 +66,9 @@ export default async function RolePage({ params }: Params) {
                 <>
                   <a href={telHref(phone)} className="btn btn-primary">
                     <PhoneCall aria-hidden className="size-4" />
-                    {t.call(phone)}
+                    {t.applyPhoneButton}
                   </a>
-                  <p className="text-sm text-secondary">{t.applyPhoneLine}</p>
+                  <p className="text-sm text-secondary">{t.applyPhoneLine(phone)}</p>
                 </>
               )}
             </CardBody>
