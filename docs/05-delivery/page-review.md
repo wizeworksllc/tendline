@@ -121,17 +121,17 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P01 | Sign in with a code | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #218 | Codes were emailed to addresses with no account (fixed: sent only to real accounts, same answer either way); cursor back to the field after an error |
 | P02 | Home (family) | `/` | Family | done | 9 | 9 | #220 | Round 2: full child name for family (D-67); Review and sign button; Call the office button; office card on phones; "3 h 52 min"; one section order. Tab title fix in #225 |
-| P03 | Home (facility) | `/` | House manager | fixing | 7 | 7 | | Heading is only the name, no home; lone "shift staff" line; Plan column says "Version 1"; next visit wraps; plan title lowercase; no Shifts or Training (seed bug: not house manager) |
+| P03 | Home (facility) | `/` | House manager | ready | 9 | 7 | #228 #231 | Round 2: Hi Imani + home name; plan column only plans in use; initials everywhere; Shifts in nav |
 | P04 | Documents | `/documents` | Family | done | 9 | 9 | #220 | Round 2: lone news item full width; no "—" status; "PDF"; download at the right at every width |
 | P05 | Plan | `/plans/[id]` | Family | done | 9 | 9 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
 | P06 | Sign | `/plans/[id]/sign` | Family | done | 9 | 9 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | done | 9 | 9 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
-| P08 | Shift roster | `/shifts` | House manager | todo | | | | |
+| P08 | Shift roster | `/shifts` | House manager | review | 6 |  | #230 | One tap removes a shift, no ask/message/undo; no edit; Remove x21 unnamed; no Today label; week jumps after add; Add shift vs Add a shift; wide On shift now card. Add a shift page crashed (fixed #230) |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
 | P10 | Training | `/training` | House manager | todo | | | | |
 | P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
 | P12 | Article | `/library/[id]` | Family | todo | | | | |
-| P13 | Help | `/help` | Family | fixing | 7 | 7 | | Crisis button only a number, no 911; no real help (common questions); uneven cards; office number placement differs by width |
+| P13 | Help | `/help` | Family | ready | 9 | 7 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
 
