@@ -131,7 +131,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P10 | Training | `/training` | House manager | todo | | | | |
 | P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
 | P12 | Article | `/library/[id]` | Family | todo | | | | |
-| P13 | Help | `/help` | Family | todo | | | | |
+| P13 | Help | `/help` | Family | fixing | 7 | 7 | | Crisis button only a number, no 911; no real help (common questions); uneven cards; office number placement differs by width |
 
 ## The agency's website (`apps/site`)
 
