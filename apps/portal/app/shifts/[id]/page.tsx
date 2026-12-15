@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
-import { READING, TopBar } from "@/components/top-bar";
+import { LanguageLink, READING, TopBar } from "@/components/top-bar";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
 import { signedIn } from "@/lib/session";
-import { dayParam, shiftIn } from "../roster";
+import { readerToday } from "@/lib/zone";
+import { placeHref, placeOf, placeQuery } from "../place";
+import { shiftIn } from "../roster";
 import { shiftName, shiftWhen } from "../shift-text";
 import { ShiftActions } from "./shift-actions";
 
@@ -13,17 +15,27 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.shiftTitle };
 }
 
-/** PORTAL-04: one shift, opened from the roster's week (`from`), with Change and Remove. Back goes to that week. */
-export default async function ShiftPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
+/**
+ * PORTAL-04: one shift, opened from a roster view (`view`, and `on`, the day it starts), with Change and Remove.
+ * Back, and Remove, go to that view at that day.
+ */
+export default async function ShiftPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; on?: string; q?: string }> }) {
   const me = await signedIn();
-  const [{ id }, { from }] = await Promise.all([params, searchParams]);
-  const { roster, shift } = await shiftIn(id, dayParam(from));
+  const [{ id }, q, today] = await Promise.all([params, searchParams, readerToday()]);
+  const from = placeOf(q, today);
+  const { roster, shift } = await shiftIn(id, from.on);
   const { lang, t } = await words(me);
   const when = shiftWhen(shift, lang, t);
   const place = roster.facilities.length > 1 ? roster.facilities.find((f) => f.id === shift.facilityId)?.name : undefined;
+  const here = `/shifts/${shift.id}?${placeQuery(from)}`;
   return (
     <>
-      <TopBar back={{ href: `/shifts?from=${roster.from}`, label: t.back }} title={t.shiftTitle} className={READING} />
+      <TopBar
+        back={{ href: placeHref(from, roster.today), label: t.back }}
+        title={t.shiftTitle}
+        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={here} />}
+        className={READING}
+      />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 md:max-w-xl`}>
         <Card>
           <CardBody className="gap-1">
@@ -35,7 +47,13 @@ export default async function ShiftPage({ params, searchParams }: { params: Prom
             </p>
           </CardBody>
         </Card>
-        <ShiftActions lang={lang} shift={shift} named={shiftName(shift, lang, t)} changeHref={`/shifts/${shift.id}/change?from=${roster.from}`} />
+        <ShiftActions
+          lang={lang}
+          shift={shift}
+          named={shiftName(shift, lang, t)}
+          changeHref={`/shifts/${shift.id}/change?${placeQuery(from)}`}
+          back={placeHref(from, roster.today)}
+        />
       </main>
     </>
   );

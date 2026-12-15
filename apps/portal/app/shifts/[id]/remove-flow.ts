@@ -18,19 +18,21 @@ export interface RemoveSteps {
   toast: Toasts;
   /** Goes to a page. */
   go: (href: string) => void;
+  /** The roster view the shift was opened from, at its day. */
+  back: string;
   /** Reads the page shown again. */
   refresh: () => void;
   t: PortalWords;
 }
 
 /**
- * Removes a shift. Done: goes to its week and says "Shift removed" with Undo, which adds the same shift again.
+ * Removes a shift. Done: goes back to the roster view it was opened from and says "Shift removed" with Undo, which adds the same shift again.
  * Refused: says why, for the dialog to show, and stays.
  */
 export async function removeWithUndo(shift: PortalShift, s: RemoveSteps): Promise<string | null> {
   const out = await s.remove(shift.id);
   if (!out.ok) return out.message ?? s.t.shiftRemoveFailed;
-  s.go(`/shifts?from=${out.from}`);
+  s.go(s.back);
   const input: PortalShiftInput = { personId: shift.personId, facilityId: shift.facilityId, start: shift.start, end: shift.end };
   // Undo closes its own toast first, so "Shift removed · Undo" does not stay beside "Shift put back".
   const id: string = s.toast.add({ title: s.t.shiftRemoved, timeout: UNDO_MS, actionProps: { children: s.t.undo, onClick: () => { s.toast.close(id); void putBack(input, s); } } });

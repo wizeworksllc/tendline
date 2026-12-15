@@ -18,6 +18,7 @@ function steps(remove: ShiftResult, restore: ShiftResult) {
       restore: async (input: PortalShiftInput) => (seen.restored.push(input), restore),
       toast: { add: (x: Parameters<Toasts["add"]>[0]) => `t${seen.toasts.push(x)}`, close: (id: string) => void seen.closed.push(id) },
       go: (href: string) => void seen.went.push(href),
+      back: "/shifts/month?on=2026-12-14",
       refresh: () => void seen.refreshed++,
       t,
     },
@@ -25,11 +26,11 @@ function steps(remove: ShiftResult, restore: ShiftResult) {
 }
 
 describe("remove a shift (PORTAL-04)", () => {
-  it("PORTAL-04 a removed shift goes back to its Monday week with Shift removed, and Undo adds the same shift again", async () => {
+  it("PORTAL-04 a removed shift goes back to the view it was opened from with Shift removed, and Undo adds the same shift again", async () => {
     const { seen, steps: s } = steps({ ok: true, from: "2026-12-14" }, { ok: true, from: "2026-12-14" });
     expect(await removeWithUndo(shift, s)).toBeNull();
     expect(seen.removed).toEqual(["s1"]);
-    expect(seen.went).toEqual(["/shifts?from=2026-12-14"]);
+    expect(seen.went).toEqual(["/shifts/month?on=2026-12-14"]);
     expect(seen.toasts).toHaveLength(1);
     const [removed] = seen.toasts;
     expect(removed!.title).toBe("Shift removed");

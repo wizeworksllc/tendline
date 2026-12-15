@@ -886,6 +886,37 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     );
     expect(rows.map((r) => r.detail.shift)).toEqual(["added", "changed", "changed", "removed"]);
   });
+
+  it("PORTAL-04 the roster reads a month or one day for the Month, Day and List views, at most six weeks; nobody else reads it", async () => {
+    const roster = await json<PortalRoster>(await keon.call("/portal/shifts?from=2027-02-01", PORTAL));
+    const facilityId = roster.facilities[0]!.id;
+    const liaId = roster.people.find((p) => p.name === "Lia Moss")!.id;
+    const add = (day: string, start: string, endDay: string, end: string) =>
+      keon.call("/portal/shifts", PORTAL, { body: { personId: liaId, facilityId, start: { day, time: start }, end: { day: endDay, time: end } } });
+    await add("2027-02-01", "07:00", "2027-02-01", "15:00");
+    await add("2027-02-28", "23:00", "2027-03-01", "07:00");
+    await add("2027-03-02", "07:00", "2027-03-02", "15:00");
+
+    // February 2027: from the 1st (a Monday, kept as asked) to the 28th; the night shift into March is in it, March 2 is not.
+    const month = await json<PortalRoster>(await keon.call("/portal/shifts?from=2027-02-01&to=2027-02-28", PORTAL));
+    expect(month.from).toBe("2027-02-01");
+    expect(month.days).toHaveLength(28);
+    expect(month.days.at(-1)).toBe("2027-02-28");
+    expect(month.shifts.map((s) => s.start.day)).toEqual(["2027-02-01", "2027-02-28"]);
+    // One day, not snapped to its Monday: a shift from the night before that runs into it is there too.
+    const day = await json<PortalRoster>(await keon.call("/portal/shifts?from=2027-03-01&to=2027-03-01", PORTAL));
+    expect(day.days).toEqual(["2027-03-01"]);
+    expect(day.shifts.map((s) => [s.start.day, s.end.day])).toEqual([["2027-02-28", "2027-03-01"]]);
+    // Without to it is still the Monday-to-Sunday week.
+    expect((await json<PortalRoster>(await keon.call("/portal/shifts?from=2027-03-03", PORTAL))).days).toHaveLength(7);
+
+    expect((await keon.call("/portal/shifts?from=2027-02-01&to=2027-03-14", PORTAL)).status).toBe(200);
+    expect(await message(await keon.call("/portal/shifts?from=2027-02-01&to=2027-03-15", PORTAL))).toMatch(/at most 42 days/);
+    expect(await message(await keon.call("/portal/shifts?from=2027-02-10&to=2027-02-09", PORTAL))).toMatch(/on or after/);
+    expect(await message(await keon.call("/portal/shifts?to=2027-02-09", PORTAL))).toMatch(/needs from/);
+    expect((await lia.call("/portal/shifts?from=2027-02-01&to=2027-02-28", PORTAL)).status).toBe(403);
+    expect((await rosa.call("/portal/shifts?from=2027-02-01&to=2027-02-28", PORTAL)).status).toBe(403);
+  });
 });
 
 describe("facility portal switch (TEN-08, PORTAL-01)", () => {

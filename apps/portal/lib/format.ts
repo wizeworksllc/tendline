@@ -34,3 +34,18 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 export function daysBetween(from: string, to: string): number {
   return Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);
 }
+
+/** "Wed, Dec 23" in English, "mié, 23 dic" in Spanish: a day in a table cell or beside a time. */
+export function shortDay(day: string, lang: Lang): string {
+  return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/** "December 2026" in English, "diciembre de 2026" in Spanish. */
+export function monthName(day: string, lang: Lang): string {
+  return asDate(day).toLocaleDateString(LOCALES[lang], { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** "Mon" in English, "lun" in Spanish: a column of a week. */
+export function dayOfWeek(day: string, lang: Lang): string {
+  return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: "short", timeZone: "UTC" });
+}

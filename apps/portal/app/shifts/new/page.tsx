@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { READING, TopBar } from "@/components/top-bar";
+import { LanguageLink, READING, TopBar } from "@/components/top-bar";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
 import { signedIn } from "@/lib/session";
-import { dayParam, rosterFor } from "../roster";
+import { readerToday } from "@/lib/zone";
+import { dayParam, placeHref, placeOf, placeQuery } from "../place";
+import { rosterFor } from "../roster";
 import { ShiftForm } from "./shift-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,20 +13,32 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.addShiftTitle };
 }
 
-/** PORTAL-04: the house manager adds one shift. Back goes to the week they came from. */
-export default async function NewShiftPage({ searchParams }: { searchParams: Promise<{ day?: string; from?: string }> }) {
+/**
+ * PORTAL-04: the house manager adds one shift, on `day` to start with. Back, and the roster after adding, go to the
+ * view it was opened from (`view`, `on`); after adding, at the new shift's day.
+ */
+export default async function NewShiftPage({ searchParams }: { searchParams: Promise<{ view?: string; on?: string; q?: string; day?: string }> }) {
   const me = await signedIn();
-  const q = await searchParams;
-  const roster = await rosterFor(dayParam(q.from));
+  const [q, today] = await Promise.all([searchParams, readerToday()]);
+  const from = placeOf(q, today);
+  const day = dayParam(q.day) ?? from.on;
+  const roster = await rosterFor(day);
   const { lang, t } = await words(me);
+  const homes = roster.facilities;
   return (
     <>
-      <TopBar back={{ href: `/shifts?from=${roster.from}`, label: t.back }} title={t.addShiftTitle} className={READING} />
+      <TopBar
+        back={{ href: placeHref(from, roster.today), label: t.back }}
+        title={t.addShiftTitle}
+        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={`/shifts/new?${placeQuery(from)}&day=${day}`} />}
+        className={READING}
+      />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:max-w-xl md:pb-12`}>
+        <p className="max-w-prose text-sm text-secondary md:text-base">{homes.length === 1 ? t.addShiftLede(homes[0]!.name) : t.addShiftLedeMany}</p>
         {roster.people.length === 0 ? (
           <p>{t.noPeople}</p>
         ) : (
-          <ShiftForm lang={lang} people={roster.people} facilities={roster.facilities} day={dayParam(q.day) ?? roster.today} />
+          <ShiftForm lang={lang} people={roster.people} facilities={homes} day={day} view={from.view} today={roster.today} />
         )}
       </main>
     </>
