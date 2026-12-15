@@ -7,13 +7,17 @@ import { duration, shiftDay } from "./visits";
 /** Hours past which a span reads in days: "Overdue by 5 days", not "120 h" (DASH-02). */
 export const DAYS_FROM_HOURS = 48;
 
-/** "5 days" from two days up, "22 h" from three hours, "2 h 15 min" below, so the last hours read exactly. */
+/**
+ * "5 days" from two days up, "22 h" from three hours, "2 h 15 min" below, so the last hours read exactly.
+ * No-break spaces keep the span whole: a narrow cell wraps before it, never inside ("1 h 10" / "min").
+ */
 export const left = (minutes: number, lang: Lang) =>
-  minutes >= DAYS_FROM_HOURS * 60
+  (minutes >= DAYS_FROM_HOURS * 60
     ? staffFormat(lang).days(Math.floor(minutes / (24 * 60)))
     : minutes >= 180
-      ? `${Math.floor(minutes / 60)}\u00a0h`
-      : duration(Math.max(1, minutes));
+      ? `${Math.floor(minutes / 60)} h`
+      : duration(Math.max(1, minutes))
+  ).replaceAll(" ", "\u00a0");
 
 export type ClockTone = "overdue" | "soon" | "running" | "answered" | "late";
 export type ClockFields = Pick<ReferralSummary, "status" | "minutesLeft" | "receivedAt" | "respondBy" | "respondedAt" | "answeredInMinutes" | "answeredLateMinutes">;
