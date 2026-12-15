@@ -73,7 +73,10 @@ export interface SiteWords {
   howToApply: string;
   applyByEmail: string;
   applyOnline: string;
-  applyByPhone: (phone: string) => string;
+  /** W08: the apply buttons, short and verb first; the line beside each says how. */
+  applyEmailButton: string;
+  applyPhoneButton: string;
+  applyPhoneLine: (phone: string) => string;
   allOpenRoles: string;
   /** WEB-12: "Do we come to you?", checked in the browser. */
   zipTitle: string;
@@ -357,7 +360,9 @@ const en: SiteWords = {
   howToApply: "How to apply",
   applyByEmail: "Email your resume to",
   applyOnline: "Apply online",
-  applyByPhone: (phone) => `Call us at ${phone} to apply.`,
+  applyEmailButton: "Email your resume",
+  applyPhoneButton: "Call to apply",
+  applyPhoneLine: (phone) => `We answer ${phone} during office hours.`,
   allOpenRoles: "All open roles",
   zipTitle: "Do we come to you?",
   zipBody: "Type a ZIP code to check.",
@@ -895,7 +900,9 @@ const es: SiteWords = {
   howToApply: "Cómo solicitar",
   applyByEmail: "Envíe su currículum a",
   applyOnline: "Solicitar en línea",
-  applyByPhone: (phone) => `Llámenos al ${phone} para solicitar.`,
+  applyEmailButton: "Envíe su currículum",
+  applyPhoneButton: "Llamar para solicitar",
+  applyPhoneLine: (phone) => `Contestamos el ${phone} en horario de oficina.`,
   allOpenRoles: "Todos los puestos abiertos",
   zipTitle: "¿Vamos a donde usted está?",
   zipBody: "Escriba un código postal para saberlo.",

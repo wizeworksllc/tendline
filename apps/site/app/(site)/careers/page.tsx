@@ -32,7 +32,8 @@ export default async function CareersPage() {
         ) : (
           <Card>
             <CardBody className="px-5 py-1 sm:px-7">
-              <ul className="grid md:grid-cols-2 md:gap-x-12">
+              {/* Two columns only with two roles or more: one role in a two-column grid put its arrow mid-card (W07). */}
+              <ul className={`grid ${roles.length > 1 ? "md:grid-cols-2 md:gap-x-12" : ""}`}>
                 {roles.map((r) => (
                   <li key={r.id} className="border-t border-base-300 first:border-t-0 md:[&:nth-child(2)]:border-t-0">
                     <Link href={`/careers/${r.id}`} className="group flex min-h-20 items-start gap-3.5 py-4 text-base-content no-underline">

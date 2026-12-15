@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Mail, PhoneCall } from "@tendline/ui/icons";
 import { getSite } from "@/lib/api";
 import { telHref } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -50,18 +51,25 @@ export default async function RolePage({ params }: Params) {
             <CardBody className="items-start gap-3">
               <Heading level={2} size={4}>{t.howToApply}</Heading>
               {email && (
-                <p>
-                  {`${t.applyByEmail} `}
-                  <a href={`mailto:${email}`} className="font-semibold break-all">{email}</a>
-                </p>
+                <>
+                  <a href={`mailto:${email}`} className="btn btn-primary">
+                    <Mail aria-hidden className="size-4" />
+                    {t.applyEmailButton}
+                  </a>
+                  <p className="text-sm text-secondary break-all">{`${t.applyByEmail} ${email}`}</p>
+                </>
               )}
               {role.applyUrl && (
                 <a href={role.applyUrl} rel="noopener" className="btn btn-primary">{t.applyOnline}</a>
               )}
               {phone && (
-                <p>
-                  <a href={telHref(phone)} className="font-semibold">{t.applyByPhone(phone)}</a>
-                </p>
+                <>
+                  <a href={telHref(phone)} className="btn btn-primary">
+                    <PhoneCall aria-hidden className="size-4" />
+                    {t.applyPhoneButton}
+                  </a>
+                  <p className="text-sm text-secondary">{t.applyPhoneLine(phone)}</p>
+                </>
               )}
             </CardBody>
           </Card>
