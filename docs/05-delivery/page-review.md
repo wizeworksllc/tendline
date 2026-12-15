@@ -128,7 +128,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P07 | Ask for a change | `/plans/[id]/change` | Family | done | 9 | 9 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
 | P08 | Shift roster | `/shifts` | House manager | fixing | 6 | 6 | #230 | One tap removes a shift, no ask/message/undo; no edit; Remove x21 unnamed; no Today label; week jumps after add; Add shift vs Add a shift; wide On shift now card. Add a shift page crashed (fixed #230) |
 | P09 | Add a shift | `/shifts/new` | House manager | todo | | | | |
-| P10 | Training | `/training` | House manager | todo | | | | |
+| P10 |Training | `/training` | House manager | fixing | 8 | | | House manager has Parent training (seed); staff progress only at bottom of Home, not on Training; top line words differ from field app |
 | P11 | Lesson player | `/training/[id]` | House manager | todo | | | | |
 | P12 | Article | `/library/[id]` | Family | todo | | | | |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
