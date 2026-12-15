@@ -173,7 +173,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | C02 | Two-step setup | `/two-step` | Platform admin | todo | | | | |
 | C03 | Forgot password | `/forgot-password` | none | todo | | | | |
 | C04 | Set password | `/set-password` | link from email | todo | | | | |
-| C05 | Tenants | `/tenants` | Platform admin | review | 7 | | | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
+| C05 | Tenants | `/tenants` | Platform admin | fixing | 7 | 7 | | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
 | C06 | Tenant detail | `/tenants/[slug]` | Platform admin | todo | | | | |
 | C07 | Usage | `/usage` | Platform admin | todo | | | | |
 | C08 | Walkthroughs | `/walkthroughs` | Platform admin | todo | | | | |
