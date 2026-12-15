@@ -173,8 +173,8 @@ describe("S26 CrisisFrame band sticks where the app says", () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { CrisisBand } = await import("../src/components/crisis-frame/crisis-frame.tsx");
     const { crisisFrameWords } = await import("@tendline/i18n");
-    const props = { w: crisisFrameWords("en"), seconds: 5, initials: "AG", caller: "", status: "", summary: "", ended: false, offline: false, ending: false, onEndCall: () => {}, onSendConsultant: () => {} };
-    expect(renderToStaticMarkup(<CrisisBand {...(props as never)} stick="top-14 lg:-top-7" />)).toContain("lg:-top-7");
-    expect(renderToStaticMarkup(<CrisisBand {...(props as never)} />)).toContain("lg:top-0");
+    const props = { w: crisisFrameWords("en"), seconds: 5, initials: "AG", caller: "", status: "", summary: "", ended: false, offline: false, ending: false, onEndCall: () => {}, onSendConsultant: () => {} } as unknown as Parameters<typeof CrisisBand>[0];
+    expect(renderToStaticMarkup(<CrisisBand {...props} stick="top-14 lg:-top-7" />)).toContain("lg:-top-7");
+    expect(renderToStaticMarkup(<CrisisBand {...props} />)).toContain("lg:top-0");
   });
 });
