@@ -18,16 +18,16 @@ async function Credentials({ s }: { s: StaffSummary }) {
     <div className="flex w-52 flex-col items-start gap-0.5 @max-xl:w-auto @max-xl:min-w-0">
       <StateLabel text={line.text} tone={line.tone} />
       {line.name && (
-        <span className="block max-w-full truncate text-sm text-secondary" title={note(line, w)}>
-          {note(line, w)}
+        // S36: the line wraps instead of cutting, so "+1 more" is never lost; that piece stays whole.
+        <span className="block max-w-full text-sm text-secondary">
+          {w.credentialDetail(line.name, line.when)}
+          {line.more > 0 && <> · <span className="whitespace-nowrap">{w.plusMore(line.more)}</span></>}
         </span>
       )}
     </div>
   );
 }
 
-const note = (line: ReturnType<typeof credentialLine>, w: StaffWords["visits"]["staff"]) =>
-  `${w.credentialDetail(line.name ?? "", line.when)}${line.more > 0 ? ` · ${w.plusMore(line.more)}` : ""}`;
 
 /** DASH-04: hours this month against the target, as on the Hours report. */
 function Hours({ m, t }: { m: StaffSummary["month"]; t: StaffWords["visits"]["staff"] }) {
