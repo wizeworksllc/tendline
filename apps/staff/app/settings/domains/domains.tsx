@@ -29,6 +29,7 @@ export function Domains({ domains, canEdit, selected }: { domains: DomainSetupRo
       check={checkDomain}
       sendToIt={sendDomainSteps}
       remove={removeDomain}
+      keepTendlineAddresses
       onChanged={(id) => {
         router.replace(hrefFor(id), { scroll: false });
         router.refresh();
