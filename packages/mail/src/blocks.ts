@@ -19,6 +19,12 @@ export type Block =
   | { kind: "callout"; chip: string; text: string; tone: "info" | "warning" }
   /** Label and value pairs. */
   | { kind: "rows"; rows: Array<[label: string, value: string]> }
+  /**
+   * Something to copy into another system, as a DNS record: a title, then each
+   * label above its value. Values are monospace, left-aligned and on their own
+   * line, and a long one breaks anywhere so it copies as one string.
+   */
+  | { kind: "record"; title: string; fields: Array<{ label: string; value: string }> }
   /** The one primary action. */
   | { kind: "button"; label: string; href: string };
 
@@ -55,7 +61,7 @@ function nodes(b: Block, brand: MailBrand, id: Ids): LayoutChild[] {
           `<table ${TABLE}>${b.items
             .map(
               (item, i) =>
-                `<tr><td width="34" valign="top" style="padding:0 0 10px"><div class="tl-tint" style="width:22px;height:22px;line-height:22px;border-radius:11px;background:${c.tint};color:${c.onTint};font-size:13px;font-weight:700;text-align:center">${i + 1}</div></td><td class="tl-text" valign="top" style="padding:0 0 10px;font-size:16px;line-height:22px;color:${c.text}">${esc(item)}</td></tr>`,
+                `<tr><td width="34" valign="top" style="padding:0 0 10px"><div class="tl-tint tl-ontint" style="width:22px;height:22px;line-height:22px;border-radius:11px;background:${c.tint};color:${c.onTint};font-size:13px;font-weight:700;text-align:center">${i + 1}</div></td><td class="tl-text" valign="top" style="padding:0 0 10px;font-size:16px;line-height:22px;color:${c.text}">${esc(item)}</td></tr>`,
             )
             .join("")}</table>`,
         ),
@@ -64,15 +70,15 @@ function nodes(b: Block, brand: MailBrand, id: Ids): LayoutChild[] {
       return [
         html(
           id,
-          `<table ${TABLE} class="tl-tint" style="background:${c.tint};border-radius:14px;border-collapse:separate"><tr><td class="tl-stack" style="padding:22px 24px"><span class="tl-text" style="font-family:${MONO};font-size:33px;line-height:40px;font-weight:500;letter-spacing:0.12em;color:${c.text}">${esc(b.value)}</span></td><td width="150" class="tl-ontint tl-stack" style="padding:18px;border-left:2px dashed rgba(0,0,0,0.15);font-size:13px;line-height:19px;color:${c.onTint}">${esc(b.note)}</td></tr></table>`,
+          `<table ${TABLE} class="tl-tint" style="background:${c.tint};border-radius:14px;border-collapse:separate"><tr><td class="tl-stack" style="padding:22px 24px"><span class="tl-text" style="font-family:${MONO};font-size:33px;line-height:40px;font-weight:500;letter-spacing:0.12em;color:${c.text}">${esc(b.value)}</span></td><td width="150" class="tl-ontint tl-stack tl-dash" style="padding:18px;border-left:2px dashed rgba(0,0,0,0.15);font-size:13px;line-height:19px;color:${c.onTint}">${esc(b.note)}</td></tr></table>`,
         ),
       ];
     case "callout": {
-      const [bg, fg, cls] = b.tone === "warning" ? [c.warnTint, c.onWarnTint, "tl-warn"] : [c.tint, c.onTint, "tl-tint"];
+      const [bg, fg, cls, on] = b.tone === "warning" ? [c.warnTint, c.onWarnTint, "tl-warn", "tl-onwarn"] : [c.tint, c.onTint, "tl-tint", "tl-ontint"];
       return [
         html(
           id,
-          `<table ${TABLE} class="${cls}" style="background:${bg};border-radius:12px;border-collapse:separate"><tr><td width="1" style="padding:16px 0 16px 18px;white-space:nowrap"><span class="tl-chip" style="font-family:${MONO};font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;background:${c.card};color:${fg}">${esc(b.chip)}</span></td><td class="${b.tone === "warning" ? "tl-onwarn" : "tl-ontint"}" style="padding:16px 18px 16px 14px;font-size:16px;line-height:22px;color:${fg}">${esc(b.text)}</td></tr></table>`,
+          `<table ${TABLE} class="${cls}" style="background:${bg};border-radius:12px;border-collapse:separate"><tr><td width="1" style="padding:16px 0 16px 18px;white-space:nowrap"><span class="tl-chip ${on}" style="font-family:${MONO};font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;background:${c.card};color:${fg}">${esc(b.chip)}</span></td><td class="${on}" style="padding:16px 18px 16px 14px;font-size:16px;line-height:22px;color:${fg}">${esc(b.text)}</td></tr></table>`,
         ),
       ];
     }
@@ -86,6 +92,18 @@ function nodes(b: Block, brand: MailBrand, id: Ids): LayoutChild[] {
                 `<tr><td class="tl-muted tl-line" style="padding:12px 0;border-bottom:1px solid ${c.line};font-size:16px;color:${c.muted}">${esc(label)}</td><td class="tl-text tl-line" align="right" style="padding:12px 0;border-bottom:1px solid ${c.line};font-size:16px;font-weight:600;color:${c.text}">${esc(value)}</td></tr>`,
             )
             .join("")}</table>`,
+        ),
+      ];
+    case "record":
+      return [
+        html(
+          id,
+          `<table ${TABLE} class="tl-line" style="border:1px solid ${c.line};border-radius:12px;border-collapse:separate"><tr><td style="padding:16px 18px"><p class="tl-muted" style="margin:0 0 12px;font-size:13px;line-height:19px;font-weight:600;color:${c.muted}">${esc(b.title)}</p>${b.fields
+            .map(
+              (f, i) =>
+                `<p class="tl-muted" style="margin:0;font-size:13px;line-height:19px;color:${c.muted}">${esc(f.label)}</p><p class="tl-text" style="margin:0 0 ${i === b.fields.length - 1 ? 0 : 12}px;font-family:${MONO};font-size:16px;line-height:22px;color:${c.text};word-break:break-all;overflow-wrap:anywhere">${esc(f.value)}</p>`,
+            )
+            .join("")}</td></tr></table>`,
         ),
       ];
     case "button": {
@@ -128,6 +146,9 @@ export function blockText(blocks: Block[]): string {
           return `${b.chip}: ${b.text}`;
         case "rows":
           return b.rows.map(([label, value]) => `${label}: ${value}`).join("\n");
+        case "record":
+          // Each value on its own line, so a reader copies it whole.
+          return [b.title, ...b.fields.map((f) => `${f.label}:\n${f.value}`)].join("\n");
         case "button":
           return `${b.label}:\n${b.href}`;
       }

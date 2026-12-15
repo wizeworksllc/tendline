@@ -11,8 +11,8 @@ await sendMail(email, signInCode, { code, minutes }, { to, brand: mailBrand(bran
 ```
 
 - `templates/` holds one file per email: who reads it, its subject and preheader, its blocks, and why the reader got it.
-- `blocks.ts` holds the parts from the "Tendline emails" design canvas: heading, paragraph, steps, ticket, callout, rows, button. Each gives Silica email nodes for the HTML and lines for the plain text.
-- A template marked `fromTendline` (support access) is sent as Tendline, in Tendline's Graphite band, with no agency footer.
+- `blocks.ts` holds the parts from the "Tendline emails" design canvas: heading, paragraph, steps, ticket, callout, rows, record (a DNS record to copy), button. Each gives Silica email nodes for the HTML and lines for the plain text.
+- A template marked `fromTendline` (support access, walkthrough request) is sent as Tendline, in Tendline's Graphite band with its TL mark, with no agency footer.
 - `render.ts` composes the agency frame (header band, card, crisis line on family mail, footer) around the card with Silica's `toEmailHtml` (`@wizeworks/silicaui-builder/email`), and adds the dark-mode and phone rules.
 - `brand.ts` turns the agency's branding and General settings into hex colours. A theme colour that is not hex keeps Tendline's, because mail clients read hex only.
 - The words are in `@tendline/i18n` (`mailWords`), English and Spanish.

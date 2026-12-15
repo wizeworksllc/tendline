@@ -58,23 +58,26 @@ function bandImage(c: MailColors, image: EmailImage, alt: string, height: number
 
 /**
  * The agency's colour with its logo; else its icon or initials, and its
- * wordmark or name (WEB-08). Tendline's own mail is Graphite with its name and the badge.
+ * wordmark or name (WEB-08). Tendline's own mail is Graphite with its mark,
+ * TL on Cobalt as in the console, its name and the badge. Mail clients show no
+ * SVG, so the mark is drawn in the email rather than from brand/.
  */
 function band(brand: MailBrand, fromTendline: boolean, badge: string | null): string {
   const c = brand.light;
   const bg = fromTendline ? c.text : c.primary;
   const { logo, icon, wordmark } = fromTendline ? { logo: null, icon: null, wordmark: null } : brand.art;
   // A phone leaves about 300 pixels inside the band.
-  const mark = fromTendline || logo
+  const markBg = fromTendline ? c.primary : "rgba(255,255,255,0.18)";
+  const mark = logo
     ? ""
     : icon
       ? `<td width="32" height="32" style="width:32px;height:32px">${bandImage(c, icon, "", 32, 32, ";border-radius:8px")}</td>`
-      : `<td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.18);color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td>`;
+      : `<td width="32" height="32" align="center" style="width:32px;height:32px;border-radius:8px;background:${markBg};color:${c.onPrimary};font-size:13px;font-weight:700">${esc(brand.initials)}</td>`;
   const name = logo
     ? `<td>${bandImage(c, logo, brand.name, 40, 260)}</td>`
     : wordmark
       ? `<td style="padding-left:12px">${bandImage(c, wordmark, brand.name, 26, 220)}</td>`
-      : `<td style="${fromTendline ? "" : "padding-left:12px;"}color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td>`;
+      : `<td style="padding-left:12px;color:${c.onPrimary};font-size:19px;font-weight:600">${esc(brand.name)}</td>`;
   const right = badge ? `<td align="right" style="font-family:${MONO};font-size:13px;color:#C9C9CE">${esc(badge)}</td>` : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg};border-radius:16px 16px 0 0;border-collapse:separate"><tr><td class="tl-band" style="padding:20px 36px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${mark}${name}</tr></table></td>${right}</tr></table></td></tr></table>`;
 }
@@ -145,21 +148,25 @@ function headCss(brand: MailBrand): string {
   .tl-ontint { color: ${d.onTint} !important; }
   .tl-warn { background: ${d.warnTint} !important; }
   .tl-onwarn { color: ${d.onWarnTint} !important; }
+  .tl-dash, .tl-stack.tl-dash { border-color: rgba(255,255,255,0.2) !important; }
 }`;
 }
 
-/** Tendline's own look, for the mail it sends as itself (support access, for one). */
-export const TENDLINE_BRAND = mailBrand({
-  displayName: "Tendline",
-  shortName: null,
-  theme: {},
-  defaultLanguage: "en",
-  crisisLineNumber: null,
-  supportPhone: null,
-  supportEmail: null,
-  mainPhone: null,
-  mailingAddress: null,
-});
+/** Tendline's own look, for the mail it sends as itself (support access, for one). Its mark reads TL, as in the console. */
+export const TENDLINE_BRAND: MailBrand = {
+  ...mailBrand({
+    displayName: "Tendline",
+    shortName: null,
+    theme: {},
+    defaultLanguage: "en",
+    crisisLineNumber: null,
+    supportPhone: null,
+    supportEmail: null,
+    mainPhone: null,
+    mailingAddress: null,
+  }),
+  initials: "TL",
+};
 
 export interface RenderContext {
   brand: MailBrand;

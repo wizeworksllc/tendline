@@ -513,6 +513,8 @@ describe("MKT-07 walkthrough requests", () => {
     expect(mail[0]!.text).not.toContain("40 consultants");
     expect(mail[0]!.html).not.toContain("40 consultants");
     expect(mail[0]!.text).toContain("Rosa Diaz at Sunrise Behavior Services asked for a walkthrough");
+    // The button opens the console's Walkthroughs page, on the console's own address.
+    expect(mail[0]!.text).toContain(`Open Walkthroughs:\nhttps://${CONSOLE}/walkthroughs`);
 
     expect((await call("/platform/walkthroughs", null)).status).toBe(401);
     const list = await json<WalkthroughList>(await call("/platform/walkthroughs", ops.support));

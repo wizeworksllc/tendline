@@ -115,6 +115,34 @@ function isLight(hex: string): boolean {
   return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2) > 0.5;
 }
 
+/** WCAG relative luminance. */
+function luminance(hex: string): number {
+  const ch = (i: number) => {
+    const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2);
+}
+
+/** WCAG contrast ratio of two colours, 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * PLAT-08: `fg` moved toward black or white, whichever reads, until it has
+ * 4.5:1 on every background it sits on. A step number or a code note in the
+ * agency's colour must read on its tint in both schemes, whatever the colour.
+ */
+function readable(fg: string, backgrounds: string[]): string {
+  const worst = (c: string) => Math.min(...backgrounds.map((bg) => contrast(c, bg)));
+  const toward = backgrounds.every(isLight) ? "#000000" : "#FFFFFF";
+  let out = fg;
+  for (let t = 0.1; worst(out) < 4.5 && t <= 1; t += 0.1) out = mix(fg, toward, t);
+  return out;
+}
+
 function initialsOf(name: string): string {
   const letters = name.replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
   const two = letters.length === 1 ? letters[0]!.slice(0, 2) : letters.slice(0, 2).map((w) => w[0]).join("");
@@ -135,6 +163,11 @@ export function mailBrand(b: BrandInput): MailBrand {
   const onPrimary = token(t, "--color-primary-content");
   const img = b.emailImages ?? {};
   const darkBand = isLight(onPrimary);
+  const tint = mix(primary, card, 0.88);
+  const warnTint = mix(warning, card, 0.88);
+  // Dark mode: a stronger wash, so a step's circle still shows on the dark card.
+  const darkTint = mix(primary, darkCard, 0.6);
+  const darkWarnTint = mix(warning, darkCard, 0.6);
   const art = {
     logo: (darkBand ? img.logo_dark : img.logo) ?? null,
     icon: img.icon ?? null,
@@ -160,10 +193,11 @@ export function mailBrand(b: BrandInput): MailBrand {
       muted: token(t, "--color-secondary"),
       primary,
       onPrimary: token(t, "--color-primary-content"),
-      tint: mix(primary, card, 0.88),
-      onTint: mix(primary, "#000000", 0.2),
-      warnTint: mix(warning, card, 0.88),
-      onWarnTint: warning,
+      tint,
+      // The chip in a callout sits on the card, the rest on the tint.
+      onTint: readable(mix(primary, "#000000", 0.2), [tint, card]),
+      warnTint,
+      onWarnTint: readable(warning, [warnTint, card]),
     },
     dark: {
       canvas: "#1C1C1F",
@@ -173,10 +207,10 @@ export function mailBrand(b: BrandInput): MailBrand {
       muted: "#A5A5AA",
       primary,
       onPrimary: token(t, "--color-primary-content"),
-      tint: mix(primary, darkCard, 0.7),
-      onTint: mix(primary, "#FFFFFF", 0.75),
-      warnTint: mix(warning, darkCard, 0.7),
-      onWarnTint: mix(warning, "#FFFFFF", 0.75),
+      tint: darkTint,
+      onTint: readable(mix(primary, "#FFFFFF", 0.75), [darkTint, darkCard]),
+      warnTint: darkWarnTint,
+      onWarnTint: readable(mix(warning, "#FFFFFF", 0.75), [darkWarnTint, darkCard]),
     },
   };
 }

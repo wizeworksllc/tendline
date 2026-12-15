@@ -40,17 +40,18 @@ Ten boards. Two groups: families and facilities (invite, sign-in code, something
 | Part | Where it shows | Notes |
 | --- | --- | --- |
 | Agency frame: canvas, white card, header band in the agency's primary colour with its mark and name | Every agency email | Riverbend (red) vs T&K (blue) proves it comes from branding, not code |
-| Platform frame: Graphite header with the Tendline logo and the ticket number, Cobalt button | Break-glass | Mail Tendline sends as itself |
+| Platform frame: Graphite header with Tendline's mark (TL on Cobalt) and its name, the ticket number at the right, Cobalt button | Break-glass, walkthrough request, set-password from the console | Mail Tendline sends as itself. The mark is drawn in the email like an agency's initials badge: mail clients show no SVG, and Tendline hosts no PNG for email |
 | Heading, then one short paragraph | All | |
-| Primary button, secondary button, danger button | All; visit reminder has two; break-glass has a danger one | |
-| Numbered steps | Invite | A real sequence, so numbers are allowed |
-| Code ticket: big mono value, dashed divider, short note | Sign-in code, referral received | The same part for a code and a reference |
+| Primary button, secondary button, danger button | All; visit reminder has two; break-glass has a danger one | The walkthrough request opens the console's Walkthroughs page (`https://<CONSOLE_HOST>/walkthroughs`); without a console address it has no button |
+| Numbered steps | Invite, Send to IT | A real sequence, so numbers are allowed. The number is in the agency's colour on its tint |
+| Code ticket: big mono value, dashed divider, short note | Sign-in code, referral received | The same part for a code and a reference. A referral's reference is made from its ID, as `R-D2E9-A2F1` |
 | Callout with a due chip ("by Mar 5") | Something to sign (info), announcement (warning) | |
 | Detail rows (label, value) | Referral received, break-glass | |
+| Record: "Record 1 of 2", then Type, Name, Full name and Value, each label above its value | Send to IT (domain steps) | Something to copy into another system. Values are monospace, left-aligned, on their own full-width line and break anywhere (`word-break: break-all`), so a TXT value copies as one string. The plain-text twin puts each label and each value on its own line |
 | Date tile and time | Visit reminder | |
 | Count tiles and a small bar chart | Monday summary | |
-| Footer: crisis line box, why you got this, agency · address · phone, "Powered by Tendline" | Every agency email; the crisis box only on family mail | |
-| Dark mode | Sign-in code (dark) | |
+| Footer: crisis line box, why you got this, agency · address · phone, "Powered by Tendline" | Every agency email; the crisis box only on family mail | An email that tells a reader what to do if it was not for them says it one way: "Didn’t expect this email? …" ("¿No esperaba este correo? …") |
+| Dark mode | Sign-in code (dark) | Apple Mail and Outlook for Mac follow the rules in the head; Gmail inverts on its own. Text in the agency's colour on a tint (a step's number, a ticket's note, a callout's chip) is moved toward black or white until it reads at 4.5:1 on its tint and on the card, in light and in dark, whatever the agency's colour (PLAT-08) |
 | Spanish | Invite | |
 
 The canvas note: every email names the agency, never the client; table layout and inline styles; DM Sans falls back to Arial.
