@@ -17,6 +17,7 @@ import {
   FieldControl,
   FieldDescription,
   FieldLabel,
+  FieldStatus,
   Fieldset,
   FieldsetLegend,
   Label,
@@ -293,8 +294,11 @@ export function CheckboxesField({
   options: Record<string, string>;
   checked: string[];
 }) {
+  // S26: the group's own error, under the boxes and read with the group.
+  const { error, onInput } = useFieldError(name);
+  const id = useId();
   return (
-    <Fieldset>
+    <Fieldset aria-describedby={error ? `${id}-error` : undefined} onChange={onInput}>
       <FieldsetLegend>{legend}</FieldsetLegend>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {Object.entries(options).map(([value, text]) => (
@@ -303,6 +307,7 @@ export function CheckboxesField({
           </Checkbox>
         ))}
       </div>
+      {error && <FieldStatus id={`${id}-error`} status="error" attached={false} className="mt-2">{error}</FieldStatus>}
     </Fieldset>
   );
 }

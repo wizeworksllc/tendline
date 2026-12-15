@@ -987,7 +987,7 @@ const en = {
       save: "End and save",
       wholeMinutes: "Length must be a whole number of minutes",
       /** S26: each required field's own error, under it. */
-      missing: { day: "Enter the date of the call.", time: "Enter the time of the call.", caller: "Say who called.", takenBy: "Choose who answered.", situation: "Say what happened.", followUpStaffId: "Choose who does it." },
+      missing: { day: "Enter the date of the call.", time: "Enter the time of the call.", caller: "Say who called.", concerns: "Tick at least one.", takenBy: "Choose who answered.", situation: "Say what happened.", followUpStaffId: "Choose who does it." },
     },
   },
   /** CONTENT-01 to CONTENT-08: news and library. */
@@ -2154,7 +2154,7 @@ const es: Words = {
       taskHint: "Qué hacer.",
       save: "Terminar y guardar",
       wholeMinutes: "La duración debe ser un número entero de minutos",
-      missing: { day: "Escriba la fecha de la llamada.", time: "Escriba la hora de la llamada.", caller: "Diga quién llamó.", takenBy: "Elija quién contestó.", situation: "Diga qué pasó.", followUpStaffId: "Elija quién lo hace." },
+      missing: { day: "Escriba la fecha de la llamada.", time: "Escriba la hora de la llamada.", caller: "Diga quién llamó.", concerns: "Marque al menos una.", takenBy: "Elija quién contestó.", situation: "Diga qué pasó.", followUpStaffId: "Elija quién lo hace." },
     },
   },
   library: {
