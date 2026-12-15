@@ -1501,6 +1501,11 @@ export interface VisitOptions {
 /** The kinds of plan the platform knows. The agency's template names each one and lists its sections. */
 export const PLAN_TYPES = ["crisis", "deescalation", "fbs", "assessment", "progress_report"] as const;
 export type PlanType = (typeof PLAN_TYPES)[number];
+/**
+ * The kinds that are plans someone follows, in PLAN_TYPES order (most important first). An assessment and a
+ * progress report are reports: the portal lists them in Documents, never as a plan in use (PORTAL-02).
+ */
+export const PLAN_IN_USE_TYPES = ["crisis", "deescalation", "fbs"] as const satisfies readonly PlanType[];
 /** draft: being written. signing: sent, waiting for signatures. final: everyone signed; locked. superseded: a newer version is final. */
 export const PLAN_STATUSES = ["draft", "signing", "final", "superseded"] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
@@ -3992,7 +3997,7 @@ export interface PortalHome {
   team: PortalTeamMember[];
   /** PORTAL-04: each course assigned to them, open ones first. */
   training: PortalCourse[];
-  /** Every plan in use, newest first: a family's quick list, and the newest per client on a facility's list. */
+  /** Every plan in use (PLAN_IN_USE_TYPES, never a report), the most important kind first, then newest: a family's quick list, and the first per client on a facility's list. */
   plans: Array<{ clientId: string; planId: string; title: string; version: number; finalOn: string }>;
   /** PORTAL-02: a facility contact's homes, the facilities their residents live in, by name, with how many live there. Empty for a family. */
   homes: Array<{ id: string; name: string; residents: number }>;

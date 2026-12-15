@@ -62,6 +62,8 @@ import {
   type PortalLessonResult,
   type PortalTeamMember,
   type PortalToSign,
+  PLAN_IN_USE_TYPES,
+  PLAN_TYPES,
   PORTAL_PAST_VISIT_STATUSES,
   PORTAL_TEAM_ROLES,
   type PortalTraining,
@@ -73,6 +75,7 @@ import { fail, UUID, zoneOf } from "./http.ts";
 import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 import { portalLastActive } from "./portal-users.ts";
+import { initialsOf } from "./reports.ts";
 
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
@@ -132,15 +135,12 @@ const visitRole = (roles: readonly string[]): VisitRole => (["bcba", "consultant
 /** How many visits that happened the family home shows. */
 const RECENT_VISITS = 5;
 
-/** "Adrian S.": a first name and a last initial. */
-const shortName = (first: string, last: string) => `${first} ${last.slice(0, 1)}.`;
-
 /**
- * D-67: how the portal names a client to this contact. A family member or guardian knows their
- * child, so they see the full name. A facility contact gets "Adrian S." (and the page shows
- * initials), because shift staff share the screen.
+ * D-67: how the portal names a client to this contact, on every screen. A family member or guardian
+ * knows their child, so they see the full name. A facility contact gets initials, "A.S.", because
+ * shift staff share the screen. The portal shows this name as it is and never shortens it again.
  */
-const portalName = (relationship: string, first: string, last: string) => (relationship === "facility" ? shortName(first, last) : `${first} ${last}`);
+const portalName = (relationship: string, first: string, last: string) => (relationship === "facility" ? initialsOf(first, last) : `${first} ${last}`);
 
 export function portalRoutes(db: Db, opts: PortalOptions) {
   const r = new Hono<PortalEnv>();
@@ -185,7 +185,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     detail: Record<string, unknown> = {},
   ): typeof auditEvents.$inferInsert => ({ actorType: "portal", actorId: c.var.portalUserId, action, entity, entityId, clientId, detail });
 
-  /** Their clients, named the portal's way (D-67: full name for family, "Adrian S." for a facility), in the order they were added. */
+  /** Their clients, named the portal's way (D-67: full name for family, "A.S." for a facility), in the order they were added. */
   async function myClients(c: Context<PortalEnv>, tx: Tx): Promise<Map<string, PortalClient>> {
     const ids = [...new Set(c.var.contacts.map((k) => k.clientId))];
     const rows = await tx.select({ id: clients.id, first: clients.firstName, preferred: clients.preferredName, last: clients.lastName }).from(clients).where(inArray(clients.id, ids));
@@ -439,11 +439,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .innerJoin(staff, eq(staff.id, visits.staffId))
         .where(and(inArray(visits.clientId, ids), eq(visits.status, "scheduled"), sql`${visits.scheduledStart} > now()`))
         .orderBy(visits.clientId, asc(visits.scheduledStart));
-      const finals = await tx
-        .select({ clientId: plans.clientId, planId: plans.id, title: titleIn(c), version: plans.version, finalOn: day(plans.finalAt) })
-        .from(plans)
-        .where(and(inArray(plans.clientId, ids), eq(plans.status, "final")))
-        .orderBy(desc(plans.finalAt), asc(plans.title));
+      // PORTAL-02: the plans in use, never an assessment or progress report; the most important kind first.
+      const finals = (
+        await tx
+          .select({ clientId: plans.clientId, planId: plans.id, type: plans.type, title: titleIn(c), version: plans.version, finalOn: day(plans.finalAt) })
+          .from(plans)
+          .where(and(inArray(plans.clientId, ids), eq(plans.status, "final"), inArray(plans.type, [...PLAN_IN_USE_TYPES])))
+          .orderBy(desc(plans.finalAt), asc(plans.title))
+      ).sort((a, b) => PLAN_TYPES.indexOf(a.type) - PLAN_TYPES.indexOf(b.type));
       const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
       const nextVisits: PortalVisit[] = next
         .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles), form: v.form }, place: v.place }))

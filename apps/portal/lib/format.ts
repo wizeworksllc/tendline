@@ -30,16 +30,6 @@ export function clock(time: string, lang: Lang): string {
 /** "(559) 555-0100" as a tel: link. */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
-/** "D.K." from "Dana K.": the initials a facility list shows. */
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => `${p[0]!.toUpperCase()}.`)
-    .join("");
-}
-
 /** The days between two local days. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);

@@ -1,13 +1,15 @@
 // LMS-02: the dev seed gives staff synthetic courses, so My training has a
 // course in each state to look at. PORTAL-04: the portal's facility contact is
-// a house manager with staff, courses and a shift roster. Synthetic data only.
+// a house manager at a home, with staff, courses and a shift roster.
+// CONTENT-02: facility staff get guides. Synthetic data only.
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { portalFacilityContact, portalHouseStaff, REVIEW_LOGIN, TRAINING_LOGIN } from "../src/dev-seed/names.ts";
-import { seedHouse } from "../src/dev-seed/portal.ts";
+import { seedHouse, seedPortal } from "../src/dev-seed/portal.ts";
+import { seedFacilityGuides } from "../src/dev-seed/content.ts";
 import { seedFieldDay } from "../src/dev-seed/field.ts";
 import { seedStaffTraining } from "../src/dev-seed/training.ts";
 import { importTenants } from "../src/import-tenants.ts";
@@ -75,6 +77,22 @@ describe("PLAT-08 page review consultant", () => {
 
 describe("PORTAL-04 house manager", () => {
   const her = portalFacilityContact.email;
+  /** The facilities her open contact rows are at, with how many rows and residents each. */
+  const homeOf = () =>
+    withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ facility_id: string; type: string; rows: number; residents: number }>(sql`
+        select c.facility_id, f.type, count(*)::int as rows, count(distinct c.id)::int as residents
+        from app.client_contacts k join app.clients c on c.id = k.client_id join app.facilities f on f.id = c.facility_id
+        where k.email = ${her} and k.archived_at is null
+        group by c.facility_id, f.type`),
+    );
+
+  it("PORTAL-04 her residents live in one home, a group home or supported living, never a day program", async () => {
+    const homes = await homeOf();
+    expect(homes).toHaveLength(1);
+    expect(["group_home", "supported_living"]).toContain(homes[0]!.type);
+    expect(homes[0]!.rows).toBe(homes[0]!.residents);
+  });
 
   it("PORTAL-04 marks the facility contact house manager, also where an earlier seed left her unmarked", async () => {
     await withTenant(db.app.db, { tenantId: tk }, (tx) => tx.update(clientContacts).set({ houseManager: false }).where(eq(clientContacts.email, her)));
@@ -137,5 +155,52 @@ describe("PORTAL-04 house manager", () => {
 
   it("PORTAL-04 adds nothing on a second run, so a reviewer's changes are kept", async () => {
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedHouse(tx))).toBe(0);
+  });
+
+  it("PORTAL-04 moves her from a day program an earlier seed gave her to a home, once, with her staff, courses and roster", async () => {
+    const [before] = await homeOf();
+    // As dev was: her place is a day program, and the agency's other clients live nowhere in particular.
+    await withTenant(db.app.db, { tenantId: tk }, async (tx) => {
+      await tx.execute(sql`update app.facilities set type = 'day_program' where id = ${before!.facility_id}`);
+      await tx.execute(sql`update app.clients set facility_id = null where facility_id is distinct from ${before!.facility_id}`);
+    });
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedPortal(tx, "tk"))).toBeGreaterThan(0);
+
+    const after = await homeOf();
+    expect(after).toHaveLength(1);
+    expect(after[0]!.facility_id).not.toBe(before!.facility_id);
+    expect(["group_home", "supported_living"]).toContain(after[0]!.type);
+    expect(after[0]!.rows).toBe(after[0]!.residents);
+    const [r] = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ open_at_old: number; staff_rows: number; courses: number; old_shifts: number; week: number }>(sql`
+        select
+          (select count(*)::int from app.client_contacts k join app.clients c on c.id = k.client_id
+             where c.facility_id = ${before!.facility_id} and k.email like '%@facility.example.test' and k.archived_at is null) as open_at_old,
+          (select count(*)::int from app.client_contacts k join app.clients c on c.id = k.client_id
+             where c.facility_id = ${after[0]!.facility_id} and k.email <> ${her} and k.email like '%@facility.example.test' and k.archived_at is null) as staff_rows,
+          (select count(*)::int from app.course_enrollments e join app.client_contacts k on k.id = e.contact_id
+             where k.email like '%@facility.example.test' and e.ended_at is null) as courses,
+          (select count(*)::int from app.facility_shifts where facility_id = ${before!.facility_id}) as old_shifts,
+          (select count(*)::int from app.facility_shifts where facility_id = ${after[0]!.facility_id} and starts_at::date between current_date and current_date + 6) as week`),
+    );
+    expect({ ...r }).toEqual({ open_at_old: 0, staff_rows: portalHouseStaff.length * after[0]!.residents, courses: 6, old_shifts: 0, week: 21 });
+
+    // The next release's seed finds her at home and changes nothing.
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedPortal(tx, "tk"))).toBe(0);
+    expect(await homeOf()).toEqual(after);
+  });
+});
+
+describe("CONTENT-02 guides for facility staff", () => {
+  it("CONTENT-02 gives facility staff three live guides, once", async () => {
+    const guides = () =>
+      withTenant(db.app.db, { tenantId: tk }, (tx) =>
+        tx.execute<{ title: string }>(sql`
+          select v.title_en as title from app.content_items i join app.content_versions v on v.item_id = i.id and v.version = i.live_version
+          where i.kind = 'article' and 'facility' = any(i.audience::text[]) and i.publish_at <= now() order by v.title_en`),
+      );
+    expect((await guides()).map((g) => g.title)).toEqual(["Adding a shift", "Using the crisis line", "When a plan changes"]);
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFacilityGuides(tx))).toBe(0);
+    expect(await guides()).toHaveLength(3);
   });
 });

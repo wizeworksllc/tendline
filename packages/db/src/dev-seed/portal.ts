@@ -4,9 +4,10 @@
 // facility's house manager becomes a contact for each resident there, with a
 // plan waiting for the facility's signature where the agency's plans ask for
 // one. dev-logins then lets both into the portal. She is the house manager
-// (PORTAL-04): her home has four staff, their courses and a shift roster.
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { PlanType } from "@tendline/contracts";
+// (PORTAL-04) of a home people live in, never a day program: her home has four
+// staff, their courses and a shift roster.
+import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+import type { FacilityType, PlanType } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { clientContacts, clients, courseEnrollments, courseLessons, courses, facilities, facilityShifts, lessonCompletions, planSigners, planTemplates, plans, staff } from "../schema.ts";
 import { portalFacilityContact, portalHouseStaff, PORTAL_FAMILY_EMAIL } from "./names.ts";
@@ -15,6 +16,8 @@ import { version, type Who } from "./plans.ts";
 
 /** A facility with fewer residents than this gets more, so its contact has several to look after. */
 const RESIDENTS = 3;
+/** The kinds of facility people live in: a house manager's home is one of these. */
+const HOMES: FacilityType[] = ["group_home", "supported_living"];
 /** Which kind of plan a family reads first. */
 const ORDER: PlanType[] = ["crisis", "fbs", "deescalation", "assessment", "progress_report"];
 
@@ -65,16 +68,57 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
   return made;
 }
 
-/** The facility contact: one contact row per resident. Made once; returns how many rows and plans. */
+/**
+ * An earlier seed made her the contact for the place with the most clients, a day program on dev. Her rows
+ * there, and her staff's, are archived; their courses end and their shifts there go, so facilityContact and
+ * seedHouse set her up again at a home. Returns how many rows changed; 0 once she is at a home.
+ */
+export async function leaveDayProgram(tx: Tx): Promise<number> {
+  const old = await tx
+    .select({ clientId: clientContacts.clientId })
+    .from(clientContacts)
+    .innerJoin(clients, eq(clients.id, clientContacts.clientId))
+    .leftJoin(facilities, eq(facilities.id, clients.facilityId))
+    .where(
+      and(
+        eq(clientContacts.email, portalFacilityContact.email),
+        eq(clientContacts.relationship, "facility"),
+        isNull(clientContacts.archivedAt),
+        or(isNull(facilities.type), notInArray(facilities.type, HOMES)),
+      ),
+    );
+  if (!old.length) return 0;
+  const rows = await tx
+    .update(clientContacts)
+    .set({ archivedAt: sql`now()` })
+    .where(
+      and(
+        inArray(clientContacts.clientId, old.map((k) => k.clientId)),
+        inArray(clientContacts.email, [portalFacilityContact.email, ...portalHouseStaff.map((p) => p.email)]),
+        isNull(clientContacts.archivedAt),
+      ),
+    )
+    .returning({ id: clientContacts.id });
+  const ids = rows.map((k) => k.id);
+  await tx.update(courseEnrollments).set({ endedAt: sql`now()` }).where(and(inArray(courseEnrollments.contactId, ids), isNull(courseEnrollments.endedAt)));
+  await tx.delete(facilityShifts).where(inArray(facilityShifts.contactId, ids));
+  return ids.length;
+}
+
+/** The facility contact: one contact row per resident of a home. Made once; returns how many rows and plans. */
 async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<number> {
-  let made = 0;
-  const [known] = await tx.select({ id: clientContacts.id }).from(clientContacts).where(eq(clientContacts.email, portalFacilityContact.email)).limit(1);
+  let made = await leaveDayProgram(tx);
+  const [known] = await tx
+    .select({ id: clientContacts.id })
+    .from(clientContacts)
+    .where(and(eq(clientContacts.email, portalFacilityContact.email), isNull(clientContacts.archivedAt)))
+    .limit(1);
   if (known) return made;
   const places = await tx
-    .select({ id: facilities.id, type: facilities.type, phone: facilities.phone, residents: sql<number>`count(${clients.id})::int` })
+    .select({ id: facilities.id, phone: facilities.phone, residents: sql<number>`count(${clients.id})::int` })
     .from(facilities)
     .leftJoin(clients, and(eq(clients.facilityId, facilities.id), eq(clients.status, "active")))
-    .where(eq(facilities.active, true))
+    .where(and(eq(facilities.active, true), inArray(facilities.type, HOMES)))
     .groupBy(facilities.id)
     .orderBy(sql`count(${clients.id}) desc`, asc(facilities.name));
   const place = places[0];
@@ -102,7 +146,7 @@ async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<nu
         clientId: c.id,
         name: portalFacilityContact.name,
         relationship: "facility" as const,
-        detail: place.type === "day_program" ? "Program director" : portalFacilityContact.detail,
+        detail: portalFacilityContact.detail,
         phone: place.phone,
         email: portalFacilityContact.email,
         language: "en" as const,
