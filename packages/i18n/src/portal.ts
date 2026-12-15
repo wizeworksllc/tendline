@@ -6,9 +6,6 @@ import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for
 import type { DocumentType, HouseTrainingState, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
-/** A plan title inside a sentence: lower case, but a short form such as FBS stays in capitals. */
-const inSentence = (title: string) => title.split(" ").map((w) => (/^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase())).join(" ");
-
 export interface PortalWords {
   /** The link to the other language, in that language. */
   otherLanguage: string;
@@ -19,6 +16,8 @@ export interface PortalWords {
   roleFacility: string;
   home: string;
   documents: string;
+  /** PORTAL-04: a house manager's place for the shift roster. */
+  shifts: string;
   help: string;
   back: string;
 
@@ -97,17 +96,19 @@ export interface PortalWords {
   visitPlace: Record<VisitLocation, string>;
   /** Facility home */
   residents: (agency: string) => string;
-  residentPlan: (version: number) => string;
   noPlanYet: string;
   readUpdate: string;
   /** Column names of the residents table on a computer. */
   colResident: string;
   colPlan: string;
   colNextVisit: string;
-  planVersion: (n: number) => string;
   notBooked: string;
-  visitToday: (time: string) => string;
+  /** A resident's next visit on a phone: "Next visit: Thu, December 17 · 10:45 AM". */
   visitOn: (when: string) => string;
+  /** Under the greeting: "Sunrise Group Home · 5 residents"; "4 homes" when there are more than three. */
+  residentCount: (n: number) => string;
+  homesCount: (n: number) => string;
+  /** Under the residents list: who else sees it. */
   facilityNote: string;
   /** PORTAL-04: a house manager's view of the facility staff's training. */
   houseManagerNote: string;
@@ -362,6 +363,7 @@ const en: PortalWords = {
   roleFacility: "Home staff",
   home: "Home",
   documents: "Documents",
+  shifts: "Shifts",
   help: "Help",
   back: "Back",
 
@@ -406,7 +408,7 @@ const en: PortalWords = {
   callNow: "Call now",
   callNumber: (phone) => `Call ${phone}`,
   happeningNowHelp: "Tell us the resident's initials. The plan opens for whoever answers.",
-  signThe: (title) => `Sign the ${inSentence(title)}`,
+  signThe: (title) => `Sign the ${title}`,
   requestedBy: (name, date) => (name ? `Requested by ${name} on ${date}` : `Sent ${date}`),
   signByAsk: (name, date) => (name ? `${name} asked you to sign by ${date}` : `Please sign by ${date}`),
   nextVisit: "Next visit",
@@ -426,16 +428,15 @@ const en: PortalWords = {
   with: (name, role) => `${name}, ${{ bcba: "BCBA", consultant: "behavior consultant", crisis: "crisis team", staff: "team member" }[role]}`,
   visitPlace: { home: "at home", community: "in the community", facility: "at the residence" },
   residents: (agency) => `Residents ${agency} supports`,
-  residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "No final plan yet",
   readUpdate: "Updated",
   colResident: "Resident",
   colPlan: "Plan",
   colNextVisit: "Next visit",
-  planVersion: (n) => `Version ${n}`,
   notBooked: "Not booked yet",
-  visitToday: (time) => `next visit today ${time}`,
-  visitOn: (when) => `next visit ${when}`,
+  visitOn: (when) => `Next visit: ${when}`,
+  residentCount: (n) => (n === 1 ? "1 resident" : `${n} residents`),
+  homesCount: (n) => `${n} homes`,
   facilityNote: "Your shift staff see the same list when they sign in.",
   houseManagerNote: "You are the house manager. Your shift staff see the same residents, but not the staff training.",
   staffTraining: "Staff training",
@@ -523,7 +524,7 @@ const en: PortalWords = {
   askChange: "Request a change",
   askChangeTitle: "Something to change?",
   askChangeText: "Tell the team what you want changed before you sign. They will call you or send a new version.",
-  changeTitle: (title) => `Ask for a change to the ${inSentence(title)}`,
+  changeTitle: (title) => `Ask for a change to the ${title}`,
   changeLabel: "What do you want changed?",
   changeHint: "Your words go to the team and stay with the plan.",
   changeMissing: "Enter what you want changed.",
@@ -534,7 +535,7 @@ const en: PortalWords = {
   youAsked: (day) => `You asked for a change on ${day}`,
   youAskedBody: "The team will call you or send a new version. You can still sign this version.",
 
-  signTitle: (title) => `Sign the ${inSentence(title)}`,
+  signTitle: (title) => `Sign the ${title}`,
   // The name ends in a dot ("Keanu B."), so it never ends the sentence.
   signAgree: (client) => `By signing, you agree that ${possessive(client)} team can use this plan. You can ask for changes any time.`,
   readIt: "I read the whole plan",
@@ -659,6 +660,7 @@ const es: PortalWords = {
   roleFacility: "Personal del hogar",
   home: "Inicio",
   documents: "Documentos",
+  shifts: "Turnos",
   help: "Ayuda",
   back: "Atrás",
 
@@ -730,16 +732,15 @@ const es: PortalWords = {
     `${name}, ${{ bcba: "BCBA", consultant: { masculine: "consultor de conducta", feminine: "consultora de conducta", neutral: "especialista en conducta" }[form], crisis: "equipo de crisis", staff: "miembro del equipo" }[role]}`,
   visitPlace: { home: "en casa", community: "en la comunidad", facility: "en la residencia" },
   residents: (agency) => `Residentes que apoya ${agency}`,
-  residentPlan: (version) => `Plan v${version}`,
   noPlanYet: "Todavía no hay plan final",
   readUpdate: "Actualizado",
   colResident: "Residente",
   colPlan: "Plan",
   colNextVisit: "Próxima visita",
-  planVersion: (n) => `Versión ${n}`,
   notBooked: "Todavía sin programar",
-  visitToday: (time) => `próxima visita hoy ${time}`,
-  visitOn: (when) => `próxima visita ${when}`,
+  visitOn: (when) => `Próxima visita: ${when}`,
+  residentCount: (n) => (n === 1 ? "1 residente" : `${n} residentes`),
+  homesCount: (n) => `${n} residencias`,
   facilityNote: "El personal de su turno ve la misma lista al entrar.",
   houseManagerNote: "Usted es el encargado de la casa. El personal de su turno ve los mismos residentes, pero no la capacitación del personal.",
   staffTraining: "Capacitación del personal",

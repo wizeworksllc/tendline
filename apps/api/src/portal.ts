@@ -295,6 +295,19 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     return { manager: managers[0]?.id ?? null, clientIds, places };
   }
 
+  /** PORTAL-02: the facilities a facility contact's residents live in, with how many each. Read in the agency's scope, from this person's own rows. */
+  async function homesOf(c: Context<PortalEnv>, tx: Tx): Promise<PortalHome["homes"]> {
+    const clientIds = [...new Set(c.var.contacts.filter((k) => k.relationship === "facility").map((k) => k.clientId))];
+    if (!clientIds.length) return [];
+    return tx
+      .select({ id: facilities.id, name: facilities.name, residents: sql<number>`count(*)::int` })
+      .from(clients)
+      .innerJoin(facilities, eq(facilities.id, clients.facilityId))
+      .where(inArray(clients.id, clientIds))
+      .groupBy(facilities.id, facilities.name)
+      .orderBy(asc(facilities.name));
+  }
+
   /** PORTAL-04: the facility staff on those residents, once each, by sign-in, else email, else row; and which person each row is. */
   async function facilityPeople(tx: Tx, clientIds: string[]) {
     const rows = clientIds.length
@@ -445,12 +458,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         recentVisits: me.facility ? [] : await recentVisitsOf(tx, ids),
         team: me.facility ? [] : await teamOf(tx, ids),
         plans: finals.map((p) => ({ clientId: p.clientId, planId: p.planId, title: p.title, version: p.version, finalOn: p.finalOn ?? "" })),
+        homes: [],
         today: t!.d,
         training,
         houseTraining: null,
         onShift: null,
       };
     });
+    body.homes = await agencyScope(c, (tx) => homesOf(c, tx));
     body.houseTraining = await houseTrainingOf(c);
     body.onShift = (await agencyScope(c, (tx) => rosterOf(c, tx, null)))?.onNow ?? null;
     return c.json(body);
