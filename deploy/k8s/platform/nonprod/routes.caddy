@@ -67,25 +67,32 @@ https:// {
 		respond @hud 404
 
 		@console host console.dev.tendline.app console.staging.tendline.app
-		reverse_proxy @console console.{ns}.svc.cluster.local:80
+		vars @console app console
 
 		# MKT-01: Tendline's own website, on the environment's bare name. Never
 		# indexed here: the app sends X-Robots-Tag: noindex outside prod (MKT-05).
 		@wwwalias host www.dev.tendline.app www.staging.tendline.app
 		redir @wwwalias https://{labels.2}.tendline.app{uri} 308
 		@www host dev.tendline.app staging.tendline.app
-		reverse_proxy @www www.{ns}.svc.cluster.local:80
+		vars @www app www
 
 		# Which app serves this host? The API answers 200 with X-Tendline-App,
 		# or 404, which goes straight back to the browser.
-		forward_auth api.{ns}.svc.cluster.local:4001 {
+		@agency vars app ""
+		forward_auth @agency api.{ns}.svc.cluster.local:4001 {
 			uri /route
 			copy_headers X-Tendline-App
 		}
+		@app {
+			vars app ""
+			header_regexp X-Tendline-App ^(staff|field|portal|site)$
+		}
+		vars @app app {http.request.header.X-Tendline-App}
 
-		@app header_regexp X-Tendline-App ^(staff|field|portal|site)$
-		reverse_proxy @app {http.request.header.X-Tendline-App}.{ns}.svc.cluster.local:80
+		@noapp vars app ""
+		respond @noapp 404
 
-		respond 404
+		# REL-16: to the app, on the version of the page that asked.
+		import to_app
 	}
 }

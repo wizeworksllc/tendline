@@ -35,6 +35,10 @@ mkdir -p "$out/$env/apps" "$out/$env/migrate" "$out/platform"
   printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../../overlays/%s\nimages:\n' "$env"
   # wizelens-hub runs in dev only (D-37); an overlay without it ignores the entry.
   for app in api worker staff field portal site console www wizelens-hub; do image_entry "$app"; done
+  # REL-16: every pod carries the first 12 of its commit, so the version
+  # Services (versions.sh) can find one release's pods. Quoted: 12 digits
+  # would otherwise read as a number.
+  printf 'labels:\n  - pairs:\n      tendline.app/version: "%s"\n    includeTemplates: true\n' "${commit:0:12}"
 } > "$out/$env/apps/kustomization.yaml"
 
 {

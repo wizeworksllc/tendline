@@ -98,6 +98,33 @@
 	}
 }
 
+# REL-16: a page left open across a release keeps working on the version that
+# drew it. Next.js marks every request a page makes with its build's commit:
+# the X-Deployment-Id header on page moves and server actions, ?dpl= on script
+# and style files. Such a request goes to the Service for that version,
+# <app>-v<first 12 of the commit> (deploy/release/versions.sh makes one for
+# the live and the previous release). A version that is gone has no Service:
+# the dial fails, and Caddy sends the request, body and all, to the live app
+# instead (a failed dial is always retried, whatever the method). Next.js then
+# reloads a page move, and a server action gets its own "not found" answer,
+# which the page shows as "The app was updated".
+#
+#   Needs: {vars.app} (the app's Service name) and {ns} (its namespace).
+(to_app) {
+	map "{http.request.header.X-Deployment-Id}{query.dpl}" {release} {
+		~^([0-9a-f]{12})[0-9a-f]{28} "v${1}"
+		default ""
+	}
+	@versioned not vars {release} ""
+	reverse_proxy @versioned {
+		to {vars.app}-{release}.{ns}.svc.cluster.local:80 {vars.app}.{ns}.svc.cluster.local:80
+		lb_policy first
+		lb_try_duration 3s
+		fail_duration 30s
+	}
+	reverse_proxy {vars.app}.{ns}.svc.cluster.local:80
+}
+
 # Plain HTTP only ever redirects. ACME's HTTP challenge is answered before this.
 http:// {
 	redir https://{host}{uri} 308

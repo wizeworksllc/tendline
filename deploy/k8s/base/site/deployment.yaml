@@ -19,6 +19,9 @@ spec:
       labels:
         app.kubernetes.io/name: site
         app.kubernetes.io/part-of: tendline
+        # REL-16: the same in the live and previous slots; with tendline.app/version
+        # (set by the release) it picks one version's pods (deploy/release/versions.sh).
+        tendline.app/app: site
         tendline.app/role: front
     spec:
       enableServiceLinks: false

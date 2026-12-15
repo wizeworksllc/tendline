@@ -6,6 +6,7 @@ namespace: tendline-platform
 
 resources:
   - namespace.yaml
+  - priority.yaml
   - network-policies.yaml
   - caddy/deployment.yaml
   - valhalla.yaml
