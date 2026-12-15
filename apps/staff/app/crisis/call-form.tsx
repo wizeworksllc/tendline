@@ -124,9 +124,12 @@ export function CallForm({
         onSubmit={(e) => {
           const f = e.currentTarget;
           const missing: Record<string, string> = {};
+          // At least one "What's happening" box: the server refuses the call without one.
+          const noConcern = !new FormData(f).getAll("concerns").length;
           for (const el of Array.from(f.elements)) {
             if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) continue;
-            if (el.name in w.missing && !el.validity.valid) missing[el.name] = w.missing[el.name as keyof typeof w.missing];
+            if (el.name === "concerns" && noConcern) missing.concerns = w.missing.concerns;
+            else if (el.name in w.missing && !el.validity.valid) missing[el.name] = w.missing[el.name as keyof typeof w.missing];
           }
           const first = Object.keys(missing)[0];
           if (first) {
