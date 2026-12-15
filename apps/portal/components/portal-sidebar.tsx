@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
+import { signOut } from "@tendline/ui/auth";
 import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place } from "@/lib/places";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -22,8 +23,9 @@ export interface PortalSidebarData {
 /**
  * The portal's sidebar from 1024 px: the agency, Home, Documents, Training
  * when a course is assigned, and Help, then the person. Under 1024 px the
- * portal dock takes its place. Sign-out stays on Help, and the other language
- * at the end of each page's heading.
+ * portal dock takes its place. Sign out sits beside the person, as in the
+ * staff app; on a phone it is on Help. The other language is at the end of
+ * each page's heading.
  */
 export function PortalSidebar({ data }: { data: PortalSidebarData }) {
   const path = usePathname();
@@ -52,6 +54,7 @@ export function PortalSidebar({ data }: { data: PortalSidebarData }) {
       phoneNav={false}
       poweredBy
       labels={data.labels}
+      {...(data.labels.signOut ? { onSignOut: () => void signOut() } : {})}
       linkAs={Link}
     />
   );
