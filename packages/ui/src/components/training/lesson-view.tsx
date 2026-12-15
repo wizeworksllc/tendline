@@ -29,8 +29,8 @@ export interface LessonViewProps {
 /**
  * PORTAL-04, LMS-02: one lesson, in the family portal or the staff app. A video
  * plays with captions in each language it has; its questions open when it
- * ends, and every answer must be right. A PDF opens in a new tab, then the
- * person says they read it. A lesson already done shows when, and the way on.
+ * ends, and every answer must be right. A PDF opens in a new tab; then the
+ * person answers its questions, or, when it has none, says they read it. A lesson already done shows when, and the way on.
  */
 export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBase, lessonBase, linkAs, finish, go, children }: LessonViewProps) {
   const Link: ElementType = linkAs ?? "a";
@@ -134,7 +134,11 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
               </span>
               <ExternalLink aria-hidden className="size-4.5 shrink-0" />
             </a>
-            {open && (
+            {open && lesson.questions.length > 0 && (
+              // A PDF with questions: reading it is proved by the answers below, not by a button.
+              <p className="border-t border-base-300 pt-3 text-sm text-secondary">{t.readThenAnswer}</p>
+            )}
+            {open && !lesson.questions.length && (
               <>
                 <p className="border-t border-base-300 pt-3 text-sm text-secondary">{t.markReadLede}</p>
                 {/* Inside the card: the normal button size, like other actions in a card. */}
@@ -160,7 +164,7 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
         </Button>
       )}
 
-      {lesson.kind === "video" && open && watched && lesson.questions.length > 0 && (
+      {open && lesson.questions.length > 0 && (lesson.kind === "document" || watched) && (
         <Card>
           <CardBody className="gap-4 px-4 py-4 md:gap-5 md:px-6 md:py-5">
             <div ref={quiz} className="contents">
