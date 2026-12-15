@@ -53,7 +53,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
     <>
       <TopBar
         mark={<AgencyMark branding={branding} size="sm" />}
-        back={training.items.length > 1 ? { href: "/training", label: t.back } : undefined}
+        back={training.items.length > 1 || training.staff ? { href: "/training", label: t.back } : undefined}
         title={localize(course.title, lang)}
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
         className={READING}

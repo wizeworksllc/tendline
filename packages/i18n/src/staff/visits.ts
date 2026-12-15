@@ -572,7 +572,7 @@ const en = {
   myTraining: {
     title: "My training",
     loading: "Loading your training",
-    lede: "Courses the office gave you. Each lesson is short: watch it or read it, then answer a few questions.",
+    lede: "Short lessons from the office. Watch or read each one, then answer a few questions.",
     none: "No courses for you",
     noneText: "When the office gives you a course, it shows here and we email you.",
     finished: (title: string, day: string) => `You finished ${title} on ${day}`,
@@ -1328,7 +1328,7 @@ const es: Words = {
   myTraining: {
     title: "Mi capacitación",
     loading: "Cargando su capacitación",
-    lede: "Cursos que le asignó la oficina. Cada lección es corta: véala o léala, y luego conteste unas preguntas.",
+    lede: "Lecciones cortas de la oficina. Vea o lea cada una y luego conteste unas preguntas.",
     none: "No tiene cursos",
     noneText: "Cuando la oficina le asigne un curso, aparecerá aquí y le enviaremos un correo.",
     finished: (title, day) => `Terminó ${title} el ${day}`,

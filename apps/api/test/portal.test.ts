@@ -23,6 +23,7 @@ import type {
   PortalDocuments,
   PortalHome,
   PortalMe,
+  PortalTraining,
   PortalContentConfirmed,
   PortalPlan,
   RegionalCenterSummary,
@@ -737,10 +738,15 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     expect(home.me.clients).toEqual([{ id: coraId, name: "C.H.", relationship: "facility" }]);
     expect(JSON.stringify(home)).not.toContain("Cora");
 
+    // Her Training page has the same staff training under her own courses.
+    expect((await json<PortalTraining>(await keon.call("/portal/training", PORTAL))).staff).toEqual(home.houseTraining);
+
     const liaHome = await json<PortalHome>(await lia.call("/portal/home", PORTAL));
     expect(liaHome.me.houseManager).toBe(false);
     expect(liaHome.houseTraining).toBeNull();
+    expect((await json<PortalTraining>(await lia.call("/portal/training", PORTAL))).staff).toBeNull();
     expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).houseTraining).toBeNull();
+    expect((await json<PortalTraining>(await rosa.call("/portal/training", PORTAL))).staff).toBeNull();
   });
 
   it("PORTAL-02 a facility's home lists a resident's plans in use, the crisis plan first, never a report; Documents shows a signed report as shared, not in use; every screen names the resident by initials", async () => {

@@ -6,10 +6,10 @@ import { isCurrent, placesFor } from "@/lib/places";
 const keys = (access: { training: boolean; houseManager: boolean }) => placesFor(access).map((p) => p.key);
 
 describe("portal places (PORTAL-04)", () => {
-  it("PORTAL-04 a house manager has Shifts in the dock and sidebar; nobody else does", () => {
+  it("PORTAL-04 a house manager has Shifts and Training (her staff's) in the dock and sidebar; others have Training only with a course", () => {
     expect(keys({ training: false, houseManager: false })).toEqual(["home", "documents", "help"]);
     expect(keys({ training: true, houseManager: false })).toEqual(["home", "documents", "training", "help"]);
-    expect(keys({ training: false, houseManager: true })).toEqual(["home", "documents", "shifts", "help"]);
+    expect(keys({ training: false, houseManager: true })).toEqual(["home", "documents", "shifts", "training", "help"]);
     expect(keys({ training: true, houseManager: true })).toEqual(["home", "documents", "shifts", "training", "help"]);
   });
 
