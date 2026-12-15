@@ -126,11 +126,11 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | P05 | Plan | `/plans/[id]` | Family | done | 9 | 9 | #221 | Round 2: Call for help card (crisis line, 911); "Guardian · you", "Tomás Herrera · BCBA"; side panel in full; "Version 1" |
 | P06 | Sign | `/plans/[id]/sign` | Family | done | 9 | 9 | #222 | Round 2: "I read the whole plan" + Open plan; Clear / Type instead buttons; focus on first error; Sign in view. Signed the FBS plan as Jasmine on dev: OK |
 | P07 | Ask for a change | `/plans/[id]/change` | Family | done | 9 | 9 | #223 #224 | Round 2: 640 px form; focus after error; dock kept on phones; "The app was updated. Reload to go on." for stale pages in all apps. Not re-seen on screen: no plan left to sign on dev |
-| P08 | Shift roster | `/shifts` | House manager | ready | 9 | 9 | #230 #235 #237 #239 #240 #241 | Round 3: Month, Week, Day, List switch (chosen view shown); Day shows the night shift from the day before and the whole 24 hours; short week times with a moon for next day; month first names, quiet empty days |
-| P09 | Add a shift | `/shifts/new` | House manager | ready | 9 | | #239 | Round 2: Who starts empty with a red error and focus; live "Ends Wed, Dec 23, 7:00 AM (next day)"; top line names the home; Español link |
+| P08 | Shift roster | `/shifts` | House manager | done | 9 | 9 | #230 #235 #237 #239 #240 #241 | Round 3: Month, Week, Day, List switch (chosen view shown); Day shows the night shift from the day before and the whole 24 hours; short week times with a moon for next day; month first names, quiet empty days |
+| P09 | Add a shift | `/shifts/new` | House manager | done | 9 | 9 | #239 | Round 2: Who starts empty with a red error and focus; live "Ends Wed, Dec 23, 7:00 AM (next day)"; top line names the home; Español link |
 | P10 | Training | `/training` | House manager | done | 9 | 9 | #234 | Round 2: house manager has only the staff course; Your staff table on Training (Home keeps a short summary); same second sentence in portal, field and staff |
 | P11 | Lesson player | `/training/[id]` | House manager | done | 9 | 9 | #232 #236 | Round 2: PDF questions show and the lesson finishes; list hint "Read, then 1 question" |
-| P12 | Article | `/library/[id]` | Family | ready | 9 | 7 | #238 #239 | Round 2: Back to Help, Guide label, More guides; guide text matches the new form and views |
+| P12 | Article | `/library/[id]` | Family | done | 9 | 9 | #238 #239 | Round 2: Back to Help, Guide label, More guides; guide text matches the new form and views |
 | P13 | Help | `/help` | Family | done | 9 | 9 | #229 #231 | Round 2: shared call card with 911; Common questions (3 guides); even cards; one office button style |
 
 ## The agency's website (`apps/site`)
