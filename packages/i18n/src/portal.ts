@@ -279,6 +279,8 @@ export interface PortalWords {
   watchThen: (questions: number) => string;
   watchIt: string;
   readThen: string;
+  /** A PDF lesson with questions, in the lesson list. */
+  readThenQuestions: (questions: number) => string;
   doneOn: (date: string) => string;
   opensAfter: (n: number) => string;
   lockedTitle: string;
@@ -589,6 +591,7 @@ const en: PortalWords = {
   watchThen: (questions) => (questions === 1 ? "Watch, then 1 question" : `Watch, then ${questions} questions`),
   watchIt: "Watch the video",
   readThen: "Read, then mark it read",
+  readThenQuestions: (questions) => (questions === 1 ? "Read, then 1 question" : `Read, then ${questions} questions`),
   doneOn: (date) => `Done ${date}`,
   opensAfter: (n) => `Opens after lesson ${n}`,
   lockedTitle: "This lesson is not open yet",
@@ -898,6 +901,7 @@ const es: PortalWords = {
   watchThen: (questions) => (questions === 1 ? "Véala y conteste 1 pregunta" : `Véala y conteste ${questions} preguntas`),
   watchIt: "Vea el video",
   readThen: "Léala y márquela como leída",
+  readThenQuestions: (questions) => (questions === 1 ? "Léala y conteste 1 pregunta" : `Léala y conteste ${questions} preguntas`),
   doneOn: (date) => `Terminada el ${date}`,
   opensAfter: (n) => `Se abre después de la lección ${n}`,
   lockedTitle: "Esta lección todavía no está abierta",
