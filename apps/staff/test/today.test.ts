@@ -8,12 +8,13 @@ import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, TODAY_CLASS 
 
 describe("Today's words (DASH-01, DASH-02)", () => {
   it("DASH-02 REF-04 says days past 48 hours, hours under it", () => {
-    expect(left(120 * 60, "en")).toBe("5 days");
-    expect(left(120 * 60, "es")).toBe("5 días");
-    expect(left(48 * 60, "en")).toBe("2 days");
+    expect(left(120 * 60, "en")).toBe("5\u00a0days");
+    expect(left(120 * 60, "es")).toBe("5\u00a0días");
+    expect(left(48 * 60, "en")).toBe("2\u00a0days");
+    expect(left(70, "en")).toBe("1\u00a0h\u00a010\u00a0min");
     expect(left(47 * 60, "en")).toBe("47 h");
     const r = { status: "new", minutesLeft: -75 * 60, receivedAt: { day: "2026-12-01", time: "09:00" }, respondBy: { day: "2026-12-02", time: "09:00" }, respondedAt: null, answeredInMinutes: null, answeredLateMinutes: null } as const;
-    expect(clockState(r, "en").text).toBe("Overdue by 3 days");
+    expect(clockState(r, "en").text).toBe("Overdue by 3\u00a0days");
   });
 
   it("DASH-01 VISIT-04 D-62 a flagged visit's badge is short", () => {
