@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
-import type { PlatformHealth, UsagePage } from "@tendline/contracts";
-import { ChartColumn } from "@tendline/ui/icons";
+import { Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { buttonClasses } from "@wizeworks/silicaui-react/server";
+import { USAGE_COUNTS as COUNTS, type PlatformHealth, type UsagePage, type UsageRow } from "@tendline/contracts";
+import { consoleWords } from "@tendline/i18n";
+import { ChartColumn, Download } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { getJson } from "@/lib/api";
+import { currentOperator, getJson } from "@/lib/api";
 import { STACK_PAIR } from "@/lib/stack";
 import { bytes, monthName, num, readerToday } from "@/lib/format";
 import { Health } from "./health";
@@ -13,24 +15,73 @@ import { MonthSelect } from "./month-select";
 export const metadata: Metadata = { title: "Usage" };
 
 const MONTH = /^\d{4}-\d{2}$/;
+const w = consoleWords.usage;
+
+/** A past month with no recorded size shows a dash that reads "Not recorded". */
+function Files({ n }: { n: number | null }) {
+  if (n !== null) return <>{bytes(n)}</>;
+  return (
+    <>
+      <span aria-hidden>–</span>
+      <span className="sr-only">{w.notRecorded}</span>
+    </>
+  );
+}
+
+/** One row's cells after the name, in the columns' order. */
+function Counts({ x, cols }: { x: Omit<UsageRow, "tenant">; cols: ReturnType<typeof w.columns> }) {
+  return COUNTS.map((k) => (
+    <td key={k} data-label={cols[k]} className={`text-end tabular-nums ${STACK_PAIR}`}>
+      {k === "fileBytes" ? <Files n={x.fileBytes} /> : num(x[k])}
+    </td>
+  ));
+}
+
+function Explained() {
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm @lg:grid-cols-[9rem_minmax(0,1fr)]">
+      {COUNTS.map((k) => (
+        <div key={k} className="contents">
+          <dt className="font-semibold">{w.names[k]}</dt>
+          <dd className="max-w-prose text-secondary">{w.explain[k]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** TEN-11: what each agency used in a month, for invoicing and for the hosting bill. Counts only. */
 export default async function UsagePageView({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;
-  const [page, health, today] = await Promise.all([
+  const [page, health, today, operator] = await Promise.all([
     getJson<UsagePage>(`/platform/usage${month && MONTH.test(month) ? `?month=${month}` : ""}`),
     getJson<PlatformHealth>("/platform/health"),
     readerToday(),
+    currentOperator(),
   ]);
   if (!page || !health) throw new Error("GET /platform/usage or /platform/health returned nothing");
   const months = page.months.map((m) => ({ value: m, label: monthName(m) }));
+  const cols = w.columns(page.filesToday);
+  // TEN-06: the download is a platform admin's; the API refuses anyone else and logs each one.
+  const canDownload = !!operator?.roles.includes("platform_admin") && page.items.length > 0;
 
   return (
     <div className="@container flex flex-col gap-6">
       <PageHeader
         title="Usage"
         description="What each agency used in the month. Use it for invoices and to see what grows the hosting bill."
-        actions={<MonthSelect month={page.month} months={months} />}
+        actions={
+          // On a phone the month takes a row and the download the next, full width.
+          <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <MonthSelect month={page.month} months={months} />
+            {canDownload && (
+              <a href={`/usage/export?month=${page.month}`} className={`${buttonClasses({})} max-sm:min-h-11`} download>
+                <Download aria-hidden className="size-4" />
+                {w.download}
+              </a>
+            )}
+          </div>
+        }
       />
 
       {page.items.length ? (
@@ -39,13 +90,10 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
             <caption className="sr-only">Usage for {monthName(page.month)}</caption>
             <thead>
               <tr>
-                <th scope="col">Tenant</th>
-                <th scope="col" className="text-end">Active staff</th>
-                <th scope="col" className="text-end">Visits</th>
-                <th scope="col" className="text-end">Notes signed</th>
-                <th scope="col" className="text-end">Files stored</th>
-                <th scope="col" className="text-end">Route lookups</th>
-                <th scope="col" className="text-end">Texts sent</th>
+                <th scope="col">{cols.tenant}</th>
+                {COUNTS.map((k) => (
+                  <th key={k} scope="col" className="text-end">{cols[k]}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -54,24 +102,14 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
                   <th scope="row" className="font-normal">
                     <Link href={`/tenants/${x.tenant.slug}`} className="link link-hover font-semibold row-link">{x.tenant.name}</Link>
                   </th>
-                  <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.activeStaff)}</td>
-                  <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.visits)}</td>
-                  <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.notesSigned)}</td>
-                  <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}>{bytes(x.fileBytes)}</td>
-                  <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.routeLookups)}</td>
-                  <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(x.textsSent)}</td>
+                  <Counts x={x} cols={cols} />
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="font-semibold">
-                <th scope="row" className="basis-full">All tenants</th>
-                <td data-label="Active staff" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.activeStaff)}</td>
-                <td data-label="Visits" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.visits)}</td>
-                <td data-label="Notes signed" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.notesSigned)}</td>
-                <td data-label="Files stored" className={`text-end tabular-nums ${STACK_PAIR}`}>{bytes(page.totals.fileBytes)}</td>
-                <td data-label="Route lookups" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.routeLookups)}</td>
-                <td data-label="Texts sent" className={`text-end tabular-nums ${STACK_PAIR}`}>{num(page.totals.textsSent)}</td>
+                <th scope="row" className="basis-full">{w.total}</th>
+                <Counts x={page.totals} cols={cols} />
               </tr>
             </tfoot>
           </Table>
@@ -86,26 +124,22 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
 
       {/* Two across from a tablet's width; on a laptop the Health box becomes a side column. */}
       <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <Card className="@container">
-        <CardBody className="gap-3">
-          <Heading level={2} size={5}>What each column counts</Heading>
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm @lg:grid-cols-[9rem_minmax(0,1fr)]">
-            <dt className="font-semibold">Active staff</dt>
-            <dd className="max-w-prose text-secondary">People who signed in to the agency's apps at least once in the month.</dd>
-            <dt className="font-semibold">Visits</dt>
-            <dd className="max-w-prose text-secondary">Visits dated in the month, done or still booked. Cancelled visits are left out.</dd>
-            <dt className="font-semibold">Notes signed</dt>
-            <dd className="max-w-prose text-secondary">Visit notes signed in the month.</dd>
-            <dt className="font-semibold">Files stored</dt>
-            <dd className="max-w-prose text-secondary">Everything the agency keeps today: photos, documents and signed PDFs. Storage cost grows with it.</dd>
-            <dt className="font-semibold">Route lookups</dt>
-            <dd className="max-w-prose text-secondary">Road-distance lookups for mileage, one per trip. Routing runs on our own server (D-16), so there is no fee for each lookup; many lookups only add load to that server.</dd>
-            <dt className="font-semibold">Texts sent</dt>
-            <dd className="max-w-prose text-secondary">Text messages sent for the agency, such as portal sign-in codes. Each text costs money, so this cost grows with use.</dd>
-          </dl>
-        </CardBody>
-      </Card>
-      <Health health={health} today={today} />
+        {/* From 640 px the definitions are open in a card; on a phone they fold behind their title, below the table. */}
+        <Card className="@container max-sm:hidden">
+          <CardBody className="gap-3">
+            <Heading level={2} size={5}>{w.about}</Heading>
+            <Explained />
+          </CardBody>
+        </Card>
+        <Card className="@container sm:hidden">
+          <Collapse ghost>
+            <CollapseTitle className="min-h-11 font-semibold">{w.about}</CollapseTitle>
+            <CollapseContent>
+              <Explained />
+            </CollapseContent>
+          </Collapse>
+        </Card>
+        <Health health={health} today={today} />
       </div>
     </div>
   );

@@ -3,12 +3,14 @@
 // and never returns client data: agencies, addresses, settings, requests and
 // counts. Platform tables are read with withOperator; each agency's counts are
 // made in that agency's own scope (withTenant), one agency at a time.
-import { terms } from "@tendline/i18n";
+import { consoleWords, terms } from "@tendline/i18n";
+import { csv } from "@tendline/documents";
 import { Hono, type Context } from "hono";
 import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import {
   authSchema,
   getMailBranding,
+  monthEndBytes,
   normalizeHost,
   operatorEvents,
   operatorForUser,
@@ -24,6 +26,7 @@ import {
   type Tx,
   suffixDomains,
   sessionInUse,
+  storedBytes,
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
@@ -37,6 +40,7 @@ import {
   OPERATOR_REQUEST_KINDS,
   TENANT_FLAGS,
   TENANT_FLAGS_NOT_BUILT,
+  USAGE_COUNTS,
   USAGE_MONTHS,
   type BreakGlassPage,
   type DomainKind,
@@ -117,6 +121,17 @@ function recentMonths(now: Date, count: number): string[] {
     out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
   }
   return out;
+}
+
+/** TEN-11: one row per agency and the total, the page's columns; bytes as whole numbers, empty when not recorded. */
+export function usageCsv(page: UsagePage): string {
+  const w = consoleWords.usage;
+  const cols = w.columns(page.filesToday);
+  const row = (name: string, x: Omit<UsageRow, "tenant">) => [name, ...USAGE_COUNTS.map((k) => x[k])];
+  return csv(
+    [cols.tenant, ...USAGE_COUNTS.map((k) => (k === "fileBytes" ? w.csvBytes(cols[k]) : cols[k]))],
+    [...page.items.map((x) => row(x.tenant.name, x)), row(w.total, page.totals)],
+  );
 }
 
 function requestState(r: { decision: string | null; endsAt: Date | null; endedAt: Date | null; kind: string }, now: Date): OperatorRequestState {
@@ -228,33 +243,52 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       return row!;
     });
 
-  /** Every app table with a size_bytes column: stored files. Read from the catalog, so a new one counts at once. */
-  let fileTables: string[] | null = null;
-  const sizedTables = async () => {
-    fileTables ??= (
-      await db.execute<{ t: string }>(sql`
-        select table_name as t from information_schema.columns
-        where table_schema = 'app' and column_name = 'size_bytes' order by table_name`)
-    ).map((x) => x.t);
-    return fileTables;
-  };
-
-  const usageOf = async (tenantId: string, month: string): Promise<Omit<UsageRow, "tenant" | "activeStaff">> => {
+  /**
+   * One agency's counts for a month. Files stored is the size now for the month
+   * under way; for a past month, the size the worker recorded at its end (0105),
+   * 0 for an agency added after it, and null when nothing was recorded.
+   */
+  const usageOf = async (tenantId: string, month: string, filesToday: boolean, addedAfter: boolean): Promise<Omit<UsageRow, "tenant" | "activeStaff">> => {
     const { from, to } = monthRange(month);
-    const tables = await sizedTables();
     return withTenant(db, { tenantId }, async (tx) => {
       const [row] = await tx.execute<{ visits: number; notes: number; trips: number; texts: number }>(sql`
         select (select count(*) from app.visits where status <> 'cancelled' and scheduled_start >= ${from}::date and scheduled_start < ${to}::date)::int as visits,
                (select count(*) from app.session_notes where signed_at >= ${from}::date and signed_at < ${to}::date)::int as notes,
                (select count(*) from app.trips where created_at >= ${from}::date and created_at < ${to}::date)::int as trips,
                (select count(*) from app.texts_sent where sent_at >= ${from}::date and sent_at < ${to}::date)::int as texts`);
-      let bytes = 0;
-      for (const t of tables) {
-        const [s] = await tx.execute<{ n: string | null }>(sql`select sum(size_bytes)::text as n from ${sql.identifier("app")}.${sql.identifier(t)}`);
-        bytes += Number(s?.n ?? 0);
-      }
-      return { visits: row!.visits, notesSigned: row!.notes, routeLookups: row!.trips, textsSent: row!.texts, fileBytes: bytes };
+      const fileBytes = filesToday ? await storedBytes(tx) : ((await monthEndBytes(tx, month)) ?? (addedAfter ? 0 : null));
+      return { visits: row!.visits, notesSigned: row!.notes, routeLookups: row!.trips, textsSent: row!.texts, fileBytes };
     });
+  };
+
+  /** TEN-11: the Usage page for a month offered, or for this month. */
+  const usagePage = async (c: Context<PlatformEnv>): Promise<UsagePage> => {
+    const months = recentMonths(new Date(), USAGE_MONTHS);
+    const asked = c.req.query("month");
+    const month = asked && months.includes(asked) ? asked : months[0]!;
+    const filesToday = month === months[0];
+    const { from, to } = monthRange(month);
+    const end = new Date(`${to}T00:00:00Z`);
+    const list = await asOperator(c, (tx) => tx.select().from(tenants).where(sql`${tenants.status} <> 'closed'`).orderBy(tenants.name));
+    const activity = await sessionActivity(list.map((t) => t.id), new Date(`${from}T00:00:00Z`), end);
+    const items: UsageRow[] = [];
+    for (const t of list) items.push({ tenant: tenantRef(t), activeStaff: activity.get(t.id)?.people ?? 0, ...(await usageOf(t.id, month, filesToday, t.createdAt >= end)) });
+    const sum = (k: "activeStaff" | "visits" | "notesSigned" | "routeLookups" | "textsSent") => items.reduce((n, x) => n + x[k], 0);
+    const files = items.map((x) => x.fileBytes);
+    return {
+      month,
+      months,
+      filesToday,
+      items,
+      totals: {
+        activeStaff: sum("activeStaff"),
+        visits: sum("visits"),
+        notesSigned: sum("notesSigned"),
+        fileBytes: files.every((n) => n !== null) ? files.reduce<number>((n, x) => n + x!, 0) : null,
+        routeLookups: sum("routeLookups"),
+        textsSent: sum("textsSent"),
+      },
+    };
   };
 
   // ---------------------------------------------------------------------------
@@ -715,23 +749,21 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     return c.body(null, 204);
   });
 
-  r.get("/usage", async (c) => {
-    const months = recentMonths(new Date(), USAGE_MONTHS);
-    const asked = c.req.query("month");
-    const month = asked && months.includes(asked) ? asked : months[0]!;
-    const { from, to } = monthRange(month);
-    const list = await asOperator(c, (tx) => tx.select().from(tenants).where(sql`${tenants.status} <> 'closed'`).orderBy(tenants.name));
-    const activity = await sessionActivity(list.map((t) => t.id), new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
-    const items: UsageRow[] = [];
-    for (const t of list) items.push({ tenant: tenantRef(t), activeStaff: activity.get(t.id)?.people ?? 0, ...(await usageOf(t.id, month)) });
-    const sum = (k: keyof Omit<UsageRow, "tenant">) => items.reduce((n, x) => n + x[k], 0);
-    const body: UsagePage = {
-      month,
-      months,
-      items,
-      totals: { activeStaff: sum("activeStaff"), visits: sum("visits"), notesSigned: sum("notesSigned"), fileBytes: sum("fileBytes"), routeLookups: sum("routeLookups"), textsSent: sum("textsSent") },
-    };
-    return c.json(body);
+  r.get("/usage", async (c) => c.json(await usagePage(c)));
+
+  // TEN-06, TEN-11: the month's usage as a spreadsheet, for invoices. Counts only, as on
+  // the page. Platform admins only, and each download is in the operator audit log.
+  r.get("/usage/export", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can download usage");
+    const page = await usagePage(c);
+    await asOperator(c, (tx) => logEvent(tx, c, "usage_downloaded", null, { month: page.month }));
+    return new Response(usageCsv(page), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="usage-${page.month}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   });
 
   // TEN-11: is the platform working? The database answers (this reply), the worker's

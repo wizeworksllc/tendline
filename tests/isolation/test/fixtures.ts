@@ -14,6 +14,7 @@ import {
   contentPortalNotices,
   facilityShifts,
   textsSent,
+  storageSnapshots,
   payrollPushes,
   phoneCalls,
   planChangeRequests,
@@ -234,6 +235,15 @@ export const fixtures: Record<string, Fixture> = {
   },
   texts_sent: async (tx, tenantId) => {
     const [r] = await tx.insert(textsSent).values({ kind: "sign_in_code", ...withTenantId(tenantId) }).returning({ id: textsSent.id });
+    return r!.id;
+  },
+  storage_snapshots: async (tx, tenantId) => {
+    // A month far in the future at random, so rows made for one tenant never share a month.
+    const at = new Date(Date.UTC(2100 + Math.floor(Math.random() * 5000), Math.floor(Math.random() * 12), 1));
+    const [r] = await tx
+      .insert(storageSnapshots)
+      .values({ month: at.toISOString().slice(0, 10), bytes: 1024, ...withTenantId(tenantId) })
+      .returning({ id: storageSnapshots.id });
     return r!.id;
   },
   on_call_shifts: async (tx, tenantId) => {

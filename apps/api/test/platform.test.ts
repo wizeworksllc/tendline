@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { importTenants, resolveTenant, storedBytes, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { testModel } from "@tendline/adapter-model";
@@ -345,6 +345,74 @@ describe("operator console (TEN-06, D-32)", () => {
     // A suspended agency is still counted; a month not offered falls back to this one.
     expect(usage.items.map((x) => x.tenant.slug)).toContain("riverbend");
     expect((await json<UsagePage>(await call("/platform/usage?month=1999-01", ops.support))).month).toBe(usage.months[0]);
+  });
+
+  it("TEN-11 shows stored files now for this month, the month-end record for a past month, and Not recorded without one", async () => {
+    const page = async (m: string) => json<UsagePage>(await call(`/platform/usage?month=${m}`, ops.support));
+    const [now, last, before] = (await json<UsagePage>(await call("/platform/usage", ops.support))).months as [string, string, string];
+    // Demo was set up long before these months; Riverbend was added today.
+    await t.owner.db.execute(sql`update platform.tenants set created_at = now() - interval '2 years' where id = ${demoId}`);
+    await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
+      tx.execute(sql`insert into app.storage_snapshots (month, bytes) values (${`${last}-01`}::date, 123456), (${`${now}-01`}::date, 999)`),
+    );
+    const live = await withTenant(t.app.db, { tenantId: demoId }, (tx) => storedBytes(tx));
+    const demo = (p: UsagePage) => p.items.find((x) => x.tenant.slug === "demo")!;
+
+    const current = await page(now);
+    expect(current.filesToday).toBe(true);
+    expect(demo(current).fileBytes).toBe(live);
+
+    const past = await page(last);
+    expect(past.filesToday).toBe(false);
+    expect(demo(past).fileBytes).toBe(123456);
+    // An agency added after the month had nothing stored in it.
+    expect(past.items.find((x) => x.tenant.slug === "riverbend")!.fileBytes).toBe(0);
+    expect(past.totals.fileBytes).toBe(past.items.reduce((n, x) => n + x.fileBytes!, 0));
+
+    const unrecorded = await page(before);
+    expect(demo(unrecorded).fileBytes).toBeNull();
+    expect(unrecorded.totals.fileBytes).toBeNull();
+    // The other counts are still counted.
+    expect(unrecorded.totals.visits).toBe(unrecorded.items.reduce((n, x) => n + x.visits, 0));
+  });
+
+  it("TEN-06 TEN-11 downloads a month's usage as CSV for a platform admin only, counts only, and logs each download", async () => {
+    const usage = await json<UsagePage>(await call("/platform/usage", ops.support));
+    const last = usage.months[1]!;
+    const logged = async () =>
+      t.owner.db.execute<{ operator_id: string; month: string; tenant_id: string | null }>(sql`
+        select operator_id, detail->>'month' as month, tenant_id from platform.operator_events where action = 'usage_downloaded' order by at`);
+
+    const refused = await call(`/platform/usage/export?month=${last}`, ops.support);
+    expect(refused.status).toBe(403);
+    expect(await logged()).toEqual([]);
+
+    const res = await call(`/platform/usage/export?month=${last}`, ops.admin);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/csv");
+    expect(res.headers.get("content-disposition")).toContain(`usage-${last}.csv`);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const lines = (await res.text()).replace(/^\uFEFF/, "").trimEnd().split("\r\n");
+    expect(lines[0]).toBe('"Tenant","Active staff","Visits","Notes signed","Files at month end (bytes)","Route lookups","Texts sent"');
+    const page = await json<UsagePage>(await call(`/platform/usage?month=${last}`, ops.support));
+    expect(lines).toHaveLength(page.items.length + 2);
+    const demo = page.items.find((x) => x.tenant.slug === "demo")!;
+    expect(lines).toContain(`"${demo.tenant.name}","${demo.activeStaff}","${demo.visits}","${demo.notesSigned}","123456","${demo.routeLookups}","${demo.textsSent}"`);
+    expect(lines.at(-1)).toMatch(/^"All tenants",/);
+    const clientNames = await withTenant(t.app.db, { tenantId: demoId }, (tx) => tx.execute<{ last_name: string }>(sql`select last_name from app.clients`));
+    for (const c of clientNames) expect(lines.join("\n")).not.toContain(c.last_name);
+
+    // A month with no record leaves the bytes empty; the month under way says it is today's size.
+    const before = (await (await call(`/platform/usage/export?month=${usage.months[2]}`, ops.admin)).text()).split("\r\n");
+    expect(before.find((l) => l.startsWith(`"${demo.tenant.name}"`))).toContain(',"",');
+    const today = await (await call("/platform/usage/export", ops.admin)).text();
+    expect(today).toContain('"Files stored today (bytes)"');
+
+    expect(await logged()).toEqual([
+      { operator_id: ops.admin, month: last, tenant_id: null },
+      { operator_id: ops.admin, month: usage.months[2], tenant_id: null },
+      { operator_id: ops.admin, month: usage.months[0], tenant_id: null },
+    ]);
   });
 
   it("TEN-11 shows the worker's last pass and the last backup restore test, and logs a test in the operator's name", async () => {

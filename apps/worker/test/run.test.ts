@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { importTenants, resolveTenant, storedBytes, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { runOnce } from "../src/run.ts";
@@ -285,5 +285,31 @@ describe("worker last days (PLAT-01, D-59)", () => {
       );
       expect(event).toMatchObject({ actor_type: "system", detail: { unassignedClients: 1, unassignedReports: 1 } });
     });
+  });
+});
+
+describe("worker storage record (TEN-11)", () => {
+  it("TEN-11 records this month's stored bytes for each agency not closed, one row a month, the latest pass's size", async () => {
+    const opts = { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" };
+    const rows = () =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute<{ month: string; bytes: string; current: boolean; taken_at: string }>(sql`
+          select month::text, bytes::text, month = date_trunc('month', localtimestamp)::date as current, taken_at::text from app.storage_snapshots`),
+      );
+    // Earlier passes in this file may have written this month's row already.
+    const earlier = (await rows())[0]?.taken_at;
+    // A suspended agency runs no other job, but its files are still counted.
+    await t.owner.db.execute(sql`update platform.tenants set status = 'suspended' where id = ${tenantId}`);
+    try {
+      await runOnce(t.app.db, opts);
+      await runOnce(t.app.db, opts);
+    } finally {
+      await t.owner.db.execute(sql`update platform.tenants set status = 'active' where id = ${tenantId}`);
+    }
+    const live = await withTenant(t.app.db, { tenantId }, (tx) => storedBytes(tx));
+    const after = await rows();
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ bytes: String(live), current: true });
+    if (earlier) expect(after[0]!.taken_at > earlier).toBe(true);
   });
 });

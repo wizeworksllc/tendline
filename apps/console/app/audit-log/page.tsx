@@ -7,7 +7,7 @@ import { ScrollText } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { getJson } from "@/lib/api";
-import { clock, plainDay } from "@/lib/format";
+import { clock, monthName, plainDay } from "@/lib/format";
 import { TenantFilter } from "./tenant-filter";
 
 export const metadata: Metadata = { title: "Audit log" };
@@ -52,6 +52,8 @@ function Detail({ e }: { e: OperatorEvent }) {
       );
     case "restore_test_logged":
       return <>Test of {d.testedOn ? plainDay(d.testedOn) : "an unknown day"}: {d.passed ? t.restoreResult.passed.toLowerCase() : t.restoreResult.failed.toLowerCase()}</>;
+    case "usage_downloaded":
+      return d.month ? <>{monthName(d.month)}</> : null;
     default:
       return null;
   }
