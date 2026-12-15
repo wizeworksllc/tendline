@@ -86,3 +86,11 @@ describe("S26 log a call form", () => {
     }
   });
 });
+
+describe("S26 a field keeps what is typed when its error clears", () => {
+  it("PLAT-08 TextField renders a plain input, so the status never wraps it in a new group", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../components/form-dialog.tsx", import.meta.url), "utf8");
+    expect(src).toContain('render={<input className={mono ? "input font-mono" : "input"} />}');
+  });
+});

@@ -177,7 +177,9 @@ export function TextField({
   return (
     <Field {...status}>
       <FieldLabel required={required}>{label}</FieldLabel>
+      {/* A plain input with Silica's input class: with a status, FieldControl otherwise wraps the input in a group, and when the error clears React builds a new input, so the typed letter and the focus are lost (S26). */}
       <FieldControl
+        render={<input className={mono ? "input font-mono" : "input"} />}
         name={name}
         type={type}
         aria-invalid={Boolean(error)}
@@ -187,7 +189,6 @@ export function TextField({
         maxLength={maxLength}
         inputMode={inputMode}
         autoComplete="off"
-        className={mono ? "font-mono" : undefined}
       />
       {hint && <FieldDescription>{hint}</FieldDescription>}
       <FieldMessage>{error}</FieldMessage>
