@@ -743,7 +743,7 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     expect((await json<PortalHome>(await rosa.call("/portal/home", PORTAL))).houseTraining).toBeNull();
   });
 
-  it("PORTAL-02 a facility's home lists a resident's plans in use, the crisis plan first, never a report; every screen names the resident by initials", async () => {
+  it("PORTAL-02 a facility's home lists a resident's plans in use, the crisis plan first, never a report; Documents shows a signed report as shared, not in use; every screen names the resident by initials", async () => {
     // The demo agency has templates for two kinds only; any template does, as the plan keeps its own type.
     const final = (type: string, title: string, daysAgo: number) =>
       sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at, final_at)
@@ -762,6 +762,18 @@ describe("house manager: facility staff training (PORTAL-04)", () => {
     const docs = await json<PortalDocuments>(await keon.call("/portal/documents", PORTAL));
     expect(docs.items.map((d) => d.title).sort()).toEqual(["Assessment", "Crisis plan", "FBS plan", "Progress report"]);
     expect(new Set(docs.items.map((d) => d.client.name))).toEqual(new Set(["C.H."]));
+    // A signed report is shared to read, like a shared report file, never "in use".
+    const row = (title: string) => docs.items.find((d) => d.title === title)!;
+    expect([row("Crisis plan"), row("FBS plan")].map((d) => [d.state, d.fileKind, d.contentType])).toEqual([
+      ["final", null, null],
+      ["final", null, null],
+    ]);
+    expect([row("Progress report"), row("Assessment")].map((d) => [d.state, d.fileKind, d.contentType])).toEqual([
+      ["report", "report", "application/pdf"],
+      ["report", "assessment", "application/pdf"],
+    ]);
+    const report = await json<PortalPlan>(await keon.call(`/portal/plans/${row("Progress report").id}`, PORTAL));
+    expect(report.type).toBe("progress_report");
     const plan = await keon.call(`/portal/plans/${home.plans[0]!.planId}`, PORTAL);
     expect((await json<PortalPlan>(plan)).client.name).toBe("C.H.");
     expect(JSON.stringify(docs)).not.toContain("Cora");

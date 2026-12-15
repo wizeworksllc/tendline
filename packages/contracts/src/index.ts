@@ -1506,6 +1506,17 @@ export type PlanType = (typeof PLAN_TYPES)[number];
  * progress report are reports: the portal lists them in Documents, never as a plan in use (PORTAL-02).
  */
 export const PLAN_IN_USE_TYPES = ["crisis", "deescalation", "fbs"] as const satisfies readonly PlanType[];
+/**
+ * What a report kind of plan is, as the portal's Documents page names it beside a shared file of the same kind
+ * (PORTAL-02). A plan in use (PLAN_IN_USE_TYPES) is not a report: null.
+ */
+export const PLAN_REPORT_KIND: { [K in PlanType]: K extends (typeof PLAN_IN_USE_TYPES)[number] ? null : DocumentKind } = {
+  crisis: null,
+  deescalation: null,
+  fbs: null,
+  assessment: "assessment",
+  progress_report: "report",
+};
 /** draft: being written. signing: sent, waiting for signatures. final: everyone signed; locked. superseded: a newer version is final. */
 export const PLAN_STATUSES = ["draft", "signing", "final", "superseded"] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
@@ -4059,8 +4070,11 @@ export interface PortalHouseTraining {
   people: Array<{ name: string; lastIn: string | null; courses: Array<{ courseId: string; state: HouseTrainingState }> }>;
 }
 
-/** to_sign: waits for this person. waiting: sent, waiting for someone else. final: in use. file: a shared file. */
-export const PORTAL_DOCUMENT_STATES = ["to_sign", "waiting", "final", "file"] as const;
+/**
+ * to_sign: waits for this person. waiting: sent, waiting for someone else. final: a plan in use (PLAN_IN_USE_TYPES).
+ * report: an assessment or progress report everyone signed, shared to read; never "in use". file: a shared file.
+ */
+export const PORTAL_DOCUMENT_STATES = ["to_sign", "waiting", "final", "report", "file"] as const;
 export type PortalDocumentState = (typeof PORTAL_DOCUMENT_STATES)[number];
 
 /** One row of the portal's Documents page: a plan version or a shared file. */
@@ -4072,7 +4086,10 @@ export interface PortalDocument {
   /** When it was sent, made final or shared. */
   date: string;
   state: PortalDocumentState;
-  /** Files only: what it is (Consent, Report ...), its size, and its file type (the portal shows "PDF", not the size). */
+  /**
+   * What it is (Consent, Report ...) and its file type (the portal shows "PDF", not the size): a file's, and a
+   * shared report's (REPORT_DOCUMENT_KIND; it has a PDF). The size is a file's only.
+   */
   fileKind: DocumentKind | null;
   sizeBytes: number | null;
   contentType: DocumentType | null;
@@ -4098,6 +4115,8 @@ export interface PortalPlan {
   id: string;
   title: string;
   version: number;
+  /** A report kind (PLAN_REPORT_KIND) is shared to read once signed, never "in use". */
+  type: PlanType;
   status: "signing" | "final";
   client: PortalClient;
   bcba: string | null;

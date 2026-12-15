@@ -172,6 +172,9 @@ export interface PortalWords {
   colFor: string;
   colDetails: string;
   colStatus: string;
+  /** PORTAL-02: the search above the documents, over each title and who it is for. */
+  documentSearch: string;
+  noDocumentMatch: (q: string) => string;
 
   /** A plan */
   version: (n: number) => string;
@@ -497,6 +500,8 @@ const en: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Photo", "image/png": "Picture", "image/heic": "Photo" },
   colDocument: "Document",
   colFor: "For",
+  documentSearch: "Search documents",
+  noDocumentMatch: (q) => `No document matches “${q}”`,
   colDetails: "Details",
   colStatus: "Status",
 
@@ -805,6 +810,8 @@ const es: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Foto", "image/png": "Imagen", "image/heic": "Foto" },
   colDocument: "Documento",
   colFor: "Para",
+  documentSearch: "Buscar documentos",
+  noDocumentMatch: (q) => `Ningún documento coincide con “${q}”`,
   colDetails: "Detalles",
   colStatus: "Estado",
 
