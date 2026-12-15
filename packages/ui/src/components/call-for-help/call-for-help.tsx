@@ -22,14 +22,30 @@ export interface HelpPerson {
   missing?: string;
 }
 
-export function CallForHelp({ crisisLine, people, whoToCallTitle, t }: { crisisLine: string | null; people: HelpPerson[]; whoToCallTitle?: string; t: CallForHelpWords }) {
+/** note: a muted line under the heading (the portal's Help page says when to call which). className: on the card, such as h-full in an even row. */
+export function CallForHelp({
+  crisisLine,
+  people,
+  whoToCallTitle,
+  note,
+  className,
+  t,
+}: {
+  crisisLine: string | null;
+  people: HelpPerson[];
+  whoToCallTitle?: string;
+  note?: string;
+  className?: string;
+  t: CallForHelpWords;
+}) {
   const heading = whoToCallTitle ?? t.whoToCall;
   return (
-    <Card>
+    <Card className={className}>
       <CardBody className="gap-3">
         <Heading level={2} size={6}>
           {t.callForHelp}
         </Heading>
+        {note && <p className="text-sm text-secondary">{note}</p>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
           {crisisLine ? (
             <a href={dial(crisisLine)} className="btn btn-primary btn-lg h-auto min-h-12 justify-start py-2 text-left whitespace-normal">
