@@ -39,6 +39,8 @@ The second agency (`demo`, Harbor Behavioral) has the same people at `@demo.exam
 
 For My training, sign in as Kayla Whitfield: she has a course in each state. De-escalation basics is not started, Parent training has 2 of 4 lessons done, and Home visit safety is finished, with its certificate. Nhia Vue has Parent training, not started.
 
+For the house manager pages, sign in as Imani Okafor. Her home has four staff (Darnell Brooks, Itzel Navarro, Kou Xiong, Rosalinda Ibarra) on three shifts a day, 7 AM, 3 PM and 11 PM, from yesterday to a week ahead, so someone is always on now. The seed fills only days with no shift, so a shift added or removed stays. Her own Training has De-escalation basics with 1 of 3 lessons done, and Parent training finished. On her home, Staff training shows De-escalation basics with 2 of 5 finished, and Parent training with 1 of 1.
+
 Two-step sign-in: the first sign-in asks for an authenticator key. Claude keeps the key in its own scratchpad, never in the repository, and makes each code from it.
 
 ## The pass, for each page
