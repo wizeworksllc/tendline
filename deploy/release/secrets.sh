@@ -23,6 +23,15 @@ fetch() {
   printf '%s' "$value" > "$dir/$1"
 }
 
+# fetch_optional <file> <vault secret name>: 0 if the vault holds a value, 1 if not.
+fetch_optional() {
+  local value
+  value="$(az keyvault secret show --vault-name "$vault" -n "$2" --query value -o tsv 2>/dev/null || true)"
+  [ -n "$value" ] || return 1
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then while IFS= read -r line; do [ -n "$line" ] && echo "::add-mask::$line"; done <<< "$value"; fi
+  printf '%s' "$value" > "$dir/$1"
+}
+
 # secret <namespace> <name> <KEY=file>...
 secret() {
   local namespace="$1" name="$2"
@@ -47,11 +56,12 @@ fetch wizelens "wizelens-otlp"
 
 api=(DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key)
 worker=(DATABASE_URL=db_url ACS_CONNECTION_STRING=acs)
-# Dev only: mail to a made-up person goes to a real test inbox (EMAIL_TEST_INBOX, an address with {user}).
+# Dev only: mail to a made-up person goes to a real inbox. DEV-MAIL-MAP holds
+# "made-up = real" pairs, one per tester (EMAIL_TEST_MAP); DEV-MAIL-TO is one
+# inbox for the rest (EMAIL_TEST_INBOX). Both can be left out.
 if [ "$env" = "dev" ]; then
-  fetch dev_mail_to "DEV-MAIL-TO"
-  api+=(EMAIL_TEST_INBOX=dev_mail_to)
-  worker+=(EMAIL_TEST_INBOX=dev_mail_to)
+  if fetch_optional dev_mail_map "DEV-MAIL-MAP"; then api+=(EMAIL_TEST_MAP=dev_mail_map); worker+=(EMAIL_TEST_MAP=dev_mail_map); fi
+  if fetch_optional dev_mail_to "DEV-MAIL-TO"; then api+=(EMAIL_TEST_INBOX=dev_mail_to); worker+=(EMAIL_TEST_INBOX=dev_mail_to); fi
 fi
 secret "$ns" api-secrets "${api[@]}"
 secret "$ns" worker-secrets "${worker[@]}"
