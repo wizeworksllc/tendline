@@ -10,7 +10,7 @@ import { authorizations, clients, credentials, credentialTypes, regionalCenters,
 import { withTenant } from "../tenant.ts";
 import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
-import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, REVIEW_LOGIN, STAFF_NAMES, STREETS } from "./names.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, REVIEW_LOGIN, STAFF_NAMES, STREETS, TESTER_STAFF } from "./names.ts";
 import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
@@ -28,6 +28,7 @@ import { refreshFacilityGuides, seedContent, seedFacilityGuides, seedReads } fro
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
+import { seedTesters } from "./testers.ts";
 import { seedStorage } from "./storage.ts";
 import { seedPrivatePay } from "./private-pay.ts";
 import { DEV_COURSES, seedStaffTraining } from "./training.ts";
@@ -443,6 +444,14 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
           select * from (values (700, date_trunc('year', current_date)::date), (725, (date_trunc('year', current_date) + interval '1 year')::date)) v
           where not exists (select 1 from app.mileage_rates)`),
       );
+      // PLAT-10: the agency's own testers, last, so the rest of the seed is the same without them. Their
+      // consultants get credentials, start points and a facility session each day, like everyone else.
+      for (const line of await withTenant(db, { tenantId: t.id }, (tx) => seedTesters(tx, t.slug))) lines.push(`${t.slug}: ${line}`);
+      await withTenant(db, { tenantId: t.id }, (tx) => fillCredentials(tx, t.slug, today));
+      await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));
+      for (const [k, p] of TESTER_STAFF.filter((x) => x.roles.includes("consultant")).entries()) {
+        await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug, p.name, { visitNow: false, place: 3 + k }));
+      }
     }
   } finally {
     await close();

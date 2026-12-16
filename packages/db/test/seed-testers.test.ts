@@ -1,0 +1,91 @@
+// PLAT-10: the dev seed gives an agency's own testers sign-ins of their own, two for each role, with
+// work to look at: consultants with booked visits, a tester BCBA to approve them, parents with plans
+// and house managers at a home each. Synthetic data only.
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
+import { seedDev } from "../src/dev-seed/seed.ts";
+import { DEV_PORTAL_EMAILS, portalFacilityContact, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "../src/dev-seed/names.ts";
+import { seedTesters } from "../src/dev-seed/testers.ts";
+import { importTenants } from "../src/import-tenants.ts";
+import { tenants } from "../src/schema.ts";
+import { withTenant } from "../src/tenant.ts";
+
+let db: TestDatabase;
+let tk: string;
+/** A list for "in (...)". */
+const list = (values: readonly string[]) => sql.join(values.map((v) => sql`${v}`), sql`, `);
+const run = <T>(query: ReturnType<typeof sql>) => withTenant(db.app.db, { tenantId: tk }, (tx) => tx.execute<T & Record<string, unknown>>(query));
+
+beforeAll(async () => {
+  db = await createTestDatabase();
+  await importTenants({ ownerUrl: db.ownerUrl, tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)), withLocalDomains: true });
+  tk = (await db.owner.db.select().from(tenants)).find((r) => r.slug === "tk")!.id;
+  await seedDev(db.ownerUrl, db.appUrl, { tk: 40, demo: 4 }, async () => {});
+}, 240_000);
+
+afterAll(async () => {
+  await db?.drop();
+});
+
+describe("PLAT-10 tester sign-ins on dev", () => {
+  it("PLAT-10 gives each role two active testers of their own", async () => {
+    const rows = await run<{ name: string; email: string; roles: string[]; active: boolean }>(
+      sql`select name, email, roles, active from app.staff where email in (${list(TESTER_STAFF.map((p) => p.name.toLowerCase().normalize("NFD").replace(/[^\p{L}\s]/gu, "").replace(/\s+/g, ".") + "@tk.example.org"))}) order by name`,
+    );
+    expect(rows).toHaveLength(12);
+    expect(rows.every((r) => r.active)).toBe(true);
+    for (const role of ["owner", "operations", "billing", "bcba", "consultant", "crisis"]) {
+      expect(rows.filter((r) => r.roles.includes(role)).length, role).toBe(role === "consultant" ? 4 : 2);
+    }
+    expect(rows.find((r) => r.name === "Gloria Benítez")).toBeUndefined();
+    expect(DEV_PORTAL_EMAILS).toEqual(expect.arrayContaining([...TESTER_PARENTS.map((p) => p.email), ...TESTER_HOUSE_MANAGERS.map((p) => p.email)]));
+  });
+
+  it("PLAT-10 books each tester consultant visits ahead at clients their own supervisor, a tester BCBA, oversees", async () => {
+    const rows = await run<{ name: string; ahead: number; clients: number; wrong_bcba: number; credentials: number }>(sql`
+      select s.name,
+        count(v.id) filter (where v.scheduled_start > now() and v.status = 'scheduled')::int as ahead,
+        count(distinct v.client_id)::int as clients,
+        count(v.id) filter (where c.bcba_id is distinct from s.supervisor_id)::int as wrong_bcba,
+        (select count(*)::int from app.credentials cr where cr.staff_id = s.id) as credentials
+      from app.staff s
+      join app.visits v on v.staff_id = s.id
+      join app.clients c on c.id = v.client_id
+      where s.name in (${list(TESTER_STAFF.filter((p) => p.roles.includes("consultant")).map((p) => p.name))})
+      group by s.id, s.name
+      order by s.name`);
+    expect(rows).toHaveLength(4);
+    for (const r of rows) {
+      expect(r.ahead, r.name).toBeGreaterThan(0);
+      expect(r.clients, r.name).toBe(2);
+      expect(r.wrong_bcba, r.name).toBe(0);
+      expect(r.credentials, r.name).toBeGreaterThan(0);
+    }
+  });
+
+  it("PLAT-10 makes each tester parent a contact with a plan to sign, and each house manager the contact for a home of their own", async () => {
+    const parents = await run<{ email: string; waiting: number }>(sql`
+      select k.email, count(ps.id) filter (where p.status = 'signing')::int as waiting
+      from app.client_contacts k
+      left join app.plan_signers ps on ps.contact_id = k.id
+      left join app.plans p on p.id = ps.plan_id
+      where k.email in (${list(TESTER_PARENTS.map((p) => p.email))}) and k.relationship = 'parent'
+      group by k.email order by k.email`);
+    expect(parents).toHaveLength(2);
+    for (const p of parents) expect(p.waiting, p.email).toBeGreaterThan(0);
+
+    const homes = await run<{ email: string; facility_id: string }>(sql`
+      select distinct k.email, c.facility_id
+      from app.client_contacts k join app.clients c on c.id = k.client_id
+      where k.house_manager and k.archived_at is null and k.email in (${list([portalFacilityContact.email, ...TESTER_HOUSE_MANAGERS.map((p) => p.email)])})`);
+    expect(new Set(homes.map((h) => h.email)).size).toBe(3);
+    // One home each: nobody shares a home with another house manager.
+    expect(new Set(homes.map((h) => h.facility_id)).size).toBe(homes.length);
+  });
+
+  it("PLAT-10 adds nothing on the next run", async () => {
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedTesters(tx, "tk"))).toEqual([]);
+  });
+});
