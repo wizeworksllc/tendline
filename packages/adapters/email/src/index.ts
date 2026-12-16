@@ -153,7 +153,14 @@ export function isTestAddress(address: string): boolean {
   return /(^|\.)(test|example|invalid|localhost)$/.test(domain) || /(^|\.)example\.(com|net|org)$/.test(domain);
 }
 
-const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** One @, something before it, and a domain with a dot inside it; no spaces. */
+function isAddress(s: string): boolean {
+  const at = s.indexOf("@");
+  if (at < 1 || at !== s.lastIndexOf("@") || /\s/.test(s)) return false;
+  const domain = s.slice(at + 1);
+  const dot = domain.indexOf(".");
+  return dot > 0 && !domain.endsWith(".");
+}
 
 /**
  * The tester map: one "made-up = real" pair a line (a comma or a semicolon
@@ -172,8 +179,8 @@ export function parseTestMap(text: string): Map<string, string> {
     const madeUp = line.slice(0, eq).trim().toLowerCase();
     const real = line.slice(eq + 1).trim();
     if (!real) continue;
-    if (!ADDRESS.test(madeUp) || !isTestAddress(madeUp)) throw new Error("EMAIL_TEST_MAP: the left side must be a made-up address at a domain kept for tests");
-    if (!ADDRESS.test(real)) throw new Error("EMAIL_TEST_MAP: the right side must be an email address");
+    if (!isAddress(madeUp) || !isTestAddress(madeUp)) throw new Error("EMAIL_TEST_MAP: the left side must be a made-up address at a domain kept for tests");
+    if (!isAddress(real)) throw new Error("EMAIL_TEST_MAP: the right side must be an email address");
     map.set(madeUp, real);
   }
   return map;
@@ -190,7 +197,7 @@ export function parseTestMap(text: string): Map<string, string> {
  */
 export function testInbox(inner: EmailAdapter, opts: { inbox?: string; map?: Map<string, string> }): EmailAdapter {
   const { inbox, map = new Map<string, string>() } = opts;
-  if (inbox && !ADDRESS.test(inbox)) throw new Error("EMAIL_TEST_INBOX must be an email address, with {user} before the @ if you want one");
+  if (inbox && !isAddress(inbox)) throw new Error("EMAIL_TEST_INBOX must be an email address, with {user} before the @ if you want one");
   return {
     async send(message) {
       if (!isTestAddress(message.to)) return inner.send(message);
