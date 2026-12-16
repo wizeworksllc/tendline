@@ -2,7 +2,7 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 136 of 141 pages, 16 of 16 emails.** Update this line when a row is done.
+**Done: 137 of 141 pages, 16 of 16 emails.** Update this line when a row is done.
 
 Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
@@ -41,7 +41,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S23 | Visits: Map | `/visits/map` | Operations | done 2026-12-15 | 8 → 9 | 9 | #149 | Side list count in the heading. |
 | S24 | Visit detail | `/visits/[id]` | BCBA | done 2026-12-15 | 6 → 9 | 9 | #149 #162 | Distance 50 m, place matches the note. Past visits show Missed. |
 | S25 | Crisis line | `/crisis` | Consultant on call | done 2026-12-15 | 7 → 9 | 9 | #151 #165 #169 #180 | Phone: shift now and next, then See the whole week. |
-| S26 | Log a crisis call | `/crisis/new` | Consultant on call | ready | 7 → 9 |  | #275 #276 #279 | Checked as Gabriel Sotelo on call, 1440 and 390. Missing fields show their own error under them (What's happening too), the first takes the focus clear of the call bar; typed text stays when an error clears (all staff text fields); the bar sticks flush; "Caller: …"; a blank length saves the clock's minutes. |
+| S26 | Log a crisis call | `/crisis/new` | Consultant on call | done 2026-12-15 | 7 → 9 | 9 | #275 #276 #279 | Checked as Gabriel Sotelo on call, 1440 and 390. Missing fields show their own error under them (What's happening too), the first takes the focus clear of the call bar; typed text stays when an error clears (all staff text fields); the bar sticks flush; "Caller: …"; a blank length saves the clock's minutes. |
 | S27 | Crisis calls | `/crisis/calls` | BCBA | done 2026-12-15 | 7 → 9 | 9 | #151 | Compact table, full names, short follow-up badges. |
 | S28 | Billing | `/billing` | Billing | done 2026-12-15 | 7 → 9 | 9 | #152 | Sidebar and page both say 40 held. Short badges, one link per row. |
 | S29 | Billing worksheet | `/billing/[centerId]` | Billing | done 2026-12-15 | 8 → 9 | 9 | #152 #160 | Worksheet: totals add up; stat strip matches private pay. |
