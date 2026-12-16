@@ -222,6 +222,13 @@ jobs:
       - name: Apps (REL-09)
         run: |
           kubectl apply -k "deploy/k8s/releases/$TARGET_ENV/apps"
+          # An app reads its Secret only at start. When this release changed the
+          # Secret but not the app, the apply leaves the app as it is: restart it.
+          for app in api worker; do
+            case " $CHANGED_SECRETS " in
+              *" tendline-$TARGET_ENV/$app-secrets "*) kubectl -n "tendline-$TARGET_ENV" rollout restart "deployment/$app" ;;
+            esac
+          done
           for app in api worker staff field portal site console www; do
             kubectl -n "tendline-$TARGET_ENV" rollout status "deployment/$app" --timeout=10m
           done

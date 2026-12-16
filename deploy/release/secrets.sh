@@ -33,14 +33,22 @@ fetch_optional() {
 }
 
 # secret <namespace> <name> <KEY=file>...
+# A Secret whose value changed is added to CHANGED_SECRETS (for release.yml):
+# an app reads its Secret only at start, so the release restarts it.
+changed=()
 secret() {
   local namespace="$1" name="$2"
   shift 2
   local args=()
   for pair in "$@"; do args+=("--from-file=${pair%%=*}=$dir/${pair#*=}"); done
+  local before after
+  before="$(kubectl get secret "$name" -n "$namespace" -o jsonpath='{.metadata.resourceVersion}' 2>/dev/null || true)"
   kubectl create secret generic "$name" -n "$namespace" "${args[@]}" --dry-run=client -o yaml \
     | kubectl apply --server-side --field-manager=tendline-release --force-conflicts -f - >/dev/null
-  echo "secret $namespace/$name written"
+  after="$(kubectl get secret "$name" -n "$namespace" -o jsonpath='{.metadata.resourceVersion}')"
+  if [ "$before" = "$after" ]; then echo "secret $namespace/$name written (no change)"; return; fi
+  changed+=("$namespace/$name")
+  echo "secret $namespace/$name written (changed)"
 }
 
 fetch db_url "$ENV-DATABASE-URL"
@@ -77,3 +85,4 @@ fi
 secret tendline-platform caddy-db url=caddy_url password=caddy_password
 secret tendline-platform caddy-db-admin url=caddy_admin_url password=caddy_password
 secret tendline-platform wizelens-otlp INGEST_KEY=wizelens
+if [ -n "${GITHUB_ENV:-}" ]; then echo "CHANGED_SECRETS=${changed[*]}" >> "$GITHUB_ENV"; fi
