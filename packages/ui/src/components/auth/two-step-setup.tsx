@@ -15,7 +15,7 @@ import {
   Steps,
 } from "@wizeworks/silicaui-react";
 import { authWords, type Lang } from "@tendline/i18n";
-import { Copy, Download } from "../../icons";
+import { Copy, Download, Smartphone } from "../../icons";
 import { QrImage } from "../qr-image/qr-image";
 import { authCall } from "./auth-call";
 import { markUse } from "./last-use";
@@ -45,6 +45,7 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
   const [uri, setUri] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const [keyCopied, setKeyCopied] = useState(false);
 
   const failed = (status: number) => setFailure(status === 429 ? t.tooMany : t.failed);
 
@@ -81,6 +82,11 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
     setCode("");
   };
 
+  // The key without its spaces, as the apps take it.
+  const copyKey = async () => {
+    await navigator.clipboard.writeText(new URL(uri).searchParams.get("secret") ?? "");
+    setKeyCopied(true);
+  };
   const codesText = backupCodes.join("\n");
   const copy = async () => {
     await navigator.clipboard.writeText(codesText);
@@ -104,7 +110,8 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
         <p className="text-sm text-secondary">{t.twoStepLede}</p>
       </div>
 
-      <Steps className="w-full text-xs sm:text-sm" aria-label={t.stepOf(at + 1, STAGES.length)}>
+      {/* Three steps always fit: no scroll box. Silica's steps scroll, and a two-line label at 390 px made a 2 px scroll bar (S02). */}
+      <Steps className="w-full overflow-visible text-xs sm:text-sm" aria-label={t.stepOf(at + 1, STAGES.length)}>
         {labels.map((label, i) => (
           <Step
             key={label}
@@ -158,13 +165,29 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
             void confirm(code);
           }}
         >
+          {/* S02 F02 C02: a phone cannot scan its own screen. Under sm the code gives way to a button that opens the authenticator app with the account (the otpauth address). */}
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-            <QrImage value={uri} label={t.qrLabel} size={168} className="shrink-0" />
-            <div className="flex min-w-0 flex-col gap-3">
-              <p className="text-sm">{t.scanLede}</p>
+            <QrImage value={uri} label={t.qrLabel} size={168} className="shrink-0 max-sm:hidden" />
+            <div className="flex w-full min-w-0 flex-col gap-3">
+              <p className="text-sm max-sm:hidden">{t.scanLede}</p>
+              <p className="text-sm sm:hidden">{t.phoneLede}</p>
+              <div className="flex flex-col gap-1.5 sm:hidden">
+                <a href={uri} className="btn btn-block">
+                  <Smartphone aria-hidden />
+                  {t.addToApp}
+                </a>
+                <span className="text-sm text-secondary">{t.addToAppHint}</span>
+              </div>
               <div className="flex flex-col gap-1">
-                <span className="text-sm text-secondary">{t.manualKey}</span>
-                <code className="rounded-field bg-base-200 px-2 py-1.5 font-mono text-sm break-words select-all">{keyOf(uri)}</code>
+                <span className="text-sm text-secondary max-sm:hidden">{t.manualKey}</span>
+                <span className="text-sm text-secondary sm:hidden">{t.manualKeyPhone}</span>
+                <div className="flex items-start gap-2">
+                  <code className="min-w-0 flex-1 rounded-field bg-base-200 px-2 py-1.5 font-mono text-sm break-words select-all">{keyOf(uri)}</code>
+                  <Button type="button" size="sm" className="shrink-0" onClick={() => void copyKey()}>
+                    <Copy aria-hidden />
+                    {keyCopied ? t.keyCopied : t.copyKey}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>

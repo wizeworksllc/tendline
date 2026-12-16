@@ -119,6 +119,13 @@ export interface AuthWords {
   scanLede: string;
   qrLabel: string;
   manualKey: string;
+  /** S02 F02 C02: on a phone the code cannot be scanned from its own screen; a button opens the authenticator app instead. */
+  phoneLede: string;
+  addToApp: string;
+  addToAppHint: string;
+  manualKeyPhone: string;
+  copyKey: string;
+  keyCopied: string;
   appCodeLabel: string;
   turnOn: string;
   codesLede: string;
@@ -240,6 +247,12 @@ const en: AuthWords = {
   scanLede: "Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. Add an account, then scan this code.",
   qrLabel: "QR code to add this account to your authenticator app",
   manualKey: "Can't scan it? Type this key in the app:",
+  phoneLede: "Install an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. Then tap Add to app.",
+  addToApp: "Add to app",
+  addToAppHint: "Opens your authenticator app with this account.",
+  manualKeyPhone: "Nothing opened? Copy this key into the app:",
+  copyKey: "Copy key",
+  keyCopied: "Copied",
   appCodeLabel: "Code from the app",
   turnOn: "Turn on",
   codesLede: "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, away from this computer. You will not see them again.",
@@ -363,6 +376,12 @@ const es: AuthWords = {
   scanLede: "Abra una aplicación de autenticación, como Google Authenticator, Microsoft Authenticator o 1Password. Agregue una cuenta y escanee este código.",
   qrLabel: "Código QR para agregar esta cuenta a su aplicación de autenticación",
   manualKey: "¿No puede escanearlo? Escriba esta clave en la aplicación:",
+  phoneLede: "Instale una aplicación de autenticación, como Google Authenticator, Microsoft Authenticator o 1Password. Luego toque Agregar a la app.",
+  addToApp: "Agregar a la app",
+  addToAppHint: "Abre su aplicación de autenticación con esta cuenta.",
+  manualKeyPhone: "¿No se abrió nada? Copie esta clave en la aplicación:",
+  copyKey: "Copiar clave",
+  keyCopied: "Copiada",
   appCodeLabel: "Código de la aplicación",
   turnOn: "Activar",
   codesLede: "Si pierde su teléfono, cada uno de estos códigos le permite entrar una vez. Guárdelos en un lugar seguro, lejos de esta computadora. No los volverá a ver.",
