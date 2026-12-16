@@ -1,7 +1,7 @@
 // PLAT-10: email through Azure Communication Services (D-34). Synthetic addresses only.
 import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { acsEmail, emailFromEnv, isTestAddress, memoryEmail, parseAcsConnectionString, signAcs, testInbox, type Fetch } from "../src/index.ts";
+import { acsEmail, emailFromEnv, isTestAddress, memoryEmail, parseAcsConnectionString, parseTestMap, signAcs, testInbox, type Fetch } from "../src/index.ts";
 
 const KEY = Buffer.from("synthetic-test-key-not-a-real-one").toString("base64");
 const CONN = `endpoint=https://acs-test.unitedstates.communication.azure.com/;accesskey=${KEY}`;
@@ -97,7 +97,7 @@ describe("PLAT-10 dev test inbox", () => {
 
   it("sends mail for made-up people to the test inbox, named by the part before the @, and other mail as it is", async () => {
     const inner = memoryEmail();
-    const mail = testInbox(inner, INBOX);
+    const mail = testInbox(inner, { inbox: INBOX });
     await mail.send(message("Renata.Alvarez@tk.example.org"));
     await mail.send(message("o'brien+x@demo.example.org"));
     await mail.send(message("hello@wize.works"));
@@ -105,10 +105,45 @@ describe("PLAT-10 dev test inbox", () => {
     expect(inner.sent[0]).toMatchObject({ subject: "Your sign-in code", text: "Code 204913" });
   });
 
-  it("runs only in dev, and only with {user} in an address", () => {
-    expect(() => testInbox(memoryEmail(), "tester@inbox.example.net")).toThrow(/\{user\}/);
+  it("runs only in dev, and only with an email address", () => {
+    expect(() => testInbox(memoryEmail(), { inbox: "not an address" })).toThrow(/email address/);
+    expect(() => testInbox(memoryEmail(), { inbox: "shared@inbox.example.net" })).not.toThrow();
     expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX, TENDLINE_ENV: "dev" })).not.toThrow();
     expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX, TENDLINE_ENV: "staging" })).toThrow(/dev only/);
     expect(() => emailFromEnv({ EMAIL_TEST_INBOX: INBOX })).toThrow(/dev only/);
+    expect(() => emailFromEnv({ EMAIL_TEST_MAP: "a@tk.example.org = b@agency.example.net" })).toThrow(/dev only/);
+  });
+
+  it("sends a tester's mail to the tester's own inbox from the map, then the rest to the one inbox", async () => {
+    const map = parseTestMap(
+      "# T&K testers\nMonique.Ferris@tk.example.org = monique@agency.example.net\n pao.chang@tk.example.org=pao@agency.example.net ; kevin.tran@example.test = \n",
+    );
+    expect([...map]).toEqual([
+      ["monique.ferris@tk.example.org", "monique@agency.example.net"],
+      ["pao.chang@tk.example.org", "pao@agency.example.net"],
+    ]);
+    const inner = memoryEmail();
+    const mail = testInbox(inner, { inbox: "shared@inbox.example.net", map });
+    await mail.send(message("monique.ferris@TK.example.org"));
+    await mail.send(message("kevin.tran@example.test"));
+    await mail.send(message("hello@wize.works"));
+    expect(inner.sent.map((m) => m.to)).toEqual(["monique@agency.example.net", "shared@inbox.example.net", "hello@wize.works"]);
+  });
+
+  it("sends no mail for a made-up person with no map entry and no inbox", async () => {
+    const inner = memoryEmail();
+    const mail = emailFromEnv({ TENDLINE_ENV: "dev", EMAIL_TEST_MAP: "pao.chang@tk.example.org = pao@agency.example.net" });
+    await mail.send(message("renata.alvarez@tk.example.org"));
+    expect(inner.sent).toEqual([]);
+    const direct = testInbox(inner, { map: parseTestMap("pao.chang@tk.example.org = pao@agency.example.net") });
+    await direct.send(message("renata.alvarez@tk.example.org"));
+    await direct.send(message("pao.chang@tk.example.org"));
+    expect(inner.sent.map((m) => m.to)).toEqual(["pao@agency.example.net"]);
+  });
+
+  it("refuses a map that could take a real person's mail", () => {
+    expect(() => parseTestMap("jane@agency.example.net.uk = x@agency.example.net")).toThrow(/made-up/);
+    expect(() => parseTestMap("pao.chang@tk.example.org = not-an-address")).toThrow(/right side/);
+    expect(() => parseTestMap("pao.chang@tk.example.org")).toThrow(/made-up = real/);
   });
 });

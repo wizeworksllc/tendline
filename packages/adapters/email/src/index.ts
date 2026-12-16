@@ -153,20 +153,59 @@ export function isTestAddress(address: string): boolean {
   return /(^|\.)(test|example|invalid|localhost)$/.test(domain) || /(^|\.)example\.(com|net|org)$/.test(domain);
 }
 
+/** One @, something before it, and a domain with a dot inside it; no spaces. */
+function isAddress(s: string): boolean {
+  const at = s.indexOf("@");
+  if (at < 1 || at !== s.lastIndexOf("@") || /\s/.test(s)) return false;
+  const domain = s.slice(at + 1);
+  const dot = domain.indexOf(".");
+  return dot > 0 && !domain.endsWith(".");
+}
+
+/**
+ * The tester map: one "made-up = real" pair a line (a comma or a semicolon
+ * also ends a pair), such as
+ *   monique.ferris@tk.example.org = jane.doe@agency.com
+ * A pair with no real address yet is left out. The made-up side must be at a
+ * domain kept for tests, so the map can never take mail meant for a real person.
+ */
+export function parseTestMap(text: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const pair of text.split(/[\n;,]/)) {
+    const line = pair.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq < 0) throw new Error("EMAIL_TEST_MAP: each pair is made-up = real");
+    const madeUp = line.slice(0, eq).trim().toLowerCase();
+    const real = line.slice(eq + 1).trim();
+    if (!real) continue;
+    if (!isAddress(madeUp) || !isTestAddress(madeUp)) throw new Error("EMAIL_TEST_MAP: the left side must be a made-up address at a domain kept for tests");
+    if (!isAddress(real)) throw new Error("EMAIL_TEST_MAP: the right side must be an email address");
+    map.set(madeUp, real);
+  }
+  return map;
+}
+
 /**
  * Dev only: mail to a made-up person, at a domain kept for tests, goes to a
- * real test inbox instead, so a person trying dev gets the sign-in codes and
- * links. `pattern` holds {user}: the made-up address's part before the @
- * (renata.alvarez@tk.example.org gives renata.alvarez). Mail to any other
- * address is sent as it is.
+ * real inbox instead, so a person trying dev gets the sign-in codes and links.
+ * First `map`: the real inbox of the tester who holds that made-up account.
+ * Then `inbox`: one address for the rest. It can hold {user}, the made-up
+ * address's part before the @ (renata.alvarez@tk.example.org gives
+ * renata.alvarez). With neither, the mail is not sent: no one can get it.
+ * Mail to any other address is sent as it is.
  */
-export function testInbox(inner: EmailAdapter, pattern: string): EmailAdapter {
-  if (!/^[^@\s]*\{user\}[^@\s]*@[^@\s]+\.[^@\s]+$/.test(pattern)) throw new Error("EMAIL_TEST_INBOX must be an address with {user} before the @");
+export function testInbox(inner: EmailAdapter, opts: { inbox?: string; map?: Map<string, string> }): EmailAdapter {
+  const { inbox, map = new Map<string, string>() } = opts;
+  if (inbox && !isAddress(inbox)) throw new Error("EMAIL_TEST_INBOX must be an email address, with {user} before the @ if you want one");
   return {
     async send(message) {
       if (!isTestAddress(message.to)) return inner.send(message);
+      const to = map.get(message.to.toLowerCase());
+      if (to) return inner.send({ ...message, to });
+      if (!inbox) return;
       const user = message.to.slice(0, message.to.lastIndexOf("@")).toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-      return inner.send({ ...message, to: pattern.replace("{user}", user) });
+      return inner.send({ ...message, to: inbox.replace("{user}", user) });
     },
   };
 }
@@ -175,13 +214,16 @@ export function testInbox(inner: EmailAdapter, pattern: string): EmailAdapter {
  * EMAIL_DRIVER=acs with ACS_CONNECTION_STRING and EMAIL_FROM (Azure), or
  * EMAIL_DRIVER=smtp with SMTP_URL and EMAIL_FROM (Mailpit locally). Without a
  * driver, production refuses to start; development and tests keep mail in memory.
- * EMAIL_TEST_INBOX (dev only, TENDLINE_ENV=dev) sends mail for made-up people to a real inbox.
+ * EMAIL_TEST_MAP and EMAIL_TEST_INBOX (dev only, TENDLINE_ENV=dev) send mail
+ * for made-up people to real inboxes (testInbox).
  */
 export function emailFromEnv(env: Record<string, string | undefined>): EmailAdapter {
   const driver = emailDriverFromEnv(env);
-  if (!env.EMAIL_TEST_INBOX) return driver;
-  if (env.TENDLINE_ENV !== "dev") throw new Error("EMAIL_TEST_INBOX is for dev only (TENDLINE_ENV=dev)");
-  return testInbox(driver, env.EMAIL_TEST_INBOX);
+  const inbox = env.EMAIL_TEST_INBOX?.trim() || undefined;
+  const mapText = env.EMAIL_TEST_MAP?.trim() || undefined;
+  if (!inbox && !mapText) return driver;
+  if (env.TENDLINE_ENV !== "dev") throw new Error("EMAIL_TEST_INBOX and EMAIL_TEST_MAP are for dev only (TENDLINE_ENV=dev)");
+  return testInbox(driver, { ...(inbox ? { inbox } : {}), ...(mapText ? { map: parseTestMap(mapText) } : {}) });
 }
 
 function emailDriverFromEnv(env: Record<string, string | undefined>): EmailAdapter {
