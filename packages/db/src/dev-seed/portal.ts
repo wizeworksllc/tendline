@@ -6,12 +6,12 @@
 // one. dev-logins then lets both into the portal. She is the house manager
 // (PORTAL-04) of a home people live in, never a day program: her home has four
 // staff, their courses and a shift roster.
-import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { FacilityType, PlanType } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { clientContacts, clients, courseEnrollments, courseLessons, courses, facilities, facilityShifts, lessonCompletions, planSigners, planTemplates, plans, staff } from "../schema.ts";
 import { portalFacilityContact, portalHouseStaff, PORTAL_FAMILY_EMAIL } from "./names.ts";
-import { random } from "./random.ts";
+import { random, type Random } from "./random.ts";
 import { version, type Who } from "./plans.ts";
 
 /** A facility with fewer residents than this gets more, so its contact has several to look after. */
@@ -40,14 +40,20 @@ async function freeTemplates(tx: Tx, clientId: string, signer: "guardian" | "fac
 /** Returns how many plan versions and contacts were made. */
 export async function seedPortal(tx: Tx, slug: string): Promise<number> {
   const r = random(`${slug}:portal`);
-  let made = 0;
+  let made = await familyPlans(tx, r, PORTAL_FAMILY_EMAIL);
+  made += await facilityContact(tx, r);
+  made += await seedHouse(tx);
+  return made;
+}
 
-  // The family: per client of theirs, a final plan and one sent to them to sign.
+/** A family contact, by email: per client of theirs, a final plan and one sent to them to sign. Made once; returns how many plans. */
+export async function familyPlans(tx: Tx, r: Random, email: string): Promise<number> {
+  let made = 0;
   const family = await tx
     .select({ id: clientContacts.id, name: clientContacts.name, clientId: clientContacts.clientId })
     .from(clientContacts)
     .innerJoin(clients, eq(clients.id, clientContacts.clientId))
-    .where(and(eq(clientContacts.email, PORTAL_FAMILY_EMAIL), isNull(clientContacts.archivedAt), eq(clients.status, "active")));
+    .where(and(eq(clientContacts.email, email), isNull(clientContacts.archivedAt), eq(clients.status, "active")));
   for (const k of family) {
     const [signs] = await tx.select({ id: planSigners.id }).from(planSigners).where(eq(planSigners.contactId, k.id)).limit(1);
     if (signs) continue;
@@ -62,9 +68,6 @@ export async function seedPortal(tx: Tx, slug: string): Promise<number> {
     else await version(tx, r, c, first, { n: 2, status: "signing", createdDays: 6, signed: 1, supersedes: final, guardian });
     made++;
   }
-
-  made += await facilityContact(tx, r);
-  made += await seedHouse(tx);
   return made;
 }
 
@@ -105,20 +108,32 @@ export async function leaveDayProgram(tx: Tx): Promise<number> {
   return ids.length;
 }
 
-/** The facility contact: one contact row per resident of a home. Made once; returns how many rows and plans. */
-async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<number> {
-  let made = await leaveDayProgram(tx);
+type FacilityPerson = { name: string; email: string; detail: string };
+
+/**
+ * A facility contact: one contact row per resident of a home, at a home with no house manager yet.
+ * Made once; returns how many rows and plans. The browser tests' house manager is the default.
+ */
+export async function facilityContact(tx: Tx, r: Random, person: FacilityPerson = portalFacilityContact): Promise<number> {
+  let made = person.email === portalFacilityContact.email ? await leaveDayProgram(tx) : 0;
   const [known] = await tx
     .select({ id: clientContacts.id })
     .from(clientContacts)
-    .where(and(eq(clientContacts.email, portalFacilityContact.email), isNull(clientContacts.archivedAt)))
+    .where(and(eq(clientContacts.email, person.email), isNull(clientContacts.archivedAt)))
     .limit(1);
   if (known) return made;
+  const managed = (
+    await tx
+      .selectDistinct({ id: clients.facilityId })
+      .from(clientContacts)
+      .innerJoin(clients, eq(clients.id, clientContacts.clientId))
+      .where(and(eq(clientContacts.houseManager, true), isNull(clientContacts.archivedAt), isNotNull(clients.facilityId)))
+  ).map((m) => m.id!);
   const places = await tx
     .select({ id: facilities.id, phone: facilities.phone, residents: sql<number>`count(${clients.id})::int` })
     .from(facilities)
     .leftJoin(clients, and(eq(clients.facilityId, facilities.id), eq(clients.status, "active")))
-    .where(and(eq(facilities.active, true), inArray(facilities.type, HOMES)))
+    .where(and(eq(facilities.active, true), inArray(facilities.type, HOMES), managed.length ? notInArray(facilities.id, managed) : undefined))
     .groupBy(facilities.id)
     .orderBy(sql`count(${clients.id}) desc`, asc(facilities.name));
   const place = places[0];
@@ -144,11 +159,11 @@ async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<nu
     .values(
       residents.map((c) => ({
         clientId: c.id,
-        name: portalFacilityContact.name,
+        name: person.name,
         relationship: "facility" as const,
-        detail: portalFacilityContact.detail,
+        detail: person.detail,
         phone: place.phone,
-        email: portalFacilityContact.email,
+        email: person.email,
         language: "en" as const,
         contactBy: ["call", "email"] as ("call" | "email")[],
         houseManager: true,
@@ -163,7 +178,7 @@ async function facilityContact(tx: Tx, r: ReturnType<typeof random>): Promise<nu
     if (!t) continue;
     const c = await who(tx, k.clientId);
     const before = t.signerRoles.filter((role) => role !== "facility").length;
-    await version(tx, r, c, t, { n: 1, status: "signing", createdDays: 9, signed: before, facility: { name: portalFacilityContact.name, contactId: k.id } });
+    await version(tx, r, c, t, { n: 1, status: "signing", createdDays: 9, signed: before, facility: { name: person.name, contactId: k.id } });
     made++;
     break;
   }

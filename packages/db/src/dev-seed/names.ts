@@ -1,7 +1,7 @@
 // Synthetic people for local development only. Varied names that fit the
 // Central Valley and Los Angeles; none is a real client or staff member.
 
-import type { Language } from "@tendline/contracts";
+import type { Language, StaffRole } from "@tendline/contracts";
 
 export const FIRST_NAMES = [
   "Adrián", "Aiyana", "Alondra", "Amrit", "Anahí", "Arman", "Ashwin", "Bao", "Brielle", "Camila", "Chue", "Dakota",
@@ -66,7 +66,43 @@ export const REVIEW_LOGIN = STAFF_NAMES[6]!;
  */
 export const PORTAL_FAMILY_EMAIL = "family.alvarado@example.test";
 export const portalFacilityContact = { name: "Imani Okafor", email: "imani.okafor@facility.example.test", detail: "House manager" } as const;
-export const DEV_PORTAL_EMAILS = [PORTAL_FAMILY_EMAIL, portalFacilityContact.email] as const;
+/**
+ * PLAT-10: the agency's own testers on dev (testers.ts), two for each role. Two-step sign-in ties an
+ * account to one phone, so each tester needs a sign-in of their own. Consultants report to the tester
+ * BCBA at the same place in the list: the first and third to the first BCBA, the second and fourth to
+ * the second.
+ */
+export const TESTER_STAFF: { name: string; roles: StaffRole[]; title: string }[] = [
+  { name: "Monique Ferris", roles: ["owner"], title: "Owner" },
+  { name: "Davit Sargsyan", roles: ["owner"], title: "Owner" },
+  { name: "Lorena Quiroz", roles: ["operations"], title: "Operations manager" },
+  { name: "Bryce Halvorsen", roles: ["operations"], title: "Operations manager" },
+  { name: "Thuy Pham", roles: ["billing"], title: "Billing specialist" },
+  { name: "Andre Coleman", roles: ["billing"], title: "Billing specialist" },
+  { name: "Rebecca Lindqvist", roles: ["bcba"], title: "BCBA supervisor" },
+  { name: "Arturo Becerra", roles: ["bcba"], title: "BCBA supervisor" },
+  { name: "Destiny Okoro", roles: ["consultant"], title: "Behavior consultant" },
+  { name: "Pao Chang", roles: ["consultant"], title: "Behavior consultant" },
+  { name: "Isaiah Wren", roles: ["consultant", "crisis"], title: "Behavior consultant" },
+  { name: "Mariela Pineda", roles: ["consultant", "crisis"], title: "Behavior consultant" },
+];
+/** PLAT-10: two tester parents, one on a client of each of the first two tester consultants. */
+export const TESTER_PARENTS = [
+  { name: "Teresa Molina", email: "teresa.molina@example.test" },
+  { name: "Kevin Tran", email: "kevin.tran@example.test" },
+] as const;
+/** PLAT-10: two tester house managers, each at a home of their own. */
+export const TESTER_HOUSE_MANAGERS = [
+  { name: "Gloria Benítez", email: "gloria.benitez@facility.example.test", detail: "House manager" },
+  { name: "Samuel Ortega", email: "samuel.ortega@facility.example.test", detail: "House manager" },
+] as const;
+/** Everyone dev-logins lets into the portal: the browser tests' two, then the testers. */
+export const DEV_PORTAL_EMAILS = [
+  PORTAL_FAMILY_EMAIL,
+  portalFacilityContact.email,
+  ...TESTER_PARENTS.map((p) => p.email),
+  ...TESTER_HOUSE_MANAGERS.map((p) => p.email),
+] as const;
 /** PORTAL-04: the staff at the house manager's home, for her shift roster and staff training. No portal sign-in. */
 export const portalHouseStaff = [
   { name: "Darnell Brooks", email: "darnell.brooks@facility.example.test" },

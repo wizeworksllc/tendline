@@ -203,7 +203,7 @@ describe("PORTAL-04 house manager", () => {
           (select count(*)::int from app.client_contacts k join app.clients c on c.id = k.client_id
              where c.facility_id = ${before!.facility_id} and k.email like '%@facility.example.test' and k.archived_at is null) as open_at_old,
           (select count(*)::int from app.client_contacts k join app.clients c on c.id = k.client_id
-             where c.facility_id = ${after[0]!.facility_id} and k.email <> ${her} and k.email like '%@facility.example.test' and k.archived_at is null) as staff_rows,
+             where c.facility_id = ${after[0]!.facility_id} and k.email in (${sql.join(portalHouseStaff.map((p) => sql`${p.email}`), sql`, `)}) and k.archived_at is null) as staff_rows,
           (select count(*)::int from app.course_enrollments e join app.client_contacts k on k.id = e.contact_id
              where k.email like '%@facility.example.test' and e.ended_at is null) as courses,
           (select count(*)::int from app.facility_shifts where facility_id = ${before!.facility_id}) as old_shifts,
