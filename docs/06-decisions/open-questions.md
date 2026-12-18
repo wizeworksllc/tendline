@@ -4,7 +4,7 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 
 | # | Question | Why it matters | Owner | Needed by |
 | --- | --- | --- | --- | --- |
-| Q-01 | Which ownership option: A ($95K own) or B ($72K license)? | Contract, repo ownership, plan requirement | T&K | Signing |
+| Q-01 | ~~Which ownership option: A ($95K own) or B ($72K license)?~~ Answered by D-88: Option A, own | | | |
 | Q-02 | Essential or Plus plan? | Support levels from go-live | T&K | Signing |
 | Q-03 | Which add-ons, if any (AI pack, phone, direct payroll)? | Sprint planning, BAAs | T&K | Jan 8 |
 | Q-04 | Which Regional Centers does T&K bill, and under which vendor numbers and service codes? | Settings, billing worksheets | T&K Billing | Dec 18 |

@@ -81,4 +81,4 @@ If memory is short on the nonprod cluster, `staff`, `portal` and `console` can b
 | `tendline-docs` | `docs/`, `brand/` |
 | One per agency (optional) | `tenants/<agency>/`, owned by that agency |
 
-Who owns which repository follows the ownership option (Q-01): T&K owns the code under Option A; WizeWorks under Option B.
+Who owns which repository follows the ownership option: T&K chose Option A (D-88), so T&K owns the code.
