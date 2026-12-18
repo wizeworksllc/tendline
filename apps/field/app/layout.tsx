@@ -13,7 +13,7 @@ import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { initials } from "@tendline/ui";
-import { navText, terms } from "@tendline/i18n";
+import { authWords, navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
 import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
@@ -151,6 +151,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<Ret
       poweredBy: nav("poweredBy"),
       close: nav("close"),
       more: nav("more"),
+      ...(me ? { signOut: authWords(lang).signOut } : {}),
     },
   };
 }
