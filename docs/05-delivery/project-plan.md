@@ -24,12 +24,16 @@ Every sprint ends with a demo and a release to the staging site that T&K staff t
 
 ## Milestones and payments
 
-| Milestone | When | Option A ($95,000) | Option B ($72,000) |
+T&K chose Option A, own, at $95,000 (D-88). The discovery fee is part of that price: it is billed first and credited on the last invoice.
+
+| Milestone | When | Share | Invoice |
 | --- | --- | --- | --- |
-| Signing (discovery $7,500 credited) | Dec 2026 | 25% · $23,750 | 25% · $18,000 |
-| Pilot live: QR check-in used by pilot consultants | Early Feb 2027 | 25% · $23,750 | 25% · $18,000 |
-| Gate 1: first month-end billed from the platform | Early Apr 2027 | 30% · $28,500 | 30% · $21,600 |
-| 30 stable days after Gate 1 | May 2027 | 20% · $19,000 | 20% · $14,400 |
+| Discovery workshop | Dec 2026 | Credited on the last invoice | $7,500 |
+| Signing | Dec 2026 | 25% ($23,750) | $23,750 |
+| Pilot live: QR check-in used by pilot consultants | Early Feb 2027 | 25% ($23,750) | $23,750 |
+| Gate 1: first month-end billed from the platform | Early Apr 2027 | 30% ($28,500) | $28,500 |
+| 30 stable days after Gate 1 | May 2027 | 20% ($19,000), less the $7,500 discovery fee | $11,500 |
+| **Total** | | | **$95,000** |
 
 ## Dependencies on T&K
 

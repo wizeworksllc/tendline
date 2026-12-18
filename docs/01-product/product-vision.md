@@ -93,6 +93,8 @@ The platform is designed so each add-on plugs in without rework (see [Integratio
 
 ## Ownership options
 
+T&K chose Option A (D-88).
+
 - **Option A, own:** T&K owns the code and its data, including the right to run the platform for other agencies under its own brand. Monthly management optional.
 - **Option B, license:** T&K owns its data and holds a permanent license; WizeWorks keeps the code and may offer it to other providers. Essential plan required.
 
