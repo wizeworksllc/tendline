@@ -5,6 +5,7 @@ import type { ClientDetail, ClientInput } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
 import { getWords } from "@/lib/lang";
 import { refused, submit } from "@/lib/submit";
+import { readWeek } from "@tendline/ui/week-lines";
 
 const BASE = "/clients";
 
@@ -93,4 +94,10 @@ export async function issueClientCard(id: string, prev: FormState, form: FormDat
 /** VISIT-03: take a saved community place off the client; check-ins there are flagged again. */
 export async function removePlace(id: string, placeId: string, prev: FormState, form: FormData): Promise<FormState> {
   return (await submit(prev, form, { path: `${BASE}/${id}/places/${placeId}`, method: "DELETE", refresh: BASE })).state;
+}
+
+/** SCHED-04: the client's times that suit them and times to avoid, the whole week. */
+export async function saveClientHours(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { windows: readWeek(form, true) };
+  return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}/availability`, method: "PUT", body, refresh: `${BASE}/${id}` })).state;
 }

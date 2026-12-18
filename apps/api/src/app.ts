@@ -51,6 +51,8 @@ import { billingRoutes } from "./billing.ts";
 import { reportRoutes } from "./reports.ts";
 import { reportDeadlineRoutes } from "./report-deadlines.ts";
 import { visitRoutes } from "./visits.ts";
+import { seriesRoutes } from "./visit-series.ts";
+import { availabilityRoutes } from "./availability.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
 import { aiRoutes } from "./ai.ts";
 import type { ModelAdapter } from "@tendline/adapter-model";
@@ -371,6 +373,8 @@ export function createApp(opts: AppOptions) {
   app.route("/", expenseRoutes(db, storage));
   app.route("/", staffRoutes(db, auth));
   app.route("/", searchRoutes(db));
+  app.route("/", availabilityRoutes(db));
+  app.route("/", seriesRoutes(db));
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));
   app.route("/", aiRoutes(db, opts.model ?? null));

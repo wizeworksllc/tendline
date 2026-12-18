@@ -71,6 +71,8 @@ import {
   STAFF_ROLES,
   UNIT_ROUNDINGS,
   VISIT_LOCATIONS,
+  VISIT_CHANGE_SCOPES,
+  type VisitChangeScope,
   WORKSHEET_GROUPINGS,
   type ClientService,
   type ClientStatus,
@@ -460,7 +462,7 @@ export function parseCredential(raw: unknown) {
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function clock(v: unknown, label: string): string {
+export function clock(v: unknown, label: string): string {
   if (typeof v !== "string" || !CLOCK.test(v)) throw new Invalid(`${label} must be a time written HH:MM`);
   return v;
 }
@@ -477,6 +479,8 @@ export interface VisitChanges {
   cancelReason?: string;
   /** AUTH-05: the person read the warning and books anyway. */
   acknowledge?: boolean;
+  /** SCHED-01: this visit only, or it and its series' later visits. */
+  scope?: VisitChangeScope;
 }
 
 /**
@@ -485,9 +489,10 @@ export interface VisitChanges {
  */
 export function parseVisit(raw: unknown, creating: boolean): VisitChanges {
   const b = asBody(raw);
+  const scope = b.scope === undefined ? undefined : oneOf(b.scope, VISIT_CHANGE_SCOPES, "Which visits");
   if (!creating && b.status !== undefined) {
     if (b.status !== "cancelled") throw new Invalid("A visit's status can only be changed to cancelled here");
-    return { cancelReason: requiredText(b.cancelReason, "Reason", 1, 500) };
+    return { cancelReason: requiredText(b.cancelReason, "Reason", 1, 500), ...(scope ? { scope } : {}) };
   }
   const out: VisitChanges = {};
   if (creating) {
@@ -503,6 +508,7 @@ export function parseVisit(raw: unknown, creating: boolean): VisitChanges {
   if (out.start && out.end && out.end <= out.start) throw new Invalid("The end time must be after the start time");
   if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
   if (b.acknowledge === true) out.acknowledge = true;
+  if (scope && !creating) out.scope = scope;
   return out;
 }
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Button, Combobox, Label, NativeSelect } from "@wizeworks/silicaui-react";
-import { MISSED_REASONS, type VisitDetail, type VisitOptions } from "@tendline/contracts";
+import { Button, Checkbox, Combobox, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { MISSED_REASONS, SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, WEEKDAYS, type SeriesEnd, type VisitDetail, type VisitOptions } from "@tendline/contracts";
 import { MoreMenu } from "@tendline/ui/more-menu";
-import { FormDialog, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
+import { CheckboxesField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { cancelVisit, createVisit, markMissed, moveVisit } from "./actions";
 
@@ -52,15 +52,87 @@ function ScheduleFields({
   clientId?: string | undefined;
 }) {
   const [client, setClient] = useState<string>(v?.clientId ?? clientId ?? "");
-  const picked = options.clients.find((c) => c.id === client);
-  const own = picked?.facilityId ?? null;
+  const chosen = options.clients.find((c) => c.id === client);
+  const own = chosen?.facilityId ?? null;
   return (
     <>
       <ClientAndAuthorization options={options} client={client} setClient={setClient} authorizationId={v?.authorizationId} />
       <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
       <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
-      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={picked?.homeOnFile === false} key={client} />
+      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} key={client} />
+      <RepeatFields v={v} day={v?.day ?? day} />
     </>
+  );
+}
+
+/**
+ * SCHED-01: a booking can repeat weekly on chosen days, every 1 to 4 weeks,
+ * until a day or for a number of visits, up to 26 weeks from the first day.
+ * Before saving, the office is told which dates would be skipped and why.
+ */
+function RepeatFields({ v, day }: { v: Record<string, string> | null; day: string }) {
+  const { t: words, terms } = useWords();
+  const t = words.visits.dialogs;
+  const everyId = useId();
+  const [on, setOn] = useState(v?.repeat === "yes");
+  const [ends, setEnds] = useState<SeriesEnd>((v?.ends as SeriesEnd | undefined) ?? "until");
+  const weekday = String(((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1);
+  return (
+    <div className="flex flex-col gap-3">
+      <Checkbox name="repeat" value="yes" checked={on} onChange={(e) => setOn(e.target.checked)} color="primary">
+        {t.repeats}
+      </Checkbox>
+      {on && (
+        <div className="flex flex-col gap-4 ps-7">
+          <p className="field-description">{t.repeatsHint}</p>
+          <CheckboxesField legend={t.onDays} name="weekdays" options={Object.fromEntries(WEEKDAYS.map((d) => [String(d), terms.weekdayShort[d]]))} checked={v?.weekdays ? picked(v.weekdays) : [weekday]} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={everyId}>{t.every}</Label>
+              <NativeSelect id={everyId} name="every" defaultValue={v?.every ?? "1"}>
+                {SERIES_EVERY.map((n) => (
+                  <option key={n} value={n}>{t.everyWeeks(n)}</option>
+                ))}
+              </NativeSelect>
+            </div>
+          </div>
+          <Fieldset>
+            <FieldsetLegend>{t.ends}</FieldsetLegend>
+            <RadioGroup name="ends" value={ends} onValueChange={(x) => setEnds(x as SeriesEnd)} orientation="horizontal" color="primary">
+              {SERIES_ENDS.map((e) => (
+                <RadioOption key={e} value={e}>{terms.seriesEnd[e]}</RadioOption>
+              ))}
+            </RadioGroup>
+          </Fieldset>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {ends === "until" ? (
+              <DateTextField mode="pick" label={t.lastDay} name="until" defaultValue={v?.until} min={day} hint={t.upTo(SERIES_MAX_WEEKS)} required />
+            ) : (
+              <TextField label={t.visitCount} name="count" defaultValue={v?.count ?? "4"} inputMode="numeric" hint={t.upTo(SERIES_MAX_WEEKS)} required />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** SCHED-01: whether a move or cancel is for this visit only, or it and the later ones in its series. Only when later ones exist. */
+function ScopeField({ visit, v }: { visit: VisitDetail; v: Record<string, string> | null }) {
+  const { t: words, terms } = useWords();
+  const t = words.visits.dialogs;
+  const later = visit.series?.later ?? 0;
+  if (later === 0) return null;
+  return (
+    <Fieldset>
+      <FieldsetLegend>{t.which}</FieldsetLegend>
+      <RadioGroup name="scope" defaultValue={v?.scope ?? "one"} orientation="horizontal" color="primary">
+        {VISIT_CHANGE_SCOPES.map((scope) => (
+          <RadioOption key={scope} value={scope}>{terms.visitChangeScope[scope]}</RadioOption>
+        ))}
+      </RadioGroup>
+      <p className="field-description mt-2">{t.whichHint(later)}</p>
+    </Fieldset>
   );
 }
 
@@ -225,6 +297,7 @@ export function MoveVisitDialog({ visit, staff, facilities }: { visit: VisitDeta
           <StaffChoice staff={staff} defaultValue={v?.staffId ?? visit.staff.id} />
           <WhenFields day={v?.day ?? visit.scheduledStart.day} start={v?.start ?? visit.scheduledStart.time} end={v?.end ?? visit.scheduledEnd.time} />
           <PlaceFields facilities={facilities} location={v?.location ?? visit.location} facilityId={v?.facilityId ?? visit.facility?.id ?? ""} />
+          <ScopeField visit={visit} v={v} />
         </>
       )}
     </FormDialog>
@@ -258,7 +331,12 @@ export function CancelVisitDialog({ visit, open, onOpenChange }: { visit: VisitD
       closeLabel={t.keep}
       size="sm"
     >
-      {(v) => <TextAreaField label={t.reason} name="cancelReason" defaultValue={v?.cancelReason} maxLength={500} />}
+      {(v) => (
+        <>
+          <TextAreaField label={t.reason} name="cancelReason" defaultValue={v?.cancelReason} maxLength={500} />
+          <ScopeField visit={visit} v={v} />
+        </>
+      )}
     </FormDialog>
   );
 }

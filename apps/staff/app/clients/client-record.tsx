@@ -2,7 +2,10 @@ import Link from "next/link";
 import {
   Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListRow,
 } from "@wizeworks/silicaui-react";
-import type { Authorization, ClientContacts, ClientDetail, ClientOverview, ClientTeam, VendorService } from "@tendline/contracts";
+import { CLIENT_AVAILABILITY_KINDS, WEEKDAYS, type Authorization, type ClientAvailability, type ClientContacts, type ClientDetail, type ClientOverview, type ClientTeam, type VendorService } from "@tendline/contracts";
+import { hoursWords } from "@tendline/i18n";
+import { WeekHoursDialog } from "@/components/week-hours";
+import { saveClientHours } from "./actions";
 import { CalendarDays, FileText } from "@tendline/ui/icons";
 import { Definitions, EmptyWithHint, Muted } from "@/components/definitions";
 import { StateLabel } from "@/components/state-label";
@@ -80,6 +83,7 @@ export async function ClientRecord({
   centers,
   facilities,
   can,
+  hours,
 }: {
   client: ClientDetail;
   overview: ClientOverview;
@@ -90,6 +94,8 @@ export async function ClientRecord({
   centers: CenterOption[];
   facilities: { id: string; name: string }[];
   can: Rights;
+  /** SCHED-04: the client's times; null when the reader may not see them. */
+  hours: ClientAvailability | null;
 }) {
   const { lang, t, terms, f } = await getWords();
   const w = t.clients.record;
@@ -298,6 +304,15 @@ export async function ClientRecord({
             </section>
           )}
 
+          {!crisisOnly && hours && (
+            <section aria-labelledby="hours" className="flex flex-col gap-3">
+              <SectionHead id="hours" title={hoursWords(lang).client.title}>
+                {can.clientEdit && <WeekHoursDialog who="client" windows={hours.windows} zone={hours.zone} action={saveClientHours.bind(null, client.id)} />}
+              </SectionHead>
+              <ClientHours hours={hours} />
+            </section>
+          )}
+
           <section aria-labelledby="contacts" className="flex flex-col gap-3">
             <SectionHead id="contacts" title={w.contacts}>
               {(contacts.items.length > 0 || can.clientEdit) && (
@@ -362,4 +377,29 @@ export async function ClientRecord({
       </div>
     </div>
   );
+}
+
+/** SCHED-04: each day's times, the ones to avoid marked, label above value as the aside's other lists. */
+async function ClientHours({ hours }: { hours: ClientAvailability }) {
+  const { lang, terms, f } = await getWords();
+  const w = hoursWords(lang).client;
+  const rows = WEEKDAYS.flatMap((d) => {
+    const on = hours.windows.filter((x) => x.weekday === d);
+    if (!on.length) return [];
+    const parts = CLIENT_AVAILABILITY_KINDS.flatMap((kind) => {
+      const of = on.filter((x) => x.kind === kind).map((x) => f.clockRange(x.starts, x.ends));
+      return of.length ? [`${kind === "suits" ? w.suits : w.avoid}: ${of.join(", ")}`] : [];
+    });
+    return [[terms.weekday[d], parts.join(" · ")] as [string, React.ReactNode]];
+  });
+  if (!rows.length) {
+    return (
+      <Card>
+        <CardBody>
+          <Muted>{w.none}</Muted>
+        </CardBody>
+      </Card>
+    );
+  }
+  return <Definitions layout="stack" rows={rows} />;
 }

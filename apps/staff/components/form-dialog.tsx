@@ -130,7 +130,7 @@ function DialogForm({
       <FieldErrors value={fieldErrors}>{children(state.values)}</FieldErrors>
       {state.warning && (
         <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
-          <span>{state.warning}</span>
+          <span className="whitespace-pre-line">{state.warning}</span>
           {/* AUTH-05: the next save goes ahead only with this ticked. */}
           <Checkbox name="acknowledge" value="yes" required color="warning">
             {t.shared.form.understand}

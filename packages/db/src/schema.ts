@@ -1,8 +1,9 @@
 // Drizzle table definitions. The SQL migrations in ../migrations are the
 // source of truth; these mirror them for typed queries.
 import { sql } from "drizzle-orm";
-import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
+import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint, time } from "drizzle-orm/pg-core";
 import {
+  CLIENT_AVAILABILITY_KINDS,
   TITLE_FORMS,
   REPORT_EMAIL_EVERY,
   REPORTS,
@@ -479,6 +480,8 @@ export const visits = app.table("visits", {
   invoiceLineId: uuid("invoice_line_id"),
   /** PAY-02: the pay period this visit was paid in. Set when the period is exported; never changes after. */
   payPeriodId: uuid("pay_period_id"),
+  /** 0120 (SCHED-01): the repeating booking this visit came from. */
+  seriesId: uuid("series_id"),
   ...audit,
 });
 
@@ -1536,4 +1539,43 @@ export const reportsDue = app.table("reports_due", {
   openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
   metPlanId: uuid("met_plan_id"),
   metAt: timestamp("met_at", { withTimezone: true }),
+});
+
+/** 0120 (SCHED-01): the rule a repeating booking was made from. Its visits carry series_id. */
+export const visitSeries = app.table("visit_series", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  authorizationId: uuid("authorization_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  weekdays: smallint("weekdays").array().notNull(),
+  everyWeeks: smallint("every_weeks").notNull(),
+  firstDay: date("first_day").notNull(),
+  untilDay: date("until_day"),
+  visitCount: smallint("visit_count"),
+  startTime: time("start_time").notNull(),
+  endTime: time("end_time").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** 0120 (SCHED-03): the weekly hours a person can work, on the agency's clock (D-80). */
+export const staffAvailability = app.table("staff_availability", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  weekday: smallint("weekday").notNull(),
+  starts: time("starts").notNull(),
+  ends: time("ends").notNull(),
+});
+
+/** 0120 (SCHED-04): the times that suit a client, and the times that do not. */
+export const clientAvailability = app.table("client_availability", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  kind: text("kind", { enum: CLIENT_AVAILABILITY_KINDS }).notNull(),
+  weekday: smallint("weekday").notNull(),
+  starts: time("starts").notNull(),
+  ends: time("ends").notNull(),
 });

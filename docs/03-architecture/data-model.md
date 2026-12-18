@@ -28,6 +28,9 @@ erDiagram
   VISIT ||--o{ BEHAVIOR_RECORD : captures
   VISIT ||--o{ MILEAGE : "drives to"
   VISIT ||--o{ APPROVAL : "reviewed by"
+  VISIT_SERIES ||--o{ VISIT : "repeats as"
+  STAFF ||--o{ STAFF_AVAILABILITY : "can work"
+  CLIENT ||--o{ CLIENT_AVAILABILITY : "suits"
   CLIENT ||--o{ DOCUMENT : has
   CLIENT ||--o{ CRISIS_CALL : logs
   INVOICE ||--o{ INVOICE_LINE : contains
@@ -127,6 +130,10 @@ Built now: `client_id`, `kind` (QR card, site placard, NFC), `token` (26 random 
 Built now: `client_id`, `staff_id`, `authorization_id` (one of this client's authorizations, enforced by a composite foreign key), `scheduled_start`, `scheduled_end` (after the start), `location_type` (home, community, facility), `facility_id` (migration 0039: required by the API for a facility visit and allowed only then), `check_in_at`, `check_in_lat`, `check_in_lng`, `check_in_accuracy_m`, `check_in_card_id`, `check_in_method` (QR, manual, site, NFC; site is a facility visit with no card, migration 0039), `manual_reason_code` (migration 0023: card_missing, code_unreadable, camera_broken, other; required for a manual check-in and only then), `manual_reason` (the consultant's optional words; a manual check-in is always flagged), `check_out_at` (after check-in), `check_out_lat`, `check_out_lng`, `check_out_accuracy_m`, `check_out_card_id`, `device_id`, `offline`, `verification` (Verified, Flagged), `flags[]` (code plus the numbers behind it, such as metres from the address), `units` (in the service's unit, worked out at check-out by `unitsFor` in `@tendline/domain`), `status` (Scheduled, In progress, Submitted, Approved, Sent back, Billed, Locked, Cancelled), `cancel_reason` (required when cancelled, and only then).
 
 Only a scheduled visit can be moved or cancelled. A booking must be today or later, for an active client, inside an open authorization's dates, with an active consultant or BCBA who has no other visit at that time. The unit rounding in `unitsFor` is provisional until the T&K billing rules are confirmed. The service comes from the authorization, so a visit does not store it again.
+
+### VisitSeries, StaffAvailability, ClientAvailability
+
+Built in migration 0120 (SCHED-01, SCHED-03, SCHED-04, D-80). `visit_series` is the rule a repeating booking was made from: `client_id`, `authorization_id`, `staff_id` (composite foreign keys with `tenant_id`), `weekdays` (1 Monday to 7 Sunday, at least one), `every_weeks` (1 to 4), `first_day`, then exactly one of `until_day` (at most 182 days on) and `visit_count` (1 to 182), `start_time`, `end_time` (agency clock), `created_at`, `created_by`. Insert only: the visits it made are ordinary rows that carry `visits.series_id` and change on their own; "this and later" changes the scheduled visits of the series that start after the one opened. `staff_availability` (`staff_id`, `weekday`, `starts`, `ends`) and `client_availability` (`client_id`, `kind` suits or avoid, `weekday`, `starts`, `ends`) are weekly stretches on the agency's clock, each ending after it starts; saving replaces the whole week (insert and delete only). None set means nothing is checked. All three have row-level security, client scope where they name a client, and are closed to the portal.
 
 ### NoteTemplate
 Built in migration 0020 (VISIT-07): `service` (one of the client services), `version` (from 1, one row per version), `name`, `fields` (JSON: each field has a `key`, `label`, `kind` (short text, long text, choice, multi choice, number, yes/no, behaviors, plan steps: the steps of the client's final plan for the visit's service), `required`, an optional `hint`, `options` for the two choice kinds, and `minSentences` (1 to 10) for long text: a note is not signed while that answer has fewer sentences, though a draft saves), `created_at`, `created_by`. One template per service per agency; a change adds the next version, and a trigger refuses to change or remove a version, so a note always shows the form it was written on. The first version comes from `tenants/<slug>/templates/notes.json`. `cleanNoteFields` in `@tendline/domain` checks the fields for the API and the import alike.

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type {
-  ClientCardSheet, ClientContacts, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
+  ClientAvailability, ClientCardSheet, ClientContacts, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -67,3 +67,11 @@ export const getDocuments = cache((id: string) => read<ClientDocuments>(`/client
 
 /** CLIENT-04: the client's card to print, and the cards before it. The API audits the read. */
 export const getCardSheet = cache((id: string) => read<ClientCardSheet>(`/clients/${encodeURIComponent(id)}/card`));
+
+/** SCHED-04: the client's times; null when the reader may not see them. */
+export const getClientHours = cache(async (id: string): Promise<ClientAvailability | null> => {
+  const res = await api(`/clients/${encodeURIComponent(id)}/availability`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET /clients/:id/availability failed with ${res.status}`);
+  return (await res.json()) as ClientAvailability;
+});
