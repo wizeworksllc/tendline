@@ -8,6 +8,7 @@ import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import type {
   ClientDetail,
+  CompanyCalendar,
   MyTimeOff,
   PayPeriodDetail,
   RegionalCenterDetail,
@@ -174,7 +175,7 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     expect(week.off).toEqual([{ staff: { id: ana, name: "Anaïs Villaseñor" }, firstDay: monday, lastDay: plus(monday, 2), part: null }]);
   });
 
-  it("PTO-04 shows a month of who is off to those who decide, and names only to the company calendar", async () => {
+  it("PTO-04 CONTENT-09 shows a month of who is off to those who decide, and names only on the company calendar", async () => {
     const cal = await get<TimeOffCalendar>(`/time-off/calendar?month=${monday.slice(0, 7)}`, ops);
     const days = cal.days.filter((d) => d.day >= monday && d.day <= plus(monday, 2));
     expect(days.length).toBeGreaterThanOrEqual(1);
@@ -183,6 +184,10 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     const who = await get<WhoIsOff>(`/time-off/who-is-off?from=${monday}&to=${plus(monday, 6)}`, cruz);
     expect(who.items).toEqual([{ staff: { id: ana, name: "Anaïs Villaseñor" }, firstDay: monday, lastDay: plus(monday, 2), part: null }]);
     expect(JSON.stringify(who)).not.toContain("Family trip");
+    // The company calendar (CONTENT-09) shows the same to everyone: names and days, no kind or note.
+    const company = await get<CompanyCalendar>(`/calendar?month=${monday.slice(0, 7)}`, cruz);
+    expect(company.off).toContainEqual({ staff: { id: ana, name: "Anaïs Villaseñor" }, firstDay: monday, lastDay: plus(monday, 2), part: null });
+    expect(JSON.stringify(company.off)).not.toContain("vacation");
     expect((await call(`/time-off/who-is-off?from=${monday}&to=${plus(monday, 90)}`)).status).toBe(400);
     // The calendar is for those who decide.
     expect((await call(`/time-off/calendar`, { headers: { "x-tendline-dev-staff": cruz } })).status).toBe(403);

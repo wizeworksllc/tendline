@@ -22,7 +22,7 @@ export default async function TimeOffKindsPage() {
   return (
     <SettingsPage title={t.shared.settingsNav.pages["time-off-kinds"].label} description={w.lede} actions={edit ? <AddTimeOffKindDialog /> : undefined}>
       <Card>
-        <Table size="sm" stack="md">
+        <Table size="sm" stack="xl">
           <thead>
             <tr>
               <th scope="col">{w.name}</th>
@@ -38,7 +38,7 @@ export default async function TimeOffKindsPage() {
                 <th scope="row" className="font-semibold">{timeOffKindName(k, lang)}</th>
                 <td data-label={w.paid}>{k.paid ? w.paidOptions.yes : w.paidOptions.no}</td>
                 <td data-label={w.code} className="font-mono">{k.earningCode ?? "–"}</td>
-                <td data-label={w.state}><StateLabel text={k.active ? w.on : w.off} tone={k.active ? "ok" : "muted"} /></td>
+                <td><StateLabel text={k.active ? w.on : w.off} tone={k.active ? "ok" : "muted"} /></td>
                 {edit && (
                   <td className="w-px whitespace-nowrap text-end">
                     <EditTimeOffKindDialog kind={k} />

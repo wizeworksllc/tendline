@@ -67,7 +67,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
   const toMove = (r: TimeOff) =>
     r.toMove.length > 0 && (
       <span className="flex flex-col gap-0.5 text-sm">
-        <span className="font-semibold text-warning-content">{w.toMove(r.toMove.length)}</span>
+        <span className="font-semibold">{w.toMove(r.toMove.length)}</span>
         {r.toMove.slice(0, 3).map((v) => (
           <Link key={v.id} href={`/visits/${v.id}`} className="link">{w.visitAt(f.shortDay(v.day), f.clock(v.start))}</Link>
         ))}
@@ -93,7 +93,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
       {view === "mine" ? (
         mine.items.length ? (
           <Card>
-            <Table size="sm" stack="lg">
+            <Table size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{w.days}</th>
@@ -141,7 +141,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
           </div>
           {calendar.days.length ? (
             <Card>
-              <Table size="sm" stack="md">
+              <Table size="sm" stack="xl">
                 <thead>
                   <tr>
                     <th scope="col" className="w-40">{w.day}</th>
@@ -177,7 +177,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
         </section>
       ) : review && review.items.length ? (
         <Card>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.person}</th>

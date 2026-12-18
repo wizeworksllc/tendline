@@ -1,7 +1,8 @@
 // CONTENT-09: the company calendar. One month at a time: the agency's holidays
 // (Settings: Holidays) and the events the office adds, each for some roles or
 // everyone. Row-level security keeps an event from people it is not for; the
-// portal never reads it. An event names no client.
+// portal never reads it. An event names no client. Who is off (PTO-04) joins
+// it: approved time off in the month, names and days only.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { auditEvents, companyEvents, holidays, withTenant, type Db, type Tx } from "@tendline/db";
@@ -10,6 +11,8 @@ import { canAll } from "./access.ts";
 import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, isoDate } from "./parse.ts";
+import { addDays } from "./time.ts";
+import { whoIsOff } from "./time-off.ts";
 
 const NOT_FOUND = "No event with that ID";
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -96,7 +99,9 @@ export function calendarRoutes(db: Db) {
         .from(companyEvents)
         .where(and(isNull(companyEvents.archivedAt), gte(companyEvents.day, from), lt(companyEvents.day, to)))
         .orderBy(asc(companyEvents.day), sql`${companyEvents.startsAt} asc nulls first`, asc(companyEvents.title));
-      return { month, today, holidays: days, events: events.map(eventOut), canEdit: canEdit(c) };
+      // PTO-04: names and days only; never the kind or the note.
+      const off = await whoIsOff(tx, from, addDays(to, -1));
+      return { month, today, holidays: days, events: events.map(eventOut), off, canEdit: canEdit(c) };
     });
     return c.json(out);
   });

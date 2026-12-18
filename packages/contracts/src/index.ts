@@ -957,6 +957,8 @@ export interface CompanyCalendar {
   today: string;
   holidays: { day: string; name: string }[];
   events: CompanyEvent[];
+  /** PTO-04: approved time off that touches the month. Names and days only, no kind or note. */
+  off: WhoIsOff["items"];
   /** Owner and Operations add, change and remove events. */
   canEdit: boolean;
 }

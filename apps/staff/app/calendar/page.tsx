@@ -21,12 +21,14 @@ function step(month: string, by: -1 | 1): string {
   return d.toISOString().slice(0, 7);
 }
 
-type Row = { kind: "holiday"; day: string; name: string } | { kind: "event"; day: string; event: CompanyEvent };
+type Off = CompanyCalendar["off"][number];
+type Row = { kind: "holiday"; day: string; name: string } | { kind: "event"; day: string; event: CompanyEvent } | { kind: "off"; day: string; off: Off };
+const ORDER: Record<Row["kind"], number> = { holiday: 0, event: 1, off: 2 };
 
 /**
  * CONTENT-09: the company calendar, a month at a time. The agency's holidays and
  * the office's events meant for the reader. Owner and Operations add and change
- * events here. Who is off (PTO-04) joins once time off is built.
+ * events here. Who is off (PTO-04): approved time off, a name and its days only.
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const asked = (await searchParams).month;
@@ -42,7 +44,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const rows: Row[] = [
     ...cal.holidays.map((h) => ({ kind: "holiday" as const, day: h.day, name: h.name })),
     ...cal.events.map((e) => ({ kind: "event" as const, day: e.day, event: e })),
-  ].sort((a, b) => a.day.localeCompare(b.day) || (a.kind === b.kind ? 0 : a.kind === "holiday" ? -1 : 1));
+    // Time off that began last month sits on the month's first day.
+    ...cal.off.map((o) => ({ kind: "off" as const, day: o.firstDay < `${cal.month}-01` ? `${cal.month}-01` : o.firstDay, off: o })),
+  ].sort((a, b) => a.day.localeCompare(b.day) || ORDER[a.kind] - ORDER[b.kind]);
+  const offDays = (o: Off) => (o.firstDay === o.lastDay ? f.shortDay(o.firstDay) : w.offRange(f.shortDay(o.firstDay), f.shortDay(o.lastDay)));
 
   const titleOf = (e: CompanyEvent) => (es && e.titleEs ? e.titleEs : e.title);
   const placeOf = (e: CompanyEvent) => (es && e.placeEs ? e.placeEs : e.place);
@@ -88,9 +93,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.kind === "holiday" ? `h-${r.day}` : r.event.id} aria-current={r.day === cal.today ? "date" : undefined}>
+                  <tr key={r.kind === "holiday" ? `h-${r.day}` : r.kind === "off" ? `o-${r.off.staff.id}-${r.off.firstDay}` : r.event.id} aria-current={r.day === cal.today ? "date" : undefined}>
                     <td data-label={w.day} className="whitespace-nowrap">
-                      <span className={r.day === cal.today ? "font-semibold" : undefined}>{f.shortDay(r.day)}</span>
+                      <span className={r.day === cal.today ? "font-semibold" : undefined}>{r.kind === "off" ? offDays(r.off) : f.shortDay(r.day)}</span>
                       {r.day === cal.today && <Badge variant="soft" color="primary" className="ms-2">{w.today}</Badge>}
                     </td>
                     <th scope="row" className="font-normal">
@@ -99,13 +104,18 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                           <span>{r.name}</span>
                           <Badge variant="soft" color="warning">{w.holiday}</Badge>
                         </span>
+                      ) : r.kind === "off" ? (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <span>{r.off.staff.name}</span>
+                          <Badge variant="soft" color="neutral">{w.off}</Badge>
+                        </span>
                       ) : (
                         titleOf(r.event)
                       )}
                     </th>
-                    <td data-label={w.time} className="whitespace-nowrap">{r.kind === "holiday" ? w.allDay : timeOf(r.event)}</td>
+                    <td data-label={w.time} className="whitespace-nowrap">{r.kind === "event" ? timeOf(r.event) : r.kind === "off" && r.off.part ? f.clockRange(r.off.part.start, r.off.part.end) : w.allDay}</td>
                     <td data-label={w.place}>{r.kind === "event" && placeOf(r.event) ? placeOf(r.event) : <Muted>—</Muted>}</td>
-                    <td data-label={w.forWhom}>{r.kind === "holiday" ? w.everyone : forOf(r.event)}</td>
+                    <td data-label={w.forWhom}>{r.kind === "event" ? forOf(r.event) : r.kind === "holiday" ? w.everyone : <Muted>—</Muted>}</td>
                     {cal.canEdit && (
                       <td className="w-px whitespace-nowrap text-end">
                         {r.kind === "event" && (
