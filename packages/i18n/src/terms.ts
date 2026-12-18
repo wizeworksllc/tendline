@@ -93,6 +93,7 @@ import type {
   SupervisionKind,
   SupervisionMode,
   SupervisionState,
+  MySupervisionState,
   GoalStatus,
   GoalDirection,
   GoalChangeKind,
@@ -343,6 +344,8 @@ export interface Terms {
   supervisionMode: Record<SupervisionMode, string>;
   /** SUP-03: a person's month against the target. A badge: one or two words. */
   supervisionState: Record<SupervisionState, string>;
+  /** SUP-03 (D-85): a consultant's own month, in the consultant app. A badge: one or two words. */
+  mySupervisionState: Record<MySupervisionState, string>;
   /** PTO-01: Tendline's default kinds of time off, until the agency renames one. */
   timeOffKind: Record<DefaultTimeOffKind, string>;
   /** PTO-02: a request's state. A badge: one or two words. */
@@ -993,6 +996,7 @@ const en: Terms = {
   supervisionKind: { individual: "Individual", group: "Group" },
   supervisionMode: { in_person: "In person", remote: "Remote" },
   supervisionState: { met: "Met", short: "Short", no_hours: "No hours" },
+  mySupervisionState: { met: "Met", on_track: "On track", behind: "Behind", short: "Short", no_hours: "No hours" },
   timeOffKind: { vacation: "Vacation", sick: "Sick", personal: "Personal", unpaid: "Unpaid" },
   timeOffStatus: { requested: "Waiting", approved: "Approved", declined: "Declined", withdrawn: "Taken back" },
   timeOffReviewView: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
@@ -1652,6 +1656,7 @@ const es: Terms = {
   supervisionKind: { individual: "Individual", group: "Grupal" },
   supervisionMode: { in_person: "En persona", remote: "A distancia" },
   supervisionState: { met: "Cumplida", short: "Faltan", no_hours: "Sin horas" },
+  mySupervisionState: { met: "Cumplida", on_track: "Al día", behind: "Atrasada", short: "Faltan", no_hours: "Sin horas" },
   timeOffKind: { vacation: "Vacaciones", sick: "Enfermedad", personal: "Personal", unpaid: "Sin goce de sueldo" },
   timeOffStatus: { requested: "En espera", approved: "Aprobado", declined: "Rechazado", withdrawn: "Retirado" },
   timeOffReviewView: { waiting: "En espera", approved: "Aprobados", declined: "Rechazados" },

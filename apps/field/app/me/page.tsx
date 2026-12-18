@@ -3,7 +3,7 @@ import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silic
 import { authWords, hoursWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, CalendarOff, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
+import { Bell, CalendarOff, ChevronRight, ClipboardCheck, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -13,6 +13,7 @@ import { getNotifications } from "../notifications/data";
 import { getMyTasks, getMyTaskCounts } from "../tasks/data";
 import { getMyTraining } from "../training/data";
 import { getMyHours } from "./hours/data";
+import { getMySupervision } from "./supervision/data";
 import { getMyTime } from "../time/data";
 import { getMyTimeOff } from "../time-off/data";
 import { getTitleForm } from "./actions";
@@ -54,6 +55,9 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  */
 export default async function MePage() {
   const [me, training, notices, news, { lang, t, terms, f }, titleForm, tasks, taskCounts, hours, time, off] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours(), getMyTime(), getMyTimeOff()]);
+  // SUP-03 (D-85): only people with the Consultant role have a supervision target (D-71).
+  const supervision = me.roles.includes("consultant") ? await getMySupervision() : null;
+  const thisMonth = supervision?.months[0];
   const hw = hoursWords(lang).staff;
   const tw = hoursWords(lang).time;
   const auth = authWords(lang);
@@ -100,6 +104,15 @@ export default async function MePage() {
                 <PlaceRow href="/me/hours" icon={<Clock aria-hidden className={icon} />} title={hw.mine} line={hw.meLine(hours.windows.length)} />
                 {/* TIME-01: work outside visits, so it is paid. */}
                 <PlaceRow href="/time" icon={<Timer aria-hidden className={icon} />} title={tw.mine} line={time.weekMinutes ? tw.meLine(f.duration(time.weekMinutes)) : tw.meNone} />
+                {/* SUP-03 (D-85): this month's supervision against the agency's target. */}
+                {supervision && thisMonth && (
+                  <PlaceRow
+                    href="/me/supervision"
+                    icon={<ClipboardCheck aria-hidden className={icon} />}
+                    title={t.supervision.title}
+                    line={thisMonth.state === "no_hours" ? t.supervision.meNoHours : t.supervision.meLine(thisMonth.minutes, thisMonth.targetMinutes, thisMonth.meetings, supervision.target.meetings)}
+                  />
+                )}
                 {/* PTO-01: ask for time off and see what was decided. */}
                 <PlaceRow href="/time-off" icon={<CalendarOff aria-hidden className={icon} />} title={hoursWords(lang).off.mine} line={hoursWords(lang).off.meLine(off.items.filter((r) => r.status === "requested").length)} />
               </List>

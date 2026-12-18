@@ -17,6 +17,7 @@ import { questions } from "./questions.ts";
 import { incidents } from "./incidents.ts";
 import { chat } from "../staff/chat.ts";
 import { session } from "./session.ts";
+import { supervision } from "./supervision.ts";
 import { tasks } from "./tasks.ts";
 import { training } from "./training.ts";
 import { visit } from "./visit.ts";
@@ -38,6 +39,7 @@ const pick = (lang: Lang) => ({
   tasks: tasks[lang],
   questions: questions[lang],
   incidents: incidents[lang],
+  supervision: supervision[lang],
   /** Team messages (MSG-01 to MSG-04): the same words as the staff app. */
   chat: chat[lang],
 });

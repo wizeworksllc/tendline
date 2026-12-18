@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, Supervision, SupervisionReport, VisitDetail } from "@tendline/contracts";
+import { REPORT_MONTHS } from "@tendline/contracts";
+import type { ClientDetail, MySupervision, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, Supervision, SupervisionReport, VisitDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
+import { mySupervisionState } from "../src/supervision.ts";
 
 let t: TestDatabase;
 const host = "app.demo.localhost";
@@ -143,5 +145,49 @@ describe("SUP supervision", () => {
       tx.execute<{ detail: Record<string, unknown> }>(sql`select detail from app.audit_events where entity = 'supervision' and entity_id = ${made.id} order by at desc limit 1`),
     );
     expect(entry!.detail).toEqual({ removed: true, people: 1, minutes: 30 });
+  });
+
+  it("SUP-03 a consultant reads their own month and the supervision they were in, the client and notes only for a client they see (D-85)", async () => {
+    const month = today.slice(0, 7);
+    const office = await get<SupervisionReport>("/reports/supervision");
+    const row = office.rows.find((x) => x.person.id === c1)!;
+    const mine = await get<MySupervision>("/me/supervision", as(c1));
+    expect(mine).toMatchObject({ needed: true, month, target: { percent: 5, meetings: 2 }, supervisor: { id: bcba, name: "Sup Bcba" } });
+    expect(mine.months).toHaveLength(REPORT_MONTHS);
+    // The same numbers the office reads in the Supervision report.
+    expect(mine.months[0]).toEqual({ month, hours: row.hours, minutes: row.minutes, targetMinutes: row.targetMinutes, share: row.share, meetings: row.meetings, state: row.state });
+    // Only the supervision they were in, and never who else was there.
+    const theirs = office.logs.filter((x) => x.people.some((p) => p.id === c1)).map((x) => x.id);
+    expect(mine.entries.map((x) => x.id).sort()).toEqual(theirs.sort());
+    expect(mine.entries.some((x) => "people" in x)).toBe(false);
+    // Sup One has a visit with the client, so reads who was observed and the notes.
+    expect(mine.entries.find((x) => x.notes === "Watched prompting fade.")).toMatchObject({ kind: "individual", minutes: 20, supervisor: { id: bcba, name: "Sup Bcba" }, client: { id: clientId } });
+    // Sup Three does not see the client: the minutes count, the client and the notes stay hidden.
+    const three = await get<MySupervision>("/me/supervision", as(c3));
+    expect(three.months[0]).toMatchObject({ minutes: 40, meetings: 1, state: "no_hours" });
+    expect(three.entries).toHaveLength(1);
+    expect(three.entries[0]).toMatchObject({ minutes: 40, client: null, notes: null });
+
+    // An earlier month in the list opens; anything else is this month.
+    const before = await get<MySupervision>(`/me/supervision?month=${mine.months[1]!.month}`, as(c1));
+    expect(before.month).toBe(mine.months[1]!.month);
+    expect(before.entries).toEqual([]);
+    expect((await get<MySupervision>("/me/supervision?month=1999-01", as(c1))).month).toBe(month);
+    // Someone without the Consultant role has no target to meet.
+    expect((await get<MySupervision>("/me/supervision", as(billing))).needed).toBe(false);
+
+    // Reading a client or notes is audited, with counts only.
+    const [seen] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ detail: Record<string, unknown>; client_id: string | null }>(sql`select detail, client_id from app.audit_events where entity = 'supervision' and action = 'view' and actor_id = ${c1} order by at desc limit 1`),
+    );
+    expect(seen).toEqual({ detail: { list: "mine", month, shown: 1 }, client_id: null });
+  });
+
+  it("SUP-03 a month still running reads on track while the minutes reach the share so far, behind when not; an ended one short", () => {
+    expect(mySupervisionState("met", 40, 30, false)).toBe("met");
+    expect(mySupervisionState("no_hours", 0, 0, false)).toBe("no_hours");
+    expect(mySupervisionState("short", 30, 30, false)).toBe("on_track");
+    expect(mySupervisionState("short", 29, 30, false)).toBe("behind");
+    expect(mySupervisionState("short", 30, 30, true)).toBe("short");
   });
 });

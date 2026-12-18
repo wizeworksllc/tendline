@@ -354,7 +354,7 @@ Working answer ([D-71](../06-decisions/decision-log.md)).
 | --- | --- | --- | --- |
 | SUP-01 | B | Log supervision | A supervisor logs a supervision: who was supervised (one person, or several for a group), day, minutes, individual or group, in person or remote, optionally the client observed, and notes |
 | SUP-02 | B | Monthly target | The agency sets the target: supervised minutes as a share of the person's delivered hours (5% at first) and the fewest meetings a month (2 at first) |
-| SUP-03 | B | Compliance | Each supervisee's month shows delivered hours, supervised minutes, share and meetings against the target; supervisors see their team on Today and Owner and Operations see everyone in a Supervision report |
+| SUP-03 | B | Compliance | Each supervisee's month shows delivered hours, supervised minutes, share and meetings against the target; supervisors see their team on Today and Owner and Operations see everyone in a Supervision report; each consultant sees their own month and the supervision they were in under My supervision on Me in the consultant app (D-85) |
 
 ### GOAL: Goals and clinical data
 
