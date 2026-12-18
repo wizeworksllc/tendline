@@ -69,7 +69,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/clients", open: 'main a[href^="/clients/"]' }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
+    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]' }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",

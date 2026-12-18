@@ -252,7 +252,7 @@ export function crisisRoutes(db: Db) {
       if (received > t.now) throw new Invalid("The call time cannot be in the future");
       if (input.receivedAt.day < addDays(t.today, -LATE_LOG_DAYS)) throw new Invalid(`A call can be logged up to ${LATE_LOG_DAYS} days after it came in`);
       const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
-      if (!client) throw new Invalid("Choose the client");
+      if (!client) throw new Invalid("Choose the individual");
       const people = [...new Set([input.takenBy, input.followUpStaffId].filter((x): x is string => x !== null))];
       const found = await tx.select({ id: staff.id }).from(staff).where(and(inArray(staff.id, people), eq(staff.active, true)));
       if (found.length !== people.length) throw new Invalid("Choose active staff members");
@@ -334,7 +334,7 @@ export function crisisRoutes(db: Db) {
   // CRISIS-03: the client's plan for a crisis, their card and their last calls, beside the call form.
   r.get("/crisis-clients/:id", async (c) => {
     const id = c.req.param("id");
-    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No client with that ID");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No individual with that ID");
     const body = await inTenant(c, async (tx): Promise<CrisisClient | null> => {
       const [client] = await tx
         .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci, status: clients.status })
@@ -358,7 +358,7 @@ export function crisisRoutes(db: Db) {
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "crisis", plan: plan?.id ?? null }));
       return { client, plan, card: card ?? null, calls: calls.map(callOut), contacts };
     });
-    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No client with that ID");
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No individual with that ID");
   });
 
   return r;

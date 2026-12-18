@@ -82,7 +82,7 @@ export function ClientList({ clients }: { clients: Row[] }) {
                   <tr key={c.id} className="row-link-host">
                     <th scope="row" className="font-normal @max-xl:pe-10">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={`/clients/${c.id}`} className="row-link font-semibold">
+                        <Link href={`/individuals/${c.id}`} className="row-link font-semibold">
                           {clientName(c)}
                         </Link>
                         {/* Brandon 2026-12-14: flag the gap, not the normal case. The same badge as the Crisis page. */}

@@ -51,7 +51,7 @@ const NOT_FOUND = "No goal with that ID";
 
 /** The reader's today. */
 const todayOf = async (tx: Tx) => (await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`))[0]!.today;
-const NO_CLIENT = "No client with that ID";
+const NO_CLIENT = "No individual with that ID";
 
 const goalOut = (g: typeof goals.$inferSelect, addedOn: string, changedOn: string): Goal => ({
   id: g.id,
@@ -312,7 +312,7 @@ export function goalRoutes(db: Db, opts: GoalOptions) {
     const body = await inTenant(c, async (tx) => {
       const client = await clientSeen(tx, clientId);
       if (!client) return null;
-      if (client.status === "discharged") throw new Invalid("This client is discharged. Reopen the record to add goals");
+      if (client.status === "discharged") throw new Invalid("This individual is discharged. Reopen the record to add goals");
       const [made] = await tx
         .insert(goals)
         .values({ clientId, ...input, createdBy: c.var.userId, updatedBy: c.var.userId })

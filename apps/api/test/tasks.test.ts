@@ -92,7 +92,7 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect(await message(await send("/tasks", "POST", { title: "Call", dueOn: inDays(1) }))).toBe("Choose who the task is for");
     expect(await message(await send("/tasks", "POST", { title: "Call", dueOn: inDays(1), assigneeId: ana, repeat: "yearly" }))).toMatch(/^Repeat must be one of/);
     // Ben is on no client's team, so he cannot name Tasha on a task.
-    expect(await message(await send("/tasks", "POST", { title: "Call", dueOn: inDays(1), assigneeId: ana, clientId }, ben))).toBe("Choose the client from the list");
+    expect(await message(await send("/tasks", "POST", { title: "Call", dueOn: inDays(1), assigneeId: ana, clientId }, ben))).toBe("Choose the individual from the list");
     expect((await get<TaskOptions>("/tasks/options", ben)).clients).toEqual([]);
     expect((await get<TaskOptions>("/tasks/options", ben)).people.map((p) => p.id)).toContain(ana);
   });
@@ -196,7 +196,7 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect(task).toMatchObject({ crisisCall: { id: first.id, clientId }, client: { id: clientId }, can: { remove: false } });
     expect((await get<NotificationList>("/me/notifications", ben)).items.some((n) => n.href === `/tasks/${task.id}`)).toBe(true);
     // Its client stays, and it cannot be removed.
-    expect(await message(await send(`/tasks/${task.id}`, "PATCH", { repeat: "daily" }, owner))).toMatch(/^A crisis call follow-up keeps its client/);
+    expect(await message(await send(`/tasks/${task.id}`, "PATCH", { repeat: "daily" }, owner))).toMatch(/^A crisis call follow-up keeps its individual/);
     expect(await message(await send(`/tasks/${task.id}`, "DELETE", undefined, owner))).toMatch(/^A crisis call follow-up stays with its call/);
     // Reassigned, the call shows who holds it now.
     await send(`/tasks/${task.id}`, "PATCH", { assigneeId: ana }, owner);

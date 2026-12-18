@@ -4,7 +4,7 @@
 const en = {
   title: "Team messages",
   loading: "Loading messages",
-  lede: "Talk with colleagues, one to one or in a group. Messages can name a client: only the people in the conversation read them.",
+  lede: "Talk with colleagues, one to one or in a group. Messages can name an individual: only the people in the conversation read them.",
   start: "New",
   startTitle: "Start a conversation",
   startText: "Choose one person to write to them. Choose more, or give it a name, to start a group.",
@@ -57,7 +57,7 @@ type Words = typeof en;
 const es: Words = {
   title: "Mensajes del equipo",
   loading: "Cargando mensajes",
-  lede: "Hable con sus colegas, uno a uno o en grupo. Los mensajes pueden nombrar a un cliente: solo las personas de la conversación los leen.",
+  lede: "Hable con sus colegas, uno a uno o en grupo. Los mensajes pueden nombrar a una persona atendida: solo quienes están en la conversación los leen.",
   start: "Nueva",
   startTitle: "Iniciar una conversación",
   startText: "Elija a una persona para escribirle. Elija a más, o dele un nombre, para iniciar un grupo.",

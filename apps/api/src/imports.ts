@@ -154,7 +154,7 @@ const CHECKERS: Record<ImportKind, Checker> = {
     return records.map((r) => {
       const problems: string[] = [];
       again(r.uci!, problems, "UCI");
-      if (r.uci && taken.has(r.uci)) problems.push(`A client with UCI ${r.uci} is already in Tendline`);
+      if (r.uci && taken.has(r.uci)) problems.push(`An individual with UCI ${r.uci} is already in Tendline`);
       const rc = r.regional_center ? center(r.regional_center) : null;
       if (r.regional_center && !rc) problems.push(`No Regional Center named "${r.regional_center}". Use a name or short name from the Regional Centers page`);
       const body: Record<string, unknown> = {
@@ -198,7 +198,7 @@ const CHECKERS: Record<ImportKind, Checker> = {
     return records.map((r) => {
       const problems: string[] = [];
       const clientId = r.client_uci ? found.get(r.client_uci) ?? null : null;
-      if (r.client_uci && !clientId) problems.push(`No client with UCI ${r.client_uci}. Import the clients first`);
+      if (r.client_uci && !clientId) problems.push(`No individual with UCI ${r.client_uci}. Import the individuals first`);
       const body: Record<string, unknown> = {
         name: r.name,
         relationship: lower(r.relationship!),
@@ -291,19 +291,19 @@ const CHECKERS: Record<ImportKind, Checker> = {
     const again = repeats();
     return records.map((r) => {
       const problems: string[] = [];
-      again(r.client_uci && r.authorization_number ? `${r.client_uci} ${r.authorization_number}` : "", problems, "Client and authorization");
+      again(r.client_uci && r.authorization_number ? `${r.client_uci} ${r.authorization_number}` : "", problems, "Individual and authorization");
       const client = r.client_uci ? found.get(r.client_uci) ?? null : null;
-      if (r.client_uci && !client) problems.push(`No client with UCI ${r.client_uci}. Import the clients first`);
+      if (r.client_uci && !client) problems.push(`No individual with UCI ${r.client_uci}. Import the individuals first`);
       let serviceId: string | null = null;
       if (client && r.service_code) {
         const code = lower(r.service_code);
         const matches = services.filter((s) => s.regionalCenterId === client.rc && (lower(s.serviceCode) === code || (s.subCode && lower(`${s.serviceCode}-${s.subCode}`) === code)));
-        if (!matches.length) problems.push(`No service with code ${r.service_code} at this client's Regional Center. See the Regional Centers page`);
-        else if (matches.length > 1) problems.push(`More than one service has code ${r.service_code} at this client's Regional Center. Add the sub-code, as ${r.service_code}-<sub-code>`);
+        if (!matches.length) problems.push(`No service with code ${r.service_code} at this individual's Regional Center. See the Regional Centers page`);
+        else if (matches.length > 1) problems.push(`More than one service has code ${r.service_code} at this individual's Regional Center. Add the sub-code, as ${r.service_code}-<sub-code>`);
         else serviceId = matches[0]!.id;
       }
       if (client && held.some((h) => h.clientId === client.id && lower(h.number) === lower(r.authorization_number!))) {
-        problems.push(`Authorization ${r.authorization_number} is already on this client`);
+        problems.push(`Authorization ${r.authorization_number} is already on this individual`);
       }
       const units = r.units ? Number(r.units.replace(/,/g, "")) : NaN;
       const input =

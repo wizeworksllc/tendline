@@ -95,8 +95,8 @@ export async function availabilityWarnings(tx: Tx, staffId: string, clientId: st
   const [person] = await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, staffId));
   return [
     p.staff ? `This is outside the hours ${person!.name} can work.` : null,
-    p.clientSuits ? "This is outside the times that suit the client." : null,
-    p.clientAvoid ? "The client asked to avoid this time." : null,
+    p.clientSuits ? "This is outside the times that suit the individual." : null,
+    p.clientAvoid ? "The individual asked to avoid this time." : null,
   ].filter((x): x is string => x !== null);
 }
 
@@ -104,7 +104,7 @@ export function availabilityRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const NO_STAFF = "No staff member with that ID";
-  const NO_CLIENT = "No client with that ID";
+  const NO_CLIENT = "No individual with that ID";
 
   // SCHED-03: the office reads and sets anyone's week.
   r.get("/staff/:id/availability", async (c) => {

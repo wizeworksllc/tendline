@@ -192,7 +192,7 @@ describe("Availability (SCHED-03, SCHED-04)", () => {
     const book = (start: string, end: string) => send("/visits", "POST", { clientId, authorizationId: authId, staffId: ben, day, start, end, location: "home" });
     expect((await book("14:00", "15:00")).status).toBe(201);
     const avoid = await book("16:30", "18:30");
-    expect(((await avoid.json()) as { error: { message: string } }).error.message).toBe("This is outside the times that suit the client. The client asked to avoid this time.");
+    expect(((await avoid.json()) as { error: { message: string } }).error.message).toBe("This is outside the times that suit the individual. The individual asked to avoid this time.");
     // A consultant reads a client but does not change their times.
     expect((await send(`/clients/${clientId}/availability`, "PUT", { windows: [] }, asStaff(ben))).status).toBe(403);
     expect((await send(`/clients/${clientId}/availability`, "PUT", { windows: [{ kind: "maybe", weekday: 1, starts: "09:00", ends: "10:00" }] })).status).toBe(400);

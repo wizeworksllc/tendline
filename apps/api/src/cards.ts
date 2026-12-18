@@ -22,7 +22,7 @@ import { dayOf } from "./time.ts";
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const pick = (n: number) => Array.from({ length: n }, () => BASE32[randomInt(32)]).join("");
-const NOT_FOUND = "No client with that ID";
+const NOT_FOUND = "No individual with that ID";
 
 /** Where this agency's cards point (its card or website address), and the letters before each card's code. */
 export interface CardPlace {
@@ -129,9 +129,9 @@ export function cardRoutes(db: Db, placeOf: CardPlaceOf) {
     const sheet = await inTenant(c, async (tx) => {
       const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, id));
       if (!client) return null;
-      if (client.status === "discharged") throw new Invalid("A discharged client gets no card. Make the client active first");
+      if (client.status === "discharged") throw new Invalid("A discharged individual gets no card. Make the individual active first");
       const ended = await endCard(tx, id, reason ?? "reissued");
-      if (ended.length && !reason) throw new Invalid("This client has a working card. Say why it is being replaced: lost, damaged or replaced");
+      if (ended.length && !reason) throw new Invalid("This individual has a working card. Say why it is being replaced: lost, damaged or replaced");
       const made = await issueCard(tx, id, place.prefix, c.var.userId);
       await tx.insert(auditEvents).values(audit(c, "create", "card", made.id, id, { card: made.shortCode, ...(ended.length ? { replaced: reason } : {}) }));
       return sheetOf(tx, id, place);

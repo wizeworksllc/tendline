@@ -72,7 +72,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await open(page, staffUrl);
   await page.getByRole("button", { name: "Change status" }).click();
   await page.getByRole("menuitem", { name: "Deactivate…" }).click();
-  await expect(dialog).toContainText("1 client");
+  await expect(dialog).toContainText("1 individual");
   await save(page, "Deactivate");
 
   // Their session ended: the next page sends them to sign in, and signing in again is refused.

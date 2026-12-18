@@ -280,7 +280,7 @@ export function siteImageRoutes(db: Db, storage: StorageAdapter) {
       let alt: { en: string; es: string } | null = null;
       if (!isBrand(slot)) {
         alt = { en: altText(form?.altEn, "in English"), es: altText(form?.altEs, "in Spanish") };
-        if (form?.consent !== "1") throw new Invalid("Confirm you may use this photo, and that it shows no client or you have their written consent");
+        if (form?.consent !== "1") throw new Invalid("Confirm you may use this photo, and that it shows no individual or you have their written consent");
       }
 
       const saved = await saveImage(slot, bytes, facts);

@@ -84,7 +84,7 @@ function parseEntry(raw: unknown): TimeEntryInput {
   const b = asBody(raw);
   const out: TimeEntryInput = {
     kindId: idOf(b.kindId, "Kind"),
-    clientId: b.clientId === undefined || b.clientId === null || b.clientId === "" ? null : idOf(b.clientId, "Client"),
+    clientId: b.clientId === undefined || b.clientId === null || b.clientId === "" ? null : idOf(b.clientId, "Individual"),
     day: isoDate(b.day, "Day"),
     start: clock(b.start, "Start"),
     end: clock(b.end, "End"),
@@ -172,7 +172,7 @@ async function checkEntry(tx: Tx, staffId: string, input: TimeEntryInput, self?:
   if (input.clientId) {
     // Only a client the person may see (client scope, 0031).
     const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
-    if (!client) throw new Invalid("Choose one of your clients, or none");
+    if (!client) throw new Invalid("Choose one of your individuals, or none");
   }
   const [when] = await tx.execute<{ today: string; future: boolean; hours: number }>(sql`
     select ${viewerToday} as today,

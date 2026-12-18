@@ -513,8 +513,8 @@ export function planRoutes(db: Db, opts: PlanOptions) {
     const input = parsePlanCreate(await c.req.json().catch(() => null));
     const id = await inTenant(c, async (tx) => {
       const [client] = await tx.select({ status: clients.status, bcbaId: clients.bcbaId, bcbaName: staff.name }).from(clients).leftJoin(staff, eq(staff.id, clients.bcbaId)).where(eq(clients.id, input.clientId));
-      if (!client) throw new Invalid("Choose the client");
-      if (client.status === "discharged") throw new Invalid("This client is discharged. Make them active again before starting a plan");
+      if (!client) throw new Invalid("Choose the individual");
+      if (client.status === "discharged") throw new Invalid("This individual is discharged. Make them active again before starting a plan");
       const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.type, input.type));
       if (!template) throw new Invalid("This agency has no template for that kind of plan");
       const existing = await tx
@@ -522,10 +522,10 @@ export function planRoutes(db: Db, opts: PlanOptions) {
         .from(plans)
         .where(and(eq(plans.clientId, input.clientId), eq(plans.type, input.type), ne(plans.status, "superseded")));
       if (existing.some((x) => x.status === "draft" || x.status === "signing")) {
-        throw new Invalid(`This client already has a ${template.name} being written. Open it from the plans list`);
+        throw new Invalid(`This individual already has a ${template.name} being written. Open it from the plans list`);
       }
       if (existing.some((x) => x.status === "final")) {
-        throw new Invalid(`This client already has a final ${template.name}. Open it and start a review to make a new version`);
+        throw new Invalid(`This individual already has a final ${template.name}. Open it and start a review to make a new version`);
       }
       const [plan] = await tx
         .insert(plans)
@@ -635,7 +635,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
           .select({ id: clientContacts.id })
           .from(clientContacts)
           .where(and(inArray(clientContacts.id, contactIds), eq(clientContacts.clientId, p.clientId), isNull(clientContacts.archivedAt)));
-        if (found.length !== contactIds.length) throw new Invalid("Choose one of this client's contacts");
+        if (found.length !== contactIds.length) throw new Invalid("Choose one of this individual's contacts");
       }
       await tx.delete(planSigners).where(eq(planSigners.planId, id));
       await tx.insert(planSigners).values(list.map((s, i) => ({ planId: id, position: i + 1, ...s })));
@@ -680,7 +680,7 @@ export function planRoutes(db: Db, opts: PlanOptions) {
       const [who] = await tx.select({ roles: staff.roles, active: staff.active }).from(staff).where(eq(staff.id, reviewerId));
       if (!who?.active || !roleCan(who.roles, "plans", "write")) throw new Invalid("Choose someone who writes plans");
       // PLAT-01: a review never widens who sees a client.
-      if (!(await clientVisibleTo(tx, reviewerId, who.roles, p.clientId))) throw new Invalid("Choose someone who can see this client's record");
+      if (!(await clientVisibleTo(tx, reviewerId, who.roles, p.clientId))) throw new Invalid("Choose someone who can see this individual's record");
       await tx
         .update(plans)
         .set({ reviewerId, reviewAskedBy: c.var.userId, reviewAskedAt: sql`now()`, reviewedAt: null, reviewNote: null, updatedAt: sql`now()`, updatedBy: c.var.userId })

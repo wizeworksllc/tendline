@@ -23,7 +23,7 @@ Status: **Draft**
 | Gate 2 | SharePoint no longer needed for daily work |
 | H.E.L.P. card | The personal crisis card T&K gives crisis clients. In the platform, it also carries the QR code for visit check-in |
 | HIPAA | Health Insurance Portability and Accountability Act |
-| Individual | The person served. The staff app says individual (D-89); code, the API and these docs say client |
+| Individual | The person served. The staff and consultant apps say individual ("persona" in Spanish; D-89, D-90); the family portal, the website, emails, PDFs, code and these docs say client. In Spanish, "cliente" in the staff app is only a private-pay customer |
 | IPP | Individual Program Plan, the Regional Center's plan for a client |
 | Month lock | The point after billing when a month's approved visits can no longer change without a logged override |
 | NFC | Near-field communication. Tap cards planned for Phase 4 |

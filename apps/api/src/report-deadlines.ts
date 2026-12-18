@@ -172,7 +172,7 @@ function parseAlertDays(raw: unknown): number[] {
 export function reportDeadlineRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
-  const NOT_FOUND = "No client with that ID";
+  const NOT_FOUND = "No individual with that ID";
 
   r.get("/clients/:id/report-deadlines", async (c) => {
     const clientId = c.req.param("id");
@@ -194,7 +194,7 @@ export function reportDeadlineRoutes(db: Db) {
     const body = await inTenant(c, async (tx) => {
       const [client] = await tx.execute<{ status: string }>(sql`select status from app.clients where id = ${clientId}`);
       if (!client) return null;
-      if (client.status === "discharged") throw new Invalid("This client is discharged. Reopen the record to schedule reports");
+      if (client.status === "discharged") throw new Invalid("This individual is discharged. Reopen the record to schedule reports");
       if (!(await writersOf(tx)).some((w) => w.id === input.writerId)) throw new Invalid("Choose someone who writes plans");
       const [template] = await tx.select({ id: planTemplates.id }).from(planTemplates).where(eq(planTemplates.id, input.templateId));
       if (!template) throw new Invalid("Choose a kind of report from the plan templates");
@@ -202,7 +202,7 @@ export function reportDeadlineRoutes(db: Db) {
         .select({ id: reportDeadlines.id })
         .from(reportDeadlines)
         .where(and(eq(reportDeadlines.clientId, clientId), eq(reportDeadlines.templateId, input.templateId), isNull(reportDeadlines.endedAt)));
-      if (running) throw new Invalid("This client already has a schedule for that report. Change it instead");
+      if (running) throw new Invalid("This individual already has a schedule for that report. Change it instead");
       const [made] = await tx
         .insert(reportDeadlines)
         .values({ clientId, templateId: input.templateId, writerId: input.writerId, firstDue: input.firstDue, everyMonths: input.everyMonths, createdBy: c.var.userId })

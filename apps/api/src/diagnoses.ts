@@ -9,7 +9,7 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseDiagnosis } from "./parse.ts";
 
-const NO_CLIENT = "No client with that ID";
+const NO_CLIENT = "No individual with that ID";
 const NO_DIAGNOSIS = "No diagnosis with that ID";
 const ON_RECORD = "This diagnosis is already on the record";
 

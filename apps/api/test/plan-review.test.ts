@@ -57,7 +57,7 @@ describe("supervisor review of a plan draft (CLIENT-02)", () => {
     expect(await message(await send(`/plans/${planId}/review`, "POST", { reviewerId: writer }, as(writer)))).toBe("Choose someone else to review your draft");
     expect(await message(await send(`/plans/${planId}/review`, "POST", { reviewerId: consultant }, as(writer)))).toBe("Choose someone who writes plans");
     // PLAT-01: a BCBA who does not see this client is never offered and is refused.
-    expect(await message(await send(`/plans/${planId}/review`, "POST", { reviewerId: otherBcba }, as(writer)))).toBe("Choose someone who can see this client's record");
+    expect(await message(await send(`/plans/${planId}/review`, "POST", { reviewerId: otherBcba }, as(writer)))).toBe("Choose someone who can see this individual's record");
     const offered = (await get<PlanReviewers>(`/plans/${planId}/reviewers`, as(writer))).items.map((x) => x.id);
     expect(offered).toContain(reviewer);
     expect(offered).not.toContain(writer);

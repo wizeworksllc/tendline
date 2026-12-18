@@ -194,7 +194,7 @@ export function settingsRoutes(db: Db) {
         const open = await clientsWithOpenAuthorizations(tx, id);
         if (open) {
           throw new Invalid(
-            `${open === 1 ? "1 client still has" : `${open} clients still have`} an open authorization with this Regional Center. End those authorizations first`,
+            `${open === 1 ? "1 individual still has" : `${open} individuals still have`} an open authorization with this Regional Center. End those authorizations first`,
           );
         }
       }

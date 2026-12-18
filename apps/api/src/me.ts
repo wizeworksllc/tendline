@@ -129,7 +129,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     const clientId = c.req.param("clientId");
-    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No client with that ID");
+    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No individual with that ID");
     try {
       const pins = await inTenant(c, async (tx) => {
         // A client outside the person's scope is not visible here, so it can't be pinned.
@@ -138,9 +138,9 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
         await tx.insert(userPinnedClients).values({ staffId: me, clientId }).onConflictDoNothing();
         return pinsOf(tx, me);
       });
-      return pins ? c.json(pins) : fail(c, 404, "NOT_FOUND", "No client with that ID");
+      return pins ? c.json(pins) : fail(c, 404, "NOT_FOUND", "No individual with that ID");
     } catch (e) {
-      if (pgCode(e) === "23514") return fail(c, 400, "PIN_LIMIT", `You can pin up to ${MAX_PINS} clients. Unpin one first`);
+      if (pgCode(e) === "23514") return fail(c, 400, "PIN_LIMIT", `You can pin up to ${MAX_PINS} individuals. Unpin one first`);
       throw e;
     }
   });
@@ -149,7 +149,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     const clientId = c.req.param("clientId");
-    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No client with that ID");
+    if (!UUID.test(clientId)) return fail(c, 404, "NOT_FOUND", "No individual with that ID");
     return c.json(
       await inTenant(c, async (tx) => {
         await tx.delete(userPinnedClients).where(and(eq(userPinnedClients.staffId, me), eq(userPinnedClients.clientId, clientId)));

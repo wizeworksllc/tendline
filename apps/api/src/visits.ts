@@ -307,13 +307,13 @@ export function visitRoutes(db: Db) {
     );
     if (v.day < when!.today) throw new Invalid("Choose today or a later date");
     const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, v.clientId));
-    if (!client) throw new Invalid("Choose the client");
-    if (client.status !== "active") throw new Invalid("Visits can be booked only for active clients");
+    if (!client) throw new Invalid("Choose the individual");
+    if (client.status !== "active") throw new Invalid("Visits can be booked only for active individuals");
     const [auth] = await tx
       .select()
       .from(authorizations)
       .where(and(eq(authorizations.id, v.authorizationId), eq(authorizations.clientId, v.clientId)));
-    if (!auth) throw new Invalid("Choose one of this client's authorizations");
+    if (!auth) throw new Invalid("Choose one of this individual's authorizations");
     if (auth.status === "ended") throw new Invalid("That authorization has ended. Choose an open one, or add the new authorization first");
     // The service date is the agency's day the visit starts on (D-26): the day it is billed for.
     const outside = when!.service < auth.startDate || when!.service > auth.endDate;

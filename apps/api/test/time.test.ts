@@ -183,7 +183,7 @@ describe("Time outside visits (TIME-01 to TIME-04)", () => {
     expect((await get<MyTime>("/me/time", cruz)).clients).toEqual([]);
     const hidden = await log(cruz, { clientId, day: inDays(-5), start: "19:15", end: "20:00" });
     expect(hidden.status).toBe(400);
-    expect(await message(hidden)).toBe("Choose one of your clients, or none");
+    expect(await message(hidden)).toBe("Choose one of your individuals, or none");
     // Operations sees every client.
     expect((await get<MyTime>("/me/time", ops)).clients).toEqual([{ id: clientId, name: "Itzel Marchetti" }]);
     const named = await log(ops, { clientId, day: inDays(-5), start: "19:15", end: "20:00", note: "Quarterly report" });

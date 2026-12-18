@@ -53,7 +53,7 @@ function parseSupervision(raw: unknown): SupervisionInput {
   const [lo, hi] = SUPERVISION_LIMITS.minutes;
   const minutes = b.minutes;
   if (typeof minutes !== "number" || !Number.isInteger(minutes) || minutes < lo || minutes > hi) throw new Invalid(`Minutes must be a whole number from ${lo} to ${hi}`);
-  const clientId = b.clientId === null || b.clientId === undefined || b.clientId === "" ? null : id(b.clientId, "client observed");
+  const clientId = b.clientId === null || b.clientId === undefined || b.clientId === "" ? null : id(b.clientId, "individual observed");
   const notes = optionalText(b.notes, "Notes", SUPERVISION_LIMITS.notes);
   const supervisorId = b.supervisorId === undefined || b.supervisorId === null || b.supervisorId === "" ? undefined : id(b.supervisorId, "supervisor");
   return { staffIds, day, minutes, kind, mode, clientId, notes, ...(supervisorId ? { supervisorId } : {}) };
@@ -166,7 +166,7 @@ export function supervisionRoutes(db: Db) {
     if (input.staffIds.includes(supervisorId)) throw new Invalid("The supervisor cannot supervise themselves");
     if (input.clientId) {
       const [cl] = await tx.execute<{ id: string }>(sql`select id from app.clients where id = ${input.clientId}`);
-      if (!cl) throw new Invalid("Choose a client you see, or none");
+      if (!cl) throw new Invalid("Choose an individual you see, or none");
     }
     const [today] = await tx.execute<{ d: string }>(sql`select current_date::text as d`);
     if (input.day > today!.d) throw new Invalid("Log supervision on or after the day it happened");

@@ -97,10 +97,10 @@ export function seriesRoutes(db: Db) {
   /** The checks one booking runs, date by date (SCHED-02). Units are held as the series fills, so later dates see the earlier ones. */
   async function plan(tx: Tx, s: ReturnType<typeof parseSeries>): Promise<{ dates: Plan[]; asks: string[] }> {
     const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, s.clientId));
-    if (!client) throw new Invalid("Choose the client");
-    if (client.status !== "active") throw new Invalid("Visits can be booked only for active clients");
+    if (!client) throw new Invalid("Choose the individual");
+    if (client.status !== "active") throw new Invalid("Visits can be booked only for active individuals");
     const [auth] = await tx.select().from(authorizations).where(and(eq(authorizations.id, s.authorizationId), eq(authorizations.clientId, s.clientId)));
-    if (!auth) throw new Invalid("Choose one of this client's authorizations");
+    if (!auth) throw new Invalid("Choose one of this individual's authorizations");
     if (auth.status === "ended") throw new Invalid("That authorization has ended. Choose an open one, or add the new authorization first");
     const [person] = await tx.select().from(staff).where(eq(staff.id, s.staffId));
     if (!person || !person.active) throw new Invalid("Choose an active staff member");
@@ -150,8 +150,8 @@ export function seriesRoutes(db: Db) {
     const asks = [
       ...credentials,
       outside ? `${n(outside)} outside the hours ${person.name} can work.` : null,
-      suits ? `${n(suits)} outside the times that suit the client.` : null,
-      avoid ? `${n(avoid)} at a time the client asked to avoid.` : null,
+      suits ? `${n(suits)} outside the times that suit the individual.` : null,
+      avoid ? `${n(avoid)} at a time the individual asked to avoid.` : null,
     ].filter((x): x is string => x !== null);
     return { dates, asks };
   }

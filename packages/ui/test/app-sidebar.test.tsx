@@ -14,7 +14,7 @@ const base: SidebarProps = {
         { id: "approvals", label: "Approvals", href: "/approvals", icon: ClipboardCheck, current: false, count: 4, countLabel: "need review" },
       ],
     },
-    { id: "caseload", label: "Caseload", items: [{ id: "clients", label: "Clients", href: "/clients", icon: Users, current: false }] },
+    { id: "caseload", label: "Caseload", items: [{ id: "clients", label: "Individuals", href: "/individuals", icon: Users, current: false }] },
     { id: "operations", label: "Operations", items: [] },
   ],
   user: { name: "Dev user", role: "Owner", initials: "DU", settingsHref: "/settings" },

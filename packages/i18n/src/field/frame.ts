@@ -3,7 +3,7 @@
 // sesión, registrar llegada y salida, centro, línea de crisis.
 
 const en = {
-  places: { main: "Main", today: "Today", clients: "Clients", crisis: "Crisis", chat: "Chat", me: "Me", unreadWord: "unread", unread: (n: number) => (n === 1 ? "1 unread" : `${n} unread`) },
+  places: { main: "Main", today: "Today", clients: "Individuals", crisis: "Crisis", chat: "Chat", me: "Me", unreadWord: "unread", unread: (n: number) => (n === 1 ? "1 unread" : `${n} unread`) },
   /** The six fixed status words (components.md), for a visit or session. */
   state: {
     scheduled: "Scheduled",
@@ -77,7 +77,7 @@ const en = {
         ? "1 item waits to send. It stays on this device and sends after you sign in again."
         : `${n} items wait to send. They stay on this device and send after you sign in again.`,
     language: "Language",
-    languageText: "The app's words, dates and times. Client names and notes stay as they were written.",
+    languageText: "The app's words, dates and times. Individuals' names and notes stay as they were written.",
     languageSaved: "Language saved",
     languageFailed: "The language was not saved. Check the connection and try again.",
     /** STAFF-01: how the person's title reads in Spanish on the family portal. */
@@ -89,7 +89,7 @@ const en = {
 };
 
 const es: typeof en = {
-  places: { main: "Principal", today: "Hoy", clients: "Clientes", crisis: "Crisis", chat: "Chat", me: "Yo", unreadWord: "sin leer", unread: (n: number) => (n === 1 ? "1 sin leer" : `${n} sin leer`) },
+  places: { main: "Principal", today: "Hoy", clients: "Personas", crisis: "Crisis", chat: "Chat", me: "Yo", unreadWord: "sin leer", unread: (n: number) => (n === 1 ? "1 sin leer" : `${n} sin leer`) },
   state: {
     scheduled: "Programada",
     inProgress: "En curso",
@@ -152,7 +152,7 @@ const es: typeof en = {
         ? "1 elemento espera para enviarse. Se queda en este dispositivo y se envía cuando vuelva a iniciar sesión."
         : `${n} elementos esperan para enviarse. Se quedan en este dispositivo y se envían cuando vuelva a iniciar sesión.`,
     language: "Idioma",
-    languageText: "Las palabras, fechas y horas de la app. Los nombres de clientes y las notas quedan como se escribieron.",
+    languageText: "Las palabras, fechas y horas de la app. Los nombres de las personas y las notas quedan como se escribieron.",
     languageSaved: "Idioma guardado",
     languageFailed: "El idioma no se guardó. Revise la conexión e intente de nuevo.",
     titleForm: "Su cargo en español",

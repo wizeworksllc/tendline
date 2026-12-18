@@ -236,7 +236,7 @@ const en: AuthWords = {
   setDoneBody: "Sign in with your email and your new password.",
 
   twoStepTitle: "Turn on two-step sign-in",
-  twoStepLede: "Each sign-in needs your password and a code from an app on your phone. This keeps client records safe if someone learns your password.",
+  twoStepLede: "Each sign-in needs your password and a code from an app on your phone. This keeps the records of the people you serve safe if someone learns your password.",
   stepPassword: "Confirm your password",
   stepScan: "Scan the code",
   stepCodes: "Save backup codes",
@@ -267,7 +267,7 @@ const en: AuthWords = {
   aboutTitle: (app, agency) =>
     app === "staff" ? `${agency} staff app` : app === "field" ? `${agency} consultant app` : `${agency} portal for families and home staff`,
   aboutBody: {
-    staff: "For the office and supervisors: clients, plans, visits, approvals and billing.",
+    staff: "For the office and supervisors: individuals, plans, visits, approvals and billing.",
     field: "Check in at each visit, write the session note and log your miles, on your phone.",
     portal: "Read and sign the plans sent to you, and finish the training you are given.",
   },
@@ -365,7 +365,7 @@ const es: AuthWords = {
   setDoneBody: "Entre con su correo y su contraseña nueva.",
 
   twoStepTitle: "Active el acceso en dos pasos",
-  twoStepLede: "Cada vez que entre necesitará su contraseña y un código de una aplicación en su teléfono. Así los expedientes de los clientes siguen seguros aunque alguien conozca su contraseña.",
+  twoStepLede: "Cada vez que entre necesitará su contraseña y un código de una aplicación en su teléfono. Así los expedientes de las personas que atienden siguen seguros aunque alguien conozca su contraseña.",
   stepPassword: "Confirme su contraseña",
   stepScan: "Escanee el código",
   stepCodes: "Guarde los códigos de respaldo",
@@ -400,7 +400,7 @@ const es: AuthWords = {
         ? `Aplicación de consultores de ${agency}`
         : `Portal de ${agency} para familias y personal del hogar`,
   aboutBody: {
-    staff: "Para la oficina y los supervisores: clientes, planes, visitas, aprobaciones y facturación.",
+    staff: "Para la oficina y los supervisores: personas atendidas, planes, visitas, aprobaciones y facturación.",
     field: "Registre su llegada a cada visita, escriba la nota de la sesión y anote sus millas, en su teléfono.",
     portal: "Lea y firme los planes que le envían y termine la capacitación que le asignan.",
   },

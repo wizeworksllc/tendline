@@ -75,7 +75,7 @@ describe("CSV import (PLAT-13)", () => {
     expect(saved.status).toBe(201);
     expect((await saved.json()) as ImportResult).toEqual({ kind: "clients", added: 2, updated: 0 });
     const again = (await (await send("/settings/import/clients/preview", good, asStaff(owner))).json()) as ImportPreview;
-    expect(again.rows[0]!.problems).toContain("A client with UCI 9100001 is already in Tendline");
+    expect(again.rows[0]!.problems).toContain("An individual with UCI 9100001 is already in Tendline");
 
     const log = (await (await call(`/settings/audit?staff=${owner}`, { headers: asStaff(owner) })).json()) as AuditLog;
     expect(log.items.find((e) => e.entity === "import")?.detail).toMatchObject({ kind: "clients", count: 2 });
@@ -94,7 +94,7 @@ describe("CSV import (PLAT-13)", () => {
   it("PLAT-13 adds contacts to clients found by UCI", async () => {
     const csv = ["client_uci,name,relationship,phone,email,contact_by", "9100001,Rosa Fixture,parent,(559) 555-0171,,call;text", "9999999,Nobody Fixture,parent,(559) 555-0172,,call"].join("\n");
     const preview = (await (await send("/settings/import/contacts/preview", csv, asStaff(owner))).json()) as ImportPreview;
-    expect(preview.rows[1]!.problems).toEqual(["No client with UCI 9999999. Import the clients first"]);
+    expect(preview.rows[1]!.problems).toEqual(["No individual with UCI 9999999. Import the individuals first"]);
     const ok = await send("/settings/import/contacts", csv.split("\n").slice(0, 2).join("\n"), asStaff(owner));
     expect(ok.status).toBe(201);
     // The contact went on the client the import added, found through its audit entry.
@@ -130,6 +130,6 @@ describe("CSV import (PLAT-13)", () => {
     expect(preview.rows[1]!.problems[0]).toMatch(/No service with code 000/);
     expect((await send("/settings/import/authorizations", csv.split("\n").slice(0, 2).join("\n"), asStaff(owner))).status).toBe(201);
     const again = (await (await send("/settings/import/authorizations/preview", csv.split("\n").slice(0, 2).join("\n"), asStaff(owner))).json()) as ImportPreview;
-    expect(again.rows[0]!.problems).toEqual(["Authorization FX-2026-1 is already on this client"]);
+    expect(again.rows[0]!.problems).toEqual(["Authorization FX-2026-1 is already on this individual"]);
   });
 });

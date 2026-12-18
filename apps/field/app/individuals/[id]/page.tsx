@@ -51,7 +51,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <AppBar start={<BackLink href="/clients" label={t.clients.back} />} title={`${c.firstName} ${c.lastName}`} />
+      <AppBar start={<BackLink href="/individuals" label={t.clients.back} />} title={`${c.firstName} ${c.lastName}`} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 lg:pb-12 md:gap-5`}>
         <p className="text-sm text-secondary">
           {[c.uci && t.clients.uci(c.uci), t.clients.speaks(terms.language[c.language])].filter(Boolean).join(" · ")}
@@ -132,7 +132,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </div>
           <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
             {k.plan ? (
-              <PlanSteps plan={k.plan} fullHref={`/plans/${k.plan.id}?from=/clients/${id}`} />
+              <PlanSteps plan={k.plan} fullHref={`/plans/${k.plan.id}?from=/individuals/${id}`} />
             ) : (
               <Card>
                 <CardBody>

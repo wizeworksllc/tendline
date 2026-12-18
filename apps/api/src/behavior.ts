@@ -73,7 +73,7 @@ export function behaviorRoutes(db: Db) {
       if (!(NOTE_OPEN_STATUSES as readonly string[]).includes(v.status)) throw new Invalid("The note is signed, so the behavior data is locked");
       const allowed = new Set((await behaviorsFor(tx, id, v.clientId)).map((b) => b.behavior));
       const stranger = tallies.find((t) => !allowed.has(t.behavior));
-      if (stranger) throw new Invalid(`${stranger.behavior} is not a target behavior in the client's plan`);
+      if (stranger) throw new Invalid(`${stranger.behavior} is not a target behavior in the individual's plan`);
       await tx.delete(visitBehaviors).where(eq(visitBehaviors.visitId, id));
       // A zero is kept: "it did not happen" is data, and it is not the same as "not counted".
       if (tallies.length) await tx.insert(visitBehaviors).values(tallies.map((t) => ({ visitId: id, ...t, updatedBy: c.var.userId })));
