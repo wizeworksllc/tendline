@@ -68,7 +68,7 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                   <tr key={a.id} className="row-link-host">
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/clients/${a.client.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{listName(a.client)}</Link>
+                        <Link href={`/individuals/${a.client.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{listName(a.client)}</Link>
                         <span className="text-sm text-secondary">{a.bcba ? w.bcba(a.bcba.name) : w.noBcba}</span>
                         {/* Narrower than a full table: the renewal sits under the client instead of squeezing every column. */}
                         <span className="mt-1 self-start @4xl:hidden"><Renewal s={s} /></span>

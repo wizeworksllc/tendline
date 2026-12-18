@@ -54,7 +54,7 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                   <ul className="flex flex-col gap-0.5">
                     {p.clients.map((c) => (
                       <li key={c.id}>
-                        <Link href={`/clients/${c.id}/contacts`} className="link link-hover" aria-label={w.contactsOf(clientInitials(c))}>
+                        <Link href={`/individuals/${c.id}/contacts`} className="link link-hover" aria-label={w.contactsOf(clientInitials(c))}>
                           {clientInitials(c)}
                         </Link>
                         <span className="text-secondary">, {terms.contactRelationship[c.relationship].toLocaleLowerCase()}</span>

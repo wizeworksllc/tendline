@@ -55,7 +55,7 @@ test.describe("flow 6: crisis call", () => {
     // CRISIS-05: the office and the client's BCBA see the call on the client's record.
     const staff = await atDesk(browser, "owner");
     const record = await staff.newPage();
-    await record.goto(`${ORIGINS.staff}/clients/${client!.id}/crisis-calls`);
+    await record.goto(`${ORIGINS.staff}/individuals/${client!.id}/crisis-calls`);
     const call = record.getByRole("link").filter({ hasText: happened });
     await expect(call).toBeVisible();
     await call.click();

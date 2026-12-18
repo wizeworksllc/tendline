@@ -46,7 +46,7 @@ async function Records({ records, held }: { records: RetentionRecord[]; held?: b
           {records.map((r) => (
             <tr key={r.clientId} className="row-link-host">
               <th scope="row" className="font-normal">
-                <Link href={`/clients/${r.clientId}`} className="link link-hover font-semibold row-link">{r.name}</Link>
+                <Link href={`/individuals/${r.clientId}`} className="link link-hover font-semibold row-link">{r.name}</Link>
                 <span className="block text-secondary @2xl:hidden">{w.dischargedOn(f.date(r.discharged))}</span>
                 <span className="block text-secondary @2xl:hidden">{w.keepUntilDay(f.date(r.keepUntil))}</span>
                 {held && <span className="block text-secondary @2xl:hidden">{r.hold}</span>}

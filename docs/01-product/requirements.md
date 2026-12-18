@@ -85,6 +85,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | CLIENT-06 | M | Discharge | Closing a client ends authorizations, deactivates their card token and retains the record per retention rules |
 | CLIENT-07 | M | Documents | Upload and view files on the record; share to portal explicitly |
 | CLIENT-08 | A | AI note checks | Notes checked for documentation gaps before billing (AI pack) |
+| CLIENT-09 | M | Profile | One tab holds all the record knows about the person (D-89): names, birth date, UCI, language, home, community partner and places, Regional Center, services, BCBA, Service Coordinator, and their diagnoses (name, ICD-10 code, date). A diagnosis can be added, edited and removed; it is on a record once; an accepted referral's diagnosis carries over; Billing and the crisis line never see one; every read and change is audited without its text. More fields when T&K lists them |
 
 ## BILL: Billing
 
@@ -334,6 +335,7 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | VISIT-16 | B | Service log PDF | A visit with a signed note downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, the note field by field, behaviors counted, goal data (GOAL-03), who signed and when, and who approved. The file name and PDF title carry no client name. Opening it is audited |
+| VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page |
 
 ### RPT: Clinical report deadlines
 

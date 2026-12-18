@@ -22,7 +22,7 @@ test.describe("flow 8: lost or damaged card", () => {
     // The office replaces the card, saying why.
     const staff = await atDesk(browser, "owner");
     const record = await staff.newPage();
-    await record.goto(`${ORIGINS.staff}/clients/${client.id}/card`);
+    await record.goto(`${ORIGINS.staff}/individuals/${client.id}/card`);
     await expect(record.getByText(`Card ${oldCard}, issued`)).toBeVisible();
     await record.getByRole("button", { name: "Replace card…" }).click();
     const dialog = record.getByRole("dialog", { name: `Replace card ${oldCard}?` });

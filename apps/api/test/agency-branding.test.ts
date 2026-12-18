@@ -63,7 +63,7 @@ describe("agency branding on Settings: Branding (TEN-03, TEN-04)", () => {
     const words = { clients: { en: "Learners", es: "Estudiantes" }, visits: { en: " ", es: "" } };
     expect((await send("words", { words }, "PUT")).status).toBe(204);
     expect((await branding()).terminology).toEqual({ clients: { en: "Learners", es: "Estudiantes" } });
-    expect(await message(await send("words", { words: { clients: { en: "Learners", es: "" } } }, "PUT"))).toBe("Enter the name for clients in English and in Spanish, or clear both");
+    expect(await message(await send("words", { words: { clients: { en: "Learners", es: "" } } }, "PUT"))).toBe("Enter the name for individuals in English and in Spanish, or clear both");
     expect(await message(await send("words", { words: { collapse: { en: "Fold", es: "Plegar" } } }, "PUT"))).toBe('"collapse" is not a page an agency can rename');
   });
 

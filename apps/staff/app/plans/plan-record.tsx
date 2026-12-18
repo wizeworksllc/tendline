@@ -47,7 +47,7 @@ export async function PlanRecord({
     <article aria-labelledby="plan-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/plans">{w.title}</Link></li>
-        <li><Link href={`/clients/${plan.client.id}`}>{listName(plan.client)}</Link></li>
+        <li><Link href={`/individuals/${plan.client.id}`}>{listName(plan.client)}</Link></li>
         <li><span aria-current="page">{terms.planType[plan.type]}</span></li>
       </Breadcrumb>
 
@@ -508,7 +508,7 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
                 : w.untilSigned(plan.version)}
             {plan.card ? w.keepsQr(plan.card.shortCode) : w.noCard}
           </p>
-          <Link href={`/clients/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? w.printCard : w.openCard}</Link>
+          <Link href={`/individuals/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? w.printCard : w.openCard}</Link>
         </CardBody>
       </Card>
     </section>

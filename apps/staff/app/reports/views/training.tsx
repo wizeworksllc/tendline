@@ -103,7 +103,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
                           <span className="font-semibold">{p.person.name}</span>
                           <span className="text-sm text-secondary">
                             {terms.contactRelationship[p.person.relationship]} ·{" "}
-                            <Link href={`/clients/${p.person.clientId}`} className="link link-hover row-link">{p.person.client}</Link>
+                            <Link href={`/individuals/${p.person.clientId}`} className="link link-hover row-link">{p.person.client}</Link>
                           </span>
                         </>
                       )}

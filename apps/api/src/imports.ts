@@ -156,7 +156,7 @@ const CHECKERS: Record<ImportKind, Checker> = {
       again(r.uci!, problems, "UCI");
       if (r.uci && taken.has(r.uci)) problems.push(`A client with UCI ${r.uci} is already in Tendline`);
       const rc = r.regional_center ? center(r.regional_center) : null;
-      if (r.regional_center && !rc) problems.push(`No Regional Center named "${r.regional_center}". Use a name or short name from Settings: Regional Centers`);
+      if (r.regional_center && !rc) problems.push(`No Regional Center named "${r.regional_center}". Use a name or short name from the Regional Centers page`);
       const body: Record<string, unknown> = {
         firstName: r.first_name,
         lastName: r.last_name,
@@ -298,7 +298,7 @@ const CHECKERS: Record<ImportKind, Checker> = {
       if (client && r.service_code) {
         const code = lower(r.service_code);
         const matches = services.filter((s) => s.regionalCenterId === client.rc && (lower(s.serviceCode) === code || (s.subCode && lower(`${s.serviceCode}-${s.subCode}`) === code)));
-        if (!matches.length) problems.push(`No service with code ${r.service_code} at this client's Regional Center. See Settings: Regional Centers`);
+        if (!matches.length) problems.push(`No service with code ${r.service_code} at this client's Regional Center. See the Regional Centers page`);
         else if (matches.length > 1) problems.push(`More than one service has code ${r.service_code} at this client's Regional Center. Add the sub-code, as ${r.service_code}-<sub-code>`);
         else serviceId = matches[0]!.id;
       }

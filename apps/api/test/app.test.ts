@@ -1858,7 +1858,7 @@ describe("visits (VISIT-01)", () => {
     for (const [o, before] of opsBefore) {
       const notices = await reprints(o);
       expect(notices).toHaveLength(before + 1);
-      expect(notices[0]!.href).toBe(`/clients/${manual.client.id}/card`);
+      expect(notices[0]!.href).toBe(`/individuals/${manual.client.id}/card`);
       // CLIENT-01: Operations sees every client by full name.
       expect(notices[0]!.subject).toBe("Fixture, Visita");
     }

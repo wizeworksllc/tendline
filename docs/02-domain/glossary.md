@@ -12,6 +12,7 @@ Status: **Draft**
 | Behavior & Crisis Consultant | T&K field staff who deliver services in homes and facilities |
 | Card token | The random code inside a client's QR card. Holds no client information |
 | CMIA | California Confidentiality of Medical Information Act |
+| Community partner | A group home, day program or supported living site, or a customer who pays the agency directly (private pay) |
 | Crisis Behavior Management | T&K's most intensive service: crisis plan, de-escalation guide, H.E.L.P. card and 24/7 crisis line |
 | Crisis Prevention & Intervention Plan | The person-centered plan for preventing and handling a crisis |
 | DDS | California Department of Developmental Services |
@@ -22,6 +23,7 @@ Status: **Draft**
 | Gate 2 | SharePoint no longer needed for daily work |
 | H.E.L.P. card | The personal crisis card T&K gives crisis clients. In the platform, it also carries the QR code for visit check-in |
 | HIPAA | Health Insurance Portability and Accountability Act |
+| Individual | The person served. The staff app says individual (D-89); code, the API and these docs say client |
 | IPP | Individual Program Plan, the Regional Center's plan for a client |
 | Month lock | The point after billing when a month's approved visits can no longer change without a logged override |
 | NFC | Near-field communication. Tap cards planned for Phase 4 |

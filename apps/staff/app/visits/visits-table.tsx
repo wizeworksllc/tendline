@@ -46,7 +46,7 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
                   <span className="text-secondary @3xl:hidden"> · {v.staff.name}</span>
                 </td>
                 <th scope="row">
-                  <Link href={`/clients/${v.client.id}`} className="link link-hover row-link-over">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
+                  <Link href={`/individuals/${v.client.id}`} className="link link-hover row-link-over">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
                 </th>
                 <td className="hidden @3xl:table-cell">
                   <div className="flex flex-col gap-0.5">

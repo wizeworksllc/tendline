@@ -46,6 +46,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/clients/:id/authorizations/:id/(renewal-draft|renewal-requests/:id/file)"), need("authorizations", "write")],
   // What removing someone changes: only for those who can remove them. It names the contact.
   [READ, p("/clients/:id/(contacts|team)/:id/impact"), need("client_details", "write")],
+  // CLIENT-09: billing and the crisis line do not read what a client is diagnosed with.
+  [READ, p("/clients/:id/diagnoses"), need("diagnoses", "read")],
+  [WRITE, p("/clients/:id/diagnoses(/.*)?"), need("diagnoses", "write")],
   [READ, p("/clients/:id/plans"), need("plans", "read")],
   // RPT-01: a client's report schedules.
   [READ, p("/clients/:id/report-deadlines"), need("report_deadlines", "read")],

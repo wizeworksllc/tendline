@@ -83,19 +83,19 @@ is a `major` issue, not a rating.**
 | Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone could not bill #016 (fixed, D-57) | P02 |
 | Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
 | Calendar | `/calendar` | — | — | | |
-| Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
-| Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020, nothing said the crisis line could not find a client with a card #033 (both fixed); Visits says nothing of a booked visit until it starts | P03, P07 |
-| Client: Authorizations | `/clients/[id]/authorizations` | 8 | 7 | a change of terms from a later date is refused for a booked visit; say that version 2 covers the whole period | P03 |
-| Client card | `/clients/[id]/card` | 8 | 8 | issued with no confirm; print shows only the card, no name | P03 |
-| Client: Contacts | `/clients/[id]/contacts` | 8 | 6 → 8 | the referral's parent did not come over #019, new contact started in English #022 (both fixed) | P03 |
-| Client: Crisis calls | `/clients/[id]/crisis-calls` | 7 → 8 | 8 | steps ran together and an empty field showed blank #037 (fixed); at 360 the three numbers squeeze 'Visits sent' onto two lines | P07 |
-| Client: Documents | `/clients/[id]/documents` | 8 | 8 | the referral PDF arrives with its file name as title | P03 |
-| Client: Goals | `/clients/[id]/goals` | 7 → 9 | 7 → 9 | Export and Add goal touched, switch sat uneven, lede said the family sees every goal; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
-| Client: Goal | `/clients/[id]/goals/[goalId]` | 7 → 9 | 8 → 9 | pills took four rows on a phone, an empty Out of column, a wrapped label; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| Individuals | `/individuals` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
+| Client profile | `/individuals/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020, nothing said the crisis line could not find a client with a card #033 (both fixed); Visits says nothing of a booked visit until it starts | P03, P07 |
+| Client: Authorizations | `/individuals/[id]/authorizations` | 8 | 7 | a change of terms from a later date is refused for a booked visit; say that version 2 covers the whole period | P03 |
+| Client card | `/individuals/[id]/card` | 8 | 8 | issued with no confirm; print shows only the card, no name | P03 |
+| Client: Contacts | `/individuals/[id]/contacts` | 8 | 6 → 8 | the referral's parent did not come over #019, new contact started in English #022 (both fixed) | P03 |
+| Client: Crisis calls | `/individuals/[id]/crisis-calls` | 7 → 8 | 8 | steps ran together and an empty field showed blank #037 (fixed); at 360 the three numbers squeeze 'Visits sent' onto two lines | P07 |
+| Client: Documents | `/individuals/[id]/documents` | 8 | 8 | the referral PDF arrives with its file name as title | P03 |
+| Client: Goals | `/individuals/[id]/goals` | 7 → 9 | 7 → 9 | Export and Add goal touched, switch sat uneven, lede said the family sees every goal; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| Client: Goal | `/individuals/[id]/goals/[goalId]` | 7 → 9 | 8 → 9 | pills took four rows on a phone, an empty Out of column, a wrapped label; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
 | /clients/[id]/incidents | `/clients/[id]/incidents` | — | — | | |
-| Client: Plans | `/clients/[id]/plans` | — | — | | |
-| Client: Team | `/clients/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
-| Client: Visits | `/clients/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
+| Client: Plans | `/individuals/[id]/plans` | — | — | | |
+| Client: Team | `/individuals/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
+| Client: Visits | `/individuals/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
 | /conversations | `/conversations` | — | — | | |
 | /conversations/[id] | `/conversations/[id]` | — | — | | |
 | Crisis line | `/crisis` | 8 | 6 → 8 (P07); 3 → 8 (P10) | Add shift stopped after a typed date #034, said a deactivated person was on call #075 (both fixed); 'Needs someone' was cut off at 360 (fixed with #076); a new shift starts after the last one, not in the gap that needs filling | P07, P10 |
@@ -132,8 +132,8 @@ is a `major` issue, not a rating.**
 | Settings: Calendar sync | `/settings/calendar-sync` | 9 | 9 | warns that no provider is set up yet (D-86); seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
 | Settings: Data export | `/settings/data-export` | 8 | 9 | settings sub-nav group labels sit nearer the row below than the row above | P10 |
 | Settings: Domains | `/settings/domains` | — | — | | |
-| Settings: Facilities | `/settings/facilities` | 8 | 7 | every address 'Not found on the map' in dev (no geocoder, D-27); no house-manager or portal contact on a facility #017 | P02 |
-| Settings: Facilities | `/settings/facilities/[id]` | 8 | 7 | session booking by keyboard takes 44 Tabs; change and cancel are clear; cancel reason shows in the row | P02 |
+| Community partners | `/community-partners` | 8 | 7 | every address 'Not found on the map' in dev (no geocoder, D-27); no house-manager or portal contact on a facility #017 | P02 |
+| Community partner | `/community-partners/[id]` | 8 | 7 | session booking by keyboard takes 44 Tabs; change and cancel are clear; cancel reason shows in the row | P02 |
 | Settings: General | `/settings/general` | 8 | 8 | crisis line and main phone look alike; say which one families see | P01 |
 | Settings: Holidays | `/settings/holidays` | 8 | 8 | no 'add next year's usual holidays' shortcut | P01 |
 | Settings: Import | `/settings/import` | — | — | | |
@@ -146,7 +146,7 @@ is a `major` issue, not a rating.**
 | Settings: Plan templates | `/settings/plan-templates` | 8 | 7 → 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps; no word that counters need a target table #032 (fixed); a used section's kind can't change, so a new section starts empty | P01, P04 |
 | Settings: Profile | `/settings/profile` | — | — | | |
 | Settings: Record retention | `/settings/record-retention` | 8 | 8 | '0 discharged clients' records are kept' reads oddly; at 360 px the settings tabs cut 'Record reten…' | P10 |
-| Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
+| Regional Centers | `/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
 | /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | 8 | 6 | Add and Edit buttons shown to a role that only reads #041 (scope); 'Needs a sample invoice' does not say who may confirm it | P08 |
 | Settings: Report deadlines | `/settings/report-deadlines` | — | — | | |
 | Settings: Sidebar | `/settings/sidebar` | — | — | | |

@@ -30,6 +30,8 @@ import {
   CONTACT_RELATIONSHIPS,
   LEGAL_REPRESENTATIVES,
   type ContactInput,
+  DIAGNOSIS_NAME_MAX,
+  type DiagnosisInput,
   type TeamMemberInput,
   MANUAL_REASONS,
   type GeoPoint,
@@ -1264,6 +1266,18 @@ export function parseContact(raw: unknown): ContactInput {
     releaseExpiresOn: speaksForClient ? null : release,
     houseManager: houseManagerOf(b.houseManager, relationship),
   };
+}
+
+const ICD10 = /^[A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/;
+
+/** CLIENT-09: a diagnosis in words, with its ICD-10 code and day when they are known. */
+export function parseDiagnosis(raw: unknown): DiagnosisInput {
+  const b = asBody(raw);
+  const code = optionalText(b.code, "ICD-10 code", 8)?.toUpperCase() ?? null;
+  if (code && !ICD10.test(code)) throw new Invalid("Enter the ICD-10 code as on the report, for example F84.0");
+  const diagnosedOn = optionalText(b.diagnosedOn, "Date diagnosed", 10);
+  if (diagnosedOn && isoDate(diagnosedOn, "Date diagnosed") > latestToday()) throw new Invalid("Date diagnosed can't be in the future");
+  return { name: requiredText(b.name, "Diagnosis", 1, DIAGNOSIS_NAME_MAX), code, diagnosedOn };
 }
 
 /** PORTAL-04: only a facility contact can be a house manager. */

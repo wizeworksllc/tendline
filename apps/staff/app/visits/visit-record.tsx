@@ -94,7 +94,7 @@ export async function VisitRecord({
             </>
           )}
           {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
-          <Link href={`/clients/${v.client.id}`} className="btn">{t.openClient}</Link>
+          <Link href={`/individuals/${v.client.id}`} className="btn">{t.openClient}</Link>
           {/* VISIT-16: once the note is signed, the visit as one PDF. */}
           {canServiceLog && note?.note?.signedAt && (
             <a href={`/visits/${v.id}/service-log`} target="_blank" rel="noopener" className="btn">
@@ -281,7 +281,7 @@ export async function VisitRecord({
           <Heading level={2} size={5} id="client" className="flex min-h-9 items-center">{t.clientAndConsultant}</Heading>
           <Definitions
             rows={[
-              [t.client, <Link key="c" href={`/clients/${v.client.id}`} className="link link-primary">{name}</Link>],
+              [t.client, <Link key="c" href={`/individuals/${v.client.id}`} className="link link-primary">{name}</Link>],
               ["UCI", v.client.uci ? <MaskedUci key="u" uci={v.client.uci} /> : <Muted key="u">{t.notSet}</Muted>],
               [t.consultant, <Link key="s" href={`/staff/${v.staff.id}`} className="link link-primary">{v.staff.name}</Link>],
               [t.location, v.facility ? <span key="l">{v.facility.name}</span> : terms.visitLocation[v.location]],

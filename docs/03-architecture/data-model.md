@@ -190,6 +190,10 @@ Built in migration 0153 (CONTENT-09): an event on the company calendar. `title` 
 ### ClientPlace
 Built in migration 0090 (VISIT-03, APPR-02): `client_id`, `name` (2 to 80 characters), `lat`, `lng`, `visit_id` (the visit it was saved from), `created_by`, `created_at`. An approver saves one from a visit checked in away from home; later check-ins within the agency's radius of it pass the location check. Staff remove it on the client's Profile. Client scope applies; the portal never sees it. Audit rows say a place was saved or removed, never its name.
 
+### ClientDiagnosis
+
+Built in migration 0166 (CLIENT-09, D-89): `client_id`, `name` (1 to 300 characters), `code` (ICD-10, optional), `diagnosed_on` (optional), `archived_at`. A name is on a client's record once. It follows the client's scope and is closed to the portal. Accepting a referral adds the one the coordinator wrote; the migration did the same for referrals accepted before.
+
 ### ClientTeam, ClientContact
 Built in migration 0025. ClientTeam (CLIENT-05): `client_id`, `staff_id`, `role` (Consultant, Crisis line backup, BCBA), `note` (what they do, 120 characters), `started_on`, `ended_on`. One current row per person and role; leaving the team sets `ended_on` and keeps the row. The supervisor stays `clients.bcba_id`.
 

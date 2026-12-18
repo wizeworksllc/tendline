@@ -69,24 +69,24 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return isReport(e.detail.report) ? { text: `${kind}: ${words.report[e.detail.report]}`, href: `/reports/${e.detail.report}` } : { text: kind, href: "/reports" };
     case "client":
       return e.client
-        ? { text: [`${kind} ${initials}`, e.action === "update" ? clientFields(e.detail.fields, lang) : ""].filter(Boolean).join(" · "), href: `/clients/${e.client.id}` }
-        : list("/clients");
+        ? { text: [`${kind} ${initials}`, e.action === "update" ? clientFields(e.detail.fields, lang) : ""].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}` }
+        : list("/individuals");
     case "visit":
       return e.entityId ? { text: `${kind} · ${initials ?? w.clientRemoved}`, href: `/visits/${e.entityId}` } : list("/visits");
     case "plan":
       return e.entityId ? { text: `${kind} · ${initials ?? w.clientRemoved}`, href: `/plans/${e.entityId}` } : list("/plans");
     // RPT-01: a client's report schedule opens on the client's plans.
     case "report_deadline":
-      return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}/plans` } : { text: kind, href: null };
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/plans` } : { text: kind, href: null };
     // SUP-01: a supervision opens on the Supervision report.
     case "supervision":
       return { text: e.client ? `${kind} · ${initials}` : kind, href: "/reports/supervision" };
     // GOAL-01: a goal opens on its chart; the export opens the client's goals.
     case "goal":
-      return e.client ? { text: `${kind} · ${initials}`, href: e.entityId ? `/clients/${e.client.id}/goals/${e.entityId}` : `/clients/${e.client.id}/goals` } : { text: kind, href: null };
+      return e.client ? { text: `${kind} · ${initials}`, href: e.entityId ? `/individuals/${e.client.id}/goals/${e.entityId}` : `/individuals/${e.client.id}/goals` } : { text: kind, href: null };
     case "authorization":
     case "crisis_call":
-      return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}` } : list(e.entity === "crisis_call" ? "/crisis/calls" : "/clients");
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}` } : list(e.entity === "crisis_call" ? "/crisis/calls" : "/individuals");
     case "referral":
       return e.entityId ? { text: `${kind} · ${e.name ?? w.removed}`, href: `/referrals?referral=${e.entityId}` } : list("/referrals");
     case "staff":
@@ -112,8 +112,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     }
     case "photo":
       // PLAT-12: a client's photo names the client by initials, as every client entry does.
-      if (e.client) return { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}` };
-      if (e.detail.facilityId) return { text: `${kind} · ${e.name ?? w.removed}`, href: `/settings/facilities/${e.detail.facilityId}` };
+      if (e.client) return { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}` };
+      if (e.detail.facilityId) return { text: `${kind} · ${e.name ?? w.removed}`, href: `/community-partners/${e.detail.facilityId}` };
       return { text: `${kind} · ${e.name ?? w.staffMember}`, href: e.detail.staffId ? `/staff/${e.detail.staffId}` : null };
     case "invoice":
       return { text: e.name ? `${kind} · ${e.name}` : e.detail.list ? w.list(kind) : kind, href: "/billing" };
@@ -124,11 +124,11 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     case "private_invoice":
       return e.entityId ? { text: kind, href: `/billing/private-pay/${e.entityId}` } : list("/billing/private-pay");
     case "facility":
-      return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/settings/facilities/${e.entityId}` : "/settings/facilities" };
+      return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/community-partners/${e.entityId}` : "/community-partners" };
     case "facility_session":
-      return { text: `${kind} · ${e.name ?? w.removed}`, href: "/settings/facilities" };
+      return { text: `${kind} · ${e.name ?? w.removed}`, href: "/community-partners" };
     case "regional_center":
-      return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/settings/regional-centers/${e.entityId}` : null };
+      return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/regional-centers/${e.entityId}` : null };
     case "content":
       return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/library/${e.entityId}` : "/library" };
     case "vendor_service":
@@ -187,16 +187,19 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: "/settings/data-export" };
     case "card":
       // CLIENT-04: the card code, never its token.
-      return e.client ? { text: [kind, e.detail.card, initials].filter(Boolean).join(" · "), href: `/clients/${e.client.id}/card` } : { text: kind, href: null };
+      return e.client ? { text: [kind, e.detail.card, initials].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}/card` } : { text: kind, href: null };
     case "support_access":
       // TEN-10: who from Tendline, why, and until when; or that it ended.
       return { text: e.detail.event === "ended" ? w.ended(kind) : [kind, e.detail.operator, e.detail.reason, e.detail.ticket].filter(Boolean).join(" · "), href: null };
     case "team_member":
-      return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}/team` } : { text: kind, href: null };
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/team` } : { text: kind, href: null };
+    case "diagnosis":
+      // CLIENT-09: never the diagnosis itself.
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/profile` } : { text: kind, href: null };
     case "contact":
-      return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}/contacts` } : { text: kind, href: null };
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/contacts` } : { text: kind, href: null };
     case "document":
-      return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}/documents` } : { text: kind, href: null };
+      return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/documents` } : { text: kind, href: null };
     case "course":
       return { text: e.detail.lesson ? `${kind} · ${w.lesson(String(e.detail.lesson))}${initials ? ` · ${initials}` : ""}` : kind, href: e.entityId ? `/training/${e.entityId}` : "/training" };
     case "enrollment": {
@@ -210,7 +213,7 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
               ? w.takenBack
               : null;
       const text = [kind, step, initials].filter(Boolean).join(" · ");
-      return { text, href: e.detail.course ? `/training/${e.detail.course}` : e.client ? `/clients/${e.client.id}/contacts` : null };
+      return { text, href: e.detail.course ? `/training/${e.detail.course}` : e.client ? `/individuals/${e.client.id}/contacts` : null };
     }
     case "incident":
       // QA-01: never the words reported.

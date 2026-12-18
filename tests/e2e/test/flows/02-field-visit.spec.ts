@@ -155,10 +155,10 @@ test.describe("flow 2: a field visit", () => {
     const ops = await atDesk(browser, "operations");
     const notices = await ops.newPage();
     await notices.goto(`${ORIGINS.staff}/notifications`);
-    const notice = notices.locator(`a[href="/clients/${client.id}/card"]`).first();
+    const notice = notices.locator(`a[href="/individuals/${client.id}/card"]`).first();
     await expect(notice).toContainText("Reprint the card");
     await notice.click();
-    await expect(notices).toHaveURL(new RegExp(`/clients/${client.id}/card$`));
+    await expect(notices).toHaveURL(new RegExp(`/individuals/${client.id}/card$`));
     await expect(notices.getByRole("button", { name: "Print card" })).toBeVisible();
     await ops.close();
   });

@@ -200,7 +200,6 @@ const en = {
       domains: { label: "Domains", summary: "Your web addresses, and the steps to connect your own." },
       website: { label: "Website", summary: "What the public website's footer shows: email, phone hours, tagline and BCBA certificate." },
       users: { label: "Users and roles", summary: "Who has a staff account, their roles, and what each role can do." },
-      "regional-centers": { label: "Regional Centers", summary: "" },
       holidays: { label: "Holidays", summary: "" },
       mileage: { label: "Mileage", summary: "The mileage rate and how drive distance is measured." },
       "payroll-file": { label: "Payroll file", summary: "How the pay period file is laid out for the payroll system." },
@@ -208,10 +207,6 @@ const en = {
       "time-off-kinds": { label: "Kinds of time off", summary: "The time off staff can ask for, and whether and how each is paid." },
       "note-templates": { label: "Note templates", summary: "Session note and document templates, per service." },
       "plan-templates": { label: "Plan templates", summary: "The sections, signers and review time of each kind of plan." },
-      facilities: {
-        label: "Facilities",
-        summary: "Group homes, day programs and supported living sites, with the address check-in is measured against.",
-      },
       "visit-verification": { label: "Visit verification", summary: "Check-in radius and the thresholds that flag a visit for review." },
       "report-deadlines": { label: "Report deadlines", summary: "When the writer of a clinical report and their supervisor hear it is due." },
       supervision: { label: "Supervision", summary: "The monthly supervision each consultant needs: a share of their hours and a number of meetings." },
@@ -469,7 +464,6 @@ const es: Words = {
         summary: "Lo que muestra el pie del sitio web público: correo, horario telefónico, lema y certificado de BCBA.",
       },
       users: { label: "Usuarios y roles", summary: "Quién tiene cuenta del personal, sus roles y lo que puede hacer cada rol." },
-      "regional-centers": { label: "Centros Regionales", summary: "" },
       holidays: { label: "Días festivos", summary: "" },
       mileage: { label: "Millaje", summary: "La tarifa por milla y cómo se mide la distancia manejada." },
       "payroll-file": { label: "Archivo de nómina", summary: "Cómo se organiza el archivo del período de pago para el sistema de nómina." },
@@ -477,10 +471,6 @@ const es: Words = {
       "time-off-kinds": { label: "Tipos de tiempo libre", summary: "El tiempo libre que puede pedir el personal, y si se paga y cómo." },
       "note-templates": { label: "Plantillas de notas", summary: "Plantillas de notas de sesión y de documentos, por servicio." },
       "plan-templates": { label: "Plantillas de planes", summary: "Las secciones, los firmantes y el plazo de revisión de cada tipo de plan." },
-      facilities: {
-        label: "Centros",
-        summary: "Hogares grupales, programas de día y sitios de vida con apoyo, con la dirección con la que se mide la llegada.",
-      },
       "visit-verification": {
         label: "Verificación de visitas",
         summary: "El radio de llegada y los límites que marcan una visita para revisión.",

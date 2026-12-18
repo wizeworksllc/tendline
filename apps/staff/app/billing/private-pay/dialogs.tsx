@@ -55,8 +55,11 @@ export function NewInvoiceDialog({ customers, customerId }: { customers: Custome
   );
 }
 
-/** BILL-07: the customer's details. A new customer goes to its page next, to add rates. */
-export function CustomerDialog({ customer }: { customer?: CustomerDetail }) {
+/**
+ * BILL-07: the customer's details. A new customer goes to its page next, to add rates.
+ * label: the button's words where adding a customer is not the page's main action (Community partners).
+ */
+export function CustomerDialog({ customer, label }: { customer?: CustomerDetail; label?: string }) {
   const w = useWords().t.office.ppDialog;
   const editing = Boolean(customer);
   return (
@@ -68,9 +71,9 @@ export function CustomerDialog({ customer }: { customer?: CustomerDetail }) {
             {w.editDetails}
           </Button>
         ) : (
-          <Button color="primary">
+          <Button color={label ? undefined : "primary"}>
             <Plus aria-hidden />
-            {w.addCustomer}
+            {label ?? w.addCustomer}
           </Button>
         )
       }

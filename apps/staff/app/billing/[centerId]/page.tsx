@@ -219,7 +219,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
             <AlertTitle>{s.notChecked(w.center.shortName ?? w.center.name)}</AlertTitle>
             <AlertDescription>
               {s.compare}{" "}
-              <Link href={`/settings/regional-centers/${w.center.id}`} className="link font-semibold">{s.centerSettings}</Link>.
+              <Link href={`/regional-centers/${w.center.id}`} className="link font-semibold">{s.centerSettings}</Link>.
             </AlertDescription>
           </AlertContent>
         </Alert>
@@ -342,7 +342,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
                 <tr key={l.authorization.id}>
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/clients/${l.client.id}`} className="link link-hover font-semibold">
+                      <Link href={`/individuals/${l.client.id}`} className="link link-hover font-semibold">
                         {l.client.lastName}, {l.client.firstName}
                       </Link>
                       <span className="text-sm text-secondary">

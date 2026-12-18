@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { roleCan } from "@tendline/contracts";
-import { listStaff } from "@/app/clients/data";
+import { listStaff } from "@/app/individuals/data";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";

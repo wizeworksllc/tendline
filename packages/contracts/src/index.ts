@@ -380,6 +380,7 @@ export const ROLE_CAPABILITIES = [
   "incidents",
   "supervision",
   "staff_messages",
+  "diagnoses",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -452,6 +453,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   supervision: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read", "write") },
   // MSG-01 to MSG-04 (D-75): every staff member writes to colleagues and reads only the conversations they are in.
   staff_messages: { owner: only("self", "read", "write"), operations: only("self", "read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
+  // CLIENT-09 (D-89): what a client is diagnosed with. Billing and the crisis line do not need it for their work.
+  diagnoses: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -662,8 +665,8 @@ export interface ClientDetail extends ClientSummary {
   updatedAt: string;
 }
 
-/** The tabs of a client's record (CLIENT-01). Each is its own URL under /clients/[id]. */
-export const CLIENT_TABS = ["overview", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
+/** The tabs of a client's record (CLIENT-01, CLIENT-09). Each is its own URL under the record's. */
+export const CLIENT_TABS = ["overview", "profile", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a card stopped working. */
@@ -793,6 +796,24 @@ export interface ContactInput {
   /** PORTAL-04: facility contacts only. */
   houseManager: boolean;
 }
+
+/** CLIENT-09: one diagnosis on a client's record. */
+export interface ClientDiagnosis {
+  id: string;
+  name: string;
+  /** The ICD-10 code, when it is known: "F84.0". */
+  code: string | null;
+  diagnosedOn: string | null;
+}
+
+/** GET /api/v1/clients/:id/diagnoses: the current ones, in the order they were added. */
+export interface ClientDiagnoses {
+  items: ClientDiagnosis[];
+}
+
+/** POST /api/v1/clients/:id/diagnoses and PUT .../diagnoses/:diagnosisId. */
+export type DiagnosisInput = Omit<ClientDiagnosis, "id">;
+export const DIAGNOSIS_NAME_MAX = 300;
 
 /** What an uploaded file on a client's record is (CLIENT-07). Plans are listed beside them but are their own records. */
 export const DOCUMENT_KINDS = ["consent", "authorization", "assessment", "referral", "report", "other"] as const;
@@ -1248,6 +1269,9 @@ export interface NavCounts {
 
 export const FACILITY_TYPES = ["group_home", "day_program", "supported_living", "other"] as const;
 export type FacilityType = (typeof FACILITY_TYPES)[number];
+/** VISIT-17: the Community partners filter: a kind of place, or everyone billed directly. Also the page's ?kind= values. */
+export const PARTNER_KINDS = [...FACILITY_TYPES, "private_pay"] as const;
+export type PartnerKind = (typeof PARTNER_KINDS)[number];
 
 export interface Facility {
   id: string;
@@ -4104,6 +4128,7 @@ export const AUDIT_ENTITIES = [
   "plan_template",
   "team_member",
   "contact",
+  "diagnosis",
   "document",
   "pay_period",
   "customer",

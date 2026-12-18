@@ -110,7 +110,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       <td className="text-end">
                         {setUp && (
                           <Link
-                            href={`/settings/regional-centers/${c.center.id}`}
+                            href={`/regional-centers/${c.center.id}`}
                             className="btn btn-sm row-link-over whitespace-nowrap max-sm:min-h-11"
                           >
                             {w.setUp}
@@ -142,7 +142,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               icon={<Receipt aria-hidden />}
               title={w.emptyTitle}
               description={w.emptyText}
-              actions={<Link href="/settings/regional-centers" className="btn">{w.emptyAction}</Link>}
+              actions={<Link href="/regional-centers" className="btn">{w.emptyAction}</Link>}
             />
           </CardBody>
         </Card>

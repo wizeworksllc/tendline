@@ -774,6 +774,21 @@ export const clientTeam = app.table("client_team", {
   endedBy: uuid("ended_by"),
 });
 
+/** CLIENT-09: what a client is diagnosed with (migration 0166). */
+export const clientDiagnoses = app.table("client_diagnoses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  name: text("name").notNull(),
+  code: text("code"),
+  diagnosedOn: date("diagnosed_on"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
 /** CLIENT-01: the people and places the agency may reach about a client (migration 0025). */
 export const clientContacts = app.table("client_contacts", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isDialablePhone } from "@tendline/contracts";
 import { staffFormat, staffWords } from "@tendline/i18n";
-import { releaseState } from "../app/clients/[id]/contacts/release-state";
+import { releaseState } from "../app/individuals/[id]/contacts/release-state";
 import { fileSize } from "../lib/format";
 
 describe("client record tabs (CLIENT-01, CLIENT-04, CLIENT-07)", () => {

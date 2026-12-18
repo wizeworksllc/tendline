@@ -4,7 +4,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBod
 import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts";
 import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { listStaff } from "@/app/clients/data";
+import { listStaff } from "@/app/individuals/data";
 import { at, handoffs, phoneStart, rosterColumns, spanLines, weekLabel } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";

@@ -36,10 +36,12 @@ export interface Rights {
   reportDeadlines: boolean;
   /** GOAL-01: adding and changing a client's goals. */
   goals: boolean;
+  /** CLIENT-09: adding and changing a client's diagnoses. */
+  diagnoses: boolean;
   /** Sees every client, so filters by BCBA or person make sense. */
   everyone: boolean;
   /** What the reader may open at all, for tabs and links. */
-  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; serviceLog: boolean; supervision: boolean };
+  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; diagnoses: boolean; auditLog: boolean; serviceLog: boolean; supervision: boolean };
 }
 
 export const rights = cache(async (): Promise<Rights> => {
@@ -63,6 +65,7 @@ export const rights = cache(async (): Promise<Rights> => {
     approve: roleCan(roles, "approve_visits", "approve"),
     reportDeadlines: w("report_deadlines"),
     goals: w("goals"),
+    diagnoses: w("diagnoses"),
     everyone: clientScopeOf(roles) === "all",
     see: {
       visits: roleCan(roles, "schedule", "read"),
@@ -72,6 +75,8 @@ export const rights = cache(async (): Promise<Rights> => {
       reports: roleCan(roles, "dashboards", "read"),
       reportDeadlines: roleCan(roles, "report_deadlines", "read"),
       goals: roleCan(roles, "goals", "read"),
+      diagnoses: roleCan(roles, "diagnoses", "read"),
+      auditLog: roleCan(roles, "audit_log", "read"),
       supervision: roleCan(roles, "supervision", "read"),
       // VISIT-16: the log prints the whole note, which billing (billing fields only) does not read.
       serviceLog: roles.some((r) => ROLE_ACCESS.session_notes[r]?.can.includes("read") && ROLE_ACCESS.session_notes[r]?.scope !== "billing_fields"),

@@ -25,6 +25,7 @@ import {
   type ReferralView,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { addDiagnosis } from "./diagnoses.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseReferral, parseReferralAccept, parseReferralMove } from "./parse.ts";
 import { guardAssignment } from "./staff.ts";
@@ -381,6 +382,11 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
             .returning({ id: clientContacts.id });
           await tx.insert(auditEvents).values(audit(c, "create", "contact", contact!.id, clientId, { relationship, referral: id }));
         }
+      }
+      // CLIENT-09: what the coordinator wrote as the diagnosis goes on the Profile tab, unless it is there already.
+      if (ref.diagnosis?.trim()) {
+        const diagnosis = await addDiagnosis(tx, clientId, { name: ref.diagnosis.trim(), code: null, diagnosedOn: null }, c.var.userId);
+        if (diagnosis) await tx.insert(auditEvents).values(audit(c, "create", "diagnosis", diagnosis, clientId, { referral: id }));
       }
       // REF-06: the files sent with the referral go on the client's record. Each is copied to the
       // record's own place in storage first, so a row never points at a file that is not there.

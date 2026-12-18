@@ -10,9 +10,9 @@ describe("navigation strings", () => {
   });
 
   it("NAV-12 applies a tenant's terminology over the default word (TEN-04)", () => {
-    const terminology = { clients: { en: "Individuals", es: "Personas" } };
-    expect(navText("clients", "en", terminology)).toBe("Individuals");
-    expect(navText("clients", "es", terminology)).toBe("Personas");
+    const terminology = { clients: { en: "Members", es: "Miembros" } };
+    expect(navText("clients", "en", terminology)).toBe("Members");
+    expect(navText("clients", "es", terminology)).toBe("Miembros");
     expect(navText("visits", "es", terminology)).toBe("Visitas");
   });
 });
