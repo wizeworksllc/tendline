@@ -158,6 +158,13 @@ const en = {
     facts: "About this goal",
     added: "Added",
   },
+  /** VISIT-16, GOAL-03: the visit page's service log and goal data. */
+  visit: {
+    serviceLog: "Service log",
+    serviceLogFailed: "The service log could not be made. Try again.",
+    goals: "Goals",
+    takenBy: (name: string) => `Taken by ${name} during the visit.`,
+  },
 };
 
 type Words = typeof en;
@@ -311,6 +318,12 @@ const es: Words = {
     by: "Por",
     facts: "Sobre esta meta",
     added: "Agregada",
+  },
+  visit: {
+    serviceLog: "Registro de servicio",
+    serviceLogFailed: "No se pudo crear el registro de servicio. Intente otra vez.",
+    goals: "Metas",
+    takenBy: (name: string) => `Tomados por ${name} durante la visita.`,
   },
 };
 

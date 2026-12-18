@@ -182,6 +182,11 @@ export interface VisitGoals {
   items: VisitGoal[];
 }
 
+/** GET /api/v1/visits/:id/goals (GOAL-03): each goal taken in the visit, with its value; null when it has none (a rate with no check-out, trials with none tried). */
+export interface VisitGoalValues {
+  items: { goal: VisitGoal["goal"]; value: number | null; of: number | null }[];
+}
+
 /** GOAL-03: one visit's value for a goal. */
 export interface GoalPoint {
   visitId: string;

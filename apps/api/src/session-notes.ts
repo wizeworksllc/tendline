@@ -43,14 +43,15 @@ const noteOut = (n: NoteRow): SessionNote => ({
 });
 
 
-interface Loaded {
+export interface Loaded {
   visit: VisitSummary;
   note: NoteRow | null;
   template: TemplateRow | null;
   lock: NoteLock | null;
 }
 
-async function load(tx: Tx, id: string): Promise<Loaded | null> {
+/** The visit, its newest note and the template it is on, and why it cannot change (VISIT-07; VISIT-16 reads it too). */
+export async function load(tx: Tx, id: string): Promise<Loaded | null> {
   const [row] = await rowsQuery(tx, eq(visits.id, id));
   if (!row) return null;
   const visit = summaryOut(row);

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { ApiError, SessionNotePage, VisitDetail, VisitList, VisitListQuery, VisitMap, VisitMapQuery, VisitOptions, VisitRange, VisitRangeQuery, VisitWeek } from "@tendline/contracts";
+import type { ApiError, SessionNotePage, VisitDetail, VisitGoalValues, VisitList, VisitListQuery, VisitMap, VisitMapQuery, VisitOptions, VisitRange, VisitRangeQuery, VisitWeek } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type VisitFilters = VisitListQuery;
@@ -53,6 +53,14 @@ export const visitOptions = cache(async (): Promise<VisitOptions> => {
 });
 
 /** VISIT-07: the visit's session note and its template. The API audits the read (PLAT-03). */
+/** GOAL-03: the goal data taken in the visit; null when the reader may not see goals. */
+export const getVisitGoals = cache(async (id: string): Promise<VisitGoalValues | null> => {
+  const res = await api(`/visits/${encodeURIComponent(id)}/goals`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET /visits/:id/goals failed with ${res.status}`);
+  return (await res.json()) as VisitGoalValues;
+});
+
 export const getVisitNote = cache(async (id: string): Promise<SessionNotePage | null> => {
   const res = await api(`/visits/${encodeURIComponent(id)}/note`);
   if (res.status === 404) return null;

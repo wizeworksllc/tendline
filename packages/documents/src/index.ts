@@ -6,6 +6,7 @@ export { worksheetPdf, type WorksheetPdfInput, type WorksheetPdfLine } from "./w
 export { renewalRequestPdf, type RenewalRequestPdfInput } from "./renewal-request-pdf.ts";
 export { planPdf, type PlanPdfInput, type PlanPdfBody } from "./plan-pdf.ts";
 export { goalsPdf, type GoalsPdfGoal, type GoalsPdfInput } from "./goals-pdf.ts";
+export { serviceLogPdf, type ServiceLogPdfInput } from "./service-log-pdf.ts";
 export { monthlyReportPdf, type MonthlyReportPdfInput, type MonthlyReportSection, type MonthlyReportTile, type MonthlyReportColumn } from "./monthly-report-pdf.ts";
 export { xlsx, columnName, type XlsxCell, type XlsxSheet } from "./xlsx.ts";
 export { zip, zipStream, crc32, type ZipEntry } from "./zip.ts";
