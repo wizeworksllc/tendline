@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
+import { signOut } from "@tendline/ui/auth";
 import { isCurrent, PLACES, SIDEBAR_COOKIE } from "@/lib/places";
 import { useSyncStatus } from "./outbox-sync";
 
@@ -25,8 +26,9 @@ export interface FieldSidebarData {
 /**
  * The consultant app's sidebar from 1024 px: the agency, Today, Crisis line
  * and Me, then the sync card and the person. Under 1024 px the field dock
- * takes its place, so the shared phone navigation is off. Sign-out stays on
- * Me, where it warns about items still waiting to send.
+ * takes its place, so the shared phone navigation is off. Sign out sits beside
+ * the person, as in the other apps (PLAT-01); what waits to send stays sealed
+ * on the device and sends after the next sign-in. Me keeps its own button.
  */
 export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   const path = usePathname();
@@ -64,6 +66,7 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
       phoneNav={false}
       poweredBy
       labels={data.labels}
+      {...(data.labels.signOut ? { onSignOut: () => void signOut() } : {})}
       linkAs={Link}
     />
   );
