@@ -404,8 +404,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       const repaired = await withTenant(db, { tenantId: t.id }, (tx) => repairVisits(tx, t.slug));
       if (repaired) lines.push(`${t.slug}: ${repaired} synthetic visits and notes put right`);
       // SCHED-01, SCHED-03, SCHED-04: hours, client times and one repeating booking.
-      const scheduled = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
-      lines.push(scheduled ? `${t.slug}: ${scheduled} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);
+      const hoursSet = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
+      lines.push(hoursSet ? `${t.slug}: ${hoursSet} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
       // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.
