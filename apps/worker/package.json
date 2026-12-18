@@ -12,9 +12,11 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@tendline/adapter-calendar": "workspace:*",
     "@tendline/adapter-email": "workspace:*",
     "@tendline/contracts": "workspace:*",
     "@tendline/db": "workspace:*",
+    "@tendline/i18n": "workspace:*",
     "@tendline/mail": "workspace:*",
     "@tendline/telemetry": "workspace:*",
     "drizzle-orm": "^0.45.4"

@@ -5,6 +5,8 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import {
   agencySettings,
+  calendarConnections,
+  calendarEventLinks,
   mileageRates,
   noteTemplates,
   notifications,
@@ -407,6 +409,23 @@ export const fixtures: Record<string, Fixture> = {
     const incident = await fixtures.incidents!(tx, tenantId);
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(incidentStaff).values({ incidentId: incident, staffId: person, ...withTenantId(tenantId) }).returning({ id: incidentStaff.id });
+    return r!.id;
+  },
+  calendar_connections: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(calendarConnections)
+      .values({ staffId: person, provider: "test", account: "Test calendar", tokenRef: `test-${randomUUID()}`, app: "staff", ...withTenantId(tenantId) })
+      .returning({ id: calendarConnections.id });
+    return r!.id;
+  },
+  calendar_event_links: async (tx, tenantId) => {
+    const connection = await fixtures.calendar_connections!(tx, tenantId);
+    const [conn] = await tx.select({ staffId: calendarConnections.staffId }).from(calendarConnections).where(eq(calendarConnections.id, connection));
+    const [r] = await tx
+      .insert(calendarEventLinks)
+      .values({ connectionId: connection, staffId: conn!.staffId, sourceKind: "visit", sourceId: randomUUID(), eventId: "test-event-1", fingerprint: "0".repeat(64), endsAt: new Date(), ...withTenantId(tenantId) })
+      .returning({ id: calendarEventLinks.id });
     return r!.id;
   },
   conversations: async (tx, tenantId) => {

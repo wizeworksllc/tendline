@@ -33,6 +33,8 @@ export function who(e: AuditEntry, lang: Lang): string {
 /** The settings page that changes these agency settings fields. Entries from before fields were kept are the holiday rule. */
 function settingsPage(fields: string[]): string {
   if (fields.some((f) => f.startsWith("mileage"))) return "/settings/mileage";
+  // CAL-01: calendar sync's switch and providers.
+  if (fields.some((f) => f.startsWith("calendar"))) return "/settings/calendar-sync";
   // WEB-07: the website footer's own details.
   if (fields.some((f) => f === "publicEmail" || f === "phoneHours" || f === "tagline" || f === "bcbaCertificate" || f === "serviceZips")) return "/settings/website";
   if (fields.length && !fields.includes("holidaysLowerTargets") && !fields.includes("holidayCrisisVisits")) return "/settings/general";
@@ -135,6 +137,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: e.name ? `${kind} · ${e.name}` : e.entityId ? `${kind}, ${w.sinceRemoved}` : w.holidays, href: "/settings/holidays" };
     case "agency_settings":
       return { text: kind, href: settingsPage(e.detail.fields ?? []) };
+    case "calendar_connection":
+      // CAL-02: a person connected or disconnected their own calendar; the entry names who did it.
+      return { text: kind, href: null };
     case "on_call":
       return { text: kind, href: "/crisis" };
     case "phone_call":

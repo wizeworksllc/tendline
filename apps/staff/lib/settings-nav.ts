@@ -1,7 +1,7 @@
 // The settings sub-menu (PLAT-07). One typed list: the group, the page, its
 // requirement, when it is built (project plan) and who may open it. Labels and
 // summaries are words in the reader's language, keyed by group and slug (NAV-12).
-import { roleCan, type AccessLevel, type RoleCapability, type StaffRole } from "@tendline/contracts";
+import { roleCan, type AccessLevel, type RoleCapability, type StaffRole, type TenantFlag } from "@tendline/contracts";
 import type { StaffWords } from "@tendline/i18n";
 
 type Nav = StaffWords["shared"]["settingsNav"];
@@ -15,6 +15,8 @@ export interface SettingsEntry {
   sprint: string;
   /** What a role needs to open the page; none means every staff member. */
   need?: { cap: RoleCapability; level: AccessLevel };
+  /** The agency switch (TEN-08) the page needs; without it the page is not there. */
+  flag?: TenantFlag;
 }
 
 export interface SettingsGroup {
@@ -31,6 +33,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "profile", req: "PLAT-12", sprint: "" },
       { slug: "language", req: "NAV-12", sprint: "" },
       { slug: "sidebar", req: "NAV-05", sprint: "" },
+      // CAL-02: each person connects their own calendar.
+      { slug: "calendar", req: "CAL-02", sprint: "", flag: "calendar_sync" },
     ],
   },
   {
@@ -47,6 +51,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "incident-kinds", req: "QA-01", sprint: "", need: { cap: "settings", level: "write" } },
       // PLAT-13 (D-73): Owner and Ops bring in what they kept elsewhere.
       { slug: "import", req: "PLAT-13", sprint: "", need: { cap: "data_import", level: "write" } },
+      // CAL-01 (D-86): whether staff may connect a calendar, and with which providers.
+      { slug: "calendar-sync", req: "CAL-01", sprint: "", need: AGENCY, flag: "calendar_sync" },
     ],
   },
   {
@@ -81,9 +87,10 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
   },
 ];
 
-/** The groups and pages these roles may open; a group with none left is dropped. */
-export function settingsFor(roles: readonly StaffRole[]): SettingsGroup[] {
-  return SETTINGS_NAV.map((g) => ({ ...g, entries: g.entries.filter((e) => !e.need || roleCan(roles, e.need.cap, e.need.level)) })).filter(
+/** The groups and pages these roles may open, with the agency's switches on; a group with none left is dropped. */
+export function settingsFor(roles: readonly StaffRole[], switchedOn: readonly TenantFlag[] = []): SettingsGroup[] {
+  const open = (e: SettingsEntry) => (!e.need || roleCan(roles, e.need.cap, e.need.level)) && (!e.flag || switchedOn.includes(e.flag));
+  return SETTINGS_NAV.map((g) => ({ ...g, entries: g.entries.filter(open) })).filter(
     (g) => g.entries.length > 0,
   );
 }

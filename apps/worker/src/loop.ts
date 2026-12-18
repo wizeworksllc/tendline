@@ -1,12 +1,16 @@
 // The worker process (D-31): one pass over every agency every 15 minutes, and
 // one at start. A pass that fails is reported and the next one tries again;
-// every job is safe to run twice.
+// every job is safe to run twice. Calendar sync (CAL-03) has its own pass every
+// 2 minutes, so a changed or cancelled visit reaches a calendar within a few.
 import { connect, placementFromEnv, usePlacement } from "@tendline/db";
 import { emailFromEnv } from "@tendline/adapter-email";
+import { calendarFromEnv } from "@tendline/adapter-calendar";
 import { withSpan } from "@tendline/telemetry";
 import { runOnce } from "./run.ts";
+import { syncCalendars } from "./calendar.ts";
 
 const PASS_MINUTES = 15;
+const CALENDAR_MINUTES = 2;
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -29,3 +33,23 @@ async function pass() {
 
 await pass();
 setInterval(() => void pass(), PASS_MINUTES * 60_000);
+
+// CAL-03: without a calendar provider there is nothing to send.
+const calendar = calendarFromEnv(process.env);
+let calendarRunning = false;
+async function calendarPass() {
+  if (!calendar || calendarRunning) return;
+  calendarRunning = true;
+  try {
+    const results = await withSpan("worker calendar pass", () => syncCalendars(db, { calendar, staffOrigin: opts.staffOrigin, fieldOrigin: opts.fieldOrigin }));
+    // Counts and agency slugs only.
+    for (const r of results) process.stdout.write(`worker calendars ${r.slug}: ${r.synced} synced, ${r.removed} removed, ${r.refused} refused\n`);
+  } catch (error) {
+    process.stderr.write(`worker calendar pass failed: ${error instanceof Error ? error.name : typeof error}\n`);
+  } finally {
+    calendarRunning = false;
+  }
+}
+
+await calendarPass();
+setInterval(() => void calendarPass(), CALENDAR_MINUTES * 60_000);

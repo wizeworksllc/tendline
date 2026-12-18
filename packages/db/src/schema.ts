@@ -3,6 +3,11 @@
 import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint, time } from "drizzle-orm/pg-core";
 import {
+  CALENDAR_APPS,
+  CALENDAR_PROBLEMS,
+  CALENDAR_PROVIDERS,
+  CALENDAR_SOURCE_KINDS,
+  CALENDAR_STATES,
   CLIENT_AVAILABILITY_KINDS,
   DEFAULT_TIME_KINDS,
   DEFAULT_TIME_OFF_KINDS,
@@ -1109,6 +1114,9 @@ export const agencySettings = app.table("agency_settings", {
   /** 0132 (SUP-02, D-71): supervised minutes as a share of delivered hours, in percent, and the fewest meetings a month. */
   supervisionPercent: numeric("supervision_percent", { precision: 3, scale: 1, mode: "number" }).notNull().default(5),
   supervisionMeetings: integer("supervision_meetings").notNull().default(2),
+  /** 0160 (CAL-01): staff may connect a calendar, with these providers. */
+  calendarSyncOn: boolean("calendar_sync_on").notNull().default(false),
+  calendarProviders: text("calendar_providers", { enum: CALENDAR_PROVIDERS }).array().notNull().default(sql`'{}'`),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -1845,4 +1853,34 @@ export const timeOffPaid = app.table("time_off_paid", {
   day: date("day").notNull(),
   payPeriodId: uuid("pay_period_id").notNull(),
   hours: numeric("hours", { precision: 5, scale: 2, mode: "number" }).notNull(),
+});
+
+/** 0161 (CAL-02): a person's own calendar. token_ref is where the adapter keeps the tokens, never the tokens. */
+export const calendarConnections = app.table("calendar_connections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  provider: text("provider", { enum: CALENDAR_PROVIDERS }).notNull(),
+  account: text("account").notNull(),
+  tokenRef: text("token_ref").notNull(),
+  app: text("app", { enum: CALENDAR_APPS }).notNull(),
+  state: text("state", { enum: CALENDAR_STATES }).notNull().default("connected"),
+  problem: text("problem", { enum: CALENDAR_PROBLEMS }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+  syncedAt: timestamp("synced_at", { withTimezone: true }),
+  busyUntil: timestamp("busy_until", { withTimezone: true }),
+});
+
+/** 0162 (CAL-03): one event Tendline keeps in a calendar, by the item it came from. */
+export const calendarEventLinks = app.table("calendar_event_links", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  connectionId: uuid("connection_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+  sourceKind: text("source_kind", { enum: CALENDAR_SOURCE_KINDS }).notNull(),
+  sourceId: uuid("source_id").notNull(),
+  eventId: text("event_id").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
 });

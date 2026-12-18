@@ -34,6 +34,7 @@ import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
 import { seedChecklists, seedStaffFiles } from "./staff-files.ts";
 import { seedCalendar } from "./calendar.ts";
+import { seedCalendarSync, switchOnCalendarSync } from "./calendar-sync.ts";
 import { refreshFacilityGuides, seedContent, seedFacilityGuides, seedReads } from "./content.ts";
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
@@ -392,6 +393,10 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // CONTENT-09: office events on the company calendar.
       const events = await withTenant(db, { tenantId: t.id }, (tx) => seedCalendar(tx));
       if (events) lines.push(`${t.slug}: ${events} events on the company calendar`);
+      // CAL-01, CAL-02: calendar sync on, with two people on the test calendar.
+      await switchOnCalendarSync(owner.db, t.id);
+      const calendars = await withTenant(db, { tenantId: t.id }, (tx) => seedCalendarSync(tx, t.slug));
+      if (calendars) lines.push(`${t.slug}: ${calendars} people connected to the test calendar`);
       if (put) {
         // The synthetic courses go through the same loader an agency's course does.
         for (const key of DEV_COURSES) {

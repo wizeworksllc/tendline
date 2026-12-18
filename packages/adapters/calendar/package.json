@@ -1,0 +1,16 @@
+{
+  "name": "@tendline/adapter-calendar",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Adapter: Calendar sync",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

@@ -147,11 +147,11 @@ describe("operator console (TEN-06, D-32)", () => {
   it("TEN-08 the facility portal switch is on until an operator turns it off, and the change is logged", async () => {
     const demo = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.support));
     expect(demo.flags).toMatchObject({ facility_portal: true, nfc_cards: false });
-    // No model, phone system or payroll service here: the console warns that those add-ons do nothing yet.
-    expect(demo.noProvider).toEqual(["ai_pack", "phone_integration", "payroll_direct"]);
+    // No model, phone system, payroll service or calendar here: the console warns that those add-ons do nothing yet.
+    expect(demo.noProvider).toEqual(["ai_pack", "phone_integration", "payroll_direct", "calendar_sync"]);
     const withModel = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email, model: testModel() });
     const seen = await withModel.request(`http://x/api/v1/platform/tenants/${demoId}`, { headers: { host: CONSOLE, "x-tendline-dev-operator": ops.support } });
-    expect((await json<TenantDetail>(seen)).noProvider).toEqual(["phone_integration", "payroll_direct"]);
+    expect((await json<TenantDetail>(seen)).noProvider).toEqual(["phone_integration", "payroll_direct", "calendar_sync"]);
     const off = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: false } } }));
     expect(off.flags.facility_portal).toBe(false);
     const on = await json<TenantDetail>(await call(`/platform/tenants/${demoId}`, ops.admin, { method: "PATCH", body: { flags: { facility_portal: true } } }));

@@ -39,6 +39,7 @@ const env = {
   MODEL_DRIVER: "test",
   PAYROLL_DRIVER: "test",
   TELEPHONY_DRIVER: "test",
+  CALENDAR_DRIVER: "test",
   TELEPHONY_TEST_KEY: "local-test-key",
   // A custom domain's DNS check (P10) needs the address it must point at, as dev and staging set it.
   EDGE_HOST: "edge.dev.tendline.app",

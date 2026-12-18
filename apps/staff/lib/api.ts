@@ -8,7 +8,7 @@ import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
 import { SUPPORT_COOKIE_NAME } from "@/lib/support-cookie";
-import { IDLE_OUT, SIGNED_OUT_IDLE, TIME_ZONE_HEADER, type AiStatus, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow } from "@tendline/contracts";
+import { IDLE_OUT, SIGNED_OUT_IDLE, TIME_ZONE_HEADER, type AiStatus, type Branding, type MyPreferences, type NavCounts, type PinnedClientRow, type TenantFlag } from "@tendline/contracts";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
 
@@ -97,6 +97,9 @@ export const getAiAvailable = cache(async (): Promise<boolean> => {
   const res = await apiRaw("/ai/status");
   return res.ok ? ((await res.json()) as AiStatus).available : false;
 });
+
+/** CAL-01: the agency's switches the settings menu follows. The calendar pages answer 404 while calendar_sync is off. Asked once per request. */
+export const getSwitchedOn = cache(async (): Promise<TenantFlag[]> => ((await apiRaw("/me/calendar")).ok ? ["calendar_sync"] : []));
 
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {

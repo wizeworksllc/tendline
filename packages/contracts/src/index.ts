@@ -966,6 +966,119 @@ export interface CompanyCalendar {
   canEdit: boolean;
 }
 
+// Calendar sync (CAL-01 to CAL-05, D-86). One way only: Tendline puts a
+// person's own work in their own calendar and never reads it back. A calendar
+// sits outside Tendline's HIPAA walls, so an event holds a kind title, start
+// and end, and a link to the item in the app: never a client, an address or a
+// note. Company events (CONTENT-09) carry their own title and place.
+
+/** CAL-05: the providers a person may connect. "test" is the laptop driver (CALENDAR_DRIVER=test), never offered in production. */
+export const CALENDAR_PROVIDERS = ["google", "microsoft", "test"] as const;
+export type CalendarProvider = (typeof CALENDAR_PROVIDERS)[number];
+/** CAL-03: what goes to a calendar. Each is the person's own. */
+export const CALENDAR_SOURCE_KINDS = ["visit", "facility_session", "supervision", "time_off", "company_event"] as const;
+export type CalendarSourceKind = (typeof CALENDAR_SOURCE_KINDS)[number];
+/** CAL-02: where a connection stands. "removing": disconnected, and Tendline is taking its events back out. */
+export const CALENDAR_STATES = ["connected", "needs_attention", "removing"] as const;
+export type CalendarState = (typeof CALENDAR_STATES)[number];
+/** CAL-03: why a connection needs attention, said plainly on the person's page. */
+export const CALENDAR_PROBLEMS = ["access_ended", "provider_failed"] as const;
+export type CalendarProblem = (typeof CALENDAR_PROBLEMS)[number];
+/** CAL-02: the app a person connected from; event links open there. */
+export const CALENDAR_APPS = ["staff", "field"] as const;
+export type CalendarApp = (typeof CALENDAR_APPS)[number];
+/** CAL-03: the days a calendar holds, around the agency's today. Older events stay in the calendar as they were. */
+export const CALENDAR_WINDOW = { daysBack: 7, daysAhead: 60 } as const;
+/** CAL-04: where an event's link opens, per app, with :id for the item. The address carries the ID only. */
+export const CALENDAR_LINKS: Record<CalendarApp, Record<CalendarSourceKind, string>> = {
+  staff: { visit: "/visits/:id", facility_session: "/visits", supervision: "/reports/supervision", time_off: "/time-off", company_event: "/calendar" },
+  field: { visit: "/visits/:id", facility_session: "/sessions/:id", supervision: "/me/supervision", time_off: "/time-off", company_event: "/" },
+};
+/** CAL-02: each app's page the provider sends the person back to after they allow access. */
+export const CALENDAR_CALLBACKS: Record<CalendarApp, string> = { staff: "/settings/calendar/callback", field: "/me/calendar/callback" }; // slop-ok: addresses, not words
+/** CAL-02: what the last connect or disconnect did, in the calendar page's address (?calendar=). */
+export const CALENDAR_NOTICES = ["connected", "disconnected", "failed"] as const;
+export type CalendarNotice = (typeof CALENDAR_NOTICES)[number];
+/** CAL-02: how long a connect link works before the person starts again. */
+export const CALENDAR_STATE_MINUTES = 10;
+
+/**
+ * CAL-04: one event as a provider is sent it. All-day events have start and
+ * end as days (the end is the day after the last); timed ones as moments
+ * (ISO 8601). The time zone is the agency's.
+ */
+export interface CalendarEventPayload {
+  title: string;
+  allDay: boolean;
+  start: string;
+  end: string;
+  timeZone: string;
+  /** A company event's own place; null for everything else. */
+  place: string | null;
+  /** The item in the app, by its ID only. */
+  link: string;
+}
+
+/** GET /api/v1/settings/calendar-sync (CAL-01). 404 when the agency does not have the calendar_sync switch. */
+export interface CalendarSyncSettings {
+  /** Staff may connect a calendar. */
+  enabled: boolean;
+  /** The providers the agency lets staff use. */
+  providers: CalendarProvider[];
+  /** The providers this server can connect today. Empty until a real provider is set up. */
+  available: CalendarProvider[];
+  /** Staff with a calendar connected now. */
+  connected: number;
+  /** CAL-04: exactly what a visit looks like in a calendar, built the same way the sync builds it. */
+  sample: CalendarEventPayload;
+}
+
+/** PUT /api/v1/settings/calendar-sync */
+export interface CalendarSyncInput {
+  enabled: boolean;
+  providers: CalendarProvider[];
+}
+
+/** CAL-02: the reader's own connection. */
+export interface CalendarConnection {
+  provider: CalendarProvider;
+  /** The account the provider named, such as the calendar's email address. */
+  account: string;
+  state: CalendarState;
+  problem: CalendarProblem | null;
+  connectedAt: string;
+  /** When the last sync finished; null before the first. */
+  syncedAt: string | null;
+  /** Events Tendline keeps in the calendar now. */
+  events: number;
+  /** The agency turned calendar sync off, or no longer offers this provider: nothing is updated until it is back. */
+  paused: boolean;
+}
+
+/** GET /api/v1/me/calendar (CAL-02). 404 when the agency does not have the calendar_sync switch. */
+export interface MyCalendar {
+  /** The agency lets staff connect, and at least one provider it chose can be connected. */
+  offered: boolean;
+  /** The providers the reader may pick. */
+  providers: CalendarProvider[];
+  connection: CalendarConnection | null;
+}
+
+/** POST /api/v1/me/calendar/start: where to send the person to allow access. */
+export interface CalendarStartInput {
+  provider: CalendarProvider;
+  app: CalendarApp;
+}
+export interface CalendarStart {
+  url: string;
+}
+
+/** POST /api/v1/me/calendar/connect: what the provider sent back to the app's callback page. */
+export interface CalendarConnectInput {
+  code: string;
+  state: string;
+}
+
 /** PLAT-13 (D-73): what a CSV import brings in. */
 export const IMPORT_KINDS = ["clients", "contacts", "staff", "authorizations"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
@@ -4025,6 +4138,7 @@ export const AUDIT_ENTITIES = [
   "time_off",
   "conversation",
   "message",
+  "calendar_connection",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -5165,12 +5279,12 @@ export type TenantStatus = (typeof TENANT_STATUSES)[number];
  * Phase 4 features start off. The facility portal (PORTAL-01, PORTAL-04)
  * starts on: group homes and day programs signed in before it had a switch.
  */
-export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards", "facility_portal"] as const;
+export const TENANT_FLAGS = ["ai_pack", "phone_integration", "payroll_direct", "nfc_cards", "facility_portal", "calendar_sync"] as const;
 export type TenantFlag = (typeof TENANT_FLAGS)[number];
 /** Each switch when no operator has set it for the agency. */
 /** TEN-08: switches for something not built yet. They stay off: the console shows them disabled, and the API refuses to turn one on. */
 export const TENANT_FLAGS_NOT_BUILT: readonly TenantFlag[] = ["nfc_cards"];
-export const TENANT_FLAG_DEFAULTS: Record<TenantFlag, boolean> = { ai_pack: false, phone_integration: false, payroll_direct: false, nfc_cards: false, facility_portal: true };
+export const TENANT_FLAG_DEFAULTS: Record<TenantFlag, boolean> = { ai_pack: false, phone_integration: false, payroll_direct: false, nfc_cards: false, facility_portal: true, calendar_sync: false };
 /** GET /api/v1/ai/status: whether this agency has the AI pack and a model to run it. */
 export interface AiStatus {
   available: boolean;

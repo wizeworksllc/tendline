@@ -15,6 +15,7 @@ export { aiPackWords, type AiPackWords } from "./ai-pack.ts";
 export { signImpactWords, type SignImpactWords } from "./sign-impact.ts";
 export { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
 export { hoursWords, timeKindName, timeOffKindName, type HoursWords } from "./hours.ts";
+export { calendarSyncWords, type CalendarSyncWords } from "./calendar-sync.ts";
 
 /** A course's words in this language; English when there is no Spanish. */
 export function localize(text: Localized, lang: Lang): string {

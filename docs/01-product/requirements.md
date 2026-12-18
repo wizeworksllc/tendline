@@ -369,6 +369,18 @@ Working answer to brief section 16 ([D-72](../06-decisions/decision-log.md)); fa
 | GOAL-05 | B | Export | Chosen goals for a chosen period download as a PDF of their charts and a CSV of the values, named without the client's name |
 | GOAL-06 | B | Goals for families | A portal user who is family for a client (not a facility contact) has a Goals page: each of the client's active and met goals with its name, what is measured, the target and the same chart as the staff app (values by visit day over the last six months, the target line, a mark where the goal changed), with a one-line note on how to read it, in English and Spanish. A paused goal is not shown. The BCBA (and Owner, Operations) turns "Family" off on the staff Goals tab to keep one goal from the family; it is on for a new goal. A hidden or paused goal, another client's goal and anything for a facility contact never reach the portal: row-level security holds the same line as the API. Families see values and visit days only, never a note, a visit or a staff name, and cannot export. Each read is audited |
 
+### CAL: Calendar sync
+
+Event content confirmed by Brandon; the rest is a working answer ([D-86](../06-decisions/decision-log.md)). Built with a test calendar; Google and Microsoft 365 wait for a provider agreement.
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| CAL-01 | B | Switch | Calendar sync is an add-on the operator turns on per agency (`calendar_sync`, off by default; TEN-08). Then Owner and Operations turn it on in Settings: Calendar sync and choose the providers (Google, Microsoft 365). The page shows an example event exactly as it is sent, and says plainly when no provider is set up on the server |
+| CAL-02 | B | Connect | Each staff member connects one calendar of their own, from Settings: My calendar in the staff app or Me: My calendar in the consultant app, through the provider's own sign-in. The page shows connected, needs attention or not connected, the account, when it last updated and how many events it holds. Disconnecting removes the events Tendline made; a person made inactive is disconnected the same way |
+| CAL-03 | B | What goes | One way only, Tendline to the calendar: the person's own visits, facility sessions, supervision they are in, approved time off and company events meant for them, from 7 days back to 60 days ahead. Changes follow within a few minutes. Only what changed is sent. A calendar that refuses marks the connection Needs attention with a plain reason and is tried again later; it never stops anything in Tendline |
+| CAL-04 | B | No client data | An event holds the kind of event in the person's language (Visit, Facility session, Supervision, Time off), its times and a link back to Tendline with an opaque ID. Never a client's name, initials, UCI, address, service details, notes or goal data. A company event keeps its own title and place |
+| CAL-05 | B | Providers | Every calendar provider sits behind one adapter (`@tendline/adapter-calendar`); its SDK stays in that package. Access tokens are never stored in the database: a real provider keeps them in the vault and the database holds only a reference. A provider is used for PHI-free events only, so it needs no BAA |
+
 ## NAV: Navigation
 
 Specified in full in [Navigation: the sidebar](../07-standards/navigation.md).

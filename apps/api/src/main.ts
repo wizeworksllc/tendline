@@ -8,6 +8,7 @@ import { smsFromEnv } from "@tendline/adapter-sms";
 import { modelFromEnv } from "@tendline/adapter-model";
 import { payrollFromEnv } from "@tendline/adapter-payroll";
 import { telephonyFromEnv } from "@tendline/adapter-telephony";
+import { calendarFromEnv } from "@tendline/adapter-calendar";
 import { createAuth } from "@tendline/auth";
 import { idleMinutesFrom } from "@tendline/contracts";
 import { recordError } from "@tendline/telemetry";
@@ -56,6 +57,8 @@ const app = createApp({
   model: modelFromEnv(process.env),
   payroll: payrollFromEnv(process.env),
   telephony: telephonyFromEnv(process.env),
+  calendar: calendarFromEnv(process.env),
+  calendarStateSecret: secret || undefined,
   auth,
   background,
   portalOrigin: process.env.PORTAL_ORIGIN,

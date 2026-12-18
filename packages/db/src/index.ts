@@ -28,6 +28,7 @@ export { ensureAppLogin, scramVerifier, type AppLogin } from "./roles.ts";
 export { worksheetFor, enterInvoice } from "./billing.ts";
 export { releaseLeaver, endMembership, switchOffLeavers, ownersStaying, stillWorking } from "./leavers.ts";
 export { sessionInUse } from "./idle.ts";
+export { calendarEvent, calendarFingerprint, calendarItems, calendarLink, calendarMakerFor, disconnectCalendar, removeCalendarConnection, syncCalendarConnection, type CalendarEventMaker, type CalendarSyncResult } from "./calendar-sync.ts";
 export { monthEndBytes, recordStorage, storedBytes } from "./storage.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";

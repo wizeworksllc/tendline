@@ -57,6 +57,7 @@ export const consoleWords = {
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
     nfc_cards: { label: "NFC check-in", about: "Consultants tap a card instead of scanning a code." },
     facility_portal: { label: "Facility portal", about: "Group homes and day programs sign in to the portal. Off: facility contacts can't sign in or be invited." },
+    calendar_sync: { label: "Calendar sync", about: "Staff put their own visits, sessions and time off in their own Google or Microsoft 365 calendar. Times and a link only, never a client." },
   } satisfies Record<TenantFlag, { label: string; about: string }>,
   /** TEN-08: under an add-on this server has no provider for (no AI model, phone system or payroll service). */
   noProvider: "Not set up on this server. Turning it on does nothing yet.",
@@ -84,6 +85,10 @@ export const consoleWords = {
     facility_portal: [
       { result: "Every facility contact is signed out", detail: "Group home and day program staff lose the portal at their next click, and can't be invited." },
       { result: "Families keep the portal", detail: "Only facility contacts are affected. Their records and invites are kept for when it is on again." },
+    ],
+    calendar_sync: [
+      { result: "Nothing more goes to staff calendars", detail: "Settings: Calendar sync and each person's calendar page go from the staff and consultant apps." },
+      { result: "Events already sent stay", detail: "Connections are kept, so turning it on again picks up where it stopped." },
     ],
   } satisfies Record<TenantFlag, { result: string; detail: string }[]>,
   flagOffTitle: (flag: string, agency: string) => `Turn off ${flag} for ${agency}?`,

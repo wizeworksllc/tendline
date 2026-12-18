@@ -189,6 +189,8 @@ const en = {
     pages: {
       profile: { label: "Profile", summary: "Your photo, your documents and your onboarding steps." },
       language: { label: "Language", summary: "The language you read Tendline in." },
+      calendar: { label: "My calendar", summary: "Your visits, sessions and time off in your own Google or Microsoft 365 calendar." },
+      "calendar-sync": { label: "Calendar sync", summary: "Whether staff may put their own work in their own calendar, and with which providers." },
       onboarding: { label: "Onboarding", summary: "The steps for someone who joins, and for someone who leaves." },
       "incident-kinds": { label: "Incident kinds", summary: "The kinds staff choose from when they report an incident." },
       import: { label: "Import", summary: "Bring in clients, contacts, staff and authorizations from a spreadsheet." },
@@ -452,6 +454,8 @@ const es: Words = {
     groups: { you: "Usted", agency: "Agencia", billing: "Facturación", clinical: "Clínica", security: "Seguridad" },
     pages: {
       profile: { label: "Perfil", summary: "Su foto, sus documentos y sus pasos de incorporación." },
+      calendar: { label: "Mi calendario", summary: "Sus visitas, sesiones y tiempo libre en su propio calendario de Google o Microsoft 365." },
+      "calendar-sync": { label: "Sincronizar calendarios", summary: "Si el personal puede poner su propio trabajo en su propio calendario, y con qué proveedores." },
       language: { label: "Idioma", summary: "El idioma en que lee Tendline." },
       onboarding: { label: "Incorporación", summary: "Los pasos para quien se incorpora y para quien se va." },
       "incident-kinds": { label: "Tipos de incidente", summary: "Los tipos que el personal elige al reportar un incidente." },
