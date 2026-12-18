@@ -72,6 +72,9 @@ import {
   incidentKinds,
   incidents,
   incidentStaff,
+  conversations,
+  conversationMembers,
+  messages,
   customerRates,
   customers,
   facilities,
@@ -404,6 +407,23 @@ export const fixtures: Record<string, Fixture> = {
     const incident = await fixtures.incidents!(tx, tenantId);
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(incidentStaff).values({ incidentId: incident, staffId: person, ...withTenantId(tenantId) }).returning({ id: incidentStaff.id });
+    return r!.id;
+  },
+  conversations: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(conversations).values({ kind: "group", name: "Fixture group", createdBy: person, ...withTenantId(tenantId) }).returning({ id: conversations.id });
+    return r!.id;
+  },
+  conversation_members: async (tx, tenantId) => {
+    const conversation = await fixtures.conversations!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(conversationMembers).values({ conversationId: conversation, staffId: person, ...withTenantId(tenantId) }).returning({ id: conversationMembers.id });
+    return r!.id;
+  },
+  messages: async (tx, tenantId) => {
+    const conversation = await fixtures.conversations!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(messages).values({ conversationId: conversation, senderId: person, body: "Fixture message", ...withTenantId(tenantId) }).returning({ id: messages.id });
     return r!.id;
   },
   tasks: async (tx, tenantId) => {

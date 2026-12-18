@@ -115,6 +115,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/tasks(/.*)?"), need("tasks", "read")],
   // CONTENT-10: anyone who reads News and library asks the office; the handler lets only Owner and Operations answer.
   ["*", p("/questions(/.*)?"), need("content", "read")],
+  // MSG-01 to MSG-04: everyone writes to colleagues; row-level security keeps each conversation to its people.
+  [READ, p("/conversations(/.*)?"), need("staff_messages", "read")],
+  [WRITE, p("/conversations(/.*)?"), need("staff_messages", "write")],
   [WRITE, p("/tasks(/.*)?"), need("tasks", "write")],
   // QA-01 to QA-03: everyone reports and reads what row-level security lets them; the handler lets only
   // those who review an incident review it and add corrective actions.

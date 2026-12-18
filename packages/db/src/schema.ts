@@ -704,6 +704,43 @@ export const officeQuestions = app.table("office_questions", {
   guideItemId: uuid("guide_item_id"),
 });
 
+/** MSG-01: a conversation between staff, one to one or a named group (migration 0147). */
+export const conversations = app.table("conversations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind", { enum: ["direct", "group"] }).notNull(),
+  name: text("name"),
+  directKey: text("direct_key"),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+});
+
+/** MSG-01, MSG-04: who is in a conversation, since when, until when, and what they have read. */
+export const conversationMembers = app.table(
+  "conversation_members",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    conversationId: uuid("conversation_id").notNull(),
+    staffId: uuid("staff_id").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.conversationId, t.staffId] })],
+);
+
+/** MSG-02: one message. Client data: only the conversation reads it (migration 0147). */
+export const messages = app.table("messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  conversationId: uuid("conversation_id").notNull(),
+  senderId: uuid("sender_id").notNull(),
+  body: text("body").notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** CRISIS-06: a call to the crisis number through the phone add-on, until it is logged (migration 0094). */
 export const phoneCalls = app.table("phone_calls", {
   id: uuid("id").primaryKey().defaultRandom(),

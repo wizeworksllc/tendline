@@ -379,6 +379,7 @@ export const ROLE_CAPABILITIES = [
   "staff_time",
   "incidents",
   "supervision",
+  "staff_messages",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -449,6 +450,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   incidents: { owner: grant("read", "write", "approve"), operations: grant("read", "write", "approve"), billing: only("self", "read", "write"), bcba: only("own_team", "read", "write", "approve"), consultant: only("own", "read", "write"), crisis: only("self", "read", "write") },
   // SUP-01 to SUP-03 (D-71): supervision logs and each month against the target. A BCBA logs and reads their own team.
   supervision: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read", "write") },
+  // MSG-01 to MSG-04 (D-75): every staff member writes to colleagues and reads only the conversations they are in.
+  staff_messages: { owner: only("self", "read", "write"), operations: only("self", "read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -1124,6 +1127,8 @@ export interface NavCounts {
   tasks?: number;
   /** QA-02: incidents waiting for the signed-in person's review. Missing for those who review none. */
   incidents?: number;
+  /** MSG-03: messages from colleagues the signed-in person has not read. */
+  staffMessages?: number;
 }
 
 // Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
@@ -3542,6 +3547,7 @@ export { isDialablePhone } from "./phone.ts";
 export * from "./tasks.ts";
 export * from "./clinical.ts";
 export * from "./questions.ts";
+export * from "./messages.ts";
 import type { VisitGoal } from "./clinical.ts";
 export * from "./incidents.ts";
 
@@ -4017,6 +4023,8 @@ export const AUDIT_ENTITIES = [
   "supervision",
   "time_off_kind",
   "time_off",
+  "conversation",
+  "message",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -4074,6 +4082,7 @@ export const NOTIFICATION_KINDS = [
   "incident_reviewed",
   "time_off_approved",
   "time_off_declined",
+  "message_received",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

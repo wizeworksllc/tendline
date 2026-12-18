@@ -16,6 +16,9 @@ export interface FieldSidebarData {
   /** The saved choice on this device, or null so the viewport decides (navigation.md §11). */
   collapsed: boolean | null;
   places: Record<(typeof PLACES)[number]["key"], string>;
+  /** MSG-03: unread team messages, shown on Chat. */
+  unread: number;
+  unreadLabel: string;
   labels: SidebarProps["labels"];
 }
 
@@ -39,7 +42,14 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   const sections: SidebarProps["sections"] = [
     {
       id: "places",
-      items: PLACES.map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path) })),
+      items: PLACES.map(({ href, key, icon }) => ({
+        id: key,
+        label: data.places[key],
+        href,
+        icon,
+        current: isCurrent(href, path),
+        ...(key === "chat" && data.unread ? { count: data.unread, countLabel: data.unreadLabel } : {}),
+      })),
     },
   ];
 

@@ -287,12 +287,12 @@ Working answer ([D-77](../06-decisions/decision-log.md)).
 
 ### MSG: Staff messages
 
-Working answer ([D-75](../06-decisions/decision-log.md)).
+Working answer ([D-75](../06-decisions/decision-log.md), [D-84](../06-decisions/decision-log.md)).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | MSG-01 | B | Conversations | Staff send messages one to one or to a named group of staff, in the staff and consultant apps. Families and facility contacts are not in it |
-| MSG-02 | B | Client talk stays inside | Messages may name a client: they are client data, kept in Tendline, audited when read. The notice and email say only "New message from {agency}", never the sender's words |
+| MSG-02 | B | Client talk stays inside | Messages may name a client: they are client data, kept in Tendline, audited when read. The notice and email, sent in the agency's name, say only "You have a new message": never who sent it or the words |
 | MSG-03 | B | Unread and history | Unread counts in the sidebar and dock; each conversation keeps its whole history. A sender can delete a message for 5 minutes after sending; after that it stays |
 | MSG-04 | B | Leavers | A person made inactive leaves every conversation; what they wrote stays |
 

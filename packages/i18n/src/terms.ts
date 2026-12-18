@@ -451,6 +451,7 @@ const en: Terms = {
     incident_reviewed: () => "Your incident report was reviewed",
     time_off_approved: () => "Your time off was approved",
     time_off_declined: () => "Your time off was declined",
+    message_received: () => "You have a new message",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -476,6 +477,7 @@ const en: Terms = {
     incident_reviewed: "Incident",
     time_off_approved: "Time off",
     time_off_declined: "Time off",
+    message_received: "Message",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -839,6 +841,7 @@ const en: Terms = {
     goals: "Goals",
     incidents: "Incidents",
     supervision: "Supervision",
+    staff_messages: "Team messages",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -939,6 +942,8 @@ const en: Terms = {
     supervision: "Supervision",
     time_off_kind: "Kind of time off",
     time_off: "Time off",
+    conversation: "Conversation",
+    message: "Message",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -1105,6 +1110,7 @@ const es: Terms = {
     incident_reviewed: () => "Se revisó su reporte de incidente",
     time_off_approved: () => "Aprobaron su tiempo libre",
     time_off_declined: () => "Rechazaron su tiempo libre",
+    message_received: () => "Tiene un mensaje nuevo",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -1130,6 +1136,7 @@ const es: Terms = {
     incident_reviewed: "Incidente",
     time_off_approved: "Tiempo libre",
     time_off_declined: "Tiempo libre",
+    message_received: "Mensaje",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1493,6 +1500,7 @@ const es: Terms = {
     goals: "Metas",
     incidents: "Incidentes",
     supervision: "Supervisión",
+    staff_messages: "Mensajes del equipo",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1593,6 +1601,8 @@ const es: Terms = {
     supervision: "Supervisión",
     time_off_kind: "Tipo de tiempo libre",
     time_off: "Tiempo libre",
+    conversation: "Conversación",
+    message: "Mensaje",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
