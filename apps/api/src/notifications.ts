@@ -69,6 +69,9 @@ function shape(r: Row, me: string): Notification {
     case "question_asked":
     case "question_answered":
       return { ...base, href: `/library/questions/${r.entity_id}`, subject: r.question_person };
+    case "time_sent_back":
+      // TIME-03: the person's own time; the reason is on the entry.
+      return { ...base, href: "/time", subject: null };
   }
 }
 

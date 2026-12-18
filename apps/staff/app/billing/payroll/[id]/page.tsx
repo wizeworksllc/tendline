@@ -46,19 +46,35 @@ function StatusAlert({ p, justExported, t, f }: { p: PayPeriodDetail; justExport
     );
   }
   const open = p.openSessions > 0 ? w.openSessions(p.openSessions) : "";
+  // TIME-04: time outside visits waiting for approval, after what the visits need.
+  const time =
+    p.waitingTime > 0 ? (
+      <>
+        {w.timeWaitingLine(p.waitingTime)} <Link href="/time" className="link font-semibold">{w.goTime}</Link>.
+      </>
+    ) : null;
+  const warn = p.waiting || p.openSessions || p.waitingTime;
   return (
-    <Alert color={p.waiting || p.openSessions ? "warning" : "info"} variant="soft">
-      {p.waiting || p.openSessions ? <AlertTriangle aria-hidden /> : <Wallet aria-hidden />}
+    <Alert color={warn ? "warning" : "info"} variant="soft">
+      {warn ? <AlertTriangle aria-hidden /> : <Wallet aria-hidden />}
       <AlertContent>
-        <AlertTitle>{p.waiting ? w.waiting(p.waiting) : p.openSessions ? w.neverEnded(p.openSessions) : w.ready}</AlertTitle>
+        <AlertTitle>{p.waiting ? w.waiting(p.waiting) : p.openSessions ? w.neverEnded(p.openSessions) : p.waitingTime ? w.timeWaiting(p.waitingTime) : w.ready}</AlertTitle>
         <AlertDescription>
           {p.waiting ? (
             <>
               {w.approveFirst} <Link href="/approvals" className="link font-semibold">{w.goApprovals}</Link>. {w.lateIfNow}
               {open}
+              {time}
             </>
           ) : p.openSessions ? (
-            w.askEnd
+            <>
+              {w.askEnd}
+              {time}
+            </>
+          ) : p.waitingTime ? (
+            <>
+              {w.approveFirst} <Link href="/time" className="link font-semibold">{w.goTime}</Link>. {w.lateIfNow}
+            </>
           ) : (
             w.allApproved
           )}

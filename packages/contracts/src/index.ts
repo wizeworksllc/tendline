@@ -376,6 +376,7 @@ export const ROLE_CAPABILITIES = [
   "data_import",
   "company_calendar",
   "goals",
+  "staff_time",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -439,6 +440,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   company_calendar: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
   // GOAL-01, GOAL-04 (D-72): a client's goals and charts. Data is taken in the visit under behavior_data.
   goals: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
+  // TIME, PTO (D-70, D-74): everyone logs their own time outside visits; the office and a person's supervisor approve it. Billing reads it for payroll.
+  staff_time: { owner: grant("read", "write", "approve"), operations: grant("read", "write", "approve"), billing: grant("read"), bcba: only("own_team", "read", "write", "approve"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -1102,6 +1105,8 @@ export interface NavCounts {
   notices?: number;
   /** WEB-16: messages from the website not marked done. */
   messages?: number;
+  /** TIME-03: time outside visits waiting for the reader to approve. */
+  timeToApprove?: number;
   /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
   news?: number;
   /** TASK-04: the signed-in person's own open tasks that are overdue or due today. */
@@ -1796,6 +1801,102 @@ export interface StaffAvailability {
 export interface ClientAvailability {
   windows: ClientAvailabilityWindow[];
   zone: string;
+}
+
+// TIME-01 to TIME-04 (D-70): paid time outside visits.
+
+/** TIME-01: Tendline's first kinds of time outside visits. Each agency may rename them, switch them off or add its own. */
+export const DEFAULT_TIME_KINDS = ["program_planning", "report_writing", "admin", "training", "meeting"] as const;
+export type DefaultTimeKind = (typeof DEFAULT_TIME_KINDS)[number];
+/** The earning code each default kind starts with, until the agency sets its payroll's own (Q-09). */
+export const DEFAULT_TIME_EARNING_CODES: Record<DefaultTimeKind, string> = { // slop-ok: payroll earning codes, not words
+  program_planning: "PLANNING",
+  report_writing: "REPORTS",
+  admin: "ADMIN",
+  training: "TRAINING",
+  meeting: "MEETING",
+};
+/** TIME-03: logged, approved, or sent back to fix. */
+export const TIME_ENTRY_STATUSES = ["submitted", "approved", "sent_back"] as const;
+export type TimeEntryStatus = (typeof TIME_ENTRY_STATUSES)[number];
+/** TIME-03: the review list's views. */
+export const TIME_REVIEW_VIEWS = ["waiting", "sent_back", "approved"] as const;
+export type TimeReviewView = (typeof TIME_REVIEW_VIEWS)[number];
+/** TIME-01: an entry lasts at most this long. */
+export const TIME_ENTRY_MAX_HOURS = 16;
+/** TIME-01: time is logged for today or up to this many days back. */
+export const TIME_ENTRY_DAYS_BACK = 31;
+export const TIME_NOTE_MAX = 500;
+
+/** TIME-01: one of the agency's kinds. `code` is set for a default kind; `name` and `nameEs` are null until the agency renames it. */
+export interface TimeKind {
+  id: string;
+  code: DefaultTimeKind | null;
+  name: string | null;
+  nameEs: string | null;
+  earningCode: string;
+  active: boolean;
+}
+
+/** POST /api/v1/settings/time-kinds and PATCH /api/v1/settings/time-kinds/:id. A kind of the agency's own needs a name. */
+export interface TimeKindInput {
+  name?: string | null;
+  nameEs?: string | null;
+  earningCode?: string;
+  active?: boolean;
+}
+
+/** TIME-01: an entry of time outside visits, on the agency's clock. */
+export interface TimeEntry {
+  id: string;
+  staff: { id: string; name: string };
+  kind: TimeKind;
+  /** The client the work was for, when it was for one. Null too when the reader may not see that client. */
+  client: { id: string; name: string } | null;
+  day: string;
+  start: string;
+  end: string;
+  minutes: number;
+  note: string | null;
+  status: TimeEntryStatus;
+  decided: { by: { id: string; name: string } | null; on: string; note: string | null } | null;
+  /** TIME-04: the pay period that paid it. A paid entry can't change. */
+  paid: boolean;
+}
+
+/** POST /api/v1/me/time and PATCH /api/v1/me/time/:id. A change to an entry sent back sends it again. */
+export interface TimeEntryInput {
+  kindId: string;
+  /** Optional: one of the clients the person may see. */
+  clientId?: string | null;
+  day: string;
+  start: string;
+  end: string;
+  note?: string | null;
+}
+
+/** GET /api/v1/me/time: the person's own entries from TIME_ENTRY_DAYS_BACK days ago, newest first, and the kinds they may log. */
+export interface MyTime {
+  items: TimeEntry[];
+  kinds: TimeKind[];
+  /** The active clients the person may name on an entry (their own, by client scope), by name. */
+  clients: Array<{ id: string; name: string }>;
+  /** This week, Monday to Sunday, minutes logged (not sent back). */
+  weekMinutes: number;
+  today: string;
+}
+
+/** GET /api/v1/time?view&staff: entries for the reader to review (TIME-03). Never the reader's own. */
+export interface TimeReview {
+  items: TimeEntry[];
+  counts: Record<TimeReviewView, number>;
+  /** The people whose time the reader reviews, for the filter. */
+  people: Array<{ id: string; name: string }>;
+}
+
+/** POST /api/v1/time/:id/send-back. */
+export interface TimeSendBack {
+  note: string;
 }
 
 /** GET /api/v1/visits/options: who and what a new visit can be booked for. */
@@ -3770,6 +3871,8 @@ export const AUDIT_ENTITIES = [
   "report_deadline",
   "question",
   "goal",
+  "time_kind",
+  "time_entry",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3822,6 +3925,7 @@ export const NOTIFICATION_KINDS = [
   "report_late",
   "question_asked",
   "question_answered",
+  "time_sent_back",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -4291,6 +4395,8 @@ export interface PayPeriodDetail extends PayPeriodSummary {
   waiting: number;
   /** Facility sessions in the period checked into and never ended: they are not paid until they end. */
   openSessions: number;
+  /** TIME-04: time outside visits in the period not approved yet: it waits for a later period. */
+  waitingTime: number;
   /** The agency's today. A period can be exported once it has ended. */
   today: string;
 }

@@ -24,6 +24,7 @@ import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
 import { repairVisits, seedVisits } from "./visits.ts";
 import { seedSchedules } from "./schedules.ts";
+import { seedTime } from "./time.ts";
 import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
@@ -412,6 +413,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // SCHED-01, SCHED-03, SCHED-04: hours, client times and one repeating booking.
       const hoursSet = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
       lines.push(hoursSet ? `${t.slug}: ${hoursSet} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);
+      // TIME-01 to TIME-03: time outside visits, some approved, some waiting.
+      const logged = await withTenant(db, { tenantId: t.id }, (tx) => seedTime(tx, t.slug));
+      lines.push(logged ? `${t.slug}: ${logged} entries of time outside visits` : `${t.slug}: already has time outside visits, left as is`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
       // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.

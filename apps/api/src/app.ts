@@ -55,6 +55,7 @@ import { goalRoutes } from "./goals.ts";
 import { serviceLogRoutes } from "./service-log.ts";
 import { visitRoutes } from "./visits.ts";
 import { seriesRoutes } from "./visit-series.ts";
+import { timeEntryRoutes } from "./time-entries.ts";
 import { availabilityRoutes } from "./availability.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
 import { aiRoutes } from "./ai.ts";
@@ -383,6 +384,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", searchRoutes(db));
   app.route("/", availabilityRoutes(db));
   app.route("/", seriesRoutes(db));
+  app.route("/", timeEntryRoutes(db));
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));
   app.route("/", aiRoutes(db, opts.model ?? null));

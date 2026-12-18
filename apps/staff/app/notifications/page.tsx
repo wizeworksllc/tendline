@@ -34,6 +34,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   report_late: { icon: FileClock, tone: "text-error" },
   question_asked: { icon: MessageCircleQuestion, tone: "text-primary" },
   question_answered: { icon: MessageCircleQuestion, tone: "text-primary" },
+  time_sent_back: { icon: Undo2, tone: "text-warning" },
 };
 
 /**

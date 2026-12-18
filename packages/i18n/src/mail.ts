@@ -371,6 +371,7 @@ const en: MailWords = {
       report_late: "Finish the report and make it final.",
       question_asked: "Answer it from News and library.",
       question_answered: "Open it to read the answer.",
+      time_sent_back: "Fix the time and send it again.",
     },
     open: {
       authorization_ending: "Open the authorization",
@@ -391,6 +392,7 @@ const en: MailWords = {
       report_late: "Open the client's plans",
       question_asked: "Open the question",
       question_answered: "Read the answer",
+      time_sent_back: "Open your time",
     },
     subject: (count, first, same) => (same ? `${first} (${count})` : `${count} new notices: ${first}, and more`),
     heading: (count) => `You have ${count} new notices`,
@@ -582,6 +584,7 @@ const es: MailWords = {
       report_late: "Termine el informe y déjelo como final.",
       question_asked: "Respóndala desde Noticias y biblioteca.",
       question_answered: "Ábrala para leer la respuesta.",
+      time_sent_back: "Corrija el tiempo y envíelo de nuevo.",
     },
     open: {
       authorization_ending: "Abrir la autorización",
@@ -602,6 +605,7 @@ const es: MailWords = {
       report_late: "Abrir los planes del cliente",
       question_asked: "Abrir la pregunta",
       question_answered: "Leer la respuesta",
+      time_sent_back: "Abrir su tiempo",
     },
     subject: (count, first, same) => (same ? `${first} (${count})` : `${count} avisos nuevos: ${first} y más`),
     heading: (count) => `Tiene ${count} avisos nuevos`,
