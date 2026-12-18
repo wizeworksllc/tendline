@@ -7,6 +7,7 @@ import { MoreMenu } from "@tendline/ui/more-menu";
 import { pinClient, unpinClient } from "@/app/me-actions";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "./lang";
+import { PhotoMenu } from "./photo-dialog";
 
 /** NAV-08: pins a client to the person's sidebar, or takes the pin off. */
 export function PinButton({ clientId, pinned, size }: { clientId: string; pinned: boolean; size?: "sm" }) {
@@ -23,11 +24,14 @@ export function PinButton({ clientId, pinned, size }: { clientId: string; pinned
 
 /**
  * D-65: on a client's header the pin is a quiet preference, so it sits in the
- * More menu and keeps the header to three buttons.
+ * More menu and keeps the header to three buttons. PLAT-12: so does the
+ * client's photo, for those who edit the client.
  */
-export function ClientMoreMenu({ clientId, pinned }: { clientId: string; pinned: boolean }) {
+export function ClientMoreMenu({ clientId, pinned, canPin, photo }: { clientId: string; pinned: boolean; canPin: boolean; photo: { name: string; photoId: string | null } | null }) {
   const { t } = useWords();
   const [, start] = useTransition();
   const toggle = () => start(async () => void (await (pinned ? unpinClient : pinClient)(clientId, initialFormState, new FormData())));
-  return <MoreMenu label={t.common.more} items={[{ label: pinned ? t.shared.pin.unpin : t.shared.pin.pin, onSelect: toggle }]} />;
+  const items = canPin ? [{ label: pinned ? t.shared.pin.unpin : t.shared.pin.pin, onSelect: toggle }] : [];
+  if (photo) return <PhotoMenu whose={{ owner: "clients", id: clientId, ...photo }} items={items} />;
+  return <MoreMenu label={t.common.more} items={items} />;
 }

@@ -3,6 +3,8 @@ import { Badge, Breadcrumb, Card, CardBody, Collapse, CollapseContent, CollapseT
 import type { Credential, CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { SignInState } from "@/components/sign-in-state";
+import { PersonAvatar } from "@/components/person-avatar";
+import { PhotoMenu } from "@/components/photo-dialog";
 import { InviteDialog } from "@/app/settings/users/dialogs";
 import { StateLabel } from "@/components/state-label";
 import { fullName, listName } from "@/lib/clients";
@@ -37,21 +39,26 @@ export async function StaffRecord({
       </Breadcrumb>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 id="staff-name">{person.name}</h1>
-            <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? t.active : t.inactive}</Badge>
-            {person.leavesOn && <Badge variant="soft" color="warning">{s.lastDayOn(f.date(person.leavesOn))}</Badge>}
+        <div className="flex min-w-0 items-start gap-3.5">
+          <PersonAvatar name={person.name} photoId={person.photoId} size="lg" label={false} className="max-sm:hidden" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 id="staff-name">{person.name}</h1>
+              <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? t.active : t.inactive}</Badge>
+              {person.leavesOn && <Badge variant="soft" color="warning">{s.lastDayOn(f.date(person.leavesOn))}</Badge>}
+            </div>
+            <p className="text-secondary">
+              {person.title}
+              {person.region ? `, ${person.region}` : ""}.
+              {person.startDate && t.started(f.date(person.startDate))}
+              {person.leavesOn && t.leaving(f.date(person.leavesOn))}
+            </p>
           </div>
-          <p className="text-secondary">
-            {person.title}
-            {person.region ? `, ${person.region}` : ""}.
-            {person.startDate && t.started(f.date(person.startDate))}
-            {person.leavesOn && t.leaving(f.date(person.leavesOn))}
-          </p>
         </div>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {edit && <StaffStatusMenu person={person} />}
+          {/* PLAT-12: the photo is a rare change, so it waits behind More (D-65). */}
+          {edit && <PhotoMenu whose={{ owner: "staff", id: person.id, name: person.name, photoId: person.photoId }} />}
         </div>
       </header>
 

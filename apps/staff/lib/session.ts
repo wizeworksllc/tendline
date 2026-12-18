@@ -16,12 +16,14 @@ export interface SessionUser {
   support: SupportAccess | null;
   /** VISIT-11: the consultant app's address, or null. */
   visitApp: string | null;
+  /** PLAT-12: their own photo, or null. */
+  photoId: string | null;
 }
 
 const devNoAuth = process.env.NODE_ENV !== "production" && process.env.TENDLINE_DEV_NO_AUTH === "1";
 
 // Local dev with sign-in off acts as an Owner.
-const devUser: SessionUser = { id: null, name: "Local Developer", roles: ["owner"], title: null, support: null, visitApp: null };
+const devUser: SessionUser = { id: null, name: "Local Developer", roles: ["owner"], title: null, support: null, visitApp: null, photoId: null };
 
 /**
  * The signed-in person, or null when nobody is. Someone signed in who still has
@@ -37,6 +39,6 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
   }
   if (!res.ok) return null;
   const me = (await res.json()) as Me;
-  if (me.support) return { id: me.id, name: me.name, roles: me.roles, title: me.title, support: me.support, visitApp: null };
-  return { id: me.id, name: me.name, roles: me.roles, title: null, support: null, visitApp: me.visitApp ?? null };
+  if (me.support) return { id: me.id, name: me.name, roles: me.roles, title: me.title, support: me.support, visitApp: null, photoId: null };
+  return { id: me.id, name: me.name, roles: me.roles, title: null, support: null, visitApp: me.visitApp ?? null, photoId: me.photoId ?? null };
 });

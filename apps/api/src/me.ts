@@ -11,6 +11,7 @@ import { dayStart, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 import { sessionsOnDay } from "./facility-sessions.ts";
 import { drivesFor, newAddressFor, unitsLeftFor, weekMinutes } from "./my-day.ts";
+import { photosOf } from "./photos.ts";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
 export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https://{host}") {
@@ -39,7 +40,8 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
     if (!person) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     // VISIT-11: a consultant is invited to the staff app; Today points them on to the app they check in with.
     const field = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "field" && d.is_primary);
-    return c.json({ ...person, visitApp: field ? fieldOrigin.replace("{host}", field.host) : null } satisfies Me);
+    const photoId = (await inTenant(c, (tx) => photosOf(tx, "staffId", [person.id]))).get(person.id) ?? null;
+    return c.json({ ...person, visitApp: field ? fieldOrigin.replace("{host}", field.host) : null, photoId } satisfies Me);
   });
 
   r.get("/me/day", async (c) => {

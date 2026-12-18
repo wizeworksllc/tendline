@@ -33,6 +33,9 @@ export const referralFileKey = (tenantId: string, referralId: string, fileId: st
 /** The key for an image on the agency's public website (WEB-08). IDs only. */
 export const siteImageKey = (tenantId: string, imageId: string) => `tenants/${tenantId}/site/${imageId}`;
 
+/** The key for a staff member's, client's or facility's photo (PLAT-12). The photo's own ID only: never whose it is. */
+export const photoKey = (tenantId: string, photoId: string) => `tenants/${tenantId}/photos/${photoId}`;
+
 /** The key for a picture or file in a news or library item (CONTENT-05). IDs only. */
 export const contentMediaKey = (tenantId: string, itemId: string, mediaId: string) => `tenants/${tenantId}/content/${itemId}/media/${mediaId}`;
 

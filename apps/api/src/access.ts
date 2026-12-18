@@ -29,6 +29,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/ai/referral-extract"), need("referrals", "write")],
   [["POST"], p("/sync/batch"), "signed_in"],
 
+  // PLAT-12: a photo opens for every staff member; a client's only for those who see the client (row-level security).
+  [READ, p("/photos/:id"), "signed_in"],
+
   // Search reads client names.
   [READ, p("/search-index"), need("client_details", "read")],
 

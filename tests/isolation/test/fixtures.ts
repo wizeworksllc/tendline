@@ -46,6 +46,7 @@ import {
   lessonCompletions,
   credentials,
   credentialTypes,
+  profilePhotos,
   crisisCalls,
   customerRates,
   customers,
@@ -128,6 +129,16 @@ export const fixtures: Record<string, Fixture> = {
       .insert(credentials)
       .values({ staffId: person, credentialTypeId: type, issuedOn: "2026-01-01", expiresOn: "2027-01-01", ...withTenantId(tenantId) })
       .returning({ id: credentials.id });
+    return r!.id;
+  },
+  profile_photos: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const id = randomUUID();
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(profilePhotos)
+      .values({ id, staffId: person, blobKey: `tenants/${owner}/photos/${id}`, contentType: "image/webp", sizeBytes: 10, sha256: "0".repeat(64), ...withTenantId(tenantId) })
+      .returning({ id: profilePhotos.id });
     return r!.id;
   },
   clients: async (tx, tenantId) => {

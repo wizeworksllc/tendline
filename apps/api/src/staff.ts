@@ -26,6 +26,7 @@ import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { hoursThisMonth } from "./reports.ts";
+import { photosOf } from "./photos.ts";
 import { cell } from "./visits.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
@@ -277,6 +278,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
     };
     // STAFF-01: the clients each person works on now: as their BCBA, or on their team (CLIENT-01).
     const loads = await clientLoads(tx, ids);
+    const photos = await photosOf(tx, "staffId", ids);
     return rows.map(({ person, supervisorName }) => ({
       id: person.id,
       name: person.name,
@@ -294,6 +296,7 @@ export function staffRoutes(db: Db, auth?: Auth) {
       lastActive: lastActive(person),
       languages: person.languages,
       phone: person.phone,
+      photoId: photos.get(person.id) ?? null,
     }));
   }
 
