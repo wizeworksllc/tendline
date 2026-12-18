@@ -28,6 +28,7 @@ import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
 import { seedChecklists, seedStaffFiles } from "./staff-files.ts";
+import { seedCalendar } from "./calendar.ts";
 import { refreshFacilityGuides, seedContent, seedFacilityGuides, seedReads } from "./content.ts";
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
@@ -375,6 +376,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // STAFF-06: the agency's onboarding and offboarding steps, with a few lists part done.
       const steps = await withTenant(db, { tenantId: t.id }, (tx) => seedChecklists(tx, t.slug));
       if (steps) lines.push(`${t.slug}: ${steps} onboarding and offboarding steps given`);
+      // CONTENT-09: office events on the company calendar.
+      const events = await withTenant(db, { tenantId: t.id }, (tx) => seedCalendar(tx));
+      if (events) lines.push(`${t.slug}: ${events} events on the company calendar`);
       if (put) {
         // The synthetic courses go through the same loader an agency's course does.
         for (const key of DEV_COURSES) {

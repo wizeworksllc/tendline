@@ -731,6 +731,7 @@ const en: Terms = {
     staff_directory: "Staff directory",
     report_deadlines: "Report deadlines",
     data_import: "Import existing data",
+    company_calendar: "Company calendar",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -793,6 +794,7 @@ const en: Terms = {
     staff_document: "Staff document",
     checklist: "Checklist",
     import: "Import",
+    company_event: "Calendar event",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1308,6 +1310,7 @@ const es: Terms = {
     staff_directory: "Directorio del personal",
     report_deadlines: "Plazos de informes",
     data_import: "Importar datos existentes",
+    company_calendar: "Calendario de la empresa",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1370,6 +1373,7 @@ const es: Terms = {
     staff_document: "Documento del personal",
     checklist: "Lista de pasos",
     import: "Importación",
+    company_event: "Evento del calendario",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",

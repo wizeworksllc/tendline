@@ -1,7 +1,7 @@
 // Drizzle table definitions. The SQL migrations in ../migrations are the
 // source of truth; these mirror them for typed queries.
 import { sql } from "drizzle-orm";
-import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint } from "drizzle-orm/pg-core";
+import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint, time } from "drizzle-orm/pg-core";
 import {
   TITLE_FORMS,
   REPORT_EMAIL_EVERY,
@@ -349,6 +349,25 @@ export const staffChecklistItems = app.table("staff_checklist_items", {
   givenBy: uuid("given_by"),
   tickedAt: timestamp("ticked_at", { withTimezone: true }),
   tickedBy: uuid("ticked_by"),
+});
+
+/** CONTENT-09 (0153): an event on the company calendar, for some roles or everyone. */
+export const companyEvents = app.table("company_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  title: text("title").notNull(),
+  titleEs: text("title_es"),
+  place: text("place"),
+  placeEs: text("place_es"),
+  day: date("day").notNull(),
+  startsAt: time("starts_at"),
+  endsAt: time("ends_at"),
+  forRoles: text("for_roles", { enum: STAFF_ROLES }).array().notNull().default(sql`'{}'`),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
 });
 
 export const clients =app.table("clients", {

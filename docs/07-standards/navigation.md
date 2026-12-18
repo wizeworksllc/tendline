@@ -64,7 +64,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
 3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
 4. **Caseload**: Referrals, Messages, Clients, Visits, Plans, Training.
-5. **Operations**: Crisis line, Staff, Directory, Billing, Reports.
+5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Reports.
 6. **Pinned clients** (staff app only, §9).
 7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name, role and a settings button; under a Stone divider, the "Powered by Tendline" credit.
 
@@ -93,6 +93,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Crisis line | `PhoneCall` | `/crisis` | Owner, Ops, BCBA, Crisis line consultant | – (status, §8) | CRISIS-01 |
 | Staff | `IdCard` | `/staff` | Owner, Ops | People with a credential that is lapsed, missing or expiring within 30 days | STAFF-01 |
 | Directory | `Contact` | `/directory` | All staff roles | – | STAFF-07 |
+| Calendar | `CalendarDays` | `/calendar` | All staff roles | – | CONTENT-09 |
 | Billing | `Receipt` | `/billing` | Owner, Ops, Billing | Visits on hold: this month's, plus last month's for Regional Centers not marked entered | BILL-01 |
 | Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
 
