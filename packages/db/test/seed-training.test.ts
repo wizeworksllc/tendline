@@ -106,15 +106,18 @@ describe("PORTAL-04 house manager", () => {
 
   it("PORTAL-04 gives her home four staff on each of her residents, and nobody else a house manager mark", async () => {
     const rows = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
-      tx.execute<{ email: string; residents: number; managers: number }>(sql`
+      tx.execute<{ email: string | null; residents: number; managers: number }>(sql`
         select k.email, count(*)::int as residents, count(*) filter (where k.house_manager)::int as managers
         from app.client_contacts k
         where k.client_id in (select client_id from app.client_contacts where email = ${her}) and k.relationship = 'facility'
         group by k.email order by k.email`),
     );
-    const residents = rows.find((r) => r.email === her)!.residents;
-    expect(rows.map((r) => r.email).sort()).toEqual([her, ...portalHouseStaff.map((p) => p.email)].sort());
-    expect(rows.every((r) => r.residents === residents)).toBe(true);
+    // A resident can also have the general seed's place contact (a day program, say), which has no
+    // email and so no portal sign-in. Which residents get one depends on row order, so it is left out.
+    const people = rows.filter((r) => r.email !== null);
+    const residents = people.find((r) => r.email === her)!.residents;
+    expect(people.map((r) => r.email).sort()).toEqual([her, ...portalHouseStaff.map((p) => p.email)].sort());
+    expect(people.every((r) => r.residents === residents)).toBe(true);
     expect(rows.filter((r) => r.managers > 0).map((r) => r.email)).toEqual([her]);
   });
 
