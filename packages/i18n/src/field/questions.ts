@@ -1,0 +1,53 @@
+// The consultant app's words for questions to the office, English and Spanish (CONTENT-10).
+
+const en = {
+  title: "Questions to the office",
+  rowLine: (waiting: number) => (waiting ? `${waiting} waiting for an answer` : "Ask how something works"),
+  backToLibrary: "Back to News and library",
+  backToQuestions: "Back to questions",
+  lede: "Ask how something works at the agency. The office answers here and sends you a notice.",
+  ask: "Ask the office",
+  askTitle: "Ask the office",
+  askText: "Owner and Operations read it. Don't name a client: ask about the rule, not the person.",
+  question: "Question",
+  send: "Send",
+  sending: "Sending…",
+  notSent: "Your question was not sent. Try again.",
+  none: "No questions yet",
+  noneText: "Questions you ask show here with the office's answer.",
+  waiting: "Waiting",
+  answered: "Answered",
+  answer: "Answer",
+  waitingText: "The office has not answered yet. You get a notice when it does.",
+  asked: (when: string) => `Asked ${when}`,
+  answeredBy: (when: string, who: string | null) => (who ? `Answered ${when} by ${who}` : `Answered ${when}`),
+  notFound: "Not found",
+  notFoundText: "This question is not yours to see.",
+};
+
+const es: typeof en = {
+  title: "Preguntas a la oficina",
+  rowLine: (waiting) => (waiting ? `${waiting} esperan respuesta` : "Pregunte cómo funciona algo"),
+  backToLibrary: "Volver a Noticias y biblioteca",
+  backToQuestions: "Volver a preguntas",
+  lede: "Pregunte cómo funciona algo en la agencia. La oficina responde aquí y le envía un aviso.",
+  ask: "Preguntar a la oficina",
+  askTitle: "Preguntar a la oficina",
+  askText: "La leen Dueño y Operaciones. No nombre a un cliente: pregunte por la regla, no por la persona.",
+  question: "Pregunta",
+  send: "Enviar",
+  sending: "Enviando…",
+  notSent: "Su pregunta no se envió. Intente de nuevo.",
+  none: "Aún no hay preguntas",
+  noneText: "Las preguntas que haga aparecen aquí con la respuesta de la oficina.",
+  waiting: "En espera",
+  answered: "Respondida",
+  answer: "Respuesta",
+  waitingText: "La oficina aún no responde. Recibirá un aviso cuando lo haga.",
+  asked: (when) => `Preguntada ${when}`,
+  answeredBy: (when, who) => (who ? `Respondida ${when} por ${who}` : `Respondida ${when}`),
+  notFound: "No se encontró",
+  notFoundText: "Esta pregunta no le corresponde verla.",
+};
+
+export const questions = { en, es };

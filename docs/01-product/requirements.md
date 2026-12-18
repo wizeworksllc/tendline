@@ -320,7 +320,7 @@ Working answer ([D-76](../06-decisions/decision-log.md)).
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | CONTENT-09 | B | Company calendar | A month calendar for all staff: agency holidays, events the office adds (title, day, time, place, who it is for, English and Spanish), and who is off (PTO-04, names only, no reason) |
-| CONTENT-10 | B | Questions to the office | Staff send a question to the office from News and library. Owner and Operations answer it; the asker gets a notice. An answer can become a library guide with one action, without the asker's name |
+| CONTENT-10 | B | Questions to the office | Staff send a question to the office from News and library. Owner and Operations answer it; the asker gets a notice. An answer can become a library guide with one action, without the asker's name. Working answer: [D-79](../06-decisions/decision-log.md) |
 
 ### PLAT (scope brief additions)
 

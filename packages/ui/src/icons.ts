@@ -24,6 +24,7 @@ export {
   ChevronsUpDown,
   CircleAlert,
   CircleHelp,
+  MessageCircleQuestion,
   CircleCheck,
   CircleDashed,
   CircleX,

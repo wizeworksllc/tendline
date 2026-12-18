@@ -54,6 +54,7 @@ import {
   staffChecklistItems,
   crisisCalls,
   tasks,
+  officeQuestions,
   customerRates,
   customers,
   facilities,
@@ -309,6 +310,11 @@ export const fixtures: Record<string, Fixture> = {
       .insert(crisisCalls)
       .values({ clientId: client, takenBy: person, receivedAt: new Date(), caller: "Fixture caller", situation: "Fixture situation", outcome: "calmed", ...withTenantId(tenantId) })
       .returning({ id: crisisCalls.id });
+    return r!.id;
+  },
+  office_questions: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(officeQuestions).values({ askedBy: person, question: "Fixture question", ...withTenantId(tenantId) }).returning({ id: officeQuestions.id });
     return r!.id;
   },
   tasks: async (tx, tenantId) => {

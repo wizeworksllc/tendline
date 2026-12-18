@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentKind, ContentRow } from "@tendline/contracts";
-import { ChevronRight, Newspaper } from "@tendline/ui/icons";
+import { ChevronRight, MessageCircleQuestion, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
+import { getMyQuestions } from "./questions/data";
 import { pinnedFirst } from "./order";
 import { KindIcon, MarkBadge, rowMark } from "./marks";
 
@@ -22,7 +23,7 @@ export async function generateMetadata() {
  * a confirmation. A phone reads one column; from 1024 px the two kinds sit side by side.
  */
 export default async function LibraryPage() {
-  const [list, w] = await Promise.all([getMyLibrary(), getWords()]);
+  const [list, w, asked] = await Promise.all([getMyLibrary(), getWords(), getMyQuestions()]);
   const { t } = w;
   // Someone who also publishes gets drafts and ended items in this list; a reader sees only what is out.
   const live = list.items.filter((x) => x.status === "live");
@@ -48,6 +49,21 @@ export default async function LibraryPage() {
             </div>
           </>
         )}
+        {/* CONTENT-10: questions to the office, under the shelves; the whole row opens them (D-64). */}
+        <Card className="overflow-hidden">
+          <CardBody className="p-0">
+            <List aria-label={t.questions.title}>
+              <ListRow className="row-link-host min-h-16 items-center gap-3 px-4 py-3 md:px-5">
+                <MessageCircleQuestion aria-hidden className="size-5 shrink-0 text-primary" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Link href="/library/questions" className="row-link font-semibold text-base-content no-underline">{t.questions.title}</Link>
+                  <span className="text-sm text-secondary">{t.questions.rowLine(asked.items.filter((q) => !q.answeredAt).length)}</span>
+                </span>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+              </ListRow>
+            </List>
+          </CardBody>
+        </Card>
       </main>
     </>
   );

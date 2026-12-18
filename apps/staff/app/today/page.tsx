@@ -26,6 +26,7 @@ import { getPrivatePay } from "@/app/billing/private-pay/data";
 import { getNoteTemplates } from "@/app/settings/note-templates/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
 import { myTaskCounts } from "@/app/tasks/data";
+import { listQuestions } from "@/app/library/questions/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { getBranding } from "@/lib/api";
 import { PrintScheduleButton } from "./print-button";
@@ -109,8 +110,10 @@ export default async function TodayPage() {
     tasks: roleCan(roles, "tasks", "read") && !!user?.id,
     // RPT-04: the reports the reader writes, due next.
     reportsDue: roleCan(roles, "report_deadlines", "read") && !!user?.id,
+    // CONTENT-10: Owner and Operations answer the questions staff ask.
+    questions: roles.includes("owner") || roles.includes("operations"),
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue, questions] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -129,6 +132,7 @@ export default async function TodayPage() {
     may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
     may.tasks ? myTaskCounts() : null,
     may.reportsDue ? myReportsDue() : null,
+    may.questions ? listQuestions("open") : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
@@ -176,6 +180,16 @@ export default async function TodayPage() {
       detail: words.work.tasks.today.text,
       href: myTasks.overdue ? "/tasks?state=overdue" : "/tasks?state=due_soon",
       action: words.work.tasks.today.action,
+    });
+  }
+  if (questions?.counts.open) {
+    tasks.push({
+      key: "questions",
+      tone: "info",
+      title: words.work.questions.today.title(questions.counts.open),
+      detail: words.work.questions.today.text,
+      href: "/library/questions",
+      action: words.work.questions.today.action,
     });
   }
   if (late) {
