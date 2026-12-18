@@ -26,6 +26,7 @@ import { seedAudit } from "./audit.ts";
 import { repairVisits, seedVisits } from "./visits.ts";
 import { seedSchedules } from "./schedules.ts";
 import { seedTime } from "./time.ts";
+import { seedTimeOff } from "./time-off.ts";
 import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
@@ -421,6 +422,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // TIME-01 to TIME-03: time outside visits, some approved, some waiting.
       const logged = await withTenant(db, { tenantId: t.id }, (tx) => seedTime(tx, t.slug));
       lines.push(logged ? `${t.slug}: ${logged} entries of time outside visits` : `${t.slug}: already has time outside visits, left as is`);
+      // PTO-01 to PTO-04: time off asked for, approved, declined.
+      const off = await withTenant(db, { tenantId: t.id }, (tx) => seedTimeOff(tx, t.slug));
+      lines.push(off ? `${t.slug}: ${off} requests for time off` : `${t.slug}: already has time off, left as is`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
       // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.

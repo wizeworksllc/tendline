@@ -17,6 +17,9 @@ import {
   staffAvailability,
   timeEntries,
   timeKinds,
+  timeOff,
+  timeOffKinds,
+  timeOffPaid,
   clientAvailability,
   textsSent,
   storageSnapshots,
@@ -317,6 +320,25 @@ export const fixtures: Record<string, Fixture> = {
       .insert(timeEntries)
       .values({ staffId: person, kindId: kind, startsAt: new Date("2026-01-05T17:00:00Z"), endsAt: new Date("2026-01-05T18:00:00Z"), ...withTenantId(tenantId) })
       .returning({ id: timeEntries.id });
+    return r!.id;
+  },
+  time_off_kinds: async (tx, tenantId) => {
+    const [r] = await tx.insert(timeOffKinds).values({ name: "Fixture leave", paid: true, earningCode: "FIX", ...withTenantId(tenantId) }).returning({ id: timeOffKinds.id });
+    return r!.id;
+  },
+  time_off: async (tx, tenantId) => {
+    const kind = await fixtures.time_off_kinds!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(timeOff)
+      .values({ staffId: person, kindId: kind, firstDay: "2026-01-05", lastDay: "2026-01-06", status: "approved", decidedBy: person, decidedAt: new Date("2026-01-02T17:00:00Z"), ...withTenantId(tenantId) })
+      .returning({ id: timeOff.id });
+    return r!.id;
+  },
+  time_off_paid: async (tx, tenantId) => {
+    const request = await fixtures.time_off!(tx, tenantId);
+    const period = await fixtures.pay_periods!(tx, tenantId);
+    const [r] = await tx.insert(timeOffPaid).values({ timeOffId: request, day: "2026-01-05", payPeriodId: period, hours: 8, ...withTenantId(tenantId) }).returning({ id: timeOffPaid.id });
     return r!.id;
   },
   phone_calls: async (tx, tenantId) => {

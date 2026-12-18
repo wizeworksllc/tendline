@@ -57,6 +57,7 @@ const NAME = sql`case a.entity
   when 'holiday' then (select h.name from app.holidays h where h.id = a.entity_id)
   when 'company_event' then (select e.title from app.company_events e where e.id = a.entity_id)
   when 'referral' then (select left(f.first_name, 1) || '.' || left(f.last_name, 1) || '.' from app.referrals f where f.id = a.entity_id)
+  when 'time_off' then (select s.name from app.time_off t join app.staff s on s.id = t.staff_id where t.id = a.entity_id)
   when 'time_entry' then (select s.name from app.time_entries t join app.staff s on s.id = t.staff_id where t.id = a.entity_id)
 end`;
 

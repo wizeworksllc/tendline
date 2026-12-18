@@ -9,11 +9,12 @@
 // a late line (PAY-02). Exported periods are locked in the database (0033).
 import { Hono, type Context } from "hono";
 import { desc, eq, inArray, sql } from "drizzle-orm";
-import { auditEvents, facilitySessions, payExportLines, payPeriods, payrollPushes, staff, tenantFlags, timeEntries, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, facilitySessions, payExportLines, payPeriods, payrollPushes, staff, tenantFlags, timeEntries, timeOffPaid, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { PayrollPusher } from "@tendline/adapter-payroll";
 import { withSpan } from "@tendline/telemetry";
 import { isSessionLine, sessionPayCode, tenantFlagOn, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type AgencyRules } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { unpaidTimeOff } from "./time-off.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { mileageCents } from "@tendline/domain";
@@ -32,7 +33,7 @@ const NOT_FOUND = "No pay period with that ID";
 
 type PeriodRow = typeof payPeriods.$inferSelect & { exportedByName: string | null; exportedOn: string | null };
 /** One approved, unpaid visit, as it goes into a line. */
-type VisitPay = { kind: "visit" | "session" | "time"; visitId: string; staffId: string; name: string; day: string; payCode: string; hours: number; miles: number; mileageCents: number; unratedMiles: number; expensesCents: number };
+type VisitPay = { kind: "visit" | "session" | "time" | "time_off"; visitId: string; staffId: string; name: string; day: string; payCode: string; hours: number; miles: number; mileageCents: number; unratedMiles: number; expensesCents: number };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -146,9 +147,26 @@ async function unpaidTime(tx: Tx, endsOn: string): Promise<VisitPay[]> {
   }));
 }
 
-/** Everything a period pays: approved visits, done sessions and approved time outside visits. */
+/** PTO-05 (D-83): approved paid time off, one item a day, under its kind's earning code. No visit count, miles or expenses. */
+async function unpaidOff(tx: Tx, endsOn: string): Promise<VisitPay[]> {
+  return (await unpaidTimeOff(tx, endsOn)).map((o) => ({
+    kind: "time_off" as const,
+    visitId: o.id,
+    staffId: o.staffId,
+    name: o.name,
+    day: o.day,
+    payCode: o.payCode,
+    hours: o.hours,
+    miles: 0,
+    mileageCents: 0,
+    unratedMiles: 0,
+    expensesCents: 0,
+  }));
+}
+
+/** Everything a period pays: approved visits, done sessions, approved time outside visits and paid time off. */
 async function unpaidWork(tx: Tx, endsOn: string): Promise<VisitPay[]> {
-  return [...(await unpaidVisits(tx, endsOn)), ...(await unpaidSessions(tx, endsOn)), ...(await unpaidTime(tx, endsOn))];
+  return [...(await unpaidVisits(tx, endsOn)), ...(await unpaidSessions(tx, endsOn)), ...(await unpaidTime(tx, endsOn)), ...(await unpaidOff(tx, endsOn))];
 }
 
 /** Visits grouped into export lines: per staff member, day and pay code; by name, then day. */
@@ -168,7 +186,7 @@ function linesOf(items: VisitPay[], startsOn: string): PayLine[] {
       expensesCents: 0,
       late: v.day < startsOn,
     };
-    if (v.kind !== "time") line.visits += 1;
+    if (v.kind === "visit" || v.kind === "session") line.visits += 1;
     line.hours += v.hours;
     line.miles += v.miles;
     line.mileageCents += v.mileageCents;
@@ -363,6 +381,11 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
       select count(*)::int as n from app.time_entries t
       where t.status <> 'approved'
         and t.starts_at::date between ${p.startsOn}::date and ${p.endsOn}::date`);
+    // PTO-05: time off asked for in the period and not decided yet.
+    const [off] = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n from app.time_off t
+      where t.status = 'requested'
+        and t.first_day <= ${p.endsOn}::date and t.last_day >= ${p.startsOn}::date`);
     const [push] = await tx
       .select({ on: dayOf(payrollPushes.pushedAt), byId: payrollPushes.pushedBy, byName: staff.name, provider: payrollPushes.provider, reference: payrollPushes.reference })
       .from(payrollPushes)
@@ -374,6 +397,7 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
       waiting: waiting!.n,
       openSessions: open!.n,
       waitingTime: time!.n,
+      waitingTimeOff: off!.n,
       today: await agencyToday(tx),
       direct: direct ? { provider: direct.name } : null,
       pushed: push ? { on: push.on!, by: push.byId && push.byName ? { id: push.byId, name: push.byName } : null, provider: push.provider, reference: push.reference } : null,
@@ -428,9 +452,12 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
         if (sessionIds.length) await tx.update(facilitySessions).set({ payPeriodId: id }).where(inArray(facilitySessions.id, sessionIds));
         const timeIds = items.filter((v) => v.kind === "time").map((v) => v.visitId);
         if (timeIds.length) await tx.update(timeEntries).set({ payPeriodId: id }).where(inArray(timeEntries.id, timeIds));
+        // PTO-05: each paid day of time off, once.
+        const offDays = items.filter((v) => v.kind === "time_off");
+        if (offDays.length) await tx.insert(timeOffPaid).values(offDays.map((v) => ({ timeOffId: v.visitId, day: v.day, payPeriodId: id, hours: round2(v.hours) })));
       }
       await tx.update(payPeriods).set({ status: "exported", exportedAt: sql`now()`, exportedBy: c.var.userId }).where(eq(payPeriods.id, id));
-      await tx.insert(auditEvents).values(audit(c, "update", "pay_period", id, null, { status: "exported", lines: lines.length, visits: items.filter((v) => v.kind === "visit").length, sessions: items.filter((v) => v.kind === "session").length, time: items.filter((v) => v.kind === "time").length }));
+      await tx.insert(auditEvents).values(audit(c, "update", "pay_period", id, null, { status: "exported", lines: lines.length, visits: items.filter((v) => v.kind === "visit").length, sessions: items.filter((v) => v.kind === "session").length, time: items.filter((v) => v.kind === "time").length, timeOff: items.filter((v) => v.kind === "time_off").length }));
       return detail(tx, id, direct);
     });
     if (out === null) return fail(c, 404, "NOT_FOUND", NOT_FOUND);

@@ -53,27 +53,41 @@ function StatusAlert({ p, justExported, t, f }: { p: PayPeriodDetail; justExport
         {w.timeWaitingLine(p.waitingTime)} <Link href="/time" className="link font-semibold">{w.goTime}</Link>.
       </>
     ) : null;
-  const warn = p.waiting || p.openSessions || p.waitingTime;
+  // PTO-05: time off asked for in the period and not decided: it is paid once approved.
+  const off =
+    p.waitingTimeOff > 0 ? (
+      <>
+        {w.timeOffWaitingLine(p.waitingTimeOff)} <Link href="/time-off" className="link font-semibold">{w.goTimeOff}</Link>.
+      </>
+    ) : null;
+  const warn = p.waiting || p.openSessions || p.waitingTime || p.waitingTimeOff;
   return (
     <Alert color={warn ? "warning" : "info"} variant="soft">
       {warn ? <AlertTriangle aria-hidden /> : <Wallet aria-hidden />}
       <AlertContent>
-        <AlertTitle>{p.waiting ? w.waiting(p.waiting) : p.openSessions ? w.neverEnded(p.openSessions) : p.waitingTime ? w.timeWaiting(p.waitingTime) : w.ready}</AlertTitle>
+        <AlertTitle>{p.waiting ? w.waiting(p.waiting) : p.openSessions ? w.neverEnded(p.openSessions) : p.waitingTime ? w.timeWaiting(p.waitingTime) : p.waitingTimeOff ? w.timeOffWaiting(p.waitingTimeOff) : w.ready}</AlertTitle>
         <AlertDescription>
           {p.waiting ? (
             <>
               {w.approveFirst} <Link href="/approvals" className="link font-semibold">{w.goApprovals}</Link>. {w.lateIfNow}
               {open}
               {time}
+              {off}
             </>
           ) : p.openSessions ? (
             <>
               {w.askEnd}
               {time}
+              {off}
             </>
           ) : p.waitingTime ? (
             <>
               {w.approveFirst} <Link href="/time" className="link font-semibold">{w.goTime}</Link>. {w.lateIfNow}
+              {off}
+            </>
+          ) : p.waitingTimeOff ? (
+            <>
+              {w.decideFirst} <Link href="/time-off" className="link font-semibold">{w.goTimeOff}</Link>. {w.lateIfNow}
             </>
           ) : (
             w.allApproved

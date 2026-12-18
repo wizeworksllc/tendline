@@ -5,6 +5,8 @@ import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date
 import {
   CLIENT_AVAILABILITY_KINDS,
   DEFAULT_TIME_KINDS,
+  DEFAULT_TIME_OFF_KINDS,
+  TIME_OFF_STATUSES,
   TIME_ENTRY_STATUSES,
   TITLE_FORMS,
   REPORT_EMAIL_EVERY,
@@ -1761,4 +1763,47 @@ export const supervisionNotes = app.table("supervision_notes", {
   supervisionId: uuid("supervision_id").notNull(),
   clientId: uuid("client_id"),
   notes: text("notes"),
+});
+
+/** 0122 (PTO-01, D-74): the agency's kinds of time off. A paid kind has an earning code. */
+export const timeOffKinds = app.table("time_off_kinds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  code: text("code", { enum: DEFAULT_TIME_OFF_KINDS }),
+  name: text("name"),
+  nameEs: text("name_es"),
+  paid: boolean("paid").notNull().default(true),
+  earningCode: text("earning_code"),
+  active: boolean("active").notNull().default(true),
+  sort: smallint("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0122 (PTO-01 to PTO-04): a request for whole days, or part of one day, on the agency clock. */
+export const timeOff = app.table("time_off", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  kindId: uuid("kind_id").notNull(),
+  firstDay: date("first_day").notNull(),
+  lastDay: date("last_day").notNull(),
+  partStart: time("part_start"),
+  partEnd: time("part_end"),
+  note: text("note"),
+  status: text("status", { enum: TIME_OFF_STATUSES }).notNull().default("requested"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0122 (PTO-05): each paid day of approved time off, written once at export. */
+export const timeOffPaid = app.table("time_off_paid", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  timeOffId: uuid("time_off_id").notNull(),
+  day: date("day").notNull(),
+  payPeriodId: uuid("pay_period_id").notNull(),
+  hours: numeric("hours", { precision: 5, scale: 2, mode: "number" }).notNull(),
 });

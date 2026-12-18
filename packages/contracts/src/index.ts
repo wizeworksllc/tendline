@@ -1114,6 +1114,8 @@ export interface NavCounts {
   messages?: number;
   /** TIME-03: time outside visits waiting for the reader to approve. */
   timeToApprove?: number;
+  /** PTO-02: time off asked for and waiting for the reader to decide. */
+  timeOffToApprove?: number;
   /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
   news?: number;
   /** TASK-04: the signed-in person's own open tasks that are overdue or due today. */
@@ -1400,6 +1402,8 @@ export interface VisitWeek {
   items: VisitSummary[];
   /** Over the whole week; "all" leaves out cancelled visits. */
   counts: VisitCounts;
+  /** PTO-03: who has approved time off in the week, names and days only. */
+  off: WhoIsOff["items"];
 }
 
 /** How a pin on the Visits map is coloured (D-47). The words live in i18n. */
@@ -1770,7 +1774,7 @@ export interface VisitSeriesInput {
 }
 
 /** SCHED-02: why a date in a series is not booked. */
-export const SERIES_SKIP_REASONS = ["past", "auth_dates", "auth_units", "holiday", "clash"] as const;
+export const SERIES_SKIP_REASONS = ["past", "auth_dates", "auth_units", "holiday", "clash", "time_off"] as const;
 export type SeriesSkipReason = (typeof SERIES_SKIP_REASONS)[number];
 
 /** The answer to POST /api/v1/visits/series once booked. */
@@ -1906,6 +1910,125 @@ export interface TimeReview {
 /** POST /api/v1/time/:id/send-back. */
 export interface TimeSendBack {
   note: string;
+}
+
+// PTO-01 to PTO-05 (D-74, D-83): time off. Requests and decisions, no balances.
+
+/** PTO-01: Tendline's first kinds of time off. Each agency may rename them, switch them off or add its own. */
+export const DEFAULT_TIME_OFF_KINDS = ["vacation", "sick", "personal", "unpaid"] as const;
+export type DefaultTimeOffKind = (typeof DEFAULT_TIME_OFF_KINDS)[number];
+/** Whether each default kind is paid, and the earning code it starts with (Q-09). */
+export const DEFAULT_TIME_OFF_PAY: Record<DefaultTimeOffKind, string | null> = { // slop-ok: payroll earning codes, not words
+  vacation: "PTO",
+  sick: "SICK",
+  personal: "PTO",
+  unpaid: null,
+};
+/** PTO-02: asked, approved, declined, or taken back by the person. */
+export const TIME_OFF_STATUSES = ["requested", "approved", "declined", "withdrawn"] as const;
+export type TimeOffStatus = (typeof TIME_OFF_STATUSES)[number];
+/** PTO-02: the review list's views. */
+export const TIME_OFF_REVIEW_VIEWS = ["waiting", "approved", "declined"] as const;
+export type TimeOffReviewView = (typeof TIME_OFF_REVIEW_VIEWS)[number];
+/** PTO-05 (D-83): the hours a whole day off pays, Monday to Friday, holidays left out. */
+export const TIME_OFF_DAY_HOURS = 8;
+/** PTO-01: one request covers at most this many days. */
+export const TIME_OFF_MAX_DAYS = 93;
+/** PTO-01: a request can start up to this many days back (a sick day asked for afterwards). */
+export const TIME_OFF_DAYS_BACK = 31;
+
+/** PTO-01: one of the agency's kinds of time off. A paid kind has an earning code. */
+export interface TimeOffKind {
+  id: string;
+  code: DefaultTimeOffKind | null;
+  name: string | null;
+  nameEs: string | null;
+  paid: boolean;
+  earningCode: string | null;
+  active: boolean;
+}
+
+/** POST /api/v1/settings/time-off-kinds and PATCH /api/v1/settings/time-off-kinds/:id. */
+export interface TimeOffKindInput {
+  name?: string | null;
+  nameEs?: string | null;
+  paid?: boolean;
+  earningCode?: string | null;
+  active?: boolean;
+}
+
+/** PTO-01: a request for time off. Days and times on the agency's clock. */
+export interface TimeOff {
+  id: string;
+  staff: { id: string; name: string };
+  kind: TimeOffKind;
+  firstDay: string;
+  lastDay: string;
+  /** Part of one day, HH:MM to HH:MM; null for whole days. */
+  part: { start: string; end: string } | null;
+  note: string | null;
+  status: TimeOffStatus;
+  decided: { by: { id: string; name: string } | null; on: string; note: string | null } | null;
+  /** PTO-05: the hours it pays (0 for an unpaid kind): weekdays that are not holidays, or the part of the day. */
+  hours: number;
+  /** PTO-05: a day of it is in an exported pay period, so it can't change. */
+  paid: boolean;
+  /** PTO-03: the person's visits still booked in it, for the office to move. Never a client. */
+  toMove: Array<{ id: string; day: string; start: string }>;
+}
+
+/** POST /api/v1/me/time-off. Part of a day: first and last day the same, with start and end. */
+export interface TimeOffInput {
+  kindId: string;
+  firstDay: string;
+  lastDay: string;
+  start?: string | null;
+  end?: string | null;
+  note?: string | null;
+}
+
+/** GET /api/v1/me/time-off: the person's own requests, newest first, and the kinds they may ask for. */
+export interface MyTimeOff {
+  items: TimeOff[];
+  kinds: TimeOffKind[];
+  today: string;
+  /** The agency's zone, which the days and times are on. */
+  zone: string;
+}
+
+/** GET /api/v1/time-off?view: requests for the reader to decide (PTO-02). Never the reader's own. */
+export interface TimeOffReview {
+  items: TimeOff[];
+  counts: Record<TimeOffReviewView, number>;
+}
+
+/** POST /api/v1/time-off/:id/approve and /decline. A decline needs the reason. */
+export interface TimeOffDecision {
+  note?: string | null;
+}
+
+/** PTO-04: one person off on one day. */
+export interface TimeOffDayEntry {
+  staff: { id: string; name: string };
+  part: { start: string; end: string } | null;
+  kind: TimeOffKind;
+}
+
+/** GET /api/v1/time-off/calendar?month=YYYY-MM: approved time off, by day, for those who decide it. */
+export interface TimeOffCalendar {
+  month: string;
+  /** Only days with someone off, in order. */
+  days: Array<{ day: string; off: TimeOffDayEntry[] }>;
+  today: string;
+}
+
+/**
+ * GET /api/v1/time-off/who-is-off?from&to (CONTENT-09's company calendar, PTO-04):
+ * approved time off in at most 62 days, for any signed-in staff member. Names only:
+ * never the kind, the note or the decision.
+ */
+export interface WhoIsOff {
+  items: Array<{ staff: { id: string; name: string }; firstDay: string; lastDay: string; part: { start: string; end: string } | null }>;
 }
 
 /** GET /api/v1/visits/options: who and what a new visit can be booked for. */
@@ -3890,6 +4013,8 @@ export const AUDIT_ENTITIES = [
   "incident",
   "incident_kind",
   "supervision",
+  "time_off_kind",
+  "time_off",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3945,6 +4070,8 @@ export const NOTIFICATION_KINDS = [
   "time_sent_back",
   "incident_reported",
   "incident_reviewed",
+  "time_off_approved",
+  "time_off_declined",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -4416,6 +4543,8 @@ export interface PayPeriodDetail extends PayPeriodSummary {
   openSessions: number;
   /** TIME-04: time outside visits in the period not approved yet: it waits for a later period. */
   waitingTime: number;
+  /** PTO-05: time off asked for in the period and not decided yet. */
+  waitingTimeOff: number;
   /** The agency's today. A period can be exported once it has ended. */
   today: string;
 }

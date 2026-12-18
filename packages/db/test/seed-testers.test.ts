@@ -138,3 +138,11 @@ describe("SUP-01 supervision on dev (D-71)", () => {
   });
 });
 
+describe("PTO-04 time off on dev", () => {
+  it("PTO-04 seeds made-up time off in every state but taken back, and only once", async () => {
+    const rows = await run<{ status: string; n: number }>(sql`select status, count(*)::int as n from app.time_off group by status order by status`);
+    expect(rows.map((r) => r.status)).toEqual(["approved", "declined", "requested"]);
+    const { seedTimeOff } = await import("../src/dev-seed/time-off.ts");
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedTimeOff(tx, "tk"))).toBe(0);
+  });
+});

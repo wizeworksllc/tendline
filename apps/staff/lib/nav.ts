@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, ShieldAlert, Users,
+  Bell, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, ShieldAlert, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents" | "timeOffToApprove";
 
 export interface NavEntry {
   id: string;
@@ -54,6 +54,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "billing", section: "operations", labelKey: "billing", countLabelKey: "billingCount", href: "/billing", icon: Receipt, roles: ["owner", "operations", "billing"], countKey: "billingHolds", req: "BILL-01" },
   // TIME-01, TIME-03: everyone logs their own time; the badge counts what waits for the reader to approve.
   { id: "time", section: "operations", labelKey: "time", countLabelKey: "timeCount", href: "/time", icon: Clock, roles: ALL_STAFF, countKey: "timeToApprove", req: "TIME-01" },
+  { id: "timeOff", section: "operations", labelKey: "timeOff", countLabelKey: "timeOffCount", href: "/time-off", icon: CalendarOff, roles: ALL_STAFF, countKey: "timeOffToApprove", req: "PTO-01" },
   { id: "reports", section: "operations", labelKey: "reports", href: "/reports", icon: ChartColumn, roles: ["owner", "operations"], req: "DASH-02" },
 ];
 
