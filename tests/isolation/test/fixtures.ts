@@ -39,6 +39,9 @@ import {
   reportsDue,
   goals,
   goalChanges,
+  supervisionNotes,
+  supervisionPeople,
+  supervisions,
   visitGoalData,
   renewalRequests,
   trips,
@@ -862,6 +865,23 @@ export const fixtures: Record<string, Fixture> = {
       .values({ clientId: v!.clientId, name: "Asks for a break", measure: "Signs or says break", method: "count", service: "fbs", target: 3, direction: "at_least", ...withTenantId(tenantId) })
       .returning({ id: goals.id });
     const [r] = await tx.insert(visitGoalData).values({ visitId: visit, goalId: g!.id, count: 2, ...withTenantId(tenantId) }).returning({ id: visitGoalData.id });
+    return r!.id;
+  },
+  supervisions: async (tx, tenantId) => {
+    const lead = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(supervisions).values({ supervisorId: lead, day: "2026-06-01", minutes: 30, kind: "individual", mode: "remote", ...withTenantId(tenantId) }).returning({ id: supervisions.id });
+    return r!.id;
+  },
+  supervision_people: async (tx, tenantId) => {
+    const supervision = await fixtures.supervisions!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(supervisionPeople).values({ supervisionId: supervision, staffId: person, ...withTenantId(tenantId) }).returning({ id: supervisionPeople.id });
+    return r!.id;
+  },
+  supervision_notes: async (tx, tenantId) => {
+    const supervision = await fixtures.supervisions!(tx, tenantId);
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx.insert(supervisionNotes).values({ supervisionId: supervision, clientId: client, notes: "Observed at home.", ...withTenantId(tenantId) }).returning({ id: supervisionNotes.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

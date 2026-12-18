@@ -211,6 +211,7 @@ const en = {
       },
       "visit-verification": { label: "Visit verification", summary: "Check-in radius and the thresholds that flag a visit for review." },
       "report-deadlines": { label: "Report deadlines", summary: "When the writer of a clinical report and their supervisor hear it is due." },
+      supervision: { label: "Supervision", summary: "The monthly supervision each consultant needs: a share of their hours and a number of meetings." },
       "audit-log": { label: "Audit log", summary: "" },
       "data-export": { label: "Data export", summary: "Every record and file the agency holds, as one download." },
       "record-retention": {
@@ -481,6 +482,10 @@ const es: Words = {
       "report-deadlines": {
         label: "Plazos de informes",
         summary: "Cuándo reciben aviso quien escribe un informe clínico y su supervisor.",
+      },
+      supervision: {
+        label: "Supervisión",
+        summary: "La supervisión mensual que necesita cada consultor: una parte de sus horas y un número de reuniones.",
       },
       "audit-log": { label: "Registro de auditoría", summary: "" },
       "data-export": { label: "Exportar datos", summary: "Cada expediente y archivo de la agencia, en una sola descarga." },

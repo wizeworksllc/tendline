@@ -158,6 +158,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/reports/deadlines"), need("report_deadlines", "read")],
   // QA-04: those who review incidents; each sees what row-level security lets them.
   [READ, p("/reports/incidents"), need("incidents", "approve")],
+  // SUP-03: the Supervision report needs the capability as well as the reports.
+  [READ, p("/reports/supervision"), need("supervision", "read")],
+  // SUP-01: logging supervision.
+  [WRITE, p("/supervision(/:id)?"), need("supervision", "write")],
   [READ, p("/reports(/.*)?"), need("dashboards", "read")],
 
   // Training courses (LMS-01, LMS-02). Assigning follows the client's scope.

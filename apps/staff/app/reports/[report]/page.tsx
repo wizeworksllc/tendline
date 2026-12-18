@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { REPORTS, reportsFor, type ReportName } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { DeadlinesView } from "../views/deadlines";
+import { SupervisionView } from "../views/supervision";
 import { getWords } from "@/lib/lang";
 import { getReport, reportQuery } from "../data";
 import { AuthorizationsView } from "../views/authorizations";
@@ -51,5 +52,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
       return <IncidentsView r={await getReport("incidents", query)} query={query} />;
     case "deadlines":
       return <DeadlinesView r={await getReport("deadlines", query)} query={query} />;
+    case "supervision":
+      return <SupervisionView r={await getReport("supervision", query)} query={query} />;
   }
 }

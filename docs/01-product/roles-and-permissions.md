@@ -83,6 +83,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Goals | R W | R W | — | R W own | R own | — | — | — |
 | Time outside visits and time off | R W A | R W A | R | R W A own team | R W self | R W self | — | — |
 | Incidents | R W A | R W A | R W self | R W A own team | R W own | R W self | — | — |
+| Supervision | R W | R W | — | R W own team | — | — | — | — |
 
 ## Rules
 
@@ -104,4 +105,5 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Import (PLAT-13, D-73): Owner and Ops bring in clients, contacts, staff and authorizations from a CSV on Settings: Import. A staff row matches an existing person by email and never changes their roles.
 - Goals (GOAL-01 to GOAL-05): Owner, Ops and a client's BCBA add and change goals. Whoever sees a client's goals sees their charts and can export them, a consultant for their own clients. A consultant takes goal data during their own visits, under Behavior data W own. Goals and their data are client data: row-level security narrows them to the reader's clients and closes them to the portal.
 - Time outside visits and time off (TIME, PTO; D-70, D-74): everyone logs their own time and asks for their own time off (W self). The Owner, Operations and a person's supervisor (a BCBA, for their own team) approve it; nobody approves their own. Billing reads it for payroll.
+- Supervision (SUP-01 to SUP-03, D-71, D-82): Owner and Ops log supervision for anyone with the Consultant role, naming the BCBA who led it, and see everyone in the Supervision report. A BCBA logs supervision they led for their own team (the people they supervise) and sees their team's month on Today and in the report. Who was there and for how long is staff data. The client observed and the notes are client data: row-level security shows them only to someone who sees the client, and closes them to the portal. Owner and Ops set the monthly target in Settings. Consultants do not see supervision in the app yet.
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

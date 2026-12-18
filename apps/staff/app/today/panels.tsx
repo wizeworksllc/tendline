@@ -5,7 +5,7 @@
 // bottom, so a row of them ends together.
 import Link from "next/link";
 import { Card, CardBody, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
-import type { ClientListItem, ContentToday, MyReportsDue, HoursReport, OverdueNote, ReferralSummary, ApprovalItem } from "@tendline/contracts";
+import type { ClientListItem, ContentToday, MyReportsDue, HoursReport, OverdueNote, ReferralSummary, ApprovalItem, SupervisionReport } from "@tendline/contracts";
 import { AlertTriangle, BookOpen, Megaphone, Pin } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
@@ -130,6 +130,39 @@ export async function TeamHours({ report }: { report: HoursReport }) {
         }))}
       />
       <p className="pt-2 text-sm text-secondary">{t.bar}</p>
+    </Panel>
+  );
+}
+
+/** SUP-03 (D-71): the BCBA's team this month, short of the supervision target first. */
+export async function TeamSupervision({ report }: { report: SupervisionReport }) {
+  const { t: words } = await getWords();
+  const t = words.visits.today;
+  const w = words.clinical.supervision;
+  const rows = report.rows.filter((x) => x.state !== "no_hours");
+  return (
+    <Panel
+      title={w.team}
+      count={rows.length}
+      footer={
+        <Link href="/reports/supervision" className={SEE_ALL}>
+          {rows.length > SHORT_LIST ? t.seeAll(rows.length) : t.openReport}
+        </Link>
+      }
+    >
+      <MeterList
+        compact
+        label={w.team}
+        meters={rows.slice(0, SHORT_LIST).map((row) => ({
+          key: row.person.id,
+          label: row.person.name,
+          href: "/reports/supervision",
+          value: row.minutes,
+          max: row.targetMinutes,
+          figure: `${w.minutesOf(row.minutes, row.targetMinutes)} · ${w.meetingsOf(row.meetings, report.target.meetings)}`,
+        }))}
+      />
+      <p className="pt-2 text-sm text-secondary">{w.teamBar}</p>
     </Panel>
   );
 }

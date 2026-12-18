@@ -120,3 +120,21 @@ describe("GOAL-01 goals on dev (D-72)", () => {
     expect(counts!.wrong).toBe(0);
   });
 });
+
+describe("SUP-01 supervision on dev (D-71)", () => {
+  it("SUP-01 SUP-03 logs individual and group supervision for consultants, some with a client observed", async () => {
+    const [counts] = await run<{ logs: number; groups: number; notes: number; outside: number; people: number }>(sql`
+      select (select count(*)::int from app.supervisions) as logs,
+        (select count(*)::int from app.supervisions where kind = 'group') as groups,
+        (select count(*)::int from app.supervision_notes where client_id is not null) as notes,
+        (select count(*)::int from app.supervision_people p join app.supervisions v on v.id = p.supervision_id join app.staff s on s.id = p.staff_id where s.supervisor_id is distinct from v.supervisor_id) as outside,
+        (select count(distinct staff_id)::int from app.supervision_people) as people`);
+    expect(counts!.logs).toBeGreaterThan(10);
+    expect(counts!.groups).toBeGreaterThan(0);
+    expect(counts!.notes).toBeGreaterThan(0);
+    expect(counts!.people).toBeGreaterThan(2);
+    // Each supervision is led by the people's own supervisor.
+    expect(counts!.outside).toBe(0);
+  });
+});
+
