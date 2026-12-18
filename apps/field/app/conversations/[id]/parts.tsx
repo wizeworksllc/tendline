@@ -14,14 +14,12 @@ import { leaveGroup, sendMessage, takeBack, unreadIn } from "../actions";
 export function Composer({ id }: { id: string }) {
   const w = useWords().t.chat;
   const form = useRef<HTMLFormElement>(null);
-  const [state, send, pending] = useActionState(
-    guardAction(async (prev: { error: string } | null, data: FormData) => {
-      const out = await sendMessage(id, prev, data);
-      if (!out) form.current?.reset();
-      return out;
-    }),
-    null,
-  );
+  const sendAndClear = async (prev: { error: string } | null, data: FormData) => {
+    const out = await sendMessage(id, prev, data);
+    if (!out) form.current?.reset();
+    return out;
+  };
+  const [state, send, pending] = useActionState(guardAction(sendAndClear), null);
   return (
     <form ref={form} action={send}>
       <ActionFooter dock>

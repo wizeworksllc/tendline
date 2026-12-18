@@ -52,7 +52,7 @@ beforeAll(async () => {
     tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
     withLocalDomains: true,
   });
-  [{ id: tenantId }] = await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants where slug = 'demo'`);
+  tenantId = (await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants where slug = 'demo'`))[0]!.id;
   owner = await person("Odile Owner", ["owner"]);
   ops = await person("Omar Ops", ["operations"]);
   ana = await person("Ana Field", ["consultant"]);

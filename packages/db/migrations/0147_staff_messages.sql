@@ -111,7 +111,7 @@ CREATE FUNCTION app.protect_conversation_member() RETURNS trigger
   LANGUAGE plpgsql
   AS $f$
   BEGIN
-    IF NEW.staff_id <> OLD.staff_id OR NEW.conversation_id <> OLD.conversation_id OR NEW.tenant_id <> OLD.tenant_id THEN
+    IF NEW.staff_id <> OLD.staff_id OR NEW.conversation_id <> OLD.conversation_id THEN
       RAISE EXCEPTION 'A membership keeps its person and conversation' USING ERRCODE = '42501';
     END IF;
     RETURN NEW;
