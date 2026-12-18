@@ -16,6 +16,7 @@ import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
 import { seedPlans } from "./plans.ts";
 import { seedFamilyGoals, seedGoals, seedReportDeadlines, seedSupervision } from "./clinical.ts";
+import { fillFamilyCharts } from "./family-visits.ts";
 import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
 import { seedMessages } from "./messages.ts";
@@ -446,6 +447,12 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       if (portal) lines.push(`${t.slug}: ${portal} plans and contacts for the portal logins`);
       const familyGoals = await withTenant(db, { tenantId: t.id }, (tx) => seedFamilyGoals(tx, t.slug, PORTAL_FAMILY_EMAIL));
       if (familyGoals) lines.push(`${t.slug}: ${familyGoals} goals for the portal's family login`);
+      // GOAL-06: enough visits for that family's charts to show a trend, each with a trip like any other done visit.
+      const charted = await withTenant(db, { tenantId: t.id }, (tx) => fillFamilyCharts(tx, t.slug, PORTAL_FAMILY_EMAIL));
+      if (charted) {
+        await withTenant(db, { tenantId: t.id }, (tx) => fillTrips(tx));
+        lines.push(`${t.slug}: ${charted} more visits on the family login's goal charts`);
+      }
       const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
       lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
       const news = await withTenant(db, { tenantId: t.id }, (tx) => seedContent(tx));

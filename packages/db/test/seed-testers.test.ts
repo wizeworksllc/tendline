@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { DEV_PORTAL_EMAILS, PORTAL_FAMILY_EMAIL, portalFacilityContact, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "../src/dev-seed/names.ts";
+import { CHART_VISITS, fillFamilyCharts } from "../src/dev-seed/family-visits.ts";
 import { seedTesters } from "../src/dev-seed/testers.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
@@ -128,6 +129,44 @@ describe("GOAL-01 goals on dev (D-72)", () => {
           where g.shown_to_family and g.status in ('active', 'met') and g.client_id in (select client_id from theirs)) as data`);
     expect(f!.shown).toBeGreaterThan(0);
     expect(f!.data).toBeGreaterThan(0);
+  });
+});
+
+describe("GOAL-06 full charts for the portal's family login on dev (D-87)", () => {
+  it("GOAL-06 fills a chart with too few visits once, each approved with a signed note and clear of the consultant's other visits", async () => {
+    const points = sql`
+      select g.id, count(d.id)::int as n
+      from app.goals g join app.client_contacts k on k.client_id = g.client_id left join app.visit_goal_data d on d.goal_id = g.id
+      where k.email = ${PORTAL_FAMILY_EMAIL} and k.archived_at is null and g.status = 'active' group by g.id`;
+    // Dev as it was: only the first two visits have goal data, and the days of the rest are free.
+    await withTenant(db.owner.db, { tenantId: tk }, async (tx) => {
+      const later = sql`(select v.id from app.visits v join app.client_contacts k on k.client_id = v.client_id where k.email = ${PORTAL_FAMILY_EMAIL} and v.check_in_at is not null order by v.check_in_at offset 2)`;
+      await tx.execute(sql`delete from app.visit_goal_data where visit_id in ${later}`);
+    });
+    const before = await run<{ n: number }>(points);
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every((g) => g.n === 2)).toBe(true);
+
+    const made = await withTenant(db.app.db, { tenantId: tk }, (tx) => fillFamilyCharts(tx, "tk", PORTAL_FAMILY_EMAIL));
+    expect(made).toBeGreaterThan(0);
+    for (const g of await run<{ n: number }>(points)) expect(g.n).toBe(2 + made);
+    expect(2 + made).toBeLessThanOrEqual(CHART_VISITS);
+
+    const [odd] = await run<{ unfinished: number; weekend: number; ahead: number; clash: number; outside: number }>(sql`
+      with mine as (select distinct v.* from app.visits v join app.visit_goal_data d on d.visit_id = v.id join app.client_contacts k on k.client_id = v.client_id where k.email = ${PORTAL_FAMILY_EMAIL} and v.verification = 'verified')
+      select count(*) filter (where status <> 'approved' or not exists (select 1 from app.session_notes n where n.visit_id = mine.id and n.signed_at is not null)
+          or not exists (select 1 from app.approvals p where p.visit_id = mine.id))::int as unfinished,
+        count(*) filter (where extract(isodow from scheduled_start) > 5)::int as weekend,
+        count(*) filter (where check_out_at > now())::int as ahead,
+        count(*) filter (where exists (select 1 from app.visits o where o.staff_id = mine.staff_id and o.id <> mine.id and o.status not in ('cancelled', 'missed')
+          and o.scheduled_start < mine.scheduled_end and o.scheduled_end > mine.scheduled_start))::int as clash,
+        count(*) filter (where not exists (select 1 from app.authorizations a where a.id = mine.authorization_id and mine.scheduled_start::date between a.start_date and a.end_date))::int as outside
+      from mine`);
+    expect(odd).toEqual({ unfinished: 0, weekend: 0, ahead: 0, clash: 0, outside: 0 });
+  });
+
+  it("GOAL-06 adds no visit to a full chart", async () => {
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => fillFamilyCharts(tx, "tk", PORTAL_FAMILY_EMAIL))).toBe(0);
   });
 });
 

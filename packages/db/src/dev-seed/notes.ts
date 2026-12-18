@@ -54,7 +54,11 @@ export function placeAnswer(r: Random, f: NoteField, location: string): NoteAnsw
 
 export async function seedNotes(tx: Tx, slug: string): Promise<number> {
   if ((await tx.select({ id: sessionNotes.id }).from(sessionNotes).limit(1)).length) return 0;
-  const r = random(`${slug}:notes`);
+  return writeNotes(tx, random(`${slug}:notes`));
+}
+
+/** VISIT-07: a note for each checked-out visit, or only for these visits. Returns how many. */
+export async function writeNotes(tx: Tx, r: Random, only?: readonly string[]): Promise<number> {
   const templates = new Map<string, typeof noteTemplates.$inferSelect>();
   for (const t of await tx.select().from(noteTemplates).orderBy(desc(noteTemplates.version))) if (!templates.has(t.service)) templates.set(t.service, t);
 
@@ -71,7 +75,7 @@ export async function seedNotes(tx: Tx, slug: string): Promise<number> {
     .from(visits)
     .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-    .where(and(inArray(visits.status, ["in_progress", "submitted", "approved", "sent_back", "billed", "locked"]), isNotNull(visits.checkOutAt)));
+    .where(and(inArray(visits.status, ["in_progress", "submitted", "approved", "sent_back", "billed", "locked"]), isNotNull(visits.checkOutAt), only ? inArray(visits.id, [...only]) : undefined));
 
   const rows: (typeof sessionNotes.$inferInsert)[] = [];
   for (const { v, kind } of done) {
