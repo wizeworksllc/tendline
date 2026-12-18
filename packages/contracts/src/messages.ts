@@ -59,7 +59,7 @@ export interface Conversation extends ConversationSummary {
   messages: Message[];
   /** There are older messages: ask again with ?before=<the first message's id>. */
   more: boolean;
-  /** A group: any member renames it, adds people and leaves. One to one: none of these. */
+  /** A group: every member may rename it, add people and leave. One to one: none of these. */
   can: { rename: boolean; add: boolean; leave: boolean };
 }
 

@@ -287,7 +287,7 @@ Working answer ([D-77](../06-decisions/decision-log.md)).
 
 ### MSG: Staff messages
 
-Working answer ([D-75](../06-decisions/decision-log.md), [D-82](../06-decisions/decision-log.md)).
+Working answer ([D-75](../06-decisions/decision-log.md), [D-83](../06-decisions/decision-log.md)).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |

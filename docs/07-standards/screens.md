@@ -250,7 +250,7 @@ Built (QA-01 to QA-04, D-76, D-81). No mockup: a list like Tasks, a record page 
 
 ## Team messages
 
-Built (MSG-01 to MSG-04, D-75, D-82). No mockup: a list beside an open conversation like Messages, and Silica's `Chat` bubbles.
+Built (MSG-01 to MSG-04, D-75, D-83). No mockup: a list beside an open conversation like Messages, and Silica's `Chat` bubbles.
 
 | Screen | App | Route | Mockup | Requirements | Notes |
 | --- | --- | --- | --- | --- | --- |
