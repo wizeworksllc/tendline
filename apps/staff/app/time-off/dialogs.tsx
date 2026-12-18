@@ -22,7 +22,7 @@ function AskFields({ v, kinds, today, zone }: { v: Record<string, string> | null
         <ChoiceField label={w.kind} name="kindId" options={Object.fromEntries(kinds.map((k) => [k.id, timeOffKindName(k, lang)]))} defaultValue={v?.kindId ?? kinds[0]?.id ?? ""} />
       </div>
       <div className="sm:col-span-2">
-        <ChoiceField label={w.partDay} name="part" options={{ whole: w.wholeDays, part: w.partDay }} defaultValue={part ? "part" : "whole"} onChange={(x) => setPart(x === "part")} hint={w.partHint(zone)} />
+        <ChoiceField label={w.partDay} name="part" options={{ whole: w.wholeDays, part: w.partDay }} defaultValue={part ? "part" : "whole"} onChange={(x) => setPart(x === "part")} hint={part ? w.partHint(zone) : undefined} />
       </div>
       <DateTextField mode="pick" label={part ? w.day : w.firstDay} name="firstDay" defaultValue={v?.firstDay ?? today} required />
       {part ? (
