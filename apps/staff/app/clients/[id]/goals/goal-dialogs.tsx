@@ -1,10 +1,13 @@
 "use client";
 
-import { Button } from "@wizeworks/silicaui-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Button, Switch } from "@wizeworks/silicaui-react";
 import { CLIENT_SERVICES, GOAL_DIRECTIONS, GOAL_METHODS, type ClientService, type Goal, type GoalStatus } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, DateTextField, FormDialog, TextField, ViewDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { addGoal, editGoal, setGoalStatus } from "./actions";
+import { initialFormState } from "@/lib/form-state";
+import { guardAction } from "@tendline/ui/app-updated";
+import { addGoal, editGoal, setGoalFamily, setGoalStatus } from "./actions";
 
 /** The goal's fields, filled from what was typed last, else the goal, else the defaults. */
 function GoalFields({ v, goal, services, hasData }: { v: Record<string, string> | null; goal: Goal | null; services: readonly ClientService[]; hasData: boolean }) {
@@ -99,5 +102,40 @@ export function ExportGoalsDialog({ clientId, goals, from, to }: { clientId: str
         </div>
       </form>
     </ViewDialog>
+  );
+}
+
+/**
+ * GOAL-06 (D-87): whether the family sees the goal in their portal. Saves as soon as it changes,
+ * like a file's sharing switch on the Documents tab. It sits over the row's link (row-link-over).
+ */
+export function FamilySwitch({ clientId, goal: g }: { clientId: string; goal: Pick<Goal, "id" | "name" | "shownToFamily"> }) {
+  const { t } = useWords();
+  const w = t.clinical.goals;
+  const [state, action, pending] = useActionState(guardAction(setGoalFamily.bind(null, clientId, g.id)), initialFormState);
+  const form = useRef<HTMLFormElement>(null);
+  const value = useRef<HTMLInputElement>(null);
+  const [checked, setChecked] = useState(g.shownToFamily);
+  useEffect(() => setChecked(g.shownToFamily), [g.shownToFamily, state]);
+  return (
+    <form ref={form} action={action} className="row-link-over flex flex-col gap-1">
+      <input ref={value} type="hidden" name="on" defaultValue={String(g.shownToFamily)} />
+      <label className="inline-flex items-center gap-2">
+        <Switch
+          color="primary"
+          size="sm"
+          aria-label={w.familySees(g.name)}
+          checked={checked}
+          disabled={pending}
+          onCheckedChange={(next) => {
+            setChecked(next);
+            value.current!.value = String(next);
+            form.current!.requestSubmit();
+          }}
+        />
+        <span aria-hidden className={checked ? undefined : "text-secondary"}>{checked ? w.shown : w.staffOnly}</span>
+      </label>
+      {state.error && <span role="alert" className="text-sm text-error">{state.error}</span>}
+    </form>
   );
 }

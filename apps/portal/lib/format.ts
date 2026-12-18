@@ -55,3 +55,9 @@ export function monthName(day: string, lang: Lang): string {
 export function dayOfWeek(day: string, lang: Lang): string {
   return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: "short", timeZone: "UTC" });
 }
+
+/** "Dec 1" this year, "Dec 1, 2025" otherwise: a day on a chart's axis or a point (GOAL-06). */
+export function shortDate(day: string, lang: Lang, today: string): string {
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return asDate(day).toLocaleDateString(LOCALES[lang], { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" });
+}

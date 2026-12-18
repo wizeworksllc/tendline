@@ -55,7 +55,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/clients/:id/goals(/csv|/pdf)?"), need("goals", "read")],
   [WRITE, p("/clients/:id/goals"), need("goals", "write")],
   [READ, p("/goals/:id"), need("goals", "read")],
-  [WRITE, p("/goals/:id(/status)?"), need("goals", "write")],
+  // GOAL-06: whether the family sees a goal is a change to the goal.
+  [WRITE, p("/goals/:id(/status|/family)?"), need("goals", "write")],
   [READ, p("/clients/:id/visits"), need("schedule", "read")],
   [READ, p("/clients(/.*)?"), need("client_details", "read")],
   [WRITE, p("/clients(/.*)?"), need("client_details", "write")],

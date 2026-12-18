@@ -155,6 +155,8 @@ export interface Goal {
   /** Visits in a row at the target before it counts as met. */
   metAfter: number;
   status: GoalStatus;
+  /** GOAL-06 (D-87): the family reads it in the portal while it is active or met. On unless the BCBA turns it off. */
+  shownToFamily: boolean;
   /** Agency days. */
   addedOn: string;
   changedOn: string;
@@ -241,6 +243,44 @@ export interface GoalInput {
   target: number;
   direction: GoalDirection;
   metAfter: number;
+}
+
+/** POST /api/v1/goals/:id/family (GOAL-06): whether the family sees the goal in the portal. */
+export interface GoalFamilyInput {
+  shown: boolean;
+}
+
+/** GOAL-06 (D-87): the goal states a family sees. A paused goal is hidden from them until it is resumed. */
+export const PORTAL_GOAL_STATUSES = ["active", "met"] as const satisfies readonly GoalStatus[];
+export type PortalGoalStatus = (typeof PORTAL_GOAL_STATUSES)[number];
+/** GOAL-06 (D-87): the months of values each goal's chart covers in the portal. */
+export const PORTAL_GOAL_MONTHS = 6;
+
+/**
+ * GOAL-06: a goal as a family reads it. Values by visit day only: no visit, no
+ * service, no staff name, no note.
+ */
+export interface PortalGoal {
+  id: string;
+  clientId: string;
+  name: string;
+  measure: string;
+  method: GoalMethod;
+  target: number;
+  direction: GoalDirection;
+  status: PortalGoalStatus;
+  /** The first day the chart covers: PORTAL_GOAL_MONTHS back, or the day the goal was added when that is later. */
+  from: string;
+  /** The day it was marked met, for a met goal. */
+  metOn: string | null;
+  points: { day: string; value: number; of: number | null }[];
+  changes: { on: string; kind: GoalChangeKind }[];
+}
+
+/** GET /api/v1/portal/goals (GOAL-06): the goals of every client this person is family for. */
+export interface PortalGoals {
+  today: string;
+  items: PortalGoal[];
 }
 
 /** GOAL-05: the chosen goals' values for the CSV and the PDF (/clients/:id/goals/csv|pdf?goals=&from=&to=). */

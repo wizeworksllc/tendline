@@ -75,8 +75,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const me = bare ? null : await currentPerson();
   const { lang, t } = await words(me);
-  const places = { home: t.home, documents: t.documents, shifts: t.shifts, training: t.training, help: t.help };
-  const access = { training: me?.training ?? false, houseManager: me?.houseManager ?? false };
+  const places = { home: t.home, documents: t.documents, goals: t.goals, shifts: t.shifts, training: t.training, help: t.help };
+  // GOAL-06: Goals is a family's place; someone with any facility row reads the portal as a facility (PORTAL-02).
+  const access = { training: me?.training ?? false, houseManager: me?.houseManager ?? false, family: me ? !me.facility : false };
 
   return (
     <html lang={lang} data-theme="tenant">

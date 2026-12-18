@@ -22,6 +22,8 @@
     "./content-body": "./src/components/content/content-body.tsx",
     "./date-field": "./src/components/date-field/date-field.tsx",
     "./file-drop": "./src/components/file-drop/file-drop.tsx",
+    "./goal-chart": "./src/components/goal-chart/goal-chart.tsx",
+    "./goal-value": "./src/components/goal-chart/goal-value.ts",
     "./field-message": "./src/components/field-message/field-message.tsx",
     "./domain-setup": "./src/components/domain-setup/domain-setup.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",

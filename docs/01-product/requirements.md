@@ -358,7 +358,7 @@ Working answer ([D-71](../06-decisions/decision-log.md)).
 
 ### GOAL: Goals and clinical data
 
-Working answer to brief section 16 ([D-72](../06-decisions/decision-log.md)).
+Working answer to brief section 16 ([D-72](../06-decisions/decision-log.md)); families see the charts in the portal ([D-87](../06-decisions/decision-log.md)).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -367,6 +367,7 @@ Working answer to brief section 16 ([D-72](../06-decisions/decision-log.md)).
 | GOAL-03 | B | Calculations | Each visit's value per goal is worked out from the data: count, count per hour of the visit, total minutes, or percent correct |
 | GOAL-04 | B | Charts | A client's Goals tab draws each goal's values over time as a line chart, with the target as a line and a mark where the goal changed. Hover shows the visit and value |
 | GOAL-05 | B | Export | Chosen goals for a chosen period download as a PDF of their charts and a CSV of the values, named without the client's name |
+| GOAL-06 | B | Goals for families | A portal user who is family for a client (not a facility contact) has a Goals page: each of the client's active and met goals with its name, what is measured, the target and the same chart as the staff app (values by visit day over the last six months, the target line, a mark where the goal changed), with a one-line note on how to read it, in English and Spanish. A paused goal is not shown. The BCBA (and Owner, Operations) turns "Family" off on the staff Goals tab to keep one goal from the family; it is on for a new goal. A hidden or paused goal, another client's goal and anything for a facility contact never reach the portal: row-level security holds the same line as the API. Families see values and visit days only, never a note, a visit or a staff name, and cannot export. Each read is audited |
 
 ## NAV: Navigation
 

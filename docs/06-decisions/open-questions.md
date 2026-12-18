@@ -38,7 +38,7 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-32 | Can T&K send the *Platform Master Feature List and Functional Requirements* document its scope brief names as the real specification? | The brief says it does not replace that document | T&K | Jan 8 |
 | Q-33 | What are "internally approved" and "consultant assigned" hours, who sets each, and per what? | The largest gap in the brief; staff performance is measured on them | T&K Ops | Jan 8 |
 | Q-34 | Which clinical reports have deadlines, and 60 and 30 days before what? | Report deadlines. Built until answered: D-69 | T&K BCBA | Jan 8 |
-| Q-35 | Which behavior and goal measures does T&K use, and who reads the charts? | Goals and charts. Built until answered: D-72 | T&K BCBA | Jan 8 |
+| Q-35 | Which behavior and goal measures does T&K use, and who reads the charts? | Goals and charts. Built until answered: D-72; families read the charts in the portal, D-87 | T&K BCBA | Jan 8 |
 | Q-36 | Besides visits, what work is paid by the hour? | Paid time outside visits. Built until answered: D-70 | T&K Ops | Jan 8 |
 | Q-37 | Does time off need balances and accruals in Tendline? | Time off. Built until answered: D-74 | T&K Ops | Jan 8 |
 | Q-38 | When a part-time staff member takes a whole day off, how many hours does it pay? | Time off pay. Built until answered: D-83, 8 hours each weekday for everyone | T&K Ops | Jan 8 |

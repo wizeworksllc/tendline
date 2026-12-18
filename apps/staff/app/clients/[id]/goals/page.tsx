@@ -10,7 +10,7 @@ import { goalTone, goalValue } from "@/lib/goals";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getClient, getGoals } from "../../data";
-import { AddGoalDialog, ExportGoalsDialog } from "./goal-dialogs";
+import { AddGoalDialog, ExportGoalsDialog, FamilySwitch } from "./goal-dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -24,7 +24,7 @@ const sixMonthsBefore = (day: string) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** GOAL-01, GOAL-05 (D-72): the client's goals, each with its latest value, and the export. */
+/** GOAL-01, GOAL-05 (D-72), GOAL-06 (D-87): the client's goals, each with its latest value and whether the family sees it, and the export. */
 export default async function ClientGoalsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [client, data, can] = await Promise.all([getClient(id), getGoals(id), rights()]);
@@ -53,6 +53,7 @@ export default async function ClientGoalsPage({ params }: { params: Promise<{ id
                   <th scope="col">{w.last}</th>
                   <th scope="col" className="text-end">{w.visits}</th>
                   <th scope="col">{w.status}</th>
+                  <th scope="col">{w.family}</th>
                 </tr>
               </thead>
               <tbody>
@@ -70,6 +71,10 @@ export default async function ClientGoalsPage({ params }: { params: Promise<{ id
                     <td data-label={w.visits} className="text-end tabular-nums">{g.points}</td>
                     <td>
                       <StateLabel tone={goalTone(g)} text={g.status === "active" && g.reached ? w.reached : terms.goalStatus[g.status]} />
+                    </td>
+                    {/* GOAL-06: the BCBA, Owner and Operations switch it; anyone else reads where it stands. */}
+                    <td data-label={w.family}>
+                      {can.goals ? <FamilySwitch clientId={client.id} goal={g} /> : <StateLabel text={g.shownToFamily ? w.shown : w.staffOnly} tone="muted" />}
                     </td>
                   </tr>
                 ))}
