@@ -74,7 +74,6 @@ describe("CSV import (PLAT-13)", () => {
     const saved = await send("/settings/import/clients", good, asStaff(owner));
     expect(saved.status).toBe(201);
     expect((await saved.json()) as ImportResult).toEqual({ kind: "clients", added: 2, updated: 0 });
-    // Importing the same file again finds them already there.
     const again = (await (await send("/settings/import/clients/preview", good, asStaff(owner))).json()) as ImportPreview;
     expect(again.rows[0]!.problems).toContain("A client with UCI 9100001 is already in Tendline");
 
