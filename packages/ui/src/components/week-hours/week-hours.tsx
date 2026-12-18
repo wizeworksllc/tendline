@@ -53,7 +53,7 @@ export function WeekHoursFields({
         {rows.map((r) => {
           const bad = r.ends <= r.starts;
           return (
-            <li key={r.key} className={`grid grid-cols-2 items-end gap-2 border-b border-base-300 pb-3 last:border-0 ${grid}`}>
+            <li key={r.key} className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 border-b border-base-300 pb-3 last:border-0 ${grid}`}>
               <div className="col-span-2 flex flex-col gap-1.5 @xl:col-span-1">
                 <Label htmlFor={`${id}-${r.key}-day`}>{w.day}</Label>
                 <NativeSelect id={`${id}-${r.key}-day`} name="weekday" value={r.weekday} onChange={(e) => change(r.key, { weekday: Number(e.target.value) as Weekday })}>
@@ -81,7 +81,7 @@ export function WeekHoursFields({
                 />
               </div>
               {withKind && (
-                <div className="flex flex-col gap-1.5">
+                <div className="col-span-2 flex flex-col gap-1.5 @xl:col-span-1">
                   <Label htmlFor={`${id}-${r.key}-kind`}>{w.kind}</Label>
                   <NativeSelect id={`${id}-${r.key}-kind`} name="kind" value={r.kind ?? "suits"} onChange={(e) => change(r.key, { kind: e.target.value as ClientAvailabilityKind })}>
                     {CLIENT_AVAILABILITY_KINDS.map((kind) => (
@@ -94,7 +94,7 @@ export function WeekHoursFields({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="justify-self-end max-sm:size-11"
+                className="col-start-3 row-start-1 justify-self-end max-sm:size-11 @xl:col-start-auto @xl:row-start-auto"
                 aria-label={w.remove(k.weekday[r.weekday], formatTime(r.starts), formatTime(r.ends))}
                 onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}
               >

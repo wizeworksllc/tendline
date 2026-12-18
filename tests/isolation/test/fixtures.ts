@@ -13,6 +13,9 @@ import {
   contentContactReads,
   contentPortalNotices,
   facilityShifts,
+  visitSeries,
+  staffAvailability,
+  clientAvailability,
   textsSent,
   storageSnapshots,
   payrollPushes,
@@ -269,6 +272,26 @@ export const fixtures: Record<string, Fixture> = {
       .insert(facilityShifts)
       .values({ facilityId: facility, contactId: contact, startsAt: new Date(Date.UTC(2100, 0, 1, 8)), endsAt: new Date(Date.UTC(2100, 0, 1, 16)), createdByContact: contact, ...withTenantId(tenantId) })
       .returning({ id: facilityShifts.id });
+    return r!.id;
+  },
+  visit_series: async (tx, tenantId) => {
+    const authorization = await fixtures.authorizations!(tx, tenantId);
+    const [a] = await tx.select({ clientId: authorizations.clientId }).from(authorizations).where(eq(authorizations.id, authorization));
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(visitSeries)
+      .values({ clientId: a!.clientId, authorizationId: authorization, staffId: person, weekdays: [1, 3], everyWeeks: 1, firstDay: "2100-01-04", visitCount: 4, startTime: "09:00", endTime: "10:00", ...withTenantId(tenantId) })
+      .returning({ id: visitSeries.id });
+    return r!.id;
+  },
+  staff_availability: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(staffAvailability).values({ staffId: person, weekday: 1, starts: "09:00", ends: "17:00", ...withTenantId(tenantId) }).returning({ id: staffAvailability.id });
+    return r!.id;
+  },
+  client_availability: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx.insert(clientAvailability).values({ clientId: client, kind: "suits", weekday: 2, starts: "14:00", ends: "18:00", ...withTenantId(tenantId) }).returning({ id: clientAvailability.id });
     return r!.id;
   },
   phone_calls: async (tx, tenantId) => {
