@@ -37,7 +37,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
         description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}
         actions={<IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />}
       />
-      <StatusTabs label={t.shown} tabs={INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: v === view }))} />
+      <StatusTabs phone="select" label={t.shown} tabs={INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: v === view }))} />
       {list.items.length ? (
         <Card>
           <Table size="sm" stack="xl">

@@ -53,7 +53,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
 
   return (
     <SettingsPage title={page.label} description={w.lede}>
-      <StatusTabs label={w.kinds} tabs={IMPORT_KINDS.map((k) => ({ label: terms.importKind[k], href: href(k), current: k === kind }))} />
+      <StatusTabs phone="select" label={w.kinds} tabs={IMPORT_KINDS.map((k) => ({ label: terms.importKind[k], href: href(k), current: k === kind }))} />
       <p className="max-w-prose text-secondary">{kind === "staff" ? w.staffNote : w.order}</p>
 
       <section aria-labelledby="columns-title" className="flex flex-col gap-3">

@@ -27,10 +27,9 @@ export default async function OnboardingSettingsPage({ searchParams }: { searchP
   const href = (l: ChecklistKind) => (l === "onboarding" ? "/settings/onboarding" : `/settings/onboarding?list=${l}`);
 
   return (
-    <SettingsPage title={t.shared.settingsNav.pages.onboarding.label} description={t.shared.settingsNav.pages.onboarding.summary}>
+    <SettingsPage title={t.shared.settingsNav.pages.onboarding.label} description={w.lede}>
       <section aria-labelledby="steps-title" className="flex flex-col gap-3">
         <Heading level={2} size={5} id="steps-title" className="sr-only">{terms.checklist[list]}</Heading>
-        <p className="max-w-prose text-secondary">{w.lede}</p>
         <StatusTabs label={t.people.checklists.title} tabs={CHECKLISTS.map((l) => ({ label: terms.checklist[l], href: href(l), current: l === list, count: steps[l].length }))}>
           <StepDialog list={list} />
         </StatusTabs>

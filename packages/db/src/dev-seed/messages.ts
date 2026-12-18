@@ -70,12 +70,15 @@ export async function seedMessages(tx: Tx, slug: string): Promise<number> {
     await write(row!.id, cast, lines, 50 - i * 20, i === 2 ? [lines.length, 0] : []);
   }
 
-  const cast = [lead.id, ...others.map((p) => p.id)];
+  // Every other Owner and Operations person is in the group too, so each office login opens a filled
+  // Team messages page. They have read the first two lines.
+  const rest = office.filter((p) => p.id !== lead.id).map((p) => p.id);
+  const cast = [lead.id, ...others.map((p) => p.id), ...rest];
   const [group] = await tx
     .insert(conversations)
     .values({ kind: "group", name: "Monday team meeting", createdBy: lead.id, createdAt: sql`now() - interval '2 days'` })
     .returning({ id: conversations.id });
   await tx.insert(conversationMembers).values(cast.map((staffId) => ({ conversationId: group!.id, staffId, joinedAt: sql`now() - interval '2 days'` })));
-  await write(group!.id, cast, GROUP, 6, [GROUP.length, GROUP.length, GROUP.length, 2]);
+  await write(group!.id, cast, GROUP, 6, [GROUP.length, GROUP.length, GROUP.length, 2, ...rest.map(() => 2)]);
   return count;
 }
