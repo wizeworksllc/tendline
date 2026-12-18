@@ -2,7 +2,7 @@
 
 Status: **Draft**
 
-Each requirement has an ID used in tickets, tests and release notes. Priority: **M** = must ship March 1; **S** = should ship March 1, can follow within 30 days if a sprint slips; **A** = add-on (separately priced); **P4** = Phase 4.
+Each requirement has an ID used in tickets, tests and release notes. Priority: **M** = must ship March 1; **S** = should ship March 1, can follow within 30 days if a sprint slips; **A** = add-on (separately priced); **P4** = Phase 4; **B** = from T&K's scope brief, built ahead of a scope and price decision (D-68).
 
 Acceptance criteria are written so T&K testers can check them in a sprint review.
 
@@ -237,6 +237,134 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | TEN-09 | M | Placement | A tenant can be moved from the shared database to a dedicated database without code changes |
 | TEN-10 | M | Break-glass | Operator access to a tenant requires a reason, expires in 24 hours, is logged, and is shown to that tenant's Owner |
 | TEN-11 | S | Tenant usage | Active users, clients and visits per tenant, for plan billing by the operator |
+
+## From T&K's scope brief
+
+T&K's Statement of Work brief (36 sections, describing what they expected of their old app) is their view of the work, not this specification. Brandon chose the items below from it on Dec 17, 2026, to build ahead of a scope and price decision with T&K ([D-68](../06-decisions/decision-log.md)). Priority **B** marks them. Where T&K has not answered a question yet, a working answer in the decision log says what is built until they do. Each module follows the same rules as the rest: tenant-owned tables with row-level security, no client data in notices, emails or URLs, English and Spanish words in `@tendline/i18n`, Silica components.
+
+### SCHED: Recurring visits and availability
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| SCHED-01 | B | Recurring visits | Booking a visit can repeat it weekly on chosen days, every 1 to 4 weeks, until a date or for a number of visits, up to 26 weeks ahead. Each visit made is an ordinary visit that can be changed or cancelled on its own; "this and later visits" changes or cancels the rest of the series |
+| SCHED-02 | B | Checks on every repeat | Each repeat runs the same checks as one booking: the authorization's dates and units (AUTH-05), holidays, the person's other bookings and approved time off (PTO-03). Before saving, the office sees which dates would be skipped and why, and saves the rest |
+| SCHED-03 | B | Staff availability | Each person who delivers visits has weekly hours they can work, set by the office or by themselves; booking outside them asks first |
+| SCHED-04 | B | Client availability | A client has times that suit them (days and hours) and times that do not; booking outside them asks first. The Clients profile shows them |
+
+### PTO: Time off
+
+Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): requests and approvals, no balances.
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| PTO-01 | B | Ask for time off | Staff ask in the staff or consultant app: kind (from the agency's list, each paid or unpaid), first and last day, whole days or hours, and a note. They can take back a request not yet decided |
+| PTO-02 | B | Approve or decline | The person's supervisor, Operations or the Owner approves or declines with a reason; nobody decides their own. The asker gets a notice (no other details) |
+| PTO-03 | B | Effects | Approved time off shows on the Visits board and the time-off calendar; booking a visit then asks first; visits already booked in it are listed for the office to move |
+| PTO-04 | B | Calendar and history | A month calendar of who is off, for the office and supervisors; each person sees their own requests and history |
+| PTO-05 | B | Payroll | Approved paid time off goes into the pay period as hours under the kind's earning code (PAY-01) |
+
+### TIME: Paid time outside visits
+
+Working answer to brief sections 9 and 15 ([D-70](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| TIME-01 | B | Log other work | Staff log work that is not a visit or a facility session: day, start and end, kind (from the agency's list: program planning, report writing, admin, training, meeting at first), optionally the client it was for, and a note |
+| TIME-02 | B | No overlaps | A time entry may not overlap the person's visits, facility sessions or other entries; the refusal names the clashing item and its times |
+| TIME-03 | B | Approval | The person's supervisor (or Operations, or the Owner) approves or sends back; nobody approves their own |
+| TIME-04 | B | Payroll | Approved entries go into the pay period under the kind's earning code; an exported period locks them (PAY-02) |
+
+### TASK: Tasks
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| TASK-01 | B | Create and assign | Any staff member makes a task with a title, notes, a due date, one assignee and optionally a client; the assignee gets a notice that names no client |
+| TASK-02 | B | Repeat | A task can repeat daily, weekly or monthly; finishing one makes the next |
+| TASK-03 | B | Track and escalate | Tasks show open, due soon, overdue and done; an overdue task tells the assignee's supervisor once (Owner when none). Crisis call follow-up tasks (CRISIS-04) are tasks here |
+| TASK-04 | B | Where they show | "My tasks" for each person (staff app and consultant app), and "All tasks" for Owner and Operations, with filters by person, client and state. Today counts the person's overdue and due today |
+
+### MSG: Staff messages
+
+Working answer ([D-75](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| MSG-01 | B | Conversations | Staff send messages one to one or to a named group of staff, in the staff and consultant apps. Families and facility contacts are not in it |
+| MSG-02 | B | Client talk stays inside | Messages may name a client: they are client data, kept in Tendline, audited when read. The notice and email say only "New message from {agency}", never the sender's words |
+| MSG-03 | B | Unread and history | Unread counts in the sidebar and dock; each conversation keeps its whole history. A sender can delete a message for 5 minutes after sending; after that it stays |
+| MSG-04 | B | Leavers | A person made inactive leaves every conversation; what they wrote stays |
+
+### QA: Incidents and corrective actions
+
+Working answer ([D-76](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| QA-01 | B | Report an incident | Any staff member reports an incident: when and where, kind (from the agency's list: injury, restraint, police called, hospital, property damage, medication, complaint, other), the client if any, staff involved, what happened, injuries, and what was done |
+| QA-02 | B | Review | Owner, Operations and the reporter's supervisor see it and mark it reviewed, with a note. A client's incidents show on the client's record to those who see the client |
+| QA-03 | B | Corrective actions | An incident can have corrective actions: what, who, due date, done with a note. Overdue actions show on Today for Owner and Operations |
+| QA-04 | B | Report | An Incidents report counts incidents by kind and month and lists open corrective actions, with initials only in its CSV |
+
+### STAFF (scope brief additions)
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| STAFF-05 | B | Staff documents | Each staff record has documents (offer letter, ID, training certificates, and so on): upload a PDF or photo, a kind, an optional expiry date. Owner and Operations see them, and the person sees their own. Uploads follow CLIENT-07's rules (bytes checked, opened through the app) |
+| STAFF-06 | B | Onboarding checklist | The agency keeps a list of onboarding steps; a new staff member gets a copy to tick off, with who ticked each step and when. Offboarding has its own list, started with the last day (D-59) |
+| STAFF-07 | B | Staff directory | Every staff member can see a directory of active staff: name, title, region, work phone, work email and photo. No home address, pay or credential details |
+
+### CONTENT (scope brief additions)
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| CONTENT-09 | B | Company calendar | A month calendar for all staff: agency holidays, events the office adds (title, day, time, place, who it is for, English and Spanish), and who is off (PTO-04, names only, no reason) |
+| CONTENT-10 | B | Questions to the office | Staff send a question to the office from News and library. Owner and Operations answer it; the asker gets a notice. An answer can become a library guide with one action, without the asker's name |
+
+### PLAT (scope brief additions)
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| PLAT-12 | B | Profile photos | A staff member, a client and a facility can have a photo. Staff upload their own; Owner and Operations upload any; a client's photo is uploaded by those who edit the client. Photos are resized and their camera data dropped (as D-50); a client's photo never shows in the portal to a facility contact, in a URL, an email or a notice. No photo shows initials |
+| PLAT-13 | B | Import existing data | Settings: Import (Owner and Operations) takes a CSV of clients, client contacts, staff or authorizations, shows every row with its problems before anything is saved, and saves all rows or none. Each import is audited; the file is not kept. Template files list the columns |
+
+### VISIT (scope brief additions)
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| VISIT-16 | B | Service log PDF | A visit with a signed note downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, the note field by field, behaviors counted, goal data (GOAL-03), who signed and when, and who approved. The file name and PDF title carry no client name. Opening it is audited |
+
+### RPT: Clinical report deadlines
+
+Working answer to brief sections 17 and 18 ([D-69](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| RPT-01 | B | Report schedule | A client can have report schedules: the kind of report (a plan template, such as a progress report or an assessment), who writes it, the first due date, and how often it repeats (every 1 to 12 months, or once) |
+| RPT-02 | B | Due reports | Each due report starts as "Not started" and is met when a plan of that kind for the client is made final; finishing one makes the next |
+| RPT-03 | B | Alerts | The writer and their supervisor get a notice 60 and 30 days before the due date, plus any extra days the agency sets (Settings: Reports), and on the day it is late |
+| RPT-04 | B | Tracking | A Reports due page for Owner, Operations and supervisors (their team) lists due and late reports; Today shows the person's next ones; the staff Reports tab has an on-time rate by writer and month |
+
+### SUP: Supervision
+
+Working answer ([D-71](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| SUP-01 | B | Log supervision | A supervisor logs a supervision: who was supervised (one person, or several for a group), day, minutes, individual or group, in person or remote, optionally the client observed, and notes |
+| SUP-02 | B | Monthly target | The agency sets the target: supervised minutes as a share of the person's delivered hours (5% at first) and the fewest meetings a month (2 at first) |
+| SUP-03 | B | Compliance | Each supervisee's month shows delivered hours, supervised minutes, share and meetings against the target; supervisors see their team on Today and Owner and Operations see everyone in a Supervision report |
+
+### GOAL: Goals and clinical data
+
+Working answer to brief section 16 ([D-72](../06-decisions/decision-log.md)).
+
+| ID | Pri | Requirement | Acceptance criteria |
+| --- | --- | --- | --- |
+| GOAL-01 | B | Goals | A client's BCBA (and Owner, Operations) adds goals: a name, what is measured, the method (count, rate per hour, duration, or percent of trials correct), a target and when it counts as met, and the service it belongs to. A goal can be paused or met; history is kept |
+| GOAL-02 | B | Data during a visit | The consultant app shows the client's active goals for the visit's service: a counter for count and rate, a timer for duration, correct and incorrect taps for trials. Data saves as it is taken and works offline (VISIT-06) |
+| GOAL-03 | B | Calculations | Each visit's value per goal is worked out from the data: count, count per hour of the visit, total minutes, or percent correct |
+| GOAL-04 | B | Charts | A client's Goals tab draws each goal's values over time as a line chart, with the target as a line and a mark where the goal changed. Hover shows the visit and value |
+| GOAL-05 | B | Export | Chosen goals for a chosen period download as a PDF of their charts and a CSV of the values, named without the client's name |
 
 ## NAV: Navigation
 
