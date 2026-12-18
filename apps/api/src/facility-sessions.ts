@@ -5,7 +5,7 @@
 // private-pay customer (BILL-07) by the hours from check-in to check-out.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, ne, sql, type SQL } from "drizzle-orm";
-import { auditEvents, facilities, facilitySessions, privateInvoiceLines, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, facilities, facilitySessions, privateInvoiceLines, staff, timeEntries, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { BOOKABLE_ROLES, type FacilitySession, type FacilitySessionList, type MySession, type SessionToBill } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, minutesBetween, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
@@ -122,7 +122,14 @@ export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self
       ),
     )
     .limit(1);
-  return session ? `a session at ${session.place} from ${session.start!.slice(11)} to ${session.end!.slice(11)}` : null;
+  if (session) return `a session at ${session.place} from ${session.start!.slice(11)} to ${session.end!.slice(11)}`;
+  // TIME-02: time the person logged outside visits holds its stretch too.
+  const [logged] = await tx
+    .select({ start: local(timeEntries.startsAt), end: local(timeEntries.endsAt) })
+    .from(timeEntries)
+    .where(and(eq(timeEntries.staffId, staffId), sql`${timeEntries.startsAt} < ${to}`, sql`${timeEntries.endsAt} > ${from}`))
+    .limit(1);
+  return logged ? `other work logged from ${logged.start!.slice(11)} to ${logged.end!.slice(11)}` : null;
 }
 
 /**

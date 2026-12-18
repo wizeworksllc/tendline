@@ -33,6 +33,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   report_late: FileClock,
   question_asked: MessageCircleQuestion,
   question_answered: MessageCircleQuestion,
+  time_sent_back: Undo2,
 };
 
 

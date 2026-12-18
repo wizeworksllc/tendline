@@ -14,7 +14,7 @@ export { appUpdatedWords, type AppUpdatedWords } from "./app-updated.ts";
 export { aiPackWords, type AiPackWords } from "./ai-pack.ts";
 export { signImpactWords, type SignImpactWords } from "./sign-impact.ts";
 export { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
-export { hoursWords, type HoursWords } from "./hours.ts";
+export { hoursWords, timeKindName, type HoursWords } from "./hours.ts";
 
 /** A course's words in this language; English when there is no Spanish. */
 export function localize(text: Localized, lang: Lang): string {
@@ -61,6 +61,8 @@ const nav = {
     billing: "Billing",
     billingCount: "visits on hold",
     reports: "Reports",
+    time: "Time",
+    timeCount: "to approve",
     pinned: "Pinned clients",
     collapse: "Collapse sidebar",
     expand: "Expand sidebar",
@@ -108,6 +110,8 @@ const nav = {
     billing: "Facturación",
     billingCount: "visitas retenidas",
     reports: "Informes",
+    time: "Tiempo",
+    timeCount: "por aprobar",
     pinned: "Clientes fijados",
     collapse: "Contraer barra lateral",
     expand: "Expandir barra lateral",

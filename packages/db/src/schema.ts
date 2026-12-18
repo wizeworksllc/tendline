@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 import { pgSchema, primaryKey, uuid, text, boolean, jsonb, timestamp, inet, date, integer, numeric, bigint, smallint, time } from "drizzle-orm/pg-core";
 import {
   CLIENT_AVAILABILITY_KINDS,
+  DEFAULT_TIME_KINDS,
+  TIME_ENTRY_STATUSES,
   TITLE_FORMS,
   REPORT_EMAIL_EVERY,
   REPORTS,
@@ -1645,4 +1647,36 @@ export const visitGoalData = app.table("visit_goal_data", {
   incorrect: integer("incorrect").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
+});
+
+/** 0121 (TIME-01, D-70): the agency's kinds of time outside visits. A default kind has a code and reads its name from i18n until renamed. */
+export const timeKinds = app.table("time_kinds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  code: text("code", { enum: DEFAULT_TIME_KINDS }),
+  name: text("name"),
+  nameEs: text("name_es"),
+  earningCode: text("earning_code").notNull(),
+  active: boolean("active").notNull().default(true),
+  sort: smallint("sort").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0121 (TIME-01 to TIME-04): time a person worked outside visits, approved by a supervisor, paid in the next export. */
+export const timeEntries = app.table("time_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  kindId: uuid("kind_id").notNull(),
+  clientId: uuid("client_id"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  note: text("note"),
+  status: text("status", { enum: TIME_ENTRY_STATUSES }).notNull().default("submitted"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  payPeriodId: uuid("pay_period_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

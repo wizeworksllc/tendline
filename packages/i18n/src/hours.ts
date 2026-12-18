@@ -1,7 +1,10 @@
-// The words for availability (SCHED-03, SCHED-04), shared by the staff app
-// and the consultant app, English and Spanish. Day names come from terms();
-// times arrive already formatted.
+// The words for availability (SCHED-03, SCHED-04) and time outside visits
+// (TIME-01 to TIME-04), shared by the staff app and the consultant app,
+// English and Spanish. Day names and value lists come from terms(); times and
+// durations arrive already formatted.
+import type { TimeKind } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
+import { terms } from "./terms.ts";
 
 const en = {
   /** SCHED-03, SCHED-04: the editor for a week of times (@tendline/ui/week-hours). */
@@ -40,6 +43,82 @@ const en = {
     none: "Not set. Visits can be booked at any time.",
     suits: "Suits",
     avoid: "Avoid",
+  },
+  /** TIME-01 to TIME-03: time outside visits. */
+  time: {
+    title: "Time",
+    mine: "Other work",
+    lede: "Work that is not a visit or a facility session: program planning, reports, admin, training, meetings. Your supervisor approves it, and approved time is paid with the next pay period. Drive time is paid with mileage, not here.",
+    meLine: (week: string) => `${week} this week`,
+    meNone: "None this week",
+    log: "Log time",
+    logTitle: "Log time outside visits",
+    logText: "On your clock, for today or a day this month. It can't overlap a visit, a session or other time you logged.",
+    edit: "Edit",
+    editTitle: "Change this time",
+    editText: "Saving sends it to your supervisor again.",
+    fix: "Fix",
+    remove: "Remove",
+    removeTitle: "Remove this time?",
+    removeText: (what: string) => `${what} comes off your time. Nothing is paid for it.`,
+    removeButton: "Remove time",
+    removing: "Removing…",
+    keep: "Keep it",
+    removeResult: "The time comes off",
+    kind: "Kind",
+    day: "Day",
+    start: "Start",
+    end: "End",
+    note: "What it was for",
+    noteHint: "A few words for your supervisor. Choose the client above rather than naming them here.",
+    client: "Client",
+    noClient: "No client",
+    clientHint: "If the work was for one client, such as their report.",
+    save: "Save",
+    saved: "Time saved",
+    whenHow: (range: string, length: string) => `${range} · ${length}`,
+    status: "Status",
+    time: "Time",
+    person: "Person",
+    actions: "Actions",
+    sentBackBy: (who: string | null, on: string) => (who ? `Sent back by ${who}, ${on}` : `Sent back ${on}`),
+    approvedBy: (who: string | null, on: string) => (who ? `Approved by ${who}, ${on}` : `Approved ${on}`),
+    paid: "Paid",
+    noneMine: "No time logged in the last two months.",
+    noneMineText: "Log time you spent on work that is not a visit, so it is paid.",
+    tabMine: "Mine",
+    tabs: "Time lists",
+    weekTotal: (week: string) => `This week: ${week}`,
+    approve: "Approve",
+    sendBack: "Send back",
+    sendBackTitle: (who: string) => `Send back ${who}'s time?`,
+    sendBackText: "Say what to fix. They get a notice and send it again.",
+    reason: "What to fix",
+    reasonNeeded: "Say what to fix, so they know what to change.",
+    nothingWaiting: "Nothing to approve.",
+    nothingWaitingText: "Time your team logs waits here until you approve it or send it back.",
+    emptyView: (view: string) => `Nothing in ${view.toLowerCase()}.`,
+    everyone: "Everyone",
+    whose: "Whose time",
+  },
+  /** TIME-01: Settings, Kinds of time. */
+  kinds: {
+    title: "Kinds of time",
+    lede: "The kinds of work staff log outside visits, and the earning code each is paid under. A kind switched off can't be logged; time already logged keeps it.",
+    name: "Name",
+    nameEs: "Name in Spanish",
+    nameEsHint: "Leave empty to use the name in English.",
+    defaultName: "Leave empty to keep Tendline's name.",
+    code: "Earning code",
+    codeHint: "As your payroll system names it: letters, digits, dashes or underscores, up to 20.",
+    on: "On",
+    off: "Off",
+    add: "Add kind",
+    addTitle: "Add a kind of time",
+    edit: "Edit",
+    editTitle: (name: string) => `Edit ${name}`,
+    active: "Staff can log it",
+    state: "State",
   },
 };
 
@@ -80,7 +159,92 @@ const es: HoursWords = {
     suits: "Le conviene",
     avoid: "Evitar",
   },
+  time: {
+    title: "Tiempo",
+    mine: "Otro trabajo",
+    lede: "Trabajo que no es una visita ni una sesión en un centro: planificación del programa, informes, administración, capacitación, reuniones. Su supervisor lo aprueba y el tiempo aprobado se paga con el siguiente período de pago. El tiempo de manejo se paga con el millaje, no aquí.",
+    meLine: (week) => `${week} esta semana`,
+    meNone: "Nada esta semana",
+    log: "Registrar tiempo",
+    logTitle: "Registrar tiempo fuera de visitas",
+    logText: "En su hora, para hoy o un día de este mes. No puede coincidir con una visita, una sesión u otro tiempo que registró.",
+    edit: "Editar",
+    editTitle: "Cambiar este tiempo",
+    editText: "Al guardar se envía de nuevo a su supervisor.",
+    fix: "Corregir",
+    remove: "Quitar",
+    removeTitle: "¿Quitar este tiempo?",
+    removeText: (what) => `${what} sale de su tiempo. No se paga nada por él.`,
+    removeButton: "Quitar tiempo",
+    removing: "Quitando…",
+    keep: "Conservarlo",
+    removeResult: "El tiempo se quita",
+    kind: "Tipo",
+    day: "Día",
+    start: "Inicio",
+    end: "Fin",
+    note: "Para qué fue",
+    noteHint: "Unas palabras para su supervisor. Elija el cliente arriba en vez de nombrarlo aquí.",
+    client: "Cliente",
+    noClient: "Ningún cliente",
+    clientHint: "Si el trabajo fue para un cliente, como su informe.",
+    save: "Guardar",
+    saved: "Tiempo guardado",
+    whenHow: (range, length) => `${range} · ${length}`,
+    status: "Estado",
+    time: "Horario",
+    person: "Persona",
+    actions: "Acciones",
+    sentBackBy: (who, on) => (who ? `Devuelto por ${who}, ${on}` : `Devuelto ${on}`),
+    approvedBy: (who, on) => (who ? `Aprobado por ${who}, ${on}` : `Aprobado ${on}`),
+    paid: "Pagado",
+    noneMine: "No hay tiempo registrado en los últimos dos meses.",
+    noneMineText: "Registre el tiempo de trabajo que no es una visita para que se le pague.",
+    tabMine: "Mío",
+    tabs: "Listas de tiempo",
+    weekTotal: (week) => `Esta semana: ${week}`,
+    approve: "Aprobar",
+    sendBack: "Devolver",
+    sendBackTitle: (who) => `¿Devolver el tiempo de ${who}?`,
+    sendBackText: "Diga qué corregir. Recibe un aviso y lo envía de nuevo.",
+    reason: "Qué corregir",
+    reasonNeeded: "Diga qué corregir, para que sepa qué cambiar.",
+    nothingWaiting: "Nada por aprobar.",
+    nothingWaitingText: "El tiempo que registra su equipo espera aquí hasta que lo apruebe o lo devuelva.",
+    emptyView: (view) => `Nada en ${view.toLowerCase()}.`,
+    everyone: "Todos",
+    whose: "De quién",
+  },
+  kinds: {
+    title: "Tipos de tiempo",
+    lede: "Los tipos de trabajo fuera de visitas que registra el personal y el código de pago de cada uno. Un tipo apagado no se puede registrar; el tiempo ya registrado lo conserva.",
+    name: "Nombre",
+    nameEs: "Nombre en español",
+    nameEsHint: "Déjelo vacío para usar el nombre en inglés.",
+    defaultName: "Déjelo vacío para usar el nombre de Tendline.",
+    code: "Código de pago",
+    codeHint: "Como lo nombra su sistema de nómina: letras, números, guiones o guiones bajos, hasta 20.",
+    on: "Activo",
+    off: "Apagado",
+    add: "Agregar tipo",
+    addTitle: "Agregar un tipo de tiempo",
+    edit: "Editar",
+    editTitle: (name) => `Editar ${name}`,
+    active: "El personal puede registrarlo",
+    state: "Estado",
+  },
 };
 
 /** The availability words in `lang`. */
 export const hoursWords = (lang: Lang): HoursWords => (lang === "es" ? es : en);
+
+/**
+ * TIME-01: a kind of time's name in `lang`. The agency's own name wins; a
+ * default kind it has not renamed reads Tendline's words; a Spanish reader
+ * gets the English name when the agency gave no Spanish one.
+ */
+export function timeKindName(kind: Pick<TimeKind, "code" | "name" | "nameEs">, lang: Lang): string {
+  if (lang === "es" && kind.nameEs) return kind.nameEs;
+  if (kind.name) return kind.name;
+  return kind.code ? terms(lang).timeKind[kind.code] : "";
+}

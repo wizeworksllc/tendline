@@ -141,6 +141,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/staff(/.*)?|/credential-types"), need("staff_records", "read")],
   [WRITE, p("/staff(/.*)?"), need("staff_records", "write")],
 
+  // TIME-03 (D-70): time outside visits to approve. Logging one's own is under /me.
+  [READ, p("/time"), need("staff_time", "approve")],
+  [["POST"], p("/time/:id/(approve|send-back)"), need("staff_time", "approve")],
+
   // Payroll (PAY-01, PAY-02).
   [READ, p("/payroll(/.*)?"), need("payroll_export", "read")],
   [WRITE, p("/payroll(/.*)?"), need("payroll_export", "write")],

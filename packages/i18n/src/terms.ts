@@ -99,6 +99,9 @@ import type {
   JobSchedule,
   TestimonialRole,
   MessageTopic,
+  DefaultTimeKind,
+  TimeEntryStatus,
+  TimeReviewView,
   Weekday,
   ClientAvailabilityKind,
   SeriesSkipReason,
@@ -314,6 +317,12 @@ export interface Terms {
   goalUnit: Record<GoalMethod, string>;
   /** GOAL-05: "Sep 1, 2026 to Dec 17, 2026". */
   goalPeriodRange: (from: string, to: string) => string;
+  /** TIME-01: Tendline's default kinds of time outside visits, until an agency renames one. */
+  timeKind: Record<DefaultTimeKind, string>;
+  /** TIME-03: an entry's state. A badge: one or two words. */
+  timeEntryStatus: Record<TimeEntryStatus, string>;
+  /** TIME-03: the review list's views. */
+  timeReviewView: Record<TimeReviewView, string>;
 }
 
 const en: Terms = {
@@ -411,6 +420,7 @@ const en: Terms = {
     report_late: () => "A report is past its due date",
     question_asked: () => "A question came in for the office",
     question_answered: () => "The office answered your question",
+    time_sent_back: () => "Time you logged was sent back to you",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -431,6 +441,7 @@ const en: Terms = {
     report_late: "Report",
     question_asked: "Question",
     question_answered: "Question",
+    time_sent_back: "Other work",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -759,6 +770,7 @@ const en: Terms = {
     record_retention: "Record retention",
     web_addresses: "Web addresses",
     tasks: "Tasks",
+    staff_time: "Time outside visits and time off",
     content: "News and library",
     staff_documents: "Staff documents",
     onboarding: "Onboarding and offboarding",
@@ -860,6 +872,8 @@ const en: Terms = {
     report_deadline: "Report schedule",
     question: "Question to the office",
     goal: "Goal",
+    time_kind: "Kind of time",
+    time_entry: "Time outside visits",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -902,6 +916,9 @@ const en: Terms = {
   goalChange: { added: "Added", target: "New target", edited: "Edited", paused: "Paused", resumed: "Resumed", met: "Met" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
   goalPeriodRange: (from, to) => `${from} to ${to}`,
+  timeKind: { program_planning: "Program planning", report_writing: "Report writing", admin: "Admin", training: "Training", meeting: "Meeting" },
+  timeEntryStatus: { submitted: "Waiting", approved: "Approved", sent_back: "Sent back" },
+  timeReviewView: { waiting: "Waiting", sent_back: "Sent back", approved: "Approved" },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1011,6 +1028,7 @@ const es: Terms = {
     report_late: () => "Un informe pasó su fecha de entrega",
     question_asked: () => "Llegó una pregunta para la oficina",
     question_answered: () => "La oficina respondió su pregunta",
+    time_sent_back: () => "Le devolvieron tiempo que registró",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -1031,6 +1049,7 @@ const es: Terms = {
     report_late: "Informe",
     question_asked: "Pregunta",
     question_answered: "Pregunta",
+    time_sent_back: "Otro trabajo",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1359,6 +1378,7 @@ const es: Terms = {
     record_retention: "Conservación de registros",
     web_addresses: "Direcciones web",
     tasks: "Tareas",
+    staff_time: "Tiempo fuera de visitas y tiempo libre",
     content: "Noticias y biblioteca",
     staff_documents: "Documentos del personal",
     onboarding: "Incorporación y salida",
@@ -1460,6 +1480,8 @@ const es: Terms = {
     report_deadline: "Calendario de informes",
     question: "Pregunta a la oficina",
     goal: "Meta",
+    time_kind: "Tipo de tiempo",
+    time_entry: "Tiempo fuera de visitas",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
@@ -1502,6 +1524,9 @@ const es: Terms = {
   goalChange: { added: "Agregada", target: "Nueva meta", edited: "Editada", paused: "En pausa", resumed: "Reanudada", met: "Cumplida" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
   goalPeriodRange: (from, to) => `${from} a ${to}`,
+  timeKind: { program_planning: "Planificación del programa", report_writing: "Redacción de informes", admin: "Administración", training: "Capacitación", meeting: "Reunión" },
+  timeEntryStatus: { submitted: "En espera", approved: "Aprobado", sent_back: "Devuelto" },
+  timeReviewView: { waiting: "En espera", sent_back: "Devueltos", approved: "Aprobados" },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

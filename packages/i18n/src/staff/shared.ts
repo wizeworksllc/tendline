@@ -201,6 +201,7 @@ const en = {
       holidays: { label: "Holidays", summary: "" },
       mileage: { label: "Mileage", summary: "The mileage rate and how drive distance is measured." },
       "payroll-file": { label: "Payroll file", summary: "How the pay period file is laid out for the payroll system." },
+      "time-kinds": { label: "Kinds of time", summary: "The work staff log outside visits, and the earning code each is paid under." },
       "note-templates": { label: "Note templates", summary: "Session note and document templates, per service." },
       "plan-templates": { label: "Plan templates", summary: "The sections, signers and review time of each kind of plan." },
       facilities: {
@@ -464,6 +465,7 @@ const es: Words = {
       holidays: { label: "Días festivos", summary: "" },
       mileage: { label: "Millaje", summary: "La tarifa por milla y cómo se mide la distancia manejada." },
       "payroll-file": { label: "Archivo de nómina", summary: "Cómo se organiza el archivo del período de pago para el sistema de nómina." },
+      "time-kinds": { label: "Tipos de tiempo", summary: "El trabajo fuera de visitas que registra el personal y el código de pago de cada uno." },
       "note-templates": { label: "Plantillas de notas", summary: "Plantillas de notas de sesión y de documentos, por servicio." },
       "plan-templates": { label: "Plantillas de planes", summary: "Las secciones, los firmantes y el plazo de revisión de cada tipo de plan." },
       facilities: {
