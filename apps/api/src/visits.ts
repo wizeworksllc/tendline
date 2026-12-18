@@ -3,7 +3,7 @@
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { approvals, auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   VISIT_DONE_STATUSES,
@@ -23,6 +23,8 @@ import {
   type VisitSummary,
   type VisitView,
   type VisitLocation,
+  type Weekday,
+  type SeriesEvery,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -35,6 +37,7 @@ import { clashFor } from "./facility-sessions.ts";
 import { expensesOf } from "./expenses.ts";
 import { holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
+import { availabilityWarnings } from "./availability.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
 const LATE_AFTER = sql`interval '15 minutes'`;
@@ -180,7 +183,7 @@ export function entryOut(r: { a: typeof approvals.$inferSelect; at: string | nul
 }
 
 /** VISIT-10: a visit at a facility names an active one; a visit anywhere else names none. */
-async function placeOf(tx: Tx, location: VisitLocation, facilityId: string | null | undefined): Promise<string | null> {
+export async function placeOf(tx: Tx, location: VisitLocation, facilityId: string | null | undefined): Promise<string | null> {
   if (location !== "facility") return null;
   if (!facilityId) throw new Invalid("Choose the facility the visit is at");
   const [f] = await tx.select({ active: facilities.active }).from(facilities).where(eq(facilities.id, facilityId));
@@ -237,6 +240,38 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     explanation: row.v.explanation,
     history: await historyOf(tx, id),
     behaviors: await recordedBehaviors(tx, id, row.v.clientId),
+    series: row.v.seriesId ? await seriesOf(tx, row.v.seriesId, id) : null,
+  };
+}
+
+/** SCHED-01: the series' visits still to happen after this one, oldest first. */
+export async function laterInSeries(tx: Tx, seriesId: string, fromVisit: string) {
+  return tx
+    .select({ id: visits.id, day: sql<string>`to_char(${visits.scheduledStart} at time zone app.viewer_zone(), 'YYYY-MM-DD')` })
+    .from(visits)
+    .where(
+      and(
+        eq(visits.seriesId, seriesId),
+        eq(visits.status, "scheduled"),
+        sql`${visits.scheduledStart} > (select v.scheduled_start from app.visits v where v.id = ${fromVisit})`,
+      ),
+    )
+    .orderBy(asc(visits.scheduledStart));
+}
+
+/** SCHED-01: the rule a visit's series follows, and how many of its visits are still to happen from this one on. */
+async function seriesOf(tx: Tx, seriesId: string, visitId: string): Promise<VisitDetail["series"]> {
+  const [s] = await tx.select().from(visitSeries).where(eq(visitSeries.id, seriesId));
+  if (!s) return null;
+  const later = await laterInSeries(tx, seriesId, visitId);
+  return {
+    id: s.id,
+    weekdays: s.weekdays as Weekday[],
+    every: s.everyWeeks as SeriesEvery,
+    firstDay: s.firstDay,
+    untilDay: s.untilDay,
+    count: s.visitCount,
+    later: later.length,
   };
 }
 
@@ -311,6 +346,8 @@ export function visitRoutes(db: Db) {
     warnings.push(await credentialWarning(tx, v.staffId, when!.service));
     // PLAT-07: a holiday allows crisis visits only, or nothing.
     warnings.push(await holidayRule(tx, when!.service, v.authorizationId));
+    // SCHED-03, SCHED-04: outside the person's hours or the client's times asks first.
+    warnings.push(...(await availabilityWarnings(tx, v.staffId, v.clientId, at(v.day, v.start), at(v.day, v.end))));
     const said = warnings.filter(Boolean);
     if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
   }
@@ -601,6 +638,7 @@ export function visitRoutes(db: Db) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
+  // SCHED-01: scope "later" applies the cancel or the change to this visit and its series' later visits still to happen.
   r.patch("/visits/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
@@ -609,40 +647,55 @@ export function visitRoutes(db: Db) {
       const current = await visitDetail(tx, id);
       if (!current) return null;
       if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be moved or cancelled");
+      if (changes.scope === "later" && !current.series) throw new Invalid("This visit does not repeat. Change it on its own");
+      const targets = [
+        { id, day: current.scheduledStart.day },
+        ...(changes.scope === "later" && current.series ? await laterInSeries(tx, current.series.id, id) : []),
+      ];
       if (changes.cancelReason) {
         await tx
           .update(visits)
           .set({ status: "cancelled", cancelReason: changes.cancelReason, updatedAt: new Date(), updatedBy: c.var.userId })
-          .where(eq(visits.id, id));
-        await tx.insert(auditEvents).values(audit(c, "update", "visit", id, current.client.id, { status: "cancelled" }));
+          .where(and(inArray(visits.id, targets.map((t) => t.id)), eq(visits.status, "scheduled")));
+        await tx.insert(auditEvents).values(targets.map((t) => audit(c, "update", "visit", t.id, current.client.id, { status: "cancelled", ...(targets.length > 1 ? { series: current.series!.id } : {}) })));
         return visitDetail(tx, id);
+      }
+      if (targets.length > 1 && changes.day && changes.day !== current.scheduledStart.day) {
+        throw new Invalid("Move the day of one visit at a time. For this and later visits, change the time, the person or the place");
       }
       const next = {
         clientId: current.client.id,
         authorizationId: current.authorization.id,
         staffId: changes.staffId ?? current.staff.id,
-        day: changes.day ?? current.scheduledStart.day,
         start: changes.start ?? current.scheduledStart.time,
         end: changes.end ?? current.scheduledEnd.time,
         acknowledge: changes.acknowledge ?? false,
       };
       if (next.end <= next.start) throw new Invalid("The end time must be after the start time");
-      await checkBooking(tx, next, id);
+      const one = targets.length === 1;
+      const refused: string[] = [];
+      const asks: string[] = [];
+      for (const t of targets) {
+        const day = one ? (changes.day ?? t.day) : t.day;
+        try {
+          await checkBooking(tx, { ...next, day }, t.id);
+        } catch (e) {
+          if (one || !(e instanceof Invalid || e instanceof NeedsOk)) throw e;
+          (e instanceof Invalid ? refused : asks).push(`${shortDate(day)}: ${e.message}`);
+        }
+      }
+      if (refused.length) throw new Invalid(`These visits can't be changed:\n${refused.join("\n")}`);
+      if (asks.length) throw new NeedsOk(asks.join("\n"));
       const location = changes.location ?? current.location;
       const facilityId = await placeOf(tx, location, changes.facilityId !== undefined ? changes.facilityId : current.facility?.id);
-      await tx
-        .update(visits)
-        .set({
-          staffId: next.staffId,
-          scheduledStart: at(next.day, next.start),
-          scheduledEnd: at(next.day, next.end),
-          locationType: location,
-          facilityId,
-          updatedAt: new Date(),
-          updatedBy: c.var.userId,
-        })
-        .where(eq(visits.id, id));
-      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, current.client.id, { fields: Object.keys(changes) }));
+      for (const t of targets) {
+        const day = one ? (changes.day ?? t.day) : t.day;
+        await tx
+          .update(visits)
+          .set({ staffId: next.staffId, scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end), locationType: location, facilityId, updatedAt: new Date(), updatedBy: c.var.userId })
+          .where(eq(visits.id, t.id));
+      }
+      await tx.insert(auditEvents).values(targets.map((t) => audit(c, "update", "visit", t.id, current.client.id, { fields: Object.keys(changes) })));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

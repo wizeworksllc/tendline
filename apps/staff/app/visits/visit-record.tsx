@@ -67,6 +67,17 @@ export async function VisitRecord({
           <p className="text-secondary">
             {t.lede(f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name)}
           </p>
+          {/* SCHED-01: a visit booked as part of a repeating booking says so, and how many are still to come. */}
+          {v.series && (
+            <p className="text-sm text-secondary">
+              {t.repeats(
+                v.series.every,
+                v.series.weekdays.map((d) => terms.weekdayShort[d]).join(", "),
+                v.series.untilDay ? t.until(f.dateShort(v.series.untilDay)) : t.forCount(v.series.count ?? 0),
+              )}{" "}
+              {scheduled && t.laterLeft(v.series.later)}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {scheduled && (

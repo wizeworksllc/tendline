@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { StaffDetail, StaffInput } from "@tendline/contracts";
 import type { FormState } from "@/lib/form-state";
 import { submit } from "@/lib/submit";
+import { readWeek } from "@tendline/ui/week-lines";
 
 const BASE = "/staff";
 
@@ -67,4 +68,10 @@ export async function setHourTarget(id: string, prev: FormState, form: FormData)
 export async function inviteStaff(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const path = `${BASE}/${encodeURIComponent(id)}/invite`;
   return (await submit(prev, form, { path, method: "POST", body: {}, refresh: "/" })).state;
+}
+
+/** SCHED-03: the whole week of hours this person can work. */
+export async function saveStaffHours(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { windows: readWeek(form, false) };
+  return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}/availability`, method: "PUT", body, refresh: `${BASE}/${id}` })).state;
 }

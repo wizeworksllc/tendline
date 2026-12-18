@@ -1460,6 +1460,8 @@ export interface VisitDetail extends VisitSummary {
   history: ApprovalEntry[];
   /** VISIT-08: the behaviors counted or timed in the visit; only those with a count or a time. */
   behaviors: BehaviorTally[];
+  /** SCHED-01: the repeating booking this visit came from, and how many of its visits from this one on are still to happen. Null for a visit booked on its own. */
+  series: (VisitSeriesRule & { id: string; later: number }) | null;
 }
 
 /** VISIT-08: one target behavior in a visit: how many times it happened, and for how long in all. */
@@ -1666,6 +1668,97 @@ export interface VisitInput {
   cancelReason?: string;
   /** AUTH-05: book anyway after a NEEDS_OK warning (outside the authorization's dates, or past its units). */
   acknowledge?: boolean;
+  /** SCHED-01: a change or cancel to this visit only ("one", the default), or to it and the series' later visits still to happen. */
+  scope?: VisitChangeScope;
+}
+
+// SCHED-01 to SCHED-04 (D-68, D-80): visits that repeat, and when staff and clients are available.
+
+/** Days of the week as ISO numbers: 1 is Monday, 7 is Sunday. */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+/** SCHED-01: a series repeats every 1 to 4 weeks, and makes visits at most this many weeks ahead of its first day. */
+export const SERIES_EVERY = [1, 2, 3, 4] as const;
+export type SeriesEvery = (typeof SERIES_EVERY)[number];
+export const SERIES_MAX_WEEKS = 26;
+/** SCHED-01: whether a change or cancel is for one visit or for it and the series' later ones. */
+export const VISIT_CHANGE_SCOPES = ["one", "later"] as const;
+export type VisitChangeScope = (typeof VISIT_CHANGE_SCOPES)[number];
+/** SCHED-01: how a series ends: on a day, or after a number of visits. */
+export const SERIES_ENDS = ["until", "count"] as const;
+export type SeriesEnd = (typeof SERIES_ENDS)[number];
+
+/** SCHED-01: the rule a repeating booking follows. Times are the reader's clock, as for one visit. */
+export interface VisitSeriesRule {
+  weekdays: Weekday[];
+  every: SeriesEvery;
+  firstDay: string;
+  /** The last day it may make a visit on; null when it ends after a count. */
+  untilDay: string | null;
+  /** How many visits it makes; null when it ends on a day. */
+  count: number | null;
+}
+
+/** POST /api/v1/visits/series: book a visit that repeats. */
+export interface VisitSeriesInput {
+  clientId: string;
+  authorizationId: string;
+  staffId: string;
+  /** The first day it may make a visit on. */
+  day: string;
+  start: string;
+  end: string;
+  location: VisitLocation;
+  facilityId?: string | null;
+  weekdays: Weekday[];
+  every: SeriesEvery;
+  until?: string | null;
+  count?: number | null;
+  /** SCHED-02: book the dates that pass, after the NEEDS_OK list of skipped dates and warnings. */
+  acknowledge?: boolean;
+}
+
+/** SCHED-02: why a date in a series is not booked. */
+export const SERIES_SKIP_REASONS = ["past", "auth_dates", "auth_units", "holiday", "clash"] as const;
+export type SeriesSkipReason = (typeof SERIES_SKIP_REASONS)[number];
+
+/** The answer to POST /api/v1/visits/series once booked. */
+export interface VisitSeriesResult {
+  seriesId: string;
+  /** The first visit made, to open. */
+  firstVisitId: string;
+  made: number;
+  skipped: Array<{ day: string; reason: SeriesSkipReason }>;
+}
+
+/** SCHED-03: one stretch of a weekday, on the agency's clock (D-80). */
+export interface AvailabilityWindow {
+  weekday: Weekday;
+  /** "09:00" */
+  starts: string;
+  ends: string;
+}
+
+/** SCHED-04: a client's times are ones that suit them, or ones to avoid. */
+export const CLIENT_AVAILABILITY_KINDS = ["suits", "avoid"] as const;
+export type ClientAvailabilityKind = (typeof CLIENT_AVAILABILITY_KINDS)[number];
+export interface ClientAvailabilityWindow extends AvailabilityWindow {
+  kind: ClientAvailabilityKind;
+}
+/** At most this many stretches a week, for a person or a client. */
+export const AVAILABILITY_MAX_WINDOWS = 28;
+
+/** GET and PUT /api/v1/staff/:id/availability and /api/v1/me/availability (SCHED-03). PUT replaces the whole week. Empty: no hours set, so nothing is checked. */
+export interface StaffAvailability {
+  windows: AvailabilityWindow[];
+  /** The agency's zone the times are on (D-80), as an IANA name. */
+  zone: string;
+}
+
+/** GET and PUT /api/v1/clients/:id/availability (SCHED-04). */
+export interface ClientAvailability {
+  windows: ClientAvailabilityWindow[];
+  zone: string;
 }
 
 /** GET /api/v1/visits/options: who and what a new visit can be booked for. */

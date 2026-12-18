@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Badge, Breadcrumb, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Table } from "@wizeworks/silicaui-react";
-import type { Credential, CredentialType, StaffChecklists, StaffDetail, StaffDocuments, StaffMember } from "@tendline/contracts";
+import type { Credential, CredentialType, StaffAvailability, StaffChecklists, StaffDetail, StaffDocuments, StaffMember } from "@tendline/contracts";
+import { hoursWords } from "@tendline/i18n";
+import { WeekHoursDialog } from "@/components/week-hours";
+import { WeekHoursList } from "@/components/week-hours-list";
+import { saveStaffHours } from "./actions";
 import { Definitions, Muted } from "@/components/definitions";
 import { SignInState } from "@/components/sign-in-state";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -20,11 +24,13 @@ const days = (c: Credential | null) => c?.daysLeft ?? null;
 /** STAFF-01, STAFF-02: one person's record. Credentials first: they decide whether this person can see clients. */
 /** edit: the reader writes staff records; invite: they manage sign-ins. A BCBA reading their team gets neither. */
 export async function StaffRecord({
-  person, types, people, edit, invite, reports, today, office,
+  person, types, people, edit, invite, reports, today, office, hours,
 }: {
   person: StaffDetail; types: CredentialType[]; people: StaffMember[]; edit: boolean; invite: boolean; reports: boolean; today: string;
   /** STAFF-05, STAFF-06: the office's view of their files and lists; null for anyone else. */
   office: { documents: StaffDocuments; checklists: StaffChecklists } | null;
+  /** SCHED-03: the hours they can work; null when the reader may not see them. */
+  hours: StaffAvailability | null;
 }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.member;
@@ -227,6 +233,17 @@ export async function StaffRecord({
           </section>
         )}
       </div>
+
+      {/* SCHED-03: the hours a person who delivers visits can work; booking outside them asks first. */}
+      {delivers && hours && (
+        <section aria-labelledby="hours" className="flex flex-col gap-3">
+          <div className="flex min-h-9 items-baseline justify-between gap-3">
+            <Heading level={2} size={5} id="hours">{hoursWords(lang).staff.title}</Heading>
+            {edit && <WeekHoursDialog who="staff" windows={hours.windows} zone={hours.zone} action={saveStaffHours.bind(null, person.id)} />}
+          </div>
+          <WeekHoursList windows={hours.windows} empty={hoursWords(lang).staff.none} />
+        </section>
+      )}
 
       {office && <ChecklistsPanel data={office.checklists} person={person} office />}
       {office && <StaffDocumentsPanel list={office.documents} person={person} office />}

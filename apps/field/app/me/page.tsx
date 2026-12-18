@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import { authWords } from "@tendline/i18n";
+import { authWords, hoursWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, ChevronRight, GraduationCap, ListTodo, Lock, Newspaper, ShieldCheck } from "@tendline/ui/icons";
+import { Bell, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldCheck } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -12,6 +12,7 @@ import { getMyContent } from "../library/data";
 import { getNotifications } from "../notifications/data";
 import { getMyTasks, getMyTaskCounts } from "../tasks/data";
 import { getMyTraining } from "../training/data";
+import { getMyHours } from "./hours/data";
 import { getTitleForm } from "./actions";
 import { LanguageSetting, TitleFormSetting } from "./language-setting";
 import { SignOutButton } from "./sign-out-button";
@@ -50,7 +51,8 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  * Notices, so nothing runs past the others on a wide screen.
  */
 export default async function MePage() {
-  const [me, training, notices, news, { lang, t, terms }, titleForm, tasks, taskCounts] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts()]);
+  const [me, training, notices, news, { lang, t, terms }, titleForm, tasks, taskCounts, hours] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours()]);
+  const hw = hoursWords(lang).staff;
   const auth = authWords(lang);
   const toFinish = training.items.filter((c) => !c.completedOn).length;
   const newsWaiting = news ? news.cards.length + news.more : 0;
@@ -89,6 +91,8 @@ export default async function MePage() {
                   title={t.me.myTraining}
                   line={training.items.length === 0 ? t.training.noCourses : toFinish ? t.me.coursesToFinish(toFinish) : t.me.allFinished}
                 />
+                {/* SCHED-03: the hours the office books visits inside. */}
+                <PlaceRow href="/me/hours" icon={<Clock aria-hidden className={icon} />} title={hw.mine} line={hw.meLine(hours.windows.length)} />
               </List>
             </CardBody>
           </Card>

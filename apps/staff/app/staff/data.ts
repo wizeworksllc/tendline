@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { ChecklistSteps, CredentialType, StaffChecklists, StaffDetail, StaffDocuments, StaffList, StaffListQuery } from "@tendline/contracts";
+import type { ChecklistSteps, CredentialType, StaffAvailability, StaffChecklists, StaffDetail, StaffDocuments, StaffList, StaffListQuery } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type StaffFilters = StaffListQuery;
@@ -53,3 +53,11 @@ export async function getSteps(): Promise<ChecklistSteps> {
   if (!res.ok) throw new Error(`GET /settings/checklists failed with ${res.status}`);
   return (await res.json()) as ChecklistSteps;
 }
+
+/** SCHED-03: the hours this person can work; null when the reader may not see them. */
+export const getStaffHours = cache(async (id: string): Promise<StaffAvailability | null> => {
+  const res = await api(`/staff/${encodeURIComponent(id)}/availability`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET /staff/:id/availability failed with ${res.status}`);
+  return (await res.json()) as StaffAvailability;
+});

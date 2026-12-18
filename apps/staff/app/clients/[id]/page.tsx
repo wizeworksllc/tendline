@@ -4,7 +4,7 @@ import { listRegionalCenters, getRegionalCenter } from "@/app/settings/regional-
 import { getFacilities } from "@/app/settings/facilities/data";
 
 import { rights } from "@/lib/rights";
-import { getClient, getContacts, getOverview, getTeam } from "../data";
+import { getClient, getClientHours, getContacts, getOverview, getTeam } from "../data";
 import { ClientRecord } from "../client-record";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ClientPage({ params }: Props) {
   const { id } = await params;
-  const [client, overview, team, contacts, can] = await Promise.all([getClient(id), getOverview(id), getTeam(id), getContacts(id), rights()]);
+  const [client, overview, team, contacts, can, hours] = await Promise.all([getClient(id), getOverview(id), getTeam(id), getContacts(id), rights(), getClientHours(id)]);
   if (!client || !overview || !team || !contacts) notFound();
   const [center, centers, places] = await Promise.all([getRegionalCenter(client.regionalCenter.id), listRegionalCenters(), getFacilities()]);
   return (
@@ -35,6 +35,7 @@ export default async function ClientPage({ params }: Props) {
       team={team}
       contacts={contacts}
       can={can}
+      hours={hours}
     />
   );
 }

@@ -95,6 +95,11 @@ import type {
   JobSchedule,
   TestimonialRole,
   MessageTopic,
+  Weekday,
+  ClientAvailabilityKind,
+  SeriesSkipReason,
+  VisitChangeScope,
+  SeriesEnd,
 } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
@@ -281,6 +286,18 @@ export interface Terms {
   signInState: Record<SignInState, string>;
   /** RPT-02: where a due report stands, as a one- or two-word badge. */
   reportDueState: Record<ReportDueState, string>;
+  /** SCHED-03: days of the week, 1 Monday to 7 Sunday. */
+  weekday: Record<Weekday, string>;
+  /** The same, short, for a week laid out in a row. */
+  weekdayShort: Record<Weekday, string>;
+  /** SCHED-04: a client's times. A badge: one or two words. */
+  clientAvailabilityKind: Record<ClientAvailabilityKind, string>;
+  /** SCHED-02: why a date in a repeating booking was not booked. */
+  seriesSkipReason: Record<SeriesSkipReason, string>;
+  /** SCHED-01: one visit, or it and the later ones in its series. */
+  visitChangeScope: Record<VisitChangeScope, string>;
+  /** SCHED-01: how a repeating booking ends. */
+  seriesEnd: Record<SeriesEnd, string>;
 }
 
 const en: Terms = {
@@ -846,6 +863,18 @@ const en: Terms = {
   },
   signInState: { none: "Not invited", invited: "Invited", ready: "Ready" },
   reportDueState: { not_started: "Not started", in_progress: "Writing", late: "Late", met: "On time", met_late: "Met late" },
+  weekday: { 1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday" },
+  weekdayShort: { 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun" },
+  clientAvailabilityKind: { suits: "Suits", avoid: "Avoid" },
+  seriesSkipReason: {
+    past: "The date has passed",
+    auth_dates: "Outside the authorization's dates",
+    auth_units: "No units left on the authorization",
+    holiday: "Agency holiday",
+    clash: "The person is booked then",
+  },
+  visitChangeScope: { one: "This visit", later: "This and later visits" },
+  seriesEnd: { until: "On a day", count: "After a number of visits" },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1423,6 +1452,18 @@ const es: Terms = {
   },
   signInState: { none: "Sin invitar", invited: "Invitado", ready: "Lista" },
   reportDueState: { not_started: "Sin empezar", in_progress: "En redacción", late: "Atrasado", met: "A tiempo", met_late: "Tarde" },
+  weekday: { 1: "Lunes", 2: "Martes", 3: "Miércoles", 4: "Jueves", 5: "Viernes", 6: "Sábado", 7: "Domingo" },
+  weekdayShort: { 1: "Lun", 2: "Mar", 3: "Mié", 4: "Jue", 5: "Vie", 6: "Sáb", 7: "Dom" },
+  clientAvailabilityKind: { suits: "Le conviene", avoid: "Evitar" },
+  seriesSkipReason: {
+    past: "La fecha ya pasó",
+    auth_dates: "Fuera de las fechas de la autorización",
+    auth_units: "La autorización no tiene unidades",
+    holiday: "Día festivo de la agencia",
+    clash: "La persona ya tiene algo",
+  },
+  visitChangeScope: { one: "Esta visita", later: "Esta y las siguientes" },
+  seriesEnd: { until: "En una fecha", count: "Después de un número de visitas" },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",
