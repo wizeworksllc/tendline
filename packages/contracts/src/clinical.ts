@@ -1,7 +1,7 @@
 // Clinical work from T&K's scope brief (D-68): report deadlines (RPT), goals
 // and goal data (GOAL) and supervision (SUP). Each fixed list here has its
 // English and Spanish words in @tendline/i18n (terms).
-import type { PlanType } from "./index.ts";
+import type { ClientService, PlanType } from "./index.ts";
 
 // ---------------------------------------------------------------------------
 // RPT: clinical report deadlines (D-69)
@@ -113,4 +113,135 @@ export interface ReportAlertSettings {
   fixed: readonly number[];
   /** The agency's own, largest first. */
   extra: number[];
+}
+
+// ---------------------------------------------------------------------------
+// GOAL-01 to GOAL-05 (D-72): goals and the data taken for them during visits.
+
+/** How a goal is measured: times it happened, times an hour of the visit, minutes it lasted, or percent of trials correct. */
+export const GOAL_METHODS = ["count", "rate", "duration", "trials"] as const;
+export type GoalMethod = (typeof GOAL_METHODS)[number];
+/** A paused goal takes no data; a met one is kept with its history. */
+export const GOAL_STATUSES = ["active", "paused", "met"] as const;
+export type GoalStatus = (typeof GOAL_STATUSES)[number];
+/** Whether the value should reach the target (asking for a break) or stay under it (aggression). */
+export const GOAL_DIRECTIONS = ["at_least", "at_most"] as const;
+export type GoalDirection = (typeof GOAL_DIRECTIONS)[number];
+/** What changed on a goal, as marked on its chart. */
+export const GOAL_CHANGE_KINDS = ["added", "target", "edited", "paused", "resumed", "met"] as const;
+export type GoalChangeKind = (typeof GOAL_CHANGE_KINDS)[number];
+/** The most visits in a row a goal can ask for before it counts as met. */
+export const GOAL_MET_AFTER_MAX = 20;
+/** The largest target: 9999.9 (a count, a rate, minutes or a percent). */
+export const GOAL_TARGET_MAX = 9999.9;
+export const GOAL_NAME_MAX = 200;
+export const GOAL_MEASURE_MAX = 300;
+/** Per visit: at most 999 times or trials of each kind, and a day of seconds. */
+export const GOAL_MAX_COUNT = 999;
+export const GOAL_MAX_SECONDS = 86_400;
+/** GOAL-04: the periods a goal's chart covers, in months; 0 is every visit. */
+export const GOAL_PERIODS = [3, 6, 12, 0] as const;
+export type GoalPeriod = (typeof GOAL_PERIODS)[number];
+
+export interface Goal {
+  id: string;
+  name: string;
+  /** What is measured, in the BCBA's words. */
+  measure: string;
+  method: GoalMethod;
+  service: ClientService;
+  target: number;
+  direction: GoalDirection;
+  /** Visits in a row at the target before it counts as met. */
+  metAfter: number;
+  status: GoalStatus;
+  /** Agency days. */
+  addedOn: string;
+  changedOn: string;
+}
+
+/** What was taken for one goal in one visit. Count and seconds for count, rate and duration; correct and incorrect for trials. */
+export interface GoalData {
+  goalId: string;
+  count: number;
+  seconds: number;
+  correct: number;
+  incorrect: number;
+}
+
+/** GOAL-02: a goal as the consultant app shows it during a visit, with what is taken so far. */
+export interface VisitGoal {
+  goal: Pick<Goal, "id" | "name" | "measure" | "method" | "target" | "direction">;
+  data: GoalData;
+  /** Data was taken for it in this visit, even a zero; a goal never touched draws no point. */
+  taken: boolean;
+}
+
+/** PUT /api/v1/visits/:id/goals: every goal's data as it stands. A repeat is the same write. */
+export interface VisitGoals {
+  items: VisitGoal[];
+}
+
+/** GOAL-03: one visit's value for a goal. */
+export interface GoalPoint {
+  visitId: string;
+  /** The visit's agency day. */
+  day: string;
+  /** Count, count an hour, minutes, or percent correct; one decimal. */
+  value: number;
+  /** Trials, or minutes of visit for a rate, so a reader can weigh the value. */
+  of: number | null;
+}
+
+export interface GoalChange {
+  on: string;
+  kind: GoalChangeKind;
+  /** The target from that day, for a change of target or a new goal. */
+  target: number | null;
+  by: string | null;
+}
+
+/** GET /api/v1/clients/:id/goals (GOAL-01). */
+export interface ClientGoals {
+  items: (Goal & {
+    /** The latest visit's value, and how many visits have data. */
+    last: GoalPoint | null;
+    points: number;
+    /** The last metAfter values all at the target. */
+    reached: boolean;
+  })[];
+}
+
+/** GET /api/v1/goals/:id?months= (GOAL-04): the goal, its values over the period and its changes. */
+export interface GoalDetail {
+  goal: Goal;
+  client: { id: string; firstName: string; lastName: string };
+  months: GoalPeriod;
+  /** The first day the period covers, or null for every visit. */
+  from: string | null;
+  today: string;
+  points: GoalPoint[];
+  changes: GoalChange[];
+  reached: boolean;
+  /** Any visit, in or before the period, has data: the method then stays. */
+  hasData: boolean;
+}
+
+/** POST /api/v1/clients/:id/goals and PATCH /api/v1/goals/:id. */
+export interface GoalInput {
+  name: string;
+  measure: string;
+  method: GoalMethod;
+  service: ClientService;
+  target: number;
+  direction: GoalDirection;
+  metAfter: number;
+}
+
+/** GOAL-05: the chosen goals' values for the CSV and the PDF (/clients/:id/goals/csv|pdf?goals=&from=&to=). */
+export interface GoalExport {
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  from: string;
+  to: string;
+  goals: { goal: Goal; points: GoalPoint[]; changes: GoalChange[] }[];
 }

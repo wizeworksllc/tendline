@@ -1,5 +1,7 @@
 import { cache } from "react";
 import type {
+  ClientGoals,
+  GoalDetail,
   ClientAvailability, ClientCardSheet, ClientContacts, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
@@ -55,6 +57,12 @@ export const getClientPlans = cache((id: string) => read<ClientPlans>(`/clients/
 
 /** RPT-01, RPT-02: the client's report schedules and the reports they made. */
 export const getReportDeadlines = cache((id: string) => read<ClientReportDeadlines>(`/clients/${encodeURIComponent(id)}/report-deadlines`));
+
+/** GOAL-01: the client's goals, each with its latest value. */
+export const getGoals = cache((id: string) => read<ClientGoals>(`/clients/${encodeURIComponent(id)}/goals`));
+
+/** GOAL-04: one goal, its values over the last months (0 is every visit) and its changes. */
+export const getGoal = cache((goalId: string, months: number) => read<GoalDetail>(`/goals/${encodeURIComponent(goalId)}?months=${months}`));
 
 /** The client's team besides the BCBA supervisor, current and past (CLIENT-05). */
 export const getTeam = cache((id: string) => read<ClientTeam>(`/clients/${encodeURIComponent(id)}/team`));

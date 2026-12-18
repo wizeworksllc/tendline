@@ -375,6 +375,7 @@ export const ROLE_CAPABILITIES = [
   "report_deadlines",
   "data_import",
   "company_calendar",
+  "goals",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -436,6 +437,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   data_import: { owner: grant("write"), operations: grant("write") },
   // CONTENT-09: everyone reads the company calendar; Owner and Operations add its events.
   company_calendar: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
+  // GOAL-01, GOAL-04 (D-72): a client's goals and charts. Data is taken in the visit under behavior_data.
+  goals: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -647,7 +650,7 @@ export interface ClientDetail extends ClientSummary {
 }
 
 /** The tabs of a client's record (CLIENT-01). Each is its own URL under /clients/[id]. */
-export const CLIENT_TABS = ["overview", "visits", "plans", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
+export const CLIENT_TABS = ["overview", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a card stopped working. */
@@ -1588,6 +1591,8 @@ export interface MyVisit {
   plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
   /** VISIT-08: every target behavior of the client's final plans, with what is counted so far. Empty when the plans list none. */
   behaviors: BehaviorTally[];
+  /** GOAL-02: the client's active goals for this visit's service, with what is taken so far. */
+  goals: VisitGoal[];
 }
 
 /** POST /api/v1/visits/:id/check-out. Works out units and the last checks. */
@@ -1609,7 +1614,7 @@ export interface VisitExpense {
 }
 
 /** VISIT-06: what the phone can save with no signal and send later. Signing and mileage changes need a connection. */
-export const SYNC_KINDS = ["check_in", "check_out", "note", "behavior", "session_check_in", "session_check_out"] as const;
+export const SYNC_KINDS = ["check_in", "check_out", "note", "behavior", "session_check_in", "session_check_out", "goals"] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
 /** One saved action: the request it would have sent, and the phone's clock when it happened. */
 export interface SyncItem {
@@ -3298,6 +3303,7 @@ export { isDialablePhone } from "./phone.ts";
 export * from "./tasks.ts";
 export * from "./clinical.ts";
 export * from "./questions.ts";
+import type { VisitGoal } from "./clinical.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -3763,6 +3769,7 @@ export const AUDIT_ENTITIES = [
   "task",
   "report_deadline",
   "question",
+  "goal",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

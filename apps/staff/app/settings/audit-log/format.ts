@@ -76,6 +76,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     // RPT-01: a client's report schedule opens on the client's plans.
     case "report_deadline":
       return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}/plans` } : { text: kind, href: null };
+    // GOAL-01: a goal opens on its chart; the export opens the client's goals.
+    case "goal":
+      return e.client ? { text: `${kind} · ${initials}`, href: e.entityId ? `/clients/${e.client.id}/goals/${e.entityId}` : `/clients/${e.client.id}/goals` } : { text: kind, href: null };
     case "authorization":
     case "crisis_call":
       return e.client ? { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}` } : list(e.entity === "crisis_call" ? "/crisis/calls" : "/clients");

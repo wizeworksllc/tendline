@@ -1,6 +1,6 @@
 "use server";
 
-import type { ApiError, BehaviorTally, CheckInRequest, CheckOutRequest, MileageClaim, VisitBehavior, VisitDetail } from "@tendline/contracts";
+import type { ApiError, BehaviorTally, CheckInRequest, CheckOutRequest, GoalData, MileageClaim, VisitBehavior, VisitDetail, VisitGoal, VisitGoals } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type VisitResult = { visit: VisitDetail; error: null } | { visit: null; error: string };
@@ -38,6 +38,16 @@ export async function saveBehavior(visitId: string, items: BehaviorTally[]): Pro
   if (res.status === 400) return { items: null, error: ((await res.json()) as ApiError).error.message };
   if (!res.ok) throw new Error(`PUT /visits/:id/behavior failed with ${res.status}`);
   return { items: ((await res.json()) as VisitBehavior).items, error: null };
+}
+
+export type GoalsResult = { items: VisitGoal[]; error: null } | { items: null; error: string };
+
+/** GOAL-02: the data for every goal taken in the visit, as it stands. */
+export async function saveGoals(visitId: string, items: GoalData[]): Promise<GoalsResult> {
+  const res = await api(`/visits/${visitId}/goals`, { method: "PUT", body: JSON.stringify({ items }) });
+  if (res.status === 400) return { items: null, error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`PUT /visits/:id/goals failed with ${res.status}`);
+  return { items: ((await res.json()) as VisitGoals).items, error: null };
 }
 
 /** EXP-03: take an expense off the visit, until the note is signed. */

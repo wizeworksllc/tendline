@@ -51,6 +51,7 @@ import { referralRoutes } from "./referrals.ts";
 import { billingRoutes } from "./billing.ts";
 import { reportRoutes } from "./reports.ts";
 import { reportDeadlineRoutes } from "./report-deadlines.ts";
+import { goalRoutes } from "./goals.ts";
 import { visitRoutes } from "./visits.ts";
 import { seriesRoutes } from "./visit-series.ts";
 import { availabilityRoutes } from "./availability.ts";
@@ -347,6 +348,8 @@ export function createApp(opts: AppOptions) {
   app.route("/", notificationRoutes(db));
   // RPT-01 to RPT-04: ahead of the reports, whose own routes end in a 404 for an unknown name.
   app.route("/", reportDeadlineRoutes(db));
+  // GOAL-01 to GOAL-05.
+  app.route("/", goalRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
   app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
   /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
   const cardPlace: CardPlaceOf = async (c) => {

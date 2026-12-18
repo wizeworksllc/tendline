@@ -17,6 +17,7 @@ import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse
 import { recordTrip } from "./trips.ts";
 import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
+import { visitGoalsFor } from "./goals.ts";
 import { finalPlanSteps } from "./session-notes.ts";
 
 const shortDay = (iso: string) =>
@@ -84,6 +85,7 @@ async function myVisit(tx: Tx, l: Loaded, now: Date): Promise<MyVisit> {
     addressOnMap: l.address !== null,
     plan: await planSteps(tx, l.detail),
     behaviors: await behaviorsFor(tx, l.detail.id, l.detail.client.id),
+    goals: await visitGoalsFor(tx, l.detail.id, l.detail.client.id, l.detail.service.kind),
   };
 }
 

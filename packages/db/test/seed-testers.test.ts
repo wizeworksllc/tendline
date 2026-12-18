@@ -104,3 +104,19 @@ describe("RPT-01 report schedules on dev (D-69)", () => {
     expect(counts!.coming).toBeGreaterThan(0);
   });
 });
+
+describe("GOAL-01 goals on dev (D-72)", () => {
+  it("GOAL-01 GOAL-02 gives clients goals of each method, with data on their past visits and a changed target", async () => {
+    const [counts] = await run<{ goals: number; methods: number; data: number; raised: number; wrong: number }>(sql`
+      select (select count(*)::int from app.goals) as goals,
+        (select count(distinct method)::int from app.goals) as methods,
+        (select count(*)::int from app.visit_goal_data) as data,
+        (select count(*)::int from app.goal_changes where kind = 'target') as raised,
+        (select count(*)::int from app.visit_goal_data d join app.visits v on v.id = d.visit_id join app.goals g on g.id = d.goal_id where g.client_id <> v.client_id) as wrong`);
+    expect(counts!.goals).toBeGreaterThan(5);
+    expect(counts!.methods).toBe(4);
+    expect(counts!.data).toBeGreaterThan(20);
+    expect(counts!.raised).toBeGreaterThan(0);
+    expect(counts!.wrong).toBe(0);
+  });
+});
