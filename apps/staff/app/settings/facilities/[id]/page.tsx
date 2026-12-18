@@ -9,6 +9,9 @@ import { Definitions, Muted } from "@/components/definitions";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
+import { rights } from "@/lib/rights";
+import { PersonAvatar } from "@/components/person-avatar";
+import { PhotoButton } from "@/components/photo-dialog";
 import { visitOptions } from "../../../visits/data";
 import { getVerification } from "../../visit-verification/data";
 import { getCustomerChoices, getFacilities, getSessions } from "../data";
@@ -43,12 +46,13 @@ export default async function FacilityPage({ params }: Props) {
   const { id } = await params;
   const facility = await facilityOf(id);
   if (!facility) notFound();
-  const [{ items, today }, options, customers, { rules }, { t, terms }] = await Promise.all([
+  const [{ items, today }, options, customers, { rules }, { t, terms }, can] = await Promise.all([
     getSessions(id),
     visitOptions(),
     getCustomerChoices(),
     getVerification(),
     getWords(),
+    rights(),
   ]);
   const w = t.settings.facilities;
   const ahead = items.filter((s) => s.status === "scheduled" || s.status === "in_progress");
@@ -57,13 +61,20 @@ export default async function FacilityPage({ params }: Props) {
   return (
     <article aria-labelledby="facility-title" className="flex flex-col gap-6 pt-1">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <Heading level={2} size={5} id="facility-title">{facility.name}</Heading>
-          <span className="text-secondary">
-            {terms.facilityType[facility.type]} · {facility.addressLine}, {facility.city} {facility.zip}
-          </span>
+        <div className="flex min-w-0 items-start gap-3">
+          <PersonAvatar name={facility.name} photoId={facility.photoId} shape="rounded" label={false} className="max-sm:hidden" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <Heading level={2} size={5} id="facility-title">{facility.name}</Heading>
+            <span className="text-secondary">
+              {terms.facilityType[facility.type]} · {facility.addressLine}, {facility.city} {facility.zip}
+            </span>
+          </div>
         </div>
-        <EditFacilityDialog facility={facility} customers={customers} radius={rules.checkInRadiusMeters} />
+        <div className="flex flex-wrap gap-2">
+          {/* PLAT-12: a photo of the place, for those who change settings. */}
+          {can.settings && <PhotoButton whose={{ owner: "facilities", id: facility.id, name: facility.name, photoId: facility.photoId }} />}
+          <EditFacilityDialog facility={facility} customers={customers} radius={rules.checkInRadiusMeters} />
+        </div>
       </div>
 
       <Definitions

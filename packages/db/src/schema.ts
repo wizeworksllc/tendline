@@ -281,7 +281,22 @@ export const credentials = app.table("credentials", {
   ...audit,
 });
 
-export const clients = app.table("clients", {
+/** PLAT-12 (0150): a photo of one staff member, client or facility. A new photo replaces the row. */
+export const profilePhotos = app.table("profile_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id"),
+  clientId: uuid("client_id"),
+  facilityId: uuid("facility_id"),
+  blobKey: text("blob_key").notNull(),
+  contentType: text("content_type", { enum: ["image/webp"] }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+export const clients =app.table("clients", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
   firstName: text("first_name").notNull(),

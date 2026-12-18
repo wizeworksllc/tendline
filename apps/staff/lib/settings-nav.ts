@@ -28,6 +28,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
   {
     id: "you",
     entries: [
+      { slug: "profile", req: "PLAT-12", sprint: "" },
       { slug: "language", req: "NAV-12", sprint: "" },
       { slug: "sidebar", req: "NAV-05", sprint: "" },
     ],

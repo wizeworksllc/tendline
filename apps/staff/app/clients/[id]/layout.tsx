@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, Badge, Breadcrumb } from "@wizeworks/silicaui-react";
+import { Badge, Breadcrumb } from "@wizeworks/silicaui-react";
 import { CLIENT_TABS, MAX_PINS, type ClientTab } from "@tendline/contracts";
 import { PhoneCall, Siren } from "@tendline/ui/icons";
 import { visitOptions } from "@/app/visits/data";
@@ -16,6 +16,7 @@ import { getClient } from "../data";
 import { StatusMenu } from "../dialogs";
 import { ClientTabs } from "./client-tabs";
 import { MaskedUci } from "@/components/masked-uci";
+import { PersonAvatar } from "@/components/person-avatar";
 import { readerToday } from "@/lib/zone";
 
 /**
@@ -61,10 +62,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3.5">
-          <Avatar size="lg" color="primary" aria-hidden className="max-sm:hidden">
-            {client.firstName.charAt(0)}
-            {client.lastName.charAt(0)}
-          </Avatar>
+          <PersonAvatar name={fullName(client)} photoId={client.photoId} size="lg" label={false} className="max-sm:hidden" />
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 id="client-name">
@@ -96,7 +94,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
           {bookable && <ScheduleVisitDialog options={bookable} day={now} clientId={client.id} />}
           {can.clientEdit && <StatusMenu client={client} />}
           {/* D-65: at most three buttons in the header; the pin waits behind More, last. */}
-          {canPin && <ClientMoreMenu clientId={client.id} pinned={pinned} />}
+          {(canPin || can.clientEdit) && (
+            <ClientMoreMenu clientId={client.id} pinned={pinned} canPin={canPin} photo={can.clientEdit ? { name: fullName(client), photoId: client.photoId } : null} />
+          )}
         </div>
       </header>
 

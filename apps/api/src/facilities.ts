@@ -11,6 +11,7 @@ import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseFacility } from "./parse.ts";
+import { photosOf } from "./photos.ts";
 
 const NOT_FOUND = "No facility with that ID";
 const DUPLICATE = "There is already a facility with that name";
@@ -25,6 +26,7 @@ async function listFacilities(tx: Tx): Promise<Facility[]> {
     .from(facilities)
     .leftJoin(customers, eq(customers.id, facilities.customerId))
     .orderBy(desc(facilities.active), asc(facilities.name));
+  const photos = await photosOf(tx, "facilityId", rows.map((r) => r.f.id));
   return rows.map(({ f, customerName, clients: count }) => ({
     id: f.id,
     name: f.name,
@@ -38,6 +40,7 @@ async function listFacilities(tx: Tx): Promise<Facility[]> {
     customer: f.customerId && customerName ? { id: f.customerId, name: customerName } : null,
     active: f.active,
     clients: count,
+    photoId: photos.get(f.id) ?? null,
   }));
 }
 

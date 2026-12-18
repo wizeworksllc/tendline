@@ -278,6 +278,8 @@ export interface StaffSummary extends StaffMember {
   phone: string | null;
   /** PLAT-01: when they last used Tendline (their newest sign-in session or audited action), as an ISO time; null when never. */
   lastActive: string | null;
+  /** PLAT-12: their photo, opened at /photos/:id; null shows their initials. */
+  photoId: string | null;
 }
 
 /** PORTAL-01: one person who signs in to the family portal. One person may be a contact for several clients. */
@@ -620,6 +622,8 @@ export interface ClientDetail extends ClientSummary {
   counts: { visits: number; plans: number; crisisCalls: number; documents: number };
   /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
   crisisPlanId: string | null;
+  /** PLAT-12: the client's photo, for staff who see the client; null shows initials. Never sent to the portal. */
+  photoId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -906,6 +910,8 @@ export interface Facility {
   active: boolean;
   /** Active clients who belong to it. */
   clients: number;
+  /** PLAT-12: a photo of the place; null shows its initials. */
+  photoId: string | null;
 }
 
 /** GET /facilities */
@@ -3324,6 +3330,19 @@ export type StoredImageSlot = (typeof STORED_IMAGE_SLOTS)[number];
 /** WEB-09: a portrait is kept square, this many pixels on a side, and must be at least PORTRAIT_MIN_SIZE. */
 export const PORTRAIT_SIZE = 800;
 export const PORTRAIT_MIN_SIZE = 400;
+/** PLAT-12: a profile photo is kept square, this many pixels on a side, and must be at least PROFILE_PHOTO_MIN_SIZE. */
+export const PROFILE_PHOTO_SIZE = 512;
+export const PROFILE_PHOTO_MIN_SIZE = 128;
+/**
+ * PLAT-12: whose photo an upload is for, as the staff app's photo route names it:
+ * the reader's own, a staff member's, a client's or a facility's.
+ */
+export const PHOTO_OWNERS = ["me", "staff", "clients", "facilities"] as const;
+export type PhotoOwner = (typeof PHOTO_OWNERS)[number];
+/** PUT and DELETE …/photo: the photo now, null when there is none. Opened at GET /photos/:id. */
+export interface PhotoAnswer {
+  photoId: string | null;
+}
 export type BrandImageSlot = (typeof BRAND_IMAGE_SLOTS)[number];
 export type SitePhotoSlot = (typeof SITE_PHOTO_SLOTS)[number];
 export type SiteImageSlot = (typeof SITE_IMAGE_SLOTS)[number];
@@ -3380,6 +3399,7 @@ export const AUDIT_ENTITIES = [
   "authorization",
   "staff",
   "credential",
+  "photo",
   "visit",
   "plan",
   "on_call",
@@ -3556,7 +3576,7 @@ export interface AuditEntry {
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string; staffId?: string; facilityId?: string };
 }
 
 /** GET /api/v1/settings/audit */
@@ -3724,6 +3744,8 @@ export interface Me {
   roles: StaffRole[];
   /** VISIT-11: the address of this agency's consultant app, where visits are checked in on a phone. Null when it has none. */
   visitApp?: string | null;
+  /** PLAT-12: their own photo; null shows their initials. Support access has none. */
+  photoId?: string | null;
   /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */
   support?: SupportAccess;
 }

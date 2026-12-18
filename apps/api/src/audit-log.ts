@@ -46,6 +46,7 @@ const NAME = sql`case a.entity
   when 'job_opening' then (select j.title->>'en' from app.job_openings j where j.id = a.entity_id)
   when 'hour_target' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'credential' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
+  when 'photo' then coalesce((select s.name from app.staff s where s.id = ${detailId("staffId")}), (select f.name from app.facilities f where f.id = ${detailId("facilityId")}))
   when 'facility' then (select f.name from app.facilities f where f.id = a.entity_id)
   when 'facility_session' then (select f.name from app.facility_sessions x join app.facilities f on f.id = x.facility_id where x.id = a.entity_id)
   when 'regional_center' then (select coalesce(r.short_name, r.name) from app.regional_centers r where r.id = a.entity_id)
@@ -87,6 +88,9 @@ function entryOut(r: Row): AuditEntry {
   if (typeof d.ticket === "string") detail.ticket = d.ticket;
   if (typeof d.operator === "string") detail.operator = d.operator;
   if (typeof d.until === "string") detail.until = d.until;
+  // PLAT-12: whose photo it was, to open their record.
+  if (typeof d.staffId === "string" && UUID.test(d.staffId)) detail.staffId = d.staffId;
+  if (typeof d.facilityId === "string" && UUID.test(d.facilityId)) detail.facilityId = d.facilityId;
   return {
     id: r.id,
     at: split(r.at)!,

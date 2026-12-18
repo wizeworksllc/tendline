@@ -10,6 +10,7 @@ import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
 import { documentRoutes } from "./documents.ts";
+import { photoRoutes } from "./photos.ts";
 import { behaviorRoutes } from "./behavior.ts";
 import { refusal } from "./access.ts";
 import { fail, pgCode, UUID, type Env } from "./http.ts";
@@ -353,6 +354,7 @@ export function createApp(opts: AppOptions) {
   const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
   app.route("/", trainingRoutes(db, { email, storage, portal, staffApp, art }));
   app.route("/", documentRoutes(db, storage));
+  app.route("/", photoRoutes(db, storage));
   app.route("/", expenseRoutes(db, storage));
   app.route("/", staffRoutes(db, auth));
   app.route("/", searchRoutes(db));
