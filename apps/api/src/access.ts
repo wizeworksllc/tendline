@@ -124,6 +124,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/checklist-items/:id/tick"), "signed_in"],
   // STAFF-07: every staff role finds a colleague.
   [READ, p("/directory"), need("staff_directory", "read")],
+  // CONTENT-09: everyone reads the company calendar; Owner and Operations change its events.
+  [READ, p("/calendar"), need("company_calendar", "read")],
+  [WRITE, p("/calendar/events(/.*)?"), need("company_calendar", "write")],
   [READ, p("/staff(/.*)?|/credential-types"), need("staff_records", "read")],
   [WRITE, p("/staff(/.*)?"), need("staff_records", "write")],
 

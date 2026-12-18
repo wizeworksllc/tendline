@@ -94,6 +94,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return e.detail.staffId
         ? { text: `${kind} · ${e.name ?? w.staffMember}`, href: `/staff/${e.detail.staffId}` }
         : { text: kind, href: "/settings/onboarding" };
+    case "company_event":
+      // CONTENT-09: the event by its title, on the calendar.
+      return { text: e.name ? `${kind} · ${e.name}` : kind, href: "/calendar" };
     case "import": {
       // PLAT-13: one entry per import, with what it brought in and how many rows.
       const what = (IMPORT_KINDS as readonly string[]).includes(e.detail.kind ?? "") ? words.importKind[e.detail.kind as ImportKind] : null;

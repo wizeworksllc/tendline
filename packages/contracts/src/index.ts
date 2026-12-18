@@ -374,6 +374,7 @@ export const ROLE_CAPABILITIES = [
   "staff_documents", "onboarding", "staff_directory", "tasks",
   "report_deadlines",
   "data_import",
+  "company_calendar",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -433,6 +434,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   report_deadlines: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write") },
   // PLAT-13 (D-73): bringing in clients, contacts, staff and authorizations from a CSV. Owner and Operations.
   data_import: { owner: grant("write"), operations: grant("write") },
+  // CONTENT-09: everyone reads the company calendar; Owner and Operations add its events.
+  company_calendar: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -915,6 +918,35 @@ export interface Directory {
 }
 export const DIRECTORY_QUERY = ["q", "region"] as const;
 export type DirectoryQuery = Partial<Record<(typeof DIRECTORY_QUERY)[number], string>>;
+
+/**
+ * CONTENT-09: an event on the company calendar. Times are agency time (D-26),
+ * "HH:MM"; no start time means all day. No roles means everyone.
+ */
+export interface CompanyEvent {
+  id: string;
+  title: string;
+  titleEs: string | null;
+  place: string | null;
+  placeEs: string | null;
+  day: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  forRoles: StaffRole[];
+}
+/** POST /api/v1/calendar/events and PUT /api/v1/calendar/events/:id */
+export type CompanyEventInput = Omit<CompanyEvent, "id">;
+/** GET /api/v1/calendar?month=YYYY-MM: the month's holidays and the events meant for the reader. */
+export interface CompanyCalendar {
+  /** YYYY-MM */
+  month: string;
+  /** The agency's today, YYYY-MM-DD. */
+  today: string;
+  holidays: { day: string; name: string }[];
+  events: CompanyEvent[];
+  /** Owner and Operations add, change and remove events. */
+  canEdit: boolean;
+}
 
 /** PLAT-13 (D-73): what a CSV import brings in. */
 export const IMPORT_KINDS = ["clients", "contacts", "staff", "authorizations"] as const;
@@ -3688,6 +3720,7 @@ export const AUDIT_ENTITIES = [
   "staff_document",
   "checklist",
   "import",
+  "company_event",
   "visit",
   "plan",
   "on_call",

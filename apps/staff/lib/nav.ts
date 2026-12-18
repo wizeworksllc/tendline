@@ -48,6 +48,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "crisis", section: "operations", labelKey: "crisis", href: "/crisis", icon: PhoneCall, roles: ["owner", "operations", "bcba", "crisis"], req: "CRISIS-01" },
   { id: "staff", section: "operations", labelKey: "staff", countLabelKey: "staffCount", href: "/staff", icon: IdCard, roles: ["owner", "operations"], countKey: "expiringCredentials", req: "STAFF-01" },
   { id: "directory", section: "operations", labelKey: "directory", href: "/directory", icon: Contact, roles: ALL_STAFF, req: "STAFF-07" },
+  { id: "calendar", section: "operations", labelKey: "calendar", href: "/calendar", icon: CalendarDays, roles: ALL_STAFF, req: "CONTENT-09" },
   { id: "billing", section: "operations", labelKey: "billing", countLabelKey: "billingCount", href: "/billing", icon: Receipt, roles: ["owner", "operations", "billing"], countKey: "billingHolds", req: "BILL-01" },
   { id: "reports", section: "operations", labelKey: "reports", href: "/reports", icon: ChartColumn, roles: ["owner", "operations"], req: "DASH-02" },
 ];

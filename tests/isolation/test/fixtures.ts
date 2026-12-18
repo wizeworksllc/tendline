@@ -64,6 +64,7 @@ import {
   facilitySessions,
   visitExpenses,
   holidays,
+  companyEvents,
   hourTargets,
   invoiceLines,
   invoices,
@@ -352,6 +353,10 @@ export const fixtures: Record<string, Fixture> = {
     // A random day far ahead, so days made for one tenant never repeat.
     const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 100_000) * 86_400_000).toISOString().slice(0, 10);
     const [r] = await tx.insert(holidays).values({ day, name: "Fixture holiday", ...withTenantId(tenantId) }).returning({ id: holidays.id });
+    return r!.id;
+  },
+  company_events: async (tx, tenantId) => {
+    const [r] = await tx.insert(companyEvents).values({ title: "Fixture event", day: "2100-01-01", ...withTenantId(tenantId) }).returning({ id: companyEvents.id });
     return r!.id;
   },
   service_eligibility: async (tx, tenantId) => {

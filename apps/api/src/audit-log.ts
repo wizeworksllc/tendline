@@ -55,6 +55,7 @@ const NAME = sql`case a.entity
   when 'invoice' then (select coalesce(r.short_name, r.name) from app.regional_centers r where r.id = ${detailId("center")})
   when 'vendor_service' then (select v.name from app.vendor_services v where v.id = a.entity_id)
   when 'holiday' then (select h.name from app.holidays h where h.id = a.entity_id)
+  when 'company_event' then (select e.title from app.company_events e where e.id = a.entity_id)
   when 'referral' then (select left(f.first_name, 1) || '.' || left(f.last_name, 1) || '.' from app.referrals f where f.id = a.entity_id)
 end`;
 

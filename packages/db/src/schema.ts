@@ -352,6 +352,25 @@ export const staffChecklistItems = app.table("staff_checklist_items", {
   tickedBy: uuid("ticked_by"),
 });
 
+/** CONTENT-09 (0153): an event on the company calendar, for some roles or everyone. */
+export const companyEvents = app.table("company_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  title: text("title").notNull(),
+  titleEs: text("title_es"),
+  place: text("place"),
+  placeEs: text("place_es"),
+  day: date("day").notNull(),
+  startsAt: time("starts_at"),
+  endsAt: time("ends_at"),
+  forRoles: text("for_roles", { enum: STAFF_ROLES }).array().notNull().default(sql`'{}'`),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
 export const clients =app.table("clients", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

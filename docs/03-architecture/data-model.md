@@ -173,6 +173,9 @@ Built in migration 0151 (STAFF-05): a file on a staff record. `staff_id`, `kind`
 ### ChecklistStep, StaffChecklistItem
 Built in migration 0152 (STAFF-06). ChecklistStep: the agency's steps: `list` (onboarding or offboarding), `title` (as the agency writes it, not translated), `who` (office or person: who ticks it), `position`, `archived_at` (never deleted). Only the office adds or changes one. StaffChecklistItem: one step given to one person, with `title`, `who` and `position` copied as they were then, `given_at`, `given_by`, `ticked_at` and `ticked_by`; one per person and step. A trigger lets only the tick change. A new staff member is given the onboarding steps; a last day (D-59), or being made inactive, gives the offboarding steps, and taking the last day back deletes them if none was ticked. Row-level security: the office sees and ticks every list; a person sees and ticks only their own (the API also holds them to the steps marked for them).
 
+### CompanyEvent
+Built in migration 0153 (CONTENT-09): an event on the company calendar. `title` and `title_es`, `place` and `place_es` (Spanish optional; English shown when it is empty), `day`, `starts_at` and `ends_at` (agency time; none for all day), `for_roles` (staff roles; empty for everyone), `archived_at` (never deleted). Row-level security shows an event only to the roles it is for, Owner and Operations see every event, and only they add or change one. The portal never reads it. It names no client.
+
 ### ClientPlace
 Built in migration 0090 (VISIT-03, APPR-02): `client_id`, `name` (2 to 80 characters), `lat`, `lng`, `visit_id` (the visit it was saved from), `created_by`, `created_at`. An approver saves one from a visit checked in away from home; later check-ins within the agency's radius of it pass the location check. Staff remove it on the client's Profile. Client scope applies; the portal never sees it. Audit rows say a place was saved or removed, never its name.
 

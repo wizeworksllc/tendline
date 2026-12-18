@@ -14,6 +14,7 @@ import { photoRoutes } from "./photos.ts";
 import { staffDocumentRoutes } from "./staff-documents.ts";
 import { checklistRoutes } from "./checklists.ts";
 import { directoryRoutes } from "./directory.ts";
+import { calendarRoutes } from "./calendar.ts";
 import { importRoutes } from "./imports.ts";
 import { behaviorRoutes } from "./behavior.ts";
 import { refusal } from "./access.ts";
@@ -370,6 +371,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", staffDocumentRoutes(db, storage));
   app.route("/", checklistRoutes(db));
   app.route("/", directoryRoutes(db));
+  app.route("/", calendarRoutes(db));
   app.route("/", expenseRoutes(db, storage));
   app.route("/", staffRoutes(db, auth));
   app.route("/", searchRoutes(db));
