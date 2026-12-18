@@ -28,6 +28,8 @@ export interface Rights {
   training: boolean;
   /** PLAT-06: downloading every record and file the agency holds. The Owner alone. */
   dataExport: boolean;
+  /** PLAT-13: bringing in clients, contacts, staff and authorizations from a CSV. Owner and Operations. */
+  dataImport: boolean;
   /** APPR-02: approve a flagged visit or send it back. */
   approve: boolean;
   /** RPT-01: adding, changing and stopping a client's report schedules. */
@@ -55,6 +57,7 @@ export const rights = cache(async (): Promise<Rights> => {
     payroll: w("payroll_export"),
     training: w("training"),
     dataExport: roleCan(roles, "data_export", "read"),
+    dataImport: w("data_import"),
     approve: roleCan(roles, "approve_visits", "approve"),
     reportDeadlines: w("report_deadlines"),
     everyone: clientScopeOf(roles) === "all",

@@ -151,6 +151,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/settings/data-export(/history)?"), need("data_export", "read")],
   [READ, p("/settings/retention"), need("record_retention", "read")],
   [WRITE, p("/settings/retention(/holds/:id)?"), need("record_retention", "write")],
+  // PLAT-13 (D-73): importing from a CSV. Owner and Operations.
+  [["POST"], p("/settings/import/:id(/preview)?"), need("data_import", "write")],
   // STAFF-06: the agency's onboarding and offboarding steps.
   ["*", p("/settings/checklists(/.*)?"), needAll("onboarding", "write")],
   // TEN-02: the agency's web addresses. Changing one changes where people sign in: the Owner alone.

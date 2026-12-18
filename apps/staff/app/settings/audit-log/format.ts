@@ -1,6 +1,6 @@
 // PLAT-03: an audit entry in words, in the reader's language. Client data shows as initials only.
 import type { AuditEntry, LocalTime, ReportName, WebsiteBlockKind } from "@tendline/contracts";
-import { CLIENT_SERVICES, PLAN_TYPES, REPORTS, type PlanType } from "@tendline/contracts";
+import { CLIENT_SERVICES, IMPORT_KINDS, PLAN_TYPES, REPORTS, type ImportKind, type PlanType } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { shiftDay } from "@/lib/visits";
 
@@ -94,6 +94,11 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return e.detail.staffId
         ? { text: `${kind} · ${e.name ?? w.staffMember}`, href: `/staff/${e.detail.staffId}` }
         : { text: kind, href: "/settings/onboarding" };
+    case "import": {
+      // PLAT-13: one entry per import, with what it brought in and how many rows.
+      const what = (IMPORT_KINDS as readonly string[]).includes(e.detail.kind ?? "") ? words.importKind[e.detail.kind as ImportKind] : null;
+      return { text: [kind, what].filter(Boolean).join(" · ") + (e.detail.count !== undefined ? ` (${e.detail.count})` : ""), href: what ? `/settings/import?kind=${e.detail.kind}` : "/settings/import" };
+    }
     case "photo":
       // PLAT-12: a client's photo names the client by initials, as every client entry does.
       if (e.client) return { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}` };

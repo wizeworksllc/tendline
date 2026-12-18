@@ -19,6 +19,7 @@ import type {
   StaffDocumentKind,
   ChecklistKind,
   ChecklistWho,
+  ImportKind,
   ContactRelationship,
   ClientTab,
   ClientVisitRange,
@@ -199,6 +200,8 @@ export interface Terms {
   /** STAFF-06. */
   checklist: Record<ChecklistKind, string>;
   checklistWho: Record<ChecklistWho, string>;
+  /** PLAT-13. */
+  importKind: Record<ImportKind, string>;
   /** WEB-08: the places for an image on the agency's website. */
   siteImageSlot: Record<SiteImageSlot, string>;
   /** WEB-10: the home page sections an agency can turn on, order and fill. */
@@ -528,6 +531,7 @@ const en: Terms = {
   },
   checklist: { onboarding: "Onboarding", offboarding: "Offboarding" },
   checklistWho: { office: "Office", person: "Staff member" },
+  importKind: { clients: "Clients", contacts: "Client contacts", staff: "Staff", authorizations: "Authorizations" },
   documentKind: {
     consent: "Consent",
     authorization: "Authorization",
@@ -711,6 +715,7 @@ const en: Terms = {
     onboarding: "Onboarding and offboarding",
     staff_directory: "Staff directory",
     report_deadlines: "Report deadlines",
+    data_import: "Import existing data",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -772,6 +777,7 @@ const en: Terms = {
     photo: "Photo",
     staff_document: "Staff document",
     checklist: "Checklist",
+    import: "Import",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1091,6 +1097,7 @@ const es: Terms = {
   },
   checklist: { onboarding: "Incorporación", offboarding: "Salida" },
   checklistWho: { office: "Oficina", person: "Miembro del personal" },
+  importKind: { clients: "Clientes", contacts: "Contactos de clientes", staff: "Personal", authorizations: "Autorizaciones" },
   documentKind: {
     consent: "Consentimiento",
     authorization: "Autorización",
@@ -1274,6 +1281,7 @@ const es: Terms = {
     onboarding: "Incorporación y salida",
     staff_directory: "Directorio del personal",
     report_deadlines: "Plazos de informes",
+    data_import: "Importar datos existentes",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1335,6 +1343,7 @@ const es: Terms = {
     photo: "Foto",
     staff_document: "Documento del personal",
     checklist: "Lista de pasos",
+    import: "Importación",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",
