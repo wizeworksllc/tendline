@@ -1,0 +1,38 @@
+import { cache } from "react";
+import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOptions, IncidentView } from "@tendline/contracts";
+import { api } from "@/lib/api";
+
+/** QA-02: incidents the reader sees, under one view. The API audits the read. */
+export async function listIncidents(query: { view?: IncidentView; client?: string; page?: string }): Promise<IncidentList> {
+  const params = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== ""));
+  const res = await api(`/incidents${params.size ? `?${params}` : ""}`);
+  if (!res.ok) throw new Error(`GET /incidents failed with ${res.status}`);
+  return (await res.json()) as IncidentList;
+}
+
+/** One incident, or null when it is not the reader's to see. */
+export const getIncident = cache(async (id: string): Promise<Incident | null> => {
+  const res = await api(`/incidents/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /incidents/:id failed with ${res.status}`);
+  return (await res.json()) as Incident;
+});
+
+export const incidentOptions = cache(async (): Promise<IncidentOptions> => {
+  const res = await api("/incidents/options");
+  if (!res.ok) throw new Error(`GET /incidents/options failed with ${res.status}`);
+  return (await res.json()) as IncidentOptions;
+});
+
+/** QA-02, QA-03: waiting for the reader's review, and (Owner, Operations) corrective actions overdue. */
+export async function incidentCounts(): Promise<IncidentCounts> {
+  const res = await api("/incidents/counts");
+  if (!res.ok) throw new Error(`GET /incidents/counts failed with ${res.status}`);
+  return (await res.json()) as IncidentCounts;
+}
+
+export async function incidentKinds(): Promise<IncidentKind[]> {
+  const res = await api("/incident-kinds");
+  if (!res.ok) throw new Error(`GET /incident-kinds failed with ${res.status}`);
+  return ((await res.json()) as { items: IncidentKind[] }).items;
+}

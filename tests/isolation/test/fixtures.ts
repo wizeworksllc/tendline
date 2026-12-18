@@ -63,6 +63,9 @@ import {
   crisisCalls,
   tasks,
   officeQuestions,
+  incidentKinds,
+  incidents,
+  incidentStaff,
   customerRates,
   customers,
   facilities,
@@ -357,6 +360,25 @@ export const fixtures: Record<string, Fixture> = {
   office_questions: async (tx, tenantId) => {
     const person = await fixtures.staff!(tx, tenantId);
     const [r] = await tx.insert(officeQuestions).values({ askedBy: person, question: "Fixture question", ...withTenantId(tenantId) }).returning({ id: officeQuestions.id });
+    return r!.id;
+  },
+  incident_kinds: async (tx, tenantId) => {
+    const [r] = await tx.insert(incidentKinds).values({ nameEn: `Fixture ${randomUUID().slice(0, 8)}`, ...withTenantId(tenantId) }).returning({ id: incidentKinds.id });
+    return r!.id;
+  },
+  incidents: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const kind = await fixtures.incident_kinds!(tx, tenantId);
+    const [r] = await tx
+      .insert(incidents)
+      .values({ occurredAt: new Date("2020-01-01T10:00:00Z"), place: "Fixture place", kindId: kind, whatHappened: "Fixture incident", reportedBy: person, ...withTenantId(tenantId) })
+      .returning({ id: incidents.id });
+    return r!.id;
+  },
+  incident_staff: async (tx, tenantId) => {
+    const incident = await fixtures.incidents!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(incidentStaff).values({ incidentId: incident, staffId: person, ...withTenantId(tenantId) }).returning({ id: incidentStaff.id });
     return r!.id;
   },
   tasks: async (tx, tenantId) => {

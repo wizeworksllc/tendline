@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { INCIDENT_PAGE_SIZE, INCIDENT_VIEWS, type IncidentView } from "@tendline/contracts";
+import { ShieldAlert } from "@tendline/ui/icons";
+import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
+import { StateLabel } from "@/components/state-label";
+import { StatusTabs } from "@/components/status-tabs";
+import { getWords } from "@/lib/lang";
+import { kindName, clientLabel } from "@/lib/incidents";
+import { incidentOptions, listIncidents } from "./data";
+import { IncidentDialog } from "./dialogs";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getWords();
+  return { title: t.quality.incidents.title };
+}
+
+/**
+ * QA-01, QA-02: incidents the reader sees. Those who review get Waiting (the
+ * longest wait first), Reviewed and the ones they reported; anyone else gets
+ * the same tabs over what they see. D-64: the day is the row's one link.
+ */
+export default async function IncidentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const raw = await searchParams;
+  const view: IncidentView = INCIDENT_VIEWS.find((v) => v === raw.view) ?? "waiting";
+  const [list, options, { lang, t: words, terms, f }] = await Promise.all([listIncidents({ view, page: raw.page }), incidentOptions(), getWords()]);
+  const now = options.now;
+  const t = words.quality.incidents;
+  const href = (v: IncidentView) => (v === "waiting" ? "/incidents" : `/incidents?view=${v}`);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t.title}
+        description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}
+        actions={<IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />}
+      />
+      <StatusTabs label={t.shown} tabs={INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: v === view }))} />
+      {list.items.length ? (
+        <Card>
+          <Table size="sm" stack="xl">
+            <thead>
+              <tr>
+                <th scope="col">{t.colWhen}</th>
+                <th scope="col">{t.colKind}</th>
+                <th scope="col">{t.colClient}</th>
+                <th scope="col">{t.colReporter}</th>
+                <th scope="col" className="text-end">{t.colActions}</th>
+                <th scope="col">{t.colState}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.items.map((x) => {
+                const when = f.label(f.dayTime(x.occurredAt, now.day));
+                const kind = kindName(x.kind, lang, terms);
+                return (
+                  <tr key={x.id} className="row-link-host">
+                    <th scope="row" className="font-normal whitespace-nowrap">
+                      <Link href={`/incidents/${x.id}`} className="row-link font-semibold" aria-label={t.openIncident(kind, when)}>{when}</Link>
+                    </th>
+                    <td data-label={t.colKind}>{kind}</td>
+                    <td data-label={t.colClient}>{clientLabel(x, t)}</td>
+                    <td data-label={t.colReporter} className="whitespace-nowrap">{x.reportedBy.name}</td>
+                    <td data-label={t.colActions} className="text-end tabular-nums">{x.openActions}</td>
+                    <td>{x.reviewed ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </Card>
+      ) : (
+        <Card>
+          <CardBody>
+            <EmptyState icon={<ShieldAlert aria-hidden />} title={terms.incidentView[view]} description={terms.incidentViewEmpty[view]} />
+          </CardBody>
+        </Card>
+      )}
+      <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />
+    </div>
+  );
+}

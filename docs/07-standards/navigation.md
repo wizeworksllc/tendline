@@ -90,6 +90,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
 | Training | `GraduationCap` | `/training` | Owner, Ops, BCBA, Consultant | – | LMS-02 |
+| Incidents | `ShieldAlert` | `/incidents` (stays current on `/incidents/[id]`) | All staff roles | Incidents waiting for their review, for those who review any (Owner, Ops, a BCBA with people they supervise) | QA-02 |
 | Crisis line | `PhoneCall` | `/crisis` | Owner, Ops, BCBA, Crisis line consultant | – (status, §8) | CRISIS-01 |
 | Staff | `IdCard` | `/staff` | Owner, Ops | People with a credential that is lapsed, missing or expiring within 30 days | STAFF-01 |
 | Directory | `Contact` | `/directory` | All staff roles | – | STAFF-07 |

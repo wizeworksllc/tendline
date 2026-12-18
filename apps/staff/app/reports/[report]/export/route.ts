@@ -1,6 +1,6 @@
 // Export CSV (Reports mockup): the same report the screen shows, as rows.
 // Clients appear as initials only, so a saved file holds no client names.
-import { REPORTS, reportsFor, type ReportName } from "@tendline/contracts";
+import { REPORTS, reportsFor, type IncidentsReport, type ReportName } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { clientInitials } from "@/lib/clients";
 import { percent, toCsv } from "@/lib/reports";
@@ -193,6 +193,22 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], c: Ctx) => { file: string; 
         [],
         [w.writer, w.reports, w.onTime, w.late, w.notYet, w.rate],
         ...r.byWriter.map((x) => [x.writer.name, x.due, x.onTime, x.late, x.open, percent(x.onTime, x.onTime + x.late)]),
+      ],
+    };
+  },
+  // QA-04: incidents by kind and month, then the open corrective actions, clients by initials.
+  incidents: (r, { lang, t, terms }) => {
+    const w = t.quality.report;
+    const name = (k: IncidentsReport["rows"][number]["kind"]) => (k.name ? (lang === "es" && k.name.es) || k.name.en : terms.incidentKind[k.code!]);
+    return {
+      file: `${w.file}-${r.today.slice(0, 7)}`,
+      rows: [
+        [t.quality.incidents.colKind, ...r.months, w.total],
+        ...r.rows.map((x) => [name(x.kind), ...x.counts, x.total]),
+        [w.total, ...r.totals, r.totals.reduce((a, b) => a + b, 0)],
+        [],
+        [w.colWhat, w.incidentDay, t.quality.incidents.colKind, w.clientInitials, w.colWho, w.colDue, t.quality.incidents.colState],
+        ...r.actions.map((a) => [a.what, a.occurredOn, name(a.kind), a.initials ?? "", a.assignee, a.dueOn, a.overdue ? w.overdue : w.open1]),
       ],
     };
   },

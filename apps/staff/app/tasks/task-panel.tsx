@@ -55,6 +55,11 @@ export function TaskPanel({ task, options, me, back, today }: { task: Task; opti
             : []),
         ]}
       />
+      {task.incident && (
+        <Link href={`/incidents/${task.incident.id}`} className="btn self-start">
+          {t.openIncident}
+        </Link>
+      )}
       {call && (
         <Link href={`/clients/${call.clientId}/crisis-calls?call=${call.id}#call`} className="btn self-start">
           {t.openCall}

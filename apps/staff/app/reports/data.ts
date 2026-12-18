@@ -3,6 +3,7 @@ import type {
   BillingReport,
   CredentialsReport,
   CrisisReport,
+  IncidentsReport,
   HoursReport,
   MyReportsDue,
   NotesOverdueReport,
@@ -23,6 +24,7 @@ export interface ReportData {
   crisis: CrisisReport;
   credentials: CredentialsReport;
   training: TrainingReport;
+  incidents: IncidentsReport;
   deadlines: ReportDeadlinesReport;
 }
 
@@ -36,6 +38,7 @@ export const REPORT_FILTERS: Record<ReportName, readonly string[]> = {
   crisis: ["month", "outcome"],
   credentials: ["type"],
   training: ["course"],
+  incidents: [],
   deadlines: ["month", "writer"],
 };
 

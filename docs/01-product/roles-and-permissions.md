@@ -82,6 +82,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Company calendar | R W | R W | R | R | R | R | — | — |
 | Goals | R W | R W | — | R W own | R own | — | — | — |
 | Time outside visits and time off | R W A | R W A | R | R W A own team | R W self | R W self | — | — |
+| Incidents | R W A | R W A | R W self | R W A own team | R W own | R W self | — | — |
 
 ## Rules
 
@@ -99,6 +100,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Staff directory (STAFF-07): every staff role sees each active colleague's name, job title, region, work phone, work email and photo. Never an address, pay, credentials or anything about clients.
 - Tasks (TASK-01 to TASK-04): every staff member makes tasks, for themselves or anyone active, and sees the tasks assigned to them or made by them under My tasks. Owner and Ops see every task under All tasks. Whoever sees a crisis call sees its follow-up task. A client named on a task shows only to people who see that client.
 - Company calendar (CONTENT-09): every staff role sees the agency's holidays and the events meant for their roles. Owner and Ops add, change and remove events, and see every event. Families and facility contacts never see it.
+- Incidents (QA-01 to QA-04, D-76, D-81): every staff member reports incidents and reads the ones they reported. Owner and Ops read and review every incident; a BCBA reads and reviews those reported by the people they supervise. A consultant or BCBA also reads the incidents about their own clients (the client's record, Incidents tab). Nobody reviews their own report. A corrective action's holder sees it on their tasks, and the incident only if one of these rules already lets them. Owner and Ops keep the list of incident kinds. The Incidents report is for those who review (A). Row-level security holds this in the database too.
 - Import (PLAT-13, D-73): Owner and Ops bring in clients, contacts, staff and authorizations from a CSV on Settings: Import. A staff row matches an existing person by email and never changes their roles.
 - Goals (GOAL-01 to GOAL-05): Owner, Ops and a client's BCBA add and change goals. Whoever sees a client's goals sees their charts and can export them, a consultant for their own clients. A consultant takes goal data during their own visits, under Behavior data W own. Goals and their data are client data: row-level security narrows them to the reader's clients and closes them to the portal.
 - Time outside visits and time off (TIME, PTO; D-70, D-74): everyone logs their own time and asks for their own time off (W self). The Owner, Operations and a person's supervisor (a BCBA, for their own team) approve it; nobody approves their own. Billing reads it for payroll.

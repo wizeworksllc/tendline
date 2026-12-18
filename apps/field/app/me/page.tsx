@@ -3,7 +3,7 @@ import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silic
 import { authWords, hoursWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldCheck, Timer } from "@tendline/ui/icons";
+import { Bell, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -82,6 +82,8 @@ export default async function MePage() {
               <List aria-labelledby="me-lists">
                 {/* TASK-04: what the office or the BCBA asked this person to do. */}
                 <PlaceRow href="/tasks" icon={<ListTodo aria-hidden className={icon} />} title={t.tasks.title} line={t.tasks.meLine(taskCounts.overdue, taskCounts.dueToday, tasks.counts.not_done)} />
+                {/* QA-01: report what happened at a visit, and see the review. */}
+                <PlaceRow href="/incidents" icon={<ShieldAlert aria-hidden className={icon} />} title={t.incidents.title} line={t.incidents.placeRow} />
                 {/* PLAT-04: visits sent back and credentials to renew. */}
                 <PlaceRow href="/notifications" icon={<Bell aria-hidden className={icon} />} title={t.notices.title} line={notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread} />
                 {/* CONTENT-02: announcements and library articles from the office. */}

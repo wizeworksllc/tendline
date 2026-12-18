@@ -51,6 +51,7 @@ import {
   type CredentialsReport,
   type CredentialTypeRow,
   type CrisisReport,
+  type IncidentsReport,
   type HoursReport,
   type HoursRow,
   type NotesOverdueReport,
@@ -70,6 +71,7 @@ import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { requiredCredentials } from "./staff.ts";
+import { agencyKinds, kindOut } from "./incidents.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -708,6 +710,66 @@ export function reportRoutes(db: Db) {
           followUp: x.followUp,
           followUpDone: x.doneAt !== null,
         })),
+      };
+    });
+    return c.json(body);
+  });
+
+  // QA-04: incidents by kind for the last REPORT_MONTHS months, and the open corrective actions. What the
+  // reader sees of them is row-level security (migration 0145): Owner and Operations see every one.
+  r.get("/reports/incidents", async (c) => {
+    const office = c.var.roles.includes("owner") || c.var.roles.includes("operations");
+    const reader = c.var.userId ?? null;
+    const body = await inTenant(c, async (tx): Promise<IncidentsReport> => {
+      const today = await localToday(tx);
+      const months = [today.slice(0, 7)];
+      while (months.length < REPORT_MONTHS) months.unshift(previousMonth(months[0]!));
+      const kinds = await agencyKinds(tx);
+      const counted = await tx.execute<{ kind_id: string; month: string; n: number }>(sql`
+        select kind_id, to_char(occurred_at, 'YYYY-MM') as month, count(*)::int as n
+        from app.incidents where occurred_at >= ${monthAt(months[0]!)} group by 1, 2`);
+      const rows = kinds
+        .map((k) => {
+          const counts = months.map((m) => counted.find((x) => x.kind_id === k.id && x.month === m)?.n ?? 0);
+          return { kind: kindOut(k), counts, total: counts.reduce((a, b) => a + b, 0) };
+        })
+        .filter((x) => x.kind.active || x.total);
+      const totals = months.map((_, i) => rows.reduce((s, x) => s + x.counts[i]!, 0));
+      const open = await tx.execute<{
+        id: string; incident_id: string; occurred_on: string; kind_id: string; first_name: string | null; last_name: string | null;
+        assigned: boolean; title: string; assignee: string; due_on: string; overdue: boolean;
+      }>(sql`
+        select t.id, t.incident_id, to_char(i.occurred_at, 'YYYY-MM-DD') as occurred_on, i.kind_id, c.first_name, c.last_name,
+          coalesce(c.bcba_id = ${reader}::uuid or exists (select 1 from app.client_team ct where ct.client_id = c.id and ct.staff_id = ${reader}::uuid and ct.ended_on is null), false) as assigned,
+          t.title, s.name as assignee, t.due_on::text as due_on, (t.due_on < current_date) as overdue
+        from app.tasks t
+        join app.incidents i on i.id = t.incident_id
+        join app.staff s on s.id = t.assignee_id
+        left join app.clients c on c.id = i.client_id
+        where t.done_at is null
+        order by t.due_on, t.created_at`);
+      const kindById = new Map(kinds.map((k) => [k.id, kindOut(k)]));
+      await seen(c, tx, "incidents", { count: open.length });
+      return {
+        today,
+        months,
+        rows,
+        totals,
+        actions: open.map((a) => {
+          const initials = a.first_name !== null ? initialsOf(a.first_name, a.last_name ?? "") : null;
+          return {
+            id: a.id,
+            incidentId: a.incident_id,
+            occurredOn: a.occurred_on,
+            kind: kindById.get(a.kind_id)!,
+            initials,
+            client: initials === null ? null : office || a.assigned ? `${a.last_name}, ${a.first_name}` : initials,
+            what: a.title,
+            assignee: a.assignee,
+            dueOn: a.due_on,
+            overdue: a.overdue,
+          };
+        }),
       };
     });
     return c.json(body);

@@ -43,6 +43,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "users", req: "PLAT-01", sprint: "", need: AGENCY },
       // STAFF-06: the office keeps the steps (Owner, Ops).
       { slug: "onboarding", req: "STAFF-06", sprint: "", need: { cap: "staff_records", level: "write" } },
+      // QA-01: the office keeps the list of incident kinds.
+      { slug: "incident-kinds", req: "QA-01", sprint: "", need: { cap: "settings", level: "write" } },
       // PLAT-13 (D-73): Owner and Ops bring in what they kept elsewhere.
       { slug: "import", req: "PLAT-13", sprint: "", need: { cap: "data_import", level: "write" } },
     ],

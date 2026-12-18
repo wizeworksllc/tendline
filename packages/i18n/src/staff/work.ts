@@ -73,6 +73,7 @@ const en = {
     doneBy: (when: string, who: string | null) => (who ? `${when} by ${who}` : when),
     note: "Note",
     openCall: "Open the call",
+    openIncident: "Open the incident",
     noNotes: "No notes.",
     /** TASK-04: the line on Today. */
     today: {
@@ -201,6 +202,7 @@ const es: Words = {
     doneBy: (when, who) => (who ? `${when} por ${who}` : when),
     note: "Nota",
     openCall: "Abrir la llamada",
+    openIncident: "Abrir el incidente",
     noNotes: "Sin notas.",
     today: {
       title: (overdue, today) =>

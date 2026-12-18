@@ -377,6 +377,7 @@ export const ROLE_CAPABILITIES = [
   "company_calendar",
   "goals",
   "staff_time",
+  "incidents",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -442,6 +443,9 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   goals: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
   // TIME, PTO (D-70, D-74): everyone logs their own time outside visits; the office and a person's supervisor approve it. Billing reads it for payroll.
   staff_time: { owner: grant("read", "write", "approve"), operations: grant("read", "write", "approve"), billing: grant("read"), bcba: only("own_team", "read", "write", "approve"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
+  // QA-01, QA-02 (D-76, D-81): everyone reports incidents and reads their own and their clients'. Owner and Operations review
+  // every one; a BCBA reviews those of the people they supervise.
+  incidents: { owner: grant("read", "write", "approve"), operations: grant("read", "write", "approve"), billing: only("self", "read", "write"), bcba: only("own_team", "read", "write", "approve"), consultant: only("own", "read", "write"), crisis: only("self", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -653,7 +657,7 @@ export interface ClientDetail extends ClientSummary {
 }
 
 /** The tabs of a client's record (CLIENT-01). Each is its own URL under /clients/[id]. */
-export const CLIENT_TABS = ["overview", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "team", "contacts"] as const;
+export const CLIENT_TABS = ["overview", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a card stopped working. */
@@ -1111,6 +1115,8 @@ export interface NavCounts {
   news?: number;
   /** TASK-04: the signed-in person's own open tasks that are overdue or due today. */
   tasks?: number;
+  /** QA-02: incidents waiting for the signed-in person's review. Missing for those who review none. */
+  incidents?: number;
 }
 
 // Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
@@ -2685,13 +2691,16 @@ export interface PaymentInput {
 // ---------------------------------------------------------------------------
 
 /** The reports, in the order the Reports menu lists them. */
-export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training", "deadlines"] as const;
+export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training", "deadlines", "incidents"] as const;
 export type ReportName = (typeof REPORTS)[number];
-/** A report that needs more than reading dashboards; its tab shows only to roles that have this. */
-export const REPORT_NEEDS: Partial<Record<ReportName, RoleCapability>> = { deadlines: "report_deadlines" };
+/** A report that needs more than reading dashboards; its tab shows only to roles that have this. QA-04: incidents, to those who review them. */
+export const REPORT_NEEDS: Partial<Record<ReportName, { cap: RoleCapability; level: AccessLevel }>> = {
+  deadlines: { cap: "report_deadlines", level: "read" },
+  incidents: { cap: "incidents", level: "approve" },
+};
 /** The reports these roles may open, in tab order. */
 export const reportsFor = (roles: readonly StaffRole[]): ReportName[] =>
-  REPORTS.filter((r) => roleCan(roles, "dashboards", "read") && (!REPORT_NEEDS[r] || roleCan(roles, REPORT_NEEDS[r], "read")));
+  REPORTS.filter((r) => roleCan(roles, "dashboards", "read") && (!REPORT_NEEDS[r] || roleCan(roles, REPORT_NEEDS[r].cap, REPORT_NEEDS[r].level)));
 
 /** DASH-05: how often a person gets an email that a report is ready: each Monday, or on the 1st. */
 export const REPORT_EMAIL_EVERY = ["week", "month"] as const;
@@ -3405,6 +3414,7 @@ export * from "./tasks.ts";
 export * from "./clinical.ts";
 export * from "./questions.ts";
 import type { VisitGoal } from "./clinical.ts";
+export * from "./incidents.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -3873,6 +3883,8 @@ export const AUDIT_ENTITIES = [
   "goal",
   "time_kind",
   "time_entry",
+  "incident",
+  "incident_kind",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3926,6 +3938,8 @@ export const NOTIFICATION_KINDS = [
   "question_asked",
   "question_answered",
   "time_sent_back",
+  "incident_reported",
+  "incident_reviewed",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

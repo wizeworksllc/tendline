@@ -32,6 +32,7 @@ import {
   DOCUMENT_TYPES,
   FOLLOW_UP_KINDS,
   TASK_REPEATS,
+  INCIDENT_KIND_DEFAULTS,
   REFERRAL_SOURCES,
   REFERRAL_STATUSES,
   REFERRAL_URGENCIES,
@@ -633,6 +634,7 @@ export const tasks = app.table("tasks", {
   repeat: text("repeat", { enum: TASK_REPEATS }).notNull().default("none"),
   previousId: uuid("previous_id"),
   crisisCallId: uuid("crisis_call_id"),
+  incidentId: uuid("incident_id"),
   doneAt: timestamp("done_at", { withTimezone: true }),
   doneBy: uuid("done_by"),
   doneNote: text("done_note").notNull().default(""),
@@ -641,6 +643,49 @@ export const tasks = app.table("tasks", {
   createdBy: uuid("created_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** QA-01: the agency's incident kinds. A default has a code and the screens' words; one the agency adds has its own name (migration 0145). */
+export const incidentKinds = app.table("incident_kinds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  code: text("code", { enum: INCIDENT_KIND_DEFAULTS }),
+  nameEn: text("name_en"),
+  nameEs: text("name_es"),
+  active: boolean("active").notNull().default(true),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** QA-01, QA-02: an incident a staff member reported, and its review (migration 0145). */
+export const incidents = app.table("incidents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  place: text("place").notNull(),
+  kindId: uuid("kind_id").notNull(),
+  clientId: uuid("client_id"),
+  whatHappened: text("what_happened").notNull(),
+  injuries: text("injuries").notNull().default(""),
+  actionTaken: text("action_taken").notNull().default(""),
+  reportedBy: uuid("reported_by").notNull(),
+  reportedAt: timestamp("reported_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewedBy: uuid("reviewed_by"),
+  reviewNote: text("review_note").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** QA-01: the staff who were there (migration 0145). */
+export const incidentStaff = app.table(
+  "incident_staff",
+  {
+    id: uuid("id").notNull().defaultRandom(),
+    tenantId: tenantId(),
+    incidentId: uuid("incident_id").notNull(),
+    staffId: uuid("staff_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.incidentId, t.staffId] })],
+);
 
 /** CONTENT-10: a question a staff member asked the office, and its answer (migration 0141). */
 export const officeQuestions = app.table("office_questions", {

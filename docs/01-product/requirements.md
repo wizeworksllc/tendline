@@ -298,7 +298,7 @@ Working answer ([D-75](../06-decisions/decision-log.md)).
 
 ### QA: Incidents and corrective actions
 
-Working answer ([D-76](../06-decisions/decision-log.md)).
+Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/decision-log.md)).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |

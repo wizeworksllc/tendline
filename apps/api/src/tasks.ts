@@ -7,7 +7,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, clients, crisisCalls, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, crisisCalls, incidents, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   TASK_DUE_SOON_DAYS,
   TASK_FILTERS,
@@ -69,6 +69,8 @@ function tasksQuery(tx: Tx, r: Reader) {
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
       named,
       callClient: crisisCalls.clientId,
+      // The incidents table's own policy hides an incident the reader does not see.
+      incident: incidents.id,
       assignee: { id: assignees.id, name: assignees.name },
       maker: { id: makers.id, name: makers.name },
       finisher: finishers.name,
@@ -79,7 +81,8 @@ function tasksQuery(tx: Tx, r: Reader) {
     .leftJoin(finishers, eq(finishers.id, tasks.doneBy))
     // The clients table's own policy hides a client the reader does not see.
     .leftJoin(clients, eq(clients.id, tasks.clientId))
-    .leftJoin(crisisCalls, eq(crisisCalls.id, tasks.crisisCallId));
+    .leftJoin(crisisCalls, eq(crisisCalls.id, tasks.crisisCallId))
+    .leftJoin(incidents, eq(incidents.id, tasks.incidentId));
 }
 
 type Row = Awaited<ReturnType<typeof tasksQuery>>[number];
@@ -101,6 +104,8 @@ function taskOut(r: Row, me: Reader): Task {
     clientHidden: t.clientId !== null && !r.client?.id,
     fromCrisisCall: t.crisisCallId !== null,
     crisisCall: t.crisisCallId && r.callClient ? { id: t.crisisCallId, clientId: r.callClient } : null,
+    fromIncident: t.incidentId !== null,
+    incident: t.incidentId && r.incident ? { id: t.incidentId } : null,
     done: open ? null : { at: split(r.done)!, by: r.finisher ?? null, note: t.doneNote },
     createdAt: split(r.created)!,
     can: {
