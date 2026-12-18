@@ -144,13 +144,17 @@ async function scaledTargets(tx: Tx, m: ReportMonth, holidaysLowerTargets: boole
   return new Map([...(await targetsFor(tx, m.month))].map(([id, hours]) => [id, hours * scale]));
 }
 
-/** SUP-03: each person's delivered hours in a month, visits and facility sessions, as the Hours report counts them. */
-export async function deliveredHours(tx: Tx, month: string): Promise<Map<string, number>> {
-  const delivered = await tx.select({ staffId: visits.staffId, hours: sql<number>`coalesce(sum(${visitHours}), 0)::float` }).from(visits).where(inMonth(month)).groupBy(visits.staffId);
+/** SUP-03: each person's delivered hours in a month, visits and facility sessions, as the Hours report counts them; one person's when named. */
+export async function deliveredHours(tx: Tx, month: string, staffId?: string): Promise<Map<string, number>> {
+  const delivered = await tx
+    .select({ staffId: visits.staffId, hours: sql<number>`coalesce(sum(${visitHours}), 0)::float` })
+    .from(visits)
+    .where(inMonth(month, staffId ? eq(visits.staffId, staffId) : undefined))
+    .groupBy(visits.staffId);
   const taught = await tx
     .select({ staffId: facilitySessions.staffId, hours: sql<number>`coalesce(sum(${sessionHours}), 0)::float` })
     .from(facilitySessions)
-    .where(sessionsInMonth(month))
+    .where(sessionsInMonth(month, staffId ? eq(facilitySessions.staffId, staffId) : undefined))
     .groupBy(facilitySessions.staffId);
   const out = new Map<string, number>();
   for (const d of [...delivered, ...taught]) out.set(d.staffId, (out.get(d.staffId) ?? 0) + d.hours);

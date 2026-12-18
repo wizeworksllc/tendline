@@ -10,9 +10,14 @@ import { Hono, type Context } from "hono";
 import { eq, sql, type SQL } from "drizzle-orm";
 import { agencySettings, auditEvents, supervisionNotes, supervisionPeople, supervisions, withTenant, type Db, type Tx } from "@tendline/db";
 import {
+  REPORT_MONTHS,
   SUPERVISION_KINDS,
   SUPERVISION_LIMITS,
   SUPERVISION_MODES,
+  type MySupervision,
+  type MySupervisionEntry,
+  type MySupervisionMonth,
+  type MySupervisionState,
   type StaffRole,
   type Supervision,
   type SupervisionInput,
@@ -24,6 +29,7 @@ import {
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, id, Invalid, isoDate, oneOf, optionalText } from "./parse.ts";
+import { previousMonth } from "@tendline/domain";
 import { deliveredHours, reportMonth } from "./reports.ts";
 
 const NOT_FOUND = "No supervision with that ID";
@@ -77,6 +83,17 @@ export function supervisionState(hours: number, minutes: number, meetings: numbe
   const targetMinutes = Math.ceil((hours * 60 * target.percent) / 100);
   const share = round1((minutes / (hours * 60)) * 100);
   return { targetMinutes, share, state: minutes >= targetMinutes && meetings >= target.meetings ? "met" : "short" };
+}
+
+/**
+ * SUP-03 (D-85): the badge a consultant reads for their own month. A month still
+ * running that is not met yet is on track while the minutes reach the share so
+ * far, so only meetings are to come; behind when they do not.
+ */
+export function mySupervisionState(state: SupervisionState, minutes: number, targetMinutes: number, ended: boolean): MySupervisionState {
+  if (state !== "short") return state;
+  if (ended) return "short";
+  return minutes >= targetMinutes ? "on_track" : "behind";
 }
 
 export function supervisionRoutes(db: Db) {
@@ -273,6 +290,70 @@ export function supervisionRoutes(db: Db) {
         supervisors: canLog ? [...(await supervisorsFor(tx, c))] : [],
         clients: clients.map((x) => ({ id: x.id, firstName: x.first_name, lastName: x.last_name })),
         canLog,
+      };
+    });
+    return c.json(body);
+  });
+
+  // SUP-03 (D-85) ?month=YYYY-MM: the signed-in person's own supervision, this month and the ones before.
+  r.get("/me/supervision", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 400, "VALIDATION", "Sign in to see your supervision");
+    const body = await inTenant(c, async (tx): Promise<MySupervision> => {
+      const m = await reportMonth(tx, c.req.query("month"));
+      const current = m.today.slice(0, 7);
+      const months = [current];
+      while (months.length < REPORT_MONTHS) months.push(previousMonth(months.at(-1)!));
+      const target = await settingsOf(tx);
+      const done = await tx.execute<{ month: string; minutes: number; meetings: number }>(sql`
+        select to_char(v.day, 'YYYY-MM') as month, sum(v.minutes)::int as minutes, count(*)::int as meetings
+        from app.supervision_people p join app.supervisions v on v.id = p.supervision_id
+        where p.staff_id = ${me} and v.day >= ${`${months.at(-1)}-01`}::date
+        group by 1`);
+      const by = new Map(done.map((d) => [d.month, d]));
+      const rows: MySupervisionMonth[] = [];
+      for (const month of months) {
+        const hours = round1((await deliveredHours(tx, month, me)).get(me) ?? 0);
+        const minutes = by.get(month)?.minutes ?? 0;
+        const meetings = by.get(month)?.meetings ?? 0;
+        const { targetMinutes, share, state } = supervisionState(hours, minutes, meetings, target);
+        rows.push({ month, hours, minutes, targetMinutes, share, meetings, state: mySupervisionState(state, minutes, targetMinutes, month < current) });
+      }
+      // The client observed and the notes come through their own row-level security (0132): only for a client the reader sees.
+      const start = sql`${`${m.month}-01`}::date`;
+      const found = await tx.execute<{
+        id: string; day: string; minutes: number; kind: MySupervisionEntry["kind"]; mode: MySupervisionEntry["mode"]; supervisor_id: string; supervisor_name: string;
+        client_id: string | null; first_name: string | null; last_name: string | null; notes: string | null;
+      }>(sql`
+        select v.id, v.day::text as day, v.minutes, v.kind, v.mode, v.supervisor_id, b.name as supervisor_name, n.client_id, cl.first_name, cl.last_name, n.notes
+        from app.supervisions v
+        join app.supervision_people p on p.supervision_id = v.id and p.staff_id = ${me}
+        join app.staff b on b.id = v.supervisor_id
+        left join app.supervision_notes n on n.supervision_id = v.id
+        left join app.clients cl on cl.id = n.client_id
+        where v.day >= ${start} and v.day < (${start} + interval '1 month')
+        order by v.day desc, v.created_at desc`);
+      const entries: MySupervisionEntry[] = found.map((x) => ({
+        id: x.id,
+        day: x.day,
+        minutes: x.minutes,
+        kind: x.kind,
+        mode: x.mode,
+        supervisor: { id: x.supervisor_id, name: x.supervisor_name },
+        client: x.client_id && x.first_name !== null && x.last_name !== null ? { id: x.client_id, firstName: x.first_name, lastName: x.last_name } : null,
+        notes: x.notes,
+      }));
+      const shown = entries.filter((x) => x.client || x.notes).length;
+      if (shown) await tx.insert(auditEvents).values(audit(c, "view", "supervision", null, null, { list: "mine", month: m.month, shown }));
+      const [supervisor] = await tx.execute<{ id: string; name: string }>(sql`select b.id, b.name from app.staff s join app.staff b on b.id = s.supervisor_id where s.id = ${me}`);
+      return {
+        needed: c.var.roles.includes("consultant"),
+        month: m.month,
+        today: m.today,
+        target,
+        supervisor: supervisor ? { id: supervisor.id, name: supervisor.name } : null,
+        months: rows,
+        entries,
       };
     });
     return c.json(body);

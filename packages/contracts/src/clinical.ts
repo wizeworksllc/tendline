@@ -339,3 +339,54 @@ export interface SupervisionReport {
   clients: { id: string; firstName: string; lastName: string }[];
   canLog: boolean;
 }
+
+/**
+ * SUP-03 (D-85): a consultant's own month, in the consultant app. Met as in the
+ * report; a month still running that is not met yet is on track while the
+ * minutes reach the share so far (only meetings are to come), else behind; a
+ * month that has ended short is short. A badge: one or two words.
+ */
+export const MY_SUPERVISION_STATES = ["met", "on_track", "behind", "short", "no_hours"] as const;
+export type MySupervisionState = (typeof MY_SUPERVISION_STATES)[number];
+
+/** SUP-03: one month of the signed-in person's supervision. */
+export interface MySupervisionMonth {
+  month: string;
+  /** Hours of visits and facility sessions delivered in the month, as the Hours report counts them. */
+  hours: number;
+  minutes: number;
+  targetMinutes: number;
+  /** Supervised minutes as a share of delivered hours, in percent; null with no hours. */
+  share: number | null;
+  meetings: number;
+  state: MySupervisionState;
+}
+
+/** SUP-03: one supervision the signed-in person was in. Who else was there is left out. */
+export interface MySupervisionEntry {
+  id: string;
+  day: string;
+  minutes: number;
+  kind: SupervisionKind;
+  mode: SupervisionMode;
+  supervisor: { id: string; name: string };
+  /** The client observed, only when the reader sees the client (CLIENT-01); the notes follow the same scope. */
+  client: { id: string; firstName: string; lastName: string } | null;
+  notes: string | null;
+}
+
+/** GET /api/v1/me/supervision?month=YYYY-MM (SUP-03, D-85): the signed-in person's supervision. */
+export interface MySupervision {
+  /** Whether the reader needs supervision: the Consultant role (D-71). */
+  needed: boolean;
+  /** The month shown, the current one unless asked for one of the months listed. */
+  month: string;
+  today: string;
+  target: SupervisionSettings;
+  /** The person's supervisor on their staff record. */
+  supervisor: { id: string; name: string } | null;
+  /** This month and the ones before it, newest first (REPORT_MONTHS). */
+  months: MySupervisionMonth[];
+  /** The month shown's supervision, newest first. */
+  entries: MySupervisionEntry[];
+}
