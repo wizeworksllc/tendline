@@ -35,6 +35,9 @@ importers:
       '@hono/node-server':
         specifier: ^1.19.19
         version: 1.19.19(hono@4.13.24)
+      '@tendline/adapter-calendar':
+        specifier: workspace:*
+        version: link:../../packages/adapters/calendar
       '@tendline/adapter-email':
         specifier: workspace:*
         version: link:../../packages/adapters/email
@@ -356,6 +359,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@tendline/adapter-calendar':
+        specifier: workspace:*
+        version: link:../../packages/adapters/calendar
       '@tendline/adapter-email':
         specifier: workspace:*
         version: link:../../packages/adapters/email
@@ -365,6 +371,9 @@ importers:
       '@tendline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@tendline/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@tendline/mail':
         specifier: workspace:*
         version: link:../../packages/mail
@@ -420,6 +429,8 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+
+  packages/adapters/calendar: {}
 
   packages/adapters/email:
     dependencies:
@@ -527,6 +538,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@tendline/adapter-calendar':
+        specifier: workspace:*
+        version: link:../adapters/calendar
       '@tendline/adapter-storage':
         specifier: workspace:*
         version: link:../adapters/storage

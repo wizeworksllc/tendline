@@ -4,13 +4,15 @@
 import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import * as authSchema from "./auth-schema.ts";
 import type { Db, Tx } from "./client.ts";
+import { disconnectCalendar } from "./calendar-sync.ts";
 import { auditEvents, clients, conversationMembers, staff } from "./schema.ts";
 
 /**
  * Their clients lose them as BCBA and their reports lose them as supervisor, until the office reassigns them.
  * MSG-04: they leave every conversation; what they wrote stays.
+ * CAL-02: their calendar is disconnected; the worker takes Tendline's events back out.
  */
-export async function releaseLeaver(tx: Tx, id: string): Promise<{ unassignedClients: number; unassignedReports: number; leftConversations: number }> {
+export async function releaseLeaver(tx: Tx, id: string): Promise<{ unassignedClients: number; unassignedReports: number; leftConversations: number; calendarsDisconnected: number }> {
   const freed = await tx.update(clients).set({ bcbaId: null }).where(eq(clients.bcbaId, id)).returning({ id: clients.id });
   const unled = await tx.update(staff).set({ supervisorId: null }).where(eq(staff.supervisorId, id)).returning({ id: staff.id });
   const left = await tx
@@ -18,7 +20,8 @@ export async function releaseLeaver(tx: Tx, id: string): Promise<{ unassignedCli
     .set({ leftAt: sql`now()` })
     .where(and(eq(conversationMembers.staffId, id), isNull(conversationMembers.leftAt)))
     .returning({ id: conversationMembers.id });
-  return { unassignedClients: freed.length, unassignedReports: unled.length, leftConversations: left.length };
+  const calendarsDisconnected = await disconnectCalendar(tx, id);
+  return { unassignedClients: freed.length, unassignedReports: unled.length, leftConversations: left.length, calendarsDisconnected };
 }
 
 /** Ends a person's membership of one agency and every session they hold there. */

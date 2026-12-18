@@ -21,6 +21,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 | SMS provider | Sign-in codes and reminders | To select |
 | WizeLens | Monitoring | Receives scrubbed telemetry only; covered by the WizeWorks BAA as a backstop |
 | Telephony provider | Phone add-on only | If add-on purchased |
+| Calendar providers (Google, Microsoft 365) | A person's own work events, calendar sync only (CAL, D-86) | None needed: an event names only its kind, times and an app link, never a client. Tokens kept in our vault |
 | Better Auth, Valhalla | Open source running inside our own containers | No BAA needed: no third party sees the data |
 
 ## Administrative safeguards
@@ -46,7 +47,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 | Audit controls | Append-only audit log of every view, change, export, share, sign-in and break-glass, retained 6+ years |
 | Integrity | Signed notes and plans lock; changes create versions; month lock on billed visits |
 | Device control | Remote wipe of cached data on deactivation; cache expires after 7 days offline |
-| Transmission security | No PHI in URLs, push notifications, text messages, email bodies or QR codes. One exception: a visit reminder gives the visit's day and time and the consultant's name, never the place or the client (D-38) |
+| Transmission security | No PHI in URLs, push notifications, text messages, email bodies or QR codes. One exception: a visit reminder gives the visit's day and time and the consultant's name, never the place or the client (D-38). Calendar events name only the kind of event, its times and an app link (D-86) |
 | Break-glass | Platform operator access to a tenant's data requires a reason, is time-limited, logged, and visible to that tenant's Owner |
 | Secrets | Delivered as environment variables from the cloud's secret store or Doppler; none in code or images |
 | Logging hygiene | Client data stripped from logs and traces before export to WizeLens; tests enforce it |

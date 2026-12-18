@@ -23,7 +23,7 @@ What the persona roster is allocated from. Read before changing the roster.
 | --- | --- | --- | --- |
 | Role (tenant) | Owner, Operations, Billing, BCBA, Consultant, Crisis line (on call), Facility contact, House manager, Family member | `ROLE_ACCESS` in `@tendline/contracts`, row-level scope (migration 0031), which app (staff, field, portal) | Service Coordinator has no login by design (public form only) |
 | Role (platform) | Platform admin, Platform support, break-glass | Console pages, second-operator approval, support cookie into an agency | — |
-| Add-ons (tenant flags) | `ai_pack`, `phone_integration`, `payroll_direct`, `nfc_cards`, `facility_portal` | Dictation and note checks, referral PDF reading, calls to log, send-to-provider, facility contacts allowed in the portal | `nfc_cards` is Phase 4: the flag exists, no screen uses it |
+| Add-ons (tenant flags) | `ai_pack`, `phone_integration`, `payroll_direct`, `calendar_sync`, `nfc_cards`, `facility_portal` | Dictation and note checks, referral PDF reading, calls to log, send-to-provider, staff calendars (CAL), facility contacts allowed in the portal | `nfc_cards` is Phase 4: the flag exists, no screen uses it |
 | Service kind | `crisis`, `fbs`, `consulting`, `training` | Which note template a visit is written on, which plan steps show, crisis-only holidays | — |
 | Billing path | Regional Center worksheet, private-pay invoice | `/billing/[centerId]` vs `/billing/private-pay` | — |
 | Where a visit happens | home, community, facility (VISIT-10 sessions with no client) | Check-in screens: card scan vs facility check-in | — |

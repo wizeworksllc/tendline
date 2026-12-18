@@ -101,7 +101,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Time off | `CalendarOff` | `/time-off` | All staff roles | Requests for time off waiting for the user's decision (Owner, Ops, a BCBA for their team) | PTO-01 |
 | Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
 
-A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list.
+A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list. A settings page for an add-on is in the settings menu only while the operator has that add-on on for the agency: Settings: My calendar (under You) and Settings: Calendar sync (under Agency) need `calendar_sync` (CAL-01, CAL-02). In the consultant app, My calendar is a row under Your lists on Me on the same condition.
 
 ## 5. Visual spec
 

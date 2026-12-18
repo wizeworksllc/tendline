@@ -29,7 +29,7 @@ packages/             Libraries. No package imports an app.
   documents/          PDFs and spreadsheets: cards, worksheets, invoices
   mail/               Every email: templates, the agency frame, HTML and plain text
   adapters/           The ONLY place a vendor SDK may appear
-    storage/ email/ sms/ geocoding/ routing/ map/ payroll/ model/ telephony/
+    storage/ email/ sms/ geocoding/ routing/ map/ payroll/ model/ telephony/ calendar/
 tenants/              Per-agency configuration as data (no code, no client data)
   _template/  tkinnovators/  demo-agency/
 tests/

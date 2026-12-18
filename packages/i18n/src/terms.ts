@@ -109,6 +109,10 @@ import type {
   DefaultTimeOffKind,
   TimeOffStatus,
   TimeOffReviewView,
+  CalendarProblem,
+  CalendarProvider,
+  CalendarSourceKind,
+  CalendarState,
   TimeEntryStatus,
   TimeReviewView,
   Weekday,
@@ -352,6 +356,14 @@ export interface Terms {
   timeOffStatus: Record<TimeOffStatus, string>;
   /** PTO-02: the review list's views. */
   timeOffReviewView: Record<TimeOffReviewView, string>;
+  /** CAL-04: an event's title in a person's calendar: the kind only, never a client. */
+  calendarEventKind: Record<CalendarSourceKind, string>;
+  /** CAL-05: the calendar providers. */
+  calendarProvider: Record<CalendarProvider, string>;
+  /** CAL-02: where a connection stands. A badge: one or two words. */
+  calendarState: Record<CalendarState, string>;
+  /** CAL-02: why a connection needs attention, and what to do. */
+  calendarProblem: Record<CalendarProblem, string>;
 }
 
 const en: Terms = {
@@ -908,6 +920,7 @@ const en: Terms = {
     checklist: "Checklist",
     import: "Import",
     company_event: "Calendar event",
+    calendar_connection: "Calendar connection",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1000,6 +1013,13 @@ const en: Terms = {
   timeOffKind: { vacation: "Vacation", sick: "Sick", personal: "Personal", unpaid: "Unpaid" },
   timeOffStatus: { requested: "Waiting", approved: "Approved", declined: "Declined", withdrawn: "Taken back" },
   timeOffReviewView: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
+  calendarEventKind: { visit: "Visit", facility_session: "Facility session", supervision: "Supervision", time_off: "Time off", company_event: "Company event" },
+  calendarProvider: { google: "Google Calendar", microsoft: "Microsoft 365", test: "Test calendar" },
+  calendarState: { connected: "Connected", needs_attention: "Needs attention", removing: "Disconnecting" },
+  calendarProblem: {
+    access_ended: "The calendar no longer lets Tendline in. Disconnect it, then connect it again.",
+    provider_failed: "The calendar service did not answer. Tendline tries again in a few minutes.",
+  },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1568,6 +1588,7 @@ const es: Terms = {
     checklist: "Lista de pasos",
     import: "Importación",
     company_event: "Evento del calendario",
+    calendar_connection: "Conexión de calendario",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",
@@ -1660,6 +1681,13 @@ const es: Terms = {
   timeOffKind: { vacation: "Vacaciones", sick: "Enfermedad", personal: "Personal", unpaid: "Sin goce de sueldo" },
   timeOffStatus: { requested: "En espera", approved: "Aprobado", declined: "Rechazado", withdrawn: "Retirado" },
   timeOffReviewView: { waiting: "En espera", approved: "Aprobados", declined: "Rechazados" },
+  calendarEventKind: { visit: "Visita", facility_session: "Sesión en un centro", supervision: "Supervisión", time_off: "Tiempo libre", company_event: "Evento de la empresa" },
+  calendarProvider: { google: "Google Calendar", microsoft: "Microsoft 365", test: "Calendario de prueba" },
+  calendarState: { connected: "Conectado", needs_attention: "Requiere atención", removing: "Desconectando" },
+  calendarProblem: {
+    access_ended: "El calendario ya no deja entrar a Tendline. Desconéctelo y vuelva a conectarlo.",
+    provider_failed: "El servicio de calendario no respondió. Tendline lo intenta de nuevo en unos minutos.",
+  },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

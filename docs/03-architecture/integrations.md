@@ -17,6 +17,7 @@ Integrations are configured **per tenant** where the tenant has its own account 
 | Text messages | Portal sign-in codes (built, PORTAL-01), reminders | `SmsAdapter` | Provider that signs a BAA; none chosen yet, so nothing offers texts outside a laptop (`SMS_DRIVER=mailpit`). Azure Communication Services, already the email sender, also sends texts | Yes | No, by design; still under a BAA |
 | Monitoring | Traces, errors, metrics, alerts | OpenTelemetry | WizeLens | Yes | No: scrubbed before export |
 | Payroll | Approved hours, mileage, expenses | `PayrollExporter` (file) | Format set by each tenant's payroll provider | Yes (file) | Staff data |
+| Calendar | A person's own visits, sessions, supervision, time off and company events in their own calendar (CAL, D-86) | `CalendarAdapter` (`@tendline/adapter-calendar`, built) | Google Calendar and Microsoft 365, once a provider agreement is in place; `CALENDAR_DRIVER=test` on laptops | No (add-on) | No, by design: an event names only its kind, times and an app link |
 | DDS eBilling | Monthly Regional Center invoices | Worksheet export | Entry-ready worksheet per center | Worksheet only | Yes |
 | E-signature | Plans and consents | Built in | Signed PDF with audit trail | Yes | Yes |
 | Spreadsheet export | Billing worksheets, reports | Built in | Excel and PDF | Yes | Yes |
@@ -49,6 +50,15 @@ Integrations are configured **per tenant** where the tenant has its own account 
 - Depends on the provider offering an API. Built once per provider, then reusable by any tenant on that provider.
 - Feature flag: `payroll_direct`, per tenant.
 - Built (PAY-03): `PayrollPusher` in `@tendline/adapter-payroll`, with a test sender (`PAYROLL_DRIVER=test`, laptops only). The staff app's pay period page sends an exported period once. A real provider plugs in when T&K's is known (Q-09).
+
+### Calendar sync
+
+- Behind a `CalendarAdapter`: `authorizeUrl` and `exchange` for the provider's own sign-in, then `put`, `remove` and `revoke` for events. The provider SDKs stay in `@tendline/adapter-calendar`.
+- One way only: Tendline writes events and never reads the calendar. Two-way sync is not built (D-86).
+- An event holds the kind of event in the person's language, its times and a link back to the app with an opaque ID. No client name, initials, UCI, address, service details, notes or goal data, so the calendar provider needs no BAA. Company events keep their own title and place.
+- Access tokens never go in the database. `exchange` returns an opaque `tokenRef`; a real driver keeps the tokens in the vault under that reference and reads them there for each call.
+- Feature flag: `calendar_sync`, per tenant, then the agency's own switch and providers in Settings: Calendar sync.
+- Built (CAL-01 to CAL-05): `CalendarAdapter` with a test calendar (`CALENDAR_DRIVER=test`, laptops only; refused in production; an unknown value stops the API). The connect link carries a signed, short-lived state with no PHI. The worker brings each calendar up to date every 2 minutes and sends only what changed. Google and Microsoft 365 drivers plug in once a provider agreement is in place.
 
 ## Phase 4: NFC cards
 

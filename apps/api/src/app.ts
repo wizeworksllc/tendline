@@ -66,6 +66,8 @@ import { aiRoutes } from "./ai.ts";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import type { PayrollPusher } from "@tendline/adapter-payroll";
 import type { TelephonyAdapter } from "@tendline/adapter-telephony";
+import type { CalendarAdapter } from "@tendline/adapter-calendar";
+import { calendarSyncRoutes } from "./calendar-sync.ts";
 import { phoneCallRoutes, telephonyWebhooks } from "./telephony.ts";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
@@ -123,6 +125,10 @@ export interface AppOptions {
   payroll?: PayrollPusher | null;
   /** CRISIS-06: the phone provider for the phone_integration add-on. Without one, calls are logged by hand. */
   telephony?: TelephonyAdapter | null;
+  /** CAL-05: the calendar provider for the calendar_sync switch. Without one, staff can't connect a calendar. */
+  calendar?: CalendarAdapter | null;
+  /** CAL-02: signs the calendar connect state; the sign-in secret in production. Without it, a random one for this process. */
+  calendarStateSecret?: string | undefined;
   /** PLAT-01: sign-in. Without it (and without devNoAuth) every tenant route answers 401. */
   auth?: Auth;
   /** PLAT-01: staff turn on a second factor before they see anything. Tests that are not about it turn this off. */
@@ -237,7 +243,7 @@ export function createApp(opts: AppOptions) {
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
     dns: opts.dns ?? systemDns,
-    providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll) },
+    providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll), calendar_sync: Boolean(opts.calendar) },
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
@@ -417,6 +423,16 @@ export function createApp(opts: AppOptions) {
   app.route("/", reportRoutes(db));
   app.route("/", payrollRoutes(db, opts.payroll ?? null));
   app.route("/", phoneCallRoutes(db, opts.telephony ?? null));
+  app.route(
+    "/",
+    calendarSyncRoutes(db, {
+      calendar: opts.calendar ?? null,
+      stateSecret: opts.calendarStateSecret ?? replaySecret(),
+      staffOrigin: opts.staffOrigin ?? "https://{host}",
+      fieldOrigin: opts.fieldOrigin ?? "https://{host}",
+      background: opts.background,
+    }),
+  );
   app.route("/", contentRoutes(db, storage));
   app.route(
     "/",

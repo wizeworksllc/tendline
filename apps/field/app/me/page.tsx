@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import { authWords, hoursWords } from "@tendline/i18n";
+import { authWords, calendarSyncWords, hoursWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, CalendarOff, ChevronRight, ClipboardCheck, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
+import { Bell, CalendarCheck, CalendarOff, ChevronRight, ClipboardCheck, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -12,6 +12,7 @@ import { getMyContent } from "../library/data";
 import { getNotifications } from "../notifications/data";
 import { getMyTasks, getMyTaskCounts } from "../tasks/data";
 import { getMyTraining } from "../training/data";
+import { getMyCalendar } from "./calendar/data";
 import { getMyHours } from "./hours/data";
 import { getMySupervision } from "./supervision/data";
 import { getMyTime } from "../time/data";
@@ -54,7 +55,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  * Notices, so nothing runs past the others on a wide screen.
  */
 export default async function MePage() {
-  const [me, training, notices, news, { lang, t, terms, f }, titleForm, tasks, taskCounts, hours, time, off] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours(), getMyTime(), getMyTimeOff()]);
+  const [me, training, notices, news, { lang, t, terms, f }, titleForm, tasks, taskCounts, hours, time, off, calendar] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours(), getMyTime(), getMyTimeOff(), getMyCalendar()]);
   // SUP-03 (D-85): only people with the Consultant role have a supervision target (D-71).
   const supervision = me.roles.includes("consultant") ? await getMySupervision() : null;
   const thisMonth = supervision?.months[0];
@@ -115,6 +116,15 @@ export default async function MePage() {
                 )}
                 {/* PTO-01: ask for time off and see what was decided. */}
                 <PlaceRow href="/time-off" icon={<CalendarOff aria-hidden className={icon} />} title={hoursWords(lang).off.mine} line={hoursWords(lang).off.meLine(off.items.filter((r) => r.status === "requested").length)} />
+                {/* CAL-02 (D-86): the person's own work in their own calendar, while the agency offers it. */}
+                {calendar && (
+                  <PlaceRow
+                    href="/me/calendar"
+                    icon={<CalendarCheck aria-hidden className={icon} />}
+                    title={calendarSyncWords(lang).mine.title}
+                    line={calendar.connection ? terms.calendarState[calendar.connection.state] : calendarSyncWords(lang).mine.notConnected}
+                  />
+                )}
               </List>
             </CardBody>
           </Card>
