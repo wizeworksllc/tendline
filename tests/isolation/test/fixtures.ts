@@ -35,6 +35,9 @@ import {
   reportSchedules,
   reportDeadlines,
   reportsDue,
+  goals,
+  goalChanges,
+  visitGoalData,
   renewalRequests,
   trips,
   approvals,
@@ -798,6 +801,30 @@ export const fixtures: Record<string, Fixture> = {
       .insert(reportsDue)
       .values({ deadlineId: d!.id, clientId: client, dueOn: "2026-06-01", ...withTenantId(tenantId) })
       .returning({ id: reportsDue.id });
+    return r!.id;
+  },
+  goals: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx
+      .insert(goals)
+      .values({ clientId: client, name: "Asks for a break", measure: "Signs or says break", method: "count", service: "fbs", target: 3, direction: "at_least", ...withTenantId(tenantId) })
+      .returning({ id: goals.id });
+    return r!.id;
+  },
+  goal_changes: async (tx, tenantId) => {
+    const goal = await fixtures.goals!(tx, tenantId);
+    const [r] = await tx.insert(goalChanges).values({ goalId: goal, kind: "added", target: 3, ...withTenantId(tenantId) }).returning({ id: goalChanges.id });
+    return r!.id;
+  },
+  visit_goal_data: async (tx, tenantId) => {
+    // The goal must be the visit's own client's.
+    const visit = await fixtures.visits!(tx, tenantId);
+    const [v] = await tx.select({ clientId: visits.clientId }).from(visits).where(eq(visits.id, visit));
+    const [g] = await tx
+      .insert(goals)
+      .values({ clientId: v!.clientId, name: "Asks for a break", measure: "Signs or says break", method: "count", service: "fbs", target: 3, direction: "at_least", ...withTenantId(tenantId) })
+      .returning({ id: goals.id });
+    const [r] = await tx.insert(visitGoalData).values({ visitId: visit, goalId: g!.id, count: 2, ...withTenantId(tenantId) }).returning({ id: visitGoalData.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

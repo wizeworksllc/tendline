@@ -34,10 +34,12 @@ export interface Rights {
   approve: boolean;
   /** RPT-01: adding, changing and stopping a client's report schedules. */
   reportDeadlines: boolean;
+  /** GOAL-01: adding and changing a client's goals. */
+  goals: boolean;
   /** Sees every client, so filters by BCBA or person make sense. */
   everyone: boolean;
   /** What the reader may open at all, for tabs and links. */
-  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean };
+  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean };
 }
 
 export const rights = cache(async (): Promise<Rights> => {
@@ -60,6 +62,7 @@ export const rights = cache(async (): Promise<Rights> => {
     dataImport: w("data_import"),
     approve: roleCan(roles, "approve_visits", "approve"),
     reportDeadlines: w("report_deadlines"),
+    goals: w("goals"),
     everyone: clientScopeOf(roles) === "all",
     see: {
       visits: roleCan(roles, "schedule", "read"),
@@ -68,6 +71,7 @@ export const rights = cache(async (): Promise<Rights> => {
       crisisCalls: roleCan(roles, "crisis_log", "read"),
       reports: roleCan(roles, "dashboards", "read"),
       reportDeadlines: roleCan(roles, "report_deadlines", "read"),
+      goals: roleCan(roles, "goals", "read"),
     },
   };
 });

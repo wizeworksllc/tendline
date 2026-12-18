@@ -51,6 +51,11 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/clients/:id/report-deadlines"), need("report_deadlines", "read")],
   [WRITE, p("/clients/:id/report-deadlines"), need("report_deadlines", "write")],
   [WRITE, p("/report-deadlines/:id(/stop)?"), need("report_deadlines", "write")],
+  // GOAL-01, GOAL-04, GOAL-05: a client's goals, a goal's chart, and the export.
+  [READ, p("/clients/:id/goals(/csv|/pdf)?"), need("goals", "read")],
+  [WRITE, p("/clients/:id/goals"), need("goals", "write")],
+  [READ, p("/goals/:id"), need("goals", "read")],
+  [WRITE, p("/goals/:id(/status)?"), need("goals", "write")],
   [READ, p("/clients/:id/visits"), need("schedule", "read")],
   [READ, p("/clients(/.*)?"), need("client_details", "read")],
   [WRITE, p("/clients(/.*)?"), need("client_details", "write")],
@@ -70,6 +75,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST", "DELETE"], p("/visits/:id/expenses(/:id)?"), need("check_in", "write")],
   [READ, p("/expenses/:id/receipt"), need("schedule", "read")],
   [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
+  // GOAL-02: goal data is taken like behavior data, by the consultant on the visit.
+  [["PUT"], p("/visits/:id/goals"), need("behavior_data", "write")],
   [READ, p("/visits/:id/note(/impact)?"), need("session_notes", "read")],
   [["POST"], p("/visits/:id/note/check"), need("session_notes", "read")],
   [["POST"], p("/visits/:id/note/voice"), need("session_notes", "write")],

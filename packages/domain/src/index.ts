@@ -1,5 +1,6 @@
 // Pure business rules: no I/O, no framework, no database.
 export { minutesBetween, unitsFor } from "./units.ts";
+export { atTarget, goalValue, targetReached } from "./goals.ts";
 export { isDayOff, referralReference, respondBy } from "./referrals.ts";
 export { buildWorksheet, monthStart, nextMonth, previousMonth, rateOn } from "./billing.ts";
 export type { BillAuthorization, BillRate, BillVisit, HeldVisit, WorksheetLine } from "./billing.ts";

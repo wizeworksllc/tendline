@@ -50,6 +50,10 @@ import {
   type NoteField,
   type NoteAnswers,
   CLIENT_STATUSES,
+  GOAL_CHANGE_KINDS,
+  GOAL_DIRECTIONS,
+  GOAL_METHODS,
+  GOAL_STATUSES,
   INVOICE_METHODS,
   LANGUAGES,
   MISSED_REASONS,
@@ -1597,4 +1601,48 @@ export const clientAvailability = app.table("client_availability", {
   weekday: smallint("weekday").notNull(),
   starts: time("starts").notNull(),
   ends: time("ends").notNull(),
+});
+
+/** 0131 (GOAL-01): a client's goal: what is measured, how, for which service, and its target. */
+export const goals = app.table("goals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  name: text("name").notNull(),
+  measure: text("measure").notNull(),
+  method: text("method", { enum: GOAL_METHODS }).notNull(),
+  service: text("service", { enum: CLIENT_SERVICES }).notNull(),
+  target: numeric("target", { precision: 5, scale: 1, mode: "number" }).notNull(),
+  direction: text("direction", { enum: GOAL_DIRECTIONS }).notNull(),
+  metAfter: integer("met_after").notNull().default(3),
+  status: text("status", { enum: GOAL_STATUSES }).notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** 0131 (GOAL-01, GOAL-04): what changed on a goal and when, for its chart. */
+export const goalChanges = app.table("goal_changes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  goalId: uuid("goal_id").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  kind: text("kind", { enum: GOAL_CHANGE_KINDS }).notNull(),
+  target: numeric("target", { precision: 5, scale: 1, mode: "number" }),
+  byId: uuid("by_id"),
+});
+
+/** 0131 (GOAL-02): the raw numbers taken for one goal in one visit. */
+export const visitGoalData = app.table("visit_goal_data", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  visitId: uuid("visit_id").notNull(),
+  goalId: uuid("goal_id").notNull(),
+  count: integer("count").notNull().default(0),
+  seconds: integer("seconds").notNull().default(0),
+  correct: integer("correct").notNull().default(0),
+  incorrect: integer("incorrect").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
 });

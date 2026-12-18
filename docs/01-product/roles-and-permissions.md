@@ -80,6 +80,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Report deadlines | R W | R W | — | R W own | — | — | — | — |
 | Import existing data | W | W | — | — | — | — | — | — |
 | Company calendar | R W | R W | R | R | R | R | — | — |
+| Goals | R W | R W | — | R W own | R own | — | — | — |
 
 ## Rules
 
@@ -98,4 +99,5 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Tasks (TASK-01 to TASK-04): every staff member makes tasks, for themselves or anyone active, and sees the tasks assigned to them or made by them under My tasks. Owner and Ops see every task under All tasks. Whoever sees a crisis call sees its follow-up task. A client named on a task shows only to people who see that client.
 - Company calendar (CONTENT-09): every staff role sees the agency's holidays and the events meant for their roles. Owner and Ops add, change and remove events, and see every event. Families and facility contacts never see it.
 - Import (PLAT-13, D-73): Owner and Ops bring in clients, contacts, staff and authorizations from a CSV on Settings: Import. A staff row matches an existing person by email and never changes their roles.
+- Goals (GOAL-01 to GOAL-05): Owner, Ops and a client's BCBA add and change goals. Whoever sees a client's goals sees their charts and can export them, a consultant for their own clients. A consultant takes goal data during their own visits, under Behavior data W own. Goals and their data are client data: row-level security narrows them to the reader's clients and closes them to the portal.
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

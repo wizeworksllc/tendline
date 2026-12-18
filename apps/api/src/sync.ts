@@ -23,6 +23,8 @@ const ROUTES = {
   check_out: { method: "POST", path: (id: string) => `/visits/${id}/check-out` },
   note: { method: "PUT", path: (id: string) => `/visits/${id}/note` },
   behavior: { method: "PUT", path: (id: string) => `/visits/${id}/behavior` },
+  // GOAL-02: goal data, saved like behavior data.
+  goals: { method: "PUT", path: (id: string) => `/visits/${id}/goals` },
   // VISIT-10: a facility session; the item's visitId holds the session's ID.
   session_check_in: { method: "POST", path: (id: string) => `/facility-sessions/${id}/check-in` },
   session_check_out: { method: "POST", path: (id: string) => `/facility-sessions/${id}/check-out` },

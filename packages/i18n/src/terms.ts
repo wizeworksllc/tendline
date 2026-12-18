@@ -87,6 +87,10 @@ import type {
   PrivatePayUnit,
   ReportName,
   ReportDueState,
+  GoalMethod,
+  GoalStatus,
+  GoalDirection,
+  GoalChangeKind,
   SignInState,
   NotificationKind,
   SiteImageSlot,
@@ -298,6 +302,18 @@ export interface Terms {
   visitChangeScope: Record<VisitChangeScope, string>;
   /** SCHED-01: how a repeating booking ends. */
   seriesEnd: Record<SeriesEnd, string>;
+  /** GOAL-01: how a goal is measured. */
+  goalMethod: Record<GoalMethod, string>;
+  /** GOAL-01: a goal's state, as a one-word badge. */
+  goalStatus: Record<GoalStatus, string>;
+  /** GOAL-01: which side of the target counts as reached. */
+  goalDirection: Record<GoalDirection, string>;
+  /** GOAL-04: a change marked on the chart. */
+  goalChange: Record<GoalChangeKind, string>;
+  /** GOAL-03: the unit a value prints with, right after the number: "%", " min", "/h" or "". */
+  goalUnit: Record<GoalMethod, string>;
+  /** GOAL-05: "Sep 1, 2026 to Dec 17, 2026". */
+  goalPeriodRange: (from: string, to: string) => string;
 }
 
 const en: Terms = {
@@ -533,6 +549,7 @@ const en: Terms = {
     overview: "Overview",
     visits: "Visits",
     plans: "Plans",
+    goals: "Goals",
     authorizations: "Authorizations",
     documents: "Documents",
     "crisis-calls": "Crisis calls",
@@ -749,6 +766,7 @@ const en: Terms = {
     report_deadlines: "Report deadlines",
     data_import: "Import existing data",
     company_calendar: "Company calendar",
+    goals: "Goals",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -841,6 +859,7 @@ const en: Terms = {
     task: "Task",
     report_deadline: "Report schedule",
     question: "Question to the office",
+    goal: "Goal",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -877,6 +896,12 @@ const en: Terms = {
   },
   visitChangeScope: { one: "This visit", later: "This and later visits" },
   seriesEnd: { until: "On a day", count: "After a number of visits" },
+  goalMethod: { count: "Count", rate: "Rate per hour", duration: "Minutes", trials: "Percent of trials correct" },
+  goalStatus: { active: "Active", paused: "Paused", met: "Met" },
+  goalDirection: { at_least: "At or above", at_most: "At or below" },
+  goalChange: { added: "Added", target: "New target", edited: "Edited", paused: "Paused", resumed: "Resumed", met: "Met" },
+  goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
+  goalPeriodRange: (from, to) => `${from} to ${to}`,
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1124,6 +1149,7 @@ const es: Terms = {
     overview: "Resumen",
     visits: "Visitas",
     plans: "Planes",
+    goals: "Metas",
     authorizations: "Autorizaciones",
     documents: "Documentos",
     "crisis-calls": "Llamadas de crisis",
@@ -1340,6 +1366,7 @@ const es: Terms = {
     report_deadlines: "Plazos de informes",
     data_import: "Importar datos existentes",
     company_calendar: "Calendario de la empresa",
+    goals: "Metas",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1432,6 +1459,7 @@ const es: Terms = {
     task: "Tarea",
     report_deadline: "Calendario de informes",
     question: "Pregunta a la oficina",
+    goal: "Meta",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
@@ -1468,6 +1496,12 @@ const es: Terms = {
   },
   visitChangeScope: { one: "Esta visita", later: "Esta y las siguientes" },
   seriesEnd: { until: "En una fecha", count: "Después de un número de visitas" },
+  goalMethod: { count: "Conteo", rate: "Tasa por hora", duration: "Minutos", trials: "Porcentaje de intentos correctos" },
+  goalStatus: { active: "Activa", paused: "En pausa", met: "Cumplida" },
+  goalDirection: { at_least: "En o sobre", at_most: "En o bajo" },
+  goalChange: { added: "Agregada", target: "Nueva meta", edited: "Editada", paused: "En pausa", resumed: "Reanudada", met: "Cumplida" },
+  goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
+  goalPeriodRange: (from, to) => `${from} a ${to}`,
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

@@ -154,13 +154,13 @@ export async function listOutbox(): Promise<OutboxEntry[]> {
 }
 
 /**
- * Keep an action to send later. A note or behavior save replaces a waiting save
+ * Keep an action to send later. A note, behavior or goal data save replaces a waiting save
  * of the same kind for the same visit: only the latest one matters.
  */
 export async function queue(kind: SyncKind, visitId: string, body: object, label: OutboxLabel): Promise<void> {
   const db = await open();
   const now = new Date();
-  if (kind === "note" || kind === "behavior") {
+  if (kind === "note" || kind === "behavior" || kind === "goals") {
     for (const e of await listOutbox()) {
       if (e.item.kind === kind && e.item.visitId === visitId && !e.refused) await run(db, ITEMS, "readwrite", (s) => s.delete(e.id));
     }

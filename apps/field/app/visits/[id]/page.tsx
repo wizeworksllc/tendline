@@ -16,6 +16,7 @@ import { flagLine } from "@/lib/visit-flag";
 import { readerToday } from "@/lib/zone";
 import { NoteForm } from "./note/note-form";
 import { BehaviorCard } from "./behavior-card";
+import { GoalsCard } from "./goals-card";
 import { Elapsed } from "./elapsed";
 import { NoteSlot, RunningActions } from "./running-actions";
 
@@ -70,6 +71,12 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
         {running && mine.behaviors.length > 0 && (
           <div className="order-2">
             <BehaviorCard visitId={v.id} client={clientName(v.client)} initial={mine.behaviors} />
+          </div>
+        )}
+
+        {running && mine.goals.length > 0 && (
+          <div className="order-2">
+            <GoalsCard visitId={v.id} client={clientName(v.client)} initial={mine.goals} />
           </div>
         )}
 

@@ -147,6 +147,7 @@ export { crisisFrameWords, type CrisisFrameWords, type CrisisKeep } from "./cris
 export { portalWords, type PortalWords } from "./portal.ts";
 export { certificateWords, type CertificateWords } from "./certificate.ts";
 export { planPdfWords, type PlanPdfWords } from "./plan-pdf.ts";
+export { goalsPdfWords, type GoalsPdfWords } from "./goals-pdf.ts";
 export { fieldWords, fieldFormat, type FieldWords, type FieldFormat } from "./field/index.ts";
 export { staffWords, staffFormat, type StaffWords, type StaffFormat } from "./staff/index.ts";
 export { consoleWords, type ConsoleWords } from "./console.ts";

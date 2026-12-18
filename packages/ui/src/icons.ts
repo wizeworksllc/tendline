@@ -91,6 +91,7 @@ export {
   Siren,
   SlidersHorizontal,
   Square,
+  Target,
   Timer,
   TimerOff,
   ShieldCheck,

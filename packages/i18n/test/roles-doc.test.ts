@@ -30,6 +30,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Record retention": "record_retention",
   "Web addresses (domains)": "web_addresses",
   "Report deadlines": "report_deadlines",
+  Goals: "goals",
   "News and library": "content",
   "Staff documents": "staff_documents",
   "Onboarding and offboarding": "onboarding",
