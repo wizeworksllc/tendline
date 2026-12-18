@@ -325,7 +325,7 @@ export function incidentRoutes(db: Db) {
     return found ? c.json(found) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  // QA-01: any staff member reports one. Those who review it hear that it came, and who sent it.
+  // QA-01: every staff member may report one. Those who review it hear that it came, and who sent it.
   r.post("/incidents", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 403, "FORBIDDEN", "Sign in as a staff member to report an incident");
