@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { FieldDock } from "@/components/field-dock";
+import { unreadMessages } from "@/app/conversations/data";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
 import { SIDEBAR_COOKIE } from "@/lib/places";
 import { OutboxSync } from "@/components/outbox-sync";
@@ -47,6 +48,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { lang, t } = await getWords();
   // PLAT-01 app lock: only for someone signed in.
   const me = bare ? null : await currentUser();
+  // MSG-03: unread team messages, on Chat in the dock and the sidebar.
+  const unread = me && branding ? await unreadMessages() : 0;
 
   if (!branding) {
     const paused = await getPaused();
@@ -99,10 +102,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <>
               {/* Under 1024 px the dock at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
-                <FieldSidebar data={await sidebarData(branding, lang, t)} />
+                <FieldSidebar data={await sidebarData(branding, lang, t, unread)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
-              <FieldDock />
+              <FieldDock unread={unread} />
               <OutboxSync />
               {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}
             </>
@@ -121,7 +124,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 
 /** The sidebar's words, agency and person, read on the server for the first paint. */
-async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<ReturnType<typeof getWords>>["t"]): Promise<FieldSidebarData> {
+async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<ReturnType<typeof getWords>>["t"], unread: number): Promise<FieldSidebarData> {
   const [me, saved] = await Promise.all([currentUser(), cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value)]);
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   const role = me?.roles.includes("consultant") ? "consultant" : me?.roles[0];
@@ -135,7 +138,9 @@ async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<Ret
     },
     user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "" },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
-    places: { today: nav("today"), clients: nav("clients"), crisis: nav("crisis"), me: t.places.me },
+    places: { today: nav("today"), clients: nav("clients"), crisis: nav("crisis"), chat: t.places.chat, me: t.places.me },
+    unread,
+    unreadLabel: t.places.unreadWord,
     labels: {
       nav: t.places.main,
       collapse: nav("collapse"),

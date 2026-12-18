@@ -80,6 +80,9 @@ function shape(r: Row, me: string): Notification {
     case "time_off_declined":
       // PTO-02: the person's own request; the reason is on it.
       return { ...base, href: "/time-off", subject: null };
+    case "message_received":
+      // MSG-02: that a message came, never who wrote it or what it says.
+      return { ...base, href: `/conversations/${r.entity_id}`, subject: null };
   }
 }
 

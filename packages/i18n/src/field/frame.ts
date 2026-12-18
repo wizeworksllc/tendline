@@ -3,7 +3,7 @@
 // sesión, registrar llegada y salida, centro, línea de crisis.
 
 const en = {
-  places: { main: "Main", today: "Today", clients: "Clients", crisis: "Crisis", me: "Me" },
+  places: { main: "Main", today: "Today", clients: "Clients", crisis: "Crisis", chat: "Chat", me: "Me", unreadWord: "unread", unread: (n: number) => (n === 1 ? "1 unread" : `${n} unread`) },
   /** The six fixed status words (components.md), for a visit or session. */
   state: {
     scheduled: "Scheduled",
@@ -89,7 +89,7 @@ const en = {
 };
 
 const es: typeof en = {
-  places: { main: "Principal", today: "Hoy", clients: "Clientes", crisis: "Crisis", me: "Yo" },
+  places: { main: "Principal", today: "Hoy", clients: "Clientes", crisis: "Crisis", chat: "Chat", me: "Yo", unreadWord: "sin leer", unread: (n: number) => (n === 1 ? "1 sin leer" : `${n} sin leer`) },
   state: {
     scheduled: "Programada",
     inProgress: "En curso",

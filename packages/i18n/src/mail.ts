@@ -376,6 +376,7 @@ const en: MailWords = {
       incident_reviewed: "Open it to read the review.",
       time_off_approved: "Open it to see the days.",
       time_off_declined: "Open it to see why.",
+      message_received: "Sign in to read it.",
     },
     open: {
       authorization_ending: "Open the authorization",
@@ -401,6 +402,7 @@ const en: MailWords = {
       incident_reviewed: "Open the incident",
       time_off_approved: "Open your time off",
       time_off_declined: "Open your time off",
+      message_received: "Open your messages",
     },
     subject: (count, first, same) => (same ? `${first} (${count})` : `${count} new notices: ${first}, and more`),
     heading: (count) => `You have ${count} new notices`,
@@ -597,6 +599,7 @@ const es: MailWords = {
       incident_reviewed: "Ábralo para leer la revisión.",
       time_off_approved: "Ábralo para ver los días.",
       time_off_declined: "Ábralo para ver por qué.",
+      message_received: "Inicie sesión para leerlo.",
     },
     open: {
       authorization_ending: "Abrir la autorización",
@@ -622,6 +625,7 @@ const es: MailWords = {
       incident_reviewed: "Abrir el incidente",
       time_off_approved: "Abrir su tiempo libre",
       time_off_declined: "Abrir su tiempo libre",
+      message_received: "Abrir sus mensajes",
     },
     subject: (count, first, same) => (same ? `${first} (${count})` : `${count} avisos nuevos: ${first} y más`),
     heading: (count) => `Tiene ${count} avisos nuevos`,

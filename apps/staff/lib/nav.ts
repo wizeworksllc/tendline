@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, ShieldAlert, Users,
+  Bell, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, MessagesSquare, PhoneCall, Receipt, ShieldAlert, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents" | "timeOffToApprove";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents" | "timeOffToApprove" | "staffMessages";
 
 export interface NavEntry {
   id: string;
@@ -35,6 +35,8 @@ export interface NavEntry {
 export const NAV: readonly NavEntry[] = [
   { id: "today", section: "primary", labelKey: "today", href: "/today", icon: CalendarDays, roles: ALL_STAFF, req: "DASH-01" },
   { id: "notices", section: "primary", labelKey: "notices", countLabelKey: "noticesCount", href: "/notifications", icon: Bell, roles: ALL_STAFF, countKey: "notices", req: "PLAT-04" },
+  // MSG-01, MSG-03: team messages, with the unread count; near the top so the phone dock holds it.
+  { id: "conversations", section: "primary", labelKey: "conversations", dockLabelKey: "conversationsDock", countLabelKey: "conversationsCount", href: "/conversations", icon: MessagesSquare, roles: ALL_STAFF, countKey: "staffMessages", req: "MSG-03" },
   { id: "library", section: "primary", labelKey: "library", dockLabelKey: "libraryDock", countLabelKey: "libraryCount", href: "/library", icon: Newspaper, roles: ALL_STAFF, countKey: "news", req: "CONTENT-01" },
   { id: "tasks", section: "primary", labelKey: "tasks", countLabelKey: "tasksCount", href: "/tasks", icon: ListTodo, roles: ALL_STAFF, countKey: "tasks", req: "TASK-04" },
   { id: "approvals", section: "primary", labelKey: "approvals", countLabelKey: "approvalsCount", href: "/approvals", icon: ClipboardCheck, roles: ["bcba", "owner"], countKey: "approvals", req: "APPR-01" },

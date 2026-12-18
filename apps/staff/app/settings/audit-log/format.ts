@@ -212,6 +212,10 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: e.entityId ? `/incidents/${e.entityId}` : "/incidents" };
     case "incident_kind":
       return { text: kind, href: "/settings/incident-kinds" };
+    case "conversation":
+    case "message":
+      // MSG-02: that a conversation was opened or written in; never the words, and no link: only its people read it.
+      return { text: kind, href: null };
     case "question":
       // CONTENT-10: never the words asked.
       return { text: kind, href: e.entityId ? `/library/questions/${e.entityId}` : "/library/questions" };

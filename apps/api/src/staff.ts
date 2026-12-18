@@ -29,6 +29,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { myTaskCounts } from "./tasks.ts";
 import { incidentCounts, reviewsAll } from "./incidents.ts";
+import { unreadMessages } from "./messages.ts";
 import { hoursThisMonth } from "./reports.ts";
 import { photosOf } from "./photos.ts";
 import { giveChecklist, takeBackOffboarding } from "./checklists.ts";
@@ -591,6 +592,8 @@ export function staffRoutes(db: Db, auth?: Auth) {
         // QA-02: incidents waiting for their review, for those who review any.
         const inc = await incidentCounts(tx, c.var.userId, reviewsAll(roles));
         if (inc.reviews) out.incidents = inc.waiting;
+        // MSG-03: messages from colleagues not read yet.
+        out.staffMessages = await unreadMessages(tx, c.var.userId);
       }
       return out;
     });

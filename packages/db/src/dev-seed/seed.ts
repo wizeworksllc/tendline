@@ -18,6 +18,7 @@ import { seedPlans } from "./plans.ts";
 import { seedGoals, seedReportDeadlines, seedSupervision } from "./clinical.ts";
 import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
+import { seedMessages } from "./messages.ts";
 import { seedQuestions } from "./questions.ts";
 import { seedIncidents } from "./incidents.ts";
 import { seedReferrals } from "./referrals.ts";
@@ -374,6 +375,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(asked ? `${t.slug}: ${asked} questions to the office` : `${t.slug}: already has questions, left as is`);
       const reported = await withTenant(db, { tenantId: t.id }, (tx) => seedIncidents(tx, t.slug));
       lines.push(reported ? `${t.slug}: ${reported} incidents` : `${t.slug}: already has incidents, left as is`);
+      const said = await withTenant(db, { tenantId: t.id }, (tx) => seedMessages(tx, t.slug));
+      lines.push(said ? `${t.slug}: ${said} team messages` : `${t.slug}: already has team messages, or too few staff; left as is`);
       const people = await withTenant(db, { tenantId: t.id }, (tx) => seedPeople(tx, t.slug));
       lines.push(people ? `${t.slug}: ${people} team members and contacts` : `${t.slug}: already has client teams, left as is`);
       if (put) {

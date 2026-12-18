@@ -28,6 +28,7 @@ export {
   CircleAlert,
   CircleHelp,
   MessageCircleQuestion,
+  MessagesSquare,
   CircleCheck,
   CircleDashed,
   CircleX,

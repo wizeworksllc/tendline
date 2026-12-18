@@ -15,6 +15,7 @@ import { outbox } from "./outbox.ts";
 import { plan } from "./plan.ts";
 import { questions } from "./questions.ts";
 import { incidents } from "./incidents.ts";
+import { chat } from "../staff/chat.ts";
 import { session } from "./session.ts";
 import { tasks } from "./tasks.ts";
 import { training } from "./training.ts";
@@ -37,6 +38,8 @@ const pick = (lang: Lang) => ({
   tasks: tasks[lang],
   questions: questions[lang],
   incidents: incidents[lang],
+  /** Team messages (MSG-01 to MSG-04): the same words as the staff app. */
+  chat: chat[lang],
 });
 
 export type FieldWords = ReturnType<typeof pick>;
