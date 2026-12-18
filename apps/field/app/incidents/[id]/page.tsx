@@ -36,7 +36,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                   <Heading level={2} size={5}>{`${kindName(x.kind, lang, terms)} · ${f.dayTime(x.occurredAt, today)}`}</Heading>
                   {x.review ? <StateLabel text={w.reviewed} tone="ok" /> : <StateLabel text={w.waiting} tone="muted" />}
                 </div>
-                <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
+                <MetadataList layout="stack">
                   <MetadataItem label={w.place}>{x.place}</MetadataItem>
                   <MetadataItem label={w.client}>{clientText(x, w) ?? <span className="text-secondary">{w.noClient}</span>}</MetadataItem>
                   <MetadataItem label={w.staff}>{x.staff.length ? x.staff.map((s) => s.name).join(", ") : <span className="text-secondary">{w.staffNone}</span>}</MetadataItem>

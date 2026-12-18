@@ -70,9 +70,10 @@ export async function seedMessages(tx: Tx, slug: string): Promise<number> {
     await write(row!.id, cast, lines, 50 - i * 20, i === 2 ? [lines.length, 0] : []);
   }
 
-  // Every other Owner and Operations person is in the group too, so each office login opens a filled
-  // Team messages page. They have read the first two lines.
-  const rest = office.filter((p) => p.id !== lead.id).map((p) => p.id);
+  // Everyone else on staff is in the group too, so every login opens a filled Team messages page.
+  // They have read the first two lines.
+  const inGroup = new Set([lead.id, ...others.map((p) => p.id)]);
+  const rest = people.filter((p) => !inGroup.has(p.id)).map((p) => p.id);
   const cast = [lead.id, ...others.map((p) => p.id), ...rest];
   const [group] = await tx
     .insert(conversations)

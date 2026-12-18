@@ -43,7 +43,7 @@ export function WeekHoursFields({
     setRows((all) => [...all, { key: next, weekday, starts: last?.starts ?? "09:00", ends: last?.ends ?? "17:00", ...(withKind ? { kind: "suits" as const } : {}) }]);
     setNext((n) => n + 1);
   };
-  const grid = withKind ? "@xl:grid-cols-[minmax(7rem,1fr)_7rem_7rem_minmax(7rem,1fr)_auto]" : "@xl:grid-cols-[minmax(8rem,1fr)_8rem_8rem_auto]";
+  const grid = withKind ? "@xl:grid-cols-[minmax(7rem,1fr)_9rem_9rem_minmax(7rem,1fr)_auto]" : "@xl:grid-cols-[minmax(8rem,1fr)_9rem_9rem_auto]";
 
   return (
     <fieldset className="@container flex flex-col gap-3">
@@ -62,6 +62,8 @@ export function WeekHoursFields({
                   ))}
                 </NativeSelect>
               </div>
+              {/* Narrow: From and To share the whole row, not the row less the remove button, so a time such as 07:30 AM fits on a phone. Wide: they join the row's grid. */}
+              <div className="col-span-full grid grid-cols-2 gap-2 @xl:contents">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${id}-${r.key}-from`}>{w.from}</Label>
                 <input id={`${id}-${r.key}-from`} className="input" type="time" name="starts" value={r.starts} required onChange={(e) => change(r.key, { starts: e.target.value })} />
@@ -79,6 +81,7 @@ export function WeekHoursFields({
                   aria-describedby={bad ? `${id}-${r.key}-bad` : undefined}
                   onChange={(e) => change(r.key, { ends: e.target.value })}
                 />
+              </div>
               </div>
               {withKind && (
                 <div className="col-span-2 flex flex-col gap-1.5 @xl:col-span-1">

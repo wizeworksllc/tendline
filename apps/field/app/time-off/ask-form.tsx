@@ -29,11 +29,11 @@ export function AskForm({ kinds, today, zone }: { kinds: TimeOffKind[]; today: s
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-part`}>{w.partDay}</Label>
-        <NativeSelect id={`${id}-part`} name="part" defaultValue={part ? "part" : "whole"} onChange={(e) => setPart(e.target.value === "part")} aria-describedby={`${id}-part-hint`}>
+        <NativeSelect id={`${id}-part`} name="part" defaultValue={part ? "part" : "whole"} onChange={(e) => setPart(e.target.value === "part")} aria-describedby={part ? `${id}-part-hint` : undefined}>
           <option value="whole">{w.wholeDays}</option>
           <option value="part">{w.partDay}</option>
         </NativeSelect>
-        <p id={`${id}-part-hint`} className="text-sm text-secondary">{w.partHint(zone)}</p>
+        {part && <p id={`${id}-part-hint`} className="text-sm text-secondary">{w.partHint(zone)}</p>}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
