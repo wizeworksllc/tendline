@@ -276,6 +276,8 @@ Working answer to brief sections 9 and 15 ([D-70](../06-decisions/decision-log.m
 
 ### TASK: Tasks
 
+Working answer ([D-77](../06-decisions/decision-log.md)).
+
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | TASK-01 | B | Create and assign | Any staff member makes a task with a title, notes, a due date, one assignee and optionally a client; the assignee gets a notice that names no client |

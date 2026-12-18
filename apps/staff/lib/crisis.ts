@@ -83,7 +83,7 @@ export function received(t: LocalTime, today: string, lang: Lang): string {
  * "Task done") and, apart from it, the person it is assigned to. Null when
  * there is none.
  */
-export function followUpBadge(f: CrisisCall["followUp"], lang: Lang): { text: string; tone: Tone; who: string | null } | null {
+export function followUpBadge(f: Omit<CrisisCall["followUp"], "taskId">, lang: Lang): { text: string; tone: Tone; who: string | null } | null {
   if (f.kind === "none") return null;
   const kind = terms(lang).followUpKind[f.kind];
   return f.doneOn
@@ -92,7 +92,7 @@ export function followUpBadge(f: CrisisCall["followUp"], lang: Lang): { text: st
 }
 
 /** Where a call's follow-up stands, as words and a tone; null when there is none. */
-export function followUpState(f: CrisisCall["followUp"], lang: Lang): { text: string; tone: Tone } | null {
+export function followUpState(f: Omit<CrisisCall["followUp"], "taskId">, lang: Lang): { text: string; tone: Tone } | null {
   if (f.kind === "none") return null;
   const kind = terms(lang).followUpKind[f.kind];
   if (f.doneOn) return { text: staffWords(lang).shared.crisis.done(kind), tone: "ok" };

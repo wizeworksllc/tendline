@@ -8,9 +8,9 @@ export const PLACES: { href: string; key: "today" | "clients" | "crisis" | "me";
   { href: "/me", key: "me", icon: UserRound },
 ];
 
-/** My training, Notices and News open from Me, so Me stays lit there. */
+/** My tasks, My training, Notices and News open from Me, so Me stays lit there. */
 export const isCurrent = (href: string, path: string) =>
-  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library")));
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/tasks") || path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library")));
 
 /**
  * Under 1024 px the dock shows everywhere but on task screens (a visit, a

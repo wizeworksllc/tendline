@@ -81,6 +81,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Today | `CalendarDays` | `/today` | All staff roles | – | DASH-01 |
 | Notices | `Bell` | `/notifications` | All staff roles | Their unread notices | PLAT-04 |
 | News and library | `Newspaper` | `/library` | All staff roles | Items waiting for them: required and not confirmed for the live version, announcements not opened, items changed since they read them | CONTENT-01 |
+| Tasks | `ListTodo` | `/tasks` (stays current on `/tasks/[id]`) | All staff roles | Their own open tasks that are overdue or due today | TASK-04 |
 | Approvals | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner | Visits needing review in the user's scope | APPR-01 |
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |

@@ -7,6 +7,20 @@ export const TASK_REPEATS = ["none", "daily", "weekly", "monthly"] as const;
 export type TaskRepeat = (typeof TASK_REPEATS)[number];
 
 /**
+ * TASK-02: the day the next one is due, counted from this one's due day (not the day it was done),
+ * so a weekly task stays on its weekday. Monthly keeps the day of the month, or the month's last day.
+ */
+export function nextTaskDue(dueOn: string, repeat: TaskRepeat): string | null {
+  if (repeat === "none") return null;
+  const [y, m, d] = dueOn.split("-").map(Number) as [number, number, number];
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  if (repeat === "daily") return day(new Date(Date.UTC(y, m - 1, d + 1)));
+  if (repeat === "weekly") return day(new Date(Date.UTC(y, m - 1, d + 7)));
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return day(new Date(Date.UTC(y, m, Math.min(d, last))));
+}
+
+/**
  * TASK-03: where a task stands, worked out from its due day on the reader's calendar.
  * overdue: past its day. due_soon: due today or within TASK_DUE_SOON_DAYS. open: later.
  */

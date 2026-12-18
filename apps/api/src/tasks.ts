@@ -23,6 +23,7 @@ import {
   type TaskOptions,
   type TaskRepeat,
   type TaskState,
+  nextTaskDue,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
@@ -112,15 +113,7 @@ function taskOut(r: Row, me: Reader): Task {
 }
 
 /** TASK-02: the next due day of a repeating task, from the day the last one was due. */
-export function nextDue(dueOn: string, repeat: TaskRepeat): string | null {
-  if (repeat === "none") return null;
-  if (repeat === "daily") return addDays(dueOn, 1);
-  if (repeat === "weekly") return addDays(dueOn, 7);
-  // Monthly keeps the day of the month, or the month's last day when it has fewer days.
-  const [y, m, d] = dueOn.split("-").map(Number) as [number, number, number];
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
-}
+export const nextDue = nextTaskDue;
 
 /** POST /tasks and PATCH /tasks/{id}. On a change, only the fields sent. */
 export function parseTask(body: unknown, partial: boolean): Partial<TaskInput> {

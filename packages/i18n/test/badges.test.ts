@@ -27,6 +27,7 @@ function badges(lang: Lang): Record<string, string> {
   add("renewalRequestStatus", k.renewalRequestStatus);
   add("signInState", k.signInState);
   add("contentStatus", k.contentStatus);
+  add("taskState", k.taskState);
   add("credential", s.shared.credential);
   add("authorization", s.shared.authorization);
   add("plan", { draftReview: s.shared.plan.draftReview, readyForYou: s.shared.plan.readyForYou, changesBy: s.shared.plan.changesBy, reviewOverdue: s.shared.plan.reviewOverdue });

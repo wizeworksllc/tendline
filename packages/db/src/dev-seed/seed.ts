@@ -16,6 +16,7 @@ import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
 import { seedPlans } from "./plans.ts";
 import { seedCrisis } from "./crisis.ts";
+import { seedTasks } from "./tasks.ts";
 import { seedReferrals } from "./referrals.ts";
 import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
@@ -354,6 +355,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(notes ? `${t.slug}: ${notes} session notes` : `${t.slug}: already has session notes, or no note templates; left as is`);
       const crisis = await withTenant(db, { tenantId: t.id }, (tx) => seedCrisis(tx, t.slug));
       lines.push(crisis.shifts ? `${t.slug}: ${crisis.shifts} on-call shifts and ${crisis.calls} crisis calls` : `${t.slug}: already has an on-call roster, left as is`);
+      const toDo = await withTenant(db, { tenantId: t.id }, (tx) => seedTasks(tx, t.slug));
+      lines.push(toDo ? `${t.slug}: ${toDo} tasks` : `${t.slug}: already has tasks, left as is`);
       const people = await withTenant(db, { tenantId: t.id }, (tx) => seedPeople(tx, t.slug));
       lines.push(people ? `${t.slug}: ${people} team members and contacts` : `${t.slug}: already has client teams, left as is`);
       if (put) {

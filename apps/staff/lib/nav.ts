@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, Mail, MapPin, PhoneCall, Receipt, Users,
+  Bell, CalendarDays, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks";
 
 export interface NavEntry {
   id: string;
@@ -36,6 +36,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "today", section: "primary", labelKey: "today", href: "/today", icon: CalendarDays, roles: ALL_STAFF, req: "DASH-01" },
   { id: "notices", section: "primary", labelKey: "notices", countLabelKey: "noticesCount", href: "/notifications", icon: Bell, roles: ALL_STAFF, countKey: "notices", req: "PLAT-04" },
   { id: "library", section: "primary", labelKey: "library", dockLabelKey: "libraryDock", countLabelKey: "libraryCount", href: "/library", icon: Newspaper, roles: ALL_STAFF, countKey: "news", req: "CONTENT-01" },
+  { id: "tasks", section: "primary", labelKey: "tasks", countLabelKey: "tasksCount", href: "/tasks", icon: ListTodo, roles: ALL_STAFF, countKey: "tasks", req: "TASK-04" },
   { id: "approvals", section: "primary", labelKey: "approvals", countLabelKey: "approvalsCount", href: "/approvals", icon: ClipboardCheck, roles: ["bcba", "owner"], countKey: "approvals", req: "APPR-01" },
   { id: "myTraining", section: "primary", labelKey: "myTraining", countLabelKey: "myTrainingCount", href: "/my-training", icon: GraduationCap, roles: ALL_STAFF, countKey: "myTraining", onlyWithCount: true, req: "LMS-02" },
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04" },

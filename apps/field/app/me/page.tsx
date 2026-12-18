@@ -3,13 +3,14 @@ import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silic
 import { authWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, ChevronRight, GraduationCap, Lock, Newspaper, ShieldCheck } from "@tendline/ui/icons";
+import { Bell, ChevronRight, GraduationCap, ListTodo, Lock, Newspaper, ShieldCheck } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { getMyContent } from "../library/data";
 import { getNotifications } from "../notifications/data";
+import { getMyTasks, getMyTaskCounts } from "../tasks/data";
 import { getMyTraining } from "../training/data";
 import { getTitleForm } from "./actions";
 import { LanguageSetting, TitleFormSetting } from "./language-setting";
@@ -49,7 +50,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  * Notices, so nothing runs past the others on a wide screen.
  */
 export default async function MePage() {
-  const [me, training, notices, news, { lang, t, terms }, titleForm] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm()]);
+  const [me, training, notices, news, { lang, t, terms }, titleForm, tasks, taskCounts] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts()]);
   const auth = authWords(lang);
   const toFinish = training.items.filter((c) => !c.completedOn).length;
   const newsWaiting = news ? news.cards.length + news.more : 0;
@@ -75,6 +76,8 @@ export default async function MePage() {
           <Card className="overflow-hidden">
             <CardBody className="p-0">
               <List aria-labelledby="me-lists">
+                {/* TASK-04: what the office or the BCBA asked this person to do. */}
+                <PlaceRow href="/tasks" icon={<ListTodo aria-hidden className={icon} />} title={t.tasks.title} line={t.tasks.meLine(taskCounts.overdue, taskCounts.dueToday, tasks.counts.not_done)} />
                 {/* PLAT-04: visits sent back and credentials to renew. */}
                 <PlaceRow href="/notifications" icon={<Bell aria-hidden className={icon} />} title={t.notices.title} line={notices.unread ? t.notices.unread(notices.unread) : t.notices.noneUnread} />
                 {/* CONTENT-02: announcements and library articles from the office. */}
