@@ -91,7 +91,7 @@ const en = {
   /** GOAL-01 to GOAL-05 (D-72): a client's Goals tab and one goal's chart. */
   goals: {
     pageTitle: "Goals",
-    lede: "What this client is working toward. Consultants take data for active goals during visits of the goal's service.",
+    lede: "What this client is working toward. Consultants take data for active goals during visits of the goal's service. The family sees active and met goals in their portal.",
     add: "Add goal",
     addTitle: "Add a goal",
     addText: "Consultants see it on their next visit of this service.",
@@ -158,6 +158,11 @@ const en = {
     by: "By",
     facts: "About this goal",
     added: "Added",
+    // GOAL-06 (D-87): whether the family sees the goal in their portal.
+    family: "Family",
+    familySees: (goal: string) => `Family sees ${goal}`,
+    shown: "Shown",
+    staffOnly: "Staff only",
   },
   /** VISIT-16, GOAL-03: the visit page's service log and goal data. */
   visit: {
@@ -322,7 +327,7 @@ const es: Words = {
     days: (n: number) => (n === 1 ? "1 día" : `${n} días`),
   },  goals: {
     pageTitle: "Metas",
-    lede: "Lo que este cliente busca lograr. Los consultores toman datos de las metas activas durante las visitas del servicio de la meta.",
+    lede: "Lo que este cliente busca lograr. Los consultores toman datos de las metas activas durante las visitas del servicio de la meta. La familia ve las metas activas y cumplidas en su portal.",
     add: "Agregar meta",
     addTitle: "Agregar una meta",
     addText: "Los consultores la ven en su próxima visita de este servicio.",
@@ -388,6 +393,10 @@ const es: Words = {
     by: "Por",
     facts: "Sobre esta meta",
     added: "Agregada",
+    family: "Familia",
+    familySees: (goal: string) => `La familia ve ${goal}`,
+    shown: "Visible",
+    staffOnly: "Solo personal",
   },
   visit: {
     serviceLog: "Registro de servicio",

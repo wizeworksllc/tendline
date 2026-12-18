@@ -10,12 +10,12 @@ import { authorizations, clients, credentials, credentialTypes, regionalCenters,
 import { withTenant } from "../tenant.ts";
 import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
-import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, REVIEW_LOGIN, STAFF_NAMES, STREETS, TESTER_STAFF } from "./names.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, PORTAL_FAMILY_EMAIL, REVIEW_LOGIN, STAFF_NAMES, STREETS, TESTER_STAFF } from "./names.ts";
 import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
 import { seedPlans } from "./plans.ts";
-import { seedGoals, seedReportDeadlines, seedSupervision } from "./clinical.ts";
+import { seedFamilyGoals, seedGoals, seedReportDeadlines, seedSupervision } from "./clinical.ts";
 import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
 import { seedMessages } from "./messages.ts";
@@ -439,6 +439,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       if (paidMiles) lines.push(`${t.slug}: miles put on ${paidMiles} exported pay lines`);
       const portal = await withTenant(db, { tenantId: t.id }, (tx) => seedPortal(tx, t.slug));
       if (portal) lines.push(`${t.slug}: ${portal} plans and contacts for the portal logins`);
+      const familyGoals = await withTenant(db, { tenantId: t.id }, (tx) => seedFamilyGoals(tx, t.slug, PORTAL_FAMILY_EMAIL));
+      if (familyGoals) lines.push(`${t.slug}: ${familyGoals} goals for the portal's family login`);
       const audited = await withTenant(db, { tenantId: t.id }, (tx) => seedAudit(tx, t.slug));
       lines.push(audited ? `${t.slug}: ${audited} audit entries` : `${t.slug}: already has audit entries, left as is`);
       const news = await withTenant(db, { tenantId: t.id }, (tx) => seedContent(tx));

@@ -21,8 +21,8 @@ export interface PortalSidebarData {
 }
 
 /**
- * The portal's sidebar from 1024 px: the agency, Home, Documents, Shifts for
- * a house manager, Training when a course is assigned, and Help, then the person. Under 1024 px the
+ * The portal's sidebar from 1024 px: the agency, Home, Documents, Goals for a
+ * family, Shifts for a house manager, Training when a course is assigned, and Help, then the person. Under 1024 px the
  * portal dock takes its place. Sign out sits beside the person, as in the
  * staff app; on a phone it is on Help. The other language is at the end of
  * each page's heading.

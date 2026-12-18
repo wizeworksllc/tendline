@@ -1,14 +1,16 @@
-import { CalendarDays, CircleHelp, FileText, GraduationCap, House, type LucideIcon } from "@tendline/ui/icons";
+import { CalendarDays, CircleHelp, FileText, GraduationCap, House, Target, type LucideIcon } from "@tendline/ui/icons";
 
-export type Place = "home" | "documents" | "shifts" | "training" | "help";
+export type Place = "home" | "documents" | "goals" | "shifts" | "training" | "help";
 
 /**
- * The portal's places, for the phone dock and the sidebar. Shifts shows only to a house manager, who keeps
- * the roster, and Training only to someone with a course or a house manager, whose staff's training is there (PORTAL-04).
+ * The portal's places, for the phone dock and the sidebar. Goals shows only to a family (GOAL-06, D-87), Shifts only
+ * to a house manager, who keeps the roster, and Training only to someone with a course or a house manager, whose
+ * staff's training is there (PORTAL-04). A family has no Shifts and a facility no Goals, so the dock holds five at most.
  */
 export const PLACES: { href: string; key: Place; icon: LucideIcon }[] = [
   { href: "/", key: "home", icon: House },
   { href: "/documents", key: "documents", icon: FileText },
+  { href: "/goals", key: "goals", icon: Target },
   { href: "/shifts", key: "shifts", icon: CalendarDays },
   { href: "/training", key: "training", icon: GraduationCap },
   { href: "/help", key: "help", icon: CircleHelp },
@@ -21,10 +23,12 @@ export const SIDEBAR_COOKIE = "tl_sidebar";
 export interface PlaceAccess {
   training: boolean;
   houseManager: boolean;
+  /** Signed in for their own family, with no facility contact row (PortalMe.facility false). */
+  family: boolean;
 }
 
-export const placesFor = ({ training, houseManager }: PlaceAccess) =>
-  PLACES.filter((p) => (p.key === "training" ? training || houseManager : p.key === "shifts" ? houseManager : true));
+export const placesFor = ({ training, houseManager, family }: PlaceAccess) =>
+  PLACES.filter((p) => (p.key === "training" ? training || houseManager : p.key === "shifts" ? houseManager : p.key === "goals" ? family : true));
 
 /**
  * Where a news or guide page was opened from: `?from=help` names one of the places, Documents when it names none.

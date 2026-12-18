@@ -5,7 +5,7 @@
 // row-level security narrows them to the reader's clients (0031) and closes them
 // to the portal. Audit rows carry no goal names or numbers.
 import { Hono, type Context } from "hono";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { agencySettings, auditEvents, clients, goalChanges, goals, visitGoalData, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CLIENT_SERVICES,
@@ -27,10 +27,15 @@ import {
   type GoalData,
   type GoalDetail,
   type GoalExport,
+  type GoalFamilyInput,
   type GoalInput,
   type GoalPeriod,
   type GoalPoint,
   type GoalStatus,
+  PORTAL_GOAL_MONTHS,
+  PORTAL_GOAL_STATUSES,
+  type PortalGoal,
+  type PortalGoals,
   type VisitGoal,
   type VisitGoals,
 } from "@tendline/contracts";
@@ -58,12 +63,13 @@ const goalOut = (g: typeof goals.$inferSelect, addedOn: string, changedOn: strin
   direction: g.direction,
   metAfter: g.metAfter,
   status: g.status,
+  shownToFamily: g.shownToFamily,
   addedOn,
   changedOn,
 });
 
 /** The goals, as the API sends them, with the agency days they were added and last changed. */
-async function loadGoals(tx: Tx, where: ReturnType<typeof eq>): Promise<Goal[]> {
+async function loadGoals(tx: Tx, where: SQL | undefined): Promise<Goal[]> {
   const rows = await tx
     .select({ g: goals, addedOn: sql<string>`to_char(${goals.createdAt}, 'YYYY-MM-DD')`, changedOn: sql<string>`to_char(${goals.updatedAt}, 'YYYY-MM-DD')` })
     .from(goals)
@@ -138,6 +144,52 @@ async function clientGoals(tx: Tx, clientId: string): Promise<ClientGoals> {
     items: list.map((g) => {
       const mine = points.get(g.id)!;
       return { ...g, last: mine.at(-1) ?? null, points: mine.length, reached: reachedOf(g, mine) };
+    }),
+  };
+}
+
+/**
+ * GOAL-06 (D-87): what a family reads in the portal, for the clients they are
+ * family for: each active or met goal shown to the family, its values over the
+ * last PORTAL_GOAL_MONTHS months and the changes in that time. Row-level
+ * security (0165) narrows a portal session the same way; this asks for no more.
+ * No staff name, visit, service or note leaves here.
+ */
+export async function familyGoalsOf(tx: Tx, clientIds: readonly string[]): Promise<PortalGoals> {
+  const [row] = await tx.execute<{ today: string; since: string }>(
+    sql`select app.viewer_today()::text as today, (app.viewer_today() - make_interval(months => ${PORTAL_GOAL_MONTHS}))::date::text as since`,
+  );
+  const { today, since } = row!;
+  if (!clientIds.length) return { today, items: [] };
+  const rows = await tx
+    .select({ g: goals, addedOn: sql<string>`to_char(${goals.createdAt}, 'YYYY-MM-DD')` })
+    .from(goals)
+    .where(and(inArray(goals.clientId, [...clientIds]), eq(goals.shownToFamily, true), inArray(goals.status, [...PORTAL_GOAL_STATUSES])))
+    .orderBy(asc(goals.status), asc(goals.createdAt));
+  const list = rows.map((r) => goalOut(r.g, r.addedOn, r.addedOn));
+  const [points, changes] = await Promise.all([pointsOf(tx, list, since), changesOf(tx, list.map((g) => g.id))]);
+  return {
+    today,
+    items: rows.map(({ g }, i): PortalGoal => {
+      const mine = points.get(g.id)!;
+      // The chart starts when the goal was added, or at its first value when that came first, and never before `since`.
+      const start = mine[0] && mine[0].day < list[i]!.addedOn ? mine[0].day : list[i]!.addedOn;
+      const from = start > since ? start : since;
+      const all = changes.get(g.id)!;
+      return {
+        id: g.id,
+        clientId: g.clientId,
+        name: g.name,
+        measure: g.measure,
+        method: g.method,
+        target: g.target,
+        direction: g.direction,
+        status: g.status === "met" ? "met" : "active",
+        from,
+        metOn: g.status === "met" ? (all.findLast((c) => c.kind === "met")?.on ?? null) : null,
+        points: mine.map((p) => ({ day: p.day, value: p.value, of: p.of })),
+        changes: all.filter((c) => c.on >= from).map((c) => ({ on: c.on, kind: c.kind })),
+      };
     }),
   };
 }
@@ -339,6 +391,26 @@ export function goalRoutes(db: Db, opts: GoalOptions) {
       await tx.update(goals).set({ status, updatedAt: sql`now()`, updatedBy: c.var.userId }).where(eq(goals.id, id));
       await tx.insert(goalChanges).values({ goalId: id, kind: status === "active" ? "resumed" : status, byId: c.var.userId });
       await tx.insert(auditEvents).values(audit(c, "update", "goal", id, g.clientId, { status }));
+      return clientGoals(tx, g.clientId);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // GOAL-06 (D-87): whether the family sees this goal in the portal. The switch on the Goals tab saves it at once.
+  // It is not a change to the goal, so the chart marks nothing.
+  r.post("/goals/:id/family", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const { shown } = asBody(await c.req.json().catch(() => null));
+    if (typeof shown !== "boolean") throw new Invalid("Say whether the family sees this goal: true or false");
+    const input: GoalFamilyInput = { shown };
+    const body = await inTenant(c, async (tx) => {
+      const [g] = await tx.select({ clientId: goals.clientId, shownToFamily: goals.shownToFamily }).from(goals).where(eq(goals.id, id));
+      if (!g) return null;
+      if (g.shownToFamily !== input.shown) {
+        await tx.update(goals).set({ shownToFamily: input.shown }).where(eq(goals.id, id));
+        await tx.insert(auditEvents).values(audit(c, "update", "goal", id, g.clientId, { shownToFamily: input.shown }));
+      }
       return clientGoals(tx, g.clientId);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);

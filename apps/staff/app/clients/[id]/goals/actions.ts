@@ -37,3 +37,9 @@ export async function editGoal(clientId: string, goalId: string, prev: FormState
 export async function setGoalStatus(clientId: string, goalId: string, status: GoalStatus, prev: FormState, form: FormData): Promise<FormState> {
   return (await submit(prev, form, { path: `/goals/${encodeURIComponent(goalId)}/status`, method: "POST", body: { status }, refresh: refresh(clientId) })).state;
 }
+
+/** GOAL-06: whether the family sees the goal in their portal. The switch sends "on". */
+export async function setGoalFamily(clientId: string, goalId: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { shown: form.get("on") === "true" };
+  return (await submit(prev, form, { path: `/goals/${encodeURIComponent(goalId)}/family`, method: "POST", body, refresh: refresh(clientId) })).state;
+}

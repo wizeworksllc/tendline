@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
-import { DEV_PORTAL_EMAILS, portalFacilityContact, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "../src/dev-seed/names.ts";
+import { DEV_PORTAL_EMAILS, PORTAL_FAMILY_EMAIL, portalFacilityContact, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "../src/dev-seed/names.ts";
 import { seedTesters } from "../src/dev-seed/testers.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
@@ -118,6 +118,16 @@ describe("GOAL-01 goals on dev (D-72)", () => {
     expect(counts!.data).toBeGreaterThan(20);
     expect(counts!.raised).toBeGreaterThan(0);
     expect(counts!.wrong).toBe(0);
+  });
+
+  it("GOAL-06 gives the portal's family login goals with visit values to read (D-87)", async () => {
+    const [f] = await run<{ shown: number; data: number }>(sql`
+      with theirs as (select client_id from app.client_contacts where email = ${PORTAL_FAMILY_EMAIL} and relationship <> 'facility' and archived_at is null)
+      select (select count(*)::int from app.goals g where g.shown_to_family and g.status in ('active', 'met') and g.client_id in (select client_id from theirs)) as shown,
+        (select count(*)::int from app.visit_goal_data d join app.goals g on g.id = d.goal_id
+          where g.shown_to_family and g.status in ('active', 'met') and g.client_id in (select client_id from theirs)) as data`);
+    expect(f!.shown).toBeGreaterThan(0);
+    expect(f!.data).toBeGreaterThan(0);
   });
 });
 

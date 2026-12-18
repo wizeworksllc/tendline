@@ -313,6 +313,31 @@ export interface PortalWords {
   keptNote: string;
   sign: string;
 
+  /** Goals (GOAL-06, D-87): a family's place for each goal and the value from each visit. */
+  goals: string;
+  goalsLede: string;
+  /** One line on how to read a chart, above the goals. */
+  goalsHowToRead: string;
+  noGoals: string;
+  noGoalsText: string;
+  goalMeasure: string;
+  goalMethod: string;
+  goalTarget: string;
+  /** "80% or more", "1/h or fewer". */
+  goalTargetLine: (target: string, direction: "at_least" | "at_most") => string;
+  goalMetOn: (day: string) => string;
+  /** Over the chart: the months it covers. */
+  goalPeriod: (months: number) => string;
+  goalNoValues: (months: number) => string;
+  /** The chart's own words (@tendline/ui/goal-chart). */
+  goalChart: {
+    chartLabel: (goal: string) => string;
+    targetLine: (target: string, direction: "at_least" | "at_most") => string;
+    point: (day: string, value: string) => string;
+    ofTrials: (n: number) => string;
+    ofMinutes: (n: number) => string;
+  };
+
   /** Training (PORTAL-04) */
   training: string;
   trainingLede: string;
@@ -677,6 +702,25 @@ const en: PortalWords = {
   keptNote: "We keep the signed copy in Documents.",
   sign: "Sign",
 
+  goals: "Goals",
+  goalsLede: "What the team is working toward, with the value from each visit.",
+  goalsHowToRead: "Each dot is one visit. The dashed line is the target, and a dotted line marks a day the goal changed.",
+  noGoals: "No goals to show yet",
+  noGoalsText: "When the BCBA sets goals, they show here with the value from each visit.",
+  goalMeasure: "What is measured",
+  goalMethod: "How it is counted",
+  goalTarget: "Target",
+  goalTargetLine: (target, direction) => (direction === "at_least" ? `${target} or more` : `${target} or fewer`),
+  goalMetOn: (day) => `Met on ${day}`,
+  goalPeriod: (months) => `Last ${months} months`,
+  goalNoValues: (months) => `No visit values in the last ${months} months.`,
+  goalChart: {
+    chartLabel: (goal) => `${goal}: the value from each visit, with the target line`,
+    targetLine: (target, direction) => (direction === "at_least" ? `Target ${target} or more` : `Target ${target} or fewer`),
+    point: (day, value) => `${day}: ${value}`,
+    ofTrials: (n) => (n === 1 ? "out of 1 try" : `out of ${n} tries`),
+    ofMinutes: (n) => `in a ${n}-minute visit`,
+  },
   training: "Training",
   trainingLede: "Short lessons from your care team. Watch or read each one, then answer a few questions.",
   noTraining: "No training yet",
@@ -1033,6 +1077,25 @@ const es: PortalWords = {
   keptNote: "Guardamos la copia firmada en Documentos.",
   sign: "Firmar",
 
+  goals: "Metas",
+  goalsLede: "Lo que el equipo busca lograr, con el valor de cada visita.",
+  goalsHowToRead: "Cada punto es una visita. La línea de rayas es la meta, y una línea de puntos marca un día en que la meta cambió.",
+  noGoals: "Aún no hay metas para mostrar",
+  noGoalsText: "Cuando el BCBA fije metas, aparecerán aquí con el valor de cada visita.",
+  goalMeasure: "Qué se mide",
+  goalMethod: "Cómo se cuenta",
+  goalTarget: "Meta numérica",
+  goalTargetLine: (target, direction) => (direction === "at_least" ? `${target} o más` : `${target} o menos`),
+  goalMetOn: (day) => `Cumplida el ${day}`,
+  goalPeriod: (months) => `Últimos ${months} meses`,
+  goalNoValues: (months) => `No hay valores de visitas en los últimos ${months} meses.`,
+  goalChart: {
+    chartLabel: (goal) => `${goal}: el valor de cada visita, con la línea de la meta`,
+    targetLine: (target, direction) => (direction === "at_least" ? `Meta ${target} o más` : `Meta ${target} o menos`),
+    point: (day, value) => `${day}: ${value}`,
+    ofTrials: (n) => (n === 1 ? "de 1 intento" : `de ${n} intentos`),
+    ofMinutes: (n) => `en una visita de ${n} min`,
+  },
   training: "Capacitación",
   trainingLede: "Lecciones cortas de su equipo de atención. Vea o lea cada una y luego conteste unas preguntas.",
   noTraining: "Todavía no hay capacitación",

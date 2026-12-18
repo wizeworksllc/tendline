@@ -79,6 +79,7 @@ import { liveSql, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 import { portalLastActive } from "./portal-users.ts";
 import { initialsOf } from "./reports.ts";
+import { familyGoalsOf } from "./goals.ts";
 
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
@@ -183,7 +184,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     c: Context<PortalEnv>,
     action: "view" | "update" | "sign" | "export",
     entity: AuditEntity,
-    entityId: string,
+    entityId: string | null,
     clientId: string | null,
     detail: Record<string, unknown> = {},
   ): typeof auditEvents.$inferInsert => ({ actorType: "portal", actorId: c.var.portalUserId, action, entity, entityId, clientId, detail });
@@ -478,6 +479,19 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     body.homes = await agencyScope(c, (tx) => homesOf(c, tx));
     body.houseTraining = await houseTrainingOf(c);
     body.onShift = (await agencyScope(c, (tx) => rosterOf(c, tx, null)))?.onNow ?? null;
+    return c.json(body);
+  });
+
+  // GOAL-06 (D-87): the goals of the clients this person speaks for as family, with each visit's value.
+  // A facility contact gets none (row-level security, 0165, says the same). Each read is audited per client.
+  r.get("/goals", async (c) => {
+    const family = [...new Set(c.var.contacts.filter((k) => k.relationship !== "facility").map((k) => k.clientId))];
+    if (!family.length) return fail(c, 403, "NOT_FAMILY", "Goals are shown to a client's family only");
+    const body = await asPortal(c, async (tx) => {
+      const goals = await familyGoalsOf(tx, family);
+      await tx.insert(auditEvents).values(family.map((id) => auditRow(c, "view", "goal", null, id, { goals: goals.items.filter((g) => g.clientId === id).length })));
+      return goals;
+    });
     return c.json(body);
   });
 

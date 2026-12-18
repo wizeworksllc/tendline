@@ -1707,6 +1707,8 @@ export const goals = app.table("goals", {
   direction: text("direction", { enum: GOAL_DIRECTIONS }).notNull(),
   metAfter: integer("met_after").notNull().default(3),
   status: text("status", { enum: GOAL_STATUSES }).notNull().default("active"),
+  /** 0165 (GOAL-06, D-87): the family reads it in the portal while it is active or met. */
+  shownToFamily: boolean("shown_to_family").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -1,11 +1,9 @@
 // GOAL-01, GOAL-04: how a goal and its values show.
-import type { Goal, GoalMethod } from "@tendline/contracts";
-import type { Terms } from "@tendline/i18n";
+import type { Goal } from "@tendline/contracts";
 import type { Tone } from "@/components/state-label";
 
-/** A value with its unit: "80%", "12.5 min", "3.2/h", "4". */
-export const goalValue = (value: number, method: GoalMethod, terms: Pick<Terms, "goalUnit">) =>
-  `${Number.isInteger(value) ? value : value.toFixed(1)}${terms.goalUnit[method]}`;
+/** A value with its unit, the same in the staff app, the portal and the chart. */
+export { goalValue } from "@tendline/ui/goal-value";
 
 /** Met and reached are good news; paused waits; an active goal not reached yet is plain. */
 export function goalTone(g: Pick<Goal, "status"> & { reached: boolean }): Tone {
