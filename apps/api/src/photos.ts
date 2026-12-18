@@ -141,7 +141,7 @@ export function photoRoutes(db: Db, storage: StorageAdapter) {
     });
   };
   owner("/staff/:id/photo", "staffId", "No staff member with that ID");
-  owner("/clients/:id/photo", "clientId", "No client with that ID");
+  owner("/clients/:id/photo", "clientId", "No individual with that ID");
   owner("/settings/facilities/:id/photo", "facilityId", "No facility with that ID");
 
   // The reader's own photo. Support access and local development without a sign-in have no person.

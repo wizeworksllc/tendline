@@ -62,7 +62,7 @@ describe("PLAT-01 D-60 the sign-in frame", () => {
     const html = render(branding({ signIn: { logoHeight: null, line: { en: "Serving Fresno and Tulare since 2009.", es: "En Fresno y Tulare desde 2009." }, photo: null } }), { app: "staff" });
     const panel = html.slice(html.indexOf("<aside"));
     const title = panel.indexOf("Valley Oak Behavior staff app");
-    const body = panel.indexOf("For the office and supervisors: clients, plans, visits, approvals and billing.");
+    const body = panel.indexOf("For the office and supervisors: individuals, plans, visits, approvals and billing.");
     const line = panel.indexOf("Serving Fresno and Tulare since 2009.");
     const help = panel.indexOf("Can&#x27;t sign in?");
     expect(title).toBeGreaterThan(-1);

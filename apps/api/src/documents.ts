@@ -24,7 +24,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf } from "./time.ts";
 import { Invalid } from "./parse.ts";
 
-const NO_CLIENT = "No client with that ID";
+const NO_CLIENT = "No individual with that ID";
 const NO_DOCUMENT = "No document with that ID";
 
 /**

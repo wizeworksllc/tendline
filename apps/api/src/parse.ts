@@ -589,7 +589,7 @@ export function parseApproval(raw: unknown, commentRequired: boolean): { comment
 
 export function parsePlanCreate(raw: unknown): { clientId: string; type: PlanType } {
   const b = asBody(raw);
-  if (typeof b.clientId !== "string" || !UUID_RE.test(b.clientId)) throw new Invalid("Choose the client");
+  if (typeof b.clientId !== "string" || !UUID_RE.test(b.clientId)) throw new Invalid("Choose the individual");
   return { clientId: b.clientId, type: oneOf(b.type, PLAN_TYPES, "Plan type") };
 }
 
@@ -659,7 +659,7 @@ export function parsePlanSigners(raw: unknown): Array<{ role: SignerRole; name: 
     const staffId = s.staffId === undefined || s.staffId === null || s.staffId === "" ? null : s.staffId;
     if (staffId !== null && (typeof staffId !== "string" || !UUID_RE.test(staffId))) throw new Invalid(`Signer ${i + 1}: choose a staff member`);
     const contactId = s.contactId === undefined || s.contactId === null || s.contactId === "" ? null : s.contactId;
-    if (contactId !== null && (typeof contactId !== "string" || !UUID_RE.test(contactId))) throw new Invalid(`Signer ${i + 1}: choose one of the client's contacts`);
+    if (contactId !== null && (typeof contactId !== "string" || !UUID_RE.test(contactId))) throw new Invalid(`Signer ${i + 1}: choose one of the individual's contacts`);
     if (staffId !== null && contactId !== null) throw new Invalid(`Signer ${i + 1}: choose a staff member or a contact, not both`);
     return { role: oneOf(s.role, SIGNER_ROLES, `Signer ${i + 1} role`), name: requiredText(s.name, `Signer ${i + 1} name`, 1, 120), staffId, contactId };
   });

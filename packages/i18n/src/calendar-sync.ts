@@ -10,7 +10,7 @@ const en = {
     title: "My calendar",
     notConnected: "Not connected",
     lede: "Tendline can put your own visits, facility sessions, supervision, approved time off and company events in your own calendar, from a week back to 60 days ahead. Changes follow within a few minutes. Nothing is read from your calendar.",
-    never: "Each event says only what kind it is, when, and links back to Tendline. Never a client's name, initials, address, service details or notes.",
+    never: "Each event says only what kind it is, when, and links back to Tendline. Never an individual's name, initials, address, service details or notes.",
     notOffered: "You can't connect a calendar yet",
     notOfferedText: "It opens when a calendar provider is set up and Owner or Operations turn it on in Settings: Calendar sync.",
     noPerson: "Only a staff member can connect a calendar. Sign in as yourself to connect yours.",
@@ -66,7 +66,7 @@ const en = {
     sampleLink: "Link",
     samplePlace: "Place",
     neverTitle: "Never sent",
-    never: ["Client names or initials", "Addresses or places of a visit", "Service details, notes and goal data", "Anything from the calendar back into Tendline"],
+    never: ["Individuals' names or initials", "Addresses or places of a visit", "Service details, notes and goal data", "Anything from the calendar back into Tendline"],
   },
 };
 
@@ -77,7 +77,7 @@ const es: Words = {
     title: "Mi calendario",
     notConnected: "No conectado",
     lede: "Tendline puede poner sus propias visitas, sesiones en un centro, supervisión, tiempo libre aprobado y eventos de la empresa en su propio calendario, desde una semana atrás hasta 60 días adelante. Los cambios llegan en pocos minutos. Tendline no lee nada de su calendario.",
-    never: "Cada evento dice solo qué tipo es, cuándo, y un enlace a Tendline. Nunca el nombre, las iniciales, la dirección, los detalles del servicio ni las notas de un cliente.",
+    never: "Cada evento dice solo qué tipo es, cuándo, y un enlace a Tendline. Nunca el nombre, las iniciales, la dirección, los detalles del servicio ni las notas de una persona atendida.",
     notOffered: "Todavía no puede conectar un calendario",
     notOfferedText: "Podrá hacerlo cuando haya un proveedor de calendarios y el Dueño u Operaciones lo activen en Configuración: Sincronizar calendarios.",
     noPerson: "Solo un miembro del personal puede conectar un calendario. Inicie sesión con su cuenta para conectar el suyo.",
@@ -132,7 +132,7 @@ const es: Words = {
     sampleLink: "Enlace",
     samplePlace: "Lugar",
     neverTitle: "Nunca se envía",
-    never: ["Nombres o iniciales de clientes", "Direcciones o lugares de una visita", "Detalles del servicio, notas y datos de metas", "Nada del calendario de vuelta a Tendline"],
+    never: ["Nombres o iniciales de las personas atendidas", "Direcciones o lugares de una visita", "Detalles del servicio, notas y datos de metas", "Nada del calendario de vuelta a Tendline"],
   },
 };
 

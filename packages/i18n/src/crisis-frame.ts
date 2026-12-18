@@ -60,7 +60,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     ended: "Call ended",
     lasted: (n) => `The call lasted ${minutes.en(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Call started" : `Call running for ${minutes.en(n)}`),
-    client: "Client",
+    client: "Individual",
     callerIs: (c) => `Caller: ${c}`,
     noCaller: "Caller not entered",
     sendConsultant: "Send a consultant",
@@ -84,7 +84,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     leaveBody: (keep) =>
       keep === "screen"
         ? "Nothing you typed is saved until you end the call. Leaving loses it."
-        : "What you typed stays on this device for 12 hours. Open this client's call again to end it.",
+        : "What you typed stays on this device for 12 hours. Open this individual's call again to end it.",
     stay: "Stay on the call",
     leave: "Leave anyway",
   },
@@ -95,7 +95,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     ended: "Llamada terminada",
     lasted: (n) => `La llamada duró ${minutes.es(Math.max(1, n))}`,
     running: (n) => (n === 0 ? "Llamada iniciada" : `Llamada en curso desde hace ${minutes.es(n)}`),
-    client: "Cliente",
+    client: "Persona",
     callerIs: (c) => `Llama: ${c}`,
     noCaller: "Falta quién llama",
     sendConsultant: "Enviar a un consultor",
@@ -123,7 +123,7 @@ const words: Record<Lang, CrisisFrameWords> = {
     leaveBody: (keep) =>
       keep === "screen"
         ? "Nada de lo que escribió se guarda hasta que termine la llamada. Si sale, se pierde."
-        : "Lo que escribió se queda en este dispositivo durante 12 horas. Abra otra vez la llamada de este cliente para terminarla.",
+        : "Lo que escribió se queda en este dispositivo durante 12 horas. Abra otra vez la llamada de esta persona para terminarla.",
     stay: "Seguir en la llamada",
     leave: "Salir de todos modos",
   },

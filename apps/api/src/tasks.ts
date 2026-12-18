@@ -131,7 +131,7 @@ export function parseTask(body: unknown, partial: boolean): Partial<TaskInput> {
     out.assigneeId = b.assigneeId;
   }
   if (b.clientId !== undefined) {
-    if (b.clientId !== null && b.clientId !== "" && (typeof b.clientId !== "string" || !UUID.test(b.clientId))) throw new Invalid("Choose the client from the list");
+    if (b.clientId !== null && b.clientId !== "" && (typeof b.clientId !== "string" || !UUID.test(b.clientId))) throw new Invalid("Choose the individual from the list");
     out.clientId = b.clientId || null;
   }
   if (b.repeat !== undefined) out.repeat = oneOf(b.repeat, TASK_REPEATS, "Repeat");
@@ -214,7 +214,7 @@ export function taskRoutes(db: Db) {
     }
     if (input.clientId) {
       const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
-      if (!client) throw new Invalid("Choose the client from the list");
+      if (!client) throw new Invalid("Choose the individual from the list");
     }
   }
 
@@ -313,7 +313,7 @@ export function taskRoutes(db: Db) {
       if (!was) return null;
       if (!was.can.edit) throw new Invalid(was.done ? "A task that is done stays as it was" : "Only the person who made the task, the person it is for, or the office can change it");
       if (was.fromCrisisCall && (input.clientId !== undefined || input.repeat !== undefined || input.title !== undefined)) {
-        throw new Invalid("A crisis call follow-up keeps its client and does not repeat. Change its due date, notes or person");
+        throw new Invalid("A crisis call follow-up keeps its individual and does not repeat. Change its due date, notes or person");
       }
       await check(tx, input);
       const [t] = await tx.select().from(tasks).where(eq(tasks.id, id));

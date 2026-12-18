@@ -87,15 +87,15 @@ export function retentionRoutes(db: Db) {
   };
 
   r.put("/retention/holds/:clientId", async (c) => {
-    if (!UUID.test(c.req.param("clientId"))) return fail(c, 404, "NOT_FOUND", "No such client");
+    if (!UUID.test(c.req.param("clientId"))) return fail(c, 404, "NOT_FOUND", "No such individual");
     const page = await hold(c, parseRecordsHold(await c.req.json().catch(() => null)));
-    return page ? c.json(page) : fail(c, 404, "NOT_FOUND", "Only a discharged client's records can be held");
+    return page ? c.json(page) : fail(c, 404, "NOT_FOUND", "Only a discharged individual's records can be held");
   });
 
   r.delete("/retention/holds/:clientId", async (c) => {
-    if (!UUID.test(c.req.param("clientId"))) return fail(c, 404, "NOT_FOUND", "No such client");
+    if (!UUID.test(c.req.param("clientId"))) return fail(c, 404, "NOT_FOUND", "No such individual");
     const page = await hold(c, null);
-    return page ? c.json(page) : fail(c, 404, "NOT_FOUND", "Only a discharged client's records can be held");
+    return page ? c.json(page) : fail(c, 404, "NOT_FOUND", "Only a discharged individual's records can be held");
   });
 
   return r;

@@ -79,7 +79,7 @@ describe("client cards (CLIENT-04, CLIENT-06, VISIT-02)", () => {
     const off = await json<ClientCardSheet>(await call(`/clients/${client.id}/card`));
     expect(off.card).toBeNull();
     expect(off.past[0]).toMatchObject({ shortCode: first.shortCode, reason: "discharged" });
-    expect(await message(await send(`/clients/${client.id}/card`, "POST", {}))).toMatch(/discharged client gets no card/);
+    expect(await message(await send(`/clients/${client.id}/card`, "POST", {}))).toMatch(/discharged individual gets no card/);
 
     expect((await send(`/clients/${client.id}`, "PATCH", { status: "active" })).status).toBe(200);
     const back = await json<ClientCardSheet>(await call(`/clients/${client.id}/card`));

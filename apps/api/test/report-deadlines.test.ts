@@ -90,7 +90,7 @@ describe("report schedules (RPT-01, RPT-02)", () => {
     expect(made.items[0]!.next).toMatchObject({ dueOn: firstDue, state: "not_started", metOn: null, planId: null });
     expect(made.kinds.map((k) => k.type)).not.toContain("progress_report");
     expect(await message(await send(path, "POST", { templateId: template, writerId: writer, firstDue, everyMonths: 3 }))).toBe(
-      "This client already has a schedule for that report. Change it instead",
+      "This individual already has a schedule for that report. Change it instead",
     );
   });
 

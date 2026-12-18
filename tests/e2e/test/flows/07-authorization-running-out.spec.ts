@@ -48,7 +48,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   await dialog.getByLabel("Units asked for").fill("120");
   await fillDate(dialog.getByLabel("Start date"), dayFrom(endDate, 1));
   await fillDate(dialog.getByLabel("End date"), dayFrom(endDate, 182));
-  await dialog.getByLabel("Why the client still needs the service").fill("Synthetic reason: crises continue at home and the family is still learning the plan.");
+  await dialog.getByLabel("Why the individual still needs the service").fill("Synthetic reason: crises continue at home and the family is still learning the plan.");
   await save(page, "Save draft");
   await expect(panel).toContainText("Draft");
 

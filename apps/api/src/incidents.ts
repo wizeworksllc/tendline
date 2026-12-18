@@ -199,7 +199,7 @@ export function incidentRoutes(db: Db) {
       out.kindId = b.kindId;
     }
     if (b.clientId !== undefined) {
-      if (b.clientId !== null && b.clientId !== "" && (typeof b.clientId !== "string" || !UUID.test(b.clientId))) throw new Invalid("Choose the client from the list");
+      if (b.clientId !== null && b.clientId !== "" && (typeof b.clientId !== "string" || !UUID.test(b.clientId))) throw new Invalid("Choose the individual from the list");
       out.clientId = b.clientId || null;
     }
     if (b.staffIds !== undefined) {
@@ -221,7 +221,7 @@ export function incidentRoutes(db: Db) {
     }
     if (input.clientId) {
       const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
-      if (!client) throw new Invalid("Choose the client from the list");
+      if (!client) throw new Invalid("Choose the individual from the list");
     }
     if (input.staffIds?.length) {
       const found = await tx.select({ id: staff.id }).from(staff).where(inArray(staff.id, input.staffIds));

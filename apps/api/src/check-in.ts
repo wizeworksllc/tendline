@@ -140,12 +140,12 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         throw new Invalid(`This visit is booked for ${shortDay(l.detail.scheduledStart.day)}. Check in on that day`);
       }
 
-      if (input.method === "site" && !l.v.facilityId) throw new Invalid("This visit is not at a facility. Scan the client's card, or check in by hand");
+      if (input.method === "site" && !l.v.facilityId) throw new Invalid("This visit is not at a facility. Scan the individual's card, or check in by hand");
       let card: { id: string | null; state: "match" | "other_client" | "inactive" | "site" } | null = input.method === "site" ? { id: null, state: "site" } : null;
       if (input.method === "qr") {
         // Row security keeps the search inside this agency: another agency's card is unknown here.
         const [found] = await tx.select().from(cards).where(eq(cards.token, input.token!));
-        if (!found) throw new Invalid("That code isn't one of this agency's cards. Scan the client's card, or check in by hand");
+        if (!found) throw new Invalid("That code isn't one of this agency's cards. Scan the individual's card, or check in by hand");
         card = { id: found.id, state: found.deactivatedAt ? "inactive" : found.clientId !== l.detail.client.id ? "other_client" : "match" };
       }
 

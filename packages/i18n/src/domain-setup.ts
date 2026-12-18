@@ -143,7 +143,7 @@ const en: DomainSetupWords = {
   ],
 
   sendTitle: "Someone else looks after it?",
-  sendLede: "We email them these steps, with your agency's name. No client details.",
+  sendLede: "We email them these steps, with your agency's name. It names no one you serve.",
   emailLabel: "Their email",
   send: "Send to IT",
   sending: "Sending…",
@@ -229,7 +229,7 @@ const es: DomainSetupWords = {
   ],
 
   sendTitle: "¿Otra persona la administra?",
-  sendLede: "Le enviamos estos pasos por correo, con el nombre de su agencia. Sin datos de clientes.",
+  sendLede: "Le enviamos estos pasos por correo, con el nombre de su agencia. No nombra a nadie que ustedes atienden.",
   emailLabel: "Su correo",
   send: "Enviar a TI",
   sending: "Enviando…",

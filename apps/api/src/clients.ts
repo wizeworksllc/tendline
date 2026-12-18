@@ -264,7 +264,7 @@ async function overview(tx: Tx, id: string, open: { id: string }[]): Promise<Cli
 }
 
 const PAGE_SIZE = 50;
-const NOT_FOUND = "No client with that ID";
+const NOT_FOUND = "No individual with that ID";
 
 /** VISIT-10: a facility named for a client must be one of the agency's active facilities. */
 async function activeFacility(tx: Tx, id: string | null | undefined) {
@@ -595,7 +595,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       if (!client) return null;
       const [svc] = await tx.select().from(vendorServices).where(eq(vendorServices.id, input.vendorServiceId));
       if (!svc || svc.regionalCenterId !== client.regionalCenterId) {
-        throw new Invalid("Choose a service vendored with this client's Regional Center");
+        throw new Invalid("Choose a service vendored with this individual's Regional Center");
       }
       const [row] = await tx.insert(authorizations).values({ ...input, clientId: id, createdBy: c.var.userId }).returning({ id: authorizations.id });
       await tx.insert(auditEvents).values(audit(c, "create", "authorization", row!.id, id));

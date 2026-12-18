@@ -509,8 +509,8 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
       if (!course) return null;
       if (!(await lessonsOf(tx, [id])).length) throw new Invalid("This course has no lessons yet");
       const [k] = await tx.select().from(clientContacts).where(and(eq(clientContacts.id, contactId), isNull(clientContacts.archivedAt)));
-      if (!k) throw new Invalid("That contact is not one of your clients' contacts");
-      if (!k.userId || !k.portalInvitedAt || !k.email) throw new Invalid(`${k.name} can't use the family portal yet. Invite them from the client's Contacts first`);
+      if (!k) throw new Invalid("That contact is not one of your individuals' contacts");
+      if (!k.userId || !k.portalInvitedAt || !k.email) throw new Invalid(`${k.name} can't use the family portal yet. Invite them from the individual's Contacts first`);
       const [open] = await tx
         .select({ id: courseEnrollments.id })
         .from(courseEnrollments)

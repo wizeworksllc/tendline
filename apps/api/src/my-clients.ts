@@ -16,7 +16,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 
-const NOT_FOUND = "No client of yours with that ID";
+const NOT_FOUND = "No individual of yours with that ID";
 /** How many visits each list on the client screen shows. */
 const VISITS_SHOWN = 5;
 
@@ -64,7 +64,7 @@ export function myClientRoutes(db: Db) {
 
   r.get("/me/clients", async (c) => {
     const me = c.var.userId;
-    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your clients");
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your individuals");
     const body = await inTenant(c, async (tx): Promise<MyClientList> => {
       const { ids, today } = await myClientIds(tx, me);
       if (!ids.length) return { items: [], today };
@@ -89,7 +89,7 @@ export function myClientRoutes(db: Db) {
 
   r.get("/me/clients/:id", async (c) => {
     const me = c.var.userId;
-    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your clients");
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your individuals");
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const body = await inTenant(c, async (tx): Promise<MyClient | null> => {

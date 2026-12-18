@@ -4,7 +4,7 @@ import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, 
 import type { MyClient, PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep } from "@tendline/contracts";
 import type { FieldWords, Lang, Terms } from "@tendline/i18n";
 import { CallForHelp, type HelpPerson } from "@tendline/ui/call-for-help";
-import { myClient } from "@/app/clients/data";
+import { myClient } from "@/app/individuals/data";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { StepNumber } from "@/components/plan-steps";
@@ -57,7 +57,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const [branding, people] = crisis ? await Promise.all([getBranding(), myClient(plan.client.id)]) : [null, null];
   const shown = plan.sections.filter((s) => !isEmpty(plan.content[s.key]));
   // Back to where the person came from: a visit or the client. Only paths in this app.
-  const back = from?.startsWith("/") && !from.startsWith("//") ? from : `/clients/${plan.client.id}`;
+  const back = from?.startsWith("/") && !from.startsWith("//") ? from : `/individuals/${plan.client.id}`;
 
   return (
     <>

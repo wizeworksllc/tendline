@@ -17,8 +17,8 @@ const en = {
   tryAgain: "Try again",
   scanner: {
     scanCard: (firstName: string) => `Scan ${firstName}’s card`,
-    cardText: "The code is on the back of the card. It doesn’t contain the client’s name.",
-    notACard: "That code isn’t a client card. Scan the code on the back of the client’s card.",
+    cardText: "The code is on the back of the card. It doesn’t contain the individual’s name.",
+    notACard: "That code isn’t an individual’s card. Scan the code on the back of the individual’s card.",
     cameraView: "Camera view",
     cameraStarting: "Starting the camera. If your browser asks, allow it.",
     /** The browser's own question is still open: waiting, not a failure. */
@@ -39,7 +39,7 @@ const en = {
     byHand: "Check in manually",
     /** On a laptop with no camera: open this check-in on the phone instead. */
     onPhone: "Check in on your phone",
-    onPhoneText: "Point your phone’s camera at this code. It opens this check-in. The code holds no client details.",
+    onPhoneText: "Point your phone’s camera at this code. It opens this check-in. The code holds nothing about the individual.",
     onPhoneLabel: "Code that opens this check-in on a phone",
   },
   /**
@@ -97,8 +97,8 @@ const es: typeof en = {
   tryAgain: "Intentar de nuevo",
   scanner: {
     scanCard: (firstName) => `Escanee la tarjeta de ${firstName}`,
-    cardText: "El código está en el reverso de la tarjeta. No contiene el nombre del cliente.",
-    notACard: "Ese código no es de una tarjeta de cliente. Escanee el código del reverso de la tarjeta del cliente.",
+    cardText: "El código está en el reverso de la tarjeta. No contiene el nombre de la persona.",
+    notACard: "Ese código no es de una tarjeta H.E.L.P.. Escanee el código del reverso de la tarjeta de la persona.",
     cameraView: "Vista de la cámara",
     cameraStarting: "Iniciando la cámara. Si su navegador lo pide, permítalo.",
     cameraAsking: "Su navegador pide permiso para usar la cámara. Elija Permitir.",
@@ -115,7 +115,7 @@ const es: typeof en = {
     cantScan: "¿No puede escanear la tarjeta?",
     byHand: "Registrar a mano",
     onPhone: "Registre la llegada en su teléfono",
-    onPhoneText: "Apunte la cámara de su teléfono a este código. Abre este registro. El código no tiene datos del cliente.",
+    onPhoneText: "Apunte la cámara de su teléfono a este código. Abre este registro. El código no tiene datos de la persona.",
     onPhoneLabel: "Código que abre este registro en un teléfono",
   },
   place: {
