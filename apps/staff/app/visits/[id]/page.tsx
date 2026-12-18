@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
-import { getVisit, getVisitNote, visitOptions } from "../data";
+import { getVisit, getVisitGoals, getVisitNote, visitOptions } from "../data";
 import { VisitRecord } from "../visit-record";
 
 interface Props {
@@ -19,11 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VisitPage({ params }: Props) {
   const visit = await getVisit((await params).id);
   if (!visit) notFound();
-  const [options, note, user, can] = await Promise.all([
+  const [options, note, user, can, goals] = await Promise.all([
     visit.status === "scheduled" ? visitOptions() : null,
     visit.status === "scheduled" || visit.status === "cancelled" || visit.status === "missed" ? null : getVisitNote(visit.id),
     currentUser(),
     rights(),
+    visit.checkIn ? getVisitGoals(visit.id) : null,
   ]);
-  return <VisitRecord visit={visit} staff={options?.staff ?? []} facilities={options?.facilities ?? []} note={note} me={user?.id ?? null} canApprove={can.approve} />;
+  return <VisitRecord visit={visit} staff={options?.staff ?? []} facilities={options?.facilities ?? []} note={note} goals={goals?.items ?? []} me={user?.id ?? null} canApprove={can.approve} canServiceLog={can.see.serviceLog} />;
 }

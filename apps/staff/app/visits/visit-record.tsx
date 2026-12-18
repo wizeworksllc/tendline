@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { SessionNotePage, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { SessionNotePage, VisitDetail, VisitGoalValues, VisitOptions } from "@tendline/contracts";
+import { goalValue } from "@/lib/goals";
 import { Definitions, Muted } from "@/components/definitions";
 import { MaskedUci } from "@/components/masked-uci";
 import { StateLabel, type Tone } from "@/components/state-label";
@@ -24,16 +25,22 @@ export async function VisitRecord({
   staff,
   facilities,
   note,
+  goals,
   me,
   canApprove,
+  canServiceLog,
 }: {
   visit: VisitDetail;
   staff: VisitOptions["staff"];
   facilities: VisitOptions["facilities"];
   note: SessionNotePage | null;
+  /** GOAL-03: the goal data taken in the visit. */
+  goals: VisitGoalValues["items"];
   me: string | null;
   /** APPR-02: the reader may approve the visit or send it back. */
   canApprove: boolean;
+  /** VISIT-16: the reader reads whole notes, so may open the service log. */
+  canServiceLog: boolean;
 }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.record;
@@ -88,6 +95,12 @@ export async function VisitRecord({
           )}
           {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
           <Link href={`/clients/${v.client.id}`} className="btn">{t.openClient}</Link>
+          {/* VISIT-16: once the note is signed, the visit as one PDF. */}
+          {canServiceLog && note?.note?.signedAt && (
+            <a href={`/visits/${v.id}/service-log`} target="_blank" rel="noopener" className="btn">
+              {words.clinical.visit.serviceLog}
+            </a>
+          )}
           {/* D-65: rare or destructive actions go last, behind More. */}
           {scheduled && <VisitMoreMenu visit={v} />}
         </div>
@@ -241,6 +254,24 @@ export async function VisitRecord({
               ])}
             />
             <p className="text-sm text-secondary">{t.countedBy(v.staff.name)}</p>
+          </section>
+        )}
+
+        {goals.length > 0 && (
+          <section aria-labelledby="goals" className="flex flex-col gap-3">
+            <Heading level={2} size={5} id="goals" className="flex min-h-9 items-center">{words.clinical.visit.goals}</Heading>
+            <Definitions
+              rows={goals.map((g): [string, ReactNode] => {
+                return [
+                  g.goal.name,
+                  <span key={g.goal.id}>
+                    <span className="tabular-nums">{g.value === null ? "–" : goalValue(g.value, g.goal.method, terms)}</span>
+                    <span className="text-secondary"> · {terms.goalMethod[g.goal.method]}</span>
+                  </span>,
+                ];
+              })}
+            />
+            <p className="text-sm text-secondary">{words.clinical.visit.takenBy(v.staff.name)}</p>
           </section>
         )}
 
