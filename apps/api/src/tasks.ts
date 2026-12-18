@@ -21,7 +21,6 @@ import {
   type TaskInput,
   type TaskList,
   type TaskOptions,
-  type TaskRepeat,
   type TaskState,
   nextTaskDue,
 } from "@tendline/contracts";

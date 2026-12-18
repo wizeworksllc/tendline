@@ -34,7 +34,7 @@ export function TasksTable({ items, view, selected, query }: { items: Task[]; vi
   const person = view !== "mine";
   return (
     <Card>
-      <Table size="sm" stack="lg">
+      <Table size="sm" stack="xl">
         <thead>
           <tr>
             <th scope="col">{t.colTask}</th>
@@ -50,7 +50,7 @@ export function TasksTable({ items, view, selected, query }: { items: Task[]; vi
             const about = client(task);
             return (
               <tr key={task.id} aria-current={task.id === selected ? "true" : undefined} className="row-link-host">
-                <th scope="row" className="w-full max-w-0 min-w-48 font-normal @max-lg:max-w-none">
+                <th scope="row" className="w-full max-w-0 min-w-48 font-normal @max-xl:max-w-none">
                   <Link
                     href={`/tasks/${task.id}${query ? `?${query}` : ""}`}
                     scroll={false}
@@ -63,7 +63,7 @@ export function TasksTable({ items, view, selected, query }: { items: Task[]; vi
                 <td data-label={t.colClient} className={`whitespace-nowrap ${about ? "" : "text-secondary"}`}>{about ?? t.noClient}</td>
                 {person && <td data-label={t.colPerson} className="whitespace-nowrap">{task.assignee.name}</td>}
                 <td data-label={t.colDue} className="whitespace-nowrap tabular-nums">{f.dateShort(task.dueOn)}</td>
-                <td data-label={t.colState}>
+                <td>
                   <StateLabel text={terms.taskState[task.state]} tone={TASK_TONE[task.state]} />
                 </td>
               </tr>
