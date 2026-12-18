@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { CompanyCalendar, CompanyEvent } from "@tendline/contracts";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
@@ -57,7 +57,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <Link href={href(step(cal.month, -1))} className="btn btn-square max-sm:size-11" aria-label={w.previous}>
           <ChevronLeft aria-hidden className="size-4" />
         </Link>
-        <h2 className="min-w-40 text-center text-lg font-semibold" aria-live="polite">{f.label(f.month(cal.month))}</h2>
+        <Heading level={2} size={5} className="min-w-40 text-center">{f.label(f.month(cal.month))}</Heading>
         <Link href={href(step(cal.month, 1))} className="btn btn-square max-sm:size-11" aria-label={w.next}>
           <ChevronRight aria-hidden className="size-4" />
         </Link>
