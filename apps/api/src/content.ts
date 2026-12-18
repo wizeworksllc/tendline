@@ -54,6 +54,8 @@ import { Invalid } from "./parse.ts";
 import { atTime, dayOf, local, split } from "./time.ts";
 
 const NOT_FOUND = "No item with that ID";
+/** An announcement ends at the start of the day after its last day, on the agency clock. */
+const endsAt = (endsOn: string | null) => (endsOn ? sql`((${endsOn}::date + 1)::timestamp at time zone current_setting('TimeZone'))` : sql`null`);
 const textArray = (xs: readonly string[]) => `{${xs.map((x) => `"${x.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`).join(",")}}`;
 
 /** Live: published, its time has come, not past its end, not taken down. */
@@ -533,7 +535,6 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  const endsAt = (endsOn: string | null) => (endsOn ? sql`((${endsOn}::date + 1)::timestamp at time zone current_setting('TimeZone'))` : sql`null`);
 
   // POST /content: a new draft, version 1.
   r.post("/content", async (c) => {
@@ -541,14 +542,9 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
     const body = await inTenant(c, async (tx): Promise<ContentSaved> => {
       if (!(await publisher(c, tx))) throw new Forbidden();
       const input = await attachMedia(tx, null, parsed);
-      const [row] = await tx.execute<{ id: string }>(sql`
-        insert into app.content_items (kind, audience, regions, pinned, require_confirm, ends_at, created_by, updated_by)
-        values (${input.kind}, ${textArray(input.audience)}::text[], ${textArray(input.regions)}::text[], ${input.pinned}, ${input.requireConfirm},
-          ${endsAt(input.endsOn)}, ${c.var.userId}, ${c.var.userId})
-        returning id`);
-      await insertVersion(tx, row!.id, 1, input, c.var.userId);
-      await tx.insert(auditEvents).values(audit(c, "create", "content", row!.id, null, { kind: input.kind, version: 1 }));
-      return { id: row!.id, version: 1, warnings: await clientWarnings(tx, input) };
+      const id = await insertDraft(tx, input, c.var.userId);
+      await tx.insert(auditEvents).values(audit(c, "create", "content", id, null, { kind: input.kind, version: 1 }));
+      return { id, version: 1, warnings: await clientWarnings(tx, input) };
     });
     return c.json(body, 201);
   });
@@ -770,6 +766,17 @@ export async function newsWaiting(tx: Tx, me: string, roles: readonly string[]):
 async function todayOf(tx: Tx): Promise<string> {
   const [t] = await tx.execute<{ d: string }>(sql`select current_date::text as d`);
   return t!.d;
+}
+
+/** A new draft item with its first version (CONTENT-01; CONTENT-10 makes one from an answer). */
+export async function insertDraft(tx: Tx, input: ContentInput, by: string | null): Promise<string> {
+  const [row] = await tx.execute<{ id: string }>(sql`
+    insert into app.content_items (kind, audience, regions, pinned, require_confirm, ends_at, created_by, updated_by)
+    values (${input.kind}, ${textArray(input.audience)}::text[], ${textArray(input.regions)}::text[], ${input.pinned}, ${input.requireConfirm},
+      ${endsAt(input.endsOn)}, ${by}, ${by})
+    returning id`);
+  await insertVersion(tx, row!.id, 1, input, by);
+  return row!.id;
 }
 
 async function insertVersion(tx: Tx, itemId: string, version: number, input: ContentInput, by: string | null) {

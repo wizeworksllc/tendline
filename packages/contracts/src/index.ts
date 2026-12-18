@@ -3172,6 +3172,7 @@ export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
 export { isDialablePhone } from "./phone.ts";
 export * from "./tasks.ts";
 export * from "./clinical.ts";
+export * from "./questions.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -3635,6 +3636,7 @@ export const AUDIT_ENTITIES = [
   "phone_call",
   "task",
   "report_deadline",
+  "question",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3685,6 +3687,8 @@ export const NOTIFICATION_KINDS = [
   "task_overdue",
   "report_due",
   "report_late",
+  "question_asked",
+  "question_answered",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

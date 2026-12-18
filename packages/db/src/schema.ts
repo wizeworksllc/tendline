@@ -614,6 +614,19 @@ export const tasks = app.table("tasks", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** CONTENT-10: a question a staff member asked the office, and its answer (migration 0141). */
+export const officeQuestions = app.table("office_questions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  askedBy: uuid("asked_by").notNull(),
+  question: text("question").notNull(),
+  askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+  answer: text("answer").notNull().default(""),
+  answeredBy: uuid("answered_by"),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+  guideItemId: uuid("guide_item_id"),
+});
+
 /** CRISIS-06: a call to the crisis number through the phone add-on, until it is logged (migration 0094). */
 export const phoneCalls = app.table("phone_calls", {
   id: uuid("id").primaryKey().defaultRandom(),

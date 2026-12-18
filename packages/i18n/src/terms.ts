@@ -53,6 +53,7 @@ import type {
   TaskRepeat,
   TaskState,
   TaskView,
+  QuestionView,
   CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
@@ -187,6 +188,10 @@ export interface Terms {
   taskFilterEmpty: Record<TaskFilter, string>;
   /** TASK-04: My tasks and All tasks. */
   taskView: Record<TaskView, string>;
+  /** CONTENT-10: the views over questions to the office. */
+  questionView: Record<QuestionView, string>;
+  /** Why a view of questions is empty. */
+  questionViewEmpty: Record<QuestionView, string>;
   clientTab: Record<ClientTab, string>;
   clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
@@ -371,6 +376,8 @@ const en: Terms = {
     task_overdue: () => "A task of someone you supervise is overdue",
     report_due: (days) => (days === null ? "A report is due soon" : days === 0 ? "A report is due today" : days === 1 ? "A report is due tomorrow" : `A report is due in ${days} days`),
     report_late: () => "A report is past its due date",
+    question_asked: () => "A question came in for the office",
+    question_answered: () => "The office answered your question",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -389,6 +396,8 @@ const en: Terms = {
     task_overdue: "Task",
     report_due: "Report",
     report_late: "Report",
+    question_asked: "Question",
+    question_answered: "Question",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -497,6 +506,12 @@ const en: Terms = {
     done: "Tasks show here once they are marked done.",
   },
   taskView: { mine: "My tasks", made: "Given by me", all: "All tasks" },
+  questionView: { mine: "My questions", open: "Waiting", answered: "Answered" },
+  questionViewEmpty: {
+    mine: "You have not asked the office anything yet.",
+    open: "Every question has an answer.",
+    answered: "No question has an answer yet.",
+  },
   clientTab: {
     overview: "Overview",
     visits: "Visits",
@@ -806,6 +821,7 @@ const en: Terms = {
     phone_call: "Phone call",
     task: "Task",
     report_deadline: "Report schedule",
+    question: "Question to the office",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -937,6 +953,8 @@ const es: Terms = {
     task_overdue: () => "Una tarea de alguien a quien supervisa está vencida",
     report_due: (days) => (days === null ? "Un informe vence pronto" : days === 0 ? "Un informe vence hoy" : days === 1 ? "Un informe vence mañana" : `Un informe vence en ${days} días`),
     report_late: () => "Un informe pasó su fecha de entrega",
+    question_asked: () => "Llegó una pregunta para la oficina",
+    question_answered: () => "La oficina respondió su pregunta",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -955,6 +973,8 @@ const es: Terms = {
     task_overdue: "Tarea",
     report_due: "Informe",
     report_late: "Informe",
+    question_asked: "Pregunta",
+    question_answered: "Pregunta",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1063,6 +1083,12 @@ const es: Terms = {
     done: "Las tareas aparecen aquí cuando se marcan como hechas.",
   },
   taskView: { mine: "Mis tareas", made: "Dadas por mí", all: "Todas las tareas" },
+  questionView: { mine: "Mis preguntas", open: "En espera", answered: "Respondidas" },
+  questionViewEmpty: {
+    mine: "Aún no le ha preguntado nada a la oficina.",
+    open: "Todas las preguntas tienen respuesta.",
+    answered: "Ninguna pregunta tiene respuesta todavía.",
+  },
   clientTab: {
     overview: "Resumen",
     visits: "Visitas",
@@ -1372,6 +1398,7 @@ const es: Terms = {
     phone_call: "Llamada telefónica",
     task: "Tarea",
     report_deadline: "Calendario de informes",
+    question: "Pregunta a la oficina",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
