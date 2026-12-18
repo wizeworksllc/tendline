@@ -2,11 +2,13 @@
 
 Status: **Living**. Every page in every app, reviewed one at a time by Claude and Brandon until both rate it 9 out of 10 or better. How each page is tested: [page review guide](page-review-guide.md).
 
-**Done: 138 of 141 pages, 16 of 16 emails.** Update this line when a row is done.
+**Done: 138 of 141 pages, 16 of 16 emails. Parked: 3 (F02, C02, S71).** Update this line when a row is done.
 
-Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
+Status values: `todo`, `review` (Claude is driving it), `fixing` (a PR is open), `ready` (Claude checked the fix on dev at 9 or better; Brandon's score next), `later`, `parked` (left for the user testers; no Claude review yet), `done`. Scores are Design / Ease, first pass → final. A page is done only with Claude's and Brandon's final scores both at 9 or better.
 
 ## Now
+
+2026-12-17: Claude's page review is closed. 138 pages and all 16 emails are done. F02, C02 and S71 are `parked`: they need a person to sign in with a new account, and testers will check them in the next few weeks. What to check is in each row's notes. The brand colour on dev is the proper blue (Brandon changed it on purpose; the dark navy was a short step).
 
 2026-12-15: Brandon agreed with Claude's scores on every `ready` row; all are done. Left: the two-step pages (S02, F02, C02), S26 Log a crisis call and S71 Support access.
 
@@ -17,7 +19,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S01 | Sign in | `/sign-in` | none | done 2026-12-13 | 8 → 9 | 8 → 9 | #121, #122, #123 | Round 1: split frame, logo height, language switch, error text linked. Round 2: logo centred above the form (56 px default), panel content grouped in the middle, panel text colour worked out from the primary, Tab skips the forgot link. Round 3: the panel opens with what the app is for (each app its own words), the agency's line under it. Dev contact made up: (559) 555-0142, office@tk.example.org. Panel colour left until T&K sends its real colours |
-| S02 | Two-step setup | `/two-step` | any staff | done 2026-12-15 | 8 → 9 | 9 | #284 | Checked with an invited Billing user (Tess Albright, made up). One component with F02 and C02: on a phone "Add to app" opens the authenticator app (a phone cannot scan its own screen); Copy key; the steps no longer scroll. Step 3 (backup codes) checked with F02. |
+| S02 | Two-step setup | `/two-step` | any staff | done 2026-12-15 | 8 → 9 | 9 | #284 | Checked with an invited Billing user (Tess Albright, made up). One component with F02 and C02: on a phone "Add to app" opens the authenticator app (a phone cannot scan its own screen); Copy key; the steps no longer scroll. Step 3 (backup codes: copy, download, finish) not yet seen by Claude; testers check it with F02 and C02. |
 | S03 | Forgot password | `/forgot-password` | none | done 2026-12-13 | 8 → 9 | 8 → good enough | #124 | Reset answer time showed whether an account exists (733 ms vs 87 ms); the sent state had no way to send again or change the email |
 | S04 | Set password | `/set-password` | link from email | done 2026-12-13 | 7 → 9 | 7 → 9 | #125 | A used or expired link still showed the form; no account named; the 12-character rule said twice; an empty second box said "don't match" |
 | S05 | Today | `/today` | Owner, BCBA, Ops, Billing | done 2026-12-14 | 7 → 8 → 8 → 9 | 5 → 8 → 8 → 9 | #127 #128 #129 #130 | Round 4: visits card rows at top, narrow badges stack, on-call name wraps, tiles look clickable. Round 3: layout A from the design study (D-63): day strip, Needs you beside Today's visits, panels in even rows, one row per panel on a phone. Round 2: badge places, one referral link, See all on authorizations; layout after the design study. Round 1: Badges were sentences; Today ran 3 screens on a phone; "See notes" only scrolled to "And 16 more"; Needs you repeated the side panels; hours past 48 read "120 h"; units said neither used nor left; clients as initials on some panels. Fix (D-62): short badges app-wide, every panel 3 rows + count + See all to a real page (new Notes overdue page, late-referral filter), Needs you drops lines a panel shows and folds past 5, full names, days past 48 h, "units used", two columns from 1280 px, one-line dock label |
@@ -87,7 +89,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | S68 | Settings: Sidebar | `/settings/sidebar` | any staff | done 2026-12-15 | 7 → 9 | 9 | | Checked. |
 | S69 | Settings: Language | `/settings/language` | any staff | done 2026-12-15 | 7 → 9 | 9 | | Checked. |
 | S70 | Settings: other pages | `/settings/[page]` | Owner | done | | | | No page: all 17 settings pages are built; the catch-all only shows Not found. |
-| S71 | Support access | `/support` | operator ticket | later |  | |  | Needs an operator ticket. |
+| S71 | Support access | `/support` | operator ticket | parked |  | |  | Parked 2026-12-17 for the testers. Needs a second operator: the seeded request by Riley Chen waits for one. Approve it as a different platform admin (Jordan Pike or Avery Lane, synthetic dev operators). Check the waiting list, approve, the access end time and the audit entry. |
 | S72 | No access | `/no-access` | Consultant | done 2026-12-15 | 8 → 9 | 9 |  | Clear words and a way back, at 1440 and 390. |
 
 ## Consultant app (`apps/field`)
@@ -95,7 +97,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | F01 | Sign in | `/sign-in` | none | done 2026-12-14 | 9 | 9 | #121–#123 | Same sign-in frame as S01; marked done with S01 (Brandon, 2026-12-14) |
-| F02 | Two-step setup | `/two-step` | Consultant | later | | | | Goes with S02 (later) |
+| F02 | Two-step setup | `/two-step` | Consultant | parked | | | #284 | Parked 2026-12-17 for the testers. Same component as S02 (done). Test as Marco Reyes (made-up Consultant, invited). At 390 px: "Add to app" opens the authenticator, Copy key works, the steps do not scroll. Step 3 backup codes: copy, download, finish. |
 | F03 | Forgot password | `/forgot-password` | none | done 2026-12-14 | 9 | 9 | #124 | Same frame as S03; words read on dev, help line adds backup codes. Marked done with S03 (Brandon, 2026-12-14) |
 | F04 | Set password | `/set-password` | link from email | done 2026-12-14 | 9 | 9 | #125 | Same frame as S04; marked done with S04 (Brandon, 2026-12-14) |
 | F05 | Today | `/` | Consultant | done | 9 | 9 | #190 | Round 2: day order on phone, No units badge, hours written out, Sent back badge first, notes above news, body-font times and row arrows. |
@@ -173,7 +175,7 @@ Overnight 2026-12-14: Claude reviewed S07 to S72 (Owner login), the agency site 
 | # | Page | Route | Login | Status | Claude | Brandon | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C01 | Sign in | `/sign-in` | none | done | 9 | 9 |  | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
-| C02 | Two-step setup | `/two-step` | Platform admin | later |  |  | | With S02/F02 two-step |
+| C02 | Two-step setup | `/two-step` | Platform admin | parked |  |  | #284 | Parked 2026-12-17 for the testers. Same component as S02 and F02. Test as Jordan Pike (synthetic dev operator, no second factor yet). Then do S71 while still signed in. |
 | C03 | Forgot password | `/forgot-password` | none | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
 | C04 | Set password | `/set-password` | link from email | done | 9 | 9 | | Same sign-in parts as S01/S03/S04 (scored 9); marked done with them |
 | C05 | Tenants | `/tenants` | Platform admin | done | 9 | 9 | #246 #247 #248 | Break-glass tile says 0 but the menu says 1 waiting; stat numbers in code font; address takes 3 lines; "Data: Shared" unclear; footer line repeats the top line; phone card label/value pairs misaligned |
