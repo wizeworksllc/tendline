@@ -59,7 +59,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
       {view === "mine" ? (
         mine.items.length ? (
           <Card>
-            <Table size="sm" stack="lg">
+            <Table size="sm" stack="xl">
               <thead>
                 <tr>
                   <th scope="col">{w.day}</th>
@@ -110,7 +110,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
         )
       ) : review && review.items.length ? (
         <Card>
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{w.person}</th>

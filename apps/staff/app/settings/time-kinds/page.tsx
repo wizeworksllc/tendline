@@ -22,7 +22,7 @@ export default async function TimeKindsPage() {
   return (
     <SettingsPage title={t.shared.settingsNav.pages["time-kinds"].label} description={w.lede} actions={edit ? <AddTimeKindDialog /> : undefined}>
       <Card>
-        <Table size="sm" stack="md">
+        <Table size="sm" stack="xl">
           <thead>
             <tr>
               <th scope="col">{w.name}</th>
@@ -36,7 +36,7 @@ export default async function TimeKindsPage() {
               <tr key={k.id} className={k.active ? undefined : "text-secondary"}>
                 <th scope="row" className="font-semibold">{timeKindName(k, lang)}</th>
                 <td data-label={w.code} className="font-mono">{k.earningCode}</td>
-                <td data-label={w.state}><StateLabel text={k.active ? w.on : w.off} tone={k.active ? "ok" : "muted"} /></td>
+                <td><StateLabel text={k.active ? w.on : w.off} tone={k.active ? "ok" : "muted"} /></td>
                 {edit && (
                   <td className="w-px whitespace-nowrap text-end">
                     <EditTimeKindDialog kind={k} />
