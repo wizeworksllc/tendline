@@ -6,6 +6,7 @@ import type { StaffWords } from "@tendline/i18n";
 import { Newspaper, Pin, Plus, Search } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@tendline/ui/page-header";
+import { AskDialog } from "./questions/dialogs";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
@@ -75,12 +76,18 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         title={w.title}
         description={office ? w.ledeOffice : w.ledeReader}
         actions={
-          office ? (
-            <Link href="/library/new" className="btn btn-primary">
-              <Plus aria-hidden />
-              {w.newItem}
-            </Link>
-          ) : undefined
+          // CONTENT-10: questions to the office. The office answers them; anyone else asks here.
+          <>
+            <Link href="/library/questions" className="btn">{t.work.questions.see}</Link>
+            {office ? (
+              <Link href="/library/new" className="btn btn-primary">
+                <Plus aria-hidden />
+                {w.newItem}
+              </Link>
+            ) : (
+              <AskDialog color="primary" />
+            )}
+          </>
         }
       />
 

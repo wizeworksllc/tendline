@@ -209,6 +209,17 @@ Built (TASK-01 to TASK-04, D-77). No mockup: the staff page is a list with the o
 | Today: tasks line | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | TASK-04 | Built. A "Needs you" line with the person's overdue and due today ("2 tasks overdue, 1 due today"), opening Tasks filtered to overdue (or due soon) |
 | My tasks (phone) | field | `/tasks`, `/tasks/[id]` | none: a list like My training | TASK-04, TASK-01 to TASK-03 | Built. Opened from Me ("2 overdue", "1 due today" or "3 to do"); Me stays lit. Rows: title, due day and client, a state badge; the whole row opens the task. The task: title, state and due day, notes, from, client, repeats, then an optional note and Mark done in the footer above the dock. A notice about a task opens it |
 
+## Questions to the office
+
+Built (CONTENT-10, D-79). No mockup: a list like Tasks and a record page like an article.
+
+| Screen | App | Route | Mockup | Requirements | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Questions | staff | `/library/questions` | none: a list like Tasks | CONTENT-10 | Built. From News and library ("See questions", and "Ask the office" for anyone who doesn't publish). Owner and Operations get tabs Waiting (oldest first), Answered and My questions with counts; anyone else sees their own. Rows: the question (one link, D-64), who asked (office tabs), when, Waiting or Answered. "Ask the office" is a dialog with one field and a line asking not to name a client |
+| Question | staff | `/library/questions/[id]` | none | CONTENT-10 | Built. The question, the answer (or that it waits), who asked and when, who answered and when. Owner and Operations get Answer (Change answer once answered) in a dialog, and "Make a guide", which makes a draft article and opens it in the editor; once made, Open guide |
+| Today: questions line | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | CONTENT-10 | Built. For Owner and Operations, "3 questions waiting for an answer" in Needs you, opening Questions |
+| Questions (phone) | field | `/library/questions`, `/library/questions/new`, `/library/questions/[id]` | none: lists like My tasks | CONTENT-10 | Built. A row under the News and library shelves ("2 waiting for an answer"). The list has Ask the office; asking is its own page with Send in the footer above the dock. A question shows its answer and who gave it; a notice about an answer opens it |
+
 ## Still to mock up
 
 Nothing. Every screen above has a mockup. Add a row here when a new screen is planned, before it is built.

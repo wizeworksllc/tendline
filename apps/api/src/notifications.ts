@@ -29,6 +29,7 @@ type Row = {
   content_title: string | null;
   /** TASK-01, TASK-03: a staff name only: who gave the task, or whose task is overdue. Never the task's words or client. */
   task_person: string | null;
+  question_person: string | null;
 };
 
 /** Where a notice opens, and its subject in a few words. */
@@ -65,6 +66,9 @@ function shape(r: Row, me: string): Notification {
     case "report_due":
     case "report_late":
       return { ...base, href: r.client_id ? `/clients/${r.client_id}/plans` : "/reports/deadlines", subject: r.person };
+    case "question_asked":
+    case "question_answered":
+      return { ...base, href: `/library/questions/${r.entity_id}`, subject: r.question_person };
   }
 }
 
@@ -90,7 +94,10 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
         where n.kind in ('content_reminder', 'content_published') and ci.id = n.entity_id and ci.archived_at is null) as content_title,
       (select case when n.kind = 'task_assigned' then coalesce(tm.name, ta.name) else ta.name end
         from app.tasks tk join app.staff ta on ta.id = tk.assignee_id left join app.staff tm on tm.id = tk.created_by
-        where n.kind in ('task_assigned', 'task_overdue') and tk.id = n.entity_id) as task_person
+        where n.kind in ('task_assigned', 'task_overdue') and tk.id = n.entity_id) as task_person,
+      (select case when n.kind = 'question_asked' then qa.name else qb.name end
+        from app.office_questions q join app.staff qa on qa.id = q.asked_by left join app.staff qb on qb.id = q.answered_by
+        where n.kind in ('question_asked', 'question_answered') and q.id = n.entity_id) as question_person
     from app.notifications n
     left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
     left join app.clients ac on ac.id = a.client_id

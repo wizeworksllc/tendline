@@ -102,6 +102,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // TASK-01 to TASK-04: everyone works their own tasks; the handler keeps "All tasks" to Owner and Operations.
   [READ, p("/tasks(/.*)?"), need("tasks", "read")],
+  // CONTENT-10: anyone who reads News and library asks the office; the handler lets only Owner and Operations answer.
+  ["*", p("/questions(/.*)?"), need("content", "read")],
   [WRITE, p("/tasks(/.*)?"), need("tasks", "write")],
 
   // Billing.
