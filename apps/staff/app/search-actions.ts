@@ -38,7 +38,7 @@ export async function searchRecords(): Promise<PaletteRecord[]> {
           ...(parts.length ? { description: parts.join(" · ") } : {}),
           initials: short,
           keywords: [c.uci ?? "", short, short.split("").join(".") + "."].filter(Boolean),
-          href: `/clients/${c.id}`,
+          href: `/individuals/${c.id}`,
         };
       })
     : [];

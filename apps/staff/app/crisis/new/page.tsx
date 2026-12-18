@@ -5,7 +5,7 @@ import type { CrisisClient, PlanSectionTemplate, PlanStep } from "@tendline/cont
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { AlertTriangle, Siren } from "@tendline/ui/icons";
-import { listStaff } from "@/app/clients/data";
+import { listStaff } from "@/app/individuals/data";
 import { SectionBody } from "@/app/plans/plan-record";
 import { redirect } from "next/navigation";
 import { roleCan } from "@tendline/contracts";

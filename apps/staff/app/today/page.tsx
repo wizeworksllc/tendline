@@ -17,11 +17,11 @@ import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
 import { getReport, myReportsDue, overdueNotes } from "@/app/reports/data";
 import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, TeamSupervision, WaitingReview } from "./panels";
-import { listClients } from "@/app/clients/data";
+import { listClients } from "@/app/individuals/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
 import { getGeneral } from "@/app/settings/general/data";
-import { listRegionalCenters } from "@/app/settings/regional-centers/data";
+import { listRegionalCenters } from "@/app/regional-centers/data";
 import { getPrivatePay } from "@/app/billing/private-pay/data";
 import { getNoteTemplates } from "@/app/settings/note-templates/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
@@ -156,7 +156,7 @@ export default async function TodayPage() {
   const setupSteps = general && centers
     ? [
         { done: !!(general.profile.legalName && general.profile.mainPhone && general.profile.mailingAddress), text: t.setup.details, href: "/settings/general" },
-        { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/settings/regional-centers" },
+        { done: centers.some((c) => c.serviceCount > 0) || !!privatePay?.customers.length, text: t.setup.billing, href: "/regional-centers" },
         // Only once a center has services: an agency that bills only private pay has no service kinds to template.
         ...(kinds.size ? [{ done: [...kinds].every((k) => templated.has(k)), text: t.setup.notes, href: "/settings/note-templates" }] : []),
         // VISIT-08: once there is a plan template, one of them holds the target behaviors consultants count.
@@ -245,7 +245,7 @@ export default async function TodayPage() {
       tone: "error",
       title: t.unauthorized.title(clients.attention.unauthorized),
       detail: t.unauthorized.text,
-      href: "/clients?attention=unauthorized",
+      href: "/individuals?attention=unauthorized",
       action: t.seeClients,
     });
   }
@@ -337,7 +337,7 @@ export default async function TodayPage() {
       tone: "info",
       title: one ? t.noPlan.one(listName(one)) : t.noPlan.many(planless.length),
       detail: t.noPlan.text,
-      href: one ? `/clients/${one.id}/plans` : "/clients?attention=intake&bcba=me",
+      href: one ? `/individuals/${one.id}/plans` : "/individuals?attention=intake&bcba=me",
       action: one ? t.noPlan.start : words.clients.list.title,
     });
   }
@@ -450,7 +450,7 @@ export default async function TodayPage() {
       key: "ending",
       title: t.authEnding,
       count: clients.attention.ending,
-      href: "/clients?attention=ending&sort=ending",
+      href: "/individuals?attention=ending&sort=ending",
       node: <AuthEnding items={ending} count={clients.attention.ending} today={today0} />,
     });
   }

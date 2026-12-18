@@ -14,7 +14,7 @@ describe("clients list (page review S08)", () => {
     const es = staffWords("es").clients.list;
     const line = (w: typeof en, n: number[]) => [w.activeCount(n[0]!), ...CLIENT_ATTENTION.map((a, i) => w.attention[a].count(n[i + 1]!))].join(" · ");
     expect(line(en, [49, 3, 9, 8])).toBe("49 active · 3 ending in 30 days · 9 with no open authorization · 8 with no plan");
-    expect(line(es, [1, 1, 2, 8])).toBe("1 activo · 1 termina en 30 días · 2 sin autorización abierta · 8 sin plan");
+    expect(line(es, [1, 1, 2, 8])).toBe("1 activa · 1 termina en 30 días · 2 sin autorización abierta · 8 sin plan");
   });
 
   it("CLIENT-01 CLIENT-02 says each count under the title in its Show pill's words (page review S08)", () => {
@@ -25,7 +25,7 @@ describe("clients list (page review S08)", () => {
       }
     }
     // The pills and the line come from one list, and each count links to its pill's filter.
-    const page = read("app/clients/page.tsx");
+    const page = read("app/individuals/page.tsx");
     expect(page).toContain("const shows = CLIENT_ATTENTION.map(");
     expect(page).toContain("<Link href={s.href} className=\"link link-primary\">{s.words.count(s.count)}</Link>");
     expect(page).toContain("...shows.map((s) => ({ label: s.words.pill, href: s.href,");
@@ -48,7 +48,7 @@ describe("clients list (page review S08)", () => {
   });
 
   it("CLIENT-01 uses the same compact table as Approvals, with lines that never wrap", () => {
-    const table = read("app/clients/clients-table.tsx");
+    const table = read("app/individuals/clients-table.tsx");
     expect(table).toMatch(/<Table size="sm"/);
     expect(table).toContain("{w.center}");
     expect(table).toContain("next.serviceKind ? words.service[next.serviceKind]");
@@ -56,11 +56,11 @@ describe("clients list (page review S08)", () => {
   });
 
   it("CLIENT-01 keeps a phone's filters behind one button, with Export", () => {
-    const filters = read("app/clients/filters.tsx");
+    const filters = read("app/individuals/filters.tsx");
     expect(filters).toContain("<DrawerContent side=\"bottom\">");
     expect(filters).toContain("sm:hidden");
     expect(filters).toContain("{w.exportList}");
-    expect(read("app/clients/page.tsx")).toContain('className="btn max-sm:hidden"');
+    expect(read("app/individuals/page.tsx")).toContain('className="btn max-sm:hidden"');
     // The filter pills are one row everywhere: a phone scrolls it instead of wrapping it into two.
     expect(read("components/filter-pills.tsx")).toContain("<ScrollStrip");
   });

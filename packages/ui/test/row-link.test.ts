@@ -32,15 +32,15 @@ const ROWS: [string, string][] = [
   ["CONTENT-01 library", "apps/staff/app/library/page.tsx"],
   ["LMS-01 courses", "apps/staff/app/training/page.tsx"],
   ["BILL-01 billing centers", "apps/staff/app/billing/page.tsx"],
-  ["CLIENT-01 a client's visits", "apps/staff/app/clients/[id]/visits-table.tsx"],
-  ["VISIT-10 facilities", "apps/staff/app/settings/facilities/facilities-table.tsx"],
+  ["CLIENT-01 a client's visits", "apps/staff/app/individuals/[id]/visits-table.tsx"],
+  ["VISIT-17 community partners", "apps/staff/app/community-partners/partners-table.tsx"],
   ["TEN-06 console tenants", "apps/console/app/tenants/page.tsx"],
   ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
 ];
 
 /** Tables whose rows have one main destination and other controls on top (D-64, amended). */
 const MAIN_ROWS: [string, string][] = [
-  ["CLIENT-01 clients list", "apps/staff/app/clients/clients-table.tsx"],
+  ["CLIENT-01 clients list", "apps/staff/app/individuals/clients-table.tsx"],
   ["VISIT-01 visits list", "apps/staff/app/visits/visits-table.tsx"],
   ["DASH-02 overdue notes", "apps/staff/app/visits/notes/page.tsx"],
   ["PLAT-07 users", "apps/staff/app/settings/users/page.tsx"],

@@ -86,7 +86,7 @@ export async function BillingView({ r, query }: { r: BillingReport; query: Recor
               icon={<Receipt aria-hidden />}
               title={w.emptyTitle}
               description={w.emptyText}
-              actions={<Link href="/settings/regional-centers" className="btn">{w.emptyAction}</Link>}
+              actions={<Link href="/regional-centers" className="btn">{w.emptyAction}</Link>}
             />
           </CardBody>
         </Card>

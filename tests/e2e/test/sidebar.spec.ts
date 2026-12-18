@@ -14,7 +14,7 @@ test("NAV-03 NAV-04 folds to a 68 px rail and back by the button and by Ctrl+[, 
   test.skip(info.project.name === "phone", "Under 1024 px the dock takes the sidebar's place (NAV-11)");
   // The demo agency speaks Spanish by default; this test reads the English button names.
   await page.context().addCookies([{ name: "tl_lang", value: "en", url: ORIGINS.staff }]);
-  await page.goto(`${ORIGINS.staff}/clients`, { waitUntil: "networkidle" });
+  await page.goto(`${ORIGINS.staff}/individuals`, { waitUntil: "networkidle" });
   const startedFolded = (await width(page)) < 100;
   if (startedFolded) {
     await page.getByRole("button", { name: "Expand sidebar" }).click();

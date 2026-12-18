@@ -55,7 +55,7 @@ describe("client overview renewal words (AUTH-06)", () => {
 });
 
 describe("client overview layout (CLIENT-01)", () => {
-  const record = readFileSync(new URL("../app/clients/client-record.tsx", import.meta.url), "utf8");
+  const record = readFileSync(new URL("../app/individuals/client-record.tsx", import.meta.url), "utf8");
 
   it("CLIENT-01 section headings are panel size, not page-title size", () => {
     expect(record).not.toMatch(/<h2 id=/);

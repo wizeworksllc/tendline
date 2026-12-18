@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { roleCan } from "@tendline/contracts";
 import { getBranding } from "@/lib/api";
 import { currentUser } from "@/lib/session";
-import { getContacts, listStaff } from "@/app/clients/data";
+import { getContacts, listStaff } from "@/app/individuals/data";
 
 import { getPlan, people, planReviewers } from "../data";
 import { PlanRecord } from "../plan-record";

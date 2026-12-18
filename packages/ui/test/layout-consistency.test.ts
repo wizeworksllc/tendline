@@ -189,7 +189,7 @@ describe("layout standard (D-65)", () => {
     expect(read("packages/ui/package.json")).toContain('"./more-menu"');
     expect(read("apps/staff/app/visits/visit-record.tsx")).toContain("<VisitMoreMenu");
     expect(read("apps/staff/app/visits/visit-record.tsx")).not.toContain("<CancelVisitDialog");
-    expect(read("apps/staff/app/clients/[id]/layout.tsx")).toContain("<ClientMoreMenu");
+    expect(read("apps/staff/app/individuals/[id]/layout.tsx")).toContain("<ClientMoreMenu");
   });
 });
 
@@ -205,7 +205,7 @@ const FIXED_TABLES: Record<string, string> = {
   "apps/staff/app/settings/mileage/page.tsx": "mileage rates: start date, rate, remove",
   "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
   "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",
-  "apps/staff/app/settings/regional-centers/dialogs.tsx": "a service's rate history, in a dialog",
+  "apps/staff/app/regional-centers/dialogs.tsx": "a service's rate history, in a dialog",
 };
 
 describe("lists on a phone (D-65)", () => {

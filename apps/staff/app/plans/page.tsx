@@ -7,7 +7,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { StatusTabs } from "@/components/status-tabs";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
-import { listStaff } from "@/app/clients/data";
+import { listStaff } from "@/app/individuals/data";
 import { listPlans, people, planTemplates, type PlanFilters } from "./data";
 import { NewPlanDialog } from "./dialogs";
 import { PlanFilters as Filters, PlanSearch, PlansTable } from "./plans-table";

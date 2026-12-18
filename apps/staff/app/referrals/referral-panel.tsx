@@ -79,7 +79,7 @@ open ? <ReferralDecisions referral={r} bcbas={bcbas} /> : undefined
             <AlertContent>
               <AlertTitle>{w.existingTitle}</AlertTitle>
               <AlertDescription>
-                <Link href={`/clients/${r.existingClient.id}`} className="link font-semibold">
+                <Link href={`/individuals/${r.existingClient.id}`} className="link font-semibold">
                   {r.existingClient.firstName} {r.existingClient.lastName}
                 </Link>{" "}
                 {w.existingText}
@@ -89,7 +89,7 @@ open ? <ReferralDecisions referral={r} bcbas={bcbas} /> : undefined
         )}
 
         {r.clientId && (
-          <Link href={`/clients/${r.clientId}`} className="btn self-start">{w.openRecord}</Link>
+          <Link href={`/individuals/${r.clientId}`} className="btn self-start">{w.openRecord}</Link>
         )}
 
         <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>dd]:max-sm:mb-2.5 [&>dt]:max-sm:text-sm">

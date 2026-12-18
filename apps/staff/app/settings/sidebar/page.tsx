@@ -38,7 +38,7 @@ export default async function SidebarSettingsPage() {
                 <ListRow key={p.clientId} className="items-center gap-3">
                   <Avatar size="sm" aria-hidden>{p.initials}</Avatar>
                   <ListColGrow className="flex min-w-0 flex-col">
-                    <Link href={`/clients/${p.clientId}`} className="link link-hover font-semibold">{p.initials}</Link>
+                    <Link href={`/individuals/${p.clientId}`} className="link link-hover font-semibold">{p.initials}</Link>
                     <span className="text-sm text-secondary">{p.services.map((s) => terms.service[s]).join(", ")}</span>
                   </ListColGrow>
                   <PinButton clientId={p.clientId} pinned size="sm" />

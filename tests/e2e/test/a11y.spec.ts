@@ -29,7 +29,9 @@ const GROUPS: Group[] = [
     screens: [
       { path: "/today" },
       { path: "/approvals", open: 'main a[href*="visit="]' },
-      { path: "/clients", open: 'main a[href^="/clients/"]:not([href^="/clients/export"])' },
+      { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"])' },
+      { path: "/regional-centers" },
+      { path: "/community-partners", open: 'main a[href^="/community-partners/"]' },
       { path: "/referrals", open: 'main a[href*="referral="]' },
       { path: "/visits" },
       { path: "/visits/list" },

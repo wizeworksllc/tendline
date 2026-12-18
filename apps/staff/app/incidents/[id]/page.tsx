@@ -61,7 +61,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                 <MetadataItem label={t.place}>{incident.place}</MetadataItem>
                 <MetadataItem label={t.kind}>{kind}</MetadataItem>
                 <MetadataItem label={t.colClient}>
-                  {incident.client ? <Link href={`/clients/${incident.client.id}/incidents`} className="link">{clientLabel(incident, t)}</Link> : clientLabel(incident, t)}
+                  {incident.client ? <Link href={`/individuals/${incident.client.id}/incidents`} className="link">{clientLabel(incident, t)}</Link> : clientLabel(incident, t)}
                 </MetadataItem>
                 <MetadataItem label={t.staffInvolved}>{incident.staff.length ? incident.staff.map((s) => s.name).join(", ") : <span className="text-secondary">{t.staffNone}</span>}</MetadataItem>
                 <MetadataItem label={t.whatHappened}><span className="whitespace-pre-line">{incident.whatHappened}</span></MetadataItem>

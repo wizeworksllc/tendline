@@ -54,7 +54,7 @@ async function sendNewVersion(browser: Browser, client: string): Promise<{ planI
     await page.goto(`${ORIGINS.staffTk}/plans/${draft}`);
   } else {
     // CLIENT-02: a signed plan is locked; a change starts a new version from it.
-    await page.goto(`${ORIGINS.staffTk}/clients/${client}/plans`);
+    await page.goto(`${ORIGINS.staffTk}/individuals/${client}/plans`);
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: PLAN }) }).filter({ hasText: "In use" });
     await row.getByRole("button", { name: "Start review" }).click();
     await page.getByRole("dialog", { name: "Start a review" }).getByRole("button", { name: "Start review" }).click();
@@ -148,7 +148,7 @@ async function signedOnRecord(staff: Page, planId: string, client: string): Prom
     return { status: r.status, type: r.headers.get("content-type") ?? "" };
   }, `/plans/${planId}/pdf`);
   expect(pdf).toEqual({ status: 200, type: expect.stringContaining("application/pdf") });
-  await staff.goto(`${ORIGINS.staffTk}/clients/${client}/plans`);
+  await staff.goto(`${ORIGINS.staffTk}/individuals/${client}/plans`);
   await expect(staff.getByRole("row").filter({ has: staff.locator(`a[href="/plans/${planId}"]`) })).toContainText("In use");
 }
 

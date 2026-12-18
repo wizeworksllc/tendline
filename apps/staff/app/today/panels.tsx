@@ -278,7 +278,7 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
       title={t.authEnding}
       count={count}
       footer={
-        <Link href="/clients?attention=ending&sort=ending" className={SEE_ALL}>
+        <Link href="/individuals?attention=ending&sort=ending" className={SEE_ALL}>
           {t.seeAll(count)}
         </Link>
       }
@@ -290,7 +290,7 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
           return (
             <ListRow key={c.id} className="relative flex-col items-stretch gap-1.5 px-0 py-2.5">
               <span className="flex flex-col gap-0.5">
-                <Link href={`/clients/${c.id}`} className="link link-hover font-semibold row-link">
+                <Link href={`/individuals/${c.id}`} className="link link-hover font-semibold row-link">
                   {listName(c)}
                 </Link>
                 <span className="text-sm text-secondary">

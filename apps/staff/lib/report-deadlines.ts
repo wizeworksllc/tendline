@@ -24,4 +24,4 @@ export function dueTone(d: ReportDue, today: string): Tone {
 }
 
 /** Where a due report is worked on: the plan being written, else the client's plans. */
-export const dueHref = (d: ReportDue) => (d.planId ? `/plans/${d.planId}` : `/clients/${d.client.id}/plans`);
+export const dueHref = (d: ReportDue) => (d.planId ? `/plans/${d.planId}` : `/individuals/${d.client.id}/plans`);

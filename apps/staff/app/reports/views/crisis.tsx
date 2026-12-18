@@ -109,7 +109,7 @@ export async function CrisisView({ r, query }: { r: CrisisReport; query: Record<
                           {x.minutes !== null && ` · ${minutesText(x.minutes, lang)}`}
                         </span>
                       </th>
-                      <td data-label={w.client}><Link href={`/clients/${x.clientId}`} className="link link-hover whitespace-nowrap">{x.name}</Link></td>
+                      <td data-label={w.client}><Link href={`/individuals/${x.clientId}`} className="link link-hover whitespace-nowrap">{x.name}</Link></td>
                       <td data-label={w.takenBy} className="whitespace-nowrap">{x.takenBy}</td>
                       <td data-label={w.outcome}>{terms.crisisOutcome[x.outcome]}</td>
                       <td data-label={w.followUp}>

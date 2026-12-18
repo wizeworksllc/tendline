@@ -1,4 +1,4 @@
-// Settings: Facilities (VISIT-10, CLIENT-01). Group homes, day programs and
+// The places on Community partners (VISIT-10, CLIENT-01). Group homes, day programs and
 // supported living sites. A visit at one checks in by the phone's location
 // against the facility's address, so each address is geocoded when it is
 // saved or changed. The list is open to all staff, to name a client's

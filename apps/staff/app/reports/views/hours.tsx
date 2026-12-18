@@ -227,7 +227,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
                     </span>
                   </th>
                   <td data-label={h.client}>
-                    <Link href={`/clients/${v.client.id}`} className="link link-hover whitespace-nowrap row-link-over">{fullName(v.client)}</Link>
+                    <Link href={`/individuals/${v.client.id}`} className="link link-hover whitespace-nowrap row-link-over">{fullName(v.client)}</Link>
                   </td>
                   <td data-label={h.service} className="hidden @2xl:table-cell">{v.service}</td>
                   <td data-label={h.hours} className="text-end whitespace-nowrap tabular-nums">{hours(v.hours)}</td>
@@ -284,7 +284,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
                   </th>
                   <td data-label={h.facility}>
                     <span className="flex flex-col gap-0.5">
-                      <Link href={`/settings/facilities/${x.facility.id}`} className="link link-hover">{x.facility.name}</Link>
+                      <Link href={`/community-partners/${x.facility.id}`} className="link link-hover">{x.facility.name}</Link>
                       {x.topic && <span className="text-sm text-secondary">{x.topic}</span>}
                     </span>
                   </td>

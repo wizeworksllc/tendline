@@ -1,4 +1,4 @@
-// Settings: Regional Centers, their vendored services and rates (PLAT-07).
+// Regional Centers, their vendored services and rates (PLAT-07).
 import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {

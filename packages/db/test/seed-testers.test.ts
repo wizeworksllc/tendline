@@ -132,6 +132,17 @@ describe("GOAL-01 goals on dev (D-72)", () => {
   });
 });
 
+describe("CLIENT-09 diagnoses on dev (D-89)", () => {
+  it("CLIENT-09 gives most clients a diagnosis, never dated before they were born or after today", async () => {
+    const [counts] = await run<{ clients: number; with: number; wrong: number }>(sql`
+      select (select count(*)::int from app.clients) as clients,
+        (select count(distinct client_id)::int from app.client_diagnoses) as with,
+        (select count(*)::int from app.client_diagnoses d join app.clients c on c.id = d.client_id where d.diagnosed_on < c.dob or d.diagnosed_on > current_date) as wrong`);
+    expect(counts!.with).toBeGreaterThan(counts!.clients / 2);
+    expect(counts!.wrong).toBe(0);
+  });
+});
+
 describe("GOAL-06 full charts for the portal's family login on dev (D-87)", () => {
   it("GOAL-06 fills a chart with too few visits once, each approved with a signed note and clear of the consultant's other visits", async () => {
     const points = sql`

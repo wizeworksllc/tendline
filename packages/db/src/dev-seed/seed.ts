@@ -32,6 +32,7 @@ import { seedTimeOff } from "./time-off.ts";
 import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
+import { seedDiagnoses } from "./diagnoses.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
 import { seedChecklists, seedStaffFiles } from "./staff-files.ts";
 import { seedCalendar } from "./calendar.ts";
@@ -381,6 +382,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(said ? `${t.slug}: ${said} team messages` : `${t.slug}: already has team messages, or too few staff; left as is`);
       const people = await withTenant(db, { tenantId: t.id }, (tx) => seedPeople(tx, t.slug));
       lines.push(people ? `${t.slug}: ${people} team members and contacts` : `${t.slug}: already has client teams, left as is`);
+      const diagnosed = await withTenant(db, { tenantId: t.id }, (tx) => seedDiagnoses(tx, t.slug));
+      lines.push(diagnosed ? `${t.slug}: ${diagnosed} diagnoses` : `${t.slug}: already has diagnoses, or no clients; left as is`);
       if (put) {
         const files = await withTenant(db, { tenantId: t.id }, (tx) => seedDocuments(tx, t.slug, t.id, put));
         lines.push(files ? `${t.slug}: ${files} documents in storage` : `${t.slug}: already has documents, left as is`);

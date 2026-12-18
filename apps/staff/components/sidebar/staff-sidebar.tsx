@@ -78,7 +78,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
               id: p.clientId,
               initials: p.initials,
               detail: p.services.map((s) => k.service[s]).join(", "),
-              href: `/clients/${p.clientId}`,
+              href: `/individuals/${p.clientId}`,
             })),
           }
         : null,

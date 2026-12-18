@@ -23,6 +23,12 @@ const config: NextConfig = {
   // build reloads on its next move instead of failing (version skew).
   deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   outputFileTracingRoot: resolve(process.cwd(), "../.."),
+  // D-89: pages that moved. Bookmarks, old notices and emailed links still open.
+  redirects: async () => [
+    { source: "/clients/:path*", destination: "/individuals/:path*", permanent: true },
+    { source: "/settings/regional-centers/:path*", destination: "/regional-centers/:path*", permanent: true },
+    { source: "/settings/facilities/:path*", destination: "/community-partners/:path*", permanent: true },
+  ],
 };
 
 export default config;

@@ -58,7 +58,6 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
   {
     id: "billing",
     entries: [
-      { slug: "regional-centers", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "holidays", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "mileage", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "payroll-file", req: "PAY-01", sprint: "", need: AGENCY },
@@ -71,7 +70,6 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
     entries: [
       { slug: "note-templates", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "plan-templates", req: "CLIENT-03", sprint: "", need: AGENCY },
-      { slug: "facilities", req: "VISIT-10", sprint: "", need: AGENCY },
       { slug: "visit-verification", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "report-deadlines", req: "RPT-03", sprint: "", need: AGENCY },
       { slug: "supervision", req: "SUP-02", sprint: "", need: AGENCY },

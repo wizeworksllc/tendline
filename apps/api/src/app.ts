@@ -9,6 +9,7 @@ import { mailBrand } from "@tendline/mail";
 import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
+import { diagnosisRoutes } from "./diagnoses.ts";
 import { documentRoutes } from "./documents.ts";
 import { photoRoutes } from "./photos.ts";
 import { staffDocumentRoutes } from "./staff-documents.ts";
@@ -381,6 +382,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", renewalRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
+  app.route("/", diagnosisRoutes(db));
   // The staff app's own address: the host this request came through.
   const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
   app.route("/", trainingRoutes(db, { email, storage, portal, staffApp, art }));

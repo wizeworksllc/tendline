@@ -63,7 +63,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
 3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
-4. **Caseload**: Referrals, Messages, Clients, Visits, Plans, Training.
+4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
 7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name, role and a settings button; under a Stone divider, the "Powered by Tendline" credit.
@@ -87,7 +87,9 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
 | Messages | `Mail` | `/messages` | Owner, Ops | Messages from the website's contact page not marked done | WEB-16 |
-| Clients | `Users` | `/clients` | All staff roles | – | CLIENT-01 |
+| Individuals | `Users` | `/individuals` | All staff roles | – | CLIENT-01 |
+| Regional Centers | `Landmark` | `/regional-centers` | Owner, Ops, Billing | – | PLAT-07 |
+| Community partners | `Building2` | `/community-partners` | Owner, Ops, Billing | – | VISIT-17 |
 | Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
 | Training | `GraduationCap` | `/training` | Owner, Ops, BCBA, Consultant | – | LMS-02 |
@@ -176,7 +178,7 @@ Decided default: included in the staff app, because supervisors return to the sa
 
 ## 12. Language and white-label (NAV-12, NAV-13)
 
-- Every string comes from `@tendline/i18n` (`nav.today`, `nav.approvals`, …). Labels pass through the tenant's terminology overrides (for example "Clients" becomes "Individuals").
+- Every string comes from `@tendline/i18n` (`nav.today`, `nav.approvals`, …). Labels pass through the tenant's terminology overrides (for example "Individuals" becomes "Members").
 - Design for Spanish at about 30% longer: labels are one line with an ellipsis, and the full text appears in a tooltip only when truncated.
 - The staff app is bilingual (NAV-12, built): the person picks English or Español in Settings: Language, saved for the person on every device.
 - The consultant app is bilingual (VISIT-11, built): the person picks English or Español on Me. Times keep a no-break space before AM and inside "a. m.", so a line never splits them.
@@ -190,7 +192,7 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 | Part | Behavior |
 |---|---|
 | Opening | Lists **Go to**: the places this role sees, in sidebar order, then Settings. Nothing else, so it opens short |
-| Typing | Adds the people who match, under **Clients** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
+| Typing | Adds the people who match, under **Individuals** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
 | Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) |
 | Privacy | `GET /api/v1/search-index` returns names, UCI and status only, and writes one audit event per read (PLAT-03). The words typed stay in the browser: never in a URL, a log or a request |
 | Choosing | Enter or a click opens the record's page and closes the palette. Esc or a backdrop click closes it |

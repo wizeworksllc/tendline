@@ -67,7 +67,7 @@ export function heldDetail(
   // The name rule (CLIENT-01): full names as "Last, First", the same as Today and Approvals.
   const who = withName === "full" ? listName(h.client) : clientInitials(h.client);
   const title = `${who} · ${f.dateShort(h.day)} · ${f.units(h.units, "15min")}`;
-  const client = `/clients/${h.client.id}`;
+  const client = `/individuals/${h.client.id}`;
   switch (h.reason) {
     case "not_approved":
       if (!may.approve) return { title, text: h.visitStatus === "sent_back" ? w.sentBack : `${w.waiting} ${w.reviewerFixes}`, href: null, action: null };
@@ -82,7 +82,7 @@ export function heldDetail(
       return { title, text: w.overUnits(h.authorization.number), href: client, action: w.openClient };
     case "no_rate":
       if (!may.settings) return { title, text: `${w.noRate(f.dateShort(h.day))}. ${w.officeSetsRates}`, href: null, action: null };
-      return { title, text: w.noRate(f.dateShort(h.day)), href: `/settings/regional-centers/${h.center.id}`, action: w.setRate };
+      return { title, text: w.noRate(f.dateShort(h.day)), href: `/regional-centers/${h.center.id}`, action: w.setRate };
     case "after_entry":
       return may.visits ? { title, text: w.afterEntry, href: `/visits/${h.visitId}`, action: w.openVisit } : { title, text: w.afterEntry, href: null, action: null };
   }

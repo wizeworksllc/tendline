@@ -65,7 +65,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await english(leaver);
   const own = await leaver.newPage();
   await firstSignIn(own, email, password);
-  await open(own, `${ORIGINS.staff}/clients/${clientId}`);
+  await open(own, `${ORIGINS.staff}/individuals/${clientId}`);
   await expect(own.getByRole("heading", { name: `Flow Test ${mark}`, level: 1 })).toBeVisible();
 
   // The Owner deactivates them. The dialog says their client becomes unassigned.
@@ -76,7 +76,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await save(page, "Deactivate");
 
   // Their session ended: the next page sends them to sign in, and signing in again is refused.
-  await own.goto(`${ORIGINS.staff}/clients/${clientId}`);
+  await own.goto(`${ORIGINS.staff}/individuals/${clientId}`);
   await expect(own).toHaveURL(/\/sign-in/);
   await signIn(own, email, password);
   await expect(own.getByRole("alert").filter({ hasText: "This account can't sign in" })).toBeVisible();
@@ -84,7 +84,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await leaver.close();
 
   // Their client has no BCBA until one is assigned (CLIENT-05).
-  await open(page, `${ORIGINS.staff}/clients/${clientId}/team`);
+  await open(page, `${ORIGINS.staff}/individuals/${clientId}/team`);
   await expect(page.getByRole("table")).toContainText("No BCBA yet");
   await page.getByRole("button", { name: "Edit care team" }).click();
   await page.getByRole("dialog").getByLabel("BCBA").selectOption({ label: NEXT_BCBA });

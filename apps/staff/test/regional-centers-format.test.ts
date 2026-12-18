@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invoiceLine } from "../app/settings/regional-centers/format";
+import { invoiceLine } from "../app/regional-centers/format";
 import { staffFormat } from "@tendline/i18n";
 import { centsFrom, dollars } from "../lib/format";
 

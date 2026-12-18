@@ -11,7 +11,7 @@ import { DoneButton } from "./done-button";
 const shownName = (c: CrisisCall["client"]) => (c.named ? listName(c) : clientInitials(c));
 
 /** The call in full sits on the client's Crisis calls tab, beside their other calls. */
-export const callHref = (k: CrisisCall) => `/clients/${k.client.id}/crisis-calls?call=${k.id}#call`;
+export const callHref = (k: CrisisCall) => `/individuals/${k.client.id}/crisis-calls?call=${k.id}#call`;
 
 /**
  * CRISIS-02 and CRISIS-04: logged calls, newest first, one compact table on the
@@ -46,7 +46,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
             const follow = followUpBadge(k.followUp, lang);
             const name = shownName(k.client);
             const client = (
-              <Link href={`/clients/${k.client.id}`} className="link link-hover row-link-over font-semibold" title={k.client.named ? undefined : fullName(k.client)}>
+              <Link href={`/individuals/${k.client.id}`} className="link link-hover row-link-over font-semibold" title={k.client.named ? undefined : fullName(k.client)}>
                 {name}
               </Link>
             );

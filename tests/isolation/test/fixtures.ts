@@ -55,6 +55,7 @@ import {
   authorizations,
   cards,
   clientContacts,
+  clientDiagnoses,
   clientTeam,
   clients,
   courseEnrollments,
@@ -794,6 +795,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(planChangeRequests)
       .values({ planId: sg!.planId, signerId: signer, contactId: contact, clientId: k!.clientId, note: "Fixture change", ...withTenantId(tenantId) })
       .returning({ id: planChangeRequests.id });
+    return r!.id;
+  },
+  client_diagnoses: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const [r] = await tx
+      .insert(clientDiagnoses)
+      .values({ clientId: client, name: "Fixture diagnosis", ...withTenantId(tenantId) })
+      .returning({ id: clientDiagnoses.id });
     return r!.id;
   },
   client_places: async (tx, tenantId) => {

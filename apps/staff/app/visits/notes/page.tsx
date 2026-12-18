@@ -58,7 +58,7 @@ export default async function NotesOverduePage() {
                       </Link>
                     </th>
                     <td data-label={k.client}>
-                      <Link href={`/clients/${n.client.id}`} className="link link-hover row-link-over">
+                      <Link href={`/individuals/${n.client.id}`} className="link link-hover row-link-over">
                         {n.client.name}
                       </Link>
                     </td>

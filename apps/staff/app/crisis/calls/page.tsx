@@ -6,7 +6,7 @@ import { PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
-import { listStaff } from "@/app/clients/data";
+import { listStaff } from "@/app/individuals/data";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { BcbaFilter } from "../bcba-filter";

@@ -27,7 +27,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   const { clientId, number } = await makeClient(api, mark, { startDate: dayFrom(today, -160), endDate, units: 80 });
   await api.dispose();
   await english(context);
-  const record = `${ORIGINS.staff}/clients/${clientId}`;
+  const record = `${ORIGINS.staff}/individuals/${clientId}`;
 
   // 1-2. It shows as needing renewal: on the record, on its authorization, and on the report (AUTH-04).
   await open(page, `${record}/authorizations`);

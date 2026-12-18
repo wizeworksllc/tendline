@@ -42,6 +42,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Import existing data": "data_import",
   "Company calendar": "company_calendar",
   Incidents: "incidents",
+  Diagnoses: "diagnoses",
 };
 const COLUMNS: Record<string, StaffRole> = { Owner: "owner", Ops: "operations", Billing: "billing", BCBA: "bcba", Consultant: "consultant", "Crisis (on call)": "crisis" };
 const LETTER = { read: "R", write: "W", approve: "A" } as const;

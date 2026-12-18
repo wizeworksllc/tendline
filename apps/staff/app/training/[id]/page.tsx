@@ -103,7 +103,7 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
                 </th>
                 <td data-label={t.client}>
                   {e.client ? (
-                    <Link href={`/clients/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
+                    <Link href={`/individuals/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
                   ) : (
                     <span className="text-secondary">{t.staffTraining}</span>
                   )}

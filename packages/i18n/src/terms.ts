@@ -626,6 +626,7 @@ const en: Terms = {
   },
   clientTab: {
     overview: "Overview",
+    profile: "Profile",
     visits: "Visits",
     plans: "Plans",
     goals: "Goals",
@@ -857,6 +858,7 @@ const en: Terms = {
     incidents: "Incidents",
     supervision: "Supervision",
     staff_messages: "Team messages",
+    diagnoses: "Diagnoses",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -965,6 +967,7 @@ const en: Terms = {
     plan_template: "Plan template",
     team_member: "Care team",
     contact: "Contact",
+    diagnosis: "Diagnosis",
     document: "Document",
     pay_period: "Pay period",
     customer: "Customer",
@@ -1294,6 +1297,7 @@ const es: Terms = {
   },
   clientTab: {
     overview: "Resumen",
+    profile: "Perfil",
     visits: "Visitas",
     plans: "Planes",
     goals: "Metas",
@@ -1525,6 +1529,7 @@ const es: Terms = {
     incidents: "Incidentes",
     supervision: "Supervisión",
     staff_messages: "Mensajes del equipo",
+    diagnoses: "Diagnósticos",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1633,6 +1638,7 @@ const es: Terms = {
     plan_template: "Plantilla de plan",
     team_member: "Equipo de atención",
     contact: "Contacto",
+    diagnosis: "Diagnóstico",
     document: "Documento",
     pay_period: "Período de pago",
     customer: "Cliente de pago privado",
