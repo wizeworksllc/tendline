@@ -11,6 +11,9 @@
 //   4. Each table is compared on both sides: row count and a hash of the rows.
 //   5. The routing row changes and changes resume, now in the new place.
 //
+// Every read names the agency itself: the owner has BYPASSRLS, so row-level
+// security would not keep the other agencies' rows out.
+//
 // A failure before step 5 resumes changes in the old place and leaves the
 // route alone. The old copy stays until purgeTenantCopy removes it.
 import postgres from "postgres";
@@ -141,14 +144,15 @@ async function asAgency(tx: TxSql, tenantId: string): Promise<void> {
   await tx`select set_config('app.tenant_id', ${tenantId}, true)`;
 }
 
-/** Row count and a hash of every row, per table, as the agency sees it. */
+/** Row count and a hash of every row of the agency, per table. */
 async function fingerprint(sql: Sql, tenantId: string, tables: Table[]): Promise<Map<string, { rows: number; hash: string }>> {
   return sql.begin("isolation level repeatable read read only", async (tx) => {
     await asAgency(tx, tenantId);
     const out = new Map<string, { rows: number; hash: string }>();
     for (const t of tables) {
       const [r] = await tx.unsafe<{ rows: number; hash: string }[]>(
-        `select count(*)::int as rows, md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as hash from app.${quoted(t.name)} t`,
+        `select count(*)::int as rows, md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as hash from app.${quoted(t.name)} t where t.tenant_id = $1`,
+        [tenantId],
       );
       out.set(t.name, r!);
     }
@@ -166,7 +170,7 @@ async function copy(source: Sql, target: Sql, sharedRow: string, tenantId: strin
       await dst`insert into platform.tenants select * from json_populate_record(null::platform.tenants, ${sharedRow}::text::json) on conflict (id) do nothing`;
       // A key-only row for each sign-in the agency's rows point to: sign-in itself stays shared.
       for (const u of users) {
-        const ids = await src.unsafe<{ id: string }[]>(`select distinct ${quoted(u.column)} as id from app.${quoted(u.table)} where ${quoted(u.column)} is not null`);
+        const ids = await src.unsafe<{ id: string }[]>(`select distinct ${quoted(u.column)} as id from app.${quoted(u.table)} where tenant_id = $1 and ${quoted(u.column)} is not null`, [tenantId]);
         for (const { id } of ids) {
           await dst`insert into auth."user" (id, name, email) values (${id}::uuid, 'key only', ${`${id}@key-only.invalid`}) on conflict (id) do nothing`;
         }
@@ -182,9 +186,9 @@ async function copy(source: Sql, target: Sql, sharedRow: string, tenantId: strin
           await dst.unsafe(`insert into ${table} (${cols}) select ${cols} from json_populate_recordset(null::${table}, $1::text::json)`, [`[${batch.map((b) => b.r).join(",")}]`]);
           rows += batch.length;
         };
-        const read = `select row_to_json(t)::text as r from ${table} t`;
-        if (t.pointsToItself) await put(await src.unsafe<{ r: string }[]>(read));
-        else for await (const batch of src.unsafe<{ r: string }[]>(read).cursor(BATCH)) await put(batch);
+        const read = `select row_to_json(t)::text as r from ${table} t where t.tenant_id = $1`;
+        if (t.pointsToItself) await put(await src.unsafe<{ r: string }[]>(read, [tenantId]));
+        else for await (const batch of src.unsafe<{ r: string }[]>(read, [tenantId]).cursor(BATCH)) await put(batch);
         await dst.unsafe(`alter table ${table} enable trigger user`);
         if (rows) log(`copied ${t.name}: ${rows}`);
       }

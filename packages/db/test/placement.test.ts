@@ -2,7 +2,7 @@
 // back, and every service follows it with no code change. Synthetic data only.
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createTestDatabase, failureOf, type TestDatabase } from "../src/testing.ts";
 import type { Db } from "../src/client.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
@@ -21,8 +21,9 @@ const REF = "tk_own";
 
 const options = () => ({ sharedOwnerUrl: shared.ownerUrl, ownerUrlFor: (ref: string) => (ref === REF ? own.ownerUrl : undefined), settleMs: 0 });
 
+/** The agency is named, not left to row-level security: the owner has BYPASSRLS. */
 async function count(db: Db, tenantId: string, table: string): Promise<number> {
-  const [row] = await withTenant(db, { tenantId }, (tx) => tx.execute<{ n: number }>(sql.raw(`select count(*)::int as n from app.${table}`)));
+  const [row] = await withTenant(db, { tenantId }, (tx) => tx.execute<{ n: number }>(sql`select count(*)::int as n from (select * from app.${sql.raw(table)}) x where x.tenant_id = ${tenantId}`));
   return row!.n;
 }
 
@@ -36,7 +37,7 @@ beforeAll(async () => {
   await seedDev(shared.ownerUrl, shared.appUrl, { tk: 6, demo: 4 });
   // A staff member with a sign-in: app.staff.user_id points into auth.user.
   const [user] = await shared.owner.db.execute<{ id: string }>(sql`insert into auth."user" (name, email) values ('Rae Test', 'rae@tk.test') returning id`);
-  await withTenant(shared.owner.db, { tenantId: tk }, (tx) => tx.execute(sql`update app.staff set user_id = ${user!.id} where id = (select id from app.staff order by email limit 1)`));
+  await withTenant(shared.owner.db, { tenantId: tk }, (tx) => tx.execute(sql`update app.staff set user_id = ${user!.id} where id = (select id from app.staff where tenant_id = ${tk} order by email limit 1)`));
 }, 180_000);
 
 afterAll(async () => {
@@ -47,7 +48,7 @@ describe("the dev seed (PAY-01, EXP-01)", () => {
   it("PAY-01 EXP-01 gives exported pay periods made-up miles and mileage, the way check-out makes them", async () => {
     const [row] = await withTenant(shared.owner.db, { tenantId: demo }, (tx) =>
       tx.execute<{ miles: string; cents: number; trips: number }>(sql`select coalesce(sum(l.miles), 0) as miles, coalesce(sum(l.mileage_cents), 0)::int as cents,
-        (select count(*)::int from app.trips) as trips from app.pay_export_lines l`),
+        (select count(*)::int from app.trips where tenant_id = ${demo}) as trips from app.pay_export_lines l where l.tenant_id = ${demo}`),
     );
     expect(row!.trips).toBeGreaterThan(0);
     expect(Number(row!.miles)).toBeGreaterThan(0);
@@ -58,7 +59,7 @@ describe("the dev seed (PAY-01, EXP-01)", () => {
     const paid = async () => {
       const r = (await withTenant(shared.owner.db, { tenantId: demo }, (tx) =>
         tx.execute<{ miles: string; cents: number; trips: number }>(sql`select coalesce(sum(miles), 0) as miles, coalesce(sum(mileage_cents), 0)::int as cents,
-          (select count(*)::int from app.trips) as trips from app.pay_export_lines`),
+          (select count(*)::int from app.trips where tenant_id = ${demo}) as trips from app.pay_export_lines where tenant_id = ${demo}`),
       ))[0]!;
       return { miles: Number(r.miles), cents: r.cents, trips: r.trips };
     };
@@ -100,7 +101,7 @@ describe("moving an agency to its own database (TEN-09)", () => {
 
     await withTenant(shared.app.db, { tenantId: tk }, (tx) => tx.insert(regionalCenters).values({ name: "Moved RC" }));
     const there = await withTenant(own.app.db, { tenantId: tk }, (tx) => tx.select().from(regionalCenters));
-    const left = await withTenant(shared.owner.db, { tenantId: tk }, (tx) => tx.select().from(regionalCenters));
+    const left = await withTenant(shared.owner.db, { tenantId: tk }, (tx) => tx.select().from(regionalCenters).where(eq(regionalCenters.tenantId, tk)));
     expect(there.map((r) => r.name)).toContain("Moved RC");
     expect(left.map((r) => r.name)).not.toContain("Moved RC");
   });

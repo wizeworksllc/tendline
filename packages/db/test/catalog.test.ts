@@ -67,12 +67,15 @@ describe("every table in schema app is tenant-owned", () => {
 });
 
 describe("the service role", () => {
+  // The owner bypasses it (migrations only) and is in the group only to add logins to it: it neither
+  // inherits the group's rights nor takes them on, so it is not a role a service can act as.
   it("cannot bypass row-level security", async () => {
     const r = await rows<{ rolname: string }>(sql`
       with recursive members(oid) as (
         select oid from pg_roles where rolname = 'tendline_rw'
         union
         select m.member from pg_auth_members m join members on m.roleid = members.oid
+        where m.inherit_option or m.set_option
       )
       select r.rolname from pg_roles r join members using (oid) where r.rolsuper or r.rolbypassrls`);
     expect(r).toEqual([]);
