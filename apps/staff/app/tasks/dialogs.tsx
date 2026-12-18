@@ -11,7 +11,7 @@ import { addTask, editTask, finishTask, removeTask } from "./actions";
 type Item = { value: string; label: string };
 
 /** A long list (staff, clients) typed to find, sent under `name` (components.md: Combobox). */
-function PickField({ label, name, items, value, placeholder, hint, required }: { label: string; name: string; items: Item[]; value: string; placeholder: string; hint?: string; required?: boolean }) {
+export function PickField({ label, name, items, value, placeholder, hint, required }: { label: string; name: string; items: Item[]; value: string; placeholder: string; hint?: string; required?: boolean }) {
   const { t } = useWords();
   const [chosen, setChosen] = useState(value);
   const labelId = useId();

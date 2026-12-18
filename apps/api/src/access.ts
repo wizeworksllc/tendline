@@ -116,6 +116,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // CONTENT-10: anyone who reads News and library asks the office; the handler lets only Owner and Operations answer.
   ["*", p("/questions(/.*)?"), need("content", "read")],
   [WRITE, p("/tasks(/.*)?"), need("tasks", "write")],
+  // QA-01 to QA-03: everyone reports and reads what row-level security lets them; the handler lets only
+  // those who review an incident review it and add corrective actions.
+  [READ, p("/(incidents|incident-kinds)(/.*)?"), need("incidents", "read")],
+  [WRITE, p("/incidents(/.*)?"), need("incidents", "write")],
 
   // Billing.
   [READ, p("/billing(/.*)?"), need("billing_worksheets", "read")],
@@ -152,6 +156,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // Reports.
   // RPT-04: reports due name clients, so they need the capability as well as the reports.
   [READ, p("/reports/deadlines"), need("report_deadlines", "read")],
+  // QA-04: those who review incidents; each sees what row-level security lets them.
+  [READ, p("/reports/incidents"), need("incidents", "approve")],
   [READ, p("/reports(/.*)?"), need("dashboards", "read")],
 
   // Training courses (LMS-01, LMS-02). Assigning follows the client's scope.

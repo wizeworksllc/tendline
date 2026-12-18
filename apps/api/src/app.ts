@@ -47,6 +47,7 @@ import { planRoutes } from "./plans.ts";
 import { crisisRoutes } from "./crisis.ts";
 import { taskRoutes } from "./tasks.ts";
 import { questionRoutes } from "./questions.ts";
+import { incidentRoutes } from "./incidents.ts";
 import { referralRoutes } from "./referrals.ts";
 import { billingRoutes } from "./billing.ts";
 import { reportRoutes } from "./reports.ts";
@@ -398,6 +399,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", crisisRoutes(db));
   app.route("/", taskRoutes(db));
   app.route("/", questionRoutes(db));
+  app.route("/", incidentRoutes(db));
   /** WEB-03: the agency's website, where its referral form is. */
   const websiteOf = async (c: Context<Env>) => {
     const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "website");

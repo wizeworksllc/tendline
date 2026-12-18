@@ -68,6 +68,10 @@ export interface Task {
   fromCrisisCall: boolean;
   /** CRISIS-04: the call it follows up, for a reader who may open it. */
   crisisCall: { id: string; clientId: string } | null;
+  /** QA-03: a corrective action of an incident, whether or not the reader may open it. */
+  fromIncident: boolean;
+  /** QA-03: the incident, for a reader who may open it. */
+  incident: { id: string } | null;
   done: { at: LocalTime; by: string | null; note: string } | null;
   createdAt: LocalTime;
   /** What the reader may do: change or remove it (its maker, its assignee, Owner and Operations), mark it done. */

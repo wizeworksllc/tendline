@@ -30,6 +30,7 @@ type Row = {
   /** TASK-01, TASK-03: a staff name only: who gave the task, or whose task is overdue. Never the task's words or client. */
   task_person: string | null;
   question_person: string | null;
+  incident_person: string | null;
 };
 
 /** Where a notice opens, and its subject in a few words. */
@@ -72,6 +73,9 @@ function shape(r: Row, me: string): Notification {
     case "time_sent_back":
       // TIME-03: the person's own time; the reason is on the entry.
       return { ...base, href: "/time", subject: null };
+    case "incident_reported":
+    case "incident_reviewed":
+      return { ...base, href: `/incidents/${r.entity_id}`, subject: r.incident_person };
   }
 }
 
@@ -100,7 +104,10 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
         where n.kind in ('task_assigned', 'task_overdue') and tk.id = n.entity_id) as task_person,
       (select case when n.kind = 'question_asked' then qa.name else qb.name end
         from app.office_questions q join app.staff qa on qa.id = q.asked_by left join app.staff qb on qb.id = q.answered_by
-        where n.kind in ('question_asked', 'question_answered') and q.id = n.entity_id) as question_person
+        where n.kind in ('question_asked', 'question_answered') and q.id = n.entity_id) as question_person,
+      (select case when n.kind = 'incident_reported' then ir.name else iv.name end
+        from app.incidents i join app.staff ir on ir.id = i.reported_by left join app.staff iv on iv.id = i.reviewed_by
+        where n.kind in ('incident_reported', 'incident_reviewed') and i.id = n.entity_id) as incident_person
     from app.notifications n
     left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
     left join app.clients ac on ac.id = a.client_id

@@ -94,6 +94,7 @@ export {
   Target,
   Timer,
   TimerOff,
+  ShieldAlert,
   ShieldCheck,
   Trash2,
   Undo2,

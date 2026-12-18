@@ -54,6 +54,8 @@ import type {
   TaskState,
   TaskView,
   QuestionView,
+  IncidentKindCode,
+  IncidentView,
   CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
@@ -204,6 +206,12 @@ export interface Terms {
   questionView: Record<QuestionView, string>;
   /** Why a view of questions is empty. */
   questionViewEmpty: Record<QuestionView, string>;
+  /** QA-01: the kinds every agency starts with. */
+  incidentKind: Record<IncidentKindCode, string>;
+  /** QA-02: the views over incidents. */
+  incidentView: Record<IncidentView, string>;
+  /** Why a view of incidents is empty. */
+  incidentViewEmpty: Record<IncidentView, string>;
   clientTab: Record<ClientTab, string>;
   clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
@@ -421,6 +429,8 @@ const en: Terms = {
     question_asked: () => "A question came in for the office",
     question_answered: () => "The office answered your question",
     time_sent_back: () => "Time you logged was sent back to you",
+    incident_reported: () => "An incident was reported",
+    incident_reviewed: () => "Your incident report was reviewed",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -442,6 +452,8 @@ const en: Terms = {
     question_asked: "Question",
     question_answered: "Question",
     time_sent_back: "Other work",
+    incident_reported: "Incident",
+    incident_reviewed: "Incident",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -556,6 +568,23 @@ const en: Terms = {
     open: "Every question has an answer.",
     answered: "No question has an answer yet.",
   },
+  incidentKind: {
+    injury: "Injury",
+    restraint: "Restraint",
+    police: "Police called",
+    hospital: "Hospital or ER",
+    property_damage: "Property damage",
+    medication: "Medication",
+    complaint: "Complaint",
+    other: "Other",
+  },
+  incidentView: { waiting: "Waiting", reviewed: "Reviewed", all: "All", mine: "Reported by me" },
+  incidentViewEmpty: {
+    waiting: "No incident is waiting for review.",
+    reviewed: "No incident is reviewed yet.",
+    all: "No incidents to show.",
+    mine: "You have not reported an incident.",
+  },
   clientTab: {
     overview: "Overview",
     visits: "Visits",
@@ -564,6 +593,7 @@ const en: Terms = {
     authorizations: "Authorizations",
     documents: "Documents",
     "crisis-calls": "Crisis calls",
+    incidents: "Incidents",
     team: "Team",
     contacts: "Contacts",
   },
@@ -691,6 +721,7 @@ const en: Terms = {
     credentials: "Credentials",
     training: "Training completion",
     deadlines: "Reports due",
+    incidents: "Incidents",
   },
   reportShort: {
     hours: "Hours",
@@ -702,6 +733,7 @@ const en: Terms = {
     credentials: "Credentials",
     training: "Training",
     deadlines: "Reports due",
+    incidents: "Incidents",
   },
   reportEmailEvery: { week: "Every Monday", month: "On the 1st of each month" },
   reportAbout: {
@@ -714,6 +746,7 @@ const en: Terms = {
     credentials: "Required credentials across active staff, and who is missing one.",
     training: "Who has each course, how far they are, and who finished.",
     deadlines: "Clinical reports not yet met, and how many each writer met on time.",
+    incidents: "Incidents by kind for the last six months, and every corrective action not done yet.",
   },
   holidayCopySkip: {
     taken: "Already on the list",
@@ -779,6 +812,7 @@ const en: Terms = {
     data_import: "Import existing data",
     company_calendar: "Company calendar",
     goals: "Goals",
+    incidents: "Incidents",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -874,6 +908,8 @@ const en: Terms = {
     goal: "Goal",
     time_kind: "Kind of time",
     time_entry: "Time outside visits",
+    incident: "Incident",
+    incident_kind: "Incident kind",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -1029,6 +1065,8 @@ const es: Terms = {
     question_asked: () => "Llegó una pregunta para la oficina",
     question_answered: () => "La oficina respondió su pregunta",
     time_sent_back: () => "Le devolvieron tiempo que registró",
+    incident_reported: () => "Se reportó un incidente",
+    incident_reviewed: () => "Se revisó su reporte de incidente",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -1050,6 +1088,8 @@ const es: Terms = {
     question_asked: "Pregunta",
     question_answered: "Pregunta",
     time_sent_back: "Otro trabajo",
+    incident_reported: "Incidente",
+    incident_reviewed: "Incidente",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1164,6 +1204,23 @@ const es: Terms = {
     open: "Todas las preguntas tienen respuesta.",
     answered: "Ninguna pregunta tiene respuesta todavía.",
   },
+  incidentKind: {
+    injury: "Lesión",
+    restraint: "Restricción física",
+    police: "Llamada a la policía",
+    hospital: "Hospital o emergencias",
+    property_damage: "Daño a la propiedad",
+    medication: "Medicamento",
+    complaint: "Queja",
+    other: "Otro",
+  },
+  incidentView: { waiting: "En espera", reviewed: "Revisados", all: "Todos", mine: "Reportados por mí" },
+  incidentViewEmpty: {
+    waiting: "Ningún incidente espera revisión.",
+    reviewed: "Ningún incidente está revisado todavía.",
+    all: "No hay incidentes que mostrar.",
+    mine: "Usted no ha reportado ningún incidente.",
+  },
   clientTab: {
     overview: "Resumen",
     visits: "Visitas",
@@ -1172,6 +1229,7 @@ const es: Terms = {
     authorizations: "Autorizaciones",
     documents: "Documentos",
     "crisis-calls": "Llamadas de crisis",
+    incidents: "Incidentes",
     team: "Equipo",
     contacts: "Contactos",
   },
@@ -1299,6 +1357,7 @@ const es: Terms = {
     credentials: "Credenciales",
     training: "Capacitación terminada",
     deadlines: "Informes pendientes",
+    incidents: "Incidentes",
   },
   reportShort: {
     hours: "Horas",
@@ -1310,6 +1369,7 @@ const es: Terms = {
     credentials: "Credenciales",
     training: "Capacitación",
     deadlines: "Vencimientos",
+    incidents: "Incidentes",
   },
   reportEmailEvery: { week: "Cada lunes", month: "El día 1 de cada mes" },
   reportAbout: {
@@ -1322,6 +1382,7 @@ const es: Terms = {
     credentials: "Credenciales requeridas del personal activo, y a quién le falta una.",
     training: "Quién tiene cada curso, cuánto avanzó y quién lo terminó.",
     deadlines: "Informes clínicos aún pendientes, y cuántos entregó a tiempo cada autor.",
+    incidents: "Incidentes por tipo en los últimos seis meses, y cada acción correctiva sin hacer.",
   },
   holidayCopySkip: {
     taken: "Ya está en la lista",
@@ -1387,6 +1448,7 @@ const es: Terms = {
     data_import: "Importar datos existentes",
     company_calendar: "Calendario de la empresa",
     goals: "Metas",
+    incidents: "Incidentes",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1482,6 +1544,8 @@ const es: Terms = {
     goal: "Meta",
     time_kind: "Tipo de tiempo",
     time_entry: "Tiempo fuera de visitas",
+    incident: "Incidente",
+    incident_kind: "Tipo de incidente",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",

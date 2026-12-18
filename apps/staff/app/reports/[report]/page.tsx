@@ -10,6 +10,7 @@ import { BillingView } from "../views/billing";
 import { CredentialsView } from "../views/credentials";
 import { CrisisView } from "../views/crisis";
 import { HoursView } from "../views/hours";
+import { IncidentsView } from "../views/incidents";
 import { ReferralsView } from "../views/referrals";
 import { TrainingView } from "../views/training";
 import { VerificationView } from "../views/verification";
@@ -46,6 +47,8 @@ export default async function ReportPage({ params, searchParams }: Props) {
       return <CredentialsView r={await getReport("credentials", query)} query={query} />;
     case "training":
       return <TrainingView r={await getReport("training", query)} query={query} />;
+    case "incidents":
+      return <IncidentsView r={await getReport("incidents", query)} query={query} />;
     case "deadlines":
       return <DeadlinesView r={await getReport("deadlines", query)} query={query} />;
   }

@@ -14,6 +14,7 @@ import { settings } from "./settings.ts";
 import { shared } from "./shared.ts";
 import { visits } from "./visits.ts";
 import { work } from "./work.ts";
+import { quality } from "./quality.ts";
 
 const pick = (lang: Lang) => ({
   ...frame[lang],
@@ -37,6 +38,8 @@ const pick = (lang: Lang) => ({
   dataImport: dataImport[lang],
   /** The company calendar (CONTENT-09). */
   calendar: calendar[lang],
+  /** Incidents and corrective actions (QA-01 to QA-04). */
+  quality: quality[lang],
 });
 
 export type StaffWords = ReturnType<typeof pick>;

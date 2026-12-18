@@ -199,6 +199,11 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       const text = [kind, step, initials].filter(Boolean).join(" · ");
       return { text, href: e.detail.course ? `/training/${e.detail.course}` : e.client ? `/clients/${e.client.id}/contacts` : null };
     }
+    case "incident":
+      // QA-01: never the words reported.
+      return { text: kind, href: e.entityId ? `/incidents/${e.entityId}` : "/incidents" };
+    case "incident_kind":
+      return { text: kind, href: "/settings/incident-kinds" };
     case "question":
       // CONTENT-10: never the words asked.
       return { text: kind, href: e.entityId ? `/library/questions/${e.entityId}` : "/library/questions" };

@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, Users,
+  Bell, CalendarDays, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, ListTodo, Mail, MapPin, PhoneCall, Receipt, ShieldAlert, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents";
 
 export interface NavEntry {
   id: string;
@@ -45,6 +45,8 @@ export const NAV: readonly NavEntry[] = [
   { id: "visits", section: "caseload", labelKey: "visits", href: "/visits/week", area: "/visits", icon: MapPin, roles: ["owner", "operations", "bcba"], req: "VISIT-01" },
   { id: "plans", section: "caseload", labelKey: "plans", href: "/plans", icon: FileText, roles: ["owner", "operations", "bcba"], req: "CLIENT-04" },
   { id: "training", section: "caseload", labelKey: "training", href: "/training", icon: GraduationCap, roles: ["owner", "operations", "bcba", "consultant"], req: "LMS-02" },
+  // QA-01, QA-02: everyone reports; the count is incidents waiting for the person's review.
+  { id: "incidents", section: "operations", labelKey: "incidents", countLabelKey: "incidentsCount", href: "/incidents", icon: ShieldAlert, roles: ALL_STAFF, countKey: "incidents", req: "QA-02" },
   { id: "crisis", section: "operations", labelKey: "crisis", href: "/crisis", icon: PhoneCall, roles: ["owner", "operations", "bcba", "crisis"], req: "CRISIS-01" },
   { id: "staff", section: "operations", labelKey: "staff", countLabelKey: "staffCount", href: "/staff", icon: IdCard, roles: ["owner", "operations"], countKey: "expiringCredentials", req: "STAFF-01" },
   { id: "directory", section: "operations", labelKey: "directory", href: "/directory", icon: Contact, roles: ALL_STAFF, req: "STAFF-07" },
