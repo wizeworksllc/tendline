@@ -90,6 +90,9 @@ import type {
   ReportName,
   ReportDueState,
   GoalMethod,
+  SupervisionKind,
+  SupervisionMode,
+  SupervisionState,
   GoalStatus,
   GoalDirection,
   GoalChangeKind,
@@ -331,6 +334,12 @@ export interface Terms {
   timeEntryStatus: Record<TimeEntryStatus, string>;
   /** TIME-03: the review list's views. */
   timeReviewView: Record<TimeReviewView, string>;
+  /** SUP-01: one person or several. */
+  supervisionKind: Record<SupervisionKind, string>;
+  /** SUP-01: where it happened. */
+  supervisionMode: Record<SupervisionMode, string>;
+  /** SUP-03: a person's month against the target. A badge: one or two words. */
+  supervisionState: Record<SupervisionState, string>;
 }
 
 const en: Terms = {
@@ -722,6 +731,7 @@ const en: Terms = {
     training: "Training completion",
     deadlines: "Reports due",
     incidents: "Incidents",
+    supervision: "Supervision",
   },
   reportShort: {
     hours: "Hours",
@@ -734,6 +744,7 @@ const en: Terms = {
     training: "Training",
     deadlines: "Reports due",
     incidents: "Incidents",
+    supervision: "Supervision",
   },
   reportEmailEvery: { week: "Every Monday", month: "On the 1st of each month" },
   reportAbout: {
@@ -747,6 +758,7 @@ const en: Terms = {
     training: "Who has each course, how far they are, and who finished.",
     deadlines: "Clinical reports not yet met, and how many each writer met on time.",
     incidents: "Incidents by kind for the last six months, and every corrective action not done yet.",
+    supervision: "Each consultant's supervised minutes and meetings against the monthly target, and the log.",
   },
   holidayCopySkip: {
     taken: "Already on the list",
@@ -813,6 +825,7 @@ const en: Terms = {
     company_calendar: "Company calendar",
     goals: "Goals",
     incidents: "Incidents",
+    supervision: "Supervision",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -910,6 +923,7 @@ const en: Terms = {
     time_entry: "Time outside visits",
     incident: "Incident",
     incident_kind: "Incident kind",
+    supervision: "Supervision",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -955,6 +969,9 @@ const en: Terms = {
   timeKind: { program_planning: "Program planning", report_writing: "Report writing", admin: "Admin", training: "Training", meeting: "Meeting" },
   timeEntryStatus: { submitted: "Waiting", approved: "Approved", sent_back: "Sent back" },
   timeReviewView: { waiting: "Waiting", sent_back: "Sent back", approved: "Approved" },
+  supervisionKind: { individual: "Individual", group: "Group" },
+  supervisionMode: { in_person: "In person", remote: "Remote" },
+  supervisionState: { met: "Met", short: "Short", no_hours: "No hours" },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1358,6 +1375,7 @@ const es: Terms = {
     training: "Capacitación terminada",
     deadlines: "Informes pendientes",
     incidents: "Incidentes",
+    supervision: "Supervisión",
   },
   reportShort: {
     hours: "Horas",
@@ -1370,6 +1388,7 @@ const es: Terms = {
     training: "Capacitación",
     deadlines: "Vencimientos",
     incidents: "Incidentes",
+    supervision: "Supervisión",
   },
   reportEmailEvery: { week: "Cada lunes", month: "El día 1 de cada mes" },
   reportAbout: {
@@ -1383,6 +1402,7 @@ const es: Terms = {
     training: "Quién tiene cada curso, cuánto avanzó y quién lo terminó.",
     deadlines: "Informes clínicos aún pendientes, y cuántos entregó a tiempo cada autor.",
     incidents: "Incidentes por tipo en los últimos seis meses, y cada acción correctiva sin hacer.",
+    supervision: "Los minutos supervisados y las reuniones de cada consultor frente a la meta del mes, y el registro.",
   },
   holidayCopySkip: {
     taken: "Ya está en la lista",
@@ -1449,6 +1469,7 @@ const es: Terms = {
     company_calendar: "Calendario de la empresa",
     goals: "Metas",
     incidents: "Incidentes",
+    supervision: "Supervisión",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1546,6 +1567,7 @@ const es: Terms = {
     time_entry: "Tiempo fuera de visitas",
     incident: "Incidente",
     incident_kind: "Tipo de incidente",
+    supervision: "Supervisión",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
@@ -1591,6 +1613,9 @@ const es: Terms = {
   timeKind: { program_planning: "Planificación del programa", report_writing: "Redacción de informes", admin: "Administración", training: "Capacitación", meeting: "Reunión" },
   timeEntryStatus: { submitted: "En espera", approved: "Aprobado", sent_back: "Devuelto" },
   timeReviewView: { waiting: "En espera", sent_back: "Devueltos", approved: "Aprobados" },
+  supervisionKind: { individual: "Individual", group: "Grupal" },
+  supervisionMode: { in_person: "En persona", remote: "A distancia" },
+  supervisionState: { met: "Cumplida", short: "Faltan", no_hours: "Sin horas" },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

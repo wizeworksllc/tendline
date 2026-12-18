@@ -67,6 +67,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "facilities", req: "VISIT-10", sprint: "", need: AGENCY },
       { slug: "visit-verification", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "report-deadlines", req: "RPT-03", sprint: "", need: AGENCY },
+      { slug: "supervision", req: "SUP-02", sprint: "", need: AGENCY },
     ],
   },
   {

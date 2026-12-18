@@ -16,7 +16,7 @@ import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
 import { getReport, myReportsDue, overdueNotes } from "@/app/reports/data";
-import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, WaitingReview } from "./panels";
+import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, TeamSupervision, WaitingReview } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -111,12 +111,14 @@ export default async function TodayPage() {
     tasks: roleCan(roles, "tasks", "read") && !!user?.id,
     // RPT-04: the reports the reader writes, due next.
     reportsDue: roleCan(roles, "report_deadlines", "read") && !!user?.id,
+    // SUP-03: a BCBA's team against the supervision target.
+    supervision: supervises && roleCan(roles, "supervision", "read") && !!user?.id,
     // CONTENT-10: Owner and Operations answer the questions staff ask.
     questions: roles.includes("owner") || roles.includes("operations"),
     // QA-02, QA-03: incidents to review (the office, a supervisor), and late corrective actions (the office).
     incidents: roleCan(roles, "incidents", "approve") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue, questions, incidents] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue, questions, incidents, supervision] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -137,6 +139,7 @@ export default async function TodayPage() {
     may.reportsDue ? myReportsDue() : null,
     may.questions ? listQuestions("open") : null,
     may.incidents ? incidentCounts() : null,
+    may.supervision ? getReport("supervision", { team: "me" }) : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
@@ -424,6 +427,9 @@ export default async function TodayPage() {
   const shownNews = news.cards.length + news.more;
   if (news.cards.length) panels.push({ key: "office", title: t.office, count: shownNews, href: "/library", node: <FromOffice content={news} /> });
   if (team?.rows.length) panels.push({ key: "team", title: t.team, count: team.rows.length, href: "/reports/hours", node: <TeamHours report={team} /> });
+  if (supervision?.rows.some((x) => x.state !== "no_hours")) {
+    panels.push({ key: "supervision", title: words.clinical.supervision.team, count: supervision.rows.filter((x) => x.state !== "no_hours").length, href: "/reports/supervision", node: <TeamSupervision report={supervision} /> });
+  }
   if (notes?.items.length) panels.push({ key: "notes", title: t.notesOverdue, count: notes.items.length, href: "/visits/notes", node: <NotesOverdue items={notes.items} /> });
   if (reportsDue?.items.length) {
     const all = `/reports/deadlines?writer=${encodeURIComponent(user!.id!)}`;

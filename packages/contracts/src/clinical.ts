@@ -250,3 +250,92 @@ export interface GoalExport {
   to: string;
   goals: { goal: Goal; points: GoalPoint[]; changes: GoalChange[] }[];
 }
+
+// SUP-01 to SUP-03 (D-71): supervision of the people who deliver visits.
+
+/** SUP-01: one person, or several at once. */
+export const SUPERVISION_KINDS = ["individual", "group"] as const;
+export type SupervisionKind = (typeof SUPERVISION_KINDS)[number];
+/** SUP-01: where it happened. */
+export const SUPERVISION_MODES = ["in_person", "remote"] as const;
+export type SupervisionMode = (typeof SUPERVISION_MODES)[number];
+/** SUP-03: a person's month against the target. A badge: one or two words. */
+export const SUPERVISION_STATES = ["met", "short", "no_hours"] as const;
+export type SupervisionState = (typeof SUPERVISION_STATES)[number];
+/** SUP-01, SUP-02: the limits the API holds a log and the target to. */
+export const SUPERVISION_LIMITS = {
+  minutes: [5, 480],
+  people: 12,
+  notes: 2000,
+  /** Supervised minutes as a share of delivered hours, in percent. */
+  percent: [1, 50],
+  meetings: [0, 10],
+} as const;
+/** SUP-02 (D-71): the target at first: 5% of delivered hours and 2 meetings a month. */
+export const SUPERVISION_DEFAULTS = { percent: 5, meetings: 2 } as const;
+
+/** GET/PATCH /api/v1/settings/supervision (SUP-02). */
+export interface SupervisionSettings {
+  percent: number;
+  meetings: number;
+}
+
+/** SUP-01: one supervision as the reader may see it. */
+export interface Supervision {
+  id: string;
+  day: string;
+  minutes: number;
+  kind: SupervisionKind;
+  mode: SupervisionMode;
+  supervisor: { id: string; name: string };
+  people: { id: string; name: string }[];
+  /** The client observed, when there was one and the reader sees the client (CLIENT-01). */
+  client: { id: string; firstName: string; lastName: string } | null;
+  notes: string | null;
+  /** The reader may change or remove it: Owner, Operations, or the supervisor who led it. */
+  canChange: boolean;
+}
+
+/** POST /api/v1/supervision and PATCH /api/v1/supervision/:id (SUP-01). */
+export interface SupervisionInput {
+  /** Owner and Operations name who led it; a BCBA leads their own. */
+  supervisorId?: string;
+  staffIds: string[];
+  day: string;
+  minutes: number;
+  kind: SupervisionKind;
+  mode: SupervisionMode;
+  clientId?: string | null;
+  notes?: string | null;
+}
+
+/** SUP-03: one person's month. */
+export interface SupervisionRow {
+  person: { id: string; name: string };
+  supervisor: { id: string; name: string } | null;
+  /** Hours of visits and facility sessions delivered in the month, as the Hours report counts them. */
+  hours: number;
+  minutes: number;
+  /** The supervised minutes the month's hours call for. */
+  targetMinutes: number;
+  /** Supervised minutes as a share of delivered hours, in percent; null with no hours. */
+  share: number | null;
+  meetings: number;
+  state: SupervisionState;
+}
+
+/** GET /api/v1/reports/supervision?month&team=me (SUP-03): each person who needs supervision, then the month's log. */
+export interface SupervisionReport {
+  month: string;
+  today: string;
+  target: SupervisionSettings;
+  rows: SupervisionRow[];
+  logs: Supervision[];
+  /** Who can be picked as supervised: active people with the Consultant role, the reader's team for a BCBA. */
+  people: { id: string; name: string }[];
+  /** Who can be named as leading it; only the reader for a BCBA. */
+  supervisors: { id: string; name: string }[];
+  /** The clients the reader may name as observed (CLIENT-01). */
+  clients: { id: string; firstName: string; lastName: string }[];
+  canLog: boolean;
+}

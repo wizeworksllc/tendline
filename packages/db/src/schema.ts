@@ -57,6 +57,8 @@ import {
   GOAL_DIRECTIONS,
   GOAL_METHODS,
   GOAL_STATUSES,
+  SUPERVISION_KINDS,
+  SUPERVISION_MODES,
   INVOICE_METHODS,
   LANGUAGES,
   MISSED_REASONS,
@@ -1065,6 +1067,9 @@ export const agencySettings = app.table("agency_settings", {
   aboutDifferent: jsonb("about_different").$type<WebsitePoint[]>().notNull().default([]),
   /** 0130 (RPT-03): days before a report is due that notices go, beside 60 and 30. */
   reportAlertDays: integer("report_alert_days").array().notNull().default([]),
+  /** 0132 (SUP-02, D-71): supervised minutes as a share of delivered hours, in percent, and the fewest meetings a month. */
+  supervisionPercent: numeric("supervision_percent", { precision: 3, scale: 1, mode: "number" }).notNull().default(5),
+  supervisionMeetings: integer("supervision_meetings").notNull().default(2),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -1724,4 +1729,36 @@ export const timeEntries = app.table("time_entries", {
   payPeriodId: uuid("pay_period_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0132 (SUP-01, D-71): one supervision: who led it, the day, the minutes, individual or group, in person or remote. Staff data. */
+export const supervisions = app.table("supervisions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  supervisorId: uuid("supervisor_id").notNull(),
+  day: date("day").notNull(),
+  minutes: integer("minutes").notNull(),
+  kind: text("kind", { enum: SUPERVISION_KINDS }).notNull(),
+  mode: text("mode", { enum: SUPERVISION_MODES }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** 0132 (SUP-01): the people a supervision was for. */
+export const supervisionPeople = app.table("supervision_people", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  supervisionId: uuid("supervision_id").notNull(),
+  staffId: uuid("staff_id").notNull(),
+});
+
+/** 0132 (SUP-01): the client observed and the notes. Client data: a named client's scope narrows it. */
+export const supervisionNotes = app.table("supervision_notes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  supervisionId: uuid("supervision_id").notNull(),
+  clientId: uuid("client_id"),
+  notes: text("notes"),
 });

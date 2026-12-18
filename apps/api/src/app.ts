@@ -54,6 +54,7 @@ import { reportRoutes } from "./reports.ts";
 import { reportDeadlineRoutes } from "./report-deadlines.ts";
 import { goalRoutes } from "./goals.ts";
 import { serviceLogRoutes } from "./service-log.ts";
+import { supervisionRoutes } from "./supervision.ts";
 import { visitRoutes } from "./visits.ts";
 import { seriesRoutes } from "./visit-series.ts";
 import { timeEntryRoutes } from "./time-entries.ts";
@@ -355,6 +356,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", goalRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
   // VISIT-16: a visit's service log as a PDF.
   app.route("/", serviceLogRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
+  app.route("/", supervisionRoutes(db));
   app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
   /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
   const cardPlace: CardPlaceOf = async (c) => {

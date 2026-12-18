@@ -6,7 +6,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { Tx } from "../client.ts";
 import { settleReportsDue } from "../reports-due.ts";
-import { clients, goalChanges, goals, planTemplates, reportDeadlines, reportsDue, visitGoalData } from "../schema.ts";
+import { clients, goalChanges, goals, planTemplates, reportDeadlines, reportsDue, staff, supervisionNotes, supervisionPeople, supervisions, visitGoalData } from "../schema.ts";
 import { random } from "./random.ts";
 
 export async function seedReportDeadlines(tx: Tx, slug: string): Promise<number> {
@@ -136,3 +136,66 @@ export async function seedGoals(tx: Tx, slug: string): Promise<number> {
   }
   return made;
 }
+
+const SUPERVISION_NOTES = [
+  "Watched a session at home. Prompting faded well; practised pairing before demands.",
+  "Reviewed data sheets and graphing. Talked through when to fade reinforcement.",
+  "Role-played the crisis plan steps and the call to the on-call BCBA.",
+  "Observed a community outing. Feedback on giving choices before transitions.",
+] as const;
+
+/**
+ * SUP-01 (D-71): supervision for each consultant with a supervisor, this month and
+ * the two before: most months two individual meetings, some one; and a group
+ * meeting a month for each BCBA's team. About half name a client observed, one of
+ * the BCBA's own clients, with a note. Synthetic only.
+ */
+export async function seedSupervision(tx: Tx, slug: string): Promise<number> {
+  const [had] = await tx.select({ id: supervisions.id }).from(supervisions).limit(1);
+  if (had) return 0;
+  const r = random(`${slug}:supervision`);
+  const team = await tx
+    .select({ id: staff.id, supervisorId: staff.supervisorId, roles: staff.roles })
+    .from(staff)
+    .where(and(eq(staff.active, true), isNotNull(staff.supervisorId)));
+  const people = team.filter((p) => p.roles.includes("consultant"));
+  const [today] = await tx.execute<{ d: string }>(sql`select current_date::text as d`);
+  const now = today!.d;
+  const months = [0, 1, 2].map((back) => {
+    const d = new Date(`${now.slice(0, 7)}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - back);
+    return d.toISOString().slice(0, 7);
+  });
+  const dayIn = (month: string) => {
+    const last = month === now.slice(0, 7) ? Number(now.slice(8, 10)) : 28;
+    return `${month}-${String(r.int(1, Math.max(1, last))).padStart(2, "0")}`;
+  };
+  const clientOf = new Map<string, string[]>();
+  for (const c of await tx.select({ id: clients.id, bcbaId: clients.bcbaId }).from(clients).where(and(eq(clients.status, "active"), isNotNull(clients.bcbaId)))) {
+    clientOf.set(c.bcbaId!, [...(clientOf.get(c.bcbaId!) ?? []), c.id]);
+  }
+  let made = 0;
+  const log = async (supervisorId: string, staffIds: string[], day: string, minutes: number, kind: "individual" | "group", mode: "in_person" | "remote") => {
+    const [v] = await tx.insert(supervisions).values({ supervisorId, day, minutes, kind, mode, createdBy: supervisorId, updatedBy: supervisorId }).returning({ id: supervisions.id });
+    await tx.insert(supervisionPeople).values(staffIds.map((staffId) => ({ supervisionId: v!.id, staffId })));
+    const theirs = clientOf.get(supervisorId) ?? [];
+    if (theirs.length && r.next() < 0.5) {
+      await tx.insert(supervisionNotes).values({ supervisionId: v!.id, clientId: r.pick(theirs), notes: r.pick(SUPERVISION_NOTES) });
+    }
+    made += 1;
+  };
+  for (const month of months) {
+    for (const p of people) {
+      // Most people get two meetings a month; some only one, so dev shows someone short.
+      const meetings = r.next() < 0.75 ? 2 : 1;
+      for (let i = 0; i < meetings; i++) await log(p.supervisorId!, [p.id], dayIn(month), r.pick([30, 45, 60, 90]), "individual", r.next() < 0.7 ? "in_person" : "remote");
+    }
+    const bySupervisor = new Map<string, string[]>();
+    for (const p of people) bySupervisor.set(p.supervisorId!, [...(bySupervisor.get(p.supervisorId!) ?? []), p.id]);
+    for (const [supervisorId, ids] of bySupervisor) {
+      if (ids.length >= 2) await log(supervisorId, ids.slice(0, 6), dayIn(month), 60, "group", "remote");
+    }
+  }
+  return made;
+}
+

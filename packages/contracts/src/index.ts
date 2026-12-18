@@ -378,6 +378,7 @@ export const ROLE_CAPABILITIES = [
   "goals",
   "staff_time",
   "incidents",
+  "supervision",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -446,6 +447,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   // QA-01, QA-02 (D-76, D-81): everyone reports incidents and reads their own and their clients'. Owner and Operations review
   // every one; a BCBA reviews those of the people they supervise.
   incidents: { owner: grant("read", "write", "approve"), operations: grant("read", "write", "approve"), billing: only("self", "read", "write"), bcba: only("own_team", "read", "write", "approve"), consultant: only("own", "read", "write"), crisis: only("self", "read", "write") },
+  // SUP-01 to SUP-03 (D-71): supervision logs and each month against the target. A BCBA logs and reads their own team.
+  supervision: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own_team", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -2691,12 +2694,13 @@ export interface PaymentInput {
 // ---------------------------------------------------------------------------
 
 /** The reports, in the order the Reports menu lists them. */
-export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training", "deadlines", "incidents"] as const;
+export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training", "deadlines", "incidents", "supervision"] as const;
 export type ReportName = (typeof REPORTS)[number];
 /** A report that needs more than reading dashboards; its tab shows only to roles that have this. QA-04: incidents, to those who review them. */
 export const REPORT_NEEDS: Partial<Record<ReportName, { cap: RoleCapability; level: AccessLevel }>> = {
   deadlines: { cap: "report_deadlines", level: "read" },
   incidents: { cap: "incidents", level: "approve" },
+  supervision: { cap: "supervision", level: "read" },
 };
 /** The reports these roles may open, in tab order. */
 export const reportsFor = (roles: readonly StaffRole[]): ReportName[] =>
@@ -3885,6 +3889,7 @@ export const AUDIT_ENTITIES = [
   "time_entry",
   "incident",
   "incident_kind",
+  "supervision",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

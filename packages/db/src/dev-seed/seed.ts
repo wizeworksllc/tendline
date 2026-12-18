@@ -15,7 +15,7 @@ import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
 import { seedPlans } from "./plans.ts";
-import { seedGoals, seedReportDeadlines } from "./clinical.ts";
+import { seedGoals, seedReportDeadlines, seedSupervision } from "./clinical.ts";
 import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
 import { seedQuestions } from "./questions.ts";
@@ -361,6 +361,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(scheduled ? `${t.slug}: ${scheduled} report schedules` : `${t.slug}: already has report schedules, or no report templates; left as is`);
       const aims = await withTenant(db, { tenantId: t.id }, (tx) => seedGoals(tx, t.slug));
       lines.push(aims ? `${t.slug}: ${aims} goals with visit data` : `${t.slug}: already has goals, left as is`);
+      const supervised = await withTenant(db, { tenantId: t.id }, (tx) => seedSupervision(tx, t.slug));
+      lines.push(supervised ? `${t.slug}: ${supervised} supervisions` : `${t.slug}: already has supervision, or no one with a supervisor; left as is`);
       const notes = await withTenant(db, { tenantId: t.id }, (tx) => seedNotes(tx, t.slug));
       lines.push(notes ? `${t.slug}: ${notes} session notes` : `${t.slug}: already has session notes, or no note templates; left as is`);
       const crisis = await withTenant(db, { tenantId: t.id }, (tx) => seedCrisis(tx, t.slug));

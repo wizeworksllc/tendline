@@ -39,7 +39,7 @@ export interface Rights {
   /** Sees every client, so filters by BCBA or person make sense. */
   everyone: boolean;
   /** What the reader may open at all, for tabs and links. */
-  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; serviceLog: boolean };
+  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; serviceLog: boolean; supervision: boolean };
 }
 
 export const rights = cache(async (): Promise<Rights> => {
@@ -72,6 +72,7 @@ export const rights = cache(async (): Promise<Rights> => {
       reports: roleCan(roles, "dashboards", "read"),
       reportDeadlines: roleCan(roles, "report_deadlines", "read"),
       goals: roleCan(roles, "goals", "read"),
+      supervision: roleCan(roles, "supervision", "read"),
       // VISIT-16: the log prints the whole note, which billing (billing fields only) does not read.
       serviceLog: roles.some((r) => ROLE_ACCESS.session_notes[r]?.can.includes("read") && ROLE_ACCESS.session_notes[r]?.scope !== "billing_fields"),
     },

@@ -32,6 +32,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Report deadlines": "report_deadlines",
   Goals: "goals",
   "Time outside visits and time off": "staff_time",
+  Supervision: "supervision",
   "News and library": "content",
   "Staff documents": "staff_documents",
   "Onboarding and offboarding": "onboarding",

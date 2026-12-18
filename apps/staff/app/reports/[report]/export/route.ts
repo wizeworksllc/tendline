@@ -212,6 +212,20 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], c: Ctx) => { file: string; 
       ],
     };
   },
+  // SUP-03: each person's month, then the log. No client is named.
+  supervision: (r, { t, terms }) => {
+    const w = t.clinical.supervision;
+    return {
+      file: `${w.file}-${r.month}`,
+      rows: [
+        [w.person, w.supervisor, w.delivered, w.supervised, w.minutes, w.share, w.meetings, w.state],
+        ...r.rows.map((x) => [x.person.name, x.supervisor?.name ?? "", x.hours, x.minutes, x.targetMinutes, x.share, x.meetings, terms.supervisionState[x.state]]),
+        [],
+        [w.day, w.ledBy, w.people, w.minutes, w.kind, w.mode],
+        ...r.logs.map((x) => [x.day, x.supervisor.name, x.people.map((p) => p.name).join("; "), x.minutes, terms.supervisionKind[x.kind], terms.supervisionMode[x.mode]]),
+      ],
+    };
+  },
 };
 
 const known = (name: string): name is ReportName => (REPORTS as readonly string[]).includes(name);

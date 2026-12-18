@@ -9,6 +9,7 @@ import type {
   NotesOverdueReport,
   ReferralsReport,
   ReportDeadlinesReport,
+  SupervisionReport,
   ReportName,
   TrainingReport,
   VerificationReport,
@@ -26,6 +27,7 @@ export interface ReportData {
   training: TrainingReport;
   incidents: IncidentsReport;
   deadlines: ReportDeadlinesReport;
+  supervision: SupervisionReport;
 }
 
 /** The filters each report reads from the address. Anything else is dropped before it reaches the API. */
@@ -40,6 +42,7 @@ export const REPORT_FILTERS: Record<ReportName, readonly string[]> = {
   training: ["course"],
   incidents: [],
   deadlines: ["month", "writer"],
+  supervision: ["month"],
 };
 
 /** The filters of a report that are set in the address. */
