@@ -343,7 +343,7 @@ Working answer to brief sections 17 and 18 ([D-69](../06-decisions/decision-log.
 | --- | --- | --- | --- |
 | RPT-01 | B | Report schedule | A client can have report schedules: the kind of report (a plan template, such as a progress report or an assessment), who writes it, the first due date, and how often it repeats (every 1 to 12 months, or once) |
 | RPT-02 | B | Due reports | Each due report starts as "Not started" and is met when a plan of that kind for the client is made final; finishing one makes the next |
-| RPT-03 | B | Alerts | The writer and their supervisor get a notice 60 and 30 days before the due date, plus any extra days the agency sets (Settings: Reports), and on the day it is late |
+| RPT-03 | B | Alerts | The writer and their supervisor get a notice 60 and 30 days before the due date, plus any extra days the agency sets (Settings: Report deadlines), and on the day it is late |
 | RPT-04 | B | Tracking | A Reports due page for Owner, Operations and supervisors (their team) lists due and late reports; Today shows the person's next ones; the staff Reports tab has an on-time rate by writer and month |
 
 ### SUP: Supervision

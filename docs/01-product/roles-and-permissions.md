@@ -77,6 +77,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Onboarding and offboarding | R W | R W | R W self | R W self | R W self | R W self | — | — |
 | Staff directory | R | R | R | R | R | R | — | — |
 | Tasks | R W | R W | R W self | R W self | R W self | R W self | — | — |
+| Report deadlines | R W | R W | — | R W own | — | — | — | — |
 
 ## Rules
 

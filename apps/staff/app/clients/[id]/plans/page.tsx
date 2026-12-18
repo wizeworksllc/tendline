@@ -9,7 +9,8 @@ import { planTemplates } from "@/app/plans/data";
 import { NewPlanDialog, ReviseDialog } from "@/app/plans/dialogs";
 
 import { planState, planWhen, signatureCount } from "@/lib/plans";
-import { getClient, getClientPlans } from "../../data";
+import { getClient, getClientPlans, getReportDeadlines } from "../../data";
+import { ReportDeadlines } from "./report-deadlines";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
@@ -41,7 +42,8 @@ function inUseNote(items: PlanSummary[], w: StaffWords["clients"]["plansTab"]): 
 /** CLIENT-02, CLIENT-04: every version of the client's plans, with which one is in use. */
 export default async function ClientPlansPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [client, list, templates, can] = await Promise.all([getClient(id), getClientPlans(id), planTemplates(), rights()]);
+  const can = await rights();
+  const [client, list, templates, deadlines] = await Promise.all([getClient(id), getClientPlans(id), planTemplates(), can.see.reportDeadlines ? getReportDeadlines(id) : null]);
   if (!client || !list) notFound();
   const now = await readerToday();
   const { lang, t } = await getWords();
@@ -120,6 +122,8 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
           </CardBody>
         </Card>
       )}
+
+      {deadlines && <ReportDeadlines clientId={client.id} data={deadlines} today={now} canWrite={can.reportDeadlines} open={client.status !== "discharged"} />}
     </div>
   );
 }

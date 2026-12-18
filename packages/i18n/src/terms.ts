@@ -84,6 +84,7 @@ import type {
   PrivateInvoiceView,
   PrivatePayUnit,
   ReportName,
+  ReportDueState,
   SignInState,
   NotificationKind,
   SiteImageSlot,
@@ -270,6 +271,8 @@ export interface Terms {
   auditView: Record<AuditView, string>;
   auditSource: Record<AuditSource, string>;
   signInState: Record<SignInState, string>;
+  /** RPT-02: where a due report stands, as a one- or two-word badge. */
+  reportDueState: Record<ReportDueState, string>;
 }
 
 const en: Terms = {
@@ -363,6 +366,8 @@ const en: Terms = {
     content_published: () => "New in News and library",
     task_assigned: () => "A task was assigned to you",
     task_overdue: () => "A task of someone you supervise is overdue",
+    report_due: (days) => (days === null ? "A report is due soon" : days === 0 ? "A report is due today" : days === 1 ? "A report is due tomorrow" : `A report is due in ${days} days`),
+    report_late: () => "A report is past its due date",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -379,6 +384,8 @@ const en: Terms = {
     content_published: "News",
     task_assigned: "Task",
     task_overdue: "Task",
+    report_due: "Report",
+    report_late: "Report",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -619,6 +626,7 @@ const en: Terms = {
     crisis: "Crisis calls",
     credentials: "Credentials",
     training: "Training completion",
+    deadlines: "Reports due",
   },
   reportShort: {
     hours: "Hours",
@@ -629,6 +637,7 @@ const en: Terms = {
     crisis: "Crisis calls",
     credentials: "Credentials",
     training: "Training",
+    deadlines: "Reports due",
   },
   reportEmailEvery: { week: "Every Monday", month: "On the 1st of each month" },
   reportAbout: {
@@ -640,6 +649,7 @@ const en: Terms = {
     crisis: "Crisis calls in the month, how they ended, and follow-ups still open.",
     credentials: "Required credentials across active staff, and who is missing one.",
     training: "Who has each course, how far they are, and who finished.",
+    deadlines: "Clinical reports not yet met, and how many each writer met on time.",
   },
   holidayCopySkip: {
     taken: "Already on the list",
@@ -700,6 +710,7 @@ const en: Terms = {
     staff_documents: "Staff documents",
     onboarding: "Onboarding and offboarding",
     staff_directory: "Staff directory",
+    report_deadlines: "Report deadlines",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -788,6 +799,7 @@ const en: Terms = {
     agency_domain: "Web address",
     phone_call: "Phone call",
     task: "Task",
+    report_deadline: "Report schedule",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -811,6 +823,7 @@ const en: Terms = {
     break_glass: "Break-glass",
   },
   signInState: { none: "Not invited", invited: "Invited", ready: "Ready" },
+  reportDueState: { not_started: "Not started", in_progress: "Writing", late: "Late", met: "On time", met_late: "Met late" },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -916,6 +929,8 @@ const es: Terms = {
     content_published: () => "Nuevo en Noticias y biblioteca",
     task_assigned: () => "Le asignaron una tarea",
     task_overdue: () => "Una tarea de alguien a quien supervisa está vencida",
+    report_due: (days) => (days === null ? "Un informe vence pronto" : days === 0 ? "Un informe vence hoy" : days === 1 ? "Un informe vence mañana" : `Un informe vence en ${days} días`),
+    report_late: () => "Un informe pasó su fecha de entrega",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -932,6 +947,8 @@ const es: Terms = {
     content_published: "Noticias",
     task_assigned: "Tarea",
     task_overdue: "Tarea",
+    report_due: "Informe",
+    report_late: "Informe",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1172,6 +1189,7 @@ const es: Terms = {
     crisis: "Llamadas de crisis",
     credentials: "Credenciales",
     training: "Capacitación terminada",
+    deadlines: "Informes pendientes",
   },
   reportShort: {
     hours: "Horas",
@@ -1182,6 +1200,7 @@ const es: Terms = {
     crisis: "Crisis",
     credentials: "Credenciales",
     training: "Capacitación",
+    deadlines: "Vencimientos",
   },
   reportEmailEvery: { week: "Cada lunes", month: "El día 1 de cada mes" },
   reportAbout: {
@@ -1193,6 +1212,7 @@ const es: Terms = {
     crisis: "Llamadas de crisis del mes, cómo terminaron y los seguimientos pendientes.",
     credentials: "Credenciales requeridas del personal activo, y a quién le falta una.",
     training: "Quién tiene cada curso, cuánto avanzó y quién lo terminó.",
+    deadlines: "Informes clínicos aún pendientes, y cuántos entregó a tiempo cada autor.",
   },
   holidayCopySkip: {
     taken: "Ya está en la lista",
@@ -1253,6 +1273,7 @@ const es: Terms = {
     staff_documents: "Documentos del personal",
     onboarding: "Incorporación y salida",
     staff_directory: "Directorio del personal",
+    report_deadlines: "Plazos de informes",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1341,6 +1362,7 @@ const es: Terms = {
     agency_domain: "Dirección web",
     phone_call: "Llamada telefónica",
     task: "Tarea",
+    report_deadline: "Calendario de informes",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
@@ -1364,6 +1386,7 @@ const es: Terms = {
     break_glass: "Acceso de emergencia",
   },
   signInState: { none: "Sin invitar", invited: "Invitado", ready: "Lista" },
+  reportDueState: { not_started: "Sin empezar", in_progress: "En redacción", late: "Atrasado", met: "A tiempo", met_late: "Tarde" },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

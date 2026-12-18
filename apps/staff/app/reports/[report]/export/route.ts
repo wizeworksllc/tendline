@@ -1,6 +1,7 @@
 // Export CSV (Reports mockup): the same report the screen shows, as rows.
 // Clients appear as initials only, so a saved file holds no client names.
-import { REPORTS, type ReportName } from "@tendline/contracts";
+import { REPORTS, reportsFor, type ReportName } from "@tendline/contracts";
+import { currentUser } from "@/lib/session";
 import { clientInitials } from "@/lib/clients";
 import { percent, toCsv } from "@/lib/reports";
 import { credentialState } from "@/lib/staff";
@@ -181,6 +182,19 @@ const BUILD: { [N in ReportName]: (r: ReportData[N], c: Ctx) => { file: string; 
           file: csv.file.training,
           rows: [[w.course, csv.lessons, w.givenTo, w.staffTitle, w.finished, w.started, w.notStarted], ...r.rows.map((x) => [x.course.title, x.lessons, x.assigned, x.staff, x.finished, x.started, x.notStarted])],
         };
+  },  // RPT-04: the reports not met yet, clients by initials, then each writer's month.
+  deadlines: (r, { t, terms }) => {
+    const w = t.clinical.deadlines;
+    return {
+      file: `${w.file}-${r.month}${r.writer ? `-${r.writer.name}` : ""}`,
+      rows: [
+        [w.clientInitials, w.report, w.writer, w.due, w.state],
+        ...r.open.map((d) => [clientInitials(d.client), d.kind.name, d.writer.name, d.dueOn, terms.reportDueState[d.state]]),
+        [],
+        [w.writer, w.reports, w.onTime, w.late, w.notYet, w.rate],
+        ...r.byWriter.map((x) => [x.writer.name, x.due, x.onTime, x.late, x.open, percent(x.onTime, x.onTime + x.late)]),
+      ],
+    };
   },
 };
 
@@ -191,7 +205,7 @@ const safe = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 export async function GET(request: Request, { params }: { params: Promise<{ report: string }> }) {
   const { report } = await params;
   const { lang, t, terms, f } = await getWords();
-  if (!known(report)) return new Response(t.office.reports.noReport, { status: 404 });
+  if (!known(report) || !reportsFor((await currentUser())?.roles ?? []).includes(report)) return new Response(t.office.reports.noReport, { status: 404 });
   const query = reportQuery(report, Object.fromEntries(new URL(request.url).searchParams));
   // The API records a CSV read as an export in the audit log (PLAT-03).
   const data = await getReport(report, { ...query, export: "csv" });

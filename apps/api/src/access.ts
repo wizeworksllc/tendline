@@ -47,6 +47,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // What removing someone changes: only for those who can remove them. It names the contact.
   [READ, p("/clients/:id/(contacts|team)/:id/impact"), need("client_details", "write")],
   [READ, p("/clients/:id/plans"), need("plans", "read")],
+  // RPT-01: a client's report schedules.
+  [READ, p("/clients/:id/report-deadlines"), need("report_deadlines", "read")],
+  [WRITE, p("/clients/:id/report-deadlines"), need("report_deadlines", "write")],
+  [WRITE, p("/report-deadlines/:id(/stop)?"), need("report_deadlines", "write")],
   [READ, p("/clients/:id/visits"), need("schedule", "read")],
   [READ, p("/clients(/.*)?"), need("client_details", "read")],
   [WRITE, p("/clients(/.*)?"), need("client_details", "write")],
@@ -126,6 +130,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [WRITE, p("/payroll(/.*)?"), need("payroll_export", "write")],
 
   // Reports.
+  // RPT-04: reports due name clients, so they need the capability as well as the reports.
+  [READ, p("/reports/deadlines"), need("report_deadlines", "read")],
   [READ, p("/reports(/.*)?"), need("dashboards", "read")],
 
   // Training courses (LMS-01, LMS-02). Assigning follows the client's scope.

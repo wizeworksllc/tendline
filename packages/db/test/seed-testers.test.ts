@@ -89,3 +89,18 @@ describe("PLAT-10 tester sign-ins on dev", () => {
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedTesters(tx, "tk"))).toEqual([]);
   });
 });
+
+describe("RPT-01 report schedules on dev (D-69)", () => {
+  it("RPT-01 gives clients report schedules with reports met, late and still to come", async () => {
+    const [counts] = await run<{ schedules: number; met: number; late: number; coming: number }>(sql`
+      select (select count(*)::int from app.report_deadlines) as schedules,
+        count(*) filter (where d.met_at is not null)::int as met,
+        count(*) filter (where d.met_at is null and d.due_on < current_date)::int as late,
+        count(*) filter (where d.met_at is null and d.due_on >= current_date)::int as coming
+      from app.reports_due d`);
+    expect(counts!.schedules).toBeGreaterThan(5);
+    expect(counts!.met).toBeGreaterThan(0);
+    expect(counts!.late).toBeGreaterThan(0);
+    expect(counts!.coming).toBeGreaterThan(0);
+  });
+});

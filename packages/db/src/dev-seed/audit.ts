@@ -9,7 +9,7 @@ import { auditEvents } from "../schema.ts";
 import { random } from "./random.ts";
 
 const DAYS = 42;
-const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials"];
+const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "deadlines"];
 
 /** A row to insert, its time written in the agency's zone. */
 type NewEvent = Omit<typeof auditEvents.$inferInsert, "at"> & { at: SQL };

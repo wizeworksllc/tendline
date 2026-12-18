@@ -15,8 +15,8 @@ import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
-import { getReport, overdueNotes } from "@/app/reports/data";
-import { AuthEnding, FromOffice, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, WaitingReview } from "./panels";
+import { getReport, myReportsDue, overdueNotes } from "@/app/reports/data";
+import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, WaitingReview } from "./panels";
 import { listClients } from "@/app/clients/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -107,8 +107,10 @@ export default async function TodayPage() {
     setup: roleCan(roles, "settings", "write"),
     // TASK-04: the reader's own tasks overdue or due today.
     tasks: roleCan(roles, "tasks", "read") && !!user?.id,
+    // RPT-04: the reports the reader writes, due next.
+    reportsDue: roleCan(roles, "report_deadlines", "read") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -126,6 +128,7 @@ export default async function TodayPage() {
     may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me" }) : null,
     may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
     may.tasks ? myTaskCounts() : null,
+    may.reportsDue ? myReportsDue() : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
@@ -384,6 +387,10 @@ export default async function TodayPage() {
   if (news.cards.length) panels.push({ key: "office", title: t.office, count: shownNews, href: "/library", node: <FromOffice content={news} /> });
   if (team?.rows.length) panels.push({ key: "team", title: t.team, count: team.rows.length, href: "/reports/hours", node: <TeamHours report={team} /> });
   if (notes?.items.length) panels.push({ key: "notes", title: t.notesOverdue, count: notes.items.length, href: "/visits/notes", node: <NotesOverdue items={notes.items} /> });
+  if (reportsDue?.items.length) {
+    const all = `/reports/deadlines?writer=${encodeURIComponent(user!.id!)}`;
+    panels.push({ key: "reports-due", title: words.clinical.today.reportsDue, count: reportsDue.total, href: all, node: <MyReportsDuePanel mine={reportsDue} href={all} today={today0} /> });
+  }
   if (referrals && onClock.length) {
     panels.push({
       key: "referrals",

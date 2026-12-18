@@ -15,6 +15,7 @@ import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
 import { seedPlans } from "./plans.ts";
+import { seedReportDeadlines } from "./clinical.ts";
 import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
 import { seedReferrals } from "./referrals.ts";
@@ -351,6 +352,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(decided ? `${t.slug}: ${decided} approval decisions` : `${t.slug}: already has approvals, left as is`);
       const written = await withTenant(db, { tenantId: t.id }, (tx) => seedPlans(tx, t.slug));
       lines.push(written ? `${t.slug}: ${written} plan versions` : `${t.slug}: already has plans, or no plan templates; left as is`);
+      const scheduled = await withTenant(db, { tenantId: t.id }, (tx) => seedReportDeadlines(tx, t.slug));
+      lines.push(scheduled ? `${t.slug}: ${scheduled} report schedules` : `${t.slug}: already has report schedules, or no report templates; left as is`);
       const notes = await withTenant(db, { tenantId: t.id }, (tx) => seedNotes(tx, t.slug));
       lines.push(notes ? `${t.slug}: ${notes} session notes` : `${t.slug}: already has session notes, or no note templates; left as is`);
       const crisis = await withTenant(db, { tenantId: t.id }, (tx) => seedCrisis(tx, t.slug));

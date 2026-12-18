@@ -5,7 +5,7 @@
 // every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, clientVisibleTo, cards, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, clientVisibleTo, settleReportsDue, cards, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
 import { planPdf, type AgencyArt, type PlanPdfBody } from "@tendline/documents";
@@ -163,6 +163,9 @@ export async function finalizeIfSigned(
     })
     .where(eq(plans.id, p.id));
   await tx.insert(auditEvents).values(auditRow({ status: "final", version: p.version }));
+  // RPT-02: a final plan meets the client's report of its kind. A portal session sees no due reports; the worker settles those.
+  const [portal] = await tx.execute<{ on: boolean }>(sql`select app.is_portal() as on`);
+  if (!portal!.on) await settleReportsDue(tx, p.clientId);
   return true;
 }
 

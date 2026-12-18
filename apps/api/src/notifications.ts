@@ -61,6 +61,10 @@ function shape(r: Row, me: string): Notification {
     case "task_assigned":
     case "task_overdue":
       return { ...base, href: `/tasks/${r.entity_id}`, subject: r.task_person };
+    // RPT-03: the client's plans, where the report is written and its schedule kept.
+    case "report_due":
+    case "report_late":
+      return { ...base, href: r.client_id ? `/clients/${r.client_id}/plans` : "/reports/deadlines", subject: r.person };
   }
 }
 
@@ -100,11 +104,13 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
     left join app.cards k on n.kind = 'card_far_scans' and k.id = n.entity_id
     left join app.clients kc on kc.id = k.client_id
     left join app.clients dc on n.kind = 'records_due' and dc.id = n.entity_id
+    left join app.reports_due rd on n.kind in ('report_due', 'report_late') and rd.id = n.entity_id
+    left join app.clients rc on rc.id = rd.client_id
     cross join lateral (select
-        coalesce(ac.id, vc.id, kc.id, dc.id) as client_id,
-        coalesce(ac.bcba_id, vc.bcba_id, kc.bcba_id, dc.bcba_id) as bcba_id,
-        coalesce(ac.first_name, vc.first_name, kc.first_name, dc.first_name, r.first_name) as first_name,
-        coalesce(ac.last_name, vc.last_name, kc.last_name, dc.last_name, r.last_name) as last_name) p
+        coalesce(ac.id, vc.id, kc.id, dc.id, rc.id) as client_id,
+        coalesce(ac.bcba_id, vc.bcba_id, kc.bcba_id, dc.bcba_id, rc.bcba_id) as bcba_id,
+        coalesce(ac.first_name, vc.first_name, kc.first_name, dc.first_name, rc.first_name, r.first_name) as first_name,
+        coalesce(ac.last_name, vc.last_name, kc.last_name, dc.last_name, rc.last_name, r.last_name) as last_name) p
     where n.staff_id = ${me}
     order by n.created_at desc, n.id
     limit ${NOTIFICATION_PAGE_SIZE}`);

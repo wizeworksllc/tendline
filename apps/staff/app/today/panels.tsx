@@ -5,13 +5,15 @@
 // bottom, so a row of them ends together.
 import Link from "next/link";
 import { Card, CardBody, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
-import type { ClientListItem, ContentToday, HoursReport, OverdueNote, ReferralSummary, ApprovalItem } from "@tendline/contracts";
+import type { ClientListItem, ContentToday, MyReportsDue, HoursReport, OverdueNote, ReferralSummary, ApprovalItem } from "@tendline/contracts";
 import { AlertTriangle, BookOpen, Megaphone, Pin } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { MeterList } from "@/app/reports/meter-list";
 import { ReferralClock } from "@/app/referrals/referrals-table";
-import { listName } from "@/lib/clients";
+import { clientLabel, listName, seesAllNames } from "@/lib/clients";
+import { dueHref, dueTone } from "@/lib/report-deadlines";
+import { currentUser } from "@/lib/session";
 import { daysUntil } from "@/lib/format";
 import { clockLinks } from "@/lib/referrals";
 import { hours, tenths } from "@/lib/reports";
@@ -158,6 +160,40 @@ export async function NotesOverdue({ items }: { items: OverdueNote[] }) {
                 {n.sentBack && t.sentBackMark}
               </span>
             </ListColGrow>
+          </ListRow>
+        ))}
+      </List>
+    </Panel>
+  );
+}
+
+/** RPT-04 (D-69): the reader's own reports due next, nearest first, each with its state (D-62). */
+export async function MyReportsDuePanel({ mine, href, today }: { mine: MyReportsDue; href: string; today: string }) {
+  const [{ t: words, terms, f }, me] = await Promise.all([getWords(), currentUser()]);
+  const w = words.clinical.today;
+  const full = seesAllNames(me?.roles ?? []);
+  return (
+    <Panel
+      title={w.reportsDue}
+      count={mine.total}
+      footer={
+        <Link href={href} className={SEE_ALL}>
+          {w.seeAll(mine.total)}
+        </Link>
+      }
+    >
+      <List>
+        {mine.items.slice(0, SHORT_LIST).map((d) => (
+          <ListRow key={d.id} className={PANEL_ROW}>
+            <ListColGrow className={PANEL_ROW_TEXT}>
+              <Link href={dueHref(d)} className="link link-hover font-semibold row-link">
+                {d.kind.name}
+              </Link>
+              <span className="text-sm text-secondary">
+                {clientLabel(d.client, full)} · {w.dueOn(f.dateShort(d.dueOn))}
+              </span>
+            </ListColGrow>
+            <StateLabel tone={dueTone(d, today)} text={terms.reportDueState[d.state]} />
           </ListRow>
         ))}
       </List>

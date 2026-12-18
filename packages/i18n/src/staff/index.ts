@@ -4,6 +4,7 @@
 // come from terms(); dates, times and amounts from staffFormat().
 import type { Lang } from "../index.ts";
 import { clients } from "./clients.ts";
+import { clinical } from "./clinical.ts";
 import { frame } from "./frame.ts";
 import { office } from "./office.ts";
 import { people } from "./people.ts";
@@ -28,6 +29,8 @@ const pick = (lang: Lang) => ({
   people: people[lang],
   /** Tasks between staff. */
   work: work[lang],
+  /** Clinical work from the scope brief (D-68): report deadlines, goals, supervision. */
+  clinical: clinical[lang],
 });
 
 export type StaffWords = ReturnType<typeof pick>;
