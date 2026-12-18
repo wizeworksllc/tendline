@@ -5,14 +5,14 @@ const ids = (...roles: Parameters<typeof navFor>[0]) => navFor(roles).map((e) =>
 
 describe("staff navigation registry", () => {
   it("NAV-02 shows only items the role may open", () => {
-    expect(ids("owner")).toEqual(["today", "notices", "library", "approvals", "myTraining", "referrals", "messages", "clients", "visits", "plans", "training", "crisis", "staff", "directory", "billing", "reports"]);
-    expect(ids("billing")).toEqual(["today", "notices", "library", "myTraining", "clients", "directory", "billing"]);
-    expect(ids("bcba")).toEqual(["today", "notices", "library", "approvals", "myTraining", "clients", "visits", "plans", "training", "crisis", "directory"]);
-    expect(ids("crisis")).toEqual(["today", "notices", "library", "myTraining", "clients", "crisis", "directory"]);
-    expect(ids("consultant")).toEqual(["today", "notices", "library", "myTraining", "clients", "training", "directory"]);
+    expect(ids("owner")).toEqual(["today", "notices", "library", "tasks", "approvals", "myTraining", "referrals", "messages", "clients", "visits", "plans", "training", "crisis", "staff", "directory", "billing", "reports"]);
+    expect(ids("billing")).toEqual(["today", "notices", "library", "tasks", "myTraining", "clients", "directory", "billing"]);
+    expect(ids("bcba")).toEqual(["today", "notices", "library", "tasks", "approvals", "myTraining", "clients", "visits", "plans", "training", "crisis", "directory"]);
+    expect(ids("crisis")).toEqual(["today", "notices", "library", "tasks", "myTraining", "clients", "crisis", "directory"]);
+    expect(ids("consultant")).toEqual(["today", "notices", "library", "tasks", "myTraining", "clients", "training", "directory"]);
   });
 
   it("NAV-02 a person with two roles sees every place either role may open", () => {
-    expect(ids("billing", "crisis")).toEqual(["today", "notices", "library", "myTraining", "clients", "crisis", "directory", "billing"]);
+    expect(ids("billing", "crisis")).toEqual(["today", "notices", "library", "tasks", "myTraining", "clients", "crisis", "directory", "billing"]);
   });
 });

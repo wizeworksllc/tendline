@@ -28,6 +28,7 @@ import {
   DOCUMENT_KINDS,
   DOCUMENT_TYPES,
   FOLLOW_UP_KINDS,
+  TASK_REPEATS,
   REFERRAL_SOURCES,
   REFERRAL_STATUSES,
   REFERRAL_URGENCIES,
@@ -590,6 +591,27 @@ export const crisisCalls = app.table("crisis_calls", {
   followUpDoneAt: timestamp("follow_up_done_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
+});
+
+/** TASK-01 to TASK-03: one thing one person has to do by a day; CRISIS-04 follow-ups too (migration 0140). */
+export const tasks = app.table("tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  title: text("title").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  dueOn: date("due_on").notNull(),
+  assigneeId: uuid("assignee_id").notNull(),
+  clientId: uuid("client_id"),
+  repeat: text("repeat", { enum: TASK_REPEATS }).notNull().default("none"),
+  previousId: uuid("previous_id"),
+  crisisCallId: uuid("crisis_call_id"),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  doneBy: uuid("done_by"),
+  doneNote: text("done_note").notNull().default(""),
+  escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** CRISIS-06: a call to the crisis number through the phone add-on, until it is logged (migration 0094). */

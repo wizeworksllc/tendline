@@ -48,6 +48,10 @@ import type {
   ReferralView,
   ApprovalDecision,
   CrisisCallView,
+  TaskFilter,
+  TaskRepeat,
+  TaskState,
+  TaskView,
   CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
@@ -171,6 +175,16 @@ export interface Terms {
   crisisConcern: Record<CrisisConcern, string>;
   followUpKind: Record<FollowUpKind, string>;
   crisisCallView: Record<CrisisCallView, string>;
+  /** TASK-02: how a task repeats. */
+  taskRepeat: Record<TaskRepeat, string>;
+  /** TASK-03: where a task stands, as a badge (D-62). */
+  taskState: Record<TaskState, string>;
+  /** TASK-04: the state filters over a task list. */
+  taskFilter: Record<TaskFilter, string>;
+  /** Why a filter of the task list is empty. */
+  taskFilterEmpty: Record<TaskFilter, string>;
+  /** TASK-04: My tasks and All tasks. */
+  taskView: Record<TaskView, string>;
   clientTab: Record<ClientTab, string>;
   clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
@@ -347,6 +361,8 @@ const en: Terms = {
     records_due: () => "A discharged client’s records are past their keep-until date",
     content_reminder: () => "An item in News and library needs your confirmation",
     content_published: () => "New in News and library",
+    task_assigned: () => "A task was assigned to you",
+    task_overdue: () => "A task of someone you supervise is overdue",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -361,6 +377,8 @@ const en: Terms = {
     records_due: "Records",
     content_reminder: "News",
     content_published: "News",
+    task_assigned: "Task",
+    task_overdue: "Task",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -459,6 +477,16 @@ const en: Terms = {
   },
   followUpKind: { none: "None", visit: "Visit", task: "Task" },
   crisisCallView: { open: "Open follow-ups", all: "All calls" },
+  taskRepeat: { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" },
+  taskState: { overdue: "Overdue", due_soon: "Due soon", open: "Open", done: "Done" },
+  taskFilter: { not_done: "To do", overdue: "Overdue", due_soon: "Due soon", done: "Done" },
+  taskFilterEmpty: {
+    not_done: "Nothing to do. New tasks show here.",
+    overdue: "No task is past its due day.",
+    due_soon: "No task is due in the next two days.",
+    done: "Tasks show here once they are marked done.",
+  },
+  taskView: { mine: "My tasks", made: "Given by me", all: "All tasks" },
   clientTab: {
     overview: "Overview",
     visits: "Visits",
@@ -667,6 +695,7 @@ const en: Terms = {
     data_export: "Export all agency data",
     record_retention: "Record retention",
     web_addresses: "Web addresses",
+    tasks: "Tasks",
     content: "News and library",
     staff_documents: "Staff documents",
     onboarding: "Onboarding and offboarding",
@@ -758,6 +787,7 @@ const en: Terms = {
     job_opening: "Open role",
     agency_domain: "Web address",
     phone_call: "Phone call",
+    task: "Task",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -884,6 +914,8 @@ const es: Terms = {
     records_due: () => "Los registros de un cliente dado de alta pasaron su fecha de conservación",
     content_reminder: () => "Un aviso de Noticias y biblioteca necesita su confirmación",
     content_published: () => "Nuevo en Noticias y biblioteca",
+    task_assigned: () => "Le asignaron una tarea",
+    task_overdue: () => "Una tarea de alguien a quien supervisa está vencida",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -898,6 +930,8 @@ const es: Terms = {
     records_due: "Registros",
     content_reminder: "Noticias",
     content_published: "Noticias",
+    task_assigned: "Tarea",
+    task_overdue: "Tarea",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -996,6 +1030,16 @@ const es: Terms = {
   },
   followUpKind: { none: "Ninguno", visit: "Visita", task: "Tarea" },
   crisisCallView: { open: "Seguimientos abiertos", all: "Todas las llamadas" },
+  taskRepeat: { none: "No se repite", daily: "Cada día", weekly: "Cada semana", monthly: "Cada mes" },
+  taskState: { overdue: "Vencida", due_soon: "Vence pronto", open: "Abierta", done: "Hecha" },
+  taskFilter: { not_done: "Por hacer", overdue: "Vencidas", due_soon: "Vencen pronto", done: "Hechas" },
+  taskFilterEmpty: {
+    not_done: "Nada por hacer. Las tareas nuevas aparecen aquí.",
+    overdue: "Ninguna tarea pasó su fecha.",
+    due_soon: "Ninguna tarea vence en los próximos dos días.",
+    done: "Las tareas aparecen aquí cuando se marcan como hechas.",
+  },
+  taskView: { mine: "Mis tareas", made: "Dadas por mí", all: "Todas las tareas" },
   clientTab: {
     overview: "Resumen",
     visits: "Visitas",
@@ -1204,6 +1248,7 @@ const es: Terms = {
     data_export: "Exportar todos los datos de la agencia",
     record_retention: "Conservación de registros",
     web_addresses: "Direcciones web",
+    tasks: "Tareas",
     content: "Noticias y biblioteca",
     staff_documents: "Documentos del personal",
     onboarding: "Incorporación y salida",
@@ -1295,6 +1340,7 @@ const es: Terms = {
     job_opening: "Puesto abierto",
     agency_domain: "Dirección web",
     phone_call: "Llamada telefónica",
+    task: "Tarea",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",

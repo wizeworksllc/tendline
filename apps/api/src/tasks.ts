@@ -1,0 +1,366 @@
+// Tasks (TASK-01 to TASK-04, CRISIS-04): one thing one person has to do by a
+// day. Everyone makes tasks and sees the ones assigned to them or made by
+// them; Owner and Operations see every task (row-level security, migration
+// 0140). A task may name a client: the name shows only to those who see the
+// client (CLIENT-01), and the notice to the assignee names no client and
+// quotes nothing (PLAT-04).
+import { Hono, type Context } from "hono";
+import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { auditEvents, clients, crisisCalls, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
+import {
+  TASK_DUE_SOON_DAYS,
+  TASK_FILTERS,
+  TASK_MAX,
+  TASK_PAGE_SIZE,
+  TASK_REPEATS,
+  TASK_VIEWS,
+  type MyTaskCounts,
+  type Task,
+  type TaskFilter,
+  type TaskInput,
+  type TaskList,
+  type TaskOptions,
+  type TaskState,
+  nextTaskDue,
+} from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { fail, UUID, zoneOf, type Env } from "./http.ts";
+import { asBody, Invalid, isoDate, oneOf, optionalText, requiredText } from "./parse.ts";
+import { seesAllNames } from "./notifications.ts";
+import { addDays, local, split, viewerToday } from "./time.ts";
+
+const NOT_FOUND = "No task with that ID";
+
+/** TASK-04: Owner and Operations see every task (the same roles as app.sees_all_tasks() in SQL). */
+export const seesAllTasks = (roles: readonly string[]) => roles.includes("owner") || roles.includes("operations");
+
+const assignees = alias(staff, "assignee");
+const makers = alias(staff, "maker");
+const finishers = alias(staff, "finisher");
+
+/** TASK-03: where a task stands on the reader's calendar. */
+const stateOf = sql<TaskState>`case
+  when ${tasks.doneAt} is not null then 'done'
+  when ${tasks.dueOn} < app.viewer_today() then 'overdue'
+  when ${tasks.dueOn} <= app.viewer_today() + ${TASK_DUE_SOON_DAYS}::int then 'due_soon'
+  else 'open' end`;
+
+const FILTER: Record<TaskFilter, SQL> = {
+  not_done: sql`${tasks.doneAt} is null`,
+  overdue: sql`${tasks.doneAt} is null and ${tasks.dueOn} < app.viewer_today()`,
+  due_soon: sql`${tasks.doneAt} is null and ${tasks.dueOn} >= app.viewer_today() and ${tasks.dueOn} <= app.viewer_today() + ${TASK_DUE_SOON_DAYS}::int`,
+  done: sql`${tasks.doneAt} is not null`,
+};
+
+type Reader = { me: string | null; all: boolean; names: boolean };
+const readerOf = (c: Context<Env>): Reader => ({ me: c.var.userId ?? null, all: seesAllTasks(c.var.roles), names: seesAllNames(c.var.roles) });
+
+function tasksQuery(tx: Tx, r: Reader) {
+  // CLIENT-01: a client in full for Owner, Operations, or the client's own BCBA or team; else initials.
+  const named = sql<boolean>`(${r.names}::boolean or ${clients.bcbaId} = ${r.me} or exists (
+    select 1 from app.client_team ct where ct.client_id = ${clients.id} and ct.staff_id = ${r.me} and ct.ended_on is null))`;
+  return tx
+    .select({
+      t: tasks,
+      state: stateOf,
+      created: local(tasks.createdAt),
+      done: local(tasks.doneAt),
+      client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
+      named,
+      callClient: crisisCalls.clientId,
+      assignee: { id: assignees.id, name: assignees.name },
+      maker: { id: makers.id, name: makers.name },
+      finisher: finishers.name,
+    })
+    .from(tasks)
+    .innerJoin(assignees, eq(assignees.id, tasks.assigneeId))
+    .leftJoin(makers, eq(makers.id, tasks.createdBy))
+    .leftJoin(finishers, eq(finishers.id, tasks.doneBy))
+    // The clients table's own policy hides a client the reader does not see.
+    .leftJoin(clients, eq(clients.id, tasks.clientId))
+    .leftJoin(crisisCalls, eq(crisisCalls.id, tasks.crisisCallId));
+}
+
+type Row = Awaited<ReturnType<typeof tasksQuery>>[number];
+
+function taskOut(r: Row, me: Reader): Task {
+  const t = r.t;
+  const mine = me.me !== null && (t.assigneeId === me.me || t.createdBy === me.me);
+  const open = t.doneAt === null;
+  return {
+    id: t.id,
+    title: t.title,
+    notes: t.notes,
+    dueOn: t.dueOn,
+    state: r.state,
+    repeat: t.repeat,
+    assignee: r.assignee,
+    createdBy: r.maker?.id ? { id: r.maker.id, name: r.maker.name } : null,
+    client: r.client?.id ? { id: r.client.id, firstName: r.client.firstName, lastName: r.client.lastName, named: r.named === true } : null,
+    clientHidden: t.clientId !== null && !r.client?.id,
+    fromCrisisCall: t.crisisCallId !== null,
+    crisisCall: t.crisisCallId && r.callClient ? { id: t.crisisCallId, clientId: r.callClient } : null,
+    done: open ? null : { at: split(r.done)!, by: r.finisher ?? null, note: t.doneNote },
+    createdAt: split(r.created)!,
+    can: {
+      edit: open && (mine || me.all),
+      remove: open && t.crisisCallId === null && (t.createdBy === me.me || me.all),
+      finish: open && (mine || me.all),
+    },
+  };
+}
+
+/** TASK-02: the next due day of a repeating task, from the day the last one was due. */
+export const nextDue = nextTaskDue;
+
+/** POST /tasks and PATCH /tasks/{id}. On a change, only the fields sent. */
+export function parseTask(body: unknown, partial: boolean): Partial<TaskInput> {
+  const b = asBody(body);
+  const out: Partial<TaskInput> = {};
+  if (!partial || b.title !== undefined) out.title = requiredText(b.title, "Title", 1, TASK_MAX.title);
+  if (b.notes !== undefined) out.notes = optionalText(b.notes, "Notes", TASK_MAX.notes) ?? "";
+  if (!partial || b.dueOn !== undefined) out.dueOn = isoDate(b.dueOn, "Due date");
+  if (!partial || b.assigneeId !== undefined) {
+    if (typeof b.assigneeId !== "string" || !UUID.test(b.assigneeId)) throw new Invalid("Choose who the task is for");
+    out.assigneeId = b.assigneeId;
+  }
+  if (b.clientId !== undefined) {
+    if (b.clientId !== null && b.clientId !== "" && (typeof b.clientId !== "string" || !UUID.test(b.clientId))) throw new Invalid("Choose the client from the list");
+    out.clientId = b.clientId || null;
+  }
+  if (b.repeat !== undefined) out.repeat = oneOf(b.repeat, TASK_REPEATS, "Repeat");
+  return out;
+}
+
+/** PLAT-04: the assignee hears that a task is theirs. The notice holds the task's ID only. */
+export async function tellAssignee(tx: Tx, taskId: string, assigneeId: string, by: string | null) {
+  if (assigneeId === by) return;
+  await tx
+    .insert(notifications)
+    .values({ staffId: assigneeId, kind: "task_assigned", entityId: taskId, dedupeKey: `task_assigned:${taskId}:${assigneeId}` })
+    .onConflictDoNothing();
+}
+
+/** CRISIS-04: the follow-up task of a call just logged, due the day after the call. */
+export async function crisisFollowUpTask(tx: Tx, call: { id: string; clientId: string; staffId: string; note: string; day: string }, by: string | null) {
+  const [row] = await tx
+    .insert(tasks)
+    .values({ dueOn: addDays(call.day, 1), assigneeId: call.staffId, clientId: call.clientId, crisisCallId: call.id, notes: call.note, createdBy: by })
+    .onConflictDoNothing()
+    .returning({ id: tasks.id });
+  if (row) await tellAssignee(tx, row.id, call.staffId, by);
+  return row?.id ?? null;
+}
+
+/**
+ * TASK-02, CRISIS-04: marks a task done. A repeating task makes the next one
+ * (once, however often this runs); a crisis follow-up marks its call's follow-up done.
+ */
+export async function finishTask(tx: Tx, id: string, by: string | null, note: string): Promise<boolean> {
+  const [t] = await tx
+    .update(tasks)
+    .set({ doneAt: sql`now()`, doneBy: by, doneNote: note })
+    .where(and(eq(tasks.id, id), isNull(tasks.doneAt)))
+    .returning();
+  if (!t) return false;
+  const next = nextDue(t.dueOn, t.repeat);
+  if (next) {
+    const [made] = await tx
+      .insert(tasks)
+      .values({ title: t.title, notes: t.notes, dueOn: next, assigneeId: t.assigneeId, clientId: t.clientId, repeat: t.repeat, previousId: t.id, createdBy: t.createdBy })
+      .onConflictDoNothing()
+      .returning({ id: tasks.id });
+    // Someone else finished it: the assignee hears that the next one is theirs.
+    if (made && by !== t.assigneeId) await tellAssignee(tx, made.id, t.assigneeId, by);
+  }
+  if (t.crisisCallId) {
+    await tx.update(crisisCalls).set({ followUpDoneAt: sql`now()` }).where(and(eq(crisisCalls.id, t.crisisCallId), isNull(crisisCalls.followUpDoneAt)));
+  }
+  return true;
+}
+
+/** TASK-04: the reader's own open tasks that are overdue or due today. */
+export async function myTaskCounts(tx: Tx, me: string): Promise<MyTaskCounts> {
+  const [n] = await tx
+    .select({
+      overdue: sql<number>`(count(*) filter (where ${tasks.dueOn} < app.viewer_today()))::int`,
+      dueToday: sql<number>`(count(*) filter (where ${tasks.dueOn} = app.viewer_today()))::int`,
+    })
+    .from(tasks)
+    .where(and(eq(tasks.assigneeId, me), isNull(tasks.doneAt)));
+  return { overdue: n!.overdue, dueToday: n!.dueToday };
+}
+
+export function taskRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+
+  const one = async (tx: Tx, c: Context<Env>, id: string) => {
+    const [row] = await tasksQuery(tx, readerOf(c)).where(eq(tasks.id, id));
+    return row ? taskOut(row, readerOf(c)) : null;
+  };
+
+  /** The person must be active, and the client one the reader sees. */
+  async function check(tx: Tx, input: Partial<TaskInput>) {
+    if (input.assigneeId) {
+      const [who] = await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.id, input.assigneeId), stillWorking));
+      if (!who) throw new Invalid("Choose an active staff member");
+    }
+    if (input.clientId) {
+      const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
+      if (!client) throw new Invalid("Choose the client from the list");
+    }
+  }
+
+  // TASK-04. ?view=mine|made|all (made: tasks the reader gave someone else)  ?state=not_done|overdue|due_soon|done  ?assignee=  ?client=  ?page=
+  r.get("/tasks", async (c) => {
+    const reader = readerOf(c);
+    const view = TASK_VIEWS.find((v) => v === c.req.query("view")) ?? "mine";
+    if (view === "all" && !reader.all) return fail(c, 403, "FORBIDDEN", "Only an Owner or Operations sees every task");
+    if (view !== "all" && !reader.me) return c.json({ items: [], counts: { not_done: 0, overdue: 0, due_soon: 0, done: 0 }, page: 1, pages: 1, today: "" } satisfies TaskList);
+    const state = TASK_FILTERS.find((v) => v === c.req.query("state")) ?? "not_done";
+    const assignee = c.req.query("assignee");
+    const client = c.req.query("client");
+    const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+    const body = await inTenant(c, async (tx): Promise<TaskList> => {
+      const scope = and(
+        view === "mine" ? eq(tasks.assigneeId, reader.me!) : view === "made" ? and(eq(tasks.createdBy, reader.me!), ne(tasks.assigneeId, reader.me!)) : assignee && UUID.test(assignee) ? eq(tasks.assigneeId, assignee) : undefined,
+        client && UUID.test(client) ? eq(tasks.clientId, client) : undefined,
+      );
+      const [n] = await tx
+        .select(Object.fromEntries(TASK_FILTERS.map((f) => [f, sql<number>`(count(*) filter (where ${FILTER[f]}))::int`])) as Record<TaskFilter, SQL<number>>)
+        .from(tasks)
+        .where(scope);
+      const counts = n as Record<TaskFilter, number>;
+      const pages = Math.max(1, Math.ceil(counts[state] / TASK_PAGE_SIZE));
+      const rows = await tasksQuery(tx, reader)
+        .where(and(scope, FILTER[state]))
+        .orderBy(...(state === "done" ? [desc(tasks.doneAt)] : [asc(tasks.dueOn), asc(tasks.createdAt)]))
+        .limit(TASK_PAGE_SIZE)
+        .offset((Math.min(page, pages) - 1) * TASK_PAGE_SIZE);
+      const [today] = await tx.execute<{ today: string }>(sql`select ${viewerToday} as today`);
+      // A list that names clients is a read of client data: kept in the log with how many, never the words.
+      if (rows.some((x) => x.t.clientId)) {
+        await tx.insert(auditEvents).values(audit(c, "view", "task", null, client && UUID.test(client) ? client : null, { list: view, state, count: rows.length }));
+      }
+      return { items: rows.map((x) => taskOut(x, reader)), counts, page: Math.min(page, pages), pages, today: today!.today };
+    });
+    return c.json(body);
+  });
+
+  // TASK-04: Today's and the sidebar's count of the reader's own tasks overdue or due today.
+  r.get("/tasks/mine/counts", async (c) => {
+    const me = c.var.userId;
+    if (!me) return c.json({ overdue: 0, dueToday: 0 } satisfies MyTaskCounts);
+    return c.json(await inTenant(c, (tx) => myTaskCounts(tx, me)));
+  });
+
+  // TASK-01: who a task can go to, and the clients the reader may name on one.
+  r.get("/tasks/options", async (c) => {
+    const body = await inTenant(c, async (tx): Promise<TaskOptions> => {
+      const people = await tx.select({ id: staff.id, name: staff.name }).from(staff).where(stillWorking).orderBy(asc(staff.name));
+      const list = await tx
+        .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName })
+        .from(clients)
+        .where(ne(clients.status, "discharged"))
+        .orderBy(asc(clients.lastName), asc(clients.firstName));
+      await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "task_options", count: list.length }));
+      return { people, clients: list };
+    });
+    return c.json(body);
+  });
+
+  r.get("/tasks/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const task = await inTenant(c, async (tx) => {
+      const t = await one(tx, c, id);
+      if (t?.client) await tx.insert(auditEvents).values(audit(c, "view", "task", id, t.client.id));
+      return t;
+    });
+    return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // TASK-01: anyone makes a task, for themselves or any active person.
+  r.post("/tasks", async (c) => {
+    const input = parseTask(await c.req.json().catch(() => null), false) as TaskInput;
+    const task = await inTenant(c, async (tx) => {
+      await check(tx, input);
+      const [row] = await tx
+        .insert(tasks)
+        .values({ title: input.title, notes: input.notes ?? "", dueOn: input.dueOn, assigneeId: input.assigneeId, clientId: input.clientId ?? null, repeat: input.repeat ?? "none", createdBy: c.var.userId })
+        .returning({ id: tasks.id });
+      await tellAssignee(tx, row!.id, input.assigneeId, c.var.userId);
+      await tx.insert(auditEvents).values(audit(c, "create", "task", row!.id, input.clientId ?? null, { repeat: input.repeat ?? "none", own: input.assigneeId === c.var.userId }));
+      return (await one(tx, c, row!.id))!;
+    });
+    return c.json(task, 201);
+  });
+
+  // TASK-01: its maker, its assignee, Owner or Operations change an open task. A new assignee is told.
+  r.patch("/tasks/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const input = parseTask(await c.req.json().catch(() => null), true);
+    const task = await inTenant(c, async (tx) => {
+      const was = await one(tx, c, id);
+      if (!was) return null;
+      if (!was.can.edit) throw new Invalid(was.done ? "A task that is done stays as it was" : "Only the person who made the task, the person it is for, or the office can change it");
+      if (was.fromCrisisCall && (input.clientId !== undefined || input.repeat !== undefined || input.title !== undefined)) {
+        throw new Invalid("A crisis call follow-up keeps its client and does not repeat. Change its due date, notes or person");
+      }
+      await check(tx, input);
+      const [t] = await tx.select().from(tasks).where(eq(tasks.id, id));
+      const changed = (Object.keys(input) as (keyof TaskInput)[]).filter((k) => JSON.stringify(input[k] ?? null) !== JSON.stringify((t as Record<string, unknown>)[k] ?? null));
+      if (changed.length) {
+        // A new due day is a new chance to finish on time: an overdue one tells the supervisor again.
+        await tx
+          .update(tasks)
+          .set({ ...input, ...(input.dueOn && input.dueOn !== t!.dueOn ? { escalatedAt: null } : {}) })
+          .where(eq(tasks.id, id));
+        if (input.assigneeId && input.assigneeId !== t!.assigneeId) await tellAssignee(tx, id, input.assigneeId, c.var.userId);
+        await tx.insert(auditEvents).values(audit(c, "update", "task", id, input.clientId ?? t!.clientId, { fields: changed }));
+      }
+      return one(tx, c, id);
+    });
+    return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // TASK-02, TASK-03: done, with an optional note. Done stays done.
+  r.post("/tasks/:id/done", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const b = asBody((await c.req.json().catch(() => ({}))) ?? {});
+    const note = optionalText(b.note, "Note", TASK_MAX.doneNote) ?? "";
+    const task = await inTenant(c, async (tx) => {
+      const was = await one(tx, c, id);
+      if (!was) return null;
+      if (was.done) return was;
+      if (!was.can.finish) throw new Invalid("Only the person the task is for, its maker, or the office can mark it done");
+      await finishTask(tx, id, c.var.userId, note);
+      await tx.insert(auditEvents).values(audit(c, "update", "task", id, was.client?.id ?? null, { done: true }));
+      return one(tx, c, id);
+    });
+    return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // TASK-01: its maker, Owner or Operations remove an open task. Done tasks and crisis follow-ups stay.
+  r.delete("/tasks/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const found = await inTenant(c, async (tx) => {
+      const was = await one(tx, c, id);
+      if (!was) return false;
+      if (!was.can.remove) throw new Invalid(was.fromCrisisCall ? "A crisis call follow-up stays with its call. Mark it done instead" : was.done ? "A task that is done is kept" : "Only the person who made the task, or the office, can remove it");
+      // Its notices stay, as all notices do; they read as gone.
+      await tx.delete(tasks).where(eq(tasks.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "task", id, was.client?.id ?? null, { removed: true }));
+      return true;
+    });
+    return found ? c.body(null, 204) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  return r;
+}
+

@@ -9,6 +9,7 @@ import { makeNotices } from "./alerts.ts";
 import { sendContentEmails } from "./content-emails.ts";
 import { sendDigests } from "./digest.ts";
 import { sendReportEmails } from "./report-emails.ts";
+import { escalateOverdueTasks, settleCrisisTasks } from "./tasks.ts";
 
 export interface RunOptions {
   email: EmailAdapter;
@@ -42,7 +43,9 @@ export async function runOnce(db: Db, opts: RunOptions): Promise<AgencyResult[]>
       const left = await switchOffLeavers(tx);
       const leavers = left.ids.length;
       const signIns = left.userIds;
-      const notices = await makeNotices(tx);
+      // CRISIS-04, TASK-03: crisis follow-ups and their tasks agree, then overdue tasks tell supervisors.
+      await settleCrisisTasks(tx);
+      const notices = (await makeNotices(tx)) + (await escalateOverdueTasks(tx));
       const app = hosts.find((h) => h.kind === "app")?.host;
       const field = hosts.find((h) => h.kind === "field")?.host;
       // With no staff app address there is no link to send: the notices wait in the app.

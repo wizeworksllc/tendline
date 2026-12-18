@@ -180,5 +180,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       const text = [kind, step, initials].filter(Boolean).join(" · ");
       return { text, href: e.detail.course ? `/training/${e.detail.course}` : e.client ? `/clients/${e.client.id}/contacts` : null };
     }
+    case "task":
+      // TASK-01: a task is named by its client's initials, never its title.
+      return e.entityId ? { text: [kind, initials].filter(Boolean).join(" · "), href: `/tasks/${e.entityId}` } : list("/tasks?view=all");
   }
 }

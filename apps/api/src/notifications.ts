@@ -27,6 +27,8 @@ type Row = {
   holder_id: string | null;
   holder: string | null;
   content_title: string | null;
+  /** TASK-01, TASK-03: a staff name only: who gave the task, or whose task is overdue. Never the task's words or client. */
+  task_person: string | null;
 };
 
 /** Where a notice opens, and its subject in a few words. */
@@ -56,6 +58,9 @@ function shape(r: Row, me: string): Notification {
     case "content_reminder":
     case "content_published":
       return { ...base, href: `/library/${r.entity_id}`, subject: r.content_title };
+    case "task_assigned":
+    case "task_overdue":
+      return { ...base, href: `/tasks/${r.entity_id}`, subject: r.task_person };
   }
 }
 
@@ -78,7 +83,10 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
       coalesce(vs.kind, r.service) as service,
       cty.name as credential, cs.id as holder_id, cs.name as holder,
       (select v.title_en from app.content_items ci join app.content_versions v on v.item_id = ci.id and v.version = ci.live_version
-        where n.kind in ('content_reminder', 'content_published') and ci.id = n.entity_id and ci.archived_at is null) as content_title
+        where n.kind in ('content_reminder', 'content_published') and ci.id = n.entity_id and ci.archived_at is null) as content_title,
+      (select case when n.kind = 'task_assigned' then coalesce(tm.name, ta.name) else ta.name end
+        from app.tasks tk join app.staff ta on ta.id = tk.assignee_id left join app.staff tm on tm.id = tk.created_by
+        where n.kind in ('task_assigned', 'task_overdue') and tk.id = n.entity_id) as task_person
     from app.notifications n
     left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
     left join app.clients ac on ac.id = a.client_id

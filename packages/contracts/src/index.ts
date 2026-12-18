@@ -371,7 +371,7 @@ export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
   "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
-  "staff_documents", "onboarding", "staff_directory",
+  "staff_documents", "onboarding", "staff_directory", "tasks",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -425,6 +425,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   onboarding: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
   // STAFF-07: everyone can find a colleague's work phone and email.
   staff_directory: { owner: grant("read"), operations: grant("read"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
+  // TASK-01, TASK-04: everyone makes tasks and works their own; Owner and Operations see every task.
+  tasks: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -1003,6 +1005,8 @@ export interface NavCounts {
   messages?: number;
   /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
   news?: number;
+  /** TASK-04: the signed-in person's own open tasks that are overdue or due today. */
+  tasks?: number;
 }
 
 // Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
@@ -1972,7 +1976,8 @@ export interface CrisisCall {
   situation: string;
   actions: string;
   outcome: CrisisOutcome;
-  followUp: { kind: FollowUpKind; staff: { id: string; name: string } | null; note: string; doneOn: string | null };
+  /** CRISIS-04: a follow-up task is a task (TASK-03); taskId opens it. staff is who the task is with now. */
+  followUp: { kind: FollowUpKind; staff: { id: string; name: string } | null; note: string; doneOn: string | null; taskId: string | null };
 }
 
 export interface CrisisCallList {
@@ -3096,6 +3101,7 @@ export interface AgencySetupInput {
 
 export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
 export { isDialablePhone } from "./phone.ts";
+export * from "./tasks.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -3556,6 +3562,7 @@ export const AUDIT_ENTITIES = [
   "job_opening",
   "agency_domain",
   "phone_call",
+  "task",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3602,6 +3609,8 @@ export const NOTIFICATION_KINDS = [
   "content_reminder",
   "content_published",
   "card_reprint_needed",
+  "task_assigned",
+  "task_overdue",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

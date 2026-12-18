@@ -25,6 +25,7 @@ import { listRegionalCenters } from "@/app/settings/regional-centers/data";
 import { getPrivatePay } from "@/app/billing/private-pay/data";
 import { getNoteTemplates } from "@/app/settings/note-templates/data";
 import { listVisits, visitOptions } from "@/app/visits/data";
+import { myTaskCounts } from "@/app/tasks/data";
 import { ScheduleVisitDialog } from "@/app/visits/dialogs";
 import { getBranding } from "@/lib/api";
 import { PrintScheduleButton } from "./print-button";
@@ -104,8 +105,10 @@ export default async function TodayPage() {
     noPlan: roles.includes("bcba") && roleCan(roles, "plans", "write") && !!user?.id,
     // PLAT-07: who sets the agency up sees what is left to set up.
     setup: roleCan(roles, "settings", "write"),
+    // TASK-04: the reader's own tasks overdue or due today.
+    tasks: roleCan(roles, "tasks", "read") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans] = await Promise.all([
+  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
@@ -122,6 +125,7 @@ export default async function TodayPage() {
     may.toReview ? plansToReview() : null,
     may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me" }) : null,
     may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
+    may.tasks ? myTaskCounts() : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
@@ -159,6 +163,16 @@ export default async function TodayPage() {
       detail: t.setup.next(nextStep.text),
       href: nextStep.href,
       action: t.setup.action,
+    });
+  }
+  if (myTasks && (myTasks.overdue || myTasks.dueToday)) {
+    tasks.push({
+      key: "tasks",
+      tone: myTasks.overdue ? "warning" : "info",
+      title: words.work.tasks.today.title(myTasks.overdue, myTasks.dueToday),
+      detail: words.work.tasks.today.text,
+      href: myTasks.overdue ? "/tasks?state=overdue" : "/tasks?state=due_soon",
+      action: words.work.tasks.today.action,
     });
   }
   if (late) {

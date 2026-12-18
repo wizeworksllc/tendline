@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, noticeDays, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, MapPin, Megaphone, Printer, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Archive, Bell, CalendarDays, IdCard, Inbox, ListTodo, MapPin, Megaphone, Printer, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
@@ -28,6 +28,8 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   records_due: { icon: Archive, tone: "text-warning" },
   content_reminder: { icon: Megaphone, tone: "text-primary" },
   content_published: { icon: Megaphone, tone: "text-primary" },
+  task_assigned: { icon: ListTodo, tone: "text-primary" },
+  task_overdue: { icon: ListTodo, tone: "text-error" },
 };
 
 /**

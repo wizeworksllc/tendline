@@ -51,6 +51,7 @@ import {
   checklistSteps,
   staffChecklistItems,
   crisisCalls,
+  tasks,
   customerRates,
   customers,
   facilities,
@@ -306,6 +307,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(crisisCalls)
       .values({ clientId: client, takenBy: person, receivedAt: new Date(), caller: "Fixture caller", situation: "Fixture situation", outcome: "calmed", ...withTenantId(tenantId) })
       .returning({ id: crisisCalls.id });
+    return r!.id;
+  },
+  tasks: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(tasks)
+      .values({ title: "Fixture task", dueOn: "2100-01-01", assigneeId: person, ...withTenantId(tenantId) })
+      .returning({ id: tasks.id });
     return r!.id;
   },
   holidays: async (tx, tenantId) => {
