@@ -4,6 +4,7 @@ import { addMember, removeMember, type Auth } from "@tendline/auth";
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { timeToApprove } from "./time-entries.ts";
+import { timeOffToApprove } from "./time-off.ts";
 import { billingHolds } from "./billing.ts";
 import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits,
   websiteMessages, withTenant, type Db, type Tx } from "@tendline/db";
@@ -555,7 +556,10 @@ export function staffRoutes(db: Db, auth?: Auth) {
       }
       if (can(roles, "billing_worksheets", "read")) out.billingHolds = await billingHolds(tx);
       // TIME-03: time outside visits waiting for this reader to approve.
-      if (can(roles, "staff_time", "approve")) out.timeToApprove = await timeToApprove(tx, roles, c.var.userId);
+      if (can(roles, "staff_time", "approve")) {
+        out.timeToApprove = await timeToApprove(tx, roles, c.var.userId);
+        out.timeOffToApprove = await timeOffToApprove(tx, roles, c.var.userId);
+      }
       if (can(roles, "staff_records", "write")) out.expiringCredentials = await credentialProblems(tx);
       if (c.var.userId) {
         const [shift] = await tx

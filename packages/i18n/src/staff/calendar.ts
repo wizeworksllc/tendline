@@ -2,7 +2,7 @@
 
 const en = {
   title: "Calendar",
-  lede: "Agency holidays and office events this month.",
+  lede: "Agency holidays, office events and who is off this month.",
   previous: "Previous month",
   next: "Next month",
   thisMonth: "This month",
@@ -15,6 +15,9 @@ const en = {
   allDay: "All day",
   holiday: "Holiday",
   event: "Event",
+  /** PTO-04: a person's approved time off, as a badge. */
+  off: "Off",
+  offRange: (first: string, last: string) => `${first} to ${last}`,
   today: "Today",
   none: "Nothing this month",
   noneText: "Holidays come from Settings: Holidays. The office adds events here.",
@@ -44,7 +47,7 @@ type Words = typeof en;
 
 const es: Words = {
   title: "Calendario",
-  lede: "Días festivos de la agencia y eventos de la oficina este mes.",
+  lede: "Días festivos de la agencia, eventos de la oficina y quién está libre este mes.",
   previous: "Mes anterior",
   next: "Mes siguiente",
   thisMonth: "Este mes",
@@ -57,6 +60,8 @@ const es: Words = {
   allDay: "Todo el día",
   holiday: "Festivo",
   event: "Evento",
+  off: "Libre",
+  offRange: (first, last) => `${first} al ${last}`,
   today: "Hoy",
   none: "Nada este mes",
   noneText: "Los días festivos vienen de Configuración: Días festivos. La oficina agrega los eventos aquí.",

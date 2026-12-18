@@ -60,7 +60,7 @@ async function allKinds(tx: Tx, activeOnly: boolean): Promise<TimeKind[]> {
   return rows.map(kindOut);
 }
 
-function earningCode(v: unknown): string {
+export function earningCode(v: unknown): string {
   if (typeof v !== "string" || !EARNING_CODE.test(v.trim())) throw new Invalid("Earning code must be 1 to 20 letters, digits, dashes or underscores");
   return v.trim();
 }
@@ -191,12 +191,12 @@ async function checkEntry(tx: Tx, staffId: string, input: TimeEntryInput, self?:
 }
 
 /** Whose time the reader approves: everyone's, or only their supervisees' (a BCBA's own team). Never their own. */
-export function reviewScope(roles: readonly StaffRole[], me: string | null): SQL | undefined {
+export function reviewScope(roles: readonly StaffRole[], me: string | null, person: SQL = sql`${timeEntries.staffId}`): SQL | undefined {
   // A role that approves with no scope approves everyone's (Owner, Operations); a scoped one, its own team (BCBA).
   const all = roles.some((r) => ROLE_ACCESS.staff_time[r]?.can.includes("approve") && !ROLE_ACCESS.staff_time[r]?.scope);
-  const notMine = me ? ne(timeEntries.staffId, me) : undefined;
+  const notMine = me ? ne(person, me) : undefined;
   if (all) return notMine;
-  return me ? and(notMine, inArray(timeEntries.staffId, sql`(select s.id from app.staff s where s.supervisor_id = ${me})`)) : sql`false`;
+  return me ? and(notMine, inArray(person, sql`(select s.id from app.staff s where s.supervisor_id = ${me})`)) : sql`false`;
 }
 
 const VIEW_WHERE: Record<TimeReviewView, SQL> = {

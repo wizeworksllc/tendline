@@ -167,6 +167,11 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: e.name ? `${kind} · ${e.name}` : kind, href: "/time" };
     case "time_kind":
       return { text: kind, href: "/settings/time-kinds" };
+    // PTO-02: the person whose time off it is; it opens on Time off.
+    case "time_off":
+      return { text: e.name ? `${kind} · ${e.name}` : kind, href: "/time-off" };
+    case "time_off_kind":
+      return { text: kind, href: "/settings/time-off-kinds" };
     case "website_testimonial":
       return { text: kind, href: "/settings/website" };
     case "job_opening":

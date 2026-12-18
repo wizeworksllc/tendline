@@ -26,6 +26,7 @@ import { audit } from "./audit.ts";
 import { availabilityProblems } from "./availability.ts";
 import { clashFor } from "./facility-sessions.ts";
 import { holidayRule } from "./holidays.ts";
+import { timeOffWarning } from "./time-off.ts";
 import { type Env, zoneOf } from "./http.ts";
 import { asBody, clock, id, Invalid, isoDate, NeedsOk, oneOf } from "./parse.ts";
 import { credentialWarning } from "./staff.ts";
@@ -133,6 +134,9 @@ export function seriesRoutes(db: Db) {
       if (holiday) { skip("holiday", holiday.replace(/\.$/, "")); continue; }
       const clash = await clashFor(tx, s.staffId, from, to);
       if (clash) { skip("clash", `${person.name} already has ${clash}`); continue; }
+      // PTO-03: a date in the person's approved time off is not booked.
+      const off = await timeOffWarning(tx, s.staffId, from, to);
+      if (off) { skip("time_off", off.replace(/\.$/, "")); continue; }
       left -= needs;
       dates.push({ day, skip: null, why: null });
       const credential = await credentialWarning(tx, s.staffId, service);

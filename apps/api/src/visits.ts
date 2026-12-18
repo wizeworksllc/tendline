@@ -29,7 +29,7 @@ import {
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./parse.ts";
-import { at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
+import { addDays, at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
 import { metersBetween, unitsFor } from "@tendline/domain";
 import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
@@ -38,6 +38,7 @@ import { expensesOf } from "./expenses.ts";
 import { holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings } from "./availability.ts";
+import { timeOffWarning, whoIsOff } from "./time-off.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
 const LATE_AFTER = sql`interval '15 minutes'`;
@@ -348,6 +349,8 @@ export function visitRoutes(db: Db) {
     warnings.push(await holidayRule(tx, when!.service, v.authorizationId));
     // SCHED-03, SCHED-04: outside the person's hours or the client's times asks first.
     warnings.push(...(await availabilityWarnings(tx, v.staffId, v.clientId, at(v.day, v.start), at(v.day, v.end))));
+    // PTO-03: the person's approved time off asks first.
+    warnings.push(await timeOffWarning(tx, v.staffId, at(v.day, v.start), at(v.day, v.end)));
     const said = warnings.filter(Boolean);
     if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
   }
@@ -468,7 +471,7 @@ export function visitRoutes(db: Db) {
       const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
       const items = rows.map(summaryOut);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `week:${week}`, count: items.length }));
-      return { week, regions: await regionsOf(tx), today: d!.today, items, counts };
+      return { week, regions: await regionsOf(tx), today: d!.today, items, counts, off: await whoIsOff(tx, week, addDays(week, 6)) };
     });
     return c.json(body);
   });

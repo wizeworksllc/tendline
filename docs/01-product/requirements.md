@@ -253,7 +253,7 @@ T&K's Statement of Work brief (36 sections, describing what they expected of the
 
 ### PTO: Time off
 
-Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): requests and approvals, no balances.
+Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): requests and approvals, no balances. Paid hours a day: [D-83](../06-decisions/decision-log.md).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |

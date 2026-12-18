@@ -105,6 +105,9 @@ import type {
   TestimonialRole,
   MessageTopic,
   DefaultTimeKind,
+  DefaultTimeOffKind,
+  TimeOffStatus,
+  TimeOffReviewView,
   TimeEntryStatus,
   TimeReviewView,
   Weekday,
@@ -340,6 +343,12 @@ export interface Terms {
   supervisionMode: Record<SupervisionMode, string>;
   /** SUP-03: a person's month against the target. A badge: one or two words. */
   supervisionState: Record<SupervisionState, string>;
+  /** PTO-01: Tendline's default kinds of time off, until the agency renames one. */
+  timeOffKind: Record<DefaultTimeOffKind, string>;
+  /** PTO-02: a request's state. A badge: one or two words. */
+  timeOffStatus: Record<TimeOffStatus, string>;
+  /** PTO-02: the review list's views. */
+  timeOffReviewView: Record<TimeOffReviewView, string>;
 }
 
 const en: Terms = {
@@ -440,6 +449,8 @@ const en: Terms = {
     time_sent_back: () => "Time you logged was sent back to you",
     incident_reported: () => "An incident was reported",
     incident_reviewed: () => "Your incident report was reviewed",
+    time_off_approved: () => "Your time off was approved",
+    time_off_declined: () => "Your time off was declined",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -463,6 +474,8 @@ const en: Terms = {
     time_sent_back: "Other work",
     incident_reported: "Incident",
     incident_reviewed: "Incident",
+    time_off_approved: "Time off",
+    time_off_declined: "Time off",
   },
   visitFlag: {
     CARD_MISMATCH: "Card belongs to another client",
@@ -924,6 +937,8 @@ const en: Terms = {
     incident: "Incident",
     incident_kind: "Incident kind",
     supervision: "Supervision",
+    time_off_kind: "Kind of time off",
+    time_off: "Time off",
     session: "Session",
     note_template: "Note template",
     plan_template: "Plan template",
@@ -957,6 +972,7 @@ const en: Terms = {
     auth_units: "No units left on the authorization",
     holiday: "Agency holiday",
     clash: "The person is booked then",
+    time_off: "The person is off",
   },
   visitChangeScope: { one: "This visit", later: "This and later visits" },
   seriesEnd: { until: "On a day", count: "After a number of visits" },
@@ -972,6 +988,9 @@ const en: Terms = {
   supervisionKind: { individual: "Individual", group: "Group" },
   supervisionMode: { in_person: "In person", remote: "Remote" },
   supervisionState: { met: "Met", short: "Short", no_hours: "No hours" },
+  timeOffKind: { vacation: "Vacation", sick: "Sick", personal: "Personal", unpaid: "Unpaid" },
+  timeOffStatus: { requested: "Waiting", approved: "Approved", declined: "Declined", withdrawn: "Taken back" },
+  timeOffReviewView: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
@@ -1084,6 +1103,8 @@ const es: Terms = {
     time_sent_back: () => "Le devolvieron tiempo que registró",
     incident_reported: () => "Se reportó un incidente",
     incident_reviewed: () => "Se revisó su reporte de incidente",
+    time_off_approved: () => "Aprobaron su tiempo libre",
+    time_off_declined: () => "Rechazaron su tiempo libre",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -1107,6 +1128,8 @@ const es: Terms = {
     time_sent_back: "Otro trabajo",
     incident_reported: "Incidente",
     incident_reviewed: "Incidente",
+    time_off_approved: "Tiempo libre",
+    time_off_declined: "Tiempo libre",
   },
   visitFlag: {
     CARD_MISMATCH: "La tarjeta es de otro cliente",
@@ -1568,6 +1591,8 @@ const es: Terms = {
     incident: "Incidente",
     incident_kind: "Tipo de incidente",
     supervision: "Supervisión",
+    time_off_kind: "Tipo de tiempo libre",
+    time_off: "Tiempo libre",
     session: "Sesión",
     note_template: "Plantilla de nota",
     plan_template: "Plantilla de plan",
@@ -1601,6 +1626,7 @@ const es: Terms = {
     auth_units: "La autorización no tiene unidades",
     holiday: "Día festivo de la agencia",
     clash: "La persona ya tiene algo",
+    time_off: "La persona tiene tiempo libre",
   },
   visitChangeScope: { one: "Esta visita", later: "Esta y las siguientes" },
   seriesEnd: { until: "En una fecha", count: "Después de un número de visitas" },
@@ -1616,6 +1642,9 @@ const es: Terms = {
   supervisionKind: { individual: "Individual", group: "Grupal" },
   supervisionMode: { in_person: "En persona", remote: "A distancia" },
   supervisionState: { met: "Cumplida", short: "Faltan", no_hours: "Sin horas" },
+  timeOffKind: { vacation: "Vacaciones", sick: "Enfermedad", personal: "Personal", unpaid: "Sin goce de sueldo" },
+  timeOffStatus: { requested: "En espera", approved: "Aprobado", declined: "Rechazado", withdrawn: "Retirado" },
+  timeOffReviewView: { waiting: "En espera", approved: "Aprobados", declined: "Rechazados" },
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",

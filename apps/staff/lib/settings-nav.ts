@@ -57,6 +57,7 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "mileage", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "payroll-file", req: "PAY-01", sprint: "", need: AGENCY },
       { slug: "time-kinds", req: "TIME-01", sprint: "", need: AGENCY },
+      { slug: "time-off-kinds", req: "PTO-01", sprint: "", need: AGENCY },
     ],
   },
   {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
+import { hoursWords } from "@tendline/i18n";
 import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StateLabel } from "@/components/state-label";
@@ -62,6 +63,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const { week: asked, region } = await searchParams;
   const { lang, t: words, f } = await getWords();
   const t = words.visits.week;
+  const ow = hoursWords(lang).off;
   const day = words.visits.visits;
   const [w, options, me] = await Promise.all([weekVisits({ week: asked, region }), visitOptions(), currentUser()]);
   const fullNames = seesAllNames(me?.roles ?? []);
@@ -131,6 +133,21 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
         layout={<LayoutSwitch current="week" dayHref={dayHref} weekHref={href(week)} />}
         oneRow="compact"
       />
+
+      {/* PTO-03: who has approved time off this week, so nobody is booked on it by mistake. */}
+      {w.off.length > 0 && (
+        <p className="text-sm text-secondary">
+          <span className="font-semibold text-base-content">{ow.weekOff}:</span>{" "}
+          {w.off
+            .map((o) =>
+              ow.weekOffLine(
+                o.staff.name,
+                o.part ? `${f.shortDay(o.firstDay)}, ${f.clockRange(o.part.start, o.part.end)}` : o.firstDay === o.lastDay ? f.shortDay(o.firstDay) : ow.dayRange(f.shortDay(o.firstDay), f.shortDay(o.lastDay)),
+              ),
+            )
+            .join("; ")}
+        </p>
+      )}
 
       {!items.length ? (
         <Card>

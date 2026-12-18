@@ -76,6 +76,10 @@ function shape(r: Row, me: string): Notification {
     case "incident_reported":
     case "incident_reviewed":
       return { ...base, href: `/incidents/${r.entity_id}`, subject: r.incident_person };
+    case "time_off_approved":
+    case "time_off_declined":
+      // PTO-02: the person's own request; the reason is on it.
+      return { ...base, href: "/time-off", subject: null };
   }
 }
 

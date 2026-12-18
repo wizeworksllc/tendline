@@ -3,7 +3,7 @@ import { Avatar, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silic
 import { authWords, hoursWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { ChangeLockCode } from "@tendline/ui/auth";
-import { Bell, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
+import { Bell, CalendarOff, ChevronRight, Clock, GraduationCap, ListTodo, Lock, Newspaper, ShieldAlert, ShieldCheck, Timer } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { signedIn } from "@/lib/session";
@@ -14,6 +14,7 @@ import { getMyTasks, getMyTaskCounts } from "../tasks/data";
 import { getMyTraining } from "../training/data";
 import { getMyHours } from "./hours/data";
 import { getMyTime } from "../time/data";
+import { getMyTimeOff } from "../time-off/data";
 import { getTitleForm } from "./actions";
 import { LanguageSetting, TitleFormSetting } from "./language-setting";
 import { SignOutButton } from "./sign-out-button";
@@ -52,7 +53,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
  * Notices, so nothing runs past the others on a wide screen.
  */
 export default async function MePage() {
-  const [me, training, notices, news, { lang, t, terms, f }, titleForm, tasks, taskCounts, hours, time] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours(), getMyTime()]);
+  const [me, training, notices, news, { lang, t, terms, f }, titleForm, tasks, taskCounts, hours, time, off] = await Promise.all([signedIn(), getMyTraining(), getNotifications(), getMyContent(), getWords(), getTitleForm(), getMyTasks(), getMyTaskCounts(), getMyHours(), getMyTime(), getMyTimeOff()]);
   const hw = hoursWords(lang).staff;
   const tw = hoursWords(lang).time;
   const auth = authWords(lang);
@@ -99,6 +100,8 @@ export default async function MePage() {
                 <PlaceRow href="/me/hours" icon={<Clock aria-hidden className={icon} />} title={hw.mine} line={hw.meLine(hours.windows.length)} />
                 {/* TIME-01: work outside visits, so it is paid. */}
                 <PlaceRow href="/time" icon={<Timer aria-hidden className={icon} />} title={tw.mine} line={time.weekMinutes ? tw.meLine(f.duration(time.weekMinutes)) : tw.meNone} />
+                {/* PTO-01: ask for time off and see what was decided. */}
+                <PlaceRow href="/time-off" icon={<CalendarOff aria-hidden className={icon} />} title={hoursWords(lang).off.mine} line={hoursWords(lang).off.meLine(off.items.filter((r) => r.status === "requested").length)} />
               </List>
             </CardBody>
           </Card>
