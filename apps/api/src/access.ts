@@ -6,16 +6,18 @@
 //
 // This is the first gate. Scopes such as a consultant seeing only their own
 // clients are narrower still, and are applied where the rows are read.
-import { roleCan, type AccessLevel, type RoleCapability, type StaffRole } from "@tendline/contracts";
+import { ROLE_ACCESS, roleCan, type AccessLevel, type RoleCapability, type StaffRole } from "@tendline/contracts";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 /** "signed_in": every staff member, for their own things (their day, their badges, their sync). */
-type Need = { cap: RoleCapability; level: AccessLevel } | "signed_in";
+type Need = { cap: RoleCapability; level: AccessLevel; unscoped?: true } | "signed_in";
 type Rule = [methods: Method[] | "*", path: RegExp, need: Need];
 
 const READ: Method[] = ["GET"]; // slop-ok: HTTP methods
 const WRITE: Method[] = ["POST", "PUT", "PATCH", "DELETE"]; // slop-ok: HTTP methods
 const need = (cap: RoleCapability, level: AccessLevel): Need => ({ cap, level });
+/** The level with no scope: the office, not "self". */
+const needAll = (cap: RoleCapability, level: AccessLevel): Need => ({ cap, level, unscoped: true });
 const ID = "[^/]+";
 const p = (path: string) => new RegExp(`^(?:${path.replaceAll(":id", ID)})$`);
 
@@ -102,6 +104,16 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // Staff. Changing roles and invites are user management.
   [["POST"], p("/staff/:id/invite"), need("user_management", "write")],
+  // STAFF-05: files on a staff record. The office only; each person reads their own under /me and through RLS.
+  [READ, p("/staff/:id/documents"), need("staff_documents", "read")],
+  [WRITE, p("/staff/:id/documents|/staff-documents/:id(/archive)?"), need("staff_documents", "write")],
+  [READ, p("/staff-documents/:id/impact"), need("staff_documents", "write")],
+  [READ, p("/staff-documents/:id/file"), "signed_in"],
+  // STAFF-06: a person's lists are for the office; each person ticks their own (the handler checks which).
+  ["*", p("/staff/:id/checklists(/.*)?"), needAll("onboarding", "write")],
+  [["POST"], p("/checklist-items/:id/tick"), "signed_in"],
+  // STAFF-07: every staff role finds a colleague.
+  [READ, p("/directory"), need("staff_directory", "read")],
   [READ, p("/staff(/.*)?|/credential-types"), need("staff_records", "read")],
   [WRITE, p("/staff(/.*)?"), need("staff_records", "write")],
 
@@ -129,6 +141,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/settings/data-export(/history)?"), need("data_export", "read")],
   [READ, p("/settings/retention"), need("record_retention", "read")],
   [WRITE, p("/settings/retention(/holds/:id)?"), need("record_retention", "write")],
+  // STAFF-06: the agency's onboarding and offboarding steps.
+  ["*", p("/settings/checklists(/.*)?"), needAll("onboarding", "write")],
   // TEN-02: the agency's web addresses. Changing one changes where people sign in: the Owner alone.
   [READ, p("/settings/domains"), need("web_addresses", "read")],
   [WRITE, p("/settings/domains(/.*)?"), need("web_addresses", "write")],
@@ -139,11 +153,18 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 /** Does any of these roles have this capability at this level? Scope is checked later, where rows are read. */
 export const can = roleCan;
 
+/** Does any of these roles have this capability at this level for everyone, with no scope such as "self"? */
+export const canAll = (roles: readonly StaffRole[], cap: RoleCapability, level: AccessLevel): boolean =>
+  roles.some((r) => {
+    const access = ROLE_ACCESS[cap][r];
+    return !!access && !access.scope && access.can.includes(level);
+  });
+
 /** Null when the roles may make this request; otherwise why not. `path` is without /api/v1. */
 export function refusal(method: string, path: string, roles: readonly StaffRole[]): string | null {
   const rule = RULES.find(([methods, re]) => (methods === "*" || methods.includes(method as Method)) && re.test(path));
   if (!rule) return "This request is not open to staff";
   const [, , n] = rule;
-  if (n === "signed_in" || can(roles, n.cap, n.level)) return null;
+  if (n === "signed_in" || (n.unscoped ? canAll : can)(roles, n.cap, n.level)) return null;
   return "Your role can't do this. Ask an Owner or Operations manager if you need it";
 }

@@ -27,6 +27,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
 import { hoursThisMonth } from "./reports.ts";
 import { photosOf } from "./photos.ts";
+import { giveChecklist, takeBackOffboarding } from "./checklists.ts";
 import { cell } from "./visits.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
@@ -440,6 +441,9 @@ export function staffRoutes(db: Db, auth?: Auth) {
         .values({ ...input, name: input.name!, email: input.email!, roles: input.roles!, title: input.title!, createdBy: c.var.userId })
         .returning({ id: staff.id });
       await tx.insert(auditEvents).values(audit(c, "create", "staff", row!.id, null));
+      // STAFF-06: a new staff member starts with the agency's onboarding steps.
+      const steps = await giveChecklist(tx, row!.id, "onboarding", c.var.userId);
+      if (steps) await tx.insert(auditEvents).values(audit(c, "create", "checklist", null, null, { staffId: row!.id, list: "onboarding", count: steps }));
       return loadDetail(tx, row!.id);
     });
     return c.json(created, 201);
@@ -502,6 +506,14 @@ export function staffRoutes(db: Db, auth?: Auth) {
       const detail: Record<string, unknown> = { fields: changedFields(before?.row ?? {}, input) };
       if (input.active === false) Object.assign(detail, await releaseLeaver(tx, id));
       await tx.insert(auditEvents).values(audit(c, "update", "staff", id, null, detail));
+      // STAFF-06, D-59: a last day, or leaving now, starts offboarding. Taking the last day back takes the list back, unless a step was ticked.
+      if (input.leavesOn || input.active === false) {
+        const steps = await giveChecklist(tx, id, "offboarding", c.var.userId);
+        if (steps) await tx.insert(auditEvents).values(audit(c, "create", "checklist", null, null, { staffId: id, list: "offboarding", count: steps }));
+      } else if ((input.leavesOn === null && before?.row.leavesOn) || (input.active === true && before && !before.row.active)) {
+        const gone = await takeBackOffboarding(tx, id);
+        if (gone) await tx.insert(auditEvents).values(audit(c, "update", "checklist", null, null, { staffId: id, list: "offboarding", removed: gone }));
+      }
       const [after] = await tx.select({ userId: staff.userId }).from(staff).where(eq(staff.id, id));
       return { detail: await loadDetail(tx, id), userId: after?.userId ?? null };
     });

@@ -83,6 +83,14 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return e.entityId ? { text: `${kind} · ${e.name ?? w.removed}`, href: `/staff/${e.entityId}` } : list("/staff");
     case "credential":
       return { text: `${kind} · ${e.name ?? w.staffMember}`, href: null };
+    case "staff_document":
+      // STAFF-05: whose record the file is on.
+      return { text: `${kind} · ${e.name ?? w.staffMember}`, href: e.detail.staffId ? `/staff/${e.detail.staffId}` : null };
+    case "checklist":
+      // STAFF-06: a person's list, or a change to the agency's steps.
+      return e.detail.staffId
+        ? { text: `${kind} · ${e.name ?? w.staffMember}`, href: `/staff/${e.detail.staffId}` }
+        : { text: kind, href: "/settings/onboarding" };
     case "photo":
       // PLAT-12: a client's photo names the client by initials, as every client entry does.
       if (e.client) return { text: `${kind} · ${initials}`, href: `/clients/${e.client.id}` };

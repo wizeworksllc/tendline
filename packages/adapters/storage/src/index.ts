@@ -23,6 +23,8 @@ export interface StorageAdapter {
 
 /** The key for a file on a client's record. IDs only: never a name or a file name a person typed. */
 export const documentKey = (tenantId: string, clientId: string, documentId: string) => `tenants/${tenantId}/clients/${clientId}/documents/${documentId}`;
+/** STAFF-05: a file on a staff record. IDs only, as a client document. */
+export const staffDocumentKey = (tenantId: string, staffId: string, documentId: string) => `tenants/${tenantId}/staff/${staffId}/documents/${documentId}`;
 
 /** The key for a receipt photo on a visit's expense (EXP-03). IDs only. */
 export const receiptKey = (tenantId: string, visitId: string, expenseId: string) => `tenants/${tenantId}/visits/${visitId}/receipts/${expenseId}`;

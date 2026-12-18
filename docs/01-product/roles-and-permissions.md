@@ -73,6 +73,9 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Record retention | R W | — | — | — | — | — | — | — |
 | News and library | R W | R W | R | R | R | R | R addressed | R addressed |
 | Web addresses (domains) | R W | R | R | — | — | — | — | — |
+| Staff documents | R W | R W | R self | R self | R self | R self | — | — |
+| Onboarding and offboarding | R W | R W | R W self | R W self | R W self | R W self | — | — |
+| Staff directory | R | R | R | R | R | R | — | — |
 
 ## Rules
 
@@ -85,4 +88,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Training courses are assigned to one person at a time: a portal contact, or a staff member. A family member or facility contact sees only the courses assigned to them, and lessons open in order. Staff with Training W own assign courses to contacts of their own clients. Only the office (Training W with no client limit: Owner, Ops) gives courses to staff, and sees staff assignments. Every staff member, whatever their roles, takes their own courses under My training.
 - News and library (CONTENT-02, CONTENT-08): everyone reads the items addressed to their role (and region, when the item names regions). Owner and Ops write, publish and see every item and who confirmed. An agency can let BCBAs write and publish too (Settings > General, off by default); a BCBA then sees every item as well. Families and facility contacts read in the portal only what is addressed to them.
 - The Owner reads and changes billing (D-57): a small agency is often run by its Owner alone, and nobody can grant themselves a role. Billing also reads and exports payroll (D-58).
+- Staff documents (STAFF-05): Owner and Ops upload, rename and remove files on any staff record and see them all. Every staff member sees their own files on Settings: Profile, and changes none. Row-level security holds this in the database too.
+- Onboarding and offboarding (STAFF-06): Owner and Ops keep the agency's steps and see and tick every list. Each step says who ticks it, the office or the person. A staff member sees their own lists on Settings: Profile and ticks only their own steps marked for them.
+- Staff directory (STAFF-07): every staff role sees each active colleague's name, job title, region, work phone, work email and photo. Never an address, pay, credentials or anything about clients.
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.

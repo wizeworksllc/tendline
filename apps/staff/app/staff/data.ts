@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { CredentialType, StaffDetail, StaffList, StaffListQuery } from "@tendline/contracts";
+import type { ChecklistSteps, CredentialType, StaffChecklists, StaffDetail, StaffDocuments, StaffList, StaffListQuery } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type StaffFilters = StaffListQuery;
@@ -25,3 +25,31 @@ export const listCredentialTypes = cache(async (): Promise<CredentialType[]> => 
   if (!res.ok) throw new Error(`GET /credential-types failed with ${res.status}`);
   return ((await res.json()) as { items: CredentialType[] }).items;
 });
+
+/** STAFF-05: the files on one person's record, for the office. */
+export async function getStaffDocuments(id: string): Promise<StaffDocuments> {
+  const res = await api(`/staff/${encodeURIComponent(id)}/documents`);
+  if (!res.ok) throw new Error(`GET /staff/:id/documents failed with ${res.status}`);
+  return (await res.json()) as StaffDocuments;
+}
+
+/** STAFF-06: one person's onboarding and offboarding lists, for the office. */
+export async function getChecklists(id: string): Promise<StaffChecklists> {
+  const res = await api(`/staff/${encodeURIComponent(id)}/checklists`);
+  if (!res.ok) throw new Error(`GET /staff/:id/checklists failed with ${res.status}`);
+  return (await res.json()) as StaffChecklists;
+}
+
+/** STAFF-05, STAFF-06: the reader's own files and lists, for Settings: Profile. */
+export async function getMine(): Promise<{ documents: StaffDocuments; checklists: StaffChecklists }> {
+  const [d, c] = await Promise.all([api("/me/documents"), api("/me/checklists")]);
+  if (!d.ok || !c.ok) throw new Error(`GET /me/documents or /me/checklists failed with ${d.ok ? c.status : d.status}`);
+  return { documents: (await d.json()) as StaffDocuments, checklists: (await c.json()) as StaffChecklists };
+}
+
+/** STAFF-06: the agency's steps, for Settings: Onboarding. */
+export async function getSteps(): Promise<ChecklistSteps> {
+  const res = await api("/settings/checklists");
+  if (!res.ok) throw new Error(`GET /settings/checklists failed with ${res.status}`);
+  return (await res.json()) as ChecklistSteps;
+}

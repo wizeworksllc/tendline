@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, CalendarDays, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, Mail, MapPin, PhoneCall, Receipt, Users,
+  Bell, CalendarDays, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, Mail, MapPin, PhoneCall, Receipt, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -46,6 +46,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "training", section: "caseload", labelKey: "training", href: "/training", icon: GraduationCap, roles: ["owner", "operations", "bcba", "consultant"], req: "LMS-02" },
   { id: "crisis", section: "operations", labelKey: "crisis", href: "/crisis", icon: PhoneCall, roles: ["owner", "operations", "bcba", "crisis"], req: "CRISIS-01" },
   { id: "staff", section: "operations", labelKey: "staff", countLabelKey: "staffCount", href: "/staff", icon: IdCard, roles: ["owner", "operations"], countKey: "expiringCredentials", req: "STAFF-01" },
+  { id: "directory", section: "operations", labelKey: "directory", href: "/directory", icon: Contact, roles: ALL_STAFF, req: "STAFF-07" },
   { id: "billing", section: "operations", labelKey: "billing", countLabelKey: "billingCount", href: "/billing", icon: Receipt, roles: ["owner", "operations", "billing"], countKey: "billingHolds", req: "BILL-01" },
   { id: "reports", section: "operations", labelKey: "reports", href: "/reports", icon: ChartColumn, roles: ["owner", "operations"], req: "DASH-02" },
 ];

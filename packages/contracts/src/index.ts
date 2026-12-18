@@ -371,6 +371,7 @@ export const ROLE_CAPABILITIES = [
   "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
   "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
+  "staff_documents", "onboarding", "staff_directory",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -418,6 +419,12 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   content: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
   // TEN-02: the agency's own web addresses. Adding or removing one changes where everyone signs in, so the Owner alone.
   web_addresses: { owner: grant("read", "write"), operations: grant("read"), billing: grant("read") },
+  // STAFF-05: files on a staff record. The office keeps them; each person reads their own.
+  staff_documents: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read"), bcba: only("self", "read"), consultant: only("self", "read"), crisis: only("self", "read") },
+  // STAFF-06: the office keeps the steps and every list; each person ticks their own steps that are theirs to tick.
+  onboarding: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
+  // STAFF-07: everyone can find a colleague's work phone and email.
+  staff_directory: { owner: grant("read"), operations: grant("read"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -792,6 +799,114 @@ export interface DocumentChanges {
   kind?: DocumentKind;
   familyCanSee?: boolean;
 }
+
+/** STAFF-05: what a file on a staff member's record is. */
+export const STAFF_DOCUMENT_KINDS = ["offer_letter", "id", "certificate", "license", "background_check", "tax_form", "other"] as const;
+export type StaffDocumentKind = (typeof STAFF_DOCUMENT_KINDS)[number];
+
+/** STAFF-05: one file on a staff record. The same file types and size as a client's documents. */
+export interface StaffDocument {
+  id: string;
+  kind: StaffDocumentKind;
+  title: string;
+  fileName: string;
+  contentType: DocumentType;
+  sizeBytes: number;
+  /** The day an ID or certificate runs out, or null. */
+  expiresOn: string | null;
+  /** Days from the agency's today to expiresOn; negative once it has passed. */
+  daysLeft: number | null;
+  uploadedOn: string;
+  uploadedBy: { id: string; name: string } | null;
+}
+
+/** GET /api/v1/staff/:id/documents and /me/documents: newest first. */
+export interface StaffDocuments {
+  items: StaffDocument[];
+}
+
+/** PATCH /api/v1/staff-documents/:id. The file itself never changes. */
+export interface StaffDocumentChanges {
+  title?: string;
+  kind?: StaffDocumentKind;
+  expiresOn?: string | null;
+}
+
+/** STAFF-06: the two lists an agency keeps. Offboarding starts with a last day (D-59). */
+export const CHECKLISTS = ["onboarding", "offboarding"] as const;
+export type ChecklistKind = (typeof CHECKLISTS)[number];
+/** Who ticks a step: the office, or the staff member themselves. */
+export const CHECKLIST_WHO = ["office", "person"] as const;
+export type ChecklistWho = (typeof CHECKLIST_WHO)[number];
+/** The most steps one list holds. */
+export const CHECKLIST_MAX_STEPS = 40;
+
+export interface ChecklistStep {
+  id: string;
+  list: ChecklistKind;
+  title: string;
+  who: ChecklistWho;
+}
+
+/** GET /api/v1/settings/checklists: the agency's steps, in order. */
+export interface ChecklistSteps {
+  onboarding: ChecklistStep[];
+  offboarding: ChecklistStep[];
+}
+
+/** POST /api/v1/settings/checklists; PUT .../:id takes title and who. */
+export interface ChecklistStepInput {
+  list: ChecklistKind;
+  title: string;
+  who: ChecklistWho;
+}
+
+/** One step on one person's list. */
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  who: ChecklistWho;
+  /** Who ticked it and when (ISO 8601), or null while it is open. By is null under support access. */
+  done: { at: string; by: { id: string; name: string } | null } | null;
+  /** Whether the reader may tick or untick it. */
+  canTick: boolean;
+}
+
+export interface StaffChecklist {
+  list: ChecklistKind;
+  /** The day the list was given. */
+  givenOn: string;
+  items: ChecklistItem[];
+  done: number;
+}
+
+/** GET /api/v1/staff/:id/checklists and /me/checklists. */
+export interface StaffChecklists {
+  lists: StaffChecklist[];
+  /** Lists with agency steps this person has not been given yet; the office can give them. Offboarding only once a last day is set. */
+  canGive: ChecklistKind[];
+}
+
+/** STAFF-07: one active staff member, as every colleague sees them. No address, pay or credentials. */
+export interface DirectoryPerson {
+  id: string;
+  name: string;
+  title: string;
+  region: string | null;
+  /** The phone on the staff record, used as the work phone. */
+  phone: string | null;
+  email: string;
+  photoId: string | null;
+}
+
+/** GET /api/v1/directory?q=&region=: active staff by name. */
+export interface Directory {
+  items: DirectoryPerson[];
+  /** Every region active staff work in, for the filter. */
+  regions: string[];
+}
+export const DIRECTORY_QUERY = ["q", "region"] as const;
+export type DirectoryQuery = Partial<Record<(typeof DIRECTORY_QUERY)[number], string>>;
 
 /** The periods the client's visits tab can show. */
 export const CLIENT_VISIT_RANGES = ["authorization", "90d", "all"] as const;
@@ -3400,6 +3515,8 @@ export const AUDIT_ENTITIES = [
   "staff",
   "credential",
   "photo",
+  "staff_document",
+  "checklist",
   "visit",
   "plan",
   "on_call",
