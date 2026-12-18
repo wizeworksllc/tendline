@@ -14,6 +14,7 @@ import { photoRoutes } from "./photos.ts";
 import { staffDocumentRoutes } from "./staff-documents.ts";
 import { checklistRoutes } from "./checklists.ts";
 import { directoryRoutes } from "./directory.ts";
+import { importRoutes } from "./imports.ts";
 import { behaviorRoutes } from "./behavior.ts";
 import { refusal } from "./access.ts";
 import { fail, pgCode, UUID, type Env } from "./http.ts";
@@ -354,6 +355,7 @@ export function createApp(opts: AppOptions) {
     };
   };
   app.route("/", clientRoutes(db, geocoding, cardPlace));
+  app.route("/", importRoutes(db, geocoding, cardPlace));
   app.route("/", renewalRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));

@@ -373,6 +373,7 @@ export const ROLE_CAPABILITIES = [
   "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
   "staff_documents", "onboarding", "staff_directory", "tasks",
   "report_deadlines",
+  "data_import",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -430,6 +431,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   tasks: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
   // RPT-01, RPT-04 (D-69): report schedules and the reports due. A BCBA, for their own clients and team.
   report_deadlines: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write") },
+  // PLAT-13 (D-73): bringing in clients, contacts, staff and authorizations from a CSV. Owner and Operations.
+  data_import: { owner: grant("write"), operations: grant("write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -912,6 +915,64 @@ export interface Directory {
 }
 export const DIRECTORY_QUERY = ["q", "region"] as const;
 export type DirectoryQuery = Partial<Record<(typeof DIRECTORY_QUERY)[number], string>>;
+
+/** PLAT-13 (D-73): what a CSV import brings in. */
+export const IMPORT_KINDS = ["clients", "contacts", "staff", "authorizations"] as const;
+export type ImportKind = (typeof IMPORT_KINDS)[number];
+/** The largest CSV an import takes (2 MB), and its most rows. */
+export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+export const IMPORT_MAX_ROWS = 1000;
+/**
+ * The columns of each kind's CSV, in the template's order. The header row names
+ * them; a file may put them in any order and leave out the ones not required.
+ * A list in one cell (services, roles, languages, ways to reach) is codes split by ";".
+ */
+export const IMPORT_COLUMNS = {
+  clients: [
+    "first_name", "last_name", "preferred_name", "date_of_birth", "uci", "regional_center", "services", "language", "status",
+    "address", "city", "zip", "coordinator_name", "coordinator_email", "coordinator_phone",
+  ],
+  contacts: ["client_uci", "name", "relationship", "who_they_are", "phone", "email", "language", "contact_by", "release_ends"],
+  staff: ["name", "email", "job_title", "roles", "phone", "region", "languages", "start_date", "payroll_id"],
+  authorizations: ["client_uci", "service_code", "authorization_number", "start_date", "end_date", "units"],
+} as const satisfies Record<ImportKind, readonly string[]>;
+export type ImportColumn = (typeof IMPORT_COLUMNS)[ImportKind][number];
+/** The columns a row must fill. For staff, roles is needed only for someone new. */
+export const IMPORT_REQUIRED = {
+  clients: ["first_name", "last_name", "date_of_birth", "regional_center", "services"],
+  contacts: ["client_uci", "name", "relationship", "contact_by"],
+  staff: ["name", "email", "job_title"],
+  authorizations: ["client_uci", "service_code", "authorization_number", "start_date", "end_date", "units"],
+} as const satisfies Record<ImportKind, readonly string[]>;
+
+/** One row of the file as read: its cells in the template's column order ("" when empty or missing). */
+export interface ImportRow {
+  /** The line in the file, counting the header as 1. */
+  line: number;
+  cells: string[];
+  /** Add a new record, or update one already there (staff matched by email, D-73). */
+  action: "add" | "update";
+  /** Why the row can't be saved. Empty when it can. */
+  problems: string[];
+}
+
+/** POST /api/v1/settings/import/:kind/preview: every row, with its problems. Nothing is saved. */
+export interface ImportPreview {
+  kind: ImportKind;
+  columns: string[];
+  rows: ImportRow[];
+  /** Problems with the file itself: a missing required column, a column it does not know, too many rows. */
+  fileProblems: string[];
+  /** Rows with at least one problem. Saving needs none, and no file problems. */
+  withProblems: number;
+}
+
+/** POST /api/v1/settings/import/:kind: every row saved, or none (400 with the preview). */
+export interface ImportResult {
+  kind: ImportKind;
+  added: number;
+  updated: number;
+}
 
 /** The periods the client's visits tab can show. */
 export const CLIENT_VISIT_RANGES = ["authorization", "90d", "all"] as const;
@@ -3532,6 +3593,7 @@ export const AUDIT_ENTITIES = [
   "photo",
   "staff_document",
   "checklist",
+  "import",
   "visit",
   "plan",
   "on_call",

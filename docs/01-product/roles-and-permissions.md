@@ -78,6 +78,7 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 | Staff directory | R | R | R | R | R | R | — | — |
 | Tasks | R W | R W | R W self | R W self | R W self | R W self | — | — |
 | Report deadlines | R W | R W | — | R W own | — | — | — | — |
+| Import existing data | W | W | — | — | — | — | — | — |
 
 ## Rules
 
@@ -94,4 +95,5 @@ R = read, W = create/edit, A = approve, — = none. "Own" = clients in the role'
 - Onboarding and offboarding (STAFF-06): Owner and Ops keep the agency's steps and see and tick every list. Each step says who ticks it, the office or the person. A staff member sees their own lists on Settings: Profile and ticks only their own steps marked for them.
 - Staff directory (STAFF-07): every staff role sees each active colleague's name, job title, region, work phone, work email and photo. Never an address, pay, credentials or anything about clients.
 - Tasks (TASK-01 to TASK-04): every staff member makes tasks, for themselves or anyone active, and sees the tasks assigned to them or made by them under My tasks. Owner and Ops see every task under All tasks. Whoever sees a crisis call sees its follow-up task. A client named on a task shows only to people who see that client.
+- Import (PLAT-13, D-73): Owner and Ops bring in clients, contacts, staff and authorizations from a CSV on Settings: Import. A staff row matches an existing person by email and never changes their roles.
 - Approving your own visit is not allowed. A BCBA who delivers a visit needs another BCBA or the Owner to approve it.
