@@ -30,6 +30,8 @@ import {
   websiteMessages,
   jobOpenings,
   reportSchedules,
+  reportDeadlines,
+  reportsDue,
   renewalRequests,
   trips,
   approvals,
@@ -738,6 +740,30 @@ export const fixtures: Record<string, Fixture> = {
       .insert(reportSchedules)
       .values({ staffId: person, report: "hours", every: "week", ...withTenantId(tenantId) })
       .returning({ id: reportSchedules.id });
+    return r!.id;
+  },
+  report_deadlines: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const template = await fixtures.plan_templates!(tx, tenantId);
+    const writer = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(reportDeadlines)
+      .values({ clientId: client, templateId: template, writerId: writer, firstDue: "2026-06-01", everyMonths: 6, ...withTenantId(tenantId) })
+      .returning({ id: reportDeadlines.id });
+    return r!.id;
+  },
+  reports_due: async (tx, tenantId) => {
+    const client = await fixtures.clients!(tx, tenantId);
+    const template = await fixtures.plan_templates!(tx, tenantId);
+    const writer = await fixtures.staff!(tx, tenantId);
+    const [d] = await tx
+      .insert(reportDeadlines)
+      .values({ clientId: client, templateId: template, writerId: writer, firstDue: "2026-06-01", everyMonths: null, ...withTenantId(tenantId) })
+      .returning({ id: reportDeadlines.id });
+    const [r] = await tx
+      .insert(reportsDue)
+      .values({ deadlineId: d!.id, clientId: client, dueOn: "2026-06-01", ...withTenantId(tenantId) })
+      .returning({ id: reportsDue.id });
     return r!.id;
   },
   audit_events: async (tx, tenantId) => {

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type {
-  ClientCardSheet, ClientContacts, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
+  ClientCardSheet, ClientContacts, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -52,6 +52,9 @@ export const getRenewalDraft = cache((id: string, authId: string) =>
 
 /** Every version of the client's plans (CLIENT-02). */
 export const getClientPlans = cache((id: string) => read<ClientPlans>(`/clients/${encodeURIComponent(id)}/plans`));
+
+/** RPT-01, RPT-02: the client's report schedules and the reports they made. */
+export const getReportDeadlines = cache((id: string) => read<ClientReportDeadlines>(`/clients/${encodeURIComponent(id)}/report-deadlines`));
 
 /** The client's team besides the BCBA supervisor, current and past (CLIENT-05). */
 export const getTeam = cache((id: string) => read<ClientTeam>(`/clients/${encodeURIComponent(id)}/team`));

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
-import { REPORTS } from "@tendline/contracts";
+import { REPORTS, type ReportName } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
 import { useCenteredTab } from "@/components/centered-tab";
 
@@ -12,7 +12,7 @@ import { useCenteredTab } from "@/components/centered-tab";
  * record. Each tab is a short name, so all eight fit on one row on a computer and
  * the report keeps the full width for its table. On a phone the row scrolls.
  */
-export function ReportsNav() {
+export function ReportsNav({ reports }: { reports: readonly ReportName[] }) {
   const pathname = usePathname();
   const { t, terms } = useWords();
   const current = REPORTS.map((r) => `/reports/${r}`).find((href) => pathname === href || pathname.startsWith(`${href}/`));
@@ -21,7 +21,7 @@ export function ReportsNav() {
     <nav ref={strip} aria-label={t.office.reports.title} className="min-w-0">
       <Tabs value={current} className="min-w-0">
         <TabsList aria-label={t.office.reports.title}>
-          {REPORTS.map((r) => (
+          {reports.map((r) => (
             <TabsTab key={r} value={`/reports/${r}`} nativeButton={false} render={<Link href={`/reports/${r}`} title={terms.report[r]} />} className="whitespace-nowrap">
               {terms.reportShort[r]}
             </TabsTab>

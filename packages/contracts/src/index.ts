@@ -372,6 +372,7 @@ export const ROLE_CAPABILITIES = [
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
   "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
   "staff_documents", "onboarding", "staff_directory", "tasks",
+  "report_deadlines",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -427,6 +428,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   staff_directory: { owner: grant("read"), operations: grant("read"), billing: grant("read"), bcba: grant("read"), consultant: grant("read"), crisis: grant("read") },
   // TASK-01, TASK-04: everyone makes tasks and works their own; Owner and Operations see every task.
   tasks: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
+  // RPT-01, RPT-04 (D-69): report schedules and the reports due. A BCBA, for their own clients and team.
+  report_deadlines: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -2390,8 +2393,13 @@ export interface PaymentInput {
 // ---------------------------------------------------------------------------
 
 /** The reports, in the order the Reports menu lists them. */
-export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training"] as const;
+export const REPORTS = ["hours", "verification", "referrals", "authorizations", "billing", "crisis", "credentials", "training", "deadlines"] as const;
 export type ReportName = (typeof REPORTS)[number];
+/** A report that needs more than reading dashboards; its tab shows only to roles that have this. */
+export const REPORT_NEEDS: Partial<Record<ReportName, RoleCapability>> = { deadlines: "report_deadlines" };
+/** The reports these roles may open, in tab order. */
+export const reportsFor = (roles: readonly StaffRole[]): ReportName[] =>
+  REPORTS.filter((r) => roleCan(roles, "dashboards", "read") && (!REPORT_NEEDS[r] || roleCan(roles, REPORT_NEEDS[r], "read")));
 
 /** DASH-05: how often a person gets an email that a report is ready: each Monday, or on the 1st. */
 export const REPORT_EMAIL_EVERY = ["week", "month"] as const;
@@ -3102,6 +3110,7 @@ export interface AgencySetupInput {
 export { contrastRatio, TEXT_CONTRAST_MIN } from "./contrast.ts";
 export { isDialablePhone } from "./phone.ts";
 export * from "./tasks.ts";
+export * from "./clinical.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -3563,6 +3572,7 @@ export const AUDIT_ENTITIES = [
   "agency_domain",
   "phone_call",
   "task",
+  "report_deadline",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -3611,6 +3621,8 @@ export const NOTIFICATION_KINDS = [
   "card_reprint_needed",
   "task_assigned",
   "task_overdue",
+  "report_due",
+  "report_late",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

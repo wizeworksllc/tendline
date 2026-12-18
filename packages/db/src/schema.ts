@@ -977,6 +977,8 @@ export const agencySettings = app.table("agency_settings", {
   aboutMission: jsonb("about_mission").$type<LocalText>(),
   aboutValues: jsonb("about_values").$type<WebsitePoint[]>().notNull().default([]),
   aboutDifferent: jsonb("about_different").$type<WebsitePoint[]>().notNull().default([]),
+  /** 0130 (RPT-03): days before a report is due that notices go, beside 60 and 30. */
+  reportAlertDays: integer("report_alert_days").array().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by"),
 });
@@ -1494,4 +1496,31 @@ export const storageSnapshots = app.table("storage_snapshots", {
   month: date("month").notNull(),
   bytes: bigint("bytes", { mode: "number" }).notNull(),
   takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0130 (RPT-01, D-69): a schedule of clinical reports on a client: which template, who writes it, and how often. */
+export const reportDeadlines = app.table("report_deadlines", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  clientId: uuid("client_id").notNull(),
+  templateId: uuid("template_id").notNull(),
+  writerId: uuid("writer_id").notNull(),
+  firstDue: date("first_due").notNull(),
+  everyMonths: integer("every_months"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  endedBy: uuid("ended_by"),
+});
+
+/** 0130 (RPT-02): one report due on a day; met when a plan of its kind for the client is made final. */
+export const reportsDue = app.table("reports_due", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  deadlineId: uuid("deadline_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  dueOn: date("due_on").notNull(),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+  metPlanId: uuid("met_plan_id"),
+  metAt: timestamp("met_at", { withTimezone: true }),
 });

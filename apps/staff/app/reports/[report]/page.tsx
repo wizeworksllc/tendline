@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { REPORTS, type ReportName } from "@tendline/contracts";
+import { REPORTS, reportsFor, type ReportName } from "@tendline/contracts";
+import { currentUser } from "@/lib/session";
+import { DeadlinesView } from "../views/deadlines";
 import { getWords } from "@/lib/lang";
 import { getReport, reportQuery } from "../data";
 import { AuthorizationsView } from "../views/authorizations";
@@ -24,7 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** DASH-01 to DASH-04: one report, with its filters from the address. */
 export default async function ReportPage({ params, searchParams }: Props) {
   const { report } = await params;
-  if (!known(report)) notFound();
+  // RPT-04: a report the reader's roles cannot open is not there for them.
+  if (!known(report) || !reportsFor((await currentUser())?.roles ?? []).includes(report)) notFound();
   const query = reportQuery(report, await searchParams);
   switch (report) {
     case "hours":
@@ -43,5 +46,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
       return <CredentialsView r={await getReport("credentials", query)} query={query} />;
     case "training":
       return <TrainingView r={await getReport("training", query)} query={query} />;
+    case "deadlines":
+      return <DeadlinesView r={await getReport("deadlines", query)} query={query} />;
   }
 }

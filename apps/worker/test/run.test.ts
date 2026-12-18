@@ -313,3 +313,61 @@ describe("worker storage record (TEN-11)", () => {
     if (earlier) expect(after[0]!.taken_at > earlier).toBe(true);
   });
 });
+
+describe("worker report deadlines (RPT-03, D-69)", () => {
+  it("RPT-03 tells the writer and their supervisor 60 and 30 days out and when late, once each, with no client name", async () => {
+    const run = (email = memoryEmail()) => runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const due = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
+      ids.lead = await one(sql`insert into app.staff (name, email, roles, title) values ('Lark Lead', 'lark.lead@demo.example.test', '{bcba}', 'Lead BCBA') returning id`);
+      await tx.execute(sql`update app.staff set supervisor_id = ${ids.lead} where id = ${ids.bcba!}`);
+      const template = await one(sql`select id from app.plan_templates where type = 'progress_report'`);
+      const rc = await one(sql`select id from app.regional_centers limit 1`);
+      const schedule = async (client: string, offset: number) => {
+        const s = await one(sql`insert into app.report_deadlines (client_id, template_id, writer_id, first_due, every_months)
+          values (${client}, ${template}, ${ids.bcba!}, current_date + ${offset}::int, 6) returning id`);
+        return one(sql`insert into app.reports_due (deadline_id, client_id, due_on) values (${s}, ${client}, current_date + ${offset}::int) returning id`);
+      };
+      const second = await one(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, bcba_id) values ('Ilse', 'Varga', '2014-04-04', ${rc}, ${ids.bcba}) returning id`);
+      const third = await one(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, bcba_id) values ('Tomas', 'Reyes', '2013-03-03', ${rc}, ${ids.bcba}) returning id`);
+      return { soon: await schedule(ids.client!, 45), late: await schedule(second, -3), far: await schedule(third, 100) };
+    });
+    const about = (staffId: string) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute<{ kind: string; entity: string; days: number | null; read: boolean }>(
+          sql`select kind, entity_id as entity, (detail->>'days')::int as days, read_at is not null as read from app.notifications
+              where staff_id = ${staffId} and kind in ('report_due', 'report_late') order by created_at, kind, days desc`,
+        ),
+      );
+
+    const email = memoryEmail();
+    await run(email);
+    const expected = [
+      { kind: "report_due", entity: due.soon, days: 45, read: false },
+      { kind: "report_late", entity: due.late, days: null, read: false },
+    ];
+    expect((await about(ids.bcba!)).sort((a, b) => a.kind.localeCompare(b.kind))).toEqual(expected);
+    expect((await about(ids.lead!)).sort((a, b) => a.kind.localeCompare(b.kind))).toEqual(expected);
+    expect(await about(ids.consultant!)).toEqual([]);
+    const mail = JSON.stringify(email.sent.filter((m) => m.to === "bea@demo.example.test" || m.to === "lark.lead@demo.example.test"));
+    expect(mail).not.toBe("[]");
+    for (const secret of ["Nadia", "Quill", "Ilse", "Varga"]) expect(mail).not.toContain(secret);
+
+    // Again: nothing new. Then 20 days left passes the 30-day mark, and the 60-day notice is read.
+    await run();
+    expect(await about(ids.bcba!)).toHaveLength(2);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.reports_due set due_on = current_date + 20 where id = ${due.soon}`));
+    await run();
+    expect((await about(ids.bcba!)).filter((n) => n.entity === due.soon)).toEqual([
+      { kind: "report_due", entity: due.soon, days: 45, read: true },
+      { kind: "report_due", entity: due.soon, days: 20, read: false },
+    ]);
+
+    // RPT-03: a day the agency added, 120 days out, reaches the far report.
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.agency_settings (report_alert_days) values ('{120}') on conflict (tenant_id) do update set report_alert_days = '{120}'`),
+    );
+    await run();
+    expect((await about(ids.bcba!)).filter((n) => n.entity === due.far)).toEqual([{ kind: "report_due", entity: due.far, days: 100, read: false }]);
+  });
+});

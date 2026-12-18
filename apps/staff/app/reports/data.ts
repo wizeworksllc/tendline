@@ -4,8 +4,10 @@ import type {
   CredentialsReport,
   CrisisReport,
   HoursReport,
+  MyReportsDue,
   NotesOverdueReport,
   ReferralsReport,
+  ReportDeadlinesReport,
   ReportName,
   TrainingReport,
   VerificationReport,
@@ -21,6 +23,7 @@ export interface ReportData {
   crisis: CrisisReport;
   credentials: CredentialsReport;
   training: TrainingReport;
+  deadlines: ReportDeadlinesReport;
 }
 
 /** The filters each report reads from the address. Anything else is dropped before it reaches the API. */
@@ -33,6 +36,7 @@ export const REPORT_FILTERS: Record<ReportName, readonly string[]> = {
   crisis: ["month", "outcome"],
   credentials: ["type"],
   training: ["course"],
+  deadlines: ["month", "writer"],
 };
 
 /** The filters of a report that are set in the address. */
@@ -51,6 +55,13 @@ export async function getReport<N extends ReportName>(name: N, query: Record<str
   const res = await api(`/reports/${name}${params.size ? `?${params}` : ""}`);
   if (!res.ok) throw new Error(`GET /reports/${name} failed with ${res.status}`);
   return (await res.json()) as ReportData[N];
+}
+
+/** RPT-04: the reader's own reports not met yet, nearest first, for Today. */
+export async function myReportsDue(): Promise<MyReportsDue> {
+  const res = await api("/me/reports-due");
+  if (!res.ok) throw new Error(`GET /me/reports-due failed with ${res.status}`);
+  return (await res.json()) as MyReportsDue;
 }
 
 /** DASH-03: notes not signed a day after check-out, oldest first. team: only the people the reader supervises. */

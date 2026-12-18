@@ -292,7 +292,7 @@ export function parseRate(raw: unknown) {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function id(v: unknown, label: string): string {
+export function id(v: unknown, label: string): string {
   if (typeof v !== "string" || !UUID_RE.test(v)) throw new Invalid(`Choose the ${label}`);
   return v;
 }

@@ -3,7 +3,7 @@
 // (the dedupe key), so running a check twice, or on two workers, makes nothing
 // new. "Today" and "now" are the agency's: withTenant sets its time zone.
 import { sql } from "drizzle-orm";
-import { RETAINED_CLIENTS, type Tx } from "@tendline/db";
+import { RETAINED_CLIENTS, settleReportsDue, type Tx } from "@tendline/db";
 import {
   AUTH_ENDING_ALERT_DAYS,
   AUTH_UNITS_LOW_SHARE,
@@ -11,6 +11,7 @@ import {
   CARD_FAR_SCANS,
   CREDENTIAL_ALERT_DAYS,
   REFERRAL_DUE_SOON_HOURS,
+  REPORT_ALERT_DAYS,
   type NotificationKind,
 } from "@tendline/contracts";
 
@@ -135,7 +136,6 @@ const recordsDue = (tx: Tx) =>
         where k.records_hold is null and k.keep_until <= current_date`,
   );
 
-/** Every check for one agency. Returns how many notices are new. */
 /**
  * CONTENT-07: an item that went live in the last two days, to each active staff
  * member it is for who has not opened it yet, except the person who published it.
@@ -157,6 +157,50 @@ const contentPublished = (tx: Tx) =>
         and not exists (select 1 from app.content_reads cr where cr.item_id = i.id and cr.staff_id = s.id)`,
   );
 
+/** RPT-03: the writer of a due report and their supervisor, when active. */
+const REPORT_PEOPLE = sql`
+  select p.id from app.staff p
+  where p.active and (p.id = s.writer_id or p.id = (select w.supervisor_id from app.staff w where w.id = s.writer_id))`;
+
+/** A due report of a running schedule, not met, for a client who is not discharged. */
+const OPEN_REPORT = sql`
+  d.met_at is null and s.ended_at is null
+  and exists (select 1 from app.clients k where k.id = d.client_id and k.status <> 'discharged')`;
+
+/**
+ * RPT-03 (D-69): a report 60 and again 30 days before it is due, and on each
+ * day the agency added (Settings: Reports). One notice for each of those days
+ * reached; the detail holds the days left. A report made with less time left
+ * than a day gets that day's notice at once.
+ */
+const reportDue = (tx: Tx) =>
+  insert(
+    tx,
+    "report_due",
+    sql`select p.id as staff_id, d.id as entity_id, jsonb_build_object('days', d.due_on - current_date) as detail,
+          'report_due:' || d.id || ':' || w.days as dedupe_key
+        from app.reports_due d
+        join app.report_deadlines s on s.id = d.deadline_id
+        cross join lateral (
+          select min(x) as days
+          from unnest(${`{${REPORT_ALERT_DAYS.join(",")}}`}::int[] || coalesce((select a.report_alert_days from app.agency_settings a), '{}')) x
+          where x >= d.due_on - current_date) w
+        cross join lateral (${REPORT_PEOPLE}) p(id)
+        where ${OPEN_REPORT} and d.due_on >= current_date and w.days is not null`,
+  );
+
+/** RPT-03: a report past its due day and not met, once. */
+const reportLate = (tx: Tx) =>
+  insert(
+    tx,
+    "report_late",
+    sql`select p.id as staff_id, d.id as entity_id, '{}'::jsonb as detail, 'report_late:' || d.id as dedupe_key
+        from app.reports_due d
+        join app.report_deadlines s on s.id = d.deadline_id
+        cross join lateral (${REPORT_PEOPLE}) p(id)
+        where ${OPEN_REPORT} and d.due_on < current_date`,
+  );
+
 /**
  * PLAT-04: a warning that a later notice has replaced is marked read, so a
  * person sees one row per thing: "needs an answer within 4 hours" goes once
@@ -175,15 +219,21 @@ export async function retireReplaced(tx: Tx): Promise<number> {
             (old.kind = 'referral_due_soon' and later.kind = 'referral_overdue')
             or (old.kind = 'credential_expiring' and later.kind = 'credential_expiring'
                 and (later.detail->>'days')::int < (old.detail->>'days')::int)
+            or (old.kind = 'report_due' and later.kind = 'report_late')
+            or (old.kind = 'report_due' and later.kind = 'report_due'
+                and (later.detail->>'days')::int < (old.detail->>'days')::int)
           )
       )
     returning old.id`);
   return rows.length;
 }
 
+/** Every check for one agency. Returns how many notices are new. */
 export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
-  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue, contentPublished]) made += await check(tx);
+  // RPT-02: a plan made final in the family portal meets its report here, before the report checks.
+  await settleReportsDue(tx);
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue, contentPublished, reportDue, reportLate]) made += await check(tx);
   await retireReplaced(tx);
   return made;
 }

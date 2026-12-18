@@ -38,6 +38,7 @@ export {
   Ellipsis,
   Eye,
   ExternalLink,
+  FileClock,
   FileText,
   Files,
   GraduationCap,

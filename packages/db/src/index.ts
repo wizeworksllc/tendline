@@ -31,5 +31,6 @@ export { sessionInUse } from "./idle.ts";
 export { monthEndBytes, recordStorage, storedBytes } from "./storage.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";
+export { settleReportsDue } from "./reports-due.ts";
 export { seedConsole } from "./dev-seed/console.ts";
 export { DEV_PORTAL_EMAILS } from "./dev-seed/names.ts";

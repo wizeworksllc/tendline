@@ -99,7 +99,7 @@ async function localToday(tx: Tx): Promise<string> {
 }
 
 /** The month asked for, if it is one of the months a report offers; else this month. */
-async function reportMonth(tx: Tx, raw: string | undefined): Promise<ReportMonth> {
+export async function reportMonth(tx: Tx, raw: string | undefined): Promise<ReportMonth> {
   const today = await localToday(tx);
   const current = today.slice(0, 7);
   let oldest = current;

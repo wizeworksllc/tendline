@@ -29,6 +29,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Export all agency data": "data_export",
   "Record retention": "record_retention",
   "Web addresses (domains)": "web_addresses",
+  "Report deadlines": "report_deadlines",
   "News and library": "content",
   "Staff documents": "staff_documents",
   "Onboarding and offboarding": "onboarding",

@@ -207,6 +207,7 @@ const en = {
         summary: "Group homes, day programs and supported living sites, with the address check-in is measured against.",
       },
       "visit-verification": { label: "Visit verification", summary: "Check-in radius and the thresholds that flag a visit for review." },
+      "report-deadlines": { label: "Report deadlines", summary: "When the writer of a clinical report and their supervisor hear it is due." },
       "audit-log": { label: "Audit log", summary: "" },
       "data-export": { label: "Data export", summary: "Every record and file the agency holds, as one download." },
       "record-retention": {
@@ -470,6 +471,10 @@ const es: Words = {
       "visit-verification": {
         label: "Verificación de visitas",
         summary: "El radio de llegada y los límites que marcan una visita para revisión.",
+      },
+      "report-deadlines": {
+        label: "Plazos de informes",
+        summary: "Cuándo reciben aviso quien escribe un informe clínico y su supervisor.",
       },
       "audit-log": { label: "Registro de auditoría", summary: "" },
       "data-export": { label: "Exportar datos", summary: "Cada expediente y archivo de la agencia, en una sola descarga." },
