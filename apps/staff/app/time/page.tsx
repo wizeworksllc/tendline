@@ -47,7 +47,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
       <p className="max-w-prose text-secondary">{w.lede}</p>
 
       {review && (
-        <StatusTabs
+        <StatusTabs phone="select"
           label={w.tabs}
           tabs={[
             { label: w.tabMine, href: href("mine"), current: view === "mine" },

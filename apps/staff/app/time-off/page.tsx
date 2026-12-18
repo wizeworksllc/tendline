@@ -80,7 +80,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
       <p className="max-w-prose text-secondary">{w.lede}</p>
 
       {review && (
-        <StatusTabs
+        <StatusTabs phone="select"
           label={w.tabs}
           tabs={[
             { label: w.tabMine, href: href("mine"), current: view === "mine" },

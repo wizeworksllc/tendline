@@ -22,12 +22,8 @@ export default async function IncidentKindsPage() {
   const kinds = await incidentKinds();
   const w = t.quality.kinds;
   return (
-    <SettingsPage title={t.shared.settingsNav.pages["incident-kinds"].label} description={t.shared.settingsNav.pages["incident-kinds"].summary}>
-      <section aria-labelledby="kinds-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <p id="kinds-title" className="max-w-prose text-secondary">{w.lede}</p>
-          <KindDialog />
-        </div>
+    <SettingsPage title={t.shared.settingsNav.pages["incident-kinds"].label} description={w.lede} actions={<KindDialog />}>
+      <section aria-label={t.shared.settingsNav.pages["incident-kinds"].label} className="flex flex-col gap-3">
         <Card>
           <Table size="sm" stack="xl">
             <thead>

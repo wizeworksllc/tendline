@@ -47,14 +47,15 @@ export function SidePanel({ back, backLabel, footer, children }: { back: string;
 }
 
 /**
- * The panel's heading: the name on one line, with a status at its end, then the
- * smaller lines under it. Same size in every panel.
+ * The panel's heading: the name, with a status at its end, then the smaller
+ * lines under it. Same size in every panel. A long name (a task's title) wraps to
+ * a second line before it is cut, so it can be read.
  */
 export function SidePanelHeader({ id, title, aside, children }: { id: string; title: string; aside?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header className="flex flex-col gap-1">
       <div className="flex items-start justify-between gap-2">
-        <Heading level={2} size={4} id={id} className="min-w-0 truncate">{title}</Heading>
+        <Heading level={2} size={4} id={id} className="min-w-0 line-clamp-2 break-words">{title}</Heading>
         {aside && <span className="shrink-0 pt-0.5">{aside}</span>}
       </div>
       {children}
