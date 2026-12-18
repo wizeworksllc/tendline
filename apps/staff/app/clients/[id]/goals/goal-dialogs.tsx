@@ -118,7 +118,7 @@ export function FamilySwitch({ clientId, goal: g }: { clientId: string; goal: Pi
   const [checked, setChecked] = useState(g.shownToFamily);
   useEffect(() => setChecked(g.shownToFamily), [g.shownToFamily, state]);
   return (
-    <form ref={form} action={action} className="row-link-over flex flex-col gap-1">
+    <form ref={form} action={action} className="row-link-over inline-flex flex-col gap-1 align-middle">
       <input ref={value} type="hidden" name="on" defaultValue={String(g.shownToFamily)} />
       <label className="inline-flex items-center gap-2">
         <Switch

@@ -31,6 +31,8 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
   const base = `/clients/${id}/goals/${g.id}`;
   const value = (v: number) => goalValue(v, g.method, terms);
   const from = d.from ?? d.points[0]?.day ?? g.addedOn;
+  // Only trials and rates are out of something; a count or a time has nothing to show there.
+  const hasOf = g.method === "trials" || g.method === "rate";
   const of = (n: number | null) => (n === null ? "–" : g.method === "trials" ? w.ofTrials(n) : g.method === "rate" ? w.ofMinutes(n) : "–");
   const facts: Array<[string, string]> = [
     [w.measure, g.measure],
@@ -68,7 +70,7 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
       <Card>
         <CardBody className="gap-3">
           <Heading level={3} size={6}>{w.facts}</Heading>
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>div>dd]:max-sm:mb-2.5">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-y-2.5 [&>div>dd]:max-sm:mb-2.5">
             {facts.map(([label, text]) => (
               <div key={label} className="contents">
                 <dt className="text-secondary">{label}</dt>
@@ -83,7 +85,7 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
         <CardBody className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Heading level={3} size={6}>{w.chart}</Heading>
-            <RangePills label={w.period} options={GOAL_PERIODS.map((m) => ({ label: w.months(m), href: `${base}?months=${m}`, current: m === months }))} />
+            <RangePills pairs label={w.period} options={GOAL_PERIODS.map((m) => ({ label: w.months(m), href: `${base}?months=${m}`, current: m === months }))} />
           </div>
           {d.points.length ? (
             <GoalChart name={g.name} points={d.points} changes={d.changes} target={g.target} direction={g.direction} method={g.method} from={from} to={d.today} />
@@ -101,8 +103,8 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
               <thead>
                 <tr>
                   <th scope="col">{w.day}</th>
-                  <th scope="col" className="text-end">{w.value}</th>
-                  <th scope="col">{w.of}</th>
+                  <th scope="col" className={hasOf ? "text-end" : undefined}>{w.value}</th>
+                  {hasOf && <th scope="col">{w.of}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -111,8 +113,8 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
                     <th scope="row" className="tabular-nums">
                       <Link href={`/visits/${p.visitId}`} className="link link-hover row-link">{f.date(p.day)}</Link>
                     </th>
-                    <td data-label={w.value} className="text-end tabular-nums">{value(p.value)}</td>
-                    <td data-label={w.of}>{of(p.of)}</td>
+                    <td data-label={w.value} className={hasOf ? "text-end tabular-nums" : "tabular-nums"}>{value(p.value)}</td>
+                    {hasOf && <td data-label={w.of}>{of(p.of)}</td>}
                   </tr>
                 ))}
               </tbody>

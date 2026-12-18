@@ -2,13 +2,13 @@
 
 **Version:** 1.0
 **Author:** Claude, for Brandon Korous
-**Last Updated:** 2026-12-11
+**Last Updated:** 2026-12-18
 
 Every screen in Tendline, scored on **Design** and **Ease** as the personas open
 them. How and when to score is RULE #6 in [CLAUDE.md](CLAUDE.md); this file is
 where the numbers live.
 
-**Scored so far: 83 of 141 screens.** Update that line as rows fill in —
+**Scored so far: 89 of 198 screens.** Update that line as rows fill in —
 it is the denominator, and a rating file that does not show what it has not looked
 at is the same lie as an empty issue list.
 
@@ -68,7 +68,7 @@ is a `major` issue, not a rating.**
 
 ---
 
-### Staff web app (app.<agency>) — 73 screens
+### Staff web app (app.<agency>) — 102 screens
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
@@ -82,6 +82,7 @@ is a `major` issue, not a rating.**
 | Private-pay invoice | `/billing/private-pay/[id]` | 8 | 6 → 8 | 'Services's rate' #045 and the part-paid dialog #046 (fixed); a session's 1 h 38 min bills as 1.63 h with no note of the rounding | P08 |
 | Customers | `/billing/private-pay/customers` | 8 | 4 → 8 | no Add button and no reason for an Owner #015 (fixed); an Owner alone could not bill #016 (fixed, D-57) | P02 |
 | Customer | `/billing/private-pay/customers/[id]` | 8 | 7 | the facility's address is typed again for its customer; a rate in effect has no Remove | P02 |
+| Calendar | `/calendar` | — | — | | |
 | Clients | `/clients` | 8 | 8 | search is the box, not the address (?q= does nothing) | P03 |
 | Client profile | `/clients/[id]` | 8 | 6 → 8 | at 360 the open tab was off the edge #020, nothing said the crisis line could not find a client with a card #033 (both fixed); Visits says nothing of a booked visit until it starts | P03, P07 |
 | Client: Authorizations | `/clients/[id]/authorizations` | 8 | 7 | a change of terms from a later date is refused for a booked visit; say that version 2 covers the whole period | P03 |
@@ -89,22 +90,34 @@ is a `major` issue, not a rating.**
 | Client: Contacts | `/clients/[id]/contacts` | 8 | 6 → 8 | the referral's parent did not come over #019, new contact started in English #022 (both fixed) | P03 |
 | Client: Crisis calls | `/clients/[id]/crisis-calls` | 7 → 8 | 8 | steps ran together and an empty field showed blank #037 (fixed); at 360 the three numbers squeeze 'Visits sent' onto two lines | P07 |
 | Client: Documents | `/clients/[id]/documents` | 8 | 8 | the referral PDF arrives with its file name as title | P03 |
+| Client: Goals | `/clients/[id]/goals` | 7 → 9 | 7 → 9 | Export and Add goal touched, switch sat uneven, lede said the family sees every goal; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| Client: Goal | `/clients/[id]/goals/[goalId]` | 7 → 9 | 8 → 9 | pills took four rows on a phone, an empty Out of column, a wrapped label; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| /clients/[id]/incidents | `/clients/[id]/incidents` | — | — | | |
 | Client: Plans | `/clients/[id]/plans` | — | — | | |
 | Client: Team | `/clients/[id]/team` | 8 | 6 → 8 | said sign-in was not on yet #021 (fixed); consultant list does not mark who is on the team | P03 |
 | Client: Visits | `/clients/[id]/visits` | 7 | 6 | a booked visit does not show here until it starts; only the Overview says Next visit | P03 |
+| /conversations | `/conversations` | — | — | | |
+| /conversations/[id] | `/conversations/[id]` | — | — | | |
 | Crisis line | `/crisis` | 8 | 6 → 8 (P07); 3 → 8 (P10) | Add shift stopped after a typed date #034, said a deactivated person was on call #075 (both fixed); 'Needs someone' was cut off at 360 (fixed with #076); a new shift starts after the last one, not in the gap that needs filling | P07, P10 |
 | Crisis calls | `/crisis/calls` | 8 | 8 | each call is a tall card at 360; the follow-up chip sits below the fold | P07 |
 | Log a crisis call | `/crisis/new` | — | — | | |
+| Directory | `/directory` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | 8 | 8 | the lede is under 16 px; the email it sends said she had a new account #072 (fixed) | P10 |
+| /incidents | `/incidents` | — | — | | |
+| /incidents/[id] | `/incidents/[id]` | — | — | | |
 | News and library | `/library` | — | — | | |
 | Article | `/library/[id]` | — | — | | |
 | Who has confirmed | `/library/[id]/confirmations` | — | — | | |
 | /library/[id]/edit | `/library/[id]/edit` | — | — | | |
 | Editor | `/library/new` | — | — | | |
+| /library/questions | `/library/questions` | — | — | | |
+| /library/questions/[id] | `/library/questions/[id]` | — | — | | |
+| /messages | `/messages` | — | — | | |
 | My training | `/my-training` | — | — | | |
 | My training | `/my-training/[id]` | — | — | | |
 | No access | `/no-access` | 8 | 7 → 8 | an Owner was told to ask 'un Dueño' to change his roles, though he is the Owner; now 'otro Dueño… Nadie cambia sus propios roles' (no issue: copy, fixed in place). An Owner only reads the crisis log, by the role table | P09 |
 | Notices | `/notifications` | 8 | 8 | empty state only so far | P01 |
+| /notifications/[id] | `/notifications/[id]` | — | — | | |
 | Plans | `/plans` | — | — | | |
 | Plan editor | `/plans/[id]` | 8 | 6 → 8 | five Edit buttons had no names #027, the Owner could not sign #030 (fixed); the own-signature dialog still says 'or on the printed plan' when only the app is open | P04 |
 | Referrals | `/referrals` | 8 | 7 → 8 | midnight deadline read as the next day #010 (fixed); intro says 24 hours while the row says 71 h left | P01 |
@@ -115,20 +128,31 @@ is a `major` issue, not a rating.**
 | /settings/[page] | `/settings/[page]` | — | — | | |
 | Settings: Audit log | `/settings/audit-log` | 8 | 5 → 7 | no sign-ins were logged #024, a change did not say what changed #025 (both fixed); 'Signed in' repeats in Action and What | P03 |
 | Settings: Branding | `/settings/branding` | 7 | 6 | colour picker shows oklch numbers; HEX box has no label; Privacy/Terms 'Not set' asks for a URL though the website has its own pages | P01 |
+| Settings: My calendar | `/settings/calendar` | 7 → 9 | 6 → 9 | said Connected and paused at once; no real provider yet, so it opens with the test calendar only (D-86); seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| Settings: Calendar sync | `/settings/calendar-sync` | 9 | 9 | warns that no provider is set up yet (D-86); seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
 | Settings: Data export | `/settings/data-export` | 8 | 9 | settings sub-nav group labels sit nearer the row below than the row above | P10 |
+| Settings: Domains | `/settings/domains` | — | — | | |
 | Settings: Facilities | `/settings/facilities` | 8 | 7 | every address 'Not found on the map' in dev (no geocoder, D-27); no house-manager or portal contact on a facility #017 | P02 |
 | Settings: Facilities | `/settings/facilities/[id]` | 8 | 7 | session booking by keyboard takes 44 Tabs; change and cancel are clear; cancel reason shows in the row | P02 |
 | Settings: General | `/settings/general` | 8 | 8 | crisis line and main phone look alike; say which one families see | P01 |
 | Settings: Holidays | `/settings/holidays` | 8 | 8 | no 'add next year's usual holidays' shortcut | P01 |
+| Settings: Import | `/settings/import` | — | — | | |
+| /settings/incident-kinds | `/settings/incident-kinds` | — | — | | |
 | /settings/language | `/settings/language` | 8 | 8 | at 360 px the three Spanish title choices stack, centred, at three widths | P09 |
 | Settings: Mileage | `/settings/mileage` | 8 | 7 | rule text ('less the usual commute') needs a second read | P01 |
 | Settings: Note templates | `/settings/note-templates` | 7 | 6 | first field keeps the 'Narrative' hint after renaming; Delphine cleared it by hand | P01 |
+| Settings: Onboarding | `/settings/onboarding` | — | — | | |
 | Settings: Payroll file | `/settings/payroll-file` | 8 | 8 | the file's column names stay English ('Employee ID'), which is right for the payroll import but is not said; at 360 px the settings tabs cut 'Millaje' to 'llaje' | P09 |
 | Settings: Plan templates | `/settings/plan-templates` | 8 | 7 → 8 | 'Steps on the H.E.L.P. card' shows only after choosing Steps; no word that counters need a target table #032 (fixed); a used section's kind can't change, so a new section starts empty | P01, P04 |
+| Settings: Profile | `/settings/profile` | — | — | | |
 | Settings: Record retention | `/settings/record-retention` | 8 | 8 | '0 discharged clients' records are kept' reads oddly; at 360 px the settings tabs cut 'Record reten…' | P10 |
 | Settings: Regional Centers | `/settings/regional-centers` | 8 | 4 → 8 | rates hidden behind the service name #006, a wrong rate could not be fixed #007 (both fixed) | P01 |
 | /settings/regional-centers/[id] | `/settings/regional-centers/[id]` | 8 | 6 | Add and Edit buttons shown to a role that only reads #041 (scope); 'Needs a sample invoice' does not say who may confirm it | P08 |
+| Settings: Report deadlines | `/settings/report-deadlines` | — | — | | |
 | Settings: Sidebar | `/settings/sidebar` | — | — | | |
+| Settings: Supervision | `/settings/supervision` | — | — | | |
+| Settings: Kinds of time | `/settings/time-kinds` | — | — | | |
+| Settings: Kinds of time off | `/settings/time-off-kinds` | — | — | | |
 | Settings: Users and roles | `/settings/users` | 8 | 5 → 8 | every new person made a Consultant and nobody invited #009 (fixed) | P01 |
 | Settings: Visit verification | `/settings/visit-verification` | 8 | 8 | nothing noted | P01 |
 | /settings/website | `/settings/website` | — | — | | |
@@ -136,6 +160,10 @@ is a `major` issue, not a rating.**
 | Staff | `/staff` | 7 | 8 | the 'All current' badge breaks over two lines in the table at 1440 px | P10 |
 | /staff/[id] | `/staff/[id]` | 8 | 4 → 8 | Deactivate did not say his on-call shifts go uncovered #069, record said 'Can sign in' #077 (both fixed); no last day could be set #076 (fixed, D-59); the last day shows twice, as a badge and in the sentence under the name | P10 |
 | Support access | `/support` | 8 | 8 | the lede is under 16 px; it does not say the grant itself still runs until its end time | P10 |
+| /tasks | `/tasks` | — | — | | |
+| /tasks/[id] | `/tasks/[id]` | — | — | | |
+| /time | `/time` | — | — | | |
+| /time-off | `/time-off` | — | — | | |
 | Today | `/today` | 8 | 4 → 8 | new Owner told nothing needs them #004, new referral hidden #011, BCBA plan work missing #026, consultant not sent to the visit app #029 (all fixed); a consultant still sees the whole agency's visit count | P01, P04, P05 |
 | Training | `/training` | 7 | 4 | 'No courses yet' with no way to add one and no word on who loads it #017 (scope) | P02 |
 | Course | `/training/[id]` | — | — | | |
@@ -144,27 +172,46 @@ is a `major` issue, not a rating.**
 | Visit detail | `/visits/[id]` | 8 | 6 → 8 | a home visit with no address on file booked in silence #023 (fixed) | P03 |
 | /visits/list | `/visits/list` | 6 → 8 | 8 | the same sideways scroll in Spanish #079 (fixed) | P09 |
 | Visits: Map | `/visits/map` | — | — | | |
+| Visits: Notes overdue | `/visits/notes` | — | — | | |
 | Visits | `/visits/week` | 8 | 8 | week opens on today, not the week of the visit just booked | P03 |
 
-### Consultant app (field.<agency>) — 23 screens
+### Consultant app (field.<agency>) — 41 screens
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
 | Today | `/` | 8 | 8 | the Spanish date truncates at 360 ('Sábado, 12 de dicie…') beside 'Sincronizado' | P05 |
 | /clients | `/clients` | — | — | | |
 | /clients/[id] | `/clients/[id]` | — | — | | |
+| /conversations | `/conversations` | — | — | | |
+| /conversations/[id] | `/conversations/[id]` | — | — | | |
+| /conversations/new | `/conversations/new` | — | — | | |
 | Crisis line | `/crisis` | 8 | 3 → 8 | empty list said 'check the spelling' and Mateo was missing #033 (fixed); nothing on the page says a log is half done on this phone | P07 |
 | Log a crisis call | `/crisis/new` | 7 → 8 | 7 → 9 | initials crushed at 360 #038, clock restarted after a lock #036 (both fixed); the ending choices are radios that look like buttons | P07 |
 | Sign in, Forgot password, Set password, Two-step setup | `/forgot-password` | — | — | | |
+| /incidents | `/incidents` | — | — | | |
+| /incidents/[id] | `/incidents/[id]` | — | — | | |
+| /incidents/new | `/incidents/new` | — | — | | |
 | /library | `/library` | — | — | | |
 | /library/[id] | `/library/[id]` | — | — | | |
+| /library/questions | `/library/questions` | — | — | | |
+| /library/questions/[id] | `/library/questions/[id]` | — | — | | |
+| /library/questions/new | `/library/questions/new` | — | — | | |
 | Me | `/me` | 8 | 8 | the language switch saves with no word that it saved | P05 |
+| My calendar (field) | `/me/calendar` | 7 → 9 | 6 → 9 | blamed the agency when no provider was set up, provider row out of line; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| My hours | `/me/hours` | — | — | | |
+| My supervision | `/me/supervision` | — | — | | |
 | Notices | `/notifications` | 8 | 8 | 'Le devolvieron una visita · Nuevo' stays new after she fixed and re-signed it | P05 |
+| /notifications/[id] | `/notifications/[id]` | — | — | | |
 | Waiting to send (offline) | `/outbox` | 8 | 3 → 8 | with no signal Write note and End visit both landed here #050 (fixed); 'Último envío 4:32' is the last time the outbox sent, which reads as the last time anything synced | P05 |
 | Full plan | `/plans/[id]` | — | — | | |
 | Session at a facility | `/sessions/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/set-password` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/sign-in` | 8 | 8 | no staff email points here; reached from Today's link (#029) | P05 |
+| /tasks | `/tasks` | — | — | | |
+| /tasks/[id] | `/tasks/[id]` | — | — | | |
+| Other work | `/time` | — | — | | |
+| Time off (field) | `/time-off` | — | — | | |
+| Other work | `/time/[id]` | — | — | | |
 | My training | `/training` | — | — | | |
 | My training | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
@@ -174,39 +221,49 @@ is a `major` issue, not a rating.**
 | Check out and mileage | `/visits/[id]/check-out` | 8 | 3 → 8 | the usual commute never came off the miles #063 (fixed); 'Home to Mateo Y. · Not known' with no screen where a person sets their own start point (Q-10) | P04, P05 |
 | Session note | `/visits/[id]/note` | 8 | 6 → 8 | the sign dialog was in English and then dropped the $ #060 (fixed); the note's field names are the agency's English template on a Spanish phone | P04, P05 |
 
-### Family and facility portal (portal.<agency>) — 12 screens
+### Family and facility portal (portal.<agency>) — 18 screens
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
 | Home (family) | `/` | 8 | 8 | the plan task and next visit read well; nothing says how to switch which child when there are two | P06 |
 | Documents | `/documents` | — | — | | |
+| Goals | `/goals` | 8 → 9 | 7 → 9 | Count said little and a dotted line had no name; goal names stay in the language staff wrote; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
 | Help | `/help` | — | — | | |
 | /library/[id] | `/library/[id]` | — | — | | |
 | Plan | `/plans/[id]` | 8 | 8 | the 'request sent' banner does not say when; the plan's words stay in the language the BCBA wrote | P06 |
 | /plans/[id]/change | `/plans/[id]/change` | — | — | | |
 | Sign | `/plans/[id]/sign` | 8 | 9 | 'Leí el plan y los cambios' shows on a first version with no changes | P06 |
 | Shift roster | `/shifts` | — | — | | |
+| /shifts/[id] | `/shifts/[id]` | — | — | | |
+| /shifts/[id]/change | `/shifts/[id]/change` | — | — | | |
+| Shift roster | `/shifts/day` | — | — | | |
+| Shift roster | `/shifts/list` | — | — | | |
+| Shift roster | `/shifts/month` | — | — | | |
 | Shift roster | `/shifts/new` | — | — | | |
 | Sign in with a code | `/sign-in` | 8 | 8 | opens in English for a Spanish contact until she taps Español; the code email follows that screen | P06 |
 | Training | `/training` | — | — | | |
 | Training | `/training/[id]` | — | — | | |
 
-### Agency public website (<agency>) — 12 screens
+### Agency public website (<agency>) — 16 screens
 
 | Screen | Key | Design | Ease | Gap to 10 | Persona |
 | --- | --- | --- | --- | --- | --- |
 | Home | `/` | 8 | 8 | agency name truncates in the 360 header | P01 |
+| /about | `/about` | — | — | | |
 | /accessibility | `/accessibility` | — | — | | |
 | /c/[token] | `/c/[token]` | — | — | | |
 | /careers | `/careers` | — | — | | |
 | /careers/[id] | `/careers/[id]` | — | — | | |
+| /contact | `/contact` | — | — | | |
 | /nondiscrimination | `/nondiscrimination` | — | — | | |
 | Privacy | `/privacy` | 8 | 8 | nothing noted | P01 |
 | Make a referral | `/referral` | 8 | 8 | long at 360; language list of 22 has no search | P01 |
 | Referral sent | `/referral/sent` | 8 | 7 → 8 | midnight deadline read as Tuesday #010 (fixed) | P01 |
 | Resources | `/resources` | — | — | | |
 | Resources | `/resources/[id]` | — | — | | |
+| /services | `/services` | — | — | | |
 | Terms | `/terms` | 8 | 8 | nothing noted | P01 |
+| /testimonials | `/testimonials` | — | — | | |
 
 ### Operator console (console.) — 11 screens
 

@@ -3,7 +3,7 @@
 // clinical terms. The agency's name and phone numbers come from its settings.
 import { possessive } from "./possessive.ts";
 import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
-import type { ContentKind, DocumentType, HouseTrainingState, PortalShiftView, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
+import type { ContentKind, DocumentType, GoalMethod, HouseTrainingState, PortalShiftView, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 export interface PortalWords {
@@ -322,12 +322,20 @@ export interface PortalWords {
   noGoalsText: string;
   goalMeasure: string;
   goalMethod: string;
+  /** GOAL-06: how a value is counted, in a family's words. */
+  goalCounted: Record<GoalMethod, string>;
+  /** After a count in the chart's readout: "December 8: 5" then "times in this visit". */
+  goalTimes: (n: number) => string;
+  /** Under the chart, for each dotted line: "November 3: New target". */
+  goalChanged: (day: string, change: string) => string;
   goalTarget: string;
   /** "80% or more", "1/h or fewer". */
   goalTargetLine: (target: string, direction: "at_least" | "at_most") => string;
   goalMetOn: (day: string) => string;
   /** Over the chart: the months it covers. */
   goalPeriod: (months: number) => string;
+  /** The same, for a goal added later than that. */
+  goalSince: (day: string) => string;
   goalNoValues: (months: number) => string;
   /** The chart's own words (@tendline/ui/goal-chart). */
   goalChart: {
@@ -709,10 +717,14 @@ const en: PortalWords = {
   noGoalsText: "When the BCBA sets goals, they show here with the value from each visit.",
   goalMeasure: "What is measured",
   goalMethod: "How it is counted",
+  goalCounted: { count: "Times in a visit", rate: "Times in an hour", duration: "Minutes in a visit", trials: "Share of tries done right" },
+  goalTimes: (n) => (n === 1 ? "time in this visit" : "times in this visit"),
+  goalChanged: (day, change) => `${day}: ${change}`,
   goalTarget: "Target",
   goalTargetLine: (target, direction) => (direction === "at_least" ? `${target} or more` : `${target} or fewer`),
   goalMetOn: (day) => `Met on ${day}`,
   goalPeriod: (months) => `Last ${months} months`,
+  goalSince: (day) => `Since ${day}`,
   goalNoValues: (months) => `No visit values in the last ${months} months.`,
   goalChart: {
     chartLabel: (goal) => `${goal}: the value from each visit, with the target line`,
@@ -1084,10 +1096,14 @@ const es: PortalWords = {
   noGoalsText: "Cuando el BCBA fije metas, aparecerán aquí con el valor de cada visita.",
   goalMeasure: "Qué se mide",
   goalMethod: "Cómo se cuenta",
+  goalCounted: { count: "Veces en una visita", rate: "Veces en una hora", duration: "Minutos en una visita", trials: "Parte de los intentos logrados" },
+  goalTimes: (n) => (n === 1 ? "vez en esta visita" : "veces en esta visita"),
+  goalChanged: (day, change) => `${day}: ${change}`,
   goalTarget: "Meta numérica",
   goalTargetLine: (target, direction) => (direction === "at_least" ? `${target} o más` : `${target} o menos`),
   goalMetOn: (day) => `Cumplida el ${day}`,
   goalPeriod: (months) => `Últimos ${months} meses`,
+  goalSince: (day) => `Desde el ${day}`,
   goalNoValues: (months) => `No hay valores de visitas en los últimos ${months} meses.`,
   goalChart: {
     chartLabel: (goal) => `${goal}: el valor de cada visita, con la línea de la meta`,

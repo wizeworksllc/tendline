@@ -13,7 +13,7 @@ export const PAGE = "px-4 pt-4 md:px-8 md:pt-6 lg:px-10";
  */
 export function AppBar({ mark, start, title, end, sync }: { mark?: React.ReactNode; start?: React.ReactNode; title: React.ReactNode; end?: React.ReactNode; sync?: boolean }) {
   return (
-    <Navbar data-app-bar className="sticky top-0 z-20 gap-2 lg:static lg:min-h-0 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 lg:shadow-none">
+    <Navbar data-app-bar className="sticky top-0 z-20 shrink-0 gap-2 lg:static lg:min-h-0 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 lg:shadow-none">
       {start ?? (mark && <span className="lg:hidden">{mark}</span>)}
       <Heading level={1} size={5} className="min-w-0 flex-1 truncate lg:text-3xl lg:whitespace-normal">
         {title}

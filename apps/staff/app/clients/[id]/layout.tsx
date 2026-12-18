@@ -78,8 +78,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </p>
           </div>
         </div>
-        {/* On a phone the actions share the width, as in every page header. */}
-        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
+        {/* On a phone the actions share the width, as in every page header, and More stays beside Change status. */}
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:[&_a]:px-3 max-sm:[&_button]:px-3">
           {client.crisisPlanId && can.see.plans && (
             <Link href={`/plans/${client.crisisPlanId}`} className="btn">
               <Siren aria-hidden />
@@ -93,10 +93,12 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </Link>
           )}
           {bookable && <ScheduleVisitDialog options={bookable} day={now} clientId={client.id} />}
-          {can.clientEdit && <StatusMenu client={client} />}
           {/* D-65: at most three buttons in the header; the pin waits behind More, last. */}
           {(canPin || can.clientEdit) && (
-            <ClientMoreMenu clientId={client.id} pinned={pinned} canPin={canPin} photo={can.clientEdit ? { name: fullName(client), photoId: client.photoId } : null} />
+            <div className="flex gap-2 max-sm:[&>:first-child:not(:last-child)]:flex-1">
+              {can.clientEdit && <StatusMenu client={client} />}
+              <ClientMoreMenu clientId={client.id} pinned={pinned} canPin={canPin} photo={can.clientEdit ? { name: fullName(client), photoId: client.photoId } : null} />
+            </div>
           )}
         </div>
       </header>
