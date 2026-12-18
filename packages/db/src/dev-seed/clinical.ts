@@ -4,7 +4,7 @@
 // seeded final plans meet some of them (on time or late), some are being
 // written, some are late and the rest are still to come.
 import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import type { ClientService } from "@tendline/contracts";
+import type { ClientService, GoalMethod } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { settleReportsDue } from "../reports-due.ts";
 import { clientContacts, clients, goalChanges, goals, planTemplates, reportDeadlines, reportsDue, staff, supervisionNotes, supervisionPeople, supervisions, visitGoalData } from "../schema.ts";
@@ -68,6 +68,23 @@ async function visitsOf(tx: Tx, clientId: string, service: ClientService) {
 
 type GoalIdea = (typeof GOAL_IDEAS)[number];
 
+/** What a visit's goal data holds for a value of this method: a count, a count in the visit's minutes, a time, or tries. */
+export function goalDataFor(r: Random, method: GoalMethod, value: number, minutes: number) {
+  switch (method) {
+    case "count":
+      return { count: Math.round(value) };
+    case "rate":
+      return { count: Math.round((value * minutes) / 60) };
+    case "duration":
+      return { seconds: Math.round(value * 60) };
+    case "trials": {
+      const trials = r.int(8, 12);
+      const correct = Math.min(trials, Math.round((Math.min(100, value) / 100) * trials));
+      return { correct, incorrect: trials - correct };
+    }
+  }
+}
+
 /**
  * One made-up goal for a client, with data on each of its past visits of the
  * service, moving from the idea's start toward the target with some noise.
@@ -108,19 +125,7 @@ async function addGoal(
     const goalAt = idea.start + (idea.target - idea.start) * Math.min(1.15, (i + 1) / Math.max(4, n * 0.8));
     const value = Math.max(0, goalAt + (r.next() - 0.5) * Math.max(1, Math.abs(idea.target - idea.start)) * 0.35);
     const minutes = v.minutes ?? 60;
-    const data =
-      idea.method === "count"
-        ? { count: Math.round(value) }
-        : idea.method === "rate"
-          ? { count: Math.round((value * minutes) / 60) }
-          : idea.method === "duration"
-            ? { seconds: Math.round(value * 60) }
-            : (() => {
-                const trials = r.int(8, 12);
-                const correct = Math.min(trials, Math.round((Math.min(100, value) / 100) * trials));
-                return { correct, incorrect: trials - correct };
-              })();
-    await tx.insert(visitGoalData).values({ visitId: v.id, goalId: g!.id, ...data });
+    await tx.insert(visitGoalData).values({ visitId: v.id, goalId: g!.id, ...goalDataFor(r, idea.method, value, minutes) });
   }
   if (raised) {
     // Halfway through its visits, or today when it has too few to split.
