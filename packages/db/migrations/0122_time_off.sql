@@ -68,6 +68,7 @@ CREATE TABLE app.time_off_paid (
   day            date NOT NULL,
   pay_period_id  uuid NOT NULL,
   hours          numeric(5, 2) NOT NULL CHECK (hours > 0 AND hours <= 24),
+  UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, time_off_id, day),
   FOREIGN KEY (tenant_id, time_off_id) REFERENCES app.time_off (tenant_id, id),
   FOREIGN KEY (tenant_id, pay_period_id) REFERENCES app.pay_periods (tenant_id, id)
