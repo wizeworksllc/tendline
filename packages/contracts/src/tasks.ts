@@ -15,8 +15,8 @@ export type TaskState = (typeof TASK_STATES)[number];
 /** TASK-03: a task due within this many days of today is "due soon" (today counts). */
 export const TASK_DUE_SOON_DAYS = 2;
 
-/** TASK-04: "My tasks" for every person; "All tasks" for Owner and Operations. */
-export const TASK_VIEWS = ["mine", "all"] as const;
+/** TASK-04: "My tasks" for every person, the tasks they gave others, and "All tasks" for Owner and Operations. */
+export const TASK_VIEWS = ["mine", "made", "all"] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
 /** The list filters: not_done is every open task (overdue, due soon and later). */
 export const TASK_FILTERS = ["not_done", "overdue", "due_soon", "done"] as const;
@@ -50,7 +50,9 @@ export interface Task {
   client: TaskClient | null;
   /** True when it names a client this reader cannot see. */
   clientHidden: boolean;
-  /** CRISIS-04: the call this task follows up, opened from the client's crisis calls. */
+  /** CRISIS-04: a crisis call's follow-up (its title is the screens' words), whether or not the reader may open the call. */
+  fromCrisisCall: boolean;
+  /** CRISIS-04: the call it follows up, for a reader who may open it. */
   crisisCall: { id: string; clientId: string } | null;
   done: { at: LocalTime; by: string | null; note: string } | null;
   createdAt: LocalTime;

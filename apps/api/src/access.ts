@@ -96,6 +96,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // CRISIS-06: the calls from the phone line waiting to be logged.
   [READ, p("/phone-calls(/.*)?"), need("crisis_log", "write")],
 
+  // TASK-01 to TASK-04: everyone works their own tasks; the handler keeps "All tasks" to Owner and Operations.
+  [READ, p("/tasks(/.*)?"), need("tasks", "read")],
+  [WRITE, p("/tasks(/.*)?"), need("tasks", "write")],
+
   // Billing.
   [READ, p("/billing(/.*)?"), need("billing_worksheets", "read")],
   [WRITE, p("/billing(/.*)?"), need("billing_worksheets", "write")],

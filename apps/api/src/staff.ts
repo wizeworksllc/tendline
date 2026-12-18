@@ -25,6 +25,7 @@ import { local, split } from "./time.ts";
 import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { newsWaiting } from "./content.ts";
+import { myTaskCounts } from "./tasks.ts";
 import { hoursThisMonth } from "./reports.ts";
 import { photosOf } from "./photos.ts";
 import { giveChecklist, takeBackOffboarding } from "./checklists.ts";
@@ -576,6 +577,9 @@ export function staffRoutes(db: Db, auth?: Auth) {
         out.notices = unread!.n;
         // CONTENT-03: news and library items waiting for them.
         out.news = await newsWaiting(tx, c.var.userId, roles);
+        // TASK-04: their own tasks overdue or due today.
+        const todo = await myTaskCounts(tx, c.var.userId);
+        out.tasks = todo.overdue + todo.dueToday;
       }
       return out;
     });

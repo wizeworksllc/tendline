@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, stillWorking, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CRISIS_CALL_VIEWS,
   PLAN_TYPES,
@@ -24,6 +24,7 @@ import { seesAllNames } from "./notifications.ts";
 import { loadDetail } from "./plans.ts";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { addDays, atTime, dayOf, local, split, stamp, viewerNow, viewerToday } from "./time.ts";
+import { crisisFollowUpTask, finishTask } from "./tasks.ts";
 
 const PAGE_SIZE = 50;
 const NOT_FOUND = "No call with that ID";
@@ -35,6 +36,7 @@ const at = atTime;
 
 const takers = alias(staff, "taker");
 const followers = alias(staff, "follower");
+const taskHolders = alias(staff, "task_holder");
 
 /**
  * CLIENT-01: who may read a client's full name on a call: an Owner or
@@ -56,11 +58,16 @@ function callsQuery(tx: Tx, r: Reader) {
       named,
       taker: { id: takers.id, name: takers.name },
       follower: { id: followers.id, name: followers.name },
+      // CRISIS-04: a follow-up task is a task (TASK-03), and may have moved to someone else since.
+      task: { id: tasks.id, doneOn: dayOf(tasks.doneAt) },
+      holder: { id: taskHolders.id, name: taskHolders.name },
     })
     .from(crisisCalls)
     .innerJoin(clients, eq(clients.id, crisisCalls.clientId))
     .innerJoin(takers, eq(takers.id, crisisCalls.takenBy))
-    .leftJoin(followers, eq(followers.id, crisisCalls.followUpStaffId));
+    .leftJoin(followers, eq(followers.id, crisisCalls.followUpStaffId))
+    .leftJoin(tasks, eq(tasks.crisisCallId, crisisCalls.id))
+    .leftJoin(taskHolders, eq(taskHolders.id, tasks.assigneeId));
 }
 
 type CallRow = Awaited<ReturnType<typeof callsQuery>>[number];
@@ -79,7 +86,13 @@ function callOut(r: CallRow): CrisisCall {
     situation: r.k.situation,
     actions: r.k.actions,
     outcome: r.k.outcome,
-    followUp: { kind: r.k.followUp, staff: r.follower?.id ? r.follower : null, note: r.k.followUpNote, doneOn: r.doneOn },
+    followUp: {
+      kind: r.k.followUp,
+      staff: r.holder?.id ? r.holder : r.follower?.id ? r.follower : null,
+      note: r.k.followUpNote,
+      doneOn: r.doneOn ?? r.task?.doneOn ?? null,
+      taskId: r.task?.id ?? null,
+    },
   };
 }
 
@@ -270,6 +283,10 @@ export function crisisRoutes(db: Db) {
         })
         .returning({ id: crisisCalls.id });
       if (input.phoneCallId) await tx.update(phoneCalls).set({ crisisCallId: row!.id }).where(eq(phoneCalls.id, input.phoneCallId));
+      // CRISIS-04: a follow-up task is a task, on the person's My tasks, due the day after the call.
+      if (input.followUp === "task" && input.followUpStaffId) {
+        await crisisFollowUpTask(tx, { id: row!.id, clientId: input.clientId, staffId: input.followUpStaffId, note: input.followUpNote, day: input.receivedAt.day }, c.var.userId);
+      }
       await tx.insert(auditEvents).values(audit(c, "create", "crisis_call", row!.id, input.clientId, { outcome: input.outcome, followUp: input.followUp, ...(input.phoneCallId ? { phoneLine: true } : {}) }));
       const [out] = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.id, row!.id));
       return callOut(out!);
@@ -287,6 +304,9 @@ export function crisisRoutes(db: Db) {
       if (k.followUp === "none") throw new Invalid("This call has no follow-up");
       if (k.followUpDoneAt === null) {
         await tx.update(crisisCalls).set({ followUpDoneAt: sql`now()` }).where(eq(crisisCalls.id, id));
+        // CRISIS-04: its task is done too. One the reader cannot see is marked by the worker.
+        const [task] = await tx.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.crisisCallId, id), isNull(tasks.doneAt)));
+        if (task) await finishTask(tx, task.id, c.var.userId, "");
         await tx.insert(auditEvents).values(audit(c, "update", "crisis_call", id, k.clientId, { followUp: "done" }));
       }
       const [out] = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.id, id));

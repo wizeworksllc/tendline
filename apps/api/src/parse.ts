@@ -176,13 +176,13 @@ type Body = Record<string, unknown>;
 
 const MAX_RATE_CENTS = 1_000_000;
 
-function asBody(body: unknown): Body {
+export function asBody(body: unknown): Body {
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new Invalid("Send a JSON object");
   return body as Body;
 }
 
 /** Trimmed text, or null when empty. */
-function optionalText(v: unknown, label: string, max: number): string | null {
+export function optionalText(v: unknown, label: string, max: number): string | null {
   if (v === null || v === undefined) return null;
   if (typeof v !== "string") throw new Invalid(`${label} must be text`);
   const s = v.trim();
@@ -196,13 +196,13 @@ export function parseClientPlace(body: unknown): ClientPlaceInput {
   return { name: requiredText(b.name, "Place name", 2, CLIENT_PLACE_NAME_MAX) };
 }
 
-function requiredText(v: unknown, label: string, min: number, max: number): string {
+export function requiredText(v: unknown, label: string, min: number, max: number): string {
   const s = optionalText(v, label, max);
   if (!s || s.length < min) throw new Invalid(min > 1 ? `${label} must be ${min} to ${max} characters` : `Enter the ${label.toLowerCase()}`);
   return s;
 }
 
-function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: string): T {
+export function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: string): T {
   if (!allowed.includes(v as T)) throw new Invalid(`${label} must be one of: ${allowed.join(", ")}`);
   return v as T;
 }
