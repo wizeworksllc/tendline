@@ -33,6 +33,7 @@ const ROWS: Record<string, RoleCapability> = {
   "Staff documents": "staff_documents",
   "Onboarding and offboarding": "onboarding",
   "Staff directory": "staff_directory",
+  Tasks: "tasks",
 };
 const COLUMNS: Record<string, StaffRole> = { Owner: "owner", Ops: "operations", Billing: "billing", BCBA: "bcba", Consultant: "consultant", "Crisis (on call)": "crisis" };
 const LETTER = { read: "R", write: "W", approve: "A" } as const;
