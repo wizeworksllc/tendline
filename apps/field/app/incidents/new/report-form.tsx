@@ -4,6 +4,7 @@ import { useActionState, useMemo } from "react";
 import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { INCIDENT_MAX, type IncidentOptions } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
+import { DateField } from "@tendline/ui/date-field";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
@@ -19,10 +20,10 @@ export function ReportForm({ options, clientId }: { options: IncidentOptions; cl
   return (
     <form action={send} className="flex flex-1 flex-col gap-4">
       <div className="grid grid-cols-2 gap-4">
-        <Field>
-          <FieldLabel className="font-semibold">{w.day}</FieldLabel>
-          <FieldControl render={<Input type="date" max={options.now.day} />} name="occurredOn" defaultValue={options.now.day} required />
-        </Field>
+        <div className="flex flex-col gap-1.5">
+          <Label id="incident-day-label" className="font-semibold">{w.day}</Label>
+          <DateField mode="type" lang={lang} name="occurredOn" labelledBy="incident-day-label" max={options.now.day} defaultValue={options.now.day} required />
+        </div>
         <Field>
           <FieldLabel className="font-semibold">{w.time}</FieldLabel>
           <FieldControl render={<Input type="time" />} name="occurredTime" defaultValue={options.now.time} required />

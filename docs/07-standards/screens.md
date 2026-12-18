@@ -228,6 +228,21 @@ Built (CONTENT-10, D-79). No mockup: a list like Tasks and a record page like an
 | Today: questions line | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | CONTENT-10 | Built. For Owner and Operations, "3 questions waiting for an answer" in Needs you, opening Questions |
 | Questions (phone) | field | `/library/questions`, `/library/questions/new`, `/library/questions/[id]` | none: lists like My tasks | CONTENT-10 | Built. A row under the News and library shelves ("2 waiting for an answer"). The list has Ask the office; asking is its own page with Send in the footer above the dock. A question shows its answer and who gave it; a notice about an answer opens it |
 
+## Incidents
+
+Built (QA-01 to QA-04, D-76, D-81). No mockup: a list like Tasks, a record page like a task, settings like the other agency lists.
+
+| Screen | App | Route | Mockup | Requirements | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Incidents | staff | `/incidents` | none: a list like Tasks | QA-01, QA-02 | Built. Sidebar item for all staff. Tabs Waiting (longest wait first), Reviewed, All and Reported by me, with counts, each over what the reader may see. Rows (the day is the one link, D-64): when, kind, client (or "A client you don't see"), reported by, actions open, Waiting or Reviewed. Report incident opens a dialog: day and time, where, kind, client, staff who were there, what happened, injuries, what was done |
+| Incident | staff | `/incidents/[id]` | none | QA-01 to QA-03 | Built. What was reported, who was there, the review (or that it waits), and Corrective actions: each a task with who, due and its state, Open task and Mark done. Change (reporter or office, until reviewed), Mark reviewed with an optional note (never the reporter), Add action (what, who, due) |
+| Client: Incidents tab | staff | `/clients/[id]/incidents` | none | QA-02 | Built. The client's incidents the reader may see, newest first, each opening the incident; Report incident with the client filled in |
+| Settings: Incident kinds | staff | `/settings/incident-kinds` | none: like Holidays | QA-01 | Built. Owner and Operations. The eight built-in kinds (Hide or Show) and the agency's own (Rename, Hide or Show); Add kind with an English and optional Spanish name |
+| Incidents report | staff | `/reports/incidents` | none: like the other reports | QA-04 | Built. For those who review incidents. Incidents by kind for the last six months with totals, and open corrective actions by due day, overdue marked. CSV with client initials only |
+| Today: incident lines | staff | `/today` | [Today](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx#artboard-Today) | QA-02, QA-03 | Built. "2 incidents waiting for review" for reviewers, opening Incidents; "1 corrective action overdue" for Owner and Operations, opening the report |
+| Task: from an incident | staff | `/tasks/[id]` | none | QA-03 | Built. A corrective action's task shows Open the incident to those who may see it |
+| Incidents (phone) | field | `/incidents`, `/incidents/new`, `/incidents/[id]` | none: lists like My tasks | QA-01, QA-02 | Built. A row on Me. The list shows every incident the reader may see, newest first; Report is its own page with Send in the footer above the dock. An incident shows what was reported and the review; a notice that it was reviewed opens it |
+
 ## Still to mock up
 
 Nothing. Every screen above has a mockup. Add a row here when a new screen is planned, before it is built.

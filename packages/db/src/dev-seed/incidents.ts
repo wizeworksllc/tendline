@@ -59,12 +59,20 @@ export async function seedIncidents(tx: Tx, slug: string): Promise<number> {
         actionTaken: story.done,
         reportedBy: who.id,
         reportedAt: sql`now() - make_interval(days => ${daysAgo}::int)`,
-        reviewedAt: reviewer ? sql`now() - make_interval(days => ${Math.max(0, daysAgo - 2)}::int)` : null,
-        reviewedBy: reviewer?.id ?? null,
-        reviewNote: reviewer ? r.pick(["Talked with the consultant. The plan's steps were followed.", "Family told. Nothing more needed.", "Shared with the team at the Monday meeting."]) : "",
       })
       .returning({ id: incidents.id });
+    // The staff who were there go in first: a reviewed incident stays as it was.
     await tx.insert(incidentStaff).values({ incidentId: row!.id, staffId: who.id });
+    if (reviewer) {
+      await tx
+        .update(incidents)
+        .set({
+          reviewedAt: sql`now() - make_interval(days => ${Math.max(0, daysAgo - 2)}::int)`,
+          reviewedBy: reviewer.id,
+          reviewNote: r.pick(["Talked with the consultant. The plan's steps were followed.", "Family told. Nothing more needed.", "Shared with the team at the Monday meeting."]),
+        })
+        .where(eq(incidents.id, row!.id));
+    }
     if (story.action) {
       const owner = r.pick(office);
       // The newest action is late; older ones are done.

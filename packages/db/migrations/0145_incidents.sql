@@ -141,7 +141,22 @@ CREATE TABLE app.incident_staff (
 CALL platform.make_tenant_owned('app.incident_staff', 'SELECT, INSERT, DELETE');
 CREATE POLICY own_rows ON app.incident_staff AS RESTRICTIVE
   USING (EXISTS (SELECT 1 FROM app.incidents i WHERE i.id = incident_id))
-  WITH CHECK (EXISTS (SELECT 1 FROM app.incidents i WHERE i.id = incident_id AND i.reviewed_at IS NULL));
+  WITH CHECK (EXISTS (SELECT 1 FROM app.incidents i WHERE i.id = incident_id));
+
+-- Once the incident is reviewed, the staff on it stay as they were. A trigger, not the
+-- policy, so moving an agency (which turns triggers off) copies the rows as they are.
+CREATE FUNCTION app.protect_incident_staff() RETURNS trigger
+  LANGUAGE plpgsql
+  AS $f$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM app.incidents i WHERE i.id = coalesce(NEW.incident_id, OLD.incident_id) AND i.reviewed_at IS NOT NULL) THEN
+      RAISE EXCEPTION 'a reviewed incident stays as it was reported' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN coalesce(NEW, OLD);
+  END
+  $f$;
+CREATE TRIGGER incident_staff_protect BEFORE INSERT OR DELETE ON app.incident_staff
+  FOR EACH ROW EXECUTE FUNCTION app.protect_incident_staff();
 
 -- QA-03: a corrective action is a task that points at its incident.
 ALTER TABLE app.tasks
