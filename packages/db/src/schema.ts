@@ -8,6 +8,9 @@ import {
   REPORTS,
   BREAK_GLASS_ACCESS,
   HOLIDAY_POLICIES,
+  STAFF_DOCUMENT_KINDS,
+  CHECKLISTS,
+  CHECKLIST_WHO,
   OPERATOR_EVENT_ACTIONS,
   type OperatorEventDetail,
   OPERATOR_REQUEST_KINDS,
@@ -294,6 +297,57 @@ export const profilePhotos = app.table("profile_photos", {
   sha256: text("sha256").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
+});
+
+/** STAFF-05 (0151): a file on a staff record. The office keeps them; each person reads their own. */
+export const staffDocuments = app.table("staff_documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  kind: text("kind", { enum: STAFF_DOCUMENT_KINDS }).notNull(),
+  title: text("title").notNull(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type", { enum: DOCUMENT_TYPES }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  blobKey: text("blob_key").notNull(),
+  expiresOn: date("expires_on"),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  uploadedBy: uuid("uploaded_by"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** STAFF-06 (0152): the agency's onboarding and offboarding steps. Archived, never deleted. */
+export const checklistSteps = app.table("checklist_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  list: text("list", { enum: CHECKLISTS }).notNull(),
+  title: text("title").notNull(),
+  who: text("who", { enum: CHECKLIST_WHO }).notNull(),
+  position: integer("position").notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** STAFF-06 (0152): one step given to one staff member, with the words it had then. Only the tick changes. */
+export const staffChecklistItems = app.table("staff_checklist_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  list: text("list", { enum: CHECKLISTS }).notNull(),
+  stepId: uuid("step_id").notNull(),
+  title: text("title").notNull(),
+  who: text("who", { enum: CHECKLIST_WHO }).notNull(),
+  position: integer("position").notNull(),
+  givenAt: timestamp("given_at", { withTimezone: true }).notNull().defaultNow(),
+  givenBy: uuid("given_by"),
+  tickedAt: timestamp("ticked_at", { withTimezone: true }),
+  tickedBy: uuid("ticked_by"),
 });
 
 export const clients =app.table("clients", {

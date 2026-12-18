@@ -47,6 +47,9 @@ import {
   credentials,
   credentialTypes,
   profilePhotos,
+  staffDocuments,
+  checklistSteps,
+  staffChecklistItems,
   crisisCalls,
   customerRates,
   customers,
@@ -139,6 +142,32 @@ export const fixtures: Record<string, Fixture> = {
       .insert(profilePhotos)
       .values({ id, staffId: person, blobKey: `tenants/${owner}/photos/${id}`, contentType: "image/webp", sizeBytes: 10, sha256: "0".repeat(64), ...withTenantId(tenantId) })
       .returning({ id: profilePhotos.id });
+    return r!.id;
+  },
+  staff_documents: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const id = randomUUID();
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(staffDocuments)
+      .values({ id, staffId: person, kind: "id", title: "Fixture ID", fileName: "id.pdf", contentType: "application/pdf", sizeBytes: 10, sha256: "0".repeat(64), blobKey: `tenants/${owner}/staff/${person}/documents/${id}`, ...withTenantId(tenantId) })
+      .returning({ id: staffDocuments.id });
+    return r!.id;
+  },
+  checklist_steps: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(checklistSteps)
+      .values({ list: "onboarding", title: "Fixture step", who: "office", position: 0, ...withTenantId(tenantId) })
+      .returning({ id: checklistSteps.id });
+    return r!.id;
+  },
+  staff_checklist_items: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const step = await fixtures.checklist_steps!(tx, tenantId);
+    const [r] = await tx
+      .insert(staffChecklistItems)
+      .values({ staffId: person, stepId: step, list: "onboarding", title: "Fixture step", who: "office", position: 0, ...withTenantId(tenantId) })
+      .returning({ id: staffChecklistItems.id });
     return r!.id;
   },
   clients: async (tx, tenantId) => {

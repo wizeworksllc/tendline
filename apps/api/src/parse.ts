@@ -215,7 +215,7 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: strin
  */
 const latestToday = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
 
-function isoDate(v: unknown, label: string): string {
+export function isoDate(v: unknown, label: string): string {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) {
     throw new Invalid(`${label} must be a date written YYYY-MM-DD`);
   }

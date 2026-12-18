@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Breadcrumb, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Table } from "@wizeworks/silicaui-react";
-import type { Credential, CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
+import type { Credential, CredentialType, StaffChecklists, StaffDetail, StaffDocuments, StaffMember } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { SignInState } from "@/components/sign-in-state";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -13,14 +13,19 @@ import { getWords } from "@/lib/lang";
 import { BOOKABLE_ROLES } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { ContactDialog, CredentialDialog, HourTargetDialog, RoleDialog, StaffStatusMenu } from "./dialogs";
+import { ChecklistsPanel, StaffDocumentsPanel } from "./people-panels";
 
 const days = (c: Credential | null) => c?.daysLeft ?? null;
 
 /** STAFF-01, STAFF-02: one person's record. Credentials first: they decide whether this person can see clients. */
 /** edit: the reader writes staff records; invite: they manage sign-ins. A BCBA reading their team gets neither. */
 export async function StaffRecord({
-  person, types, people, edit, invite, reports, today,
-}: { person: StaffDetail; types: CredentialType[]; people: StaffMember[]; edit: boolean; invite: boolean; reports: boolean; today: string }) {
+  person, types, people, edit, invite, reports, today, office,
+}: {
+  person: StaffDetail; types: CredentialType[]; people: StaffMember[]; edit: boolean; invite: boolean; reports: boolean; today: string;
+  /** STAFF-05, STAFF-06: the office's view of their files and lists; null for anyone else. */
+  office: { documents: StaffDocuments; checklists: StaffChecklists } | null;
+}) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.member;
   const s = words.visits.staff;
@@ -222,6 +227,9 @@ export async function StaffRecord({
           </section>
         )}
       </div>
+
+      {office && <ChecklistsPanel data={office.checklists} person={person} office />}
+      {office && <StaffDocumentsPanel list={office.documents} person={person} office />}
     </article>
   );
 }

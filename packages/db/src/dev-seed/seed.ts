@@ -24,6 +24,7 @@ import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDocuments, type PutFile } from "./documents.ts";
+import { seedChecklists, seedStaffFiles } from "./staff-files.ts";
 import { refreshFacilityGuides, seedContent, seedFacilityGuides, seedReads } from "./content.ts";
 import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
@@ -358,7 +359,13 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       if (put) {
         const files = await withTenant(db, { tenantId: t.id }, (tx) => seedDocuments(tx, t.slug, t.id, put));
         lines.push(files ? `${t.slug}: ${files} documents in storage` : `${t.slug}: already has documents, left as is`);
+        // STAFF-05: files on staff records.
+        const staffFiles = await withTenant(db, { tenantId: t.id }, (tx) => seedStaffFiles(tx, t.slug, t.id, put));
+        if (staffFiles) lines.push(`${t.slug}: ${staffFiles} files on staff records`);
       } else lines.push(`${t.slug}: no storage set, so no documents`);
+      // STAFF-06: the agency's onboarding and offboarding steps, with a few lists part done.
+      const steps = await withTenant(db, { tenantId: t.id }, (tx) => seedChecklists(tx, t.slug));
+      if (steps) lines.push(`${t.slug}: ${steps} onboarding and offboarding steps given`);
       if (put) {
         // The synthetic courses go through the same loader an agency's course does.
         for (const key of DEV_COURSES) {

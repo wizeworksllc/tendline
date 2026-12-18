@@ -41,6 +41,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "domains", req: "TEN-02", sprint: "", need: { cap: "web_addresses", level: "read" } },
       { slug: "website", req: "WEB-07", sprint: "", need: AGENCY },
       { slug: "users", req: "PLAT-01", sprint: "", need: AGENCY },
+      // STAFF-06: the office keeps the steps (Owner, Ops).
+      { slug: "onboarding", req: "STAFF-06", sprint: "", need: { cap: "staff_records", level: "write" } },
     ],
   },
   {

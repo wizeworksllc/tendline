@@ -187,8 +187,9 @@ const en = {
     title: "Settings",
     groups: { you: "You", agency: "Agency", billing: "Billing", clinical: "Clinical", security: "Security" },
     pages: {
-      profile: { label: "Profile", summary: "Your photo, as the agency sees it." },
+      profile: { label: "Profile", summary: "Your photo, your documents and your onboarding steps." },
       language: { label: "Language", summary: "The language you read Tendline in." },
+      onboarding: { label: "Onboarding", summary: "The steps for someone who joins, and for someone who leaves." },
       sidebar: { label: "Sidebar", summary: "Your pinned clients, and whether the sidebar shows them." },
       general: { label: "General", summary: "The agency's name, time zone, referral email and default language." },
       branding: { label: "Branding", summary: "Logos, colors, fonts and the support contact families see." },
@@ -444,8 +445,9 @@ const es: Words = {
     title: "Configuración",
     groups: { you: "Usted", agency: "Agencia", billing: "Facturación", clinical: "Clínica", security: "Seguridad" },
     pages: {
-      profile: { label: "Perfil", summary: "Su foto, tal como la ve la agencia." },
+      profile: { label: "Perfil", summary: "Su foto, sus documentos y sus pasos de incorporación." },
       language: { label: "Idioma", summary: "El idioma en que lee Tendline." },
+      onboarding: { label: "Incorporación", summary: "Los pasos para quien se incorpora y para quien se va." },
       sidebar: { label: "Barra lateral", summary: "Sus clientes fijados, y si la barra lateral los muestra." },
       general: { label: "General", summary: "El nombre de la agencia, su zona horaria, el correo de referidos y el idioma predeterminado." },
       branding: { label: "Marca", summary: "Logotipos, colores, fuentes y el contacto de ayuda que ven las familias." },

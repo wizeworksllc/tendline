@@ -16,6 +16,9 @@ import type {
   CaseRole,
   ContactMethod,
   DocumentKind,
+  StaffDocumentKind,
+  ChecklistKind,
+  ChecklistWho,
   ContactRelationship,
   ClientTab,
   ClientVisitRange,
@@ -176,6 +179,11 @@ export interface Terms {
   contactRelationship: Record<ContactRelationship, string>;
   contactMethod: Record<ContactMethod, string>;
   documentKind: Record<DocumentKind, string>;
+  /** STAFF-05. */
+  staffDocumentKind: Record<StaffDocumentKind, string>;
+  /** STAFF-06. */
+  checklist: Record<ChecklistKind, string>;
+  checklistWho: Record<ChecklistWho, string>;
   /** WEB-08: the places for an image on the agency's website. */
   siteImageSlot: Record<SiteImageSlot, string>;
   /** WEB-10: the home page sections an agency can turn on, order and fill. */
@@ -474,6 +482,17 @@ const en: Terms = {
     other: "Other",
   },
   contactMethod: { text: "Texts", call: "Calls", email: "Email" },
+  staffDocumentKind: {
+    offer_letter: "Offer letter",
+    id: "ID",
+    certificate: "Certificate",
+    license: "License",
+    background_check: "Background check",
+    tax_form: "Tax form",
+    other: "Other",
+  },
+  checklist: { onboarding: "Onboarding", offboarding: "Offboarding" },
+  checklistWho: { office: "Office", person: "Staff member" },
   documentKind: {
     consent: "Consent",
     authorization: "Authorization",
@@ -649,6 +668,9 @@ const en: Terms = {
     record_retention: "Record retention",
     web_addresses: "Web addresses",
     content: "News and library",
+    staff_documents: "Staff documents",
+    onboarding: "Onboarding and offboarding",
+    staff_directory: "Staff directory",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -708,6 +730,8 @@ const en: Terms = {
     staff: "Staff record",
     credential: "Credential",
     photo: "Photo",
+    staff_document: "Staff document",
+    checklist: "Checklist",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -995,6 +1019,17 @@ const es: Terms = {
     other: "Otro",
   },
   contactMethod: { text: "Mensajes de texto", call: "Llamadas", email: "Correo electrónico" },
+  staffDocumentKind: {
+    offer_letter: "Carta de oferta",
+    id: "Identificación",
+    certificate: "Certificado",
+    license: "Licencia",
+    background_check: "Verificación de antecedentes",
+    tax_form: "Formulario de impuestos",
+    other: "Otro",
+  },
+  checklist: { onboarding: "Incorporación", offboarding: "Salida" },
+  checklistWho: { office: "Oficina", person: "Miembro del personal" },
   documentKind: {
     consent: "Consentimiento",
     authorization: "Autorización",
@@ -1170,6 +1205,9 @@ const es: Terms = {
     record_retention: "Conservación de registros",
     web_addresses: "Direcciones web",
     content: "Noticias y biblioteca",
+    staff_documents: "Documentos del personal",
+    onboarding: "Incorporación y salida",
+    staff_directory: "Directorio del personal",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1229,6 +1267,8 @@ const es: Terms = {
     staff: "Expediente de personal",
     credential: "Credencial",
     photo: "Foto",
+    staff_document: "Documento del personal",
+    checklist: "Lista de pasos",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",

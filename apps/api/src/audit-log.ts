@@ -47,6 +47,8 @@ const NAME = sql`case a.entity
   when 'hour_target' then (select s.name from app.staff s where s.id = a.entity_id)
   when 'credential' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
   when 'photo' then coalesce((select s.name from app.staff s where s.id = ${detailId("staffId")}), (select f.name from app.facilities f where f.id = ${detailId("facilityId")}))
+  when 'staff_document' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
+  when 'checklist' then (select s.name from app.staff s where s.id = ${detailId("staffId")})
   when 'facility' then (select f.name from app.facilities f where f.id = a.entity_id)
   when 'facility_session' then (select f.name from app.facility_sessions x join app.facilities f on f.id = x.facility_id where x.id = a.entity_id)
   when 'regional_center' then (select coalesce(r.short_name, r.name) from app.regional_centers r where r.id = a.entity_id)

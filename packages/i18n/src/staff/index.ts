@@ -6,6 +6,7 @@ import type { Lang } from "../index.ts";
 import { clients } from "./clients.ts";
 import { frame } from "./frame.ts";
 import { office } from "./office.ts";
+import { people } from "./people.ts";
 import { settings } from "./settings.ts";
 import { shared } from "./shared.ts";
 import { visits } from "./visits.ts";
@@ -22,6 +23,8 @@ const pick = (lang: Lang) => ({
   visits: visits[lang],
   /** Billing, reports, crisis line, library and expenses. */
   office: office[lang],
+  /** Staff documents, onboarding and offboarding, and the directory (STAFF-05 to STAFF-07). */
+  people: people[lang],
 });
 
 export type StaffWords = ReturnType<typeof pick>;
