@@ -91,7 +91,7 @@ const en = {
   /** GOAL-01 to GOAL-05 (D-72): a client's Goals tab and one goal's chart. */
   goals: {
     pageTitle: "Goals",
-    lede: "What this client is working toward. Consultants take data for active goals during visits of the goal's service. The family sees active and met goals in their portal.",
+    lede: "What this client is working toward. Consultants take data for active goals during visits of the goal's service. With Family on, the family sees an active or met goal in their portal.",
     add: "Add goal",
     addTitle: "Add a goal",
     addText: "Consultants see it on their next visit of this service.",
@@ -328,7 +328,7 @@ const es: Words = {
     days: (n: number) => (n === 1 ? "1 día" : `${n} días`),
   },  goals: {
     pageTitle: "Metas",
-    lede: "Lo que este cliente busca lograr. Los consultores toman datos de las metas activas durante las visitas del servicio de la meta. La familia ve las metas activas y cumplidas en su portal.",
+    lede: "Lo que este cliente busca lograr. Los consultores toman datos de las metas activas durante las visitas del servicio de la meta. Con Familia activado, la familia ve la meta activa o cumplida en su portal.",
     add: "Agregar meta",
     addTitle: "Agregar una meta",
     addText: "Los consultores la ven en su próxima visita de este servicio.",

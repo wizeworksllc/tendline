@@ -100,11 +100,11 @@ function GoalCard({ g, level, today, w: { lang, t, terms } }: { g: PortalGoal; l
         </div>
         <MetadataList layout="stack">
           <MetadataItem label={t.goalTarget}>{t.goalTargetLine(goalValue(g.target, g.method, terms), g.direction)}</MetadataItem>
-          <MetadataItem label={t.goalMethod}>{terms.goalMethod[g.method]}</MetadataItem>
+          <MetadataItem label={t.goalMethod}>{t.goalCounted[g.method]}</MetadataItem>
         </MetadataList>
         {g.metOn && <p className="font-semibold">{t.goalMetOn(longDay(g.metOn, lang, today))}</p>}
-        <div className="flex flex-col gap-1 border-t border-base-300 pt-3">
-          <p className="text-sm text-secondary">{t.goalPeriod(PORTAL_GOAL_MONTHS)}</p>
+        <div className="flex flex-col gap-2 border-t border-base-300 pt-3">
+          <p className="text-sm text-secondary">{g.changes.some((c) => c.kind === "added" && c.on === g.from) ? t.goalSince(longDay(g.from, lang, today)) : t.goalPeriod(PORTAL_GOAL_MONTHS)}</p>
           {g.points.length ? <FamilyGoalChart goal={g} lang={lang} today={today} /> : <p className="text-secondary">{t.goalNoValues(PORTAL_GOAL_MONTHS)}</p>}
         </div>
       </CardBody>

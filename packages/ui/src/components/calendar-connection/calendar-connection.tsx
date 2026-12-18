@@ -89,17 +89,21 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
         <Card>
           <CardBody className="gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Heading level={2} size={5}>{w.calendar}</Heading>
-              <Badge color={STATE_COLOR[conn.state]} variant="soft" className="shrink-0 whitespace-nowrap">
-                <StateIcon aria-hidden />
-                {k.calendarState[conn.state]}
-              </Badge>
+              <Heading level={2} size={5}>{k.calendarProvider[conn.provider]}</Heading>
+              {conn.paused && conn.state === "connected" ? (
+                <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">{w.pausedBadge}</Badge>
+              ) : (
+                <Badge color={STATE_COLOR[conn.state]} variant="soft" className="shrink-0 whitespace-nowrap">
+                  <StateIcon aria-hidden />
+                  {k.calendarState[conn.state]}
+                </Badge>
+              )}
             </div>
             <MetadataList layout="stack">
-              <MetadataItem label={w.calendar}>{w.account(k.calendarProvider[conn.provider], conn.account)}</MetadataItem>
+              <MetadataItem label={w.account}>{conn.account}</MetadataItem>
               <MetadataItem label={w.synced}>{syncedAt ?? w.notSynced}</MetadataItem>
               <MetadataItem label={w.events}>
-                <span className="font-mono">{w.eventCount(conn.events)}</span>
+                <span className="tabular-nums">{w.eventCount(conn.events)}</span>
               </MetadataItem>
             </MetadataList>
             {conn.problem && (
@@ -146,7 +150,7 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
             </div>
             <List aria-label={w.choose}>
               {page.providers.map((p: CalendarProvider) => (
-                <ListRow key={p} className="min-h-14 flex-wrap items-center justify-between gap-3 py-2">
+                <ListRow key={p} className="min-h-14 flex-wrap items-center justify-between gap-3 px-0 py-2">
                   <span className="font-semibold">{k.calendarProvider[p]}</span>
                   <form action={connect} className="max-sm:w-full">
                     <input type="hidden" name="provider" value={p} />
