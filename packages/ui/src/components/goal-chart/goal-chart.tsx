@@ -23,8 +23,9 @@ export interface GoalChartWords {
   ofMinutes: (n: number) => string;
 }
 
-const HEIGHT = 240;
-const PAD = { top: 14, right: 14, bottom: 30, left: 48 } as const;
+const HEIGHT = 256;
+/** The room above the plot holds the key to the dashed line, where no value can draw over it. */
+const PAD = { top: 30, right: 14, bottom: 30, left: 48 } as const;
 const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 /** Round steps for the value axis: 1, 2 or 5 times a power of ten. */
@@ -131,7 +132,8 @@ export function GoalChart({
           })}
           <g className="text-secondary">
             <line x1={PAD.left} x2={width - PAD.right} y1={yOf(target)} y2={yOf(target)} stroke="currentColor" strokeWidth={1.5} strokeDasharray="6 4" />
-            <text x={width - PAD.right} y={yOf(target) - 6} textAnchor="end" className="fill-current">
+            <line x1={PAD.left} x2={PAD.left + 22} y1={8} y2={8} stroke="currentColor" strokeWidth={1.5} strokeDasharray="6 4" />
+            <text x={PAD.left + 28} y={8} dy="0.32em" className="fill-current">
               {w.targetLine(value(target), direction)}
             </text>
           </g>

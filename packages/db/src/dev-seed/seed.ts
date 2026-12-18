@@ -10,7 +10,7 @@ import { authorizations, clients, credentials, credentialTypes, regionalCenters,
 import { withTenant } from "../tenant.ts";
 import { syntheticDataAllowed } from "../synthetic.ts";
 import type { Tx } from "../client.ts";
-import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, PORTAL_FAMILY_EMAIL, REVIEW_LOGIN, STAFF_NAMES, STREETS, TESTER_STAFF } from "./names.ts";
+import { CITIES, CLIENT_LANGUAGE_WEIGHTS, FIELD_LOGIN, FIRST_NAMES, LAST_NAMES, PORTAL_FAMILY_EMAIL, REVIEW_LOGIN, STAFF_NAMES, STREETS, TESTER_PARENTS, TESTER_STAFF } from "./names.ts";
 import { random } from "./random.ts";
 import { seedApprovals } from "./approvals.ts";
 import { seedBilling } from "./billing.ts";
@@ -496,6 +496,10 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // PLAT-10: the agency's own testers, last, so the rest of the seed is the same without them. Their
       // consultants get credentials, start points and a facility session each day, like everyone else.
       for (const line of await withTenant(db, { tenantId: t.id }, (tx) => seedTesters(tx, t.slug))) lines.push(`${t.slug}: ${line}`);
+      for (const parent of TESTER_PARENTS) {
+        const theirs = await withTenant(db, { tenantId: t.id }, (tx) => seedFamilyGoals(tx, t.slug, parent.email));
+        if (theirs) lines.push(`${t.slug}: ${theirs} goals for ${parent.name}'s client`);
+      }
       await withTenant(db, { tenantId: t.id }, (tx) => fillCredentials(tx, t.slug, today));
       await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));
       for (const [k, p] of TESTER_STAFF.filter((x) => x.roles.includes("consultant")).entries()) {
