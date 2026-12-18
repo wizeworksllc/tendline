@@ -95,7 +95,7 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
                 {k.calendarState[conn.state]}
               </Badge>
             </div>
-            <MetadataList layout="stack" className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+            <MetadataList layout="stack">
               <MetadataItem label={w.calendar}>{w.account(k.calendarProvider[conn.provider], conn.account)}</MetadataItem>
               <MetadataItem label={w.synced}>{syncedAt ?? w.notSynced}</MetadataItem>
               <MetadataItem label={w.events}>

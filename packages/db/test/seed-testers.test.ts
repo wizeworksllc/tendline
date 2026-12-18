@@ -120,9 +120,9 @@ describe("GOAL-01 goals on dev (D-72)", () => {
     expect(counts!.wrong).toBe(0);
   });
 
-  it("GOAL-06 gives the portal's family login goals with visit values to read (D-87)", async () => {
+  it.each([PORTAL_FAMILY_EMAIL, ...TESTER_PARENTS.map((p) => p.email)])("GOAL-06 gives %s, a family login, goals with visit values to read (D-87)", async (email) => {
     const [f] = await run<{ shown: number; data: number }>(sql`
-      with theirs as (select client_id from app.client_contacts where email = ${PORTAL_FAMILY_EMAIL} and relationship <> 'facility' and archived_at is null)
+      with theirs as (select client_id from app.client_contacts where email = ${email} and relationship <> 'facility' and archived_at is null)
       select (select count(*)::int from app.goals g where g.shown_to_family and g.status in ('active', 'met') and g.client_id in (select client_id from theirs)) as shown,
         (select count(*)::int from app.visit_goal_data d join app.goals g on g.id = d.goal_id
           where g.shown_to_family and g.status in ('active', 'met') and g.client_id in (select client_id from theirs)) as data`);

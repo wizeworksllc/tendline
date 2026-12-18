@@ -21,7 +21,7 @@ export function GoalChart(props: {
   return (
     <Chart
       {...props}
-      words={w}
+      words={{ ...w, targetLine: w.targetKey }}
       terms={terms}
       date={f.date}
       dateShort={f.dateShort}
