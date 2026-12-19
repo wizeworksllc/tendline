@@ -10,7 +10,7 @@ import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayStart, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 import { sessionsOnDay } from "./facility-sessions.ts";
-import { drivesFor, newAddressFor, unitsLeftFor, weekMinutes } from "./my-day.ts";
+import { drivesFor, newAddressFor, onCallFor, placesFor, sentBackWords, unitsLeftFor, weekFor } from "./my-day.ts";
 import { photosOf } from "./photos.ts";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
@@ -70,17 +70,26 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
           sql`${visits.scheduledStart} < ${dayStart(day)}`,
         ),
       );
-      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_day", count: todays.length + earlier.length }));
+      const sessions = await sessionsOnDay(tx, me, day);
+      // Nothing left to do today: the next visit after it takes the top of the screen.
+      const left = todays.some((r) => r.v.status === "scheduled" || (r.v.status === "in_progress" && !r.v.checkOutAt)) || sessions.some((s) => s.status === "scheduled" || s.status === "in_progress");
+      const next = left ? [] : await rowsQuery(tx, and(eq(visits.staffId, me), eq(visits.status, "scheduled"), sql`${visits.scheduledStart} >= ${dayStart(day, 1)}`)).limit(1);
+      const places = await placesFor(tx, todays, sessions);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_day", count: todays.length + earlier.length + next.length }));
       return {
         today: day,
         person,
         visits: todays.map(summaryOut),
-        drives: await drivesFor(tx, routing, me, todays),
+        drives: await drivesFor(tx, routing, me, places),
+        stops: [...places, ...(await placesFor(tx, next, []))].map((p) => p.stop),
+        next: next[0] ? summaryOut(next[0]) : null,
         newAddress: await newAddressFor(tx, me, todays),
-        week: { minutes: await weekMinutes(tx, me) },
+        week: await weekFor(tx, me),
         notesToFinish: earlier.map(summaryOut),
-        sessions: await sessionsOnDay(tx, me, day),
-        unitsLeft: await unitsLeftFor(tx, todays),
+        sentBack: await sentBackWords(tx, [...todays, ...earlier]),
+        onCall: await onCallFor(tx, me),
+        sessions,
+        unitsLeft: await unitsLeftFor(tx, [...todays, ...next]),
       };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No active staff member with that ID");

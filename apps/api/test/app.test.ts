@@ -1555,12 +1555,18 @@ describe("visits (VISIT-01)", () => {
       await tx.execute(sql`update app.clients set address_line = '22 New Street', address_lat = 36.81, address_lng = -119.79 where id = ${clientId}`);
     });
     const day = await json<MyDay>(await call(app(), "/me/day", host, { headers: asStaff(consultant) }));
-    const drive = day.drives.find((d) => d.visitId === visit.id);
+    const drive = day.drives.find((d) => d.stopId === visit.id);
     // The straight-line estimate: about 7.2 miles, 17 minutes, so leave by 22:35 for 23:00.
-    expect(drive).toMatchObject({ estimated: true, minutes: 17, leaveBy: "22:35" });
+    expect(drive).toMatchObject({ estimated: true, minutes: 17, leaveBy: "22:35", done: false });
+    // Where the visit is: at home, the client's own address.
+    expect(day.stops.find((s) => s.id === visit.id)).toMatchObject({ facility: null, address: { line: "22 New Street" } });
     expect(drive!.miles).toBeCloseTo(7.2, 0);
     expect(day.newAddress).toContain(visit.id);
     expect(day.week.minutes).toBeGreaterThanOrEqual(0);
+    expect(day.week.booked).toBeGreaterThanOrEqual(30);
+    expect(day.week.miles).toBeGreaterThanOrEqual(0);
+    // Something is left to do today, so no later visit takes its place.
+    expect(day.next).toBeNull();
     // The units left on the visit's authorization, as the field client page counts them; never the authorization number.
     const a = visit.authorization;
     expect(day.unitsLeft.find((u) => u.visitId === visit.id)).toEqual({

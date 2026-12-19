@@ -110,6 +110,8 @@ test.describe("flow 2: a field visit", () => {
     const onToday = page.locator(`a[href^="/visits/${visitId}"]`).first();
     await expect(onToday).toBeVisible();
     await onToday.click();
+    // Today's top card has a Check in of its own: wait until the visit is open.
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}`));
     if (!page.url().endsWith("/check-in")) await page.getByRole("link", { name: "Check in" }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-in$`));
 
@@ -231,10 +233,8 @@ test.describe("flow 2: a field visit", () => {
     const { visitId } = await bookAVisit();
     const page = await consultantPage(browser);
     await page.goto(`${ORIGINS.field}/`);
-    // The visit is the next one (its card has Check in) or a row of later visits, which opens it.
-    const next = page.locator(".card").filter({ has: page.locator(`a[href="/visits/${visitId}/check-in"]`) });
-    const row = page.locator(`a[href="/visits/${visitId}"]`).filter({ hasNotText: "Open the visit" });
-    const visit = next.or(row);
+    // Its row in Your day. The top card may hold it too, when it is the next one.
+    const visit = page.getByRole("listitem").filter({ has: page.locator(`a[href="/visits/${visitId}"]`) });
     const left = /\b40 (hours|units) left\b/;
     await expect(visit.getByText(left)).toBeVisible();
     for (const width of [820, 1280]) {

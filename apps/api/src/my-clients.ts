@@ -35,7 +35,7 @@ async function myClientIds(tx: Tx, me: string): Promise<{ ids: string[]; today: 
 }
 
 /** Each client's final plan that prints crisis steps on the card, the most important plan type first. */
-async function crisisPlans(tx: Tx, clientIds: string[]) {
+export async function crisisPlans(tx: Tx, clientIds: string[]) {
   if (!clientIds.length) return new Map<string, Final>();
   const finals = await tx
     .select({ id: plans.id, clientId: plans.clientId, type: plans.type, version: plans.version, sections: plans.sections, content: plans.content })

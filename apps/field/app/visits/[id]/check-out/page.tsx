@@ -39,7 +39,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const day = dayRes.ok ? ((await dayRes.json()) as MyDay) : null;
   // The next visit today not started yet, and the drive to it from here.
   const next = day?.visits.find((x) => x.id !== id && x.status === "scheduled");
-  const drive = next ? day!.drives.find((d) => d.visitId === next.id) : undefined;
+  const drive = next ? day!.drives.find((d) => d.stopId === next.id) : undefined;
   const w = await getWords();
   const { t, f } = w;
 

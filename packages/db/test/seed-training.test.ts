@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
-import { portalFacilityContact, portalHouseStaff, REVIEW_LOGIN, TRAINING_LOGIN } from "../src/dev-seed/names.ts";
+import { FIELD_LOGIN, portalFacilityContact, portalHouseStaff, REVIEW_LOGIN, TRAINING_LOGIN } from "../src/dev-seed/names.ts";
 import { seedHouse, seedPortal } from "../src/dev-seed/portal.ts";
 import { refreshFacilityGuides, seedFacilityGuides } from "../src/dev-seed/content.ts";
 import { seedFieldDay } from "../src/dev-seed/field.ts";
@@ -72,6 +72,19 @@ describe("PLAT-08 page review consultant", () => {
 
   it("PLAT-08 adds nothing on a second run", async () => {
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFieldDay(tx, "tk", REVIEW_LOGIN, { visitNow: false, place: 2 }))).toBe(0);
+  });
+});
+
+describe("VISIT-01 the browser tests' consultant", () => {
+  it("VISIT-01 has a day with no two bookings at once, and gets nothing more on a second run", async () => {
+    const overlaps = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute(sql`
+        select a.id from app.visits a join app.visits b on b.staff_id = a.staff_id and b.id > a.id and b.scheduled_start < a.scheduled_end and b.scheduled_end > a.scheduled_start
+        join app.staff s on s.id = a.staff_id
+        where s.name = ${FIELD_LOGIN} and a.scheduled_start::date = current_date and a.status <> 'cancelled' and b.status <> 'cancelled'`),
+    );
+    expect(overlaps.length).toBe(0);
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFieldDay(tx, "tk"))).toBe(0);
   });
 });
 

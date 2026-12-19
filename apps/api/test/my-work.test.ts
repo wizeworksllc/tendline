@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, FacilityList, MyNotes, MySchedule, MyStatus, MyTravel, RegionalCenterDetail, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import type { ClientDetail, FacilityList, MyDay, MyNotes, MySchedule, MyStatus, MyTravel, RegionalCenterDetail, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -124,5 +124,63 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     const rows = await run<{ list: string; detail: string }>(sql`select detail->>'list' as list, detail::text as detail from app.audit_events where detail->>'list' like 'my\\_%'`);
     for (const list of ["my_schedule", "my_notes:to_finish", "my_travel"]) expect(rows.some((r) => r.list === list), list).toBe(true);
     expect(rows.every((r) => !r.detail.includes("Fixture"))).toBe(true);
+  });
+});
+
+describe("VISIT-01 the whole day on the consultant's Today (D-92)", () => {
+  /** A person of their own, so the day holds only what a test puts in it. */
+  const newPerson = async (name: string) =>
+    (await json<StaffDetail>(send("/staff", "POST", { name, email: `${name.toLowerCase().replace(/ /g, ".")}@demo.example.test`, roles: ["consultant"], title: "Consultant" }))).id;
+  const today = (time: string) => sql`((current_date + ${time}::time)::timestamptz)`;
+
+  it("VISIT-01 VISIT-10 drives from a visit to a facility session, and says where each is", async () => {
+    const dia = await newPerson("Dia Consultant");
+    await run(sql`update app.staff set start_lat = 36.73, start_lng = -119.79 where id = ${dia}`);
+    await run(sql`update app.clients set address_line = '2 Fake Street', city = 'Clovis', address_lat = 36.81, address_lng = -119.79 where id = ${clientId}`);
+    await run(sql`update app.facilities set address_lat = 36.74, address_lng = -119.79 where id = ${facility}`);
+    const [v] = await run<{ id: string }>(sql`insert into app.visits (authorization_id, client_id, staff_id, scheduled_start, scheduled_end, status, location_type)
+      values (${auth}, ${clientId}, ${dia}, ${today("22:00")}, ${today("22:30")}, 'scheduled', 'home') returning id`);
+    const [s] = await run<{ id: string }>(sql`insert into app.facility_sessions (facility_id, staff_id, service, scheduled_start, scheduled_end)
+      values (${facility}, ${dia}, 'training', ${today("23:00")}, ${today("23:30")}) returning id`);
+    const day = await mine<MyDay>("/me/day", dia);
+    expect(day.drives.map((d) => [d.stopId, d.done])).toEqual([[v!.id, false], [s!.id, false]]);
+    // The session's drive starts at the visit: about 6.3 miles at 25 miles an hour, and 5 minutes to spare.
+    expect(day.drives[1]).toMatchObject({ minutes: 15, leaveBy: "22:40" });
+    expect(day.stops).toEqual([
+      expect.objectContaining({ id: v!.id, facility: null, address: { line: "2 Fake Street", city: "Clovis" }, planId: null }),
+      expect.objectContaining({ id: s!.id, facility: "Maple Home", address: { line: "1 Fake Lane", city: "Fresno" }, planId: null }),
+    ]);
+    expect(day.week.booked).toBe(60);
+    expect(day.next).toBeNull();
+
+    // Both done: the addresses go, and the next visit on a later day takes the top, with its units.
+    await run(sql`update app.visits set status = 'submitted', check_in_at = scheduled_start - interval '1 day', check_out_at = scheduled_start - interval '23 hours' where id = ${v!.id}`);
+    await run(sql`update app.facility_sessions set status = 'done', check_in_at = scheduled_start - interval '1 day', check_out_at = scheduled_start - interval '23 hours' where id = ${s!.id}`);
+    await addVisit("diaNext", dia, 72, "scheduled");
+    const after = await mine<MyDay>("/me/day", dia);
+    expect(after.drives.every((d) => d.done)).toBe(true);
+    expect(after.next?.id).toBe(visit.diaNext);
+    expect(after.stops.map((x) => [x.id, x.address === null])).toEqual([[v!.id, true], [s!.id, true], [visit.diaNext, false]]);
+    expect(after.unitsLeft.map((u) => u.visitId)).toEqual([visit.diaNext]);
+  });
+
+  it("APPR-03 gives the reviewer's last words on a note sent back", async () => {
+    await run(sql`insert into app.approvals (visit_id, decision, comment, decided_by, decided_at) values
+      (${visit.back}, 'sent_back', 'First words', ${noa}, now() - interval '2 hours'), (${visit.back}, 'sent_back', 'Say who was there', ${noa}, now() - interval '1 hour')`);
+    const day = await mine<MyDay>("/me/day", cam);
+    expect(day.sentBack).toEqual([{ visitId: visit.back, by: "Noa Consultant", words: "Say who was there" }]);
+    expect((await mine<MyDay>("/me/day", noa)).sentBack).toEqual([]);
+  });
+
+  it("CRISIS-01 shows the person's own shift, now or within a week, and nobody else's", async () => {
+    const ana = await newPerson("Ana Oncall");
+    const shift = (from: string, to: string) => run(sql`insert into app.on_call_shifts (staff_id, starts_at, ends_at) values (${ana}, now() + ${from}::interval, now() + ${to}::interval)`);
+    await shift("9 days", "10 days");
+    expect((await mine<MyDay>("/me/day", ana)).onCall).toBeNull();
+    await shift("2 days", "3 days");
+    expect((await mine<MyDay>("/me/day", ana)).onCall?.now).toBe(false);
+    await shift("-1 hour", "1 hour");
+    expect((await mine<MyDay>("/me/day", ana)).onCall?.now).toBe(true);
+    expect((await mine<MyDay>("/me/day", noa)).onCall).toBeNull();
   });
 });

@@ -4595,9 +4595,10 @@ export interface MyClient {
   recent: VisitSummary[];
 }
 
-/** The drive to one of today's visits, from the stop before it or the person's start point (VISIT-01). */
+/** The drive to one of today's visits or facility sessions, from the stop before it or the person's start point (VISIT-01). */
 export interface MyDrive {
-  visitId: string;
+  /** The visit or the session it goes to. */
+  stopId: string;
   miles: number;
   /** Driving time in whole minutes. */
   minutes: number;
@@ -4605,6 +4606,21 @@ export interface MyDrive {
   estimated: boolean;
   /** "07:50": when to leave to arrive on time, the drive plus 5 minutes, rounded down to 5 minutes. */
   leaveBy: string;
+  /** The person has checked in there, so the drive is behind them. */
+  done: boolean;
+}
+
+/** VISIT-01: where one of the day's visits or facility sessions is. */
+export interface MyStop {
+  id: string;
+  /** The facility's name; null for a visit at home or in the community. */
+  facility: string | null;
+  /** The facility's address, or the client's for a visit at home; null once it is done, and when there is none on file. A client's address never goes to a map app. */
+  address: { line: string; city: string | null } | null;
+  /** The client's final plan with crisis steps; null when there is none, and for a session. */
+  planId: string | null;
+  /** Not checked into 15 minutes after its start. */
+  late: boolean;
 }
 
 export interface MyDay {
@@ -4612,17 +4628,25 @@ export interface MyDay {
   person: { id: string; name: string };
   /** Today's visits, not cancelled, in time order. */
   visits: VisitSummary[];
-  /** The drive to each of today's visits not started yet, where both ends are on the map. */
+  /** The drive to each of today's stops, visits and facility sessions, where both ends are on the map. */
   drives: MyDrive[];
+  /** Where each of today's stops and the `next` visit is, and the crisis plan to open there. */
+  stops: MyStop[];
+  /** The first visit after today, once nothing is left to do today; null while something is, or when none is booked. */
+  next: VisitSummary | null;
   /** Today's visits whose client's address changed after this person's last visit with them. */
   newAddress: string[];
-  /** This week, Monday to Sunday: minutes of checked-in work, visits and facility sessions, the one under way so far. */
-  week: { minutes: number };
+  /** This week, Monday to Sunday: minutes of checked-in work, visits and facility sessions, the one under way so far; the minutes booked; and the miles recorded at check-out. */
+  week: { minutes: number; booked: number; miles: number };
   /** Earlier visits checked out whose note is not signed yet, oldest first. */
   notesToFinish: VisitSummary[];
+  /** APPR-03: what the reviewer wrote on each note sent back, today's and earlier. */
+  sentBack: { visitId: string; by: string | null; words: string }[];
+  /** CRISIS-01: the person's on-call shift now, or their next one in the coming week. */
+  onCall: { start: LocalTime; end: LocalTime; now: boolean } | null;
   /** VISIT-10: today's facility sessions, not cancelled, in time order. */
   sessions: FacilitySession[];
-  /** VISIT-01: the units left on the authorization of each of today's visits still to do, not started or not checked out (the consultant's own_units_left scope). */
+  /** VISIT-01: the units left on the authorization of each of today's visits still to do, not started or not checked out, and of the `next` visit (the consultant's own_units_left scope). */
   unitsLeft: MyUnitsLeft[];
 }
 

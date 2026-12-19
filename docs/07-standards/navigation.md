@@ -269,4 +269,4 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 | NAV-12 | M | Bilingual | English and Spanish with terminology overrides; long labels truncate with a tooltip |
 | NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
 | NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |
-| NAV-15 | B | Consultant app places | The consultant app has every place it opens in the sidebar, the dock or More, with no page that is only a list of links; search finds places, the person's individuals and colleagues; the visit under way shows on Today's row (D-91) |
+| NAV-15 | B | Consultant app places | The consultant app has every place it opens in the sidebar, the dock or More, with no page that is only a list of links; search finds places, the person's individuals and colleagues; the visit under way shows on Today's row (D-91). Under 1024 px Today's top bar also has the bell with the number of new notices (D-92) |
