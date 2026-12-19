@@ -516,7 +516,7 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       await withTenant(db, { tenantId: t.id }, (tx) => fillCredentials(tx, t.slug, today));
       await withTenant(db, { tenantId: t.id }, (tx) => seedStartPoints(tx, t.slug));
       for (const [k, p] of TESTER_STAFF.filter((x) => x.roles.includes("consultant")).entries()) {
-        await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug, p.name, { visitNow: false, place: 3 + k }));
+        await withTenant(db, { tenantId: t.id }, (tx) => seedFieldDay(tx, t.slug, p.name, { visitNow: false, fullDay: true, place: 3 + k }));
       }
     }
   } finally {

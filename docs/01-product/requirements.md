@@ -37,7 +37,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| VISIT-01 | M | Today view | Shows today's visits in order with client initials, service, location, drive time and authorization units left; when to leave, a mark on a visit whose address changed since the last visit, and this week's hours |
+| VISIT-01 | M | Today view | Shows today's visits and facility sessions in one time line, each with its service, place, drive time, when to leave and authorization units left; the stop to act on comes first, with its address and crisis plan, and while it is under way the time so far and what is recorded; a mark on a visit whose address changed since the last visit; the next visit when today has none left; this week's hours against those booked, and miles (D-92) |
 | VISIT-02 | M | QR check-in | Scanning the client's card or site placard checks in the visit, recording time and GPS (see [Visit verification](../03-architecture/visit-verification.md)) |
 | VISIT-03 | M | QR check-out | Second scan checks out and computes duration |
 | VISIT-04 | M | Verification result | Each visit gets Verified, or Flagged with the failed check named (card mismatch, outside distance, outside authorized time, no scan) |

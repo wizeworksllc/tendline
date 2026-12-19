@@ -19,8 +19,6 @@ const en = {
   gone: "The record is no longer on file",
   /** Under a notice the consultant app has no screen for. */
   atOffice: "The office has the details",
-  /** Today, when there are unread notices. */
-  homeNew: (n: number) => (n === 1 ? "1 new notice" : `${n} new notices`),
 };
 
 const es: typeof en = {
@@ -39,7 +37,6 @@ const es: typeof en = {
   emptyText: "Aquí aparece una visita que le devolvieron, una credencial por vencer o una noticia de la oficina. Un correo le avisa cuando llega uno.",
   gone: "El registro ya no está en el archivo",
   atOffice: "La oficina tiene los detalles",
-  homeNew: (n) => (n === 1 ? "1 aviso nuevo" : `${n} avisos nuevos`),
 };
 
 export const notices = { en, es };

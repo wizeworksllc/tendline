@@ -58,6 +58,8 @@ function badges(lang: Lang): Record<string, string> {
   add("reports.billing", { awaitingPayment: s.office.reports.billing.awaitingPayment });
   add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });
   add("field.state", fieldWords(lang).state);
+  const h = fieldWords(lang).home;
+  add("field.home", { checkedIn: h.checkedIn, noUnits: h.noUnits, newAddress: h.newAddress, next: h.next, lateShort: h.lateShort, sentBack: h.sentBack, overdue: h.overdue, dueToday: h.dueToday });
   add("domainSetup.badge", domainSetupWords(lang).badge);
   add("console", { notBuilt: consoleWords.notBuilt, lowContrast: consoleWords.lowContrast });
   const p = portalWords(lang);

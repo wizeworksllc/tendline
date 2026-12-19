@@ -41,7 +41,7 @@ import { availabilityWarnings } from "./availability.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
-const LATE_AFTER = sql`interval '15 minutes'`;
+export const LATE_AFTER = sql`interval '15 minutes'`;
 
 
 const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
