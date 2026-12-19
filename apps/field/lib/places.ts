@@ -1,26 +1,81 @@
-import { CalendarDays, MessagesSquare, PhoneCall, UserRound, Users, type LucideIcon } from "@tendline/ui/icons";
+// The consultant app's places (docs/07-standards/navigation.md §4, D-91). One
+// list for the sidebar, the phone dock, the More sheet and the search palette.
+import type { StaffRole } from "@tendline/contracts";
+import type { NavKey } from "@tendline/i18n";
+import {
+  Bell, Building2, CalendarDays, CalendarOff, CalendarRange, ClipboardCheck, Clock, Contact, GraduationCap, Landmark, ListTodo, MessagesSquare, Newspaper, NotebookPen, PhoneCall, ShieldAlert, Users,
+  type LucideIcon,
+} from "@tendline/ui/icons";
 
-/** The consultant app's places, for the phone dock and the wide-screen header. Their words are t.places[key]. */
-export const PLACES: { href: string; key: "today" | "clients" | "crisis" | "chat" | "me"; icon: LucideIcon }[] = [
-  { href: "/", key: "today", icon: CalendarDays },
-  { href: "/individuals", key: "clients", icon: Users },
-  { href: "/crisis", key: "crisis", icon: PhoneCall },
-  // MSG-01, MSG-03: team messages, with the unread count on the dock and in the sidebar.
-  { href: "/conversations", key: "chat", icon: MessagesSquare },
-  { href: "/me", key: "me", icon: UserRound },
+/** What can wait for the person, as the sidebar counts it. */
+export type PlaceCount = "tasks" | "notices" | "notes" | "messages";
+export type PlaceSection = "primary" | "caseload" | "team" | "myJob";
+
+export interface FieldPlace {
+  id: string;
+  section: PlaceSection;
+  labelKey: NavKey;
+  /** A shorter label for the phone dock, when the full one would not fit on one line (navigation.md §11). */
+  dockLabelKey?: NavKey;
+  href: string;
+  icon: LucideIcon;
+  count?: { key: PlaceCount; labelKey: NavKey };
+  /** More addresses the place stays current on. */
+  area?: readonly string[];
+  /** Only people with one of these roles; everyone when left out. */
+  roles?: readonly StaffRole[];
+}
+
+export const PLACES: readonly FieldPlace[] = [
+  { id: "today", section: "primary", labelKey: "today", href: "/", icon: CalendarDays, area: ["/visits", "/sessions"] },
+  { id: "schedule", section: "primary", labelKey: "schedule", href: "/schedule", icon: CalendarRange },
+  { id: "tasks", section: "primary", labelKey: "tasks", href: "/tasks", icon: ListTodo, count: { key: "tasks", labelKey: "tasksCount" } },
+  { id: "notices", section: "primary", labelKey: "notices", href: "/notifications", icon: Bell, count: { key: "notices", labelKey: "noticesCount" } },
+  { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, area: ["/plans"] },
+  // VISIT-18: the ones the office assigned the person to, and the ones their individuals are at.
+  { id: "regionalCenters", section: "caseload", labelKey: "regionalCenters", href: "/regional-centers", icon: Landmark },
+  { id: "communityPartners", section: "caseload", labelKey: "communityPartners", href: "/community-partners", icon: Building2 },
+  { id: "notes", section: "caseload", labelKey: "sessionNotes", href: "/notes", icon: NotebookPen, count: { key: "notes", labelKey: "sessionNotesCount" } },
+  { id: "incidents", section: "caseload", labelKey: "incidents", href: "/incidents", icon: ShieldAlert },
+  { id: "crisis", section: "caseload", labelKey: "crisis", dockLabelKey: "crisisDock", href: "/crisis", icon: PhoneCall },
+  { id: "conversations", section: "team", labelKey: "conversations", dockLabelKey: "conversationsDock", href: "/conversations", icon: MessagesSquare, count: { key: "messages", labelKey: "conversationsCount" } },
+  { id: "library", section: "team", labelKey: "library", href: "/library", icon: Newspaper },
+  { id: "directory", section: "team", labelKey: "directory", href: "/directory", icon: Contact },
+  { id: "time", section: "myJob", labelKey: "timeAndMileage", href: "/time", icon: Clock },
+  { id: "timeOff", section: "myJob", labelKey: "timeOff", href: "/time-off", icon: CalendarOff },
+  { id: "training", section: "myJob", labelKey: "myTraining", href: "/training", icon: GraduationCap },
+  // SUP-03 (D-71): only the Consultant role has a supervision target.
+  { id: "supervision", section: "myJob", labelKey: "mySupervision", href: "/supervision", icon: ClipboardCheck, roles: ["consultant"] },
 ];
 
-/** My tasks, My training, Notices, News and Other work (TIME-01) open from Me, so Me stays lit there. */
-export const isCurrent = (href: string, path: string) =>
-  href === "/" ? path === "/" : path.startsWith(href) || (href === "/me" && (path.startsWith("/tasks") || path.startsWith("/incidents") || path.startsWith("/training") || path.startsWith("/notifications") || path.startsWith("/library") || path.startsWith("/time")));
+/** The phone dock, then More (navigation.md §11). */
+// slop-ok: which of the places above the dock holds, not a value list
+export const DOCK = ["today", "clients", "crisis", "conversations"];
+
+/** The sections' headings; the first group has none. */
+export const SECTIONS: readonly { id: PlaceSection; labelKey?: NavKey }[] = [
+  { id: "primary" },
+  { id: "caseload", labelKey: "caseload" },
+  { id: "team", labelKey: "team" },
+  { id: "myJob", labelKey: "myJob" },
+];
+
+/** The places a person with these roles has. */
+export const placesFor = (roles: readonly StaffRole[]): FieldPlace[] => PLACES.filter((p) => !p.roles || p.roles.some((r) => roles.includes(r)));
+
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+
+/** Whether a page belongs to a place: its own address or one below it. Today is only "/" and the visit and session screens. */
+export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string): boolean =>
+  (place.href === "/" ? path === "/" : under(path, place.href)) || (place.area ?? []).some((a) => under(path, a));
 
 /**
  * Under 1024 px the dock shows everywhere but on task screens (a visit, a
- * session, the outbox), which have a footer action in its place. A News and
- * library article keeps the dock; its confirm footer sits above it.
+ * session), which have a footer action in its place. A News and library
+ * article keeps the dock; its confirm footer sits above it. Waiting to send
+ * keeps the dock too (PLAT-08): it is a list to look at.
  */
-/** Waiting to send keeps the dock (PLAT-08): it is a list to look at, and Send now sits just above the dock. */
-export const dockShows = (path: string) => !(path.startsWith("/visits/") || path.startsWith("/sessions/"));
+export const dockShows = (path: string) => !(under(path, "/visits") || under(path, "/sessions"));
 
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";

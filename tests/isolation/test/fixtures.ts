@@ -82,6 +82,7 @@ import {
   customers,
   facilities,
   facilitySessions,
+  placeAssignments,
   visitExpenses,
   holidays,
   companyEvents,
@@ -655,6 +656,12 @@ export const fixtures: Record<string, Fixture> = {
       .insert(facilities)
       .values({ name: `Fixture facility ${crypto.randomUUID()}`, type: "group_home", addressLine: "100 Fixture Way", city: "Fresno", zip: "93701", ...withTenantId(tenantId) })
       .returning({ id: facilities.id });
+    return r!.id;
+  },
+  place_assignments: async (tx, tenantId) => {
+    const person = await fixtures.staff!(tx, tenantId);
+    const facility = await fixtures.facilities!(tx, tenantId);
+    const [r] = await tx.insert(placeAssignments).values({ staffId: person, facilityId: facility, ...withTenantId(tenantId) }).returning({ id: placeAssignments.id });
     return r!.id;
   },
   visit_expenses: async (tx, tenantId) => {

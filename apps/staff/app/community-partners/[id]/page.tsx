@@ -6,6 +6,7 @@ import type { Facility, FacilitySession, FacilitySessionList, VisitOptions } fro
 import type { StaffWords, Terms } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
 import { Definitions, Muted } from "@/components/definitions";
+import { PlacePeople } from "@/components/place-people/place-people";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
@@ -89,6 +90,8 @@ export default async function FacilityPage({ params }: Props) {
           [w.billedTo, facility.customer ? <Link className="link" href={`/billing/private-pay/customers/${facility.customer.id}`}>{facility.customer.name}</Link> : <Muted>{w.noCustomer}</Muted>],
         ]}
       />
+
+      {can.placeAssignments && <PlacePeople kind="facility" id={facility.id} name={facility.name} path={`/community-partners/${facility.id}`} active={facility.active} />}
 
       {sessions && <Sessions facility={facility} list={sessions[0]} staff={sessions[1].staff} canEdit={can.schedule} />}
     </article>

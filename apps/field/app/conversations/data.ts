@@ -23,10 +23,3 @@ export async function messagePeople(): Promise<MessagePeople> {
   if (!res.ok) throw new Error(`GET /conversations/people failed with ${res.status}`);
   return (await res.json()) as MessagePeople;
 }
-
-/** MSG-03: unread messages, for Chat on the dock and in the sidebar. Never fails the page. */
-export async function unreadMessages(): Promise<number> {
-  const res = await api("/conversations/unread").catch(() => null);
-  if (!res?.ok) return 0;
-  return ((await res.json()) as { unread: number }).unread;
-}

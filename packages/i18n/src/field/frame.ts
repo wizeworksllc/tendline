@@ -3,7 +3,6 @@
 // sesión, registrar llegada y salida, centro, línea de crisis.
 
 const en = {
-  places: { main: "Main", today: "Today", clients: "Individuals", crisis: "Crisis", chat: "Chat", me: "Me", unreadWord: "unread", unread: (n: number) => (n === 1 ? "1 unread" : `${n} unread`) },
   /** The six fixed status words (components.md), for a visit or session. */
   state: {
     scheduled: "Scheduled",
@@ -59,17 +58,9 @@ const en = {
     summary: (n: number) => (n === 1 ? "1 visit today." : `${n} visits today.`),
   },
   me: {
-    title: "Me",
-    /** The groups on Me, as section headings. */
-    yourLists: "Your lists",
-    settings: "Settings",
-    account: "Account",
     /** PLAT-01: the app lock code. */
     lockCode: "Lock code",
     lockCodeText: "It opens the app after it locks. It is kept only on this phone.",
-    myTraining: "My training",
-    coursesToFinish: (n: number) => `${n} ${n === 1 ? "course" : "courses"} to finish`,
-    allFinished: "All finished. Open them again or get your certificate.",
     twoStepOn: "Two-step sign-in is on",
     twoStepText: "Signing in asks for a code from your authenticator app.",
     waitingToSend: (n: number) =>
@@ -78,7 +69,6 @@ const en = {
         : `${n} items wait to send. They stay on this device and send after you sign in again.`,
     language: "Language",
     languageText: "The app's words, dates and times. Individuals' names and notes stay as they were written.",
-    languageSaved: "Language saved",
     languageFailed: "The language was not saved. Check the connection and try again.",
     /** STAFF-01: how the person's title reads in Spanish on the family portal. */
     titleForm: "Your title in Spanish",
@@ -89,7 +79,6 @@ const en = {
 };
 
 const es: typeof en = {
-  places: { main: "Principal", today: "Hoy", clients: "Personas", crisis: "Crisis", chat: "Chat", me: "Yo", unreadWord: "sin leer", unread: (n: number) => (n === 1 ? "1 sin leer" : `${n} sin leer`) },
   state: {
     scheduled: "Programada",
     inProgress: "En curso",
@@ -136,15 +125,8 @@ const es: typeof en = {
     summary: (n) => (n === 1 ? "1 visita hoy." : `${n} visitas hoy.`),
   },
   me: {
-    title: "Yo",
-    yourLists: "Sus listas",
-    settings: "Configuración",
-    account: "Cuenta",
     lockCode: "Código de bloqueo",
     lockCodeText: "Abre la aplicación cuando se bloquea. Se guarda solo en este teléfono.",
-    myTraining: "Mi capacitación",
-    coursesToFinish: (n) => `${n} ${n === 1 ? "curso" : "cursos"} por terminar`,
-    allFinished: "Todo terminado. Ábralos de nuevo u obtenga su certificado.",
     twoStepOn: "El inicio de sesión en dos pasos está activado",
     twoStepText: "Al iniciar sesión se le pide un código de su app de autenticación.",
     waitingToSend: (n) =>
@@ -153,7 +135,6 @@ const es: typeof en = {
         : `${n} elementos esperan para enviarse. Se quedan en este dispositivo y se envían cuando vuelva a iniciar sesión.`,
     language: "Idioma",
     languageText: "Las palabras, fechas y horas de la app. Los nombres de las personas y las notas quedan como se escribieron.",
-    languageSaved: "Idioma guardado",
     languageFailed: "El idioma no se guardó. Revise la conexión e intente de nuevo.",
     titleForm: "Su cargo en español",
     titleFormText: "Las familias que leen el portal en español ven su función así. Elija la forma que usa.",

@@ -10,6 +10,7 @@ import { cardPrefix, cardRoutes, type CardPlaceOf } from "./cards.ts";
 import { clientRoutes } from "./clients.ts";
 import { clientPeopleRoutes } from "./client-people.ts";
 import { diagnosisRoutes } from "./diagnoses.ts";
+import { placeRoutes } from "./places.ts";
 import { documentRoutes } from "./documents.ts";
 import { photoRoutes } from "./photos.ts";
 import { staffDocumentRoutes } from "./staff-documents.ts";
@@ -72,6 +73,7 @@ import { calendarSyncRoutes } from "./calendar-sync.ts";
 import { phoneCallRoutes, telephonyWebhooks } from "./telephony.ts";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
+import { myWorkRoutes } from "./my-work.ts";
 import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
 import { checkInRoutes } from "./check-in.ts";
@@ -383,6 +385,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", cardRoutes(db, cardPlace));
   app.route("/", clientPeopleRoutes(db, { auth, email, portal }));
   app.route("/", diagnosisRoutes(db));
+  app.route("/", placeRoutes(db));
   // The staff app's own address: the host this request came through.
   const staffApp = (c: Context<Env>) => (opts.portalOrigin ?? "https://{host}").replace("{host}", hostOf(c));
   app.route("/", trainingRoutes(db, { email, storage, portal, staffApp, art }));
@@ -405,6 +408,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", behaviorRoutes(db));
   app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate(), opts.fieldOrigin));
   app.route("/", myClientRoutes(db));
+  app.route("/", myWorkRoutes(db));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", approvalRoutes(db));

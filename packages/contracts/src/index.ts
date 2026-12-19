@@ -381,6 +381,7 @@ export const ROLE_CAPABILITIES = [
   "supervision",
   "staff_messages",
   "diagnoses",
+  "place_assignments",
 ] as const;
 export type RoleCapability = (typeof ROLE_CAPABILITIES)[number];
 export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
@@ -455,6 +456,8 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   staff_messages: { owner: only("self", "read", "write"), operations: only("self", "read", "write"), billing: only("self", "read", "write"), bcba: only("self", "read", "write"), consultant: only("self", "read", "write"), crisis: only("self", "read", "write") },
   // CLIENT-09 (D-89): what a client is diagnosed with. Billing and the crisis line do not need it for their work.
   diagnoses: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read") },
+  // VISIT-18 (D-91): the office assigns people to Regional Centers and community partners; each person sees their own.
+  place_assignments: { owner: grant("read", "write"), operations: grant("read", "write"), billing: only("self", "read"), bcba: only("self", "read"), consultant: only("self", "read"), crisis: only("self", "read") },
 };
 
 /** Does any of these roles have this capability at this level? Scope (own clients, self) narrows it further where rows are read. */
@@ -1013,10 +1016,10 @@ export const CALENDAR_WINDOW = { daysBack: 7, daysAhead: 60 } as const;
 /** CAL-04: where an event's link opens, per app, with :id for the item. The address carries the ID only. */
 export const CALENDAR_LINKS: Record<CalendarApp, Record<CalendarSourceKind, string>> = {
   staff: { visit: "/visits/:id", facility_session: "/visits", supervision: "/reports/supervision", time_off: "/time-off", company_event: "/calendar" },
-  field: { visit: "/visits/:id", facility_session: "/sessions/:id", supervision: "/me/supervision", time_off: "/time-off", company_event: "/" },
+  field: { visit: "/visits/:id", facility_session: "/sessions/:id", supervision: "/supervision", time_off: "/time-off", company_event: "/" },
 };
 /** CAL-02: each app's page the provider sends the person back to after they allow access. */
-export const CALENDAR_CALLBACKS: Record<CalendarApp, string> = { staff: "/settings/calendar/callback", field: "/me/calendar/callback" }; // slop-ok: addresses, not words
+export const CALENDAR_CALLBACKS: Record<CalendarApp, string> = { staff: "/settings/calendar/callback", field: "/me/calendar/callback" }; // slop-ok: addresses, not words. The consultant app redirects its own to /settings/calendar/callback; the address stays the one each provider has on file.
 /** CAL-02: what the last connect or disconnect did, in the calendar page's address (?calendar=). */
 export const CALENDAR_NOTICES = ["connected", "disconnected", "failed"] as const;
 export type CalendarNotice = (typeof CALENDAR_NOTICES)[number];
@@ -3685,6 +3688,8 @@ export * from "./tasks.ts";
 export * from "./clinical.ts";
 export * from "./questions.ts";
 export * from "./messages.ts";
+export * from "./places.ts";
+export * from "./my-work.ts";
 import type { VisitGoal } from "./clinical.ts";
 export * from "./incidents.ts";
 
@@ -4164,6 +4169,7 @@ export const AUDIT_ENTITIES = [
   "conversation",
   "message",
   "calendar_connection",
+  "place_assignment",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

@@ -2,14 +2,17 @@
 
 const en = {
   title: "My tasks",
-  backToMe: "Back to Me",
   backToTasks: "Back to My tasks",
   lede: "Things the office or your BCBA asked you to do, soonest first.",
-  none: "No tasks for you",
-  noneText: "When someone gives you a task, it shows here and on Me.",
-  doneTitle: "Done lately",
-  meLine: (overdue: number, today: number, open: number) =>
-    overdue ? `${overdue} overdue` : today ? `${today} due today` : open ? `${open} to do` : "Nothing to do",
+  tabs: "Which tasks",
+  /** made: tasks this person gave someone else. */
+  tab: { todo: "To do", done: "Done", made: "Made by me" },
+  noneIn: { todo: "No tasks for you", done: "Nothing done yet", made: "You gave nobody a task" },
+  noneTextIn: {
+    todo: "When someone gives you a task, it shows here.",
+    done: "A task you finish moves here.",
+    made: "A task you give a colleague shows here until it is done.",
+  },
   due: (day: string) => `Due ${day}`,
   from: "From",
   client: "Individual",
@@ -30,14 +33,16 @@ const en = {
 
 const es: typeof en = {
   title: "Mis tareas",
-  backToMe: "Volver a Yo",
   backToTasks: "Volver a Mis tareas",
   lede: "Lo que la oficina o su BCBA le pidió hacer, lo más próximo primero.",
-  none: "No tiene tareas",
-  noneText: "Cuando alguien le dé una tarea, aparecerá aquí y en Yo.",
-  doneTitle: "Hechas hace poco",
-  meLine: (overdue, today, open) =>
-    overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : today ? `${today} para hoy` : open ? `${open} por hacer` : "Nada por hacer",
+  tabs: "Qué tareas",
+  tab: { todo: "Por hacer", done: "Hechas", made: "Creadas por mí" },
+  noneIn: { todo: "No tiene tareas", done: "Aún no hay tareas hechas", made: "No le ha dado tareas a nadie" },
+  noneTextIn: {
+    todo: "Cuando alguien le dé una tarea, aparecerá aquí.",
+    done: "Una tarea que termina pasa aquí.",
+    made: "Una tarea que le da a un colega aparece aquí hasta que esté hecha.",
+  },
   due: (day) => `Vence ${day}`,
   from: "De",
   client: "Persona",

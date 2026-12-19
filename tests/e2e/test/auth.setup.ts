@@ -151,7 +151,7 @@ setup("sign in every test login", async ({ browser }) => {
     await context.close();
   }
   for (const name of (Object.keys(LOGINS) as LoginName[]).filter((n) => LOGINS[n].app === "field" && (!only || only.includes(n)))) {
-    await withLockCode(browser, name, ORIGINS.field);
+    await withLockCode(browser, name, originOf(LOGINS[name]));
   }
 });
 
@@ -161,14 +161,15 @@ async function withLockCode(browser: Browser, name: LoginName, origin: string): 
   await keepUnlocked(context);
   const page = await context.newPage();
   await page.goto(`${origin}/`);
-  const asked = await page.getByRole("heading", { name: "Choose a lock code" }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  // Found by its boxes, not its words: the demo agency opens in Spanish. Choosing a code has two rows of six.
+  const cells = page.locator("[data-app-lock] input");
+  const asked = await cells.nth(6).waitFor({ timeout: 10_000 }).then(() => true, () => false);
   if (asked) {
-    const cells = page.locator("[data-app-lock] input");
     await cells.nth(0).click();
     await page.keyboard.type(LOCK_CODE);
     await cells.nth(6).click();
     await page.keyboard.type(LOCK_CODE);
-    await page.getByRole("button", { name: "Save lock code" }).click();
+    await page.locator("[data-app-lock] .btn-primary").click();
     await expect(page.locator("[data-app-lock]")).toHaveCount(0);
     await context.storageState({ path: stateFile(name) });
   }

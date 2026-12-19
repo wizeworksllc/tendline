@@ -24,7 +24,12 @@ const config: NextConfig = {
   deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   outputFileTracingRoot: resolve(process.cwd(), "../.."),
   // D-89: the page moved. A saved link to the old address still opens.
-  redirects: async () => [{ source: "/clients/:path*", destination: "/individuals/:path*", permanent: true }],
+  redirects: async () => [
+    { source: "/clients/:path*", destination: "/individuals/:path*", permanent: true },
+    // D-91: Me became Settings, and its lists became places of their own. Calendar events sent before link to the old supervision address.
+    { source: "/me/supervision", destination: "/supervision", permanent: true },
+    { source: "/me/:path*", destination: "/settings/:path*", permanent: true },
+  ],
 };
 
 export default config;

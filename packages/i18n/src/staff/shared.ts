@@ -2,6 +2,7 @@
 // apps/staff/lib and the components in apps/staff/components that many
 // screens use. Values arrive already formatted (times, days, amounts, units),
 // so each language only orders the words around them.
+import { possessive } from "../possessive.ts";
 import type { PrivatePayUnit, ServiceUnit } from "@tendline/contracts";
 
 const en = {
@@ -254,6 +255,27 @@ const en = {
     yours: "Your photo",
     yoursText: "Everyone at the agency sees it beside your name in the staff directory and on your staff record. Without one, your initials show.",
     noPerson: "Sign in as a staff member to add your own photo.",
+  },
+  /** VISIT-18: who the office assigned to a Regional Center or community partner. */
+  placePeople: {
+    title: "Assigned staff",
+    text: "These people see this place in the consultant app, with its details. Working with an individual here does not assign anyone.",
+    person: "Person",
+    since: "Since",
+    choose: "Choose a person",
+    assign: "Assign",
+    assignTitle: (place: string) => `Assign someone to ${place}`,
+    assignText: "They see this place in the consultant app until you end the assignment.",
+    end: "End",
+    endTitle: (name: string, place: string) => `End ${possessive(name)} assignment to ${place}?`,
+    ending: "Ending…",
+    keep: "Keep",
+    leaves: "The place leaves their list",
+    leavesText: "Unless an individual they work with is here: then it stays while that assignment lasts.",
+    stays: "Nothing else changes",
+    staysText: "Their visits, sessions, notes and individuals stay as they are.",
+    none: "Nobody assigned",
+    noneText: "A person who works with an individual here sees the place anyway.",
   },
   removing: {
     working: "Working out what this changes…",
@@ -523,6 +545,26 @@ const es: Words = {
     yours: "Su foto",
     yoursText: "Todo el personal de la agencia la ve junto a su nombre en el directorio y en su expediente. Sin foto, se muestran sus iniciales.",
     noPerson: "Inicie sesión como miembro del personal para agregar su propia foto.",
+  },
+  placePeople: {
+    title: "Personal asignado",
+    text: "Estas personas ven este lugar en la aplicación de consultores, con sus datos. Trabajar con una persona que está aquí no asigna a nadie.",
+    person: "Persona",
+    since: "Desde",
+    choose: "Elija a una persona",
+    assign: "Asignar",
+    assignTitle: (place) => `Asignar a alguien a ${place}`,
+    assignText: "Verá este lugar en la aplicación de consultores hasta que termine la asignación.",
+    end: "Terminar",
+    endTitle: (name, place) => `¿Terminar la asignación de ${name} a ${place}?`,
+    ending: "Terminando…",
+    keep: "Conservar",
+    leaves: "El lugar sale de su lista",
+    leavesText: "Salvo que una persona con quien trabaja esté aquí: entonces sigue en la lista mientras dure esa asignación.",
+    stays: "Nada más cambia",
+    staysText: "Sus visitas, sesiones, notas y personas quedan igual.",
+    none: "Nadie asignado",
+    noneText: "Quien trabaja con una persona que está aquí ve el lugar de todos modos.",
   },
   removing: {
     working: "Calculando qué cambia…",

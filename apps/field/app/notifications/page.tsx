@@ -2,12 +2,12 @@ import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } fro
 import { noticeDays, type NotificationKind } from "@tendline/contracts";
 import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, ChevronRight, FileClock, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, ShieldAlert, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { LinkTabs } from "@/components/link-tabs";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
 import { readAllNotices } from "./actions";
 import { getNotifications } from "./data";
-import { fieldHref } from "./href";
+import { fieldHref, isOwn } from "./href";
 import { NoticeLink } from "./notice-link";
 
 export async function generateMetadata() {
@@ -41,31 +41,36 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   message_received: MessagesSquare,
 };
 
-
 /**
  * PLAT-04: the consultant's notices, newest first, under a heading for each day
  * on the reader's clock (Today, Yesterday, then the day), with only the time on
  * each row, as on the staff Notices page. A visit sent back opens its note;
- * other notices are the office's to act on, so they only inform.
+ * other notices are the office's to act on, so they only inform. Unread first; All holds the read ones too.
  */
-export default async function NotificationsPage() {
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const all = (await searchParams).tab === "all";
   const [list, today, { t, terms, f }] = await Promise.all([getNotifications(), readerToday(), getWords()]);
+  const shown = all ? list.items : list.items.filter((n) => !n.read);
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.notices.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
+      <AppBar title={t.notices.title} />
+      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-prose text-sm text-secondary md:text-base">
-            {list.unread ? t.notices.unread(list.unread) : t.notices.noneUnread}.
-          </p>
+          <LinkTabs
+            label={t.notices.tabs}
+            tabs={[
+              { label: t.notices.unreadTab, href: "/notifications", count: list.unread, current: !all },
+              { label: t.notices.allTab, href: "/notifications?tab=all", current: all },
+            ]}
+          />
           {list.unread > 0 && (
             <form action={readAllNotices}>
               <Button type="submit">{t.notices.markAll}</Button>
             </form>
           )}
         </div>
-        {list.items.length ? (
-          noticeDays(list.items, today).map((d) => (
+        {shown.length ? (
+          noticeDays(shown, today).map((d) => (
             <section key={d.day} aria-labelledby={`day-${d.day}`} className="flex flex-col gap-2">
               <Heading level={2} size={5} id={`day-${d.day}`}>
                 {d.when === "today" ? t.notices.today : d.when === "yesterday" ? t.notices.yesterday : f.label(f.longDay(d.day))}
@@ -83,7 +88,7 @@ export default async function NotificationsPage() {
                           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className={n.read ? "text-secondary" : "font-semibold"}>{title}</span>
                             <span className="text-sm text-secondary">
-                              {n.subject ? [n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : t.notices.gone}
+                              {n.subject ? [n.subject, n.service && terms.service[n.service]].filter(Boolean).join(" · ") : isOwn(n) ? "" : t.notices.gone}
                               {!href && n.subject ? ` · ${t.notices.atOffice}` : ""}
                             </span>
                             <span className="flex items-center gap-2 text-sm text-secondary">
@@ -120,7 +125,7 @@ export default async function NotificationsPage() {
         ) : (
           <Card>
             <CardBody>
-              <EmptyState icon={<Bell aria-hidden />} title={t.notices.empty} description={t.notices.emptyText} />
+              <EmptyState icon={<Bell aria-hidden />} title={list.items.length ? t.notices.allRead : t.notices.empty} description={list.items.length ? t.notices.allReadText : t.notices.emptyText} />
             </CardBody>
           </Card>
         )}

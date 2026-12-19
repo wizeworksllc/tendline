@@ -120,7 +120,6 @@ export function DateField({
       aria-label={labelledBy ? undefined : ariaLabel}
       aria-describedby={describedBy}
       aria-invalid={invalid || undefined}
-      aria-required={required || undefined}
       className={`relative ${className ?? "w-full"}`}
       data-date-field={mode}
     >

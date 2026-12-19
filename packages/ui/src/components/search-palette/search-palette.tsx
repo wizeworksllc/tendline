@@ -25,6 +25,8 @@ export interface PaletteRecord {
   description?: string;
   /** Initials for the avatar. */
   initials: string;
+  /** For a record that is not a person, such as a Regional Center: its icon, in place of the initials. */
+  icon?: LucideIcon;
   /** More words that find it, e.g. the UCI. */
   keywords?: string[];
   href: string;
@@ -73,7 +75,9 @@ export function SearchPalette({ open, onOpenChange, places, loadRecords, onGo, l
         group: r.group,
         ...(r.description ? { description: r.description } : {}),
         ...(r.keywords ? { keywords: r.keywords } : {}),
-        icon: (
+        icon: r.icon ? (
+          <r.icon aria-hidden />
+        ) : (
           <Avatar size="xs" aria-hidden>
             {r.initials}
           </Avatar>

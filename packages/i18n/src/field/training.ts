@@ -2,7 +2,6 @@
 
 const en = {
   title: "My training",
-  backToMe: "Back to Me",
   backToTraining: "Back to My training",
   lede: "Short lessons from the office. Watch or read each one, then answer a few questions.",
   noCourses: "No courses for you",
@@ -17,7 +16,6 @@ const en = {
 
 const es: typeof en = {
   title: "Mi capacitación",
-  backToMe: "Volver a Yo",
   backToTraining: "Volver a Mi capacitación",
   lede: "Lecciones cortas de la oficina. Vea o lea cada una y luego conteste unas preguntas.",
   noCourses: "No tiene cursos",

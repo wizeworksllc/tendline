@@ -235,7 +235,7 @@ test.describe("flow 2: a field visit", () => {
     const next = page.locator(".card").filter({ has: page.locator(`a[href="/visits/${visitId}/check-in"]`) });
     const row = page.locator(`a[href="/visits/${visitId}"]`).filter({ hasNotText: "Open the visit" });
     const visit = next.or(row);
-    const left = /\b40 (h|units) left\b/;
+    const left = /\b40 (hours|units) left\b/;
     await expect(visit.getByText(left)).toBeVisible();
     for (const width of [820, 1280]) {
       await page.setViewportSize({ width, height: 900 });

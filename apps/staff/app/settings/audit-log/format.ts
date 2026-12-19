@@ -125,6 +125,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return e.entityId ? { text: kind, href: `/billing/private-pay/${e.entityId}` } : list("/billing/private-pay");
     case "facility":
       return { text: `${kind} · ${e.name ?? w.removed}`, href: e.entityId ? `/community-partners/${e.entityId}` : "/community-partners" };
+    // VISIT-18: the person who was assigned, or whose assignment ended.
+    case "place_assignment":
+      return { text: e.name ? `${kind} · ${e.name}` : kind, href: null };
     case "facility_session":
       return { text: `${kind} · ${e.name ?? w.removed}`, href: "/community-partners" };
     case "regional_center":

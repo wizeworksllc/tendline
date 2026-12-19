@@ -21,6 +21,8 @@ import { supervision } from "./supervision.ts";
 import { tasks } from "./tasks.ts";
 import { training } from "./training.ts";
 import { visit } from "./visit.ts";
+import { work } from "./work.ts";
+import { people } from "../staff/people.ts";
 
 const pick = (lang: Lang) => ({
   ...frame[lang],
@@ -42,6 +44,10 @@ const pick = (lang: Lang) => ({
   supervision: supervision[lang],
   /** Team messages (MSG-01 to MSG-04): the same words as the staff app. */
   chat: chat[lang],
+  /** Schedule, session notes, places, mileage and settings (D-91). */
+  ...work[lang],
+  /** STAFF-05 to STAFF-07: own documents and steps, and the directory: the same words as the staff app. */
+  people: people[lang],
 });
 
 export type FieldWords = ReturnType<typeof pick>;

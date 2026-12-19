@@ -3,7 +3,6 @@ import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wize
 import type { ContentKind, ContentRow } from "@tendline/contracts";
 import { ChevronRight, MessageCircleQuestion, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
@@ -31,7 +30,7 @@ export default async function LibraryPage() {
 
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={t.notices.backToMe} />} title={t.library.title} />
+      <AppBar title={t.library.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         <SavedCopy />
         {live.length === 0 ? (

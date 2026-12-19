@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { Receipt } from "@tendline/ui/icons";
 import { Definitions } from "@/components/definitions";
+import { PlacePeople } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -162,6 +163,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </CardBody>
         )}
       </Card>
+
+      {can.placeAssignments && <PlacePeople kind="customer" id={cu.id} name={cu.name} path={`${BASE}/customers/${cu.id}`} active={cu.active} />}
     </article>
   );
 }

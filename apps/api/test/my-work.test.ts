@@ -1,0 +1,128 @@
+// NAV-15 SCHED-05 VISIT-19 EXP-05 (D-91): the consultant app's own lists.
+// Synthetic people only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import type { ClientDetail, FacilityList, MyNotes, MySchedule, MyStatus, MyTravel, RegionalCenterDetail, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+const send = (path: string, method = "GET", body?: object, staff?: string) =>
+  createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true }).request(`http://x/api/v1${path}`, {
+    method,
+    headers: { host: "app.demo.localhost", "content-type": "application/json", ...(staff ? { "x-tendline-dev-staff": staff } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+const json = async <T>(res: Response | Promise<Response>) => (await (await res).json()) as T;
+const mine = <T>(path: string, staff: string) => json<T>(send(path, "GET", undefined, staff));
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+let tenantId: string;
+let cam: string;
+let noa: string;
+let clientId: string;
+let auth: string;
+let facility: string;
+/** Visit IDs by what they are. */
+const visit: Record<string, string> = {};
+let session: string;
+
+const run = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
+/** A visit `hours` from now, one hour long, with its check-in and check-out when it has them. */
+async function addVisit(key: string, staff: string, hours: number, status: string, times: { in?: boolean; out?: boolean } = {}) {
+  const start = sql`now() + make_interval(hours => ${hours}::int)`;
+  const [row] = await run<{ id: string }>(sql`insert into app.visits (authorization_id, client_id, staff_id, scheduled_start, scheduled_end, status, location_type, cancel_reason, check_in_at, check_out_at)
+    values (${auth}, ${clientId}, ${staff}, ${start}, ${start} + interval '1 hour', ${status}, 'home', ${status === "cancelled" ? "Rain" : null},
+      ${times.in ? start : sql`null`}, ${times.out ? sql`${start} + interval '50 minutes'` : sql`null`}) returning id`);
+  visit[key] = row!.id;
+}
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({
+    ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"),
+    tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)),
+    withLocalDomains: true,
+  });
+  tenantId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+  const person = async (name: string) =>
+    (await json<StaffDetail>(send("/staff", "POST", { name, email: `${name.toLowerCase().replace(/ /g, ".")}@demo.example.test`, roles: ["consultant"], title: "Consultant" }))).id;
+  cam = await person("Cam Consultant");
+  noa = await person("Noa Consultant");
+  const centerId = (await json<{ items: RegionalCenterSummary[] }>(send("/settings/regional-centers"))).items[0]!.id;
+  const center = await json<RegionalCenterDetail>(send(`/settings/regional-centers/${centerId}`));
+  clientId = (await json<ClientDetail>(send("/clients", "POST", { firstName: "Ana", lastName: "Fixture", dob: "2012-03-03", regionalCenterId: centerId, services: ["consulting"] }))).id;
+  auth = (
+    await json<ClientDetail>(send(`/clients/${clientId}/authorizations`, "POST", { vendorServiceId: center.services[0]!.id, number: "55500191", startDate: day(-60), endDate: day(60), unitsAuthorized: 80 }))
+  ).authorizations[0]!.id;
+  facility = (await json<FacilityList>(send("/settings/facilities", "POST", { name: "Maple Home", type: "group_home", addressLine: "1 Fake Lane", city: "Fresno", zip: "93701" }))).items[0]!.id;
+
+  await addVisit("ahead", cam, 48, "scheduled");
+  await addVisit("cancelled", cam, 50, "cancelled");
+  await addVisit("theirs", noa, 52, "scheduled");
+  await addVisit("unfinished", cam, -5, "in_progress", { in: true, out: true });
+  await addVisit("back", cam, -30, "sent_back", { in: true, out: true });
+  await addVisit("sent", cam, -54, "submitted", { in: true, out: true });
+  session = (
+    await run<{ id: string }>(sql`insert into app.facility_sessions (facility_id, staff_id, service, scheduled_start, scheduled_end)
+      values (${facility}, ${cam}, 'training', now() + interval '47 hours', now() + interval '48 hours') returning id`)
+  )[0]!.id;
+}, 120_000);
+
+afterAll(async () => {
+  await t?.drop();
+});
+
+describe("NAV-15 the consultant app's own lists (D-91)", () => {
+  it("SCHED-05 shows a person their own visits and sessions in the days asked for, and nobody else's", async () => {
+    const s = await mine<MySchedule>(`/me/schedule?from=${day(1)}&to=${day(4)}`, cam);
+    expect(s.visits.map((v) => v.id)).toEqual([visit.ahead]);
+    expect(s.sessions.map((x) => x.id)).toEqual([session]);
+    expect((await mine<MySchedule>(`/me/schedule?from=${day(1)}&to=${day(4)}`, noa)).visits.map((v) => v.id)).toEqual([visit.theirs]);
+  });
+
+  it("SCHED-05 shows this week, Monday to Sunday, with no days asked for, and never more than six weeks", async () => {
+    const week = await mine<MySchedule>("/me/schedule?from=nonsense", cam);
+    expect(new Date(`${week.from}T12:00:00Z`).getUTCDay()).toBe(1);
+    expect(week.from <= week.today && week.today <= week.to).toBe(true);
+    const long = await mine<MySchedule>("/me/schedule?from=2027-01-01&to=2028-01-01", cam);
+    expect(long.to).toBe("2027-02-11");
+  });
+
+  it("VISIT-19 sorts the person's notes by where they stand", async () => {
+    const list = await mine<MyNotes>("/me/notes", cam);
+    expect(list).toMatchObject({ view: "to_finish", counts: { to_finish: 1, sent_back: 1, review: 1, approved: 0 } });
+    expect(list.items.map((v) => v.id)).toEqual([visit.unfinished]);
+    expect((await mine<MyNotes>("/me/notes?view=sent_back", cam)).items.map((v) => v.id)).toEqual([visit.back]);
+    expect((await mine<MyNotes>("/me/notes?view=review", cam)).items.map((v) => v.id)).toEqual([visit.sent]);
+    expect((await mine<MyNotes>("/me/notes", noa)).counts).toEqual({ to_finish: 0, sent_back: 0, review: 0, approved: 0 });
+  });
+
+  it("NAV-15 counts the notes to finish or fix, and the visit under way", async () => {
+    expect(await mine<MyStatus>("/me/status", cam)).toEqual({ underWay: null, notes: 2 });
+    await addVisit("now", noa, -1, "in_progress", { in: true });
+    const s = await mine<MyStatus>("/me/status", noa);
+    expect(s.notes).toBe(0);
+    expect(s.underWay?.kind).toBe("visit");
+    expect(s.underWay!.minutes).toBeGreaterThanOrEqual(60);
+  });
+
+  it("EXP-05 adds up a month of the person's own mileage and expenses", async () => {
+    await run(sql`insert into app.mileage_rates (rate_mills, effective_from) values (700, '2020-01-01') on conflict do nothing`);
+    await run(sql`insert into app.trips (visit_id, from_kind, claimed_miles, calculated_miles, rate_mills) values (${visit.sent}, 'none', 12.4, 12.4, 700)`);
+    await run(sql`insert into app.visit_expenses (visit_id, category, amount_cents, note) values (${visit.sent}, 'parking', 650, 'Garage')`);
+    const [when] = await run<{ month: string }>(sql`select to_char(scheduled_start at time zone 'America/Los_Angeles', 'YYYY-MM') as month from app.visits where id = ${visit.sent}`);
+    const travel = await mine<MyTravel>(`/me/travel?month=${when!.month}`, cam);
+    expect(travel.items).toMatchObject([{ id: visit.sent, kind: "visit", name: "Ana Fixture", miles: 12.4, mileageCents: 868, expenses: [{ category: "parking", amountCents: 650, note: "Garage", receipt: false }] }]);
+    expect(travel.totals).toEqual({ miles: 12.4, mileageCents: 868, expensesCents: 650 });
+    expect((await mine<MyTravel>(`/me/travel?month=${when!.month}`, noa)).items).toEqual([]);
+  });
+
+  it("PLAT-03 NAV-15 records a read of each list, with how many and no names", async () => {
+    const rows = await run<{ list: string; detail: string }>(sql`select detail->>'list' as list, detail::text as detail from app.audit_events where detail->>'list' like 'my\\_%'`);
+    for (const list of ["my_schedule", "my_notes:to_finish", "my_travel"]) expect(rows.some((r) => r.list === list), list).toBe(true);
+    expect(rows.every((r) => !r.detail.includes("Fixture"))).toBe(true);
+  });
+});

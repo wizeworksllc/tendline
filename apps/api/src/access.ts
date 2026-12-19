@@ -37,6 +37,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // Search reads client names.
   [READ, p("/search-index"), need("client_details", "read")],
 
+  // VISIT-18 (D-91): who is assigned to a Regional Center or community partner. A person's own places are under /me.
+  [READ, p("/place-assignments"), needAll("place_assignments", "read")],
+  [WRITE, p("/place-assignments(/:id/end)?"), needAll("place_assignments", "write")],
+
   // Clients and what hangs off them.
   [["POST"], p("/clients/search"), need("client_details", "read")],
   // A new client is intake, like accepting a referral: a BCBA edits their own clients but does not open records.

@@ -42,6 +42,7 @@ import { seedFieldDay } from "./field.ts";
 import { fillPaidMiles, fillTrips, seedPayroll } from "./payroll.ts";
 import { seedPortal } from "./portal.ts";
 import { seedTesters } from "./testers.ts";
+import { seedPlaces } from "./places.ts";
 import { seedStorage } from "./storage.ts";
 import { seedPrivatePay } from "./private-pay.ts";
 import { DEV_COURSES, seedStaffTraining } from "./training.ts";
@@ -506,6 +507,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // PLAT-10: the agency's own testers, last, so the rest of the seed is the same without them. Their
       // consultants get credentials, start points and a facility session each day, like everyone else.
       for (const line of await withTenant(db, { tenantId: t.id }, (tx) => seedTesters(tx, t.slug))) lines.push(`${t.slug}: ${line}`);
+      // VISIT-18: who the office assigned to a Regional Center or community partner.
+      for (const line of await withTenant(db, { tenantId: t.id }, (tx) => seedPlaces(tx, t.slug))) lines.push(`${t.slug}: ${line}`);
       for (const parent of TESTER_PARENTS) {
         const theirs = await withTenant(db, { tenantId: t.id }, (tx) => seedFamilyGoals(tx, t.slug, parent.email));
         if (theirs) lines.push(`${t.slug}: ${theirs} goals for ${parent.name}'s client`);

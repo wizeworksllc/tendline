@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import { ChevronRight, ShieldAlert } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
@@ -19,7 +18,7 @@ export default async function IncidentsPage() {
   const w = t.incidents;
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={w.backToMe} />} title={w.title} />
+      <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
