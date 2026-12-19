@@ -3,9 +3,12 @@
 
 const en = {
   title: "Notices",
-  backToMe: "Back to Me",
   unread: (n: number) => (n === 1 ? "1 unread" : `${n} unread`),
-  noneUnread: "Nothing unread",
+  tabs: "Which notices",
+  unreadTab: "Unread",
+  allTab: "All",
+  allRead: "Nothing unread",
+  allReadText: "You have read every notice. Open All to see them again.",
   /** Day headings over the list, on the reader's clock. Earlier days use f.longDay. */
   today: "Today",
   yesterday: "Yesterday",
@@ -22,9 +25,12 @@ const en = {
 
 const es: typeof en = {
   title: "Avisos",
-  backToMe: "Volver a Yo",
   unread: (n) => (n === 1 ? "1 sin leer" : `${n} sin leer`),
-  noneUnread: "Nada sin leer",
+  tabs: "Qué avisos",
+  unreadTab: "Sin leer",
+  allTab: "Todos",
+  allRead: "Nada sin leer",
+  allReadText: "Ya leyó todos los avisos. Abra Todos para verlos de nuevo.",
   today: "Hoy",
   yesterday: "Ayer",
   isNew: "Nuevo",

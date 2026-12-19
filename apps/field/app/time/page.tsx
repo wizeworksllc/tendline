@@ -1,36 +1,60 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { TimeEntryStatus } from "@tendline/contracts";
+import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatTitle, StatValue } from "@wizeworks/silicaui-react";
+import type { MyDay, TimeEntryStatus } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { Clock } from "@tendline/ui/icons";
+import { StatStrip } from "@tendline/ui/stat-strip";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
+import { read } from "@/lib/read";
 import { getMyTime } from "./data";
+import { TimeTabs } from "./tabs";
 import { TimeForm } from "./time-form";
 
 export async function generateMetadata() {
-  const { lang } = await getWords();
-  return { title: hoursWords(lang).time.mine };
+  return { title: (await getWords()).t.travel.tabs };
 }
 
 // Waiting is quiet: nothing for the person to do yet.
 const TONE: Record<TimeEntryStatus, Tone> = { submitted: "muted", approved: "ok", sent_back: "warning" };
 
 /**
- * TIME-01 to TIME-03 (D-70): work outside visits, logged from the phone. The
- * form first, then the last two months; an entry not approved yet opens to
- * fix it, the reason it was sent back beside it.
+ * TIME-01 to TIME-03 (D-70, D-91): this week's hours, then work outside
+ * visits. The form first, then the last two months; an entry not approved yet
+ * opens to fix it, the reason it was sent back beside it. From 56rem of page
+ * the form sits beside the list. Mileage and expenses are the other tab.
  */
 export default async function MyTimePage() {
-  const [mine, { lang, t, terms, f }] = await Promise.all([getMyTime(), getWords()]);
+  const [mine, day, { lang, t, terms, f }] = await Promise.all([getMyTime(), read<MyDay>("/me/day"), getWords()]);
   const w = hoursWords(lang).time;
+  // Hours with one decimal, as on Today: three numbers share a phone's width.
+  const hours = (minutes: number) => t.travel.hours(f.number(minutes / 60, 1));
+
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={t.training.backToMe} />} title={w.mine} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
+      <AppBar title={t.travel.tabs} />
+      <main className={`${PAGE} @container flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+        <TimeTabs current="time" t={t} />
+        <section aria-labelledby="this-week" className="flex flex-col gap-3">
+          <Heading level={2} size={5} id="this-week">{t.travel.thisWeek}</Heading>
+          <StatStrip label={t.travel.thisWeek}>
+            <Stat>
+              <StatTitle>{t.travel.visitTime}</StatTitle>
+              <StatValue className="tabular-nums">{hours(day.week.minutes)}</StatValue>
+            </Stat>
+            <Stat>
+              <StatTitle>{t.travel.otherTime}</StatTitle>
+              <StatValue className="tabular-nums">{hours(mine.weekMinutes)}</StatValue>
+            </Stat>
+            <Stat>
+              <StatTitle>{t.travel.total}</StatTitle>
+              <StatValue className="tabular-nums">{hours(day.week.minutes + mine.weekMinutes)}</StatValue>
+            </Stat>
+          </StatStrip>
+        </section>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+        <div className="flex flex-col gap-4 md:gap-5 @4xl:grid @4xl:grid-cols-[24rem_minmax(0,1fr)] @4xl:items-start">
         {mine.kinds.length > 0 && (
           <section aria-labelledby="log-time" className="flex flex-col gap-3">
             <Heading level={2} size={5} id="log-time">{w.log}</Heading>
@@ -42,10 +66,7 @@ export default async function MyTimePage() {
           </section>
         )}
         <section aria-labelledby="my-time" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Heading level={2} size={5} id="my-time">{w.mine}</Heading>
-            <span className="text-sm text-secondary">{w.weekTotal(f.duration(mine.weekMinutes))}</span>
-          </div>
+          <Heading level={2} size={5} id="my-time">{w.mine}</Heading>
           <Card className="overflow-hidden">
             {mine.items.length ? (
               <List aria-labelledby="my-time">
@@ -75,6 +96,7 @@ export default async function MyTimePage() {
             )}
           </Card>
         </section>
+        </div>
       </main>
     </>
   );

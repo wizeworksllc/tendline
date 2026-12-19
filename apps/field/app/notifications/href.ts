@@ -1,9 +1,25 @@
-import type { Notification } from "@tendline/contracts";
+import type { Notification, NotificationKind } from "@tendline/contracts";
+
+/** Kinds whose address is the same in this app, while the record is still on file. */
+// slop-ok: which kinds open here, as ICON says which icon; the kinds are in contracts
+const SAME: readonly NotificationKind[] = ["content_reminder", "content_published", "task_assigned", "task_overdue", "question_answered", "incident_reviewed"];
+/** Kinds about the person themselves: no record to name, and a place of their own here. */
+// slop-ok: as above
+const OWN: readonly NotificationKind[] = ["message_received", "time_sent_back", "time_off_approved", "time_off_declined"];
+
+/** True for a notice that names no record on purpose, so nothing is missing from it. */
+export const isOwn = (n: Pick<Notification, "kind">) => OWN.includes(n.kind);
 
 /**
  * Where a notice opens in the consultant app: a visit sent back opens its
- * note, a news item opens the item, a task opens the task (TASK-01, TASK-03), an answered question opens it (CONTENT-10), a reviewed incident opens it (QA-02), a message opens its conversation (MSG-02). Other notices are the office's to act on,
- * so they only inform (null).
+ * note; a news item, a task, an answered question and a reviewed incident open
+ * themselves; a message opens its conversation (MSG-02); time sent back and
+ * time off open their pages. Other notices are the office's to act on, so
+ * they only inform (null).
  */
-export const fieldHref = (n: Notification): string | null =>
-  n.kind === "message_received" ? n.href : n.kind === "visit_sent_back" && n.subject ? `${n.href}/note` : (n.kind === "content_reminder" || n.kind === "content_published" || n.kind === "task_assigned" || n.kind === "task_overdue" || n.kind === "question_answered" || n.kind === "incident_reviewed") && n.subject ? n.href : null;
+export function fieldHref(n: Notification): string | null {
+  if (isOwn(n)) return n.href;
+  if (!n.subject) return null;
+  if (n.kind === "visit_sent_back") return `${n.href}/note`;
+  return SAME.includes(n.kind) ? n.href : null;
+}

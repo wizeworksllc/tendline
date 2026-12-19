@@ -859,6 +859,7 @@ const en: Terms = {
     supervision: "Supervision",
     staff_messages: "Team messages",
     diagnoses: "Diagnoses",
+    place_assignments: "Center and partner assignments",
   },
   accessLevel: { read: "See", write: "Change", approve: "Approve" },
   accessScope: {
@@ -923,6 +924,7 @@ const en: Terms = {
     import: "Import",
     company_event: "Calendar event",
     calendar_connection: "Calendar connection",
+    place_assignment: "Center or partner assignment",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1530,6 +1532,7 @@ const es: Terms = {
     supervision: "Supervisión",
     staff_messages: "Mensajes del equipo",
     diagnoses: "Diagnósticos",
+    place_assignments: "Asignación a centros y socios",
   },
   accessLevel: { read: "Ver", write: "Cambiar", approve: "Aprobar" },
   accessScope: {
@@ -1594,6 +1597,7 @@ const es: Terms = {
     import: "Importación",
     company_event: "Evento del calendario",
     calendar_connection: "Conexión de calendario",
+    place_assignment: "Asignación a un centro o socio",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",

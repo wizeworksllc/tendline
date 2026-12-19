@@ -17,7 +17,6 @@ export async function saveTime(id: string | null, _prev: TimeFormState, form: Fo
   if (res.status === 400) return { error: ((await res.json()) as ApiError).error.message, values: values(form) };
   if (!res.ok) throw new Error(`${id ? "PATCH" : "POST"} /me/time failed with ${res.status}`);
   revalidatePath("/time");
-  revalidatePath("/me");
   redirect("/time");
 }
 
@@ -27,6 +26,5 @@ export async function removeTime(id: string): Promise<TimeFormState> {
   if (res.status === 400) return { error: ((await res.json()) as ApiError).error.message };
   if (!res.ok) throw new Error(`DELETE /me/time/:id failed with ${res.status}`);
   revalidatePath("/time");
-  revalidatePath("/me");
   redirect("/time");
 }

@@ -25,7 +25,6 @@ export async function askTimeOff(prev: TimeOffFormState, form: FormData): Promis
   if (res.status === 400) return { error: ((await res.json()) as ApiError).error.message, values: values(form), sent: prev?.sent ?? 0 };
   if (!res.ok) throw new Error(`POST /me/time-off failed with ${res.status}`);
   revalidatePath("/time-off");
-  revalidatePath("/me");
   return { sent: (prev?.sent ?? 0) + 1 };
 }
 
@@ -35,6 +34,5 @@ export async function withdrawTimeOff(id: string): Promise<string | null> {
   if (res.status === 400) return ((await res.json()) as ApiError).error.message;
   if (!res.ok) throw new Error(`POST /me/time-off/:id/withdraw failed with ${res.status}`);
   revalidatePath("/time-off");
-  revalidatePath("/me");
   return null;
 }

@@ -43,7 +43,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
 
   return (
     <>
-      <AppBar start={<BackLink href={many ? "/training" : "/me"} label={many ? t.training.backToTraining : t.training.backToMe} />} title={title} />
+      {/* One course opens straight from My training, so there is no list to go back to. */}
+      <AppBar start={many ? <BackLink href="/training" label={t.training.backToTraining} /> : undefined} title={title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">

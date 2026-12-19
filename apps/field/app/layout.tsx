@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
-import { FieldDock } from "@/components/field-dock";
-import { unreadMessages } from "@/app/conversations/data";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
-import { SIDEBAR_COOKIE } from "@/lib/places";
+import { SearchProvider } from "@/components/search";
+import { fieldLive } from "@/lib/live";
+import { placesFor, SECTIONS, SIDEBAR_COOKIE } from "@/lib/places";
 import { OutboxSync } from "@/components/outbox-sync";
 import { ServiceWorker } from "@/components/service-worker";
 import { TimeZone } from "@/components/time-zone";
@@ -48,8 +48,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { lang, t } = await getWords();
   // PLAT-01 app lock: only for someone signed in.
   const me = bare ? null : await currentUser();
-  // MSG-03: unread team messages, on Chat in the dock and the sidebar.
-  const unread = me && branding ? await unreadMessages() : 0;
 
   if (!branding) {
     const paused = await getPaused();
@@ -99,16 +97,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {bare ? (
             children
           ) : (
-            <>
-              {/* Under 1024 px the dock at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
+            <SearchProvider label={navText("search", lang, branding.terminology)}>
+              {/* Under 1024 px the dock and More at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
-                <FieldSidebar data={await sidebarData(branding, lang, t, unread)} />
+                <FieldSidebar data={await sidebarData(branding, lang)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
-              <FieldDock unread={unread} />
               <OutboxSync />
               {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}
-            </>
+            </SearchProvider>
           )}
           <ServiceWorker />
           {/* REL-16: "A new version is ready" once a newer release is live. */}
@@ -124,10 +121,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 
 /** The sidebar's words, agency and person, read on the server for the first paint. */
-async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<ReturnType<typeof getWords>>["t"], unread: number): Promise<FieldSidebarData> {
-  const [me, saved] = await Promise.all([currentUser(), cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value)]);
+async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<FieldSidebarData> {
+  const [me, saved, live] = await Promise.all([currentUser(), cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value), fieldLive()]);
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   const role = me?.roles.includes("consultant") ? "consultant" : me?.roles[0];
+  const places = placesFor(me?.roles ?? []);
   return {
     tenant: {
       name: branding.displayName,
@@ -136,13 +134,18 @@ async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<Ret
       switchable: false,
       href: "/",
     },
-    user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "" },
+    user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "", settingsHref: "/settings" },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
-    places: { today: nav("today"), clients: nav("clients"), crisis: nav("crisis"), chat: t.places.chat, me: t.places.me },
-    unread,
-    unreadLabel: t.places.unreadWord,
+    sections: SECTIONS.map((s) => ({
+      id: s.id,
+      ...(s.labelKey ? { label: nav(s.labelKey) } : {}),
+      items: places
+        .filter((p) => p.section === s.id)
+        .map((p) => ({ id: p.id, label: nav(p.labelKey), ...(p.dockLabelKey ? { dockLabel: nav(p.dockLabelKey) } : {}), ...(p.count ? { countLabel: nav(p.count.labelKey) } : {}) })),
+    })),
+    live,
     labels: {
-      nav: t.places.main,
+      nav: nav("main"),
       collapse: nav("collapse"),
       expand: nav("expand"),
       search: nav("search"),
@@ -153,5 +156,6 @@ async function sidebarData(branding: Branding, lang: "en" | "es", t: Awaited<Ret
       more: nav("more"),
       ...(me ? { signOut: authWords(lang).signOut } : {}),
     },
+    palette: { placeholder: nav("fieldSearchPlaceholder"), empty: nav("fieldSearchEmpty"), places: nav("goTo") },
   };
 }

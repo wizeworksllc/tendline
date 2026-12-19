@@ -61,6 +61,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | EXP-02 | M | Edit with reason | Consultant can adjust miles with a reason; edits over a threshold flag the visit |
 | EXP-03 | M | Other expenses | Optional expense lines with category, amount and receipt photo |
 | EXP-04 | M | Reimbursement rate | Rate per mile set by T&K in settings, effective-dated |
+| EXP-05 | B | My mileage and expenses | In the consultant app a person sees a month of their own miles, what they pay, and their expenses with receipts, and the totals |
 
 ## APPR: Approvals
 
@@ -251,6 +252,7 @@ T&K's Statement of Work brief (36 sections, describing what they expected of the
 | SCHED-02 | B | Checks on every repeat | Each repeat runs the same checks as one booking: the authorization's dates and units (AUTH-05), holidays, the person's other bookings and approved time off (PTO-03). Before saving, the office sees which dates would be skipped and why, and saves the rest |
 | SCHED-03 | B | Staff availability | Each person who delivers visits has weekly hours they can work, set by the office or by themselves; booking outside them asks first |
 | SCHED-04 | B | Client availability | A client has times that suit them (days and hours) and times that do not; booking outside them asks first. The Clients profile shows them |
+| SCHED-05 | B | My schedule | In the consultant app a person sees their own visits and facility sessions by week, month or list, with the agency's holidays and events and their own days off |
 
 ### PTO: Time off
 
@@ -336,7 +338,8 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | --- | --- | --- | --- |
 | VISIT-16 | B | Service log PDF | A visit with a signed note downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, the note field by field, behaviors counted, goal data (GOAL-03), who signed and when, and who approved. The file name and PDF title carry no client name. Opening it is audited |
 | VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page |
-
+| VISIT-18 | B | Assigned places | Owner and Operations assign a staff member to a Regional Center or community partner, and end it. In the consultant app a person sees the places they are assigned to and the places of the individuals they work with now, only while either lasts. At a place they see their own individuals in full and everyone else by initials (D-91) |
+| VISIT-19 | B | Session notes list | In the consultant app a person sees their own notes by where each stands: to finish, sent back, in review, approved. The sidebar counts the ones to finish or fix |
 ### RPT: Clinical report deadlines
 
 Working answer to brief sections 17 and 18 ([D-69](../06-decisions/decision-log.md)).
@@ -378,7 +381,7 @@ Event content confirmed by Brandon; the rest is a working answer ([D-86](../06-d
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | CAL-01 | B | Switch | Calendar sync is an add-on the operator turns on per agency (`calendar_sync`, off by default; TEN-08). Then Owner and Operations turn it on in Settings: Calendar sync and choose the providers (Google, Microsoft 365). The page shows an example event exactly as it is sent, and says plainly when no provider is set up on the server |
-| CAL-02 | B | Connect | Each staff member connects one calendar of their own, from Settings: My calendar in the staff app or Me: My calendar in the consultant app, through the provider's own sign-in. The page shows connected, needs attention or not connected, the account, when it last updated and how many events it holds. Disconnecting removes the events Tendline made; a person made inactive is disconnected the same way |
+| CAL-02 | B | Connect | Each staff member connects one calendar of their own, from Settings: My calendar in the staff app or Settings: My calendar in the consultant app, through the provider's own sign-in. The page shows connected, needs attention or not connected, the account, when it last updated and how many events it holds. Disconnecting removes the events Tendline made; a person made inactive is disconnected the same way |
 | CAL-03 | B | What goes | One way only, Tendline to the calendar: the person's own visits, facility sessions, supervision they are in, approved time off and company events meant for them, from 7 days back to 60 days ahead. Changes follow within a few minutes. Only what changed is sent. A calendar that refuses marks the connection Needs attention with a plain reason and is tried again later; it never stops anything in Tendline |
 | CAL-04 | B | No client data | An event holds the kind of event in the person's language (Visit, Facility session, Supervision, Time off), its times and a link back to Tendline with an opaque ID. Never a client's name, initials, UCI, address, service details, notes or goal data. A company event keeps its own title and place |
 | CAL-05 | B | Providers | Every calendar provider sits behind one adapter (`@tendline/adapter-calendar`); its SDK stays in that package. Access tokens are never stored in the database: a real provider keeps them in the vault and the database holds only a reference. A provider is used for PHI-free events only, so it needs no BAA |
@@ -403,3 +406,4 @@ Specified in full in [Navigation: the sidebar](../07-standards/navigation.md).
 | NAV-12 | M | Bilingual | English and Spanish with terminology overrides; long labels truncate with a tooltip |
 | NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
 | NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |
+| NAV-15 | B | Consultant app places | The consultant app has every place it opens in the sidebar, the dock or More, with no page that is only a list of links; search finds places, the person's individuals and colleagues; the visit under way shows on Today's row (D-91) |

@@ -44,10 +44,10 @@ export function statusTone(status: VisitSummary["status"]): Tone {
 }
 
 /** A state as an icon plus words, never colour alone. */
-export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
+export function StateLabel({ text, tone, size }: { text: string; tone: Tone; size?: "sm" }) {
   if (tone === "muted") {
     return (
-      <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">
+      <Badge size={size} color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">
         <Clock aria-hidden />
         {text}
       </Badge>
@@ -55,7 +55,7 @@ export function StateLabel({ text, tone }: { text: string; tone: Tone }) {
   }
   const Icon = tone === "ok" ? CircleCheck : AlertTriangle;
   return (
-    <Badge color={tone === "ok" ? "success" : tone} variant="soft" className="shrink-0 whitespace-nowrap">
+    <Badge size={size} color={tone === "ok" ? "success" : tone} variant="soft" className="shrink-0 whitespace-nowrap">
       <Icon aria-hidden />
       {text}
     </Badge>

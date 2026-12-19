@@ -4,8 +4,6 @@ const en = {
   title: "My supervision",
   lede: (percent: string, meetings: number) =>
     `Your BCBA logs each supervision with you. Each month you need supervision for ${percent}% of the hours you deliver${meetings === 0 ? "" : meetings === 1 ? ", in at least 1 meeting" : `, in at least ${meetings} meetings`}.`,
-  meLine: (minutes: number, of: number, meetings: number, ofMeetings: number) => `${minutes} of ${of} min, ${meetings} of ${ofMeetings} ${ofMeetings === 1 ? "meeting" : "meetings"} this month`,
-  meNoHours: "No hours delivered this month",
   supervisor: (name: string) => `Your supervisor is ${name}.`,
   noSupervisor: "No supervisor is set on your record. Ask the office who supervises you.",
   numbers: (month: string) => `Supervision in ${month}`,
@@ -36,8 +34,6 @@ const es: typeof en = {
   title: "Mi supervisión",
   lede: (percent: string, meetings: number) =>
     `Su BCBA registra cada supervisión con usted. Cada mes necesita supervisión por el ${percent}% de las horas que da${meetings === 0 ? "" : meetings === 1 ? ", en al menos 1 reunión" : `, en al menos ${meetings} reuniones`}.`,
-  meLine: (minutes: number, of: number, meetings: number, ofMeetings: number) => `${minutes} de ${of} min, ${meetings} de ${ofMeetings} ${ofMeetings === 1 ? "reunión" : "reuniones"} este mes`,
-  meNoHours: "Sin horas dadas este mes",
   supervisor: (name: string) => `Le supervisa ${name}.`,
   noSupervisor: "Su registro no tiene supervisor. Pregunte a la oficina quién le supervisa.",
   numbers: (month: string) => `Supervisión de ${month}`,

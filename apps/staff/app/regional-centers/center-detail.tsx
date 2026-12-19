@@ -4,6 +4,7 @@ import { StatStrip } from "@tendline/ui/stat-strip";
 import type { RegionalCenterDetail, VendorService } from "@tendline/contracts";
 import { AddServiceDialog, ContactsDialog, CoordinatorsDialog, EditDetailsDialog, NotesDialog, RatesDialog } from "./dialogs";
 import { Definitions, Muted } from "@/components/definitions";
+import { PlacePeople } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
 import { centerState, monthShort } from "@/lib/billing";
 import { dollars } from "@/lib/format";
@@ -15,7 +16,7 @@ import { WorksheetStatus } from "./worksheet-status";
 
 /** The open Regional Center, below the table (D-25). */
 export async function CenterDetail({ center }: { center: RegionalCenterDetail }) {
-  const [{ lang, t, terms, f }, { settings: canEdit }] = await Promise.all([getWords(), rights()]);
+  const [{ lang, t, terms, f }, { settings: canEdit, placeAssignments }] = await Promise.all([getWords(), rights()]);
   const w = t.settings.centers;
   const notSet = t.settings.notSet;
   const short = center.shortName ?? center.name;
@@ -109,6 +110,8 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
           />
         </section>
       </div>
+
+      {placeAssignments && <PlacePeople kind="center" id={center.id} name={short} path={`/regional-centers/${center.id}`} active={center.active} level={3} />}
 
       <section aria-labelledby="rc-notes" className="flex flex-col gap-3">
         <div className="flex min-h-9 items-baseline justify-between gap-3">

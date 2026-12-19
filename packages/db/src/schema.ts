@@ -1360,6 +1360,21 @@ export const facilities = app.table("facilities", {
   ...audit,
 });
 
+/** VISIT-18: who the office assigned to a Regional Center, facility or private-pay customer (migration 0167). Exactly one place each. */
+export const placeAssignments = app.table("place_assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  regionalCenterId: uuid("regional_center_id"),
+  facilityId: uuid("facility_id"),
+  customerId: uuid("customer_id"),
+  startedOn: date("started_on").notNull().default(sql`current_date`),
+  endedOn: date("ended_on"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  endedBy: uuid("ended_by"),
+});
+
 /** EXP-03: money spent for a visit besides mileage, with an optional receipt photo (migration 0041). Insert and delete only. */
 export const visitExpenses = app.table("visit_expenses", {
   id: uuid("id").primaryKey().defaultRandom(),

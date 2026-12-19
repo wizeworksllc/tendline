@@ -194,6 +194,10 @@ Built in migration 0090 (VISIT-03, APPR-02): `client_id`, `name` (2 to 80 charac
 
 Built in migration 0166 (CLIENT-09, D-89): `client_id`, `name` (1 to 300 characters), `code` (ICD-10, optional), `diagnosed_on` (optional), `archived_at`. A name is on a client's record once. It follows the client's scope and is closed to the portal. Accepting a referral adds the one the coordinator wrote; the migration did the same for referrals accepted before.
 
+### PlaceAssignment
+
+Built in migration 0167 (VISIT-18, D-91): a staff member the office assigned to a place. `staff_id`, exactly one of `regional_center_id`, `facility_id` and `customer_id`, `started_on`, `ended_on` (empty while it lasts), `created_by`, `ended_by`. One open assignment per person and place; an ended one is kept and can be given again. Owner and Operations read and change every one; a person reads only their own (row-level security). The portal never reads it.
+
 ### ClientTeam, ClientContact
 Built in migration 0025. ClientTeam (CLIENT-05): `client_id`, `staff_id`, `role` (Consultant, Crisis line backup, BCBA), `note` (what they do, 120 characters), `started_on`, `ended_on`. One current row per person and role; leaving the team sets `ended_on` and keeps the row. The supervisor stays `clients.bcba_id`.
 

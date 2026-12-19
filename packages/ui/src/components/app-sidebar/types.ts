@@ -40,11 +40,14 @@ export type SidebarProps = {
    * the label as its name and tooltip. Other apps leave it out.
    */
   status?: SyncStatus | undefined;
-  /**
-   * False when the app draws its own phone navigation (the consultant app's
-   * dock steps aside on task screens). Default true.
-   */
+  /** False when the app draws its own phone navigation. Default true. */
   phoneNav?: boolean;
+  /** The ids the phone dock holds, in order, at most 4; the rest go in More. Default: the first 4 places. */
+  dock?: string[];
+  /** False when each page draws its own top bar on a phone (the consultant app). Default true. */
+  phoneBar?: boolean;
+  /** False on a task screen whose own footer action takes the dock's place (the consultant app). Default true. */
+  phoneDock?: boolean;
   labels: {
     nav: string;
     collapse: string;

@@ -1,0 +1,146 @@
+// The consultant app's own lists (NAV-15, D-91): the schedule, session notes,
+// and mileage and expenses of the signed-in person, whatever role they hold.
+// Everyone reads only their own here. Reads that name clients are audited.
+import { Hono, type Context } from "hono";
+import { and, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { NOTE_VIEWS, NOTES_APPROVED_DAYS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyNotes, type MySchedule, type MyStatus, type MyTravel, type NoteView, type TravelRow } from "@tendline/contracts";
+import { audit } from "./audit.ts";
+import { sessionsWhere } from "./facility-sessions.ts";
+import { type Env, fail, zoneOf } from "./http.ts";
+import { addDays, dayStart, mondayOf, viewerToday } from "./time.ts";
+import { rowsQuery, summaryOut } from "./visits.ts";
+
+const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** A visit by where its note stands: checked out and not signed, sent back, waiting for the office, or done. */
+const NOTE: Record<NoteView, SQL> = {
+  to_finish: and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt))!,
+  sent_back: eq(visits.status, "sent_back"),
+  review: eq(visits.status, "submitted"),
+  approved: and(inArray(visits.status, ["approved", "billed", "locked"]), sql`${visits.scheduledStart} > now() - make_interval(days => ${NOTES_APPROVED_DAYS}::int)`)!,
+};
+
+export function myWorkRoutes(db: Db) {
+  const r = new Hono<Env>();
+  const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
+  const todayOf = async (tx: Tx) => (await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`))[0]!.d;
+
+  r.get("/me/status", async (c) => {
+    const me = c.var.userId;
+    if (!me) return c.json({ underWay: null, notes: 0 } satisfies MyStatus);
+    const body = await inTenant(c, async (tx): Promise<MyStatus> => {
+      const so = (since: typeof visits.checkInAt | typeof facilitySessions.checkInAt) => sql<number>`greatest(0, floor(extract(epoch from now() - ${since}) / 60))::int`;
+      const [visit] = await tx
+        .select({ minutes: so(visits.checkInAt) })
+        .from(visits)
+        .where(and(eq(visits.staffId, me), eq(visits.status, "in_progress"), isNotNull(visits.checkInAt), isNull(visits.checkOutAt)))
+        .limit(1);
+      const [session] = visit
+        ? []
+        : await tx.select({ minutes: so(facilitySessions.checkInAt) }).from(facilitySessions).where(and(eq(facilitySessions.staffId, me), eq(facilitySessions.status, "in_progress"))).limit(1);
+      const [owed] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(visits)
+        .where(and(eq(visits.staffId, me), sql`(${NOTE.to_finish} or ${NOTE.sent_back})`));
+      return { underWay: visit ? { kind: "visit", minutes: visit.minutes } : session ? { kind: "session", minutes: session.minutes } : null, notes: owed!.n };
+    });
+    return c.json(body);
+  });
+
+  // ?from&to on the reader's clock; this week when missing. Longer than six weeks is cut, never refused.
+  r.get("/me/schedule", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your schedule");
+    const body = await inTenant(c, async (tx): Promise<MySchedule> => {
+      const today = await todayOf(tx);
+      const fromQ = c.req.query("from");
+      const toQ = c.req.query("to");
+      const from = isDay(fromQ) ? fromQ : mondayOf(today);
+      const last = addDays(from, SCHEDULE_MAX_DAYS - 1);
+      const to = isDay(toQ) && toQ >= from ? (toQ > last ? last : toQ) : addDays(from, 6);
+      const found = await rowsQuery(
+        tx,
+        and(eq(visits.staffId, me), ne(visits.status, "cancelled"), sql`${visits.scheduledStart} >= ${dayStart(from)}`, sql`${visits.scheduledStart} < ${dayStart(to, 1)}`),
+      );
+      const sessions = await sessionsWhere(
+        tx,
+        and(
+          eq(facilitySessions.staffId, me),
+          ne(facilitySessions.status, "cancelled"),
+          sql`${facilitySessions.scheduledStart} >= ${dayStart(from)}`,
+          sql`${facilitySessions.scheduledStart} < ${dayStart(to, 1)}`,
+        ),
+      );
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_schedule", count: found.length }));
+      return { from, to, today, visits: found.map(summaryOut), sessions };
+    });
+    return c.json(body);
+  });
+
+  r.get("/me/notes", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your session notes");
+    const view = NOTE_VIEWS.find((v) => v === c.req.query("view")) ?? "to_finish";
+    const body = await inTenant(c, async (tx): Promise<MyNotes> => {
+      const n = (v: NoteView) => sql<number>`(count(*) filter (where ${NOTE[v]}))::int`;
+      const [counts] = await tx
+        .select({ to_finish: n("to_finish"), sent_back: n("sent_back"), review: n("review"), approved: n("approved") })
+        .from(visits)
+        .where(eq(visits.staffId, me));
+      const items = (await rowsQuery(tx, and(eq(visits.staffId, me), NOTE[view]))).map(summaryOut);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_notes:${view}`, count: items.length }));
+      return { view, counts: counts!, items: view === "approved" ? items.reverse() : items, today: await todayOf(tx) };
+    });
+    return c.json(body);
+  });
+
+  // EXP-01, EXP-03: what the month's driving and expenses come to, as check-out recorded them.
+  r.get("/me/travel", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your mileage");
+    const body = await inTenant(c, async (tx): Promise<MyTravel> => {
+      const today = await todayOf(tx);
+      const asked = c.req.query("month") ?? "";
+      const month = MONTH.test(asked) ? asked : today.slice(0, 7);
+      const from = `${month}-01`;
+      const next = addDays(from, 32).slice(0, 7);
+      const within = (col: SQL) => sql`${col} >= ${dayStart(from)} and ${col} < ${dayStart(`${next}-01`)}`;
+      // The rate payroll pays: the one on the trip, or else the one in effect that day.
+      const rate = (at: SQL) => sql`coalesce(t.rate_mills, (select mr.rate_mills from app.mileage_rates mr where mr.effective_from <= ${at}::date order by mr.effective_from desc limit 1))`;
+      const rows = await tx.execute<{ id: string; kind: TravelRow["kind"]; name: string; day: string; miles: string | null; mills: number | null; expenses: { id: string; category: ExpenseCategory; amountCents: number; note: string | null; receipt: boolean }[] }>(sql`
+        select * from (
+          select v.id, 'visit' as kind, k.first_name || ' ' || k.last_name as name, v.scheduled_start as at,
+            to_char(v.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD') as day, t.claimed_miles as miles, ${rate(sql`v.scheduled_start`)} as mills,
+            coalesce((select json_agg(json_build_object('id', e.id, 'category', e.category, 'amountCents', e.amount_cents, 'note', e.note, 'receipt', e.receipt_key is not null) order by e.created_at)
+              from app.visit_expenses e where e.visit_id = v.id), '[]') as expenses
+          from app.visits v join app.clients k on k.id = v.client_id left join app.trips t on t.visit_id = v.id
+          where v.staff_id = ${me} and v.status <> 'cancelled' and ${within(sql`v.scheduled_start`)}
+          union all
+          select s.id, 'session', f.name, s.scheduled_start, to_char(s.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD'), t.claimed_miles, ${rate(sql`s.scheduled_start`)}, '[]'::json
+          from app.facility_sessions s join app.facilities f on f.id = s.facility_id join app.trips t on t.session_id = s.id
+          where s.staff_id = ${me} and s.status <> 'cancelled' and ${within(sql`s.scheduled_start`)}
+        ) x where coalesce(x.miles, 0) > 0 or json_array_length(x.expenses) > 0
+        order by x.at desc`);
+      const items = rows.map((x): TravelRow => {
+        const miles = Number(x.miles ?? 0);
+        return { id: x.id, kind: x.kind, name: x.name, day: x.day, miles, mileageCents: miles && x.mills === null ? null : Math.round((miles * (x.mills ?? 0)) / 10), expenses: x.expenses };
+      });
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_travel", count: items.length }));
+      return {
+        month,
+        today,
+        items,
+        totals: {
+          miles: Math.round(items.reduce((n, x) => n + x.miles, 0) * 10) / 10,
+          mileageCents: items.reduce((n, x) => n + (x.mileageCents ?? 0), 0),
+          expensesCents: items.reduce((n, x) => n + x.expenses.reduce((m, e) => m + e.amountCents, 0), 0),
+        },
+      };
+    });
+    return c.json(body);
+  });
+
+  return r;
+}

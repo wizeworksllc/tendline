@@ -40,12 +40,11 @@ export function PhoneNav(props: SidebarProps) {
   const { sections, labels } = props;
   const [open, setOpen] = useState(false);
   const all = sections.flatMap((s) => s.items);
-  const docked = all.slice(0, DOCK_SIZE);
-  const rest = all.slice(DOCK_SIZE);
+  const { docked, rest } = split(all, props.dock);
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <Navbar data-app-bar className="sticky top-0 z-20 lg:hidden">
+      {props.phoneBar !== false && <Navbar data-app-bar className="sticky top-0 z-20 lg:hidden">
         {/* A long agency name shrinks and ends in "…", so search stays on the screen at 360 px. */}
         <NavbarStart className="min-w-0">
           <Tenant {...props} isRail={false} />
@@ -57,20 +56,26 @@ export function PhoneNav(props: SidebarProps) {
             </Button>
           </NavbarEnd>
         )}
-      </Navbar>
+      </Navbar>}
 
-      <Dock data-app-dock aria-label={labels.nav} className="fixed inset-x-0 bottom-0 z-20 lg:hidden">
+      {props.phoneDock !== false && <Dock data-app-dock aria-label={labels.nav} className="fixed inset-x-0 bottom-0 z-20 lg:hidden">
         {docked.map((item) => (
           <DockLink key={item.id} item={item} Link={props.linkAs ?? "a"} />
         ))}
         <MoreButton label={labels.more} open={open} rest={rest} />
-      </Dock>
+      </Dock>}
 
       <DrawerContent side="bottom" data-app-sheet aria-label={labels.more}>
         <MoreSheet {...props} rest={rest} close={() => setOpen(false)} />
       </DrawerContent>
     </Drawer>
   );
+}
+
+/** The dock's places, by the app's own choice or the first ones, and everything left for More. */
+export function split(all: SidebarItem[], dock?: string[]): { docked: SidebarItem[]; rest: SidebarItem[] } {
+  const docked = dock ? dock.flatMap((id) => all.find((i) => i.id === id) ?? []).slice(0, DOCK_SIZE) : all.slice(0, DOCK_SIZE);
+  return { docked, rest: all.filter((i) => !docked.includes(i)) };
 }
 
 function DockLink({ item, Link }: { item: SidebarItem; Link: ElementType }) {

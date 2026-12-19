@@ -24,6 +24,7 @@ export function StatStrip({ children, label }: { children: ReactNode; label?: st
   return (
     <div className="@container">
       <Stats
+        role={label ? "group" : undefined}
         aria-label={label}
         className={`grid w-full gap-px bg-base-200 ${COLUMNS[count] ?? COLUMNS[6]} [&>.stat]:border-0 [&>.stat]:bg-base-100 [&>.stat]:@max-2xl:px-4 [&>.stat]:@max-2xl:py-3 [&_.stat-value]:@max-2xl:text-2xl [&_.stat-title]:@max-2xl:text-sm [&_.stat-desc]:@max-2xl:text-sm`}
       >

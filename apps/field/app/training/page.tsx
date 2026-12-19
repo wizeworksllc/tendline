@@ -5,7 +5,6 @@ import { portalWords } from "@tendline/i18n";
 import { CourseCard } from "@tendline/ui/course-parts";
 import { GraduationCap } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "./data";
 
@@ -20,7 +19,7 @@ export default async function TrainingPage() {
   const portal = portalWords(lang);
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={t.training.backToMe} />} title={t.training.title} />
+      <AppBar title={t.training.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         {training.items.length ? (
           <>

@@ -2,8 +2,6 @@
 
 const en = {
   title: "Incidents",
-  placeRow: "Report what happened at a visit",
-  backToMe: "Back to Me",
   back: "Back to incidents",
   lede: "Incidents you reported, and those about the individuals you see. Your supervisor and the office review each one.",
   report: "Report incident",
@@ -47,8 +45,6 @@ const en = {
 
 const es: typeof en = {
   title: "Incidentes",
-  placeRow: "Reporte lo que pasó en una visita",
-  backToMe: "Volver a Yo",
   back: "Volver a incidentes",
   lede: "Incidentes que usted reportó y los de las personas que atiende. Su supervisor y la oficina revisan cada uno.",
   report: "Reportar incidente",

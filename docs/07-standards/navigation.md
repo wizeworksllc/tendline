@@ -4,7 +4,7 @@ Status: **Draft**. Build to this spec exactly. If something here is wrong or mis
 
 Reference mockup: [Tendline Staff: Approvals](https://claude.ai/artifact/BSsqbv5TY8yRt5HM88kZgx). Open it in Play and use the panel button to see both states. Where the mockup and this doc disagree, this doc wins.
 
-Requirements: NAV-01 to NAV-14 (bottom of this doc, and in [requirements](../01-product/requirements.md)). Put the IDs in commit messages and test names.
+Requirements: NAV-01 to NAV-15 (bottom of this doc, and in [requirements](../01-product/requirements.md)). Put the IDs in commit messages and test names.
 
 ## 1. Where it is used
 
@@ -14,7 +14,7 @@ Every app people work in has this sidebar on a laptop or desktop: it says "you a
 | --- | --- |
 | `apps/staff` | This sidebar, with tenant branding |
 | `apps/console` | This sidebar, with the Tendline theme. No pinned clients, no on-call status |
-| `apps/field` | This sidebar from 1024 px, with tenant branding: Today, Individuals, Crisis line, Chat (with the unread count, MSG-03), Me, then the sync card (D-66: "All sent" with "Last sent 11:42 AM", "2 waiting to send", "No signal", "1 not accepted") above the person; in the rail its icon alone. No search, no pins, no settings button. Sign out sits beside the person, as in the other apps; what waits to send stays sealed on the device and sends after the next sign-in. Me keeps its own Sign out button, with the count of items waiting. The collapse choice is kept on the device (`tl_sidebar` cookie). Under 1024 px a `Dock` at the bottom (Today, Clients, Crisis, Chat with an unread badge, Me) instead of the shared phone navigation (`phoneNav={false}`), and each main screen's top bar ends with the sync icon, with the sync card under the bar while something waits; task screens (a visit, a session, the outbox) have a footer action instead of the dock. A News and library article keeps the dock, and its confirm bar sits just above it (`dockShows` in `lib/places.ts`). News and library opens from Me and from the Today card. Notices, News and library and My training are rows on Me (My training always, even with no course), and Me stays current on `/notifications`, `/library` and `/training` (`lib/places.ts`, `field-sidebar.tsx`, `field-dock.tsx`) |
+| `apps/field` | This sidebar from 1024 px, with tenant branding, search (§13), the places in §4 "Consultant app", then the sync card (D-66: "All sent" with "Last sent 11:42 AM", "2 waiting to send", "No signal", "1 not accepted") above the person; in the rail its icon alone. No pins. The settings button opens `/settings`. Sign out sits beside the person, as in the other apps; what waits to send stays sealed on the device and sends after the next sign-in. The collapse choice is kept on the device (`tl_sidebar` cookie). Under 1024 px the shared phone navigation: a `Dock` (Today, Individuals, Crisis, Chat with an unread badge, More) and the More sheet (§11), but not its top bar (`phoneBar={false}`): each page keeps its own bar, which ends with the search and sync icons on a main page, with the sync card under it while something waits. Task screens (a visit, a session) have a footer action instead of the dock (`phoneDock`); a News and library article keeps the dock, and its confirm bar sits just above it (`dockShows` in `lib/places.ts`). There is no Me page (D-91): its lists are places of their own, and `/me` opens Settings (`lib/places.ts`, `components/field-sidebar.tsx`) |
 | `apps/portal` | From 1024 px this sidebar (`portal-sidebar.tsx`, `phoneNav={false}`): the agency, Home, Documents, Goals for a family (GOAL-06, D-87; anyone with a facility contact row reads the portal as a facility and has none), Shifts for a house manager (the roster they keep, PORTAL-04; `me.houseManager`; `/shifts` is the Week, and stays current on `/shifts/month`, `/shifts/day`, `/shifts/list` and a shift's pages), Training when they have a course or are a house manager (their staff's training is there), and Help, then the person as Family or Home staff. No search. Sign out sits beside the person, as in the staff app; under 1024 px it is on Help. The fold choice is kept on the device in a cookie. Under 1024 px a top bar per page and a `Dock` at the bottom with the same places, five at most (a house manager, or a family with a course), so the portal dock has no More (`lib/places.ts`). News and library items sit under Documents, and Documents stays current on `/library/[id]`. The other language is at the end of each main screen's top bar at every width. From 1024 px every page's heading also carries the crisis line ("Crisis line (559) 555-0100", from branding), so it is one tap away on every page; under 1024 px it is the first card on Home and on Help |
 | `apps/site` | None |
 
@@ -40,6 +40,9 @@ type SidebarProps = {
   collapsed: boolean | null;                                 // null = no saved choice yet; the viewport decides (§11)
   onCollapsedChange: (collapsed: boolean) => void;
   onSearch?: () => void;                                     // omitted = search button hidden
+  dock?: string[];                                           // the ids the phone dock holds, at most 4; default: the first 4 places
+  phoneBar?: boolean;                                        // false when each page has its own top bar (the consultant app)
+  phoneDock?: boolean;                                       // false on a task screen whose footer action takes the dock's place
   poweredBy: boolean;                                        // false in apps/console
   labels: { nav: string; collapse: string; expand: string; search: string;
             switchAgency: string; settings: string; menu: string;
@@ -103,7 +106,31 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Time off | `CalendarOff` | `/time-off` | All staff roles | Requests for time off waiting for the user's decision (Owner, Ops, a BCBA for their team) | PTO-01 |
 | Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
 
-A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list. A settings page for an add-on is in the settings menu only while the operator has that add-on on for the agency: Settings: My calendar (under You) and Settings: Calendar sync (under Agency) need `calendar_sync` (CAL-01, CAL-02). In the consultant app, My calendar is a row under Your lists on Me on the same condition.
+A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list. A settings page for an add-on is in the settings menu only while the operator has that add-on on for the agency: Settings: My calendar (under You) and Settings: Calendar sync (under Agency) need `calendar_sync` (CAL-01, CAL-02). In the consultant app, My calendar is a row on Settings on the same condition.
+
+### Consultant app
+
+The consultant app's places, in order (NAV-15, D-91). Every staff role may sign in to it, and each person sees only their own work there. The registry is `apps/field/lib/places.ts`; a test checks that each place has a page.
+
+| Item | Section | Icon | Route | Shown to | Count or status | Requirement |
+| --- | --- | --- | --- | --- | --- | --- |
+| Today | – | `CalendarDays` | `/` (stays current on a visit and a session) | Everyone | Green "Visit under way, 25 min" while checked in | DASH-01 |
+| Schedule | – | `CalendarRange` | `/schedule` | Everyone | – | SCHED-05 |
+| Tasks | – | `ListTodo` | `/tasks` | Everyone | Their open tasks overdue or due today | TASK-04 |
+| Notices | – | `Bell` | `/notifications` | Everyone | Their unread notices | PLAT-04 |
+| Individuals | Caseload | `Users` | `/individuals` (stays current on a plan) | Everyone | – | VISIT-15 |
+| Regional Centers | Caseload | `Landmark` | `/regional-centers` | Everyone | – | VISIT-18 |
+| Community partners | Caseload | `Building2` | `/community-partners` | Everyone | – | VISIT-18 |
+| Session notes | Caseload | `NotebookPen` | `/notes` | Everyone | Notes to finish or sent back | VISIT-19 |
+| Incidents | Caseload | `ShieldAlert` | `/incidents` | Everyone | – | QA-02 |
+| Crisis line | Caseload | `PhoneCall` | `/crisis`; the dock says Crisis | Everyone | Green "On call until 8 PM" during their shift | CRISIS-01 |
+| Team messages | Team | `MessagesSquare` | `/conversations`; the dock says Chat | Everyone | Messages they have not read | MSG-03 |
+| News and library | Team | `Newspaper` | `/library` | Everyone | – | CONTENT-01 |
+| Directory | Team | `Contact` | `/directory` | Everyone | – | STAFF-07 |
+| Time and mileage | My job | `Clock` | `/time` | Everyone | – | TIME-01, EXP-05 |
+| Time off | My job | `CalendarOff` | `/time-off` | Everyone | – | PTO-01 |
+| My training | My job | `GraduationCap` | `/training` | Everyone | – | LMS-02 |
+| My supervision | My job | `ClipboardCheck` | `/supervision` | Consultant | – | SUP-03 |
 
 ## 5. Visual spec
 
@@ -174,14 +201,14 @@ Decided default: included in the staff app, because supervisors return to the sa
 | --- | --- | --- |
 | 1280 px and up | Expanded (or the user's saved choice) | Sidebar pushes content |
 | 1024 to 1279 px | Collapsed rail (the saved choice applies once the user has made one) | Expanding pushes content |
-| Under 1024 px | Hidden | A top bar with the agency tile, and a `Dock` fixed to the bottom, where the thumb is. The dock holds the first four places this role sees, in sidebar order, each with its count, then **More**. Each dock label is one line: a place whose name would wrap has a short dock label (`dockLabel`; "News and library" shows as "News", "Noticias y biblioteca" as "Noticias"), and the More sheet and sidebar keep the full name. Anything still too long ends in an ellipsis. More opens a bottom sheet made for the phone, not the desktop sidebar (Silica `Drawer` from the bottom, as tall as its contents up to 85% of the screen, rounded on top, over a scrim). Under its "More" title and close button it holds search, then only the places the dock has no room for, under their section headings, then pinned clients, then you and Settings, then the credit. Rows are 44 px high. The current page is the white tile with a primary icon, as in the sidebar. More shows as current when the page is not one of the four, and carries a dot when a place behind it has a count. Focus is trapped in the sheet; Esc, a scrim tap, the close button or choosing an item closes it. The dock clears the phone's home indicator, and pages keep their last row clear of it |
+| Under 1024 px | Hidden | A top bar with the agency tile, and a `Dock` fixed to the bottom, where the thumb is. The dock holds the first four places this role sees, in sidebar order (or the ones the app names with `dock`, as the consultant app does), each with its count, then **More**. Each dock label is one line: a place whose name would wrap has a short dock label (`dockLabel`; "News and library" shows as "News", "Noticias y biblioteca" as "Noticias"), and the More sheet and sidebar keep the full name. Anything still too long ends in an ellipsis. More opens a bottom sheet made for the phone, not the desktop sidebar (Silica `Drawer` from the bottom, as tall as its contents up to 85% of the screen, rounded on top, over a scrim). Under its "More" title and close button it holds search, then only the places the dock has no room for, under their section headings, then pinned clients, then you and Settings, then the credit. Rows are 44 px high. The current page is the white tile with a primary icon, as in the sidebar. More shows as current when the page is not one of the four, and carries a dot when a place behind it has a count. Focus is trapped in the sheet; Esc, a scrim tap, the close button or choosing an item closes it. The dock clears the phone's home indicator, and pages keep their last row clear of it |
 
 ## 12. Language and white-label (NAV-12, NAV-13)
 
 - Every string comes from `@tendline/i18n` (`nav.today`, `nav.approvals`, …). Labels pass through the tenant's terminology overrides (for example "Individuals" becomes "Members").
 - Design for Spanish at about 30% longer: labels are one line with an ellipsis, and the full text appears in a tooltip only when truncated.
 - The staff app is bilingual (NAV-12, built): the person picks English or Español in Settings: Language, saved for the person on every device.
-- The consultant app is bilingual (VISIT-11, built): the person picks English or Español on Me. Times keep a no-break space before AM and inside "a. m.", so a line never splits them.
+- The consultant app is bilingual (VISIT-11, built): the person picks English or Español in Settings: Language. Times keep a no-break space before AM and inside "a. m.", so a line never splits them.
 - Tenant primary colour, tint, logo and name come from tenant branding at runtime. Nothing agency-specific is in code.
 - "Powered by Tendline" always uses the Tendline mark and wordmark from `/brand` in their own colours, never the tenant's. In the rail, only the mark shows, with "Powered by Tendline" in its tooltip.
 
@@ -193,7 +220,7 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 |---|---|
 | Opening | Lists **Go to**: the places this role sees, in sidebar order, then Settings. Nothing else, so it opens short |
 | Typing | Adds the people who match, under **Individuals** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
-| Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) |
+| Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) In the consultant app it finds the person's own individuals and every colleague; a colleague opens at their row in the Directory. It needs a signal: with none, Go to still works |
 | Privacy | `GET /api/v1/search-index` returns names, UCI and status only, and writes one audit event per read (PLAT-03). The words typed stay in the browser: never in a URL, a log or a request |
 | Choosing | Enter or a click opens the record's page and closes the palette. Esc or a backdrop click closes it |
 | Look | Sentence-case group headings, 44 px rows, a Stone tint on the highlighted row with a primary icon, white initials avatars for people |
@@ -242,3 +269,4 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 | NAV-12 | M | Bilingual | English and Spanish with terminology overrides; long labels truncate with a tooltip |
 | NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
 | NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |
+| NAV-15 | B | Consultant app places | The consultant app has every place it opens in the sidebar, the dock or More, with no page that is only a list of links; search finds places, the person's individuals and colleagues; the visit under way shows on Today's row (D-91) |

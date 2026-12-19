@@ -26,7 +26,7 @@ const GROUPS: Group[] = [
     login: "owner",
     screens: ["/today", "/approvals", "/individuals", "/referrals", "/visits", "/visits/list", "/plans", "/staff", "/billing", "/reports/hours"],
   },
-  { app: "field", origin: process.env.SPEED_FIELD_ORIGIN ?? "", login: "consultant", screens: ["/", "/notifications", "/training", "/me", "/outbox"] },
+  { app: "field", origin: process.env.SPEED_FIELD_ORIGIN ?? "", login: "consultant", screens: ["/", "/notifications", "/training", "/schedule", "/community-partners", "/settings", "/outbox"] },
   { app: "portal", origin: process.env.SPEED_PORTAL_ORIGIN ?? "", login: "family", screens: ["/", "/plans", "/documents", "/training", "/help"] },
 ];
 

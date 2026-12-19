@@ -11,6 +11,7 @@ import { useWords } from "./lang";
  */
 export function RemoveButton({
   label,
+  name,
   title,
   confirmLabel,
   pendingLabel,
@@ -19,6 +20,8 @@ export function RemoveButton({
   remove,
 }: {
   label: string;
+  /** The button's full name where a list repeats it, starting with the label: "End: Tomás Reyes". */
+  name?: string;
   /** The question, naming who: "Take Tomás Reyes off this case?" */
   title: string;
   confirmLabel: string;
@@ -50,7 +53,7 @@ export function RemoveButton({
   return (
     <>
       {/* A row action: the same small button as every other row action (Settings: Users "Change roles"), 44 px on a phone. */}
-      <Button size="sm" className="max-sm:min-h-11" onClick={openDialog}>{label}</Button>
+      <Button size="sm" className="max-sm:min-h-11" aria-label={name} onClick={openDialog}>{label}</Button>
       <ConsequenceDialog
         open={open}
         onOpenChange={setOpen}

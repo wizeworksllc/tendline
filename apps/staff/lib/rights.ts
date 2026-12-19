@@ -36,6 +36,8 @@ export interface Rights {
   reportDeadlines: boolean;
   /** GOAL-01: adding and changing a client's goals. */
   goals: boolean;
+  /** VISIT-18: assigning a person to a Regional Center or community partner. Owner and Operations. */
+  placeAssignments: boolean;
   /** CLIENT-09: adding and changing a client's diagnoses. */
   diagnoses: boolean;
   /** Sees every client, so filters by BCBA or person make sense. */
@@ -66,6 +68,7 @@ export const rights = cache(async (): Promise<Rights> => {
     reportDeadlines: w("report_deadlines"),
     goals: w("goals"),
     diagnoses: w("diagnoses"),
+    placeAssignments: w("place_assignments"),
     everyone: clientScopeOf(roles) === "all",
     see: {
       visits: roleCan(roles, "schedule", "read"),

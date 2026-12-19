@@ -32,6 +32,8 @@ import {
   type ContactInput,
   DIAGNOSIS_NAME_MAX,
   type DiagnosisInput,
+  PLACE_KINDS,
+  type PlaceAssignmentInput,
   type TeamMemberInput,
   MANUAL_REASONS,
   type GeoPoint,
@@ -1278,6 +1280,12 @@ export function parseDiagnosis(raw: unknown): DiagnosisInput {
   const diagnosedOn = optionalText(b.diagnosedOn, "Date diagnosed", 10);
   if (diagnosedOn && isoDate(diagnosedOn, "Date diagnosed") > latestToday()) throw new Invalid("Date diagnosed can't be in the future");
   return { name: requiredText(b.name, "Diagnosis", 1, DIAGNOSIS_NAME_MAX), code, diagnosedOn };
+}
+
+/** VISIT-18: the office assigns one person to one place. */
+export function parsePlaceAssignment(raw: unknown): PlaceAssignmentInput {
+  const b = asBody(raw);
+  return { kind: oneOf(b.kind, PLACE_KINDS, "Kind of place"), placeId: id(b.placeId, "place"), staffId: id(b.staffId, "person") };
 }
 
 /** PORTAL-04: only a facility contact can be a house manager. */

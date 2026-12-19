@@ -69,7 +69,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]' }, { path: "/me" }, { path: "/notifications" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
+    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]' }, { path: "/schedule" }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/tasks" }, { path: "/notifications?tab=all" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]' }, { path: "/notes" }, { path: "/directory" }, { path: "/time" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",
@@ -103,6 +103,8 @@ async function settled(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await page.locator("main").first().waitFor();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  // After a move inside the app the new title can land a moment after the page.
+  await expect(page).toHaveTitle(/\S/);
 }
 
 for (const group of GROUPS) {

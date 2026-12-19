@@ -100,6 +100,18 @@ describe("AppSidebar", () => {
     expect(dock).toMatch(/dock-item-active[^>]*>.*More/);
   });
 
+  it("NAV-11 NAV-15 an app chooses its own dock, and a task screen trades the dock for its footer", () => {
+    const items = ["today", "schedule", "clients", "crisis"].map((id) => ({ id, label: id, href: `/${id}`, icon: Users, current: false }));
+    const out = html({ sections: [{ id: "p", items }], dock: ["today", "crisis"] });
+    const from = out.indexOf("data-app-dock");
+    const dock = out.slice(from, out.indexOf("</nav>", from));
+    expect(dock).toContain('href="/crisis"');
+    expect(dock).not.toContain('href="/schedule"');
+    expect(html({ phoneDock: false })).not.toContain("data-app-dock");
+    expect(html({ phoneBar: false })).not.toContain("data-app-bar");
+    expect(html()).toContain("data-app-bar");
+  });
+
   it("NAV-11 the More sheet lists only what the dock has no room for, then pinned clients and Settings", () => {
     const items = ["today", "approvals", "clients", "visits", "plans"].map((id) => ({
       id,

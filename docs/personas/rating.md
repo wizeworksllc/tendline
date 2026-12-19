@@ -196,10 +196,10 @@ is a `major` issue, not a rating.**
 | /library/questions | `/library/questions` | — | — | | |
 | /library/questions/[id] | `/library/questions/[id]` | — | — | | |
 | /library/questions/new | `/library/questions/new` | — | — | | |
-| Me | `/me` | 8 | 8 | the language switch saves with no word that it saved | P05 |
-| My calendar (field) | `/me/calendar` | 7 → 9 | 6 → 9 | blamed the agency when no provider was set up, provider row out of line; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
-| My hours | `/me/hours` | — | — | | |
-| My supervision | `/me/supervision` | — | — | | |
+| Settings | `/settings` | 8 | 8 | the language switch saves with no word that it saved | P05 |
+| My calendar (field) | `/settings/calendar` | 7 → 9 | 6 → 9 | blamed the agency when no provider was set up, provider row out of line; seen by Claude at 360, 820 and 1440 px in English and Spanish, not by a persona | Claude |
+| My hours | `/settings/hours` | — | — | | |
+| My supervision | `/supervision` | — | — | | |
 | Notices | `/notifications` | 8 | 8 | 'Le devolvieron una visita · Nuevo' stays new after she fixed and re-signed it | P05 |
 | /notifications/[id] | `/notifications/[id]` | — | — | | |
 | Waiting to send (offline) | `/outbox` | 8 | 3 → 8 | with no signal Write note and End visit both landed here #050 (fixed); 'Último envío 4:32' is the last time the outbox sent, which reads as the last time anything synced | P05 |

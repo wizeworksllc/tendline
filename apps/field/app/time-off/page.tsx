@@ -4,7 +4,6 @@ import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
 import { zoneName } from "@tendline/ui/week-lines";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { AskForm } from "./ask-form";
@@ -25,13 +24,13 @@ const TONE: Record<TimeOffStatus, Tone> = { requested: "muted", approved: "ok", 
  * not paid yet, can be taken back.
  */
 export default async function MyTimeOffPage() {
-  const [mine, { lang, t, terms, f }] = await Promise.all([getMyTimeOff(), getWords()]);
+  const [mine, { lang, terms, f }] = await Promise.all([getMyTimeOff(), getWords()]);
   const w = hoursWords(lang).off;
   const when = (r: TimeOff) =>
     r.part ? `${f.shortDay(r.firstDay)}, ${f.clockRange(r.part.start, r.part.end)}` : r.firstDay === r.lastDay ? f.shortDay(r.firstDay) : w.dayRange(f.shortDay(r.firstDay), f.shortDay(r.lastDay));
   return (
     <>
-      <AppBar start={<BackLink href="/me" label={t.training.backToMe} />} title={w.mine} />
+      <AppBar title={w.mine} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
         {mine.kinds.length > 0 && (
