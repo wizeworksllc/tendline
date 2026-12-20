@@ -154,7 +154,7 @@ describe("incidents (QA-01 to QA-04)", () => {
     expect(await status(`/incidents/${i.id}`, ben)).toBe(404);
     expect((await get<NotificationList>("/me/notifications", ben)).items.some((x) => x.kind === "task_assigned" && x.href === `/tasks/${action.id}`)).toBe(true);
     // Those who see the incident see its task, and the task links back.
-    expect((await get<Task>(`/tasks/${action.id}`, cara)).incident).toEqual({ id: i.id });
+    expect((await get<Task>(`/tasks/${action.id}`, cara)).incident).toMatchObject({ id: i.id });
     expect((await get<IncidentCounts>("/incidents/counts", owner)).overdueActions).toBeGreaterThanOrEqual(1);
 
     expect((await send(`/tasks/${action.id}/done`, "POST", { note: "Went over it on Monday" }, ben)).status).toBe(200);

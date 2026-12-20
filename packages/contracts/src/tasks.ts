@@ -1,6 +1,7 @@
 // Tasks (TASK-01 to TASK-04): one thing one person has to do by a day. The
 // words for each value are in @tendline/i18n; these are the codes stored.
-import type { LocalTime } from "./index.ts";
+import type { IncidentKind } from "./incidents.ts";
+import type { CrisisOutcome, LocalTime } from "./index.ts";
 
 /** TASK-02: how a task repeats. Finishing one makes the next, from its due day. */
 export const TASK_REPEATS = ["none", "daily", "weekly", "monthly"] as const;
@@ -39,6 +40,8 @@ export type TaskFilter = (typeof TASK_FILTERS)[number];
 export const TASK_QUERY = ["view", "state", "assignee", "client", "page"] as const;
 export type TaskQuery = Partial<Record<(typeof TASK_QUERY)[number], string>>;
 export const TASK_PAGE_SIZE = 50;
+/** TASK-02: for this many minutes the person who marked a task done can undo it. The database holds the same limit (migration 0170). */
+export const TASK_UNDO_MINUTES = 10;
 export const TASK_MAX = { title: 200, notes: 2000, doneNote: 500 } as const;
 
 /** A client on a task, as the reader may see them (CLIENT-01): null when the reader cannot see the client. */
@@ -67,11 +70,11 @@ export interface Task {
   /** CRISIS-04: a crisis call's follow-up (its title is the screens' words), whether or not the reader may open the call. */
   fromCrisisCall: boolean;
   /** CRISIS-04: the call it follows up, for a reader who may open it. */
-  crisisCall: { id: string; clientId: string } | null;
+  crisisCall: { id: string; clientId: string; at: LocalTime; outcome: CrisisOutcome } | null;
   /** QA-03: a corrective action of an incident, whether or not the reader may open it. */
   fromIncident: boolean;
   /** QA-03: the incident, for a reader who may open it. */
-  incident: { id: string } | null;
+  incident: { id: string; kind: IncidentKind; at: LocalTime } | null;
   done: { at: LocalTime; by: string | null; note: string } | null;
   createdAt: LocalTime;
   /** What the reader may do: change or remove it (its maker, its assignee, Owner and Operations), mark it done. */
@@ -113,4 +116,10 @@ export interface TaskOptions {
 export interface MyTaskCounts {
   overdue: number;
   dueToday: number;
+}
+
+/** GET /api/v1/tasks/mine/counts: the same, with every open task they hold and every open one they gave someone else. */
+export interface MyTaskTabs extends MyTaskCounts {
+  open: number;
+  given: number;
 }

@@ -5,7 +5,7 @@ import type { ContentToday, MyDay, PortalCourse, Task, VisitSummary } from "@ten
 import { localize } from "@tendline/i18n";
 import { ChevronRight, PhoneCall } from "@tendline/ui/icons";
 import { cardMark, MarkBadge } from "@/app/library/marks";
-import { taskClient } from "@/app/tasks/tone";
+import { taskClient } from "@/lib/task-client";
 import { CardHead } from "@/components/card-head";
 import { StateLabel } from "@/components/state-label";
 import { clientName } from "@/lib/format";

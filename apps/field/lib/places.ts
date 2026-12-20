@@ -71,12 +71,12 @@ export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string
 
 /**
  * Under 1024 px the dock shows everywhere but on task screens (a visit, a
- * session), which have a footer action in its place. A News and library
+ * session, one task), which have a footer action in its place. A News and library
  * article keeps the dock; its confirm footer sits above it. Waiting to send
  * keeps the dock too (PLAT-08): it is a list to look at. A crisis call has its
  * own two buttons there.
  */
-export const dockShows = (path: string) => !(under(path, "/visits") || under(path, "/sessions") || under(path, "/crisis/new"));
+export const dockShows = (path: string) => !(under(path, "/visits") || under(path, "/sessions") || under(path, "/crisis/new") || path.startsWith("/tasks/"));
 
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";

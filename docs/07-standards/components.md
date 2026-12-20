@@ -41,6 +41,7 @@ These seven live in `@tendline/ui`, built on Silica. They are what makes the pro
   3. Then the row collapses out of the queue, and a quiet line counts what was done.
 - The server commits at once; Undo sends the reverse action. Leaving the page ends the undo window.
 - Announce it with `aria-live="polite"`. With reduced motion there's no countdown bar.
+- The consultant app's Tasks (TASK-02, D-98) undoes from a bar instead (`DoneBar`), because the person may be back on the list by then. It is a Silica `Alert` in the page, not a toast: it names the task. It stays until the next task is done or the person leaves Tasks, and focus goes to Undo. The API takes the undo for 10 minutes.
 
 ### Crisis mode (`CrisisFrame`)
 

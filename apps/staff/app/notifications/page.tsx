@@ -30,6 +30,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   content_published: { icon: Megaphone, tone: "text-primary" },
   task_assigned: { icon: ListTodo, tone: "text-primary" },
   task_overdue: { icon: ListTodo, tone: "text-error" },
+  task_moved: { icon: ListTodo, tone: "text-primary" },
   report_due: { icon: FileClock, tone: "text-warning" },
   report_late: { icon: FileClock, tone: "text-error" },
   question_asked: { icon: MessageCircleQuestion, tone: "text-primary" },

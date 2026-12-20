@@ -128,7 +128,7 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     ]);
     expect(list.counts).toEqual({ not_done: 4, overdue: 1, due_soon: 1, done: 0 });
     expect((await get<TaskList>("/tasks?state=overdue", ben)).items.map((x) => x.title)).toEqual(["Late one"]);
-    expect(await get("/tasks/mine/counts", ben)).toEqual({ overdue: 1, dueToday: 1 });
+    expect(await get("/tasks/mine/counts", ben)).toEqual({ overdue: 1, dueToday: 1, open: 4, given: 0 });
     expect((await get<NavCounts>("/me/nav-counts", ben)).tasks).toBe(2);
   });
 
@@ -142,6 +142,19 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect(next).toHaveLength(1);
     expect(next[0]).toMatchObject({ dueOn: inDays(6), repeat: "weekly", state: "open" });
     expect((await get<TaskList>("/tasks?state=done", ana)).items.map((x) => x.id)).toContain(weekly.id);
+
+    // TASK-02: undone by the person who did it, it is open again without its note, and the next one is gone.
+    const undone = await (await send(`/tasks/${weekly.id}/reopen`, "POST", {}, ana)).json() as Task;
+    expect(undone).toMatchObject({ state: "overdue", done: null, can: { finish: true } });
+    expect((await get<TaskList>("/tasks", ana)).items.filter((x) => x.title === "Check the van log").map((x) => x.id)).toEqual([weekly.id]);
+    // Open already: nothing to undo. Done again, it makes the next one again.
+    expect((await send(`/tasks/${weekly.id}/reopen`, "POST", {}, ana)).status).toBe(200);
+    await send(`/tasks/${weekly.id}/done`, "POST", {}, ana);
+    const again = (await get<TaskList>("/tasks", ana)).items.filter((x) => x.title === "Check the van log");
+    expect(again).toHaveLength(1);
+    // The next one done as well: the first stays done.
+    await send(`/tasks/${again[0]!.id}/done`, "POST", {}, ana);
+    expect(await message(await send(`/tasks/${weekly.id}/reopen`, "POST", {}, ana))).toBe("It is too late to undo this. The task stays done");
 
     expect(nextDue("2027-01-31", "monthly")).toBe("2027-02-28");
     expect(nextDue("2027-12-15", "monthly")).toBe("2028-01-15");
@@ -174,6 +187,38 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect(JSON.stringify(rows)).not.toContain("Never mind");
   });
 
+  it("TASK-02 lets only the person who marked a task done undo it, and only for 10 minutes", async () => {
+    const task = await make({ title: "Print the schedule", dueOn: inDays(1), assigneeId: ben }, ana);
+    await send(`/tasks/${task.id}/done`, "POST", {}, ben);
+    expect(await message(await send(`/tasks/${task.id}/reopen`, "POST", {}, ana))).toBe("It is too late to undo this. The task stays done");
+    expect((await send(`/tasks/${task.id}/reopen`, "POST", {}, ben)).status).toBe(200);
+    // The database holds the limit too, whoever asks.
+    const old = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ id: string }>(sql`insert into app.tasks (title, due_on, assignee_id, created_by, done_at, done_by) values ('Old one', current_date, ${ben}, ${ben}, now() - interval '11 minutes', ${ben}) returning id`),
+    );
+    expect(await message(await send(`/tasks/${old[0]!.id}/reopen`, "POST", {}, ben))).toBe("It is too late to undo this. The task stays done");
+    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.tasks set done_at = null, done_by = null where id = ${old[0]!.id}`))).rejects.toMatchObject({
+      cause: { message: "a task that is done stays as it was" },
+    });
+  });
+
+  it("TASK-01 tells the person who gave a task when someone else changes its due day", async () => {
+    const moves = async (who: string, id: string) => (await get<NotificationList>("/me/notifications", who)).items.filter((n) => n.kind === "task_moved" && n.href === `/tasks/${id}`);
+    const late = await make({ title: "Email Tasha's plan", dueOn: inDays(-2), assigneeId: ben }, owner);
+    await send(`/tasks/${late.id}`, "PATCH", { dueOn: inDays(3) }, ben);
+    const told = await moves(owner, late.id);
+    // It says whose task it is, and none of its words.
+    expect(told).toMatchObject([{ subject: "Ben Field" }]);
+    expect(JSON.stringify(told)).not.toContain("Tasha");
+    // The maker's own change, a change of words, and your own task tell nobody.
+    await send(`/tasks/${late.id}`, "PATCH", { dueOn: inDays(4) }, owner);
+    await send(`/tasks/${late.id}`, "PATCH", { notes: "Call first" }, ben);
+    expect(await moves(owner, late.id)).toHaveLength(1);
+    const own = await make({ title: "Mine", dueOn: inDays(1), assigneeId: ben }, ben);
+    await send(`/tasks/${own.id}`, "PATCH", { dueOn: inDays(2) }, ben);
+    expect(await moves(ben, own.id)).toEqual([]);
+  });
+
   it("CRISIS-04 a call's follow-up task is a task: on My tasks, done on either side is done on both", async () => {
     const log = (followUpNote: string) =>
       send("/crisis-calls", "POST", {
@@ -193,7 +238,7 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     // Ben cannot open the client, so he sees a crisis follow-up without the call or the name.
     expect(await get<Task>(`/tasks/${first.followUp.taskId}`, ben)).toMatchObject({ title: "", notes: "Visit the family", dueOn: inDays(1), fromCrisisCall: true, crisisCall: null, client: null });
     const task = await get<Task>(`/tasks/${first.followUp.taskId}`, owner);
-    expect(task).toMatchObject({ crisisCall: { id: first.id, clientId }, client: { id: clientId }, can: { remove: false } });
+    expect(task).toMatchObject({ crisisCall: { id: first.id, clientId, outcome: "calmed" }, client: { id: clientId }, can: { remove: false } });
     expect((await get<NotificationList>("/me/notifications", ben)).items.some((n) => n.href === `/tasks/${task.id}`)).toBe(true);
     // Its client stays, and it cannot be removed.
     expect(await message(await send(`/tasks/${task.id}`, "PATCH", { repeat: "daily" }, owner))).toMatch(/^A crisis call follow-up keeps its individual/);
@@ -205,6 +250,11 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     // Done on the task: the call's follow-up is done.
     await send(`/tasks/${task.id}/done`, "POST", {}, owner);
     expect((await get<CrisisCallList>(`/crisis-calls?client=${clientId}&view=open`)).items.map((k) => k.id)).not.toContain(first.id);
+
+    // Undone: the call waits for its follow-up again.
+    await send(`/tasks/${task.id}/reopen`, "POST", {}, owner);
+    expect((await get<CrisisCallList>(`/crisis-calls?client=${clientId}&view=open`)).items.map((k) => k.id)).toContain(first.id);
+    await send(`/tasks/${task.id}/done`, "POST", {}, owner);
 
     // Done on the call: its task is done.
     const second = (await (await log("Phone the school")).json()) as CrisisCall;

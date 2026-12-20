@@ -73,7 +73,11 @@ describe("worker tasks (TASK-03, CRISIS-04)", () => {
     expect(await inAgency((tx) => settleCrisisTasks(tx))).toBe(0);
 
     // The task done by someone the call is hidden from: the next pass marks the call done.
-    await inAgency((tx) => tx.execute(sql`update app.tasks set done_at = now() where crisis_call_id = ${open}`));
+    // While it can still be undone, the call waits (TASK-02).
+    await inAgency((tx) => tx.execute(sql`update app.tasks set done_at = now() - interval '9 minutes' where crisis_call_id = ${open}`));
+    expect(await inAgency((tx) => settleCrisisTasks(tx))).toBe(0);
+    await inAgency((tx) => tx.execute(sql`update app.tasks set done_at = null where crisis_call_id = ${open}`));
+    await inAgency((tx) => tx.execute(sql`update app.tasks set done_at = now() - interval '11 minutes' where crisis_call_id = ${open}`));
     expect(await inAgency((tx) => settleCrisisTasks(tx))).toBe(1);
     const [k] = await inAgency((tx) => tx.execute<{ done: boolean }>(sql`select follow_up_done_at is not null as done from app.crisis_calls where id = ${open}`));
     expect(k!.done).toBe(true);
