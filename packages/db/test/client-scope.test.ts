@@ -83,6 +83,20 @@ describe("client scope (PLAT-01)", () => {
     expect(await seenBy("crisis", ["crisis"])).toEqual(["crisisOnly"]);
   });
 
+  it("CRISIS-04 D-97 lets crisis staff on call read who is on a crisis client's team, and change nothing", async () => {
+    await withTenant(t.app.db, { tenantId: tk }, (tx) => tx.insert(clientTeam).values({ clientId: kids.crisisOnly!, staffId: people.supervised!, role: "consultant" }));
+    const onCall = { tenantId: tk, userId: people.crisis!, roles: ["crisis"] as StaffRole[] };
+    const rows = await withTenant(t.app.db, onCall, (tx) => tx.select({ clientId: clientTeam.clientId, staffId: clientTeam.staffId }).from(clientTeam));
+    expect(rows).toEqual([{ clientId: kids.crisisOnly, staffId: people.supervised }]);
+    expect(await withTenant(t.app.db, onCall, (tx) => tx.update(clientTeam).set({ note: "Changed" }).returning({ id: clientTeam.id }))).toEqual([]);
+    // The app never deletes a team row: leaving the team sets its last day.
+    await expect(withTenant(t.app.db, onCall, (tx) => tx.delete(clientTeam))).rejects.toThrow();
+    await expect(withTenant(t.app.db, onCall, (tx) => tx.insert(clientTeam).values({ clientId: kids.crisisOnly!, staffId: people.crisis!, role: "consultant" }))).rejects.toThrow();
+    // A consultant who is not on call still reads only their own clients' teams.
+    const loner = await withTenant(t.app.db, { tenantId: tk, userId: people.loner!, roles: ["consultant"] }, (tx) => tx.select({ clientId: clientTeam.clientId }).from(clientTeam));
+    expect(loner).toEqual([]);
+  });
+
   it("PLAT-01 shows nobody's clients to a person the database does not know", async () => {
     const rows = await withTenant(t.app.db, { tenantId: tk, userId: null, roles: ["consultant"] }, (tx) => tx.select().from(clients));
     expect(rows).toEqual([]);

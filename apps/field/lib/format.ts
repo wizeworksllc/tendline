@@ -4,3 +4,6 @@ import type { VisitSummary } from "@tendline/contracts";
 
 /** "Adrian S.": the first name and the last initial, as on every phone screen. */
 export const clientName = (c: Pick<VisitSummary["client"], "firstName" | "lastName">) => `${c.firstName} ${c.lastName.slice(0, 1)}.`;
+
+/** "Adrian Solis": on the crisis line only, where the wrong Adrian S. means the wrong plan (D-97). */
+export const fullName = (c: Pick<VisitSummary["client"], "firstName" | "lastName">) => `${c.firstName} ${c.lastName}`;

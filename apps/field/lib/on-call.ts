@@ -25,6 +25,24 @@ export function myShifts(weeks: OnCallWeek[], staffId: string): OnCallShift[] {
     .sort((a, b) => stamp(a.start).localeCompare(stamp(b.start)));
 }
 
+/** On the crisis line, before "See whole week": the shift on now and what comes after it. */
+const FIRST_ROWS = 2;
+
+/**
+ * The "On call" card: the shift on now, the next one, and the reader's own next
+ * shift when it is neither; then the rest of this week. The first rows may come
+ * from `next` week, so a Sunday night still says who follows. `first`: how many
+ * show before "See whole week".
+ */
+export function onCallRows(week: OnCallWeek, next: OnCallWeek, staffId: string): { rows: RosterRow[]; first: number } {
+  const key = (r: RosterRow) => (r.kind === "shift" ? r.shift.id : `gap ${stamp(r.start)}`);
+  const unique = (rows: RosterRow[]) => rows.filter((r, i) => rows.findIndex((x) => key(x) === key(r)) === i);
+  const own = myShifts([week, next], staffId).find((s) => s.id !== week.now?.id);
+  const soon = unique([...rosterRows(week), ...rosterRows(next)]).slice(0, FIRST_ROWS);
+  const top = unique([...soon, ...(own ? [{ kind: "shift" as const, shift: own }] : [])]);
+  return { rows: unique([...top, ...rosterRows(week)]), first: top.length };
+}
+
 /**
  * The rest of this week: the shift on now first, then each shift and each time
  * with nobody on call, in order. Ended shifts drop off: the page is for who to

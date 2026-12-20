@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OnCallShift, OnCallWeek } from "@tendline/contracts";
-import { myShifts, nextMonday, rosterRows } from "@/lib/on-call";
+import { myShifts, nextMonday, onCallRows, rosterRows } from "@/lib/on-call";
 
 const shift = (id: string, staffId: string, start: string, end: string, extra: Partial<OnCallShift> = {}): OnCallShift => ({
   id,
@@ -48,5 +48,26 @@ describe("the crisis line roster in the consultant app (CRISIS-01)", () => {
       ),
     );
     expect(rows.map((r) => (r.kind === "shift" ? r.shift.id : `gap ${r.start.day}`))).toEqual(["b", "gap 2026-12-15", "c"]);
+  });
+
+  const names = (x: ReturnType<typeof onCallRows>) => x.rows.map((r) => (r.kind === "shift" ? r.shift.id : `gap ${r.start.day}`));
+
+  it("CRISIS-01 the card leads with now, next and my next shift, then the rest of the week, each once", () => {
+    const now = shift("a", "lena", "2026-12-14T08:00", "2026-12-15T08:00");
+    const mine = shift("d", "me", "2026-12-18T08:00", "2026-12-19T08:00");
+    const card = onCallRows(
+      { ...week("2026-12-14", [now, shift("b", "lena", "2026-12-15T08:00", "2026-12-16T08:00"), shift("c", "lena", "2026-12-16T08:00", "2026-12-17T08:00"), mine]), now },
+      week("2026-12-21", [shift("e", "me", "2026-12-21T08:00", "2026-12-22T08:00")]),
+      "me",
+    );
+    expect(names(card)).toEqual(["a", "b", "d", "c"]);
+    expect(card.first).toBe(3);
+  });
+
+  it("CRISIS-01 on a Sunday night the card still says who follows, from next week", () => {
+    const now = shift("a", "me", "2026-12-18T08:00", "2026-12-21T08:00");
+    const card = onCallRows({ ...week("2026-12-14", [now]), now }, week("2026-12-21", [now, shift("b", "lena", "2026-12-21T08:00", "2026-12-22T08:00"), shift("c", "me", "2026-12-23T08:00", "2026-12-24T08:00"), shift("d", "lena", "2026-12-24T08:00", "2026-12-25T08:00")]), "me");
+    expect(names(card)).toEqual(["a", "b", "c"]);
+    expect(card.first).toBe(3);
   });
 });

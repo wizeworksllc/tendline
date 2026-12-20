@@ -34,14 +34,15 @@ async function resetTwoStep(keys: Keys): Promise<void> {
 type Call = (path: string, data: unknown) => Promise<{ status: number; body: string }>;
 
 /**
- * Opens the app's sign-in page and calls its auth routes from inside it. Chrome
- * resolves names such as app.demo.localhost and Node does not, and the
+ * Opens the app's own address and calls its auth routes from inside it. Not the
+ * sign-in page: it goes on by itself once the session is there, in the middle of
+ * a call. Chrome resolves names such as app.demo.localhost and Node does not, and the
  * cookies land in the browser context, ready to save.
  */
 async function openApp(browser: Browser, origin: string): Promise<{ context: BrowserContext; call: Call }> {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(`${origin}/sign-in`);
+  await page.goto(`${origin}/api/v1/auth/get-session`);
   const once: Call = (path, data) =>
     page.evaluate(
       async ([p, d]) => {

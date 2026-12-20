@@ -620,6 +620,8 @@ export const crisisCalls = app.table("crisis_calls", {
   concerns: text("concerns", { enum: CRISIS_CONCERNS }).array().notNull().default(sql`'{}'`),
   /** 0075: the plan steps tried on the call, by title. */
   stepsUsed: text("steps_used").array().notNull().default(sql`'{}'`),
+  /** 0168: when 911 was called, as marked during the call; null when nobody marked it. */
+  emergencyCalledAt: timestamp("emergency_called_at", { withTimezone: true }),
   situation: text("situation").notNull(),
   actions: text("actions").notNull().default(""),
   outcome: text("outcome", { enum: CRISIS_OUTCOMES }).notNull(),

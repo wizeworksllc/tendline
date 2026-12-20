@@ -37,7 +37,7 @@ A person can hold more than one role (for example a BCBA who also takes crisis c
 | Owner, Operations manager, Billing | All clients |
 | BCBA supervisor | Clients of consultants they supervise, plus clients they own |
 | Consultant | Only clients assigned to them |
-| Crisis line consultant | While on call: crisis plans and contact info for all crisis-service clients. Off call: as Consultant |
+| Crisis line consultant | While on call: crisis plans, contact info, home address, team and past crisis calls for all crisis-service clients (D-97). Off call: as Consultant |
 | Facility contact | Only clients at their facility, and only documents shared with the facility |
 | Family member | Only their own client, and only documents shared with family |
 | Platform admin and support | No client data in any tenant; break-glass only, as above |

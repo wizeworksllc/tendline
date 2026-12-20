@@ -109,6 +109,8 @@ export {
   Trash2,
   Undo2,
   Upload,
+  Info,
+  UserCheck,
   UserPlus,
   UserRound,
   UserRoundCheck,

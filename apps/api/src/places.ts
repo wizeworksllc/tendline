@@ -54,7 +54,7 @@ async function peopleAt(tx: Tx, kind: PlaceKind, id: string): Promise<PlaceStaff
 }
 
 /** The clients a person is on now: their BCBA, or a place on the team that has not ended. Never a past visit. */
-const onNow = (me: string): SQL => sql`${clients.status} <> 'discharged' and (${clients.bcbaId} = ${me} or exists (
+export const onNow = (me: string): SQL => sql`${clients.status} <> 'discharged' and (${clients.bcbaId} = ${me} or exists (
   select 1 from app.client_team t where t.client_id = ${clients.id} and t.staff_id = ${me}
     and (t.ended_on is null or t.ended_on > current_date)))`;
 

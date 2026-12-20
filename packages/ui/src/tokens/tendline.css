@@ -430,22 +430,27 @@
   /* Crisis mode (components.md, CrisisFrame): while a call runs, the
      navigation is dimmed but still works; pointing at it or tabbing into it
      brings it back. The parts dim, not the bars, so nothing shows through a
-     sticky bar. The phone bar is navigation only under 1024 px. */
-  :root[data-crisis-call] .sidebar > *,
+     sticky bar. The phone bar is navigation only under 1024 px. Grey, and
+     faint only as far as the words keep 4.5 to 1 on the page (WCAG AA). The
+     agency's name is not navigation, so it stays. */
+  :root[data-crisis-call] .sidebar > :not(.sidebar-header),
   :root[data-crisis-call] .dock[data-app-dock] > * {
-    opacity: 0.55;
+    opacity: 0.85;
+    filter: grayscale(1);
     transition: opacity 150ms;
   }
   @media (width < 64rem) {
     :root[data-crisis-call] .navbar[data-app-bar] > * {
-      opacity: 0.55;
+      opacity: 0.85;
+      filter: grayscale(1);
       transition: opacity 150ms;
     }
   }
-  :root[data-crisis-call] .sidebar:is(:hover, :focus-within) > *,
+  :root[data-crisis-call] .sidebar:is(:hover, :focus-within) > :not(.sidebar-header),
   :root[data-crisis-call] .dock[data-app-dock]:is(:hover, :focus-within) > *,
   :root[data-crisis-call] .navbar[data-app-bar]:is(:hover, :focus-within) > * {
     opacity: 1;
+    filter: none;
   }
 
   /* The tenant tile has the field radius, like the mockup's 8 px tile. */

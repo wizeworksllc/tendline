@@ -2,105 +2,79 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Heading, Input, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldDescription, FieldLabel, Heading, Input, List, ListRow } from "@wizeworks/silicaui-react";
+import type { CrisisClientRow } from "@tendline/contracts";
 import { ChevronRight, Search } from "@tendline/ui/icons";
-import { ListToolbar } from "@tendline/ui/list-toolbar";
 import { useWords } from "@/components/lang";
-import { clientName } from "@/lib/format";
-import type { PickableClient } from "./data";
+import { fullName } from "@/lib/format";
 
 /**
- * Find the client by first name, last name or UCI. Opening one starts the call log with their plan.
- * F16 (D-65): one list at every width, the compact table the Clients list uses. On a phone each row is a
- * card: the name and "No plan" on line 1, the UCI under it. From 36rem of list it is a table: Client, UCI.
- * The whole row opens the call log (D-64). The question sits at the left above the card and the search at the right
- * (ListToolbar, "Search on list pages" in layout.md).
+ * CRISIS-02: who the call is about. The reader's own individuals first, then
+ * the rest of the crisis line, each with where they are, so the right person is
+ * picked the first time. Opening one starts the call, or moves a running one.
  */
-export function PickClient({ clients, call }: { clients: PickableClient[]; /** CRISIS-06: the phone call being logged. */ call?: string }) {
-  const { t } = useWords();
+export function PickClient({ clients, call }: { clients: CrisisClientRow[]; /** CRISIS-06: the phone call being logged. */ call?: string }) {
+  const w = useWords().t.crisis;
   const [q, setQ] = useState("");
-  const hintId = useId();
-  const shown = useMemo(() => {
+  const base = useId();
+  const groups = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return clients;
-    return clients.filter((c) => {
+    const shown = clients.filter((c) => {
       const hay = `${c.firstName} ${c.lastName} ${c.uci ?? ""}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
+      return words.every((x) => hay.includes(x));
     });
-  }, [clients, q]);
+    return [
+      { key: "mine", title: w.yours, rows: shown.filter((c) => c.mine) },
+      { key: "rest", title: w.others, rows: shown.filter((c) => !c.mine) },
+    ].filter((g) => g.rows.length);
+  }, [clients, q, w]);
 
   return (
-    <>
-      <ListToolbar
-        start={
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={6}>{t.crisis.whoAbout}</Heading>
-            <p id={hintId} className="text-sm text-secondary">{t.crisis.pickText}</p>
-          </div>
-        }
-      >
-        <Field className="w-full sm:w-72">
-          <FieldLabel className="sr-only">{t.crisis.whoAbout}</FieldLabel>
-          <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+    <Card>
+      <CardBody className="gap-3">
+        <Field>
+          <FieldLabel className="text-lg leading-snug font-semibold lg:text-2xl">
+            <h2 className="font-[inherit] text-[length:inherit] leading-[inherit]">{w.whoAbout}</h2>
+          </FieldLabel>
+          <div className="relative mt-1">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-secondary" />
             <FieldControl
-              render={<Input type="search" className="w-full pl-9" />}
+              render={<Input type="search" size="lg" className="w-full pl-11 text-base" />}
               value={q}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-              placeholder={t.crisis.searchHint}
-              aria-describedby={hintId}
+              placeholder={w.searchHint}
               autoComplete="off"
               enterKeyHint="search"
             />
           </div>
+          <FieldDescription>{w.pickHint}</FieldDescription>
         </Field>
-      </ListToolbar>
-
-      {/* The list reacts to its own width: cards on a phone, a table from 36rem. */}
-      <Card className="card-table @container">
         {clients.length === 0 ? (
-          <CardBody>
-            <EmptyState size="sm" title={t.crisis.noClients} description={t.crisis.noClientsText} />
-          </CardBody>
-        ) : shown.length === 0 ? (
-          <CardBody>
-            <EmptyState size="sm" title={t.crisis.noMatch} description={t.crisis.noMatchText} />
-          </CardBody>
+          <EmptyState size="sm" title={w.noClients} description={w.noClientsText} />
+        ) : groups.length === 0 ? (
+          <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
         ) : (
-          <Table size="sm" stack="xl">
-            <caption className="sr-only">{t.crisis.clients}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.crisis.client}</th>
-                <th scope="col" className="hidden @xl:table-cell">{t.crisis.uciColumn}</th>
-                <th scope="col" className="w-px">
-                  <span className="sr-only">{t.crisis.clients}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c) => (
-                <tr key={c.id} className="row-link-host">
-                  <th scope="row" className="font-normal @max-xl:pe-10">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="row-link font-semibold">
-                        {clientName(c)}
-                      </Link>
-                      {!c.plan && <Badge variant="soft" color="warning" className="shrink-0">{t.crisis.noPlan}</Badge>}
-                    </div>
-                    {/* On a phone the UCI joins the name's cell; from 36rem it has its own column. */}
-                    {c.uci && <div className="text-sm text-secondary @xl:hidden">{t.crisis.uci(c.uci)}</div>}
-                  </th>
-                  <td className="hidden whitespace-nowrap tabular-nums @xl:table-cell">{c.uci ?? <span className="text-secondary">—</span>}</td>
-                  <td aria-hidden className="w-px @max-xl:absolute @max-xl:top-1/2 @max-xl:right-4 @max-xl:-translate-y-1/2 @max-xl:p-0">
-                    <ChevronRight className="size-4 text-secondary" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          groups.map((g) => (
+            <section key={g.key} aria-labelledby={`${base}-${g.key}`} className="flex flex-col gap-1">
+              <Heading level={3} size={6} id={`${base}-${g.key}`}>{g.title}</Heading>
+              <List className="-mx-2">
+                {g.rows.map((c) => (
+                  <ListRow key={c.id} className="row-link-host min-h-15 items-center gap-3 px-2 py-2">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link href={`/crisis/new?client=${c.id}${call ? `&call=${call}` : ""}`} className="row-link font-semibold">{fullName(c)}</Link>
+                        {!c.plan && <Badge variant="soft" color="warning" className="shrink-0">{w.noPlan}</Badge>}
+                      </span>
+                      <span className="text-sm text-secondary">{`${c.facility ?? w.atHome(c.city)}. ${c.uci ? w.uci(c.uci) : w.noUci}`}</span>
+                    </span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+                  </ListRow>
+                ))}
+              </List>
+            </section>
+          ))
         )}
-      </Card>
-    </>
+      </CardBody>
+    </Card>
   );
 }

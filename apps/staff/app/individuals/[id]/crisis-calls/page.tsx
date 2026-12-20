@@ -59,6 +59,7 @@ async function CallDetail({ call, now, canMark }: { call: CrisisCall; now: strin
             {call.actions ? <span className="whitespace-pre-line">{call.actions}</span> : <span className="text-secondary">{w.notEntered}</span>}
           </MetadataItem>
           <MetadataItem label={w.outcome}>{terms.crisisOutcome[call.outcome]}</MetadataItem>
+          {call.emergencyCalledAt && <MetadataItem label={w.called911}>{received(call.emergencyCalledAt, now, lang)}</MetadataItem>}
           <MetadataItem label={w.followUp}>
             {follow ? (
               <span className="flex flex-col items-start gap-1.5">

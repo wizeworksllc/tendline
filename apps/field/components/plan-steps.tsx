@@ -1,19 +1,8 @@
 import Link from "next/link";
 import { Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { PlanStep } from "@tendline/contracts";
+import { StepNumber } from "@/components/step-number";
 import { getWords } from "@/lib/lang";
-
-/**
- * One step's number: the same pale circle on the client, visit and full plan screens.
- * quiet: the list around it is an <ol> that already reads the number aloud.
- */
-export function StepNumber({ n, quiet }: { n: number; quiet?: boolean }) {
-  return (
-    <Badge color="primary" variant="soft" aria-hidden={quiet || undefined} className="size-7 shrink-0 justify-center rounded-full p-0 font-semibold">
-      {n}
-    </Badge>
-  );
-}
 
 /**
  * The numbered steps of a client's final plan: what to do and what to say, to follow during a visit or a crisis call.
