@@ -3,14 +3,14 @@ import { NOTE_OWED_GROUPS, NOTE_VIEWS, type MyNotes, type NoteView } from "@tend
 import { NotebookPen } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
+import { ClientFilter } from "@/components/client-filter";
+import { DoneBar } from "@/components/done-bar";
 import { LinkTabs } from "@/components/link-tabs";
 import { getWords } from "@/lib/lang";
 import { nextOwed, notesHref } from "@/lib/notes";
 import { read } from "@/lib/read";
-import { ClientFilter } from "./client-filter";
 import { NoteList } from "./note-list";
 import { NotePanel, openNote } from "./note-panel";
-import { SignedBar } from "./signed-bar";
 
 /**
  * VISIT-19 (D-99): Session notes. To do holds every note owed, sent back
@@ -54,11 +54,19 @@ export async function NotesScreen({ view, open: asked, client }: { view: NoteVie
           <LinkTabs label={w.views} tabs={NOTE_VIEWS.map((x) => ({ label: w.view[x], href: notesHref(x), current: x === view, ...(count[x] === undefined ? {} : { count: count[x] }) }))} />
         </div>
         <div className={`contents ${listOnly}`}>
-          <SignedBar />
+          <DoneBar label={w.open} />
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
-            {view === "approved" && <ClientFilter clients={list.clients} client={list.client} />}
+            {view === "approved" && (
+              <ClientFilter
+                label={w.individual}
+                everyone={w.everyone}
+                clients={list.clients}
+                value={list.client}
+                hrefs={Object.fromEntries([["", notesHref("approved")], ...list.clients.map((c) => [c.id, notesHref("approved", { client: c.id })])])}
+              />
+            )}
             <NoteList list={list} shown={opened ? id : null} words={words} />
           </div>
           {opened ? (

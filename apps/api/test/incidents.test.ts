@@ -162,6 +162,25 @@ describe("incidents (QA-01 to QA-04)", () => {
     expect(after.actions[0]).toMatchObject({ state: "done", done: { by: "Ben Field", note: "Went over it on Monday" } });
   });
 
+  it("QA-02 QA-03 a list row says who reported it and the reader's own action on it; the incident names who reviews it", async () => {
+    const i = await report({ occurredOn: yesterday(), occurredTime: "09:30", place: "Home visit", kindId: kind("injury"), clientId, whatHappened: "Ivy fell on the steps" }, ana);
+    expect(i.supervisor).toMatchObject({ id: boss, name: "Bea Supervisor" });
+    expect((await get<Incident>(`/incidents/${i.id}`, ben)).supervisor ?? null).toBeNull();
+    const due = new Date(Date.now() + 5 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+    expect((await send(`/incidents/${i.id}/actions`, "POST", { what: "Fix the loose step with the family", assigneeId: cara, dueOn: due }, owner)).status).toBe(201);
+
+    const rowFor = (l: IncidentList) => l.items.find((x) => x.id === i.id)!;
+    const asAna = await get<IncidentList>(`/incidents?view=all&client=${clientId}`, ana);
+    expect(rowFor(asAna)).toMatchObject({ mine: true, myAction: null });
+    const asCara = await get<IncidentList>(`/incidents?view=all&client=${clientId}`, cara);
+    expect(rowFor(asCara)).toMatchObject({ mine: false, myAction: { dueOn: due, state: "open" } });
+    expect(asCara.myActions).toBeGreaterThanOrEqual(1);
+    // Nobody is checked in here, so the form starts empty.
+    const opts = await get<IncidentOptions>("/incidents/options", ana);
+    expect(opts.underWay).toBeNull();
+    expect(opts.supervisor).toMatchObject({ id: boss, name: "Bea Supervisor" });
+  });
+
   it("QA-01 the office hides a kind and adds its own; a hidden kind is not offered, and a default keeps its name", async () => {
     const restraint = kind("restraint");
     expect((await send(`/settings/incident-kinds/${restraint}`, "PATCH", { active: false }, boss)).status).toBe(403);

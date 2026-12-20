@@ -97,7 +97,7 @@ export default async function TodayPage() {
         }
         end={
           <span className="hidden gap-2.5 lg:flex">
-            <Button render={<Link href="/incidents/new" />}>
+            <Button render={<Link href="/incidents?report=new" />}>
               <ShieldAlert aria-hidden />
               {w.reportIncident}
             </Button>
