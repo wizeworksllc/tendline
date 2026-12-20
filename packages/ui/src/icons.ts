@@ -111,6 +111,7 @@ export {
   Upload,
   UserPlus,
   UserRound,
+  UserRoundCheck,
   Users,
   Wallet,
   WifiOff,

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Card, CardBody, Progress } from "@wizeworks/silicaui-react";
+import type { ServiceUnit } from "@tendline/contracts";
+import { unitsFor } from "@tendline/domain";
 import { useWords } from "@/components/lang";
 import { useMinutes } from "@/lib/use-minutes";
 
@@ -21,8 +23,12 @@ function Bar({ now, booked }: { now: number; booked: number }) {
   return <Progress color="primary" size="sm" value={Math.min(now, booked)} max={Math.max(1, booked)} aria-label={t.home.soFar(f.duration(now), f.duration(booked))} />;
 }
 
-/** VISIT-21: the time so far, large, with what is left of the booking; the facts of the visit are its children. From 768 px. */
-export function TimeCard({ minutes, booked, children }: { minutes: number; booked: number; children: ReactNode }) {
+/**
+ * VISIT-21: the time so far, large, with what is left of the booking; the facts
+ * of the visit are its children. `bills`: at check-out, what it bills now in
+ * the service's unit instead of what is left (VISIT-22).
+ */
+export function TimeCard({ minutes, booked, bills, children }: { minutes: number; booked: number; bills?: ServiceUnit; children: ReactNode }) {
   const { t, f } = useWords();
   const now = useMinutes(minutes);
   return (
@@ -30,7 +36,7 @@ export function TimeCard({ minutes, booked, children }: { minutes: number; booke
       <CardBody className="gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <SoFar now={now} booked={booked} size="text-3xl" />
-          <span className="tabular-nums">{now <= booked ? t.visit.timeLeft(f.duration(booked - now)) : t.visit.timeOver(f.duration(now - booked))}</span>
+          <span className={`tabular-nums ${bills ? "font-semibold" : ""}`}>{bills ? t.checkout.billsIfNow(f.billed(unitsFor(now, bills), bills)) : now <= booked ? t.visit.timeLeft(f.duration(booked - now)) : t.visit.timeOver(f.duration(now - booked))}</span>
         </div>
         <Bar now={now} booked={booked} />
         {children}

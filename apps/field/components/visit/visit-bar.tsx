@@ -17,13 +17,14 @@ export function visitLine({ visit: v }: MyVisit, { t }: Words): string {
 
 export const crisisPlanHref = (mine: MyVisit) => `/plans/${mine.crisisPlanId}?from=/visits/${mine.visit.id}`;
 
-/** The crisis line as a call. A plain link with the button look: a tel: link is not a button. */
-export function CrisisLine({ number, label, className = "" }: { number: string | null; label: string; className?: string }) {
+/** The crisis line as a call. A plain link with the button look: a tel: link is not a button. `short`: the words on a phone. */
+export function CrisisLine({ number, label, short = label, className = "" }: { number: string | null; label: string; short?: string; className?: string }) {
   if (!number) return null;
   return (
-    <a href={`tel:${number.replace(/[^\d+]/g, "")}`} className={`btn whitespace-nowrap ${className}`}>
+    <a href={`tel:${number.replace(/[^\d+]/g, "")}`} aria-label={label} className={`btn whitespace-nowrap ${className}`}>
       <PhoneCall aria-hidden />
-      {label}
+      <span className="md:hidden">{short}</span>
+      <span className="max-md:hidden">{label}</span>
     </a>
   );
 }

@@ -93,7 +93,7 @@ export async function drivesFor(tx: Tx, routing: RoutingAdapter, me: string, pla
 }
 
 /** Today's visits whose client's address changed after this person last checked in with that client. */
-export async function newAddressFor(tx: Tx, me: string, todays: Row[]): Promise<string[]> {
+export async function newAddressFor(tx: Tx, me: string, todays: { v: Pick<Row["v"], "id" | "clientId" | "status"> }[]): Promise<string[]> {
   const ids = [...new Set(todays.filter((r) => r.v.status === "scheduled").map((r) => r.v.clientId))];
   if (!ids.length) return [];
   const changed = await tx

@@ -160,8 +160,8 @@ describe("layout standard (D-65)", () => {
 
   it("PLAT-08 a client's name heads a field screen at one size", () => {
     const names = hits(/<span className="[^"]*\btext-(lg|xl)\b[^"]*font-semibold[^"]*">\{(clientName\(|e\.label\.client|plan\.client)/g, (p) => p.startsWith("apps/field/"));
-    // The visit screen is not among them: there the name is the page's own heading (VISIT-21).
-    expect(names.length).toBeGreaterThan(3);
+    // The visit, check-in and check-out are not among them: there the name is in the page's own heading or under it (VISIT-21, VISIT-22).
+    expect(names.length).toBeGreaterThan(1);
     expect(names.filter((h) => !/text-xl font-semibold/.test(h) || /\bmd:text-/.test(h))).toEqual([]);
   });
 

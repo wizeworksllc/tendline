@@ -1366,6 +1366,8 @@ export interface MySession {
   minutesFromStart: number;
   minutesSoFar: number | null;
   addressOnMap: boolean;
+  /** VISIT-22: null once the session is done. */
+  placeCheck: PlaceCheck | null;
   /** Where the facility is, for the address and directions on the session screen. A facility is a business: no client is in it. */
   place: { addressLine: string; city: string; zip: string; phone: string | null };
   /** The facility as a map point, for the small map on the session screen; null until its address is geocoded. */
@@ -1752,6 +1754,8 @@ export interface MyVisit extends MyVisitContext {
   unitsSoFar: number | null;
   /** The address the visit is checked against (the client's home, or the facility for a visit there) is on the map. */
   addressOnMap: boolean;
+  /** VISIT-22: null once checked in. */
+  placeCheck: PlaceCheck | null;
   /** The steps of the client's final plan for this kind of service, to follow during the visit. */
   plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
   /** VISIT-08: every target behavior of the client's final plans, with what is counted so far. Empty when the plans list none. */
@@ -3693,7 +3697,7 @@ export * from "./my-work.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 import type { VisitGoal } from "./clinical.ts";
-import type { MyVisitContext } from "./visit-context.ts";
+import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */

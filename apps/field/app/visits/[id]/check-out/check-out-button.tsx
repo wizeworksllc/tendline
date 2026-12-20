@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
-import { CircleAlert } from "@tendline/ui/icons";
+import { CircleAlert, CircleCheck } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
+import { FOOTER_MAIN } from "@/components/visit/footer";
 import { locate } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { failedWords } from "@/lib/settle";
@@ -57,9 +58,10 @@ export function CheckOutButton({ visitId, client }: { visitId: string; client: s
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : (
-        <p className="text-sm text-secondary">{t.checkout.leaveText}</p>
+        <p className="text-sm text-secondary max-md:text-center">{t.checkout.locationOnceMore}</p>
       )}
-      <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={go} disabled={step !== "idle"}>
+      <Button color="primary" size="lg" className={FOOTER_MAIN} onClick={go} disabled={step !== "idle"}>
+        {step === "idle" && <CircleCheck aria-hidden />}
         {step === "locating" ? t.checkout.locating : step === "sending" ? t.checkout.sending : t.checkout.checkOut}
       </Button>
     </ActionFooter>

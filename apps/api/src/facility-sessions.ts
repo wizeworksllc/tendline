@@ -333,6 +333,7 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         minutesFromStart: minutesBetween(l.s.scheduledStart, now),
         minutesSoFar: l.s.checkInAt ? minutesBetween(l.s.checkInAt, l.s.checkOutAt ?? now) : null,
         addressOnMap: l.address !== null,
+        placeCheck: session.status === "scheduled" || session.status === "in_progress" ? { address: l.address, places: [], radiusMeters: l.limits.radiusMeters } : null,
         place: l.place,
         point: l.address ? { lat: l.address.lat, lng: l.address.lng } : null,
       };

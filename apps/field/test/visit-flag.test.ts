@@ -20,13 +20,13 @@ describe("visit screen flag lines", () => {
     expect(lines.join(" ")).not.toMatch(/away|from the address/);
   });
 
-  it("VISIT-04 PLAT-08 a check-in beyond the radius says how far, in m or km", () => {
+  it("VISIT-04 PLAT-08 a check-in beyond the radius says how far, in feet or miles", () => {
     const point = { lat: 36.7578, lng: -119.7871, accuracyMeters: 20 };
     const [away] = checkInFlags({ ...facts, point, minutesFromStart: 0, card: "match" }, limits);
     expect(away!.code).toBe("OUTSIDE_RADIUS");
-    expect(flagLine(away!, booked, words("en"))).toBe("Checked in 2.2 km from the address");
-    expect(flagLine({ code: "OUTSIDE_RADIUS", meters: 380, radiusMeters: 150 }, booked, words("en"))).toBe("Checked in 380 m from the address");
-    expect(flagLine({ code: "OUTSIDE_RADIUS", meters: 2400, radiusMeters: 150 }, booked, words("es"))).toBe("Llegada a 2.4 km de la dirección");
+    expect(flagLine(away!, booked, words("en"))).toBe("Checked in 1.4 miles from the address");
+    expect(flagLine({ code: "OUTSIDE_RADIUS", meters: 380, radiusMeters: 150 }, booked, words("en"))).toBe("Checked in 0.2 miles from the address");
+    expect(flagLine({ code: "OUTSIDE_RADIUS", meters: 2400, radiusMeters: 150 }, booked, words("es"))).toBe("Llegada a 1.5 millas de la dirección");
   });
 
   it("PLAT-08 off schedule says late with the Today words, or early, against the booking", () => {

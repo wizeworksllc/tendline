@@ -1,158 +1,80 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import { VISIT_CHECK_FLAGS, type MyDay, type SessionNotePage, type VisitCheck, type VisitDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, CircleDashed } from "@tendline/ui/icons";
-import { ActionFooter } from "@/components/action-footer";
-import { LateLine } from "@/components/state-label";
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import type { MyDay, SessionNotePage } from "@tendline/contracts";
+import { Clock, Hourglass } from "@tendline/ui/icons";
+import { PAGE } from "@/components/app-bar";
+import { Fact } from "@/components/today/top-card";
+import { CheckCard } from "@/components/visit/check-rows";
+import { CostsCard } from "@/components/visit/costs-card";
+import { FACTS } from "@/components/visit/facts";
+import { LeaveCard } from "@/components/visit/leave-card";
 import { UpNextCard } from "@/components/visit/side-cards";
-import { api } from "@/lib/api";
+import { StepBar } from "@/components/visit/step-bar";
+import { TimeCard } from "@/components/visit/time-card";
+import { api, getBranding } from "@/lib/api";
+import { checkOutRows } from "@/lib/check-rows";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
-import { progress } from "@/lib/note";
 import { dayStops, nextAfter } from "@/lib/today";
 import { myVisit } from "@/lib/visit";
-import { flagLine } from "@/lib/visit-flag";
-import { Elapsed } from "../elapsed";
 import { CheckOutButton } from "./check-out-button";
-import { ExpensesCard } from "./expenses-card";
-import { TripCard } from "./trip-card";
 
 export async function generateMetadata() {
   return { title: (await getWords()).t.checkout.title };
 }
 
-type Words = Awaited<ReturnType<typeof getWords>>;
-
-/** `late`: the time check failed because check-in was late; it reads as on Today. */
-type Line = { ok: boolean | null; text: string; late?: boolean };
-
-export default async function CheckOutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
-  const [{ id }, { add }] = await Promise.all([params, searchParams]);
+/**
+ * VISIT-03, VISIT-22: the end of a visit. The time and what it bills, what is
+ * still not recorded, the miles and expenses, the checks and the next stop.
+ * On a phone, a check that did not pass moves up under the time.
+ */
+export default async function CheckOutPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const mine = await myVisit(id);
   const v = mine.visit;
+  // After check-out the miles and expenses are beside the note, until it is signed (EXP-02).
+  if (v.checkOut) redirect(`/visits/${id}/note`);
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
-  // After check-out the miles and expenses can still change until the note is signed (EXP-02).
-  const out = v.checkOut;
-  const [noteRes, dayRes] = await Promise.all([api(`/visits/${id}/note`), api("/me/day")]);
+  const [noteRes, dayRes, branding, words] = await Promise.all([api(`/visits/${id}/note`), api("/me/day"), getBranding(), getWords()]);
   const note = noteRes.ok ? ((await noteRes.json()) as SessionNotePage) : null;
-  const day = dayRes.ok ? ((await dayRes.json()) as MyDay) : null;
-  const next = day ? nextAfter(dayStops(day), id) : undefined;
-  const w = await getWords();
-  const { t, f } = w;
-
-  const upNext = next && <UpNextCard stop={next} words={w} />;
-
-  const lines: Line[] = [checkLine(v, "card", w), checkLine(v, "location", w), checkLine(v, "time", w), checkLine(v, "authorization", w), noteLine(note, w)];
-  const flagged = v.flags.length > 0;
-
+  const next = dayRes.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
+  const { t, f } = words;
+  const w = t.checkout;
+  const rows = checkOutRows(mine, words);
+  const review = rows.some((r) => r.tone === "warning");
+  const left = mine.unitsLeft - (mine.unitsSoFar ?? 0);
   return (
     <>
-      <AppBar
-        start={<BackLink href={out ? `/visits/${id}/note` : `/visits/${id}`} label={out ? t.checkout.backToNote : t.checkout.backToVisit} />}
-        title={out ? t.checkout.afterTitle : t.checkout.title}
-      />
-      <main className={`${PAGE} flex max-w-6xl flex-col gap-4 pb-40 md:gap-5 lg:pb-12`}>
-        {/* From 768 px the time, trip and expenses are on the left and the checks on the right. Up next
-            follows the expenses on a phone and tablet, and goes under the checks from 1024 px, where the
-            left column is already long. */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5">
-        <div className="flex flex-col gap-4 md:gap-5">
-        <Card>
-          <CardBody className="gap-1">
-            <span className="text-xl font-semibold">{clientName(v.client)}</span>
-            <span className="text-sm text-secondary">{v.service.name}</span>
-            {out ? (
-              <span className="text-sm text-secondary">{t.checkout.checkedOutRange(f.clockRange(v.checkIn.time, out.time))}</span>
-            ) : (
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm text-secondary">{t.checkout.sinceToNow(f.clock(v.checkIn.time))}</span>
-                {mine.minutesSoFar !== null && <Elapsed minutes={mine.minutesSoFar} />}
+      <StepBar mine={mine} title={w.title} short={w.barTitle} back={{ href: `/visits/${id}`, label: w.backToVisit, text: t.visit.title }} crisisLine={branding!.crisisLineNumber} words={words} />
+      {/* One column on a phone; the time over two columns on a tablet; from 1024 px the checks are a side column. */}
+      <main className={`${PAGE} grid grid-cols-1 content-start gap-4 pb-40 md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <div className="min-w-0 max-md:order-1 md:col-span-2">
+            <TimeCard minutes={mine.minutesSoFar ?? 0} booked={v.scheduledMinutes} bills={v.service.unit}>
+              <div className="@container">
+                <div className={FACTS}>
+                  <Fact icon={<Clock aria-hidden />}>{t.home.checkedInAt(f.clock(v.checkIn.time), f.clock(v.scheduledEnd.time))}</Fact>
+                  {left >= 0 && <Fact icon={<Hourglass aria-hidden />}>{w.leftAfter(f.units(left, v.service.unit))}</Fact>}
+                </div>
               </div>
-            )}
-            {!out && mine.unitsSoFar !== null && (
-              <span className="text-sm text-secondary">{t.checkout.billsIfNow(f.billed(mine.unitsSoFar, v.service.unit))}</span>
-            )}
-            <span className="text-sm text-secondary">{t.checkout.bookedRange(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time))}</span>
-          </CardBody>
-        </Card>
-
-        {v.trip && <TripCard visit={v} flagPercent={mine.limits.mileageFlagPercent} />}
-        <ExpensesCard visitId={id} expenses={v.expenses} startAdding={add === "expense"} />
-
-        {upNext && <div className="lg:hidden">{upNext}</div>}
+            </TimeCard>
+          </div>
+          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
+            <LeaveCard mine={mine} note={note} words={words} className="max-md:order-3" />
+            <div className="min-w-0 max-md:order-4">
+              <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open />
+            </div>
+          </div>
         </div>
-
-        <div className="flex flex-col gap-4 md:gap-5">
-        <Card>
-          <CardBody className="gap-1 pb-2">
-            <Heading level={2} size={6}>
-              {t.checkout.checks}
-            </Heading>
-            <List className="-mx-1">
-              {lines.map((l) => (
-                <ListRow key={l.text} className="items-start gap-2.5 px-1 py-2.5 text-sm">
-                  {l.late ? (
-                    <LateLine text={l.text} />
-                  ) : l.ok === true ? (
-                    <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                  ) : l.ok === false ? (
-                    <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                  ) : (
-                    <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
-                  )}
-                  {!l.late && <span>{l.text}</span>}
-                </ListRow>
-              ))}
-            </List>
-            <p className="pt-1 text-sm text-secondary">
-              {flagged
-                ? t.checkout.flaggedText
-                : t.checkout.allPassText}
-            </p>
-          </CardBody>
-        </Card>
-        {upNext && <div className="max-lg:hidden">{upNext}</div>}
-        </div>
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
+          <CheckCard title={w.checks.title} rows={rows} words={{ pass: w.checks.allPass, review: w.checks.review }} className={review ? "max-md:order-2" : "max-md:order-5"} />
+          {next && (
+            <div className="min-w-0 max-md:order-6">
+              <UpNextCard stop={next} words={words} />
+            </div>
+          )}
         </div>
       </main>
-      {out ? (
-        <ActionFooter>
-          <p className="text-sm text-secondary">{t.checkout.afterText}</p>
-          <Link href={`/visits/${id}/note`} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">
-            {t.checkout.backToNote}
-          </Link>
-        </ActionFooter>
-      ) : (
-        <CheckOutButton visitId={id} client={clientName(v.client)} />
-      )}
+      <CheckOutButton visitId={id} client={clientName(v.client)} />
     </>
   );
-}
-
-/** One check as a line: what passed, or the first thing flagged. */
-function checkLine(v: VisitDetail, check: VisitCheck, w: Words): Line {
-  const { t } = w;
-  const flag = v.flags.find((f) => VISIT_CHECK_FLAGS[check].includes(f.code));
-  if (flag) return { ok: false, text: flagLine(flag, v.scheduledStart, w), late: flag.code === "OFF_SCHEDULE" && (flag.minutes ?? 0) > 0 };
-  switch (check) {
-    case "card":
-      return { ok: true, text: v.checkInMethod === "site" ? t.checkout.noCardAtFacility : t.checkout.cardScanned };
-    case "location":
-      return { ok: true, text: v.facility ? t.checkout.locationFacility : t.checkout.locationClient };
-    case "time":
-      return { ok: true, text: t.checkout.onTime };
-    default:
-      return { ok: true, text: t.checkout.inAuthorization };
-  }
-}
-
-function noteLine(page: SessionNotePage | null, { t }: Words): Line {
-  if (!page?.template) return { ok: null, text: t.checkout.noNote };
-  const { done, of } = progress(page.template.fields, page.note?.answers ?? {}, page);
-  return done === of
-    ? { ok: true, text: t.checkout.noteReady }
-    : { ok: null, text: t.checkout.noteProgress(done, of) };
 }

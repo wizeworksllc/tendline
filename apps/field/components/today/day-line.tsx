@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Badge, Card, CardBody, Timeline, TimelineEnd, TimelineItem, TimelineMiddle, TimelineStart } from "@wizeworks/silicaui-react";
 import { Car, ChevronRight, Circle, CircleCheck, CircleX, MapPin, Target } from "@tendline/ui/icons";
+import { CardHead } from "@/components/card-head";
 import { StateLabel } from "@/components/state-label";
 import type { Stop, StopState } from "@/lib/today";
 import { visitPath } from "@/lib/visit";
-import { CardHead } from "./side-cards";
 import { stopLine, stopName, type Words } from "./top-card";
 
 /** Time, rail, words: the same three columns on every row, so the rail is one line. */
