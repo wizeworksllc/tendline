@@ -3696,6 +3696,7 @@ export * from "./places.ts";
 export * from "./my-work.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";
+export * from "./my-client.ts";
 import type { VisitGoal } from "./clinical.ts";
 import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
@@ -4548,60 +4549,6 @@ export interface PinnedClientRow {
   services: ClientService[];
 }
 
-/** GET /api/v1/me/day: the signed-in consultant's Today screen (VISIT-01, VISIT-07). */
-/**
- * GET /api/v1/me/clients (VISIT-15): the consultant's own clients, the ones
- * they are on the team of or have a visit with from 30 days ago on. Only
- * what the field needs: no birth date, no authorization numbers.
- */
-export interface MyClientRow {
-  id: string;
-  firstName: string;
-  lastName: string;
-  city: string | null;
-  facility: string | null;
-  /** A final plan with crisis steps on the card. */
-  plan: boolean;
-  /** The next visit with this person, not cancelled. */
-  nextVisit: LocalTime | null;
-}
-
-/** GET /api/v1/me/clients: the list, and the agency's today to show the next visit against. */
-export interface MyClientList {
-  items: MyClientRow[];
-  today: string;
-}
-
-/** GET /api/v1/me/clients/:id (VISIT-15): one of the consultant's clients, audited as a view. */
-export interface MyClient {
-  /** The agency's today, to show visit times against. */
-  today: string;
-  client: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    uci: string | null;
-    language: Language;
-    addressLine: string | null;
-    city: string | null;
-    zip: string | null;
-    facility: string | null;
-    /** The address as a map point, for the small map drawn in the app (never sent to a map service); null until geocoded. */
-    point: { lat: number; lng: number } | null;
-  };
-  /** Who to call: name, who they are and how to reach them. */
-  contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail" | "phone" | "language" | "contactBy">>;
-  /** VISIT-15, CRISIS-01: the client's BCBA and their work phone, to call after a crisis; null when nobody is assigned. */
-  bcba: { name: string; phone: string | null } | null;
-  /** The steps of the client's most important final plan (crisis first), as on the visit screen; null when no plan has steps. */
-  plan: { id: string; version: number; title: string; steps: PlanStep[] } | null;
-  /** Units left on each open authorization (the consultant's own_units_left scope). */
-  units: Array<{ service: string; unit: ServiceUnit; left: number; endDate: string }>;
-  /** Visits with this person: the next ones and the last ones, at most 5 each. A visit today that is not done yet counts as a next one, even after its booked end. */
-  upcoming: VisitSummary[];
-  recent: VisitSummary[];
-}
-
 /** The drive to one of today's visits or facility sessions, from the stop before it or the person's start point (VISIT-01). */
 export interface MyDrive {
   /** The visit or the session it goes to. */
@@ -4630,6 +4577,7 @@ export interface MyStop {
   late: boolean;
 }
 
+/** GET /api/v1/me/day: the signed-in consultant's Today screen (VISIT-01, VISIT-07). */
 export interface MyDay {
   today: string;
   person: { id: string; name: string };

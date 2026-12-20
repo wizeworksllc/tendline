@@ -32,6 +32,9 @@ import {
   type GoalPeriod,
   type GoalPoint,
   type GoalStatus,
+  type MyClientGoal,
+  type MyClientGoals,
+  MY_CLIENT_GOAL_MONTHS,
   PORTAL_GOAL_MONTHS,
   PORTAL_GOAL_STATUSES,
   type PortalGoal,
@@ -45,6 +48,7 @@ import { goalsPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, Invalid, isoDate, oneOf, requiredText } from "./parse.ts";
+import { SIGNED } from "./team-notes.ts";
 import { addDays, dayOf, minutesApart, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No goal with that ID";
@@ -156,38 +160,46 @@ async function clientGoals(tx: Tx, clientId: string): Promise<ClientGoals> {
  * No staff name, visit, service or note leaves here.
  */
 export async function familyGoalsOf(tx: Tx, clientIds: readonly string[]): Promise<PortalGoals> {
+  const { today, items } = await chartedGoals(tx, clientIds, PORTAL_GOAL_MONTHS, eq(goals.shownToFamily, true));
+  return { today, items: items.map(({ goal, clientId, ...g }): PortalGoal => ({ ...goal, ...g, clientId, points: g.points.map((p) => ({ day: p.day, value: p.value, of: p.of })) })) };
+}
+
+/** VISIT-23: the same for a consultant's own individual, whether or not the family sees the goal. */
+export async function fieldGoalsOf(tx: Tx, clientId: string): Promise<MyClientGoals> {
+  const { today, items } = await chartedGoals(tx, [clientId], MY_CLIENT_GOAL_MONTHS);
+  const signed = new Set((await tx.select({ id: visits.id }).from(visits).where(and(eq(visits.clientId, clientId), SIGNED))).map((v) => v.id));
+  return { today, items: items.map(({ goal, status, from, metOn, changes, points }): MyClientGoal => ({ ...goal, status, from, metOn, changes, points: points.map((p) => ({ ...p, note: signed.has(p.visitId) })) })) };
+}
+
+/** Active and met goals with their values and changes over the last months, active ones first. */
+async function chartedGoals(tx: Tx, clientIds: readonly string[], months: number, only?: SQL) {
   const [row] = await tx.execute<{ today: string; since: string }>(
-    sql`select app.viewer_today()::text as today, (app.viewer_today() - make_interval(months => ${PORTAL_GOAL_MONTHS}))::date::text as since`,
+    sql`select app.viewer_today()::text as today, (app.viewer_today() - make_interval(months => ${months}))::date::text as since`,
   );
   const { today, since } = row!;
   if (!clientIds.length) return { today, items: [] };
   const rows = await tx
     .select({ g: goals, addedOn: sql<string>`to_char(${goals.createdAt}, 'YYYY-MM-DD')` })
     .from(goals)
-    .where(and(inArray(goals.clientId, [...clientIds]), eq(goals.shownToFamily, true), inArray(goals.status, [...PORTAL_GOAL_STATUSES])))
+    .where(and(inArray(goals.clientId, [...clientIds]), only, inArray(goals.status, [...PORTAL_GOAL_STATUSES])))
     .orderBy(asc(goals.status), asc(goals.createdAt));
   const list = rows.map((r) => goalOut(r.g, r.addedOn, r.addedOn));
   const [points, changes] = await Promise.all([pointsOf(tx, list, since), changesOf(tx, list.map((g) => g.id))]);
   return {
     today,
-    items: rows.map(({ g }, i): PortalGoal => {
+    items: rows.map(({ g }, i) => {
       const mine = points.get(g.id)!;
       // The chart starts when the goal was added, or at its first value when that came first, and never before `since`.
       const start = mine[0] && mine[0].day < list[i]!.addedOn ? mine[0].day : list[i]!.addedOn;
       const from = start > since ? start : since;
       const all = changes.get(g.id)!;
       return {
-        id: g.id,
+        goal: { id: g.id, name: g.name, measure: g.measure, method: g.method, target: g.target, direction: g.direction },
         clientId: g.clientId,
-        name: g.name,
-        measure: g.measure,
-        method: g.method,
-        target: g.target,
-        direction: g.direction,
-        status: g.status === "met" ? "met" : "active",
+        status: g.status === "met" ? ("met" as const) : ("active" as const),
         from,
         metOn: g.status === "met" ? (all.findLast((c) => c.kind === "met")?.on ?? null) : null,
-        points: mine.map((p) => ({ day: p.day, value: p.value, of: p.of })),
+        points: mine,
         changes: all.filter((c) => c.on >= from).map((c) => ({ on: c.on, kind: c.kind })),
       };
     }),

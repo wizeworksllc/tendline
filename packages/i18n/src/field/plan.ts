@@ -23,7 +23,7 @@ const en = {
 const es: typeof en = {
   back: "Volver",
   inThisPlan: "En este plan",
-  finalSince: (day) => `Final desde ${day}`,
+  finalSince: (day) => `Final desde el ${day}`,
   version: planVersion.es,
   stepDo: "Haga",
   stepSay: "Diga",

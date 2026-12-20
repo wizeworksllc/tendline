@@ -10,11 +10,13 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.teamNotes.title };
 }
 
-/** VISIT-20: every signed note about one individual, for everyone who works with them. */
-export default async function IndividualNotesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
+/** VISIT-20: every signed note about one individual, for everyone who works with them. `who=mine`: only the reader's own (VISIT-23). */
+export default async function IndividualNotesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; who?: string }> }) {
   const { id } = await params;
-  const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);
-  const [k, notes, words] = await Promise.all([myClient(id), teamNotes(`/me/clients/${encodeURIComponent(id)}/notes?page=${page}`), getWords()]);
+  const asked = await searchParams;
+  const page = Math.max(1, Number.parseInt(asked.page ?? "1", 10) || 1);
+  const mine = asked.who === "mine";
+  const [k, notes, words] = await Promise.all([myClient(id), teamNotes(`/me/clients/${encodeURIComponent(id)}/notes?page=${page}${mine ? "&who=mine" : ""}`), getWords()]);
   if (!k || !notes) notFound();
-  return <NotesList notes={notes} base={`/individuals/${id}`} about={clientName(k.client)} text={words.t.teamNotes.aboutText} words={words} />;
+  return <NotesList notes={notes} base={`/individuals/${id}`} about={clientName(k.client)} text={mine ? words.t.teamNotes.mineText : words.t.teamNotes.aboutText} words={words} />;
 }

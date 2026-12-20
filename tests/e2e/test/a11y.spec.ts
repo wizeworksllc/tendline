@@ -9,6 +9,8 @@ interface Screen {
   path: string;
   /** A link on the page to open next, such as the first client. */
   open?: string;
+  /** After `open`, check every tab of that page too. Each tab is a link. */
+  tabs?: boolean;
 }
 
 interface Group {
@@ -69,7 +71,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]' }, { path: "/schedule", open: 'main a[href^="/visits/"]' }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/tasks" }, { path: "/notifications?tab=all" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]' }, { path: "/notes", open: 'main a[href^="/visits/"]' }, { path: "/directory" }, { path: "/time" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
+    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]', tabs: true }, { path: "/schedule", open: 'main a[href^="/visits/"]' }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/tasks" }, { path: "/notifications?tab=all" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]' }, { path: "/notes", open: 'main a[href^="/visits/"]' }, { path: "/directory" }, { path: "/time" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",
@@ -132,6 +134,13 @@ for (const group of GROUPS) {
           await page.waitForURL((u) => u.href !== before);
           await settled(page);
           await expectAccessible(page);
+          if (screen.tabs) {
+            for (const href of await page.getByRole("tab").evaluateAll((tabs) => tabs.map((t) => t.getAttribute("href")!))) {
+              await page.goto(ORIGINS[group.app] + href);
+              await settled(page);
+              await expectAccessible(page);
+            }
+          }
         }
       });
     }

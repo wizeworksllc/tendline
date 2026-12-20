@@ -75,7 +75,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
           details={
             <>
               <ThisVisitCard mine={mine} words={words} />
-              <LastVisitCard mine={mine} words={words} />
+              <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}`} words={words} />
               <CallCard mine={mine} words={words} />
             </>
           }
@@ -100,7 +100,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
           {plan && <div className="max-md:order-5">{plan}</div>}
         </div>
         <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
-          <LastVisitCard mine={mine} words={words} className="max-md:order-3" />
+          <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}`} words={words} className="max-md:order-3" />
           <CallCard mine={mine} words={words} className="max-md:order-6" />
         </div>
       </main>

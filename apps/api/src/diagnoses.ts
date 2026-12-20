@@ -13,7 +13,7 @@ const NO_CLIENT = "No individual with that ID";
 const NO_DIAGNOSIS = "No diagnosis with that ID";
 const ON_RECORD = "This diagnosis is already on the record";
 
-async function diagnosesOf(tx: Tx, clientId: string): Promise<ClientDiagnoses | null> {
+export async function diagnosesOf(tx: Tx, clientId: string): Promise<ClientDiagnoses | null> {
   const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, clientId));
   if (!client) return null;
   const items = await tx

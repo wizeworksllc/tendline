@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1600,9 +1600,10 @@ describe("visits (VISIT-01)", () => {
     // PLAT-10: the address as a map point for the small map, as numbers; null only when the address is not geocoded.
     const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
     const [g] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ lat: number | null; lng: number | null }>(sql`select address_lat::float8 as lat, address_lng::float8 as lng from app.clients where id = ${clientId}`));
-    expect(one.client.point).toEqual(!g || g.lat === null || g.lng === null ? null : { lat: g.lat, lng: g.lng });
-    expect(one.upcoming.map((v) => v.id)).toContain(visit.id);
-    expect(one.upcoming.every((v) => v.staff.id === consultant)).toBe(true);
+    expect(one.home.point).toEqual(!g || g.lat === null || g.lng === null ? null : { lat: g.lat, lng: g.lng });
+    expect(one.next?.visit.staff.id).toBe(consultant);
+    const visits = await json<MyClientVisits>(await call(app(), `/me/clients/${clientId}/visits`, host, { headers: asStaff(consultant) }));
+    expect(visits.coming.find((v) => v.id === visit.id)).toMatchObject({ mine: true, underWay: false });
     // Minimum necessary: no birth date and no authorization numbers.
     expect(JSON.stringify(one)).not.toMatch(/"dob"|"number"/);
     expect(one.units.every((u) => u.left >= 0)).toBe(true);
@@ -1618,8 +1619,10 @@ describe("visits (VISIT-01)", () => {
     // Booked for the first minutes of today: it has ended (or is about to), and nobody checked in.
     const today = await json<VisitDetail>(await book({ day: inDays(0), start: "00:01", end: "00:02" }));
     const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
-    expect(one.upcoming[0]?.id).toBe(today.id);
-    expect(one.recent.map((v) => v.id)).not.toContain(today.id);
+    expect(one.next?.visit.id).toBe(today.id);
+    const visits = await json<MyClientVisits>(await call(app(), `/me/clients/${clientId}/visits`, host, { headers: asStaff(consultant) }));
+    expect(visits.coming.map((v) => v.id)).toContain(today.id);
+    expect(visits.past.map((v) => v.id)).not.toContain(today.id);
     await send(`/visits/${today.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 

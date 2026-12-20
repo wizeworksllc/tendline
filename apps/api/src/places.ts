@@ -58,7 +58,7 @@ const onNow = (me: string): SQL => sql`${clients.status} <> 'discharged' and (${
   select 1 from app.client_team t where t.client_id = ${clients.id} and t.staff_id = ${me}
     and (t.ended_on is null or t.ended_on > current_date)))`;
 
-async function myPlaces(tx: Tx, me: string): Promise<MyPlaces> {
+export async function myPlaces(tx: Tx, me: string): Promise<MyPlaces> {
   const assigned = await tx
     .select({ center: placeAssignments.regionalCenterId, facility: placeAssignments.facilityId, customer: placeAssignments.customerId })
     .from(placeAssignments)
