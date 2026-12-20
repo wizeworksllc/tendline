@@ -1,19 +1,14 @@
 // The Session notes page's own rules (VISIT-19, D-99).
 import { describe, expect, it } from "vitest";
-import type { MyNoteRow, NoteGroup } from "@tendline/contracts";
+import type { NoteGroup } from "@tendline/contracts";
 import { groupNotes, nextOwed, notesHref } from "@/lib/notes";
 
 const FRIDAY = "2026-12-18";
-const row = (id: string, group: NoteGroup, day = FRIDAY, approvedOn: string | null = null) =>
-  ({
-    visit: { id, scheduledStart: { day, time: "09:00" } },
-    group,
-    answered: null,
-    dueAt: null,
-    sentBack: null,
-    signedAt: null,
-    approvedAt: approvedOn ? { day: approvedOn, time: "10:00" } : null,
-  }) as unknown as MyNoteRow;
+const row = (id: string, group: NoteGroup, day = FRIDAY, approvedOn: string | null = null) => ({
+  visit: { id, scheduledStart: { day, time: "09:00" } },
+  group,
+  approvedAt: approvedOn ? { day: approvedOn, time: "10:00" } : null,
+});
 
 describe("the Session notes page", () => {
   it("VISIT-19 keeps the tab, the open note and Approved's individual in the address (D-99)", () => {
