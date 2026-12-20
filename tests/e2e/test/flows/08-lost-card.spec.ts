@@ -8,7 +8,7 @@
 // scanned with the old card, one with the new.
 import { expect, test } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
-import { atDesk, bookToday, cardCamera, finishVisit, newClient, onDevice, runMark, showCode, staffApi, staffId, standAt, tokenOf } from "../../src/flows.ts";
+import { atDesk, bookToday, cardCamera, finishVisit, newClient, onDevice, runMark, showChecks, showCode, staffApi, staffId, standAt, tokenOf } from "../../src/flows.ts";
 
 test.describe("flow 8: lost or damaged card", () => {
   test.describe.configure({ timeout: 300_000 });
@@ -48,16 +48,17 @@ test.describe("flow 8: lost or damaged card", () => {
     await page.goto(`${ORIGINS.field}/visits/${first}/check-in`);
     await showCode(page, `${ORIGINS.site}/c/${client.token}`);
     await expect(page).toHaveURL(new RegExp(`/visits/${first}$`));
-    await expect(page.getByText("Card is no longer active")).toBeVisible();
-    await expect(page.getByText("Your supervisor reviews this visit.")).toBeVisible();
+    await showChecks(page);
+    await expect(page.getByText("Card is no longer active").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Your supervisor reviews this visit.").filter({ visible: true })).toBeVisible();
 
     // The new card passes the card check.
     const second = await bookToday(owner, { clientId: client.id, authorizationId: client.authorizationId, staffId: nhia });
     await page.goto(`${ORIGINS.field}/visits/${second}/check-in`);
     await showCode(page, `${ORIGINS.site}/c/${newToken}`);
     await expect(page).toHaveURL(new RegExp(`/visits/${second}$`));
-    await expect(page.getByText(/checked in \d/)).toBeVisible();
-    await expect(page.getByText("Card is no longer active")).toBeHidden();
+    await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
+    await expect(page.getByText("Card is no longer active")).toHaveCount(0);
     await field.close();
 
     const flags = async (id: string) => (await owner.get<{ flags: { code: string }[] }>(`/visits/${id}`)).flags.map((f) => f.code);

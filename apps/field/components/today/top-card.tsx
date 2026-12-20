@@ -6,6 +6,7 @@ import { Circle, CircleCheck, Clock, Hourglass, MapPin, Navigation, NotebookPen,
 import { StateLabel } from "@/components/state-label";
 import { addDays } from "@/lib/days";
 import { clientName } from "@/lib/format";
+import { facilityMapHref } from "@/lib/places";
 import type { getWords } from "@/lib/lang";
 import { bookedMinutes, type Stop } from "@/lib/today";
 import { SoFar, SoFarBar } from "./so-far";
@@ -127,7 +128,7 @@ export function TopCard({ stop: s, today, underWay, crisisLine, words }: { stop:
           )}
           {/* A facility is a business, so its address may go to a map app. A client's home never does. */}
           {!now && s.place?.facility && address && (
-            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([address.line, address.city].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer" className={`btn ${OTHER}`}>
+            <a href={facilityMapHref([address.line, address.city].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer" className={`btn ${OTHER}`}>
               <Navigation aria-hidden />
               {w.directions}
             </a>
@@ -173,7 +174,7 @@ function Big({ text, under }: { text: string; under?: string | undefined }) {
   );
 }
 
-function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+export function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className="flex items-start gap-2 text-sm text-secondary [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0">
       {icon}

@@ -9,39 +9,42 @@
 // that shows the card's QR code.
 //
 // Behavior data (VISIT-08) runs on T&K: only T&K's seed has FBS plans with
-// target behaviors. Harpreet Mann visits Tou Yang, a seeded client of Tomás
-// Herrera with a final FBS plan; each run books 5 more minutes on Tou
-// Yang's FBS authorization.
+// target behaviors. Harpreet Mann visits a seeded client of Tomás Herrera with a
+// final FBS plan; each run books 5 more minutes on that FBS authorization.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
-import { atDesk, bookToday, cardCamera, newClient, onDevice, runMark, showCode, staffApi, staffId, standAt, type NewClient } from "../../src/flows.ts";
+import { atDesk, bookToday, cardCamera, newClient, onDevice, runMark, showChecks, showCode, staffApi, staffId, standAt, type NewClient } from "../../src/flows.ts";
 
-const TK_CLIENT = { first: "Tou", last: "Yang" };
-
-/** 5 minutes today for Harpreet Mann with Tou Yang, booked by Tou Yang's BCBA; with the card's link and the FBS plan's targets. */
-async function bookTkVisit(): Promise<{ visitId: string; card: string; targets: string[] }> {
+/**
+ * 5 minutes today for Harpreet Mann with a client of Tomás Herrera, booked by
+ * him; with the card's link and the FBS plan's targets. The seed's dates move
+ * with the day it is made, so the client is the first with FBS hours left and a
+ * final FBS plan of two target behaviors or more.
+ */
+async function bookTkVisit(): Promise<{ visitId: string; firstName: string; card: string; targets: string[] }> {
   const bcba = await staffApi("tkBcba");
   const options = await bcba.get<{
-    clients: { id: string; firstName: string; lastName: string; authorizations: { id: string; serviceName: string; unitsLeft: number }[] }[];
+    clients: { id: string; firstName: string; authorizations: { id: string; serviceName: string; unitsLeft: number }[] }[];
     staff: { id: string; name: string }[];
   }>("/visits/options");
-  const client = options.clients.find((c) => c.firstName === TK_CLIENT.first && c.lastName === TK_CLIENT.last);
-  const auth = client?.authorizations.find((a) => a.serviceName === "Focus Based Services" && a.unitsLeft >= 0.25);
   const harpreet = options.staff.find((s) => s.name === "Harpreet Mann");
-  if (!client || !auth || !harpreet) throw new Error("T&K's seed has no Tou Yang with FBS hours left, or no Harpreet Mann");
-  const { items } = await bcba.get<{ items: { id: string; type: string; status: string }[] }>(`/clients/${client.id}/plans`);
-  const plan = items.find((p) => p.type === "fbs" && p.status === "final");
-  if (!plan) throw new Error("Tou Yang has no final FBS plan");
-  const full = await bcba.get<{ content: { target_behaviors?: { label: string }[] } }>(`/plans/${plan.id}`);
-  const targets = (full.content.target_behaviors ?? []).map((t) => t.label);
-  if (targets.length < 2) throw new Error("Tou Yang's FBS plan has fewer than two target behaviors");
-  const sheet = await bcba.get<{ card: { url: string | null } | null }>(`/clients/${client.id}/card`);
-  if (!sheet.card?.url) throw new Error("Tou Yang has no card");
-  const visitId = await bookToday(bcba, { clientId: client.id, authorizationId: auth.id, staffId: harpreet.id });
-  await bcba.dispose();
-  return { visitId, card: sheet.card.url, targets };
+  if (!harpreet) throw new Error("T&K's seed has no Harpreet Mann");
+  for (const client of options.clients) {
+    const auth = client.authorizations.find((a) => a.serviceName === "Focus Based Services" && a.unitsLeft >= 0.25);
+    if (!auth) continue;
+    const { items } = await bcba.get<{ items: { id: string; type: string; status: string }[] }>(`/clients/${client.id}/plans`);
+    const plan = items.find((p) => p.type === "fbs" && p.status === "final");
+    if (!plan) continue;
+    const full = await bcba.get<{ content: { target_behaviors?: { label: string }[] } }>(`/plans/${plan.id}`);
+    const targets = (full.content.target_behaviors ?? []).map((t) => t.label);
+    const sheet = await bcba.get<{ card: { url: string | null } | null }>(`/clients/${client.id}/card`);
+    if (targets.length < 2 || !sheet.card?.url) continue;
+    const visitId = await bookToday(bcba, { clientId: client.id, authorizationId: auth.id, staffId: harpreet.id });
+    await bcba.dispose();
+    return { visitId, firstName: client.firstName, card: sheet.card.url, targets };
+  }
+  throw new Error("T&K's seed has no client of Tomás Herrera with FBS hours, a final FBS plan with two targets and a card");
 }
-
 
 interface Booked {
   client: NewClient;
@@ -78,7 +81,7 @@ async function checkOutAndSign(page: Page, visitId: string): Promise<void> {
 
   // VISIT-07: the note saves itself as a draft while it is written.
   await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break with the picture card. Waited two minutes for a snack without help.");
-  await expect(page.getByText("1 of 1 done")).toBeVisible();
+  await expect(page.getByText("1 of 1 answered")).toBeVisible();
   // VISIT-09: signing locks the note and sends the visit on, after the consultant confirms.
   await page.getByRole("button", { name: "Sign and submit" }).click();
   const confirm = page.getByRole("alertdialog", { name: /^Sign the note for / });
@@ -119,10 +122,10 @@ test.describe("flow 2: a field visit", () => {
     await expect(page.getByText(`Scan Flow Test’s card`)).toBeVisible();
     await showCode(page, `${ORIGINS.site}/c/${client.token}`);
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
-    await expect(page.getByText(/checked in \d/)).toBeVisible();
+    await showChecks(page);
     // A new client has no point on the map in dev, so the visit is flagged and the consultant is told.
-    await expect(page.getByText("Address not on the map")).toBeVisible();
-    await expect(page.getByText("Your supervisor reviews this visit.")).toBeVisible();
+    await expect(page.getByText("Address not on the map").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Your supervisor reviews this visit.").filter({ visible: true })).toBeVisible();
 
     // VISIT-03, VISIT-07, VISIT-09.
     await checkOutAndSign(page, visitId);
@@ -146,7 +149,8 @@ test.describe("flow 2: a field visit", () => {
     await expect(page.getByText("A check-in by hand always goes to your supervisor to approve.")).toBeVisible();
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
-    await expect(page.getByText(/Card not scanned/)).toBeVisible();
+    await showChecks(page);
+    await expect(page.getByText(/Card not scanned/).filter({ visible: true })).toBeVisible();
 
     await checkOutAndSign(page, visitId);
     await expect(page.getByText("Signed and sent for review")).toBeVisible();
@@ -166,7 +170,7 @@ test.describe("flow 2: a field visit", () => {
   });
 
   test("VISIT-08 VISIT-09 the consultant counts the target behaviors from the client's plan during the visit, and the counts are on the signed visit", async ({ browser }) => {
-    const { visitId, card, targets } = await bookTkVisit();
+    const { visitId, firstName, card, targets } = await bookTkVisit();
     const [first, second] = targets as [string, string];
     const context = await onDevice(browser, "tkConsultant");
     await cardCamera(context);
@@ -174,17 +178,17 @@ test.describe("flow 2: a field visit", () => {
     const page = await context.newPage();
 
     await page.goto(`${ORIGINS.fieldTk}/visits/${visitId}/check-in`);
-    await expect(page.getByText(`Scan ${TK_CLIENT.first}’s card`)).toBeVisible();
+    await expect(page.getByText(`Scan ${firstName}’s card`)).toBeVisible();
     await showCode(page, card);
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
-    await expect(page.getByText(/checked in \d/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
 
-    // The counters list the plan's target behaviors. Taps save a moment after the last one.
-    await expect(page.getByRole("heading", { name: "Behaviors", level: 2 })).toBeVisible();
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: `One more ${first}` }).click();
-    await page.getByRole("button", { name: `One more ${second}` }).click();
-    await page.getByRole("button", { name: `One more ${second}` }).click();
-    await page.getByRole("button", { name: `One fewer ${second}` }).click();
+    // VISIT-21: one card holds everything to record, with the plan's target behaviors. Taps save a moment after the last one.
+    await expect(page.getByRole("heading", { name: "Record", level: 2 })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: `One more: ${first}` }).click();
+    await page.getByRole("button", { name: `One more: ${second}` }).click();
+    await page.getByRole("button", { name: `One more: ${second}` }).click();
+    await page.getByRole("button", { name: `One fewer: ${second}` }).click();
     // The taps reach the office, then a fresh load shows them.
     const bcba = await staffApi("tkBcba");
     const saved = async () => {
@@ -193,10 +197,10 @@ test.describe("flow 2: a field visit", () => {
     };
     await expect.poll(saved, { timeout: 15_000 }).toEqual([`${first}: 3`, `${second}: 1`]);
     await bcba.dispose();
-    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Saved \d/)).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel(`${first} count`)).toHaveText("3");
-    await expect(page.getByLabel(`${second} count`)).toHaveText("1");
+    await expect(page.getByRole("status", { name: first, exact: true }).last()).toHaveText("3 times");
+    await expect(page.getByRole("status", { name: second, exact: true }).last()).toHaveText("1 time");
 
     await page.getByRole("link", { name: "End visit" }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));

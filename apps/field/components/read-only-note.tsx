@@ -1,16 +1,17 @@
 "use client";
 
-import { Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { NoteAnswers, NoteField } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
 import { answered } from "@/lib/note";
 
 /** A signed or closed note, as text to read rather than greyed-out boxes. */
-export function ReadOnlyNote({ fields, answers }: { fields: NoteField[]; answers: NoteAnswers }) {
+export function ReadOnlyNote({ fields, answers, title }: { fields: NoteField[]; answers: NoteAnswers; title?: string }) {
   const { t } = useWords();
   return (
     <Card>
       <CardBody>
+        {title && <Heading level={2} size={6}>{title}</Heading>}
         <MetadataList layout="stack">
           {fields.map((f) => {
             const a = answers[f.key];

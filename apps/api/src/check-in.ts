@@ -6,7 +6,7 @@
 import { Hono, type Context } from "hono";
 import { eq, sql } from "drizzle-orm";
 import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import type { MyVisit, VisitDetail } from "@tendline/contracts";
+import type { MyVisit, StaffRole, VisitDetail } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
@@ -19,6 +19,7 @@ import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
 import { visitGoalsFor } from "./goals.ts";
 import { finalPlanSteps } from "./session-notes.ts";
+import { visitContext } from "./visit-context.ts";
 
 const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -70,7 +71,9 @@ async function dayAt(tx: Tx, at: Date): Promise<string> {
 /** The steps to follow during the visit (finalPlanSteps). */
 const planSteps = (tx: Tx, v: VisitDetail): Promise<MyVisit["plan"]> => finalPlanSteps(tx, v.client.id, v.service.kind);
 
-async function myVisit(tx: Tx, l: Loaded, now: Date): Promise<MyVisit> {
+async function myVisit(tx: Tx, l: Loaded, now: Date, roles: readonly StaffRole[]): Promise<MyVisit> {
+  const behaviors = await behaviorsFor(tx, l.detail.id, l.detail.client.id);
+  const goals = await visitGoalsFor(tx, l.detail.id, l.detail.client.id, l.detail.service.kind);
   const minutesSoFar = l.v.checkInAt ? minutesBetween(l.v.checkInAt, l.v.checkOutAt ?? now) : null;
   return {
     visit: l.detail,
@@ -84,8 +87,9 @@ async function myVisit(tx: Tx, l: Loaded, now: Date): Promise<MyVisit> {
     unitsSoFar: minutesSoFar === null ? null : unitsFor(minutesSoFar, l.detail.service.unit),
     addressOnMap: l.address !== null,
     plan: await planSteps(tx, l.detail),
-    behaviors: await behaviorsFor(tx, l.detail.id, l.detail.client.id),
-    goals: await visitGoalsFor(tx, l.detail.id, l.detail.client.id, l.detail.service.kind),
+    behaviors,
+    goals,
+    ...(await visitContext(tx, l.v, l.unitsLeft, goals, behaviors.map((b) => b.behavior), roles)),
   };
 }
 
@@ -110,8 +114,10 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
     const body = await inTenant(c, async (tx) => {
       const l = await load(tx, id);
       if (!l || l.detail.staff.id !== c.var.userId) return null;
-      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.detail.client.id, { mine: true }));
-      return myVisit(tx, l, new Date());
+      const mine = await myVisit(tx, l, new Date(), c.var.roles);
+      // VISIT-20: part of a teammate's note is on the screen too, so the row names that visit.
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.detail.client.id, { mine: true, ...(mine.lastNote ? { lastNote: mine.lastNote.visitId } : {}) }));
+      return mine;
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });

@@ -79,3 +79,6 @@ export const dockShows = (path: string) => !(under(path, "/visits") || under(pat
 
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";
+
+/** The way to a facility in an outside map app. Only for a facility, which is a business: a client's home address never leaves the platform. */
+export const facilityMapHref = (address: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;

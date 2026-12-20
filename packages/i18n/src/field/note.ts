@@ -7,7 +7,9 @@ const en = {
   backToToday: "Back to Today",
   notChangedYet: "Not changed yet",
   notStarted: "Not started",
-  progress: (done: number, of: number) => `${done} of ${of} done`,
+  progress: (done: number, of: number) => `${done} of ${of} answered`,
+  /** Beside Sign and submit. */
+  left: (n: number) => (n === 1 ? "1 answer left in the note" : `${n} answers left in the note`),
   signedApproved: "Signed and approved",
   signedSent: "Signed and sent for review",
   signedApprovedText: "Every check passed, so the visit is approved on its own.",
@@ -18,7 +20,6 @@ const en = {
   /** The heading over a note that can't be written yet; the reason is under it. */
   notYet: "No note to write yet",
   /** On the note after check-out, until it is signed: back to the miles and expenses. */
-  milesAndExpenses: "Miles and expenses",
   sentBackBy: (name: string) => `${name} sent this visit back`,
   sentBackOffice: "The office sent this visit back",
   sentBackText: "Fix the note, then sign it again. The signed version stays on file.",
@@ -36,7 +37,6 @@ const en = {
   voiceFailed: "The dictation did not work. Try again, or type the note.",
   aiDrafted: "Drafted from dictation. Read each answer before you sign.",
   signText: "Signing locks the note and sends the visit to the office.",
-  signAfterEnd: "Sign after you end the visit.",
   signAndSubmit: "Sign and submit",
   /** `labels` is the missing fields' names, joined with commas. */
   answerFirst: (labels: string) => `Answer ${labels} before you sign.`,
@@ -61,8 +61,8 @@ const en = {
   fromPlan: "From the target behaviors in the individual's plan",
   noSteps: "The individual has no signed plan with steps for this service yet, so you can sign without this. Ask the BCBA.",
   fromSteps: "From the steps in the individual's signed plan",
-  sentences: (min: number, have: number) => `Write at least ${min} ${min === 1 ? "sentence" : "sentences"}. You have ${have}.`,
-  moreSentences: (min: number) => `Write at least ${min} ${min === 1 ? "sentence" : "sentences"} here.`,
+  sentences: (min: number) => (min === 1 ? "1 sentence or more" : `${min} sentences or more`),
+  moreSentences: (more: number) => (more === 1 ? "Write 1 more sentence" : `Write ${more} more sentences`),
 };
 
 const es: typeof en = {
@@ -71,7 +71,8 @@ const es: typeof en = {
   backToToday: "Volver a Hoy",
   notChangedYet: "Sin cambios aún",
   notStarted: "Sin empezar",
-  progress: (done, of) => `${done} de ${of} listos`,
+  progress: (done, of) => `${done} de ${of} respondidas`,
+  left: (n) => (n === 1 ? "Falta 1 respuesta en la nota" : `Faltan ${n} respuestas en la nota`),
   signedApproved: "Firmada y aprobada",
   signedSent: "Firmada y enviada a revisión",
   signedApprovedText: "Pasó todas las revisiones, así que la visita se aprobó sola.",
@@ -79,7 +80,6 @@ const es: typeof en = {
   signed: (when, by) => `Firmada ${when}${by ? ` por ${by}` : ""}`,
   cantChange: "Esta nota ya no se puede cambiar",
   notYet: "Aún no hay nota que escribir",
-  milesAndExpenses: "Millas y gastos",
   sentBackBy: (name) => `${name} devolvió esta visita`,
   sentBackOffice: "La oficina devolvió esta visita",
   sentBackText: "Corrija la nota y fírmela de nuevo. La versión firmada queda archivada.",
@@ -96,7 +96,6 @@ const es: typeof en = {
   voiceFailed: "El dictado no funcionó. Inténtelo otra vez o escriba la nota.",
   aiDrafted: "Redactada a partir del dictado. Lea cada respuesta antes de firmar.",
   signText: "Al firmar, la nota se bloquea y la visita se envía a la oficina.",
-  signAfterEnd: "Firme después de terminar la visita.",
   signAndSubmit: "Firmar y enviar",
   answerFirst: (labels) => `Responda ${labels} antes de firmar.`,
   impactFailed: "No pudimos calcular qué cambia al firmar. Revise la conexión e intente de nuevo.",
@@ -118,8 +117,8 @@ const es: typeof en = {
   fromPlan: "De las conductas objetivo del plan de la persona",
   noSteps: "La persona aún no tiene un plan firmado con pasos para este servicio, así que puede firmar sin esto. Pregunte al BCBA.",
   fromSteps: "De los pasos del plan firmado de la persona",
-  sentences: (min, have) => `Escriba al menos ${min} ${min === 1 ? "oración" : "oraciones"}. Lleva ${have}.`,
-  moreSentences: (min) => `Escriba al menos ${min} ${min === 1 ? "oración" : "oraciones"} aquí.`,
+  sentences: (min) => (min === 1 ? "1 oración o más" : `${min} oraciones o más`),
+  moreSentences: (more) => (more === 1 ? "Escriba 1 oración más" : `Escriba ${more} oraciones más`),
 };
 
 export const note = { en, es };

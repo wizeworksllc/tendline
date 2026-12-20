@@ -19,6 +19,13 @@ describe("session note form (VISIT-07)", () => {
     expect(progress(fields, { where: "Home", what: "Calm by 8:40.", seen: ["Elopement"] }, plan)).toEqual({ done: 3, of: 3 });
   });
 
+  it("VISIT-07 does not count an answer that is too short to sign", () => {
+    const long: NoteField[] = [{ key: "what", label: "What happened", kind: "long_text", required: true, minSentences: 2 }];
+    const plan = { behaviors: [], steps: [] };
+    expect(progress(long, { what: "Calm by 8:40." }, plan)).toEqual({ done: 0, of: 1 });
+    expect(progress(long, { what: "Calm by 8:40. Asked for a break." }, plan)).toEqual({ done: 1, of: 1 });
+  });
+
   it("VISIT-09 leaves out a behaviors field when the plan has no target behaviors", () => {
     expect(progress(fields, { where: "Home", what: "Calm by 8:40." }, { behaviors: [], steps: [] })).toEqual({ done: 2, of: 2 });
   });

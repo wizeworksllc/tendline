@@ -10,6 +10,7 @@ import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-
 import { StateLabel } from "@/components/state-label";
 import { NotesCard } from "@/components/team-notes";
 import { getWords } from "@/lib/lang";
+import { facilityMapHref } from "@/lib/places";
 import { readOne } from "@/lib/read";
 import { teamNotes } from "@/lib/team-notes";
 import type { Booked } from "../../schedule/data";
@@ -63,7 +64,7 @@ export default async function CommunityPartnerPage({ params }: { params: Promise
                 )}
                 {/* A facility is a business, so its address may go to a map app. A customer billed directly can be a family's home: never. */}
                 {place.type && place.addressLine && (
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm self-start max-sm:min-h-11">
+                  <a href={facilityMapHref(address)} target="_blank" rel="noopener noreferrer" className="btn btn-sm self-start max-sm:min-h-11">
                     {t.session.directions}
                   </a>
                 )}

@@ -61,6 +61,9 @@ export function topStop(day: MyDay, stops: Stop[]): Stop | undefined {
   return stops.find((s) => s.state === "now") ?? stops.find((s) => s.state === "later") ?? (day.next ? visitStop(day, day.next) : undefined);
 }
 
+/** The next stop of the day not started yet, other than this one. */
+export const nextAfter = (stops: Stop[], id: string): Stop | undefined => stops.find((s) => s.id !== id && s.state === "later");
+
 /** When the day's last stop ends. */
 export const dayEnd = (stops: Stop[]): LocalTime | undefined => stops.map((s) => s.end).sort((a, b) => stamp(a).localeCompare(stamp(b))).at(-1);
 

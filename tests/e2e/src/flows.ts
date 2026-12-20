@@ -441,6 +441,13 @@ export async function onDevice(browser: Browser, name: LoginName): Promise<Brows
   return context;
 }
 
+/** VISIT-21: what check-in passed or flagged is on the visit screen; on a phone it is the Details tab. */
+export async function showChecks(page: Page): Promise<void> {
+  await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
+  const details = page.getByRole("tab", { name: /^Details/ });
+  if (await details.isVisible()) await details.click();
+}
+
 /** English words on these origins: the demo agency's default language is Spanish. */
 export async function inEnglish(context: BrowserContext, ...origins: string[]): Promise<void> {
   await context.addCookies(
