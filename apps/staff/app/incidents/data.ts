@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOptions, IncidentView, SpecialReportList } from "@tendline/contracts";
+import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOptions, IncidentView, SirWrittenView, SpecialReportList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 /** QA-02: incidents the reader sees, under one view. The API audits the read. */
@@ -42,4 +42,12 @@ export async function listSpecialReports(): Promise<SpecialReportList> {
   const res = await api("/special-reports");
   if (!res.ok) throw new Error(`GET /special-reports failed with ${res.status}`);
   return (await res.json()) as SpecialReportList;
+}
+
+/** D-102 part 2: the written report, or null when it is not the reader's (the office's only). */
+export async function getWritten(id: string): Promise<SirWrittenView | null> {
+  const res = await api(`/special-reports/${encodeURIComponent(id)}/written`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET /special-reports/:id/written failed with ${res.status}`);
+  return (await res.json()) as SirWrittenView;
 }

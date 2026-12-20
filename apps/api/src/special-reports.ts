@@ -10,7 +10,9 @@
 import { Hono, type Context } from "hono";
 import { asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, clients, incidentKinds, incidents, specialReportEntries, specialReports, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, clientContacts, clients, incidentKinds, incidents, regionalCenters, specialReportEntries, specialReports, staff, stillWorking, withTenant, type Db, type Tx } from "@tendline/db";
+import { sirPdf, type AgencyArt } from "@tendline/documents";
+import { terms } from "@tendline/i18n";
 import {
   SIR_AGENCIES,
   SIR_HOW,
@@ -25,12 +27,26 @@ import {
   type SpecialReportList,
   type SpecialReportRow,
   type SpecialReportState,
+  type SirWrittenView,
+  SIR_PARTS,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { kindOut, reviewsAll } from "./incidents.ts";
 import { asBody, Invalid, isoDate, oneOf, optionalText } from "./parse.ts";
+import { answersOf, dayEn, inEnglish, missingOf, parseWritten } from "./sir-written.ts";
 import { at, local, split, viewerNow } from "./time.ts";
+
+/** Where the PDF gets the agency's name and art. */
+export interface SpecialReportOptions {
+  /** The agency's name from its branding, when Settings: General has no legal name. */
+  agencyName: (c: Context<Env>) => Promise<string>;
+  /** WEB-08: the agency's logo, icon and wordmark for the PDF. */
+  art: (c: Context, tx: Tx) => Promise<AgencyArt>;
+}
+
+/** The incident's own words, which the written report starts from. */
+const factsOf = { place: incidents.place, whatHappened: incidents.whatHappened, actionTaken: incidents.actionTaken, sirAnswers: incidents.sirAnswers };
 
 const NOT_FOUND = "No special report with that ID";
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -102,6 +118,7 @@ export async function specialOf(tx: Tx, incidentId: string): Promise<SpecialRepo
       withdrawer: withdrawers.name,
       clientId: incidents.clientId,
       day: sql<string>`to_char(${incidents.occurredAt} at time zone app.viewer_zone(), 'YYYY-MM-DD')`,
+      facts: factsOf,
     })
     .from(specialReports)
     .innerJoin(incidents, eq(incidents.id, specialReports.incidentId))
@@ -138,6 +155,7 @@ export async function specialOf(tx: Tx, incidentId: string): Promise<SpecialRepo
     entries: entries.map(
       (x): SpecialReportEntry => ({ id: x.e.id, kind: x.e.kind, agency: x.e.agency, office: x.e.office, how: x.e.how, at: split(x.at)!, by: x.by, number: x.e.number, note: x.e.note }),
     ),
+    written: { answered: SIR_PARTS.length - missingOf(answersOf(r.written, row.facts)).length, total: SIR_PARTS.length },
   };
 }
 
@@ -161,7 +179,7 @@ const said = (v: unknown, missing: string, label: string, max: number) => {
   return s;
 };
 
-export function specialReportRoutes(db: Db) {
+export function specialReportRoutes(db: Db, opts: SpecialReportOptions) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const office = (c: Context<Env>) => reviewsAll(c.var.roles) && !!c.var.userId;
@@ -256,7 +274,10 @@ export function specialReportRoutes(db: Db) {
     const centers = (await centersOf(tx, i!.clientId, i!.day)).map((x) => x.id);
     const to = b.sentTo === undefined ? centers : Array.isArray(b.sentTo) ? [...new Set(b.sentTo.map(String))] : [];
     if (!to.length || !to.every((x) => centers.includes(x))) throw new Invalid("Choose the centers it went to");
-    await tx.update(specialReports).set({ sentHow: how, sentAt: await stepAt(tx, w), sentBy: w.byId, sentRef: ref, sentTo: to }).where(eq(specialReports.id, was.r.id));
+    // The written report as it went: the answers stay with it from now on.
+    const [facts] = await tx.select(factsOf).from(incidents).where(eq(incidents.id, was.r.incidentId));
+    const written = answersOf(was.r.written, facts!);
+    await tx.update(specialReports).set({ sentHow: how, sentAt: await stepAt(tx, w), sentBy: w.byId, sentRef: ref, sentTo: to, written }).where(eq(specialReports.id, was.r.id));
   });
 
   // QA-06: another agency told, any time once confirmed; an update, once the written report went.
@@ -285,6 +306,146 @@ export function specialReportRoutes(db: Db) {
     const how = oneOf(b.how, SIR_HOW, "How");
     const reason = said(b.reason, "Say why it is withdrawn", "Reason", SIR_MAX.reason);
     await tx.update(specialReports).set({ state: "withdrawn", withdrawnAt: await stepAt(tx, w), withdrawnBy: w.byId, withdrawnHow: how, withdrawnReason: reason }).where(eq(specialReports.id, was.r.id));
+  });
+
+  /** D-102 part 2: the written report, with what the PDF and the copy list say. Null when there is none the reader sees. */
+  async function writtenOf(c: Context<Env>, tx: Tx, id: string) {
+    const [row] = await tx
+      .select({ r: specialReports, facts: factsOf, clientId: incidents.clientId, occurred: local(incidents.occurredAt), reporter: staff.name })
+      .from(specialReports)
+      .innerJoin(incidents, eq(incidents.id, specialReports.incidentId))
+      .innerJoin(staff, eq(staff.id, incidents.reportedBy))
+      .where(eq(specialReports.id, id));
+    if (!row?.clientId) return null;
+    const sr = (await specialOf(tx, row.r.incidentId))!;
+    const occurredAt = split(row.occurred)!;
+    const answers = answersOf(row.r.written, row.facts);
+    const [k] = await tx
+      .select({ first: clients.firstName, last: clients.lastName, dob: clients.dob, uci: clients.uci, center: regionalCenters.name })
+      .from(clients)
+      .innerJoin(regionalCenters, eq(regionalCenters.id, clients.regionalCenterId))
+      .where(eq(clients.id, row.clientId));
+    const [s] = await tx.select({ name: agencySettings.legalName, phone: agencySettings.mainPhone, address: agencySettings.mailingAddress }).from(agencySettings);
+    const vendorNumbers = await tx.execute<{ center: string; number: string }>(sql`
+      select distinct coalesce(rc.short_name, rc.name) as center, vs.vendor_number as number
+      from app.authorizations a join app.vendor_services vs on vs.id = a.vendor_service_id join app.regional_centers rc on rc.id = vs.regional_center_id
+      where a.client_id = ${row.clientId} and a.start_date <= ${occurredAt.day}::date and a.end_date >= ${occurredAt.day}::date
+      order by 1, 2`);
+    const contacts = await tx
+      .select({ id: clientContacts.id, name: clientContacts.name, relationship: clientContacts.relationship, archived: clientContacts.archivedAt })
+      .from(clientContacts)
+      .where(eq(clientContacts.clientId, row.clientId))
+      .orderBy(asc(clientContacts.name));
+    const people = await tx.select({ id: staff.id, name: staff.name }).from(staff).where(stillWorking).orderBy(asc(staff.name));
+    const [me] = await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, c.var.userId!));
+    const told = answers.family ? contacts.find((x) => x.id === answers.family!.contactId) : undefined;
+    const [teller] = answers.family ? await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, answers.family.byId)) : [];
+    const [n] = await tx.execute<{ now: string }>(sql`select ${viewerNow} as now`);
+    const agency = { name: s?.name ?? (await opts.agencyName(c)), address: s?.address ?? null, phone: s?.phone ?? null };
+    const client = { name: `${k!.first} ${k!.last}`, dob: k!.dob, uci: k!.uci, center: k!.center };
+    const agencies = sr.entries.filter((e) => e.kind === "agency");
+    const english = inEnglish({
+      answers,
+      agency,
+      vendorNumbers: [...vendorNumbers],
+      client,
+      occurredAt,
+      learnedAt: sr.learnedAt,
+      first: sr.first,
+      agencies,
+      family: told && answers.family ? { name: told.name, relationship: terms("en").contactRelationship[told.relationship].toLowerCase(), at: { day: answers.family.on, time: answers.family.time }, by: teller?.name ?? "" } : null,
+      reportedBy: row.reporter,
+      preparedBy: sr.sent?.by.name ?? me?.name ?? "",
+    });
+    const view: SirWrittenView = {
+      id,
+      incidentId: row.r.incidentId,
+      state: sr.state,
+      writtenDue: sr.writtenDue,
+      sent: sr.sent,
+      centers: sr.centers,
+      agencies,
+      occurredAt,
+      learnedAt: sr.learnedAt,
+      answers,
+      missing: missingOf(answers),
+      records: { agency, vendorNumbers: [...vendorNumbers], client, reportedBy: row.reporter },
+      contacts: contacts.filter((x) => !x.archived || x.id === told?.id).map((x) => ({ id: x.id, name: x.name, relationship: x.relationship })),
+      people,
+      copy: english.copy,
+      canEdit: sr.state === "confirmed" && !sr.sent,
+      now: split(n!.now)!,
+    };
+    return { view, english, clientId: row.clientId, sentOn: sr.sent?.at.day ?? null };
+  }
+
+  // D-102 part 2: the written report, to fill in, copy or print.
+  r.get("/special-reports/:id/written", async (c) => {
+    if (!office(c)) return fail(c, 403, "FORBIDDEN", "Only Owner and Operations handle special incident reports");
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const out = await inTenant(c, async (tx) => {
+      const w = await writtenOf(c, tx, id);
+      if (w) await tx.insert(auditEvents).values(audit(c, "view", "special_report", id, w.clientId, { part: "written" }));
+      return w?.view ?? null;
+    });
+    return out ? c.json(out) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // D-102 part 2: save the answers. Half done is fine; once sent, it stays as it went.
+  r.put("/special-reports/:id/written", async (c) => {
+    if (!office(c)) return fail(c, 403, "FORBIDDEN", "Only Owner and Operations handle special incident reports");
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const body = asBody(await c.req.json().catch(() => ({})));
+    const out = await inTenant(c, async (tx) => {
+      const was = await load(tx, id);
+      if (!was) return null;
+      if (was.r.state !== "confirmed") throw new Invalid("Confirm it is a special incident first");
+      if (was.r.sentAt) throw new Invalid("A written report already sent stays as it went");
+      const answers = parseWritten(body);
+      if (answers.family) {
+        const [known] = await tx.select({ id: clientContacts.id }).from(clientContacts).where(sql`${clientContacts.id} = ${answers.family.contactId} and ${clientContacts.clientId} = ${was.clientId}`);
+        if (!known) throw new Invalid("Choose who in the family was told");
+        await stepAt(tx, { on: answers.family.on, time: answers.family.time, byId: answers.family.byId });
+      }
+      await tx.update(specialReports).set({ written: answers }).where(eq(specialReports.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "special_report", id, was.clientId, { step: "written" }));
+      return (await writtenOf(c, tx, id))?.view ?? null;
+    });
+    return out ? c.json(out) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // D-102 part 2: the written report as a PDF, to fax or upload. Private, never cached, audited as an export; never emailed.
+  r.get("/special-reports/:id/written/file", async (c) => {
+    if (!office(c)) return fail(c, 403, "FORBIDDEN", "Only Owner and Operations handle special incident reports");
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const made = await inTenant(c, async (tx) => {
+      const w = await writtenOf(c, tx, id);
+      if (!w) return null;
+      await tx.insert(auditEvents).values(audit(c, "export", "special_report", id, w.clientId, { format: "pdf" }));
+      const sent = w.view.sent;
+      return {
+        day: w.view.now.day,
+        bytes: await sirPdf({
+          agency: w.view.records.agency,
+          art: await opts.art(c, tx),
+          printedOn: w.view.now.day,
+          to: w.view.centers.filter((x) => !sent || sent.to.includes(x.id)).map((x) => x.name),
+          sent: sent ? `Sent ${sent.how === "fax" ? "by fax" : sent.how === "online" ? "through the online form" : sent.how === "phone" ? "by phone" : "another way"} on ${dayEn(sent.at.day)}` : null,
+          sections: w.english.sections,
+        }),
+      };
+    });
+    if (!made) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    return c.body(made.bytes as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "application/pdf",
+      // The day only: never the individual.
+      "content-disposition": `inline; filename="special-incident-report-${made.day}.pdf"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    });
   });
 
   // QA-05: the Special reports tab: still due, the soonest first, and those closed in the last 30 days.

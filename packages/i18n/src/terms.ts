@@ -60,6 +60,9 @@ import type {
   SirAnswer,
   SirHow,
   SpecialReportState,
+  SirInjury,
+  SirKind,
+  SirPart,
   CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
@@ -234,6 +237,10 @@ export interface Terms {
   /** D-102: other agencies told about a special incident. */
   sirAgency: Record<SirAgency, string>;
   specialReportState: Record<SpecialReportState, string>;
+  /** D-102: the kinds of special incident, the serious injuries, and the parts of the written report. */
+  sirKind: Record<SirKind, string>;
+  sirInjury: Record<SirInjury, string>;
+  sirPart: Record<SirPart, string>;
   clientTab: Record<ClientTab, string>;
   clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
@@ -655,6 +662,37 @@ const en: Terms = {
     other: "Other",
   },
   specialReportState: { to_confirm: "To confirm", confirmed: "Confirmed", not_needed: "Not needed", withdrawn: "Withdrawn" },
+  sirKind: {
+    death: "Death",
+    crime: "Victim of a crime",
+    reported: "Abuse or neglect reported to APS or CPS",
+    missing: "Missing, police contacted",
+    abuse: "Suspected abuse",
+    neglect: "Suspected neglect",
+    injury: "Serious injury",
+    medication: "Medication error",
+    hospital: "Unplanned hospital stay",
+  },
+  sirInjury: {
+    cut: "Cut that needed closing",
+    puncture: "Puncture, bite or burn treated by a doctor",
+    fracture: "Broken bone",
+    dislocation: "Dislocation",
+    bruise: "Bruise on the head, neck or 2 inches or larger",
+    head: "Head injury that needed a doctor",
+    peer: "Injury from another individual",
+    pressure: "Pressure injury, stage 2 or higher",
+  },
+  sirPart: {
+    kind: "Kind",
+    place: "When and where",
+    what: "What happened",
+    treatment: "Treatment given",
+    witnesses: "Witnesses",
+    actions: "What was done",
+    agencies: "Agencies told",
+    family: "Family told",
+  },
   clientTab: {
     overview: "Overview",
     profile: "Profile",
@@ -1349,6 +1387,37 @@ const es: Terms = {
     other: "Otra",
   },
   specialReportState: { to_confirm: "Por confirmar", confirmed: "Confirmado", not_needed: "No hace falta", withdrawn: "Retirado" },
+  sirKind: {
+    death: "Muerte",
+    crime: "Víctima de un delito",
+    reported: "Abuso o negligencia reportado a APS o CPS",
+    missing: "Desaparecida, se avisó a la policía",
+    abuse: "Sospecha de abuso",
+    neglect: "Sospecha de negligencia",
+    injury: "Lesión grave",
+    medication: "Error de medicamento",
+    hospital: "Hospitalización no planeada",
+  },
+  sirInjury: {
+    cut: "Corte que necesitó cerrarse",
+    puncture: "Punción, mordida o quemadura tratada por un médico",
+    fracture: "Hueso roto",
+    dislocation: "Dislocación",
+    bruise: "Moretón en la cabeza, el cuello o de 2 pulgadas o más",
+    head: "Lesión en la cabeza que necesitó un médico",
+    peer: "Lesión causada por otra persona atendida",
+    pressure: "Úlcera por presión, etapa 2 o más",
+  },
+  sirPart: {
+    kind: "Tipo",
+    place: "Cuándo y dónde",
+    what: "Qué pasó",
+    treatment: "Tratamiento",
+    witnesses: "Testigos",
+    actions: "Qué se hizo",
+    agencies: "Agencias avisadas",
+    family: "Familia avisada",
+  },
   clientTab: {
     overview: "Resumen",
     profile: "Perfil",

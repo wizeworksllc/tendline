@@ -62,7 +62,7 @@ export function RecordDialog({ id, kind, step, centers }: { id: string; kind: "f
   const to = useMemo(() => Object.fromEntries(centers.map((c) => [c.id, c.name])), [centers]);
   return (
     <FormDialog
-      trigger={<Button color="primary">{kind === "first" ? t.recordIt : t.recordSent}</Button>}
+      trigger={<Button color={kind === "first" ? "primary" : undefined}>{kind === "first" ? t.recordIt : t.recordSent}</Button>}
       title={kind === "first" ? t.recordFirstTitle : t.recordSentTitle}
       description={kind === "first" ? t.recordFirstText : t.recordSentText}
       action={recordSpecial.bind(null, id, kind)}

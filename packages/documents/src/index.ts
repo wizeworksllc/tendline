@@ -4,6 +4,7 @@ export { invoicePdf, type InvoicePdfInput, type InvoicePdfLine } from "./invoice
 export { certificateCode, certificatePdf, type CertificatePdfInput } from "./certificate-pdf.ts";
 export { worksheetPdf, type WorksheetPdfInput, type WorksheetPdfLine } from "./worksheet-pdf.ts";
 export { renewalRequestPdf, type RenewalRequestPdfInput } from "./renewal-request-pdf.ts";
+export { sirPdf, type SirPdfInput, type SirPdfSection } from "./sir-pdf.ts";
 export { planPdf, type PlanPdfInput, type PlanPdfBody } from "./plan-pdf.ts";
 export { goalsPdf, type GoalsPdfGoal, type GoalsPdfInput } from "./goals-pdf.ts";
 export { serviceLogPdf, type ServiceLogPdfInput } from "./service-log-pdf.ts";

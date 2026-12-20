@@ -256,6 +256,8 @@ export interface SpecialReport {
   withdrawn: { at: LocalTime; by: string | null; reason: string; how: SirHow } | null;
   centers: SpecialReportCenter[];
   entries: SpecialReportEntry[];
+  /** D-102 part 2: how many parts of the written report are answered. */
+  written: { answered: number; total: number };
 }
 
 /** A row on the Special reports tab. */
@@ -313,4 +315,106 @@ export interface SirWithdrawInput {
   on: string;
   time: string;
   byId: string;
+}
+
+// ---- D-102 part 2: the written report ----
+
+/** What kind of special incident (Title 17 §54327). The first three count at any time; the rest while in the agency's care. */
+export const SIR_KINDS = ["death", "crime", "reported", "missing", "abuse", "neglect", "injury", "medication", "hospital"] as const;
+export type SirKind = (typeof SIR_KINDS)[number];
+export const SIR_KINDS_ANY_TIME: readonly SirKind[] = ["death", "crime", "reported"];
+
+/** Which serious injury, when the kind is a serious injury. */
+export const SIR_INJURIES = ["cut", "puncture", "fracture", "dislocation", "bruise", "head", "peer", "pressure"] as const;
+export type SirInjury = (typeof SIR_INJURIES)[number];
+
+/** The parts of the written report, in the order the form and the checklist show them. */
+export const SIR_PARTS = ["kind", "place", "what", "treatment", "witnesses", "actions", "agencies", "family"] as const;
+export type SirPart = (typeof SIR_PARTS)[number];
+
+export const SIR_WITNESSES_MAX = 10;
+export const SIR_WRITTEN_MAX = { text: 4000, name: 120, contact: 200 } as const;
+
+export interface SirWitness {
+  name: string;
+  /** A phone number or address. */
+  contact: string;
+}
+
+/** The family member or representative told: a contact of the individual's, when, and by whom. */
+export interface SirFamilyTold {
+  contactId: string;
+  on: string;
+  time: string;
+  byId: string;
+}
+
+/** The written report's answers. Until saved, they start from the incident. */
+export interface SirWritten {
+  kinds: SirKind[];
+  injury: SirInjury | null;
+  place: string;
+  whatHappened: string;
+  treatment: string;
+  /** Other individuals served who were involved. */
+  others: string;
+  /** The alleged perpetrator, only when someone may have caused it. */
+  perpetrator: string;
+  witnesses: SirWitness[];
+  /** No one saw it: the Witnesses part is answered. */
+  noWitnesses: boolean;
+  actions: string;
+  family: SirFamilyTold | null;
+  /** No family member or representative was told: the Family part is answered. */
+  noFamily: boolean;
+}
+
+/** One answer to copy into a center's online form, in English, in the order Title 17 lists them. */
+export interface SirCopyLine {
+  name: string;
+  value: string;
+}
+
+/** GET /api/v1/special-reports/{id}/written: the written report, for the office. */
+export interface SirWrittenView {
+  id: string;
+  incidentId: string;
+  state: SpecialReportState;
+  writtenDue: LocalTime;
+  sent: (SirSent & { to: string[] }) | null;
+  centers: SpecialReportCenter[];
+  /** Other agencies told, as recorded on the report. */
+  agencies: SpecialReportEntry[];
+  occurredAt: LocalTime;
+  learnedAt: LocalTime;
+  answers: SirWritten;
+  /** The parts still to answer. */
+  missing: SirPart[];
+  /** Read from the agency's settings and the individual's record; changed there. */
+  records: {
+    agency: { name: string; address: string | null; phone: string | null };
+    vendorNumbers: { center: string; number: string }[];
+    client: { name: string; dob: string; uci: string | null; center: string };
+    reportedBy: string;
+  };
+  contacts: { id: string; name: string; relationship: string }[];
+  people: { id: string; name: string }[];
+  /** The answers to copy, in English. */
+  copy: SirCopyLine[];
+  /** False once it was sent or withdrawn: it then stays as it was. */
+  canEdit: boolean;
+  now: LocalTime;
+}
+
+/** D-102: the parts of the written report still to answer. Agencies told is always answered: none is an answer. */
+export function sirMissing(a: SirWritten): SirPart[] {
+  const out: SirPart[] = [];
+  if (!a.kinds.length || (a.kinds.includes("injury") && !a.injury)) out.push("kind");
+  if (!a.place.trim()) out.push("place");
+  if (!a.whatHappened.trim()) out.push("what");
+  if (!a.treatment.trim()) out.push("treatment");
+  if (!a.witnesses.length && !a.noWitnesses) out.push("witnesses");
+  if (!a.actions.trim()) out.push("actions");
+  if (!a.family && !a.noFamily) out.push("family");
+  return out;
 }

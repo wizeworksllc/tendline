@@ -103,6 +103,7 @@ import {
   type WebsiteFact,
   type WebsitePoint,
   BRAND_IMAGE_TYPES,
+  type SirWritten,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -710,7 +711,8 @@ export const specialReports = app.table("special_reports", {
   firstAt: timestamp("first_at", { withTimezone: true }),
   firstBy: uuid("first_by"),
   firstRef: text("first_ref").notNull().default(""),
-  written: jsonb("written").$type<Record<string, unknown>>().notNull().default({}),
+  /** D-102 part 2: the written report's answers; empty until the office saves them. */
+  written: jsonb("written").$type<Partial<SirWritten>>().notNull().default({}),
   sentHow: text("sent_how", { enum: SIR_HOW }),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentBy: uuid("sent_by"),
