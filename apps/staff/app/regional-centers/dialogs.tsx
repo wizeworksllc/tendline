@@ -106,6 +106,30 @@ export function ContactsDialog({ center }: { center: RegionalCenter }) {
   );
 }
 
+/** D-102: where the center takes special incident reports. */
+export function SirContactsDialog({ center }: { center: RegionalCenter }) {
+  const { t } = useWords();
+  const w = t.settings.centers;
+  return (
+    <FormDialog
+      trigger={<Button>{t.common.edit}</Button>}
+      title={w.editSir}
+      description={w.sirText(center.shortName ?? center.name)}
+      action={updateRegionalCenter.bind(null, center.id)}
+      submitLabel={t.common.save}
+      size="sm"
+    >
+      {(v) => (
+        <>
+          <TextField label={w.sirPhone} name="sirPhone" type="tel" defaultValue={v?.sirPhone ?? center.sirPhone} maxLength={40} />
+          <TextField label={w.sirFax} name="sirFax" type="tel" defaultValue={v?.sirFax ?? center.sirFax} maxLength={40} />
+          <TextField label={w.sirFormUrl} name="sirFormUrl" defaultValue={v?.sirFormUrl ?? center.sirFormUrl} hint={w.sirFormHint} maxLength={500} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
 export function AddServiceDialog({ center }: { center: RegionalCenter }) {
   const { t, terms } = useWords();
   const s = t.settings;

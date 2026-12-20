@@ -16,7 +16,7 @@ export const FIELD_INCIDENT_TABS = ["waiting", "reviewed"] as const satisfies re
 export type FieldIncidentTab = (typeof FIELD_INCIDENT_TABS)[number];
 
 /** The answers a report cannot be sent without, in the form's order (D-100). */
-export const INCIDENT_ANSWERS = ["place", "kind", "what", "hurt", "injuries"] as const;
+export const INCIDENT_ANSWERS = ["place", "kind", "what", "hurt", "injuries", "sir"] as const;
 export type IncidentAnswer = (typeof INCIDENT_ANSWERS)[number];
 
 export const INCIDENT_PAGE_SIZE = 50;
@@ -66,8 +66,12 @@ export interface Incident {
   /** The reporter's supervisor, who reviews it with the office; null when they have none. */
   supervisor: { id: string; name: string } | null;
   actions: CorrectiveAction[];
-  /** edit: the reporter or the office, until it is reviewed. review: Owner, Operations or the reporter's supervisor, not the reporter. */
-  can: { edit: boolean; review: boolean; act: boolean };
+  /** D-102: the answers to "Did any of these happen?"; empty is "None of these", null a report from before the question. */
+  sirAnswers: SirAnswer[] | null;
+  /** D-102: its special report. Null for anyone but the office, or when there is none. */
+  special: SpecialReport | null;
+  /** edit: the reporter or the office, until it is reviewed. review: Owner, Operations or the reporter's supervisor, not the reporter. special: the office may start a special report (it names an individual and has none). */
+  can: { edit: boolean; review: boolean; act: boolean; special: boolean };
 }
 
 /** A row on the incidents list. */
@@ -96,6 +100,8 @@ export interface IncidentList {
   reviews: boolean;
   /** Corrective actions the reader holds and has not done, on the incidents in scope. */
   myActions: number;
+  /** D-102: special reports still due; null for anyone but the office. */
+  specialDue: number | null;
 }
 
 /** POST /api/v1/incidents, and PATCH (the fields sent change). occurredOn and occurredTime are on the agency's clock. */
@@ -109,6 +115,8 @@ export interface IncidentInput {
   whatHappened: string;
   injuries?: string;
   actionTaken?: string;
+  /** D-102: required on a new report; empty is "None of these". */
+  sirAnswers?: SirAnswer[];
 }
 
 /** POST /api/v1/incidents/{id}/review. */
@@ -170,4 +178,139 @@ export interface IncidentsReport {
     dueOn: string;
     overdue: boolean;
   }[];
+}
+
+// ---- Special incident reports to a Regional Center (QA-05, QA-06, D-102) ----
+
+/** "Did any of these happen?" on an incident report. None ticked is "None of these". */
+export const SIR_ANSWERS = ["police", "hospital", "treated", "medication", "missing", "abuse"] as const;
+export type SirAnswer = (typeof SIR_ANSWERS)[number];
+
+/** To confirm (flagged by the report), confirmed by the office, not needed (with a reason), or withdrawn after it was sent. */
+export const SPECIAL_REPORT_STATES = ["to_confirm", "confirmed", "not_needed", "withdrawn"] as const;
+export type SpecialReportState = (typeof SPECIAL_REPORT_STATES)[number];
+
+/** How a report, an update or a withdrawal went to the center. */
+export const SIR_HOW = ["phone", "fax", "online", "other"] as const;
+export type SirHow = (typeof SIR_HOW)[number];
+
+/** Other agencies the office told: police, Adult or Child Protective Services, Community Care Licensing, the long-term care ombudsman, or another. */
+export const SIR_AGENCIES = ["police", "aps", "cps", "ccl", "ombudsman", "other"] as const;
+export type SirAgency = (typeof SIR_AGENCIES)[number];
+
+/** Title 17 §54327: tell the center within 24 hours of learning of it, and send the written report within 48. */
+export const SIR_HOURS = { first: 24, written: 48 } as const;
+/** A report sent stays on the Special reports tab this long, for updates. */
+export const SPECIAL_REPORT_SENT_DAYS = 30;
+export const SIR_MAX = { reason: 1000, ref: 200, office: 200, number: 100, note: 2000 } as const;
+
+/** The step the office takes next. */
+export const SIR_NEXT = ["confirm", "first", "written", "updates", "none"] as const;
+export type SirNext = (typeof SIR_NEXT)[number];
+
+/** A Regional Center the report goes to, and where it takes reports. `case`: it manages the individual's case. `vendor`: it vendored the service. */
+export interface SpecialReportCenter {
+  id: string;
+  name: string;
+  shortName: string | null;
+  roles: ("case" | "vendor")[];
+  phone: string | null;
+  fax: string | null;
+  formUrl: string | null;
+}
+
+/** A report made: how, when, by whom, and who took it or its confirmation number. */
+export interface SirSent {
+  how: SirHow;
+  at: LocalTime;
+  by: { id: string; name: string };
+  ref: string;
+}
+
+/** Another agency told, or an update after the written report. */
+export interface SpecialReportEntry {
+  id: string;
+  kind: "agency" | "update";
+  agency: SirAgency | null;
+  office: string;
+  how: SirHow | null;
+  at: LocalTime;
+  by: { id: string; name: string };
+  number: string;
+  note: string;
+}
+
+/** One incident's special report. Only the office (Owner, Operations) sees it. */
+export interface SpecialReport {
+  id: string;
+  state: SpecialReportState;
+  next: SirNext;
+  /** When the office learned of it: the clocks start here. */
+  learnedAt: LocalTime;
+  /** The first report is due 24 hours after `learnedAt`, the written report 48. */
+  firstDue: LocalTime;
+  writtenDue: LocalTime;
+  decided: { at: LocalTime; by: string | null; note: string } | null;
+  first: SirSent | null;
+  sent: (SirSent & { to: string[] }) | null;
+  withdrawn: { at: LocalTime; by: string | null; reason: string; how: SirHow } | null;
+  centers: SpecialReportCenter[];
+  entries: SpecialReportEntry[];
+}
+
+/** A row on the Special reports tab. */
+export interface SpecialReportRow {
+  id: string;
+  incidentId: string;
+  kind: IncidentKind;
+  client: TaskClient | null;
+  centers: string[];
+  state: SpecialReportState;
+  next: SirNext;
+  /** When the next step is due; null once the written report is sent. */
+  due: LocalTime | null;
+  /** Minutes until `due`; below zero when it is late. */
+  dueInMinutes: number | null;
+  /** The written report went, or it was withdrawn. */
+  closedAt: LocalTime | null;
+}
+
+/** GET /api/v1/special-reports: still due (the soonest first), and those sent or withdrawn in the last SPECIAL_REPORT_SENT_DAYS days. */
+export interface SpecialReportList {
+  now: LocalTime;
+  due: SpecialReportRow[];
+  sent: SpecialReportRow[];
+}
+
+/** POST /api/v1/special-reports/{id}/first and /sent. Day and time on the agency's clock. */
+export interface SirSentInput {
+  how: SirHow;
+  on: string;
+  time: string;
+  byId: string;
+  ref?: string;
+  /** /sent only: the centers it went to. */
+  sentTo?: string[];
+}
+
+/** POST /api/v1/special-reports/{id}/entries. */
+export interface SpecialReportEntryInput {
+  kind: "agency" | "update";
+  agency?: SirAgency;
+  office?: string;
+  how?: SirHow;
+  on: string;
+  time: string;
+  byId: string;
+  number?: string;
+  note?: string;
+}
+
+/** POST /api/v1/special-reports/{id}/withdraw. */
+export interface SirWithdrawInput {
+  reason: string;
+  how: SirHow;
+  on: string;
+  time: string;
+  byId: string;
 }

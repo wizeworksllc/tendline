@@ -50,6 +50,7 @@ import { crisisRoutes } from "./crisis.ts";
 import { taskRoutes } from "./tasks.ts";
 import { questionRoutes } from "./questions.ts";
 import { incidentRoutes } from "./incidents.ts";
+import { specialReportRoutes } from "./special-reports.ts";
 import { messageRoutes } from "./messages.ts";
 import { referralRoutes } from "./referrals.ts";
 import { billingRoutes } from "./billing.ts";
@@ -419,6 +420,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", taskRoutes(db));
   app.route("/", questionRoutes(db));
   app.route("/", incidentRoutes(db));
+  app.route("/", specialReportRoutes(db));
   app.route("/", messageRoutes(db));
   /** WEB-03: the agency's website, where its referral form is. */
   const websiteOf = async (c: Context<Env>) => {

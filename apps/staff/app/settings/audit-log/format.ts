@@ -221,6 +221,9 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     case "incident":
       // QA-01: never the words reported.
       return { text: kind, href: e.entityId ? `/incidents/${e.entityId}` : "/incidents" };
+    // D-102: the list of special reports; never the words reported.
+    case "special_report":
+      return { text: kind, href: "/incidents?view=special" };
     case "incident_kind":
       return { text: kind, href: "/settings/incident-kinds" };
     case "conversation":

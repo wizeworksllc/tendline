@@ -9,8 +9,9 @@ import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { kindName, clientLabel } from "@/lib/incidents";
-import { incidentOptions, listIncidents } from "./data";
+import { incidentOptions, listIncidents, listSpecialReports } from "./data";
 import { IncidentDialog } from "./dialogs";
+import { SpecialList } from "./special-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -24,11 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function IncidentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
+  // D-102: Special reports is the office's own tab, beside the views over incidents.
+  const special = raw.view === "special";
   const view: IncidentView = INCIDENT_VIEWS.find((v) => v === raw.view) ?? "waiting";
-  const [list, options, { lang, t: words, terms, f }] = await Promise.all([listIncidents({ view, page: raw.page }), incidentOptions(), getWords()]);
+  const [list, options, all] = await Promise.all([listIncidents({ view, page: special ? undefined : raw.page }), incidentOptions(), getWords()]);
+  const { lang, t: words, terms, f } = all;
+  const reports = special && list.specialDue !== null ? await listSpecialReports() : null;
   const now = options.now;
   const t = words.quality.incidents;
   const href = (v: IncidentView) => (v === "waiting" ? "/incidents" : `/incidents?view=${v}`);
+  const tabs = INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: !reports && v === view }));
+  if (list.specialDue !== null) tabs.push({ label: words.quality.special.tab, href: "/incidents?view=special", count: list.specialDue, current: !!reports });
 
   return (
     <div className="flex flex-col gap-6">
@@ -37,8 +44,10 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
         description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}
         actions={<IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />}
       />
-      <StatusTabs phone="select" label={t.shown} tabs={INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: v === view }))} />
-      {list.items.length ? (
+      <StatusTabs phone="select" label={t.shown} tabs={tabs} />
+      {reports ? (
+        <SpecialList list={reports} words={all} />
+      ) : list.items.length ? (
         <Card>
           <Table size="sm" stack="xl">
             <thead>
@@ -78,7 +87,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           </CardBody>
         </Card>
       )}
-      <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />
+      {!reports && <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />}
     </div>
   );
 }

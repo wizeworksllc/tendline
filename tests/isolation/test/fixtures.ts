@@ -5,6 +5,8 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import {
   agencySettings,
+  specialReportEntries,
+  specialReports,
   calendarConnections,
   calendarEventLinks,
   mileageRates,
@@ -405,6 +407,20 @@ export const fixtures: Record<string, Fixture> = {
       .insert(incidents)
       .values({ occurredAt: new Date("2020-01-01T10:00:00Z"), place: "Fixture place", kindId: kind, whatHappened: "Fixture incident", reportedBy: person, ...withTenantId(tenantId) })
       .returning({ id: incidents.id });
+    return r!.id;
+  },
+  special_reports: async (tx, tenantId) => {
+    const incident = await fixtures.incidents!(tx, tenantId);
+    const [r] = await tx.insert(specialReports).values({ incidentId: incident, learnedAt: new Date("2020-01-01T10:00:00Z"), ...withTenantId(tenantId) }).returning({ id: specialReports.id });
+    return r!.id;
+  },
+  special_report_entries: async (tx, tenantId) => {
+    const report = await fixtures.special_reports!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx
+      .insert(specialReportEntries)
+      .values({ reportId: report, kind: "agency", agency: "police", at: new Date("2020-01-01T11:00:00Z"), by: person, ...withTenantId(tenantId) })
+      .returning({ id: specialReportEntries.id });
     return r!.id;
   },
   incident_staff: async (tx, tenantId) => {

@@ -246,6 +246,9 @@ export interface CenterChanges {
   layoutCheckedOn?: string | null;
   vendorContactName?: string | null;
   vendorContactPhone?: string | null;
+  sirPhone?: string | null;
+  sirFax?: string | null;
+  sirFormUrl?: string | null;
   ebillingNotes?: string | null;
   active?: boolean;
 }
@@ -268,6 +271,13 @@ export function parseCenter(raw: unknown, requireName: boolean): CenterChanges {
   }
   if (b.vendorContactName !== undefined) out.vendorContactName = optionalText(b.vendorContactName, "Contact name", 120);
   if (b.vendorContactPhone !== undefined) out.vendorContactPhone = optionalText(b.vendorContactPhone, "Contact phone", 40);
+  if (b.sirPhone !== undefined) out.sirPhone = optionalText(b.sirPhone, "Phone for special incident reports", 40);
+  if (b.sirFax !== undefined) out.sirFax = optionalText(b.sirFax, "Fax for special incident reports", 40);
+  if (b.sirFormUrl !== undefined) {
+    const url = optionalText(b.sirFormUrl, "Online form", 500);
+    if (url && !/^https:\/\/[^\s]+$/.test(url)) throw new Invalid("Enter the online form's address, starting https://");
+    out.sirFormUrl = url;
+  }
   if (b.ebillingNotes !== undefined) out.ebillingNotes = optionalText(b.ebillingNotes, "Notes for billing", 2000);
   if (b.active !== undefined) {
     if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");

@@ -11,6 +11,7 @@ import { ACTION_TONE, clientLabel, kindName } from "@/lib/incidents";
 import { currentUser } from "@/lib/session";
 import { getIncident, incidentOptions } from "../data";
 import { ActionDialog, IncidentDialog, ReviewDialog } from "../dialogs";
+import { SpecialCard } from "../special-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -25,9 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function IncidentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [incident, options, me, { lang, t: words, terms, f }] = await Promise.all([getIncident(id), incidentOptions(), currentUser(), getWords()]);
+  const [incident, options, me, words] = await Promise.all([getIncident(id), incidentOptions(), currentUser(), getWords()]);
   if (!incident) notFound();
-  const t = words.quality.incidents;
+  const { lang, terms, f } = words;
+  const t = words.t.quality.incidents;
   const today = options.now.day;
   const when = f.label(f.dayTime(incident.occurredAt, today));
   const kind = kindName(incident.kind, lang, terms);
@@ -53,6 +55,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
       />
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {/* D-102: the office's special report comes first while a step is due. */}
+          <SpecialCard incident={incident} people={options.people} me={me?.id ?? null} now={options.now} words={words} />
           <Card>
             <CardBody className="gap-4">
               <Heading level={2} size={5}>{t.facts}</Heading>
@@ -66,6 +70,9 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                 <MetadataItem label={t.staffInvolved}>{incident.staff.length ? incident.staff.map((s) => s.name).join(", ") : <span className="text-secondary">{t.staffNone}</span>}</MetadataItem>
                 <MetadataItem label={t.whatHappened}><span className="whitespace-pre-line">{incident.whatHappened}</span></MetadataItem>
                 <MetadataItem label={t.injuries}>{incident.injuries ? <span className="whitespace-pre-line">{incident.injuries}</span> : blank}</MetadataItem>
+                {incident.sirAnswers && (
+                  <MetadataItem label={t.sirQuestion}>{incident.sirAnswers.length ? <ul className="flex flex-col gap-0.5">{incident.sirAnswers.map((a) => <li key={a}>{terms.sirAnswer[a]}</li>)}</ul> : t.sirNone}</MetadataItem>
+                )}
                 <MetadataItem label={t.actionTaken}>{incident.actionTaken ? <span className="whitespace-pre-line">{incident.actionTaken}</span> : blank}</MetadataItem>
                 <MetadataItem label={t.reportedBy}>{`${incident.reportedBy.name} · ${f.label(f.dayTime(incident.reportedAt, today))}`}</MetadataItem>
               </MetadataList>

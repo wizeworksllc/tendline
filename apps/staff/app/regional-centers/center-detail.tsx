@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import type { RegionalCenterDetail, VendorService } from "@tendline/contracts";
-import { AddServiceDialog, ContactsDialog, CoordinatorsDialog, EditDetailsDialog, NotesDialog, RatesDialog } from "./dialogs";
+import { AddServiceDialog, ContactsDialog, CoordinatorsDialog, EditDetailsDialog, NotesDialog, RatesDialog, SirContactsDialog } from "./dialogs";
 import { Definitions, Muted } from "@/components/definitions";
 import { PlacePeople } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
@@ -110,6 +110,34 @@ export async function CenterDetail({ center }: { center: RegionalCenterDetail })
           />
         </section>
       </div>
+
+      <section aria-labelledby="rc-sir" className="flex flex-col gap-3">
+        <div className="flex min-h-9 items-baseline justify-between gap-3">
+          <Heading level={3} size={6} id="rc-sir">{w.sir}</Heading>
+          {canEdit && <SirContactsDialog center={center} />}
+        </div>
+        <Definitions
+          rows={[
+            [
+              w.sirPhone,
+              center.sirPhone ? (
+                <a key="p" href={`tel:${center.sirPhone.replace(/[^\d+]/g, "")}`} className="link link-primary whitespace-nowrap">{center.sirPhone}</a>
+              ) : (
+                <Muted key="p">{notSet}</Muted>
+              ),
+            ],
+            [w.sirFax, center.sirFax ? <span key="f" className="whitespace-nowrap tabular-nums">{center.sirFax}</span> : <Muted key="f">{notSet}</Muted>],
+            [
+              w.sirFormUrl,
+              center.sirFormUrl ? (
+                <a key="u" href={center.sirFormUrl} target="_blank" rel="noopener noreferrer" className="link link-primary whitespace-nowrap">{w.openForm}</a>
+              ) : (
+                <Muted key="u">{notSet}</Muted>
+              ),
+            ],
+          ]}
+        />
+      </section>
 
       {placeAssignments && <PlacePeople kind="center" id={center.id} name={short} path={`/regional-centers/${center.id}`} active={center.active} level={3} />}
 

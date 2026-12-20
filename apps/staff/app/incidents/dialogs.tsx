@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { Button } from "@wizeworks/silicaui-react";
-import { INCIDENT_MAX, TASK_MAX, type Incident, type IncidentOptions, type LocalTime } from "@tendline/contracts";
-import { ChoiceField, DateTextField, FormDialog, MultiSelectField, picked, TextAreaField, TextField } from "@/components/form-dialog";
+import { INCIDENT_MAX, SIR_ANSWERS, TASK_MAX, type Incident, type IncidentOptions, type LocalTime } from "@tendline/contracts";
+import { CheckboxesField, ChoiceField, DateTextField, FormDialog, MultiSelectField, picked, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/app/tasks/dialogs";
 import { kindName } from "@/lib/incidents";
@@ -22,6 +22,9 @@ export function IncidentDialog({ incident, options, now, clientId, trigger }: { 
   }, [options.kinds, incident, lang, terms]);
   const clients = useMemo(() => options.clients.map((c) => ({ value: c.id, label: `${c.lastName}, ${c.firstName}` })), [options.clients]);
   const people = useMemo(() => Object.fromEntries(options.people.map((p) => [p.id, p.name])), [options.people]);
+  // D-102: "Did any of these happen?"; a report from before the question starts with nothing ticked.
+  const sir = useMemo(() => ({ ...Object.fromEntries(SIR_ANSWERS.map((a) => [a, terms.sirAnswer[a]])), none: t.sirNone }), [terms, t]);
+  const sirWas = incident?.sirAnswers ? (incident.sirAnswers.length ? incident.sirAnswers : ["none"]) : [];
   return (
     <FormDialog
       trigger={trigger}
@@ -45,6 +48,7 @@ export function IncidentDialog({ incident, options, now, clientId, trigger }: { 
           <MultiSelectField label={t.staffInvolved} name="staffIds" options={people} defaultValue={v ? picked(v.staffIds) : (incident?.staff.map((s) => s.id) ?? [])} placeholder={t.staffPick} />
           <TextAreaField label={t.whatHappened} name="whatHappened" defaultValue={v?.whatHappened ?? incident?.whatHappened} hint={t.whatHint} required maxLength={INCIDENT_MAX.what} rows={5} />
           <TextAreaField label={t.injuries} name="injuries" defaultValue={v?.injuries ?? incident?.injuries} hint={t.injuriesHint} maxLength={INCIDENT_MAX.injuries} rows={2} />
+          <CheckboxesField legend={t.sirQuestion} name="sirAnswers" options={sir} checked={v ? picked(v.sirAnswers) : sirWas} />
           <TextAreaField label={t.actionTaken} name="actionTaken" defaultValue={v?.actionTaken ?? incident?.actionTaken} hint={t.actionHint} maxLength={INCIDENT_MAX.actionTaken} rows={2} />
         </>
       )}

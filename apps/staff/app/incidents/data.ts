@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOptions, IncidentView } from "@tendline/contracts";
+import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOptions, IncidentView, SpecialReportList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 /** QA-02: incidents the reader sees, under one view. The API audits the read. */
@@ -35,4 +35,11 @@ export async function incidentKinds(): Promise<IncidentKind[]> {
   const res = await api("/incident-kinds");
   if (!res.ok) throw new Error(`GET /incident-kinds failed with ${res.status}`);
   return ((await res.json()) as { items: IncidentKind[] }).items;
+}
+
+/** QA-05, QA-06 (D-102): special reports still due, and those sent in the last 30 days. The office only. */
+export async function listSpecialReports(): Promise<SpecialReportList> {
+  const res = await api("/special-reports");
+  if (!res.ok) throw new Error(`GET /special-reports failed with ${res.status}`);
+  return (await res.json()) as SpecialReportList;
 }

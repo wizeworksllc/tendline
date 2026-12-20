@@ -13,6 +13,7 @@ import {
   INCIDENT_MAX,
   INCIDENT_PAGE_SIZE,
   INCIDENT_VIEWS,
+  SIR_ANSWERS,
   TASK_MAX,
   type CorrectiveAction,
   type Incident,
@@ -30,6 +31,7 @@ import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { seesAllNames } from "./notifications.ts";
 import { asBody, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
+import { specialDue, specialOf, startFlagged } from "./special-reports.ts";
 import { tellAssignee } from "./tasks.ts";
 import { at, local, split, viewerNow } from "./time.ts";
 
@@ -173,6 +175,8 @@ export function incidentRoutes(db: Db) {
       .where(eq(tasks.incidentId, id))
       .orderBy(asc(tasks.dueOn), asc(tasks.createdAt));
     const i = row.i;
+    // D-102: only the office reads a special report (the table's policy says the same).
+    const special = reader.all ? await specialOf(tx, id) : null;
     const review = reviewerOf(reader, i.reportedBy, row.reporter.supervisorId);
     const open = i.reviewedAt === null;
     const actions: CorrectiveAction[] = acts.map((a) => ({
@@ -205,7 +209,9 @@ export function incidentRoutes(db: Db) {
       review: i.reviewedAt ? { at: split(row.reviewed)!, by: row.reviewer ?? null, note: i.reviewNote } : null,
       supervisor: row.supervisor?.id ? { id: row.supervisor.id, name: row.supervisor.name } : null,
       actions,
-      can: { edit: open && (i.reportedBy === reader.me || reader.all), review, act: review },
+      sirAnswers: i.sirAnswers,
+      special,
+      can: { edit: open && (i.reportedBy === reader.me || reader.all), review, act: review, special: reader.all && !special && i.clientId !== null },
     };
   }
 
@@ -235,6 +241,10 @@ export function incidentRoutes(db: Db) {
     if (!partial || b.whatHappened !== undefined) out.whatHappened = said(b.whatHappened, "Say what happened", "What happened", INCIDENT_MAX.what);
     if (b.injuries !== undefined) out.injuries = optionalText(b.injuries, "Injuries", INCIDENT_MAX.injuries) ?? "";
     if (b.actionTaken !== undefined) out.actionTaken = optionalText(b.actionTaken, "What was done", INCIDENT_MAX.actionTaken) ?? "";
+    if (b.sirAnswers !== undefined) {
+      if (!Array.isArray(b.sirAnswers) || !b.sirAnswers.every((x) => SIR_ANSWERS.some((a) => a === x))) throw new Invalid("Choose from the list, or None of these");
+      out.sirAnswers = SIR_ANSWERS.filter((a) => (b.sirAnswers as unknown[]).includes(a));
+    }
     return out;
   }
 
@@ -349,7 +359,7 @@ export function incidentRoutes(db: Db) {
         .from(tasks)
         .innerJoin(incidents, eq(incidents.id, tasks.incidentId))
         .where(and(scope, eq(tasks.assigneeId, me), isNull(tasks.doneAt)));
-      return { items, counts, page: Math.min(page, pages), pages, reviews, myActions: held!.n };
+      return { items, counts, page: Math.min(page, pages), pages, reviews, myActions: held!.n, specialDue: reader.all ? await specialDue(tx) : null };
     });
     return c.json(body);
   });
@@ -382,11 +392,13 @@ export function incidentRoutes(db: Db) {
           whatHappened: input.whatHappened,
           injuries: input.injuries ?? "",
           actionTaken: input.actionTaken ?? "",
+          sirAnswers: input.sirAnswers ?? null,
           reportedBy: me,
         })
         .returning({ id: incidents.id, occurredAt: incidents.occurredAt });
       if (row!.occurredAt.getTime() > Date.now() + 5 * 60_000) throw new Invalid("An incident is reported after it happens. Check the day and time");
       await setStaff(tx, row!.id, input.staffIds ?? []);
+      await startFlagged(tx, row!.id);
       const to = await tx
         .select({ id: staff.id })
         .from(staff)
@@ -421,8 +433,10 @@ export function incidentRoutes(db: Db) {
       if (input.whatHappened !== undefined) set.whatHappened = input.whatHappened;
       if (input.injuries !== undefined) set.injuries = input.injuries;
       if (input.actionTaken !== undefined) set.actionTaken = input.actionTaken;
+      if (input.sirAnswers !== undefined) set.sirAnswers = input.sirAnswers;
       if (Object.keys(set).length) await tx.update(incidents).set(set as Partial<typeof incidents.$inferInsert>).where(eq(incidents.id, id));
       if (input.staffIds) await setStaff(tx, id, input.staffIds);
+      await startFlagged(tx, id);
       await tx.insert(auditEvents).values(audit(c, "update", "incident", id, input.clientId ?? was.client?.id ?? null, { fields: Object.keys(input) }));
       return one(tx, readerOf(c), id);
     });

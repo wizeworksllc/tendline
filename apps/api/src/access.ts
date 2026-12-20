@@ -131,6 +131,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // those who review an incident review it and add corrective actions.
   [READ, p("/(incidents|incident-kinds)(/.*)?"), need("incidents", "read")],
   [WRITE, p("/incidents(/.*)?"), need("incidents", "write")],
+  // QA-05, QA-06 (D-102): special incident reports are the office's; the route itself asks for Owner or Operations.
+  [READ, p("/special-reports(/.*)?"), need("incidents", "approve")],
+  [WRITE, p("/special-reports(/.*)?"), need("incidents", "approve")],
 
   // Billing.
   [READ, p("/billing(/.*)?"), need("billing_worksheets", "read")],
