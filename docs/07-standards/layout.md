@@ -95,7 +95,7 @@ One place in staff, field, portal and console:
 - **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the tabs or the heading, the children hold the search box and its filters. The staff `StatusTabs` is that row with tabs at the start, so a staff list passes its search as `StatusTabs` children.
 - **One width.** 18rem (`w-full sm:w-72`) once it shares the row, the default input size, a search icon at the left, an `sr-only` label.
 - **On a phone** the end part drops to its own line under the tabs or heading and takes the full width.
-- **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox). Those stay where their task is.
+- **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox; the consultant app's "Who is the call about?" card, where the search is the question). Those stay where their task is.
 
 ## Row actions
 

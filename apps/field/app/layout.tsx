@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
+import { RunningCall } from "@/components/crisis/running-call";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
 import { SearchProvider } from "@/components/search";
 import { fieldLive } from "@/lib/live";
@@ -101,7 +102,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {/* Under 1024 px the dock and More at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <FieldSidebar data={await sidebarData(branding, lang)} />
-                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
+                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
+                  {me && <RunningCall me={me.id} />}
+                  {children}
+                </div>
               </div>
               <OutboxSync />
               {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}

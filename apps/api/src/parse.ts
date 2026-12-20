@@ -798,6 +798,7 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
     callerLanguage: blank(b.callerLanguage) ? null : oneOf(b.callerLanguage, LANGUAGES, "Caller's language"),
     concerns: concernsOf(b.concerns),
     stepsUsed: stepsUsedOf(b.stepsUsed),
+    emergencyCalledAt: blank(b.emergencyCalledAt) ? null : localTime(b.emergencyCalledAt, "911 call"),
     situation: requiredText(b.situation, "What happened", 1, 2000),
     actions: optionalText(b.actions, "What you did", 2000) ?? "",
     outcome: oneOf(b.outcome, CRISIS_OUTCOMES, "Outcome"),

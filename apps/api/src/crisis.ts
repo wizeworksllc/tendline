@@ -4,15 +4,18 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, cards, clients, crisisCalls, onCallShifts, phoneCalls, plans, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, clients, clientTeam, crisisCalls, facilities, onCallShifts, phoneCalls, plans, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   CRISIS_CALL_VIEWS,
+  CRISIS_CALLS_PAGE,
   PLAN_TYPES,
   RECENT_CALL_DAYS,
   type CrisisCall,
   type CrisisCallList,
   type CrisisCallView,
   type CrisisClient,
+  type CrisisClientRow,
+  type CrisisGoer,
   type OnCallShift,
   type OnCallWeek,
   type PlanSectionTemplate,
@@ -23,10 +26,10 @@ import { Invalid, parseCrisisCall, parseOnCallWeek } from "./parse.ts";
 import { seesAllNames } from "./notifications.ts";
 import { loadDetail } from "./plans.ts";
 import { contactsOf, shareableContacts } from "./client-people.ts";
+import { onNow } from "./places.ts";
 import { addDays, atTime, dayOf, local, split, stamp, viewerNow, viewerToday } from "./time.ts";
 import { crisisFollowUpTask, finishTask } from "./tasks.ts";
 
-const PAGE_SIZE = 50;
 const NOT_FOUND = "No call with that ID";
 /** A call can be logged up to this many days after it came in, for a call logged the next morning or after a weekend. */
 const LATE_LOG_DAYS = 30;
@@ -53,6 +56,7 @@ function callsQuery(tx: Tx, r: Reader) {
     .select({
       k: crisisCalls,
       received: local(crisisCalls.receivedAt),
+      emergency: local(crisisCalls.emergencyCalledAt),
       doneOn: dayOf(crisisCalls.followUpDoneAt),
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
       named,
@@ -83,6 +87,7 @@ function callOut(r: CallRow): CrisisCall {
     callerLanguage: r.k.callerLanguage,
     concerns: r.k.concerns,
     stepsUsed: r.k.stepsUsed,
+    emergencyCalledAt: split(r.emergency),
     situation: r.k.situation,
     actions: r.k.actions,
     outcome: r.k.outcome,
@@ -210,17 +215,19 @@ export function crisisRoutes(db: Db) {
     return c.json(body);
   });
 
-  // CRISIS-02, CRISIS-04, CRISIS-05. ?view=open|all  ?bcba=<staff id>  ?client=<client id>  ?page=  ?recent=1 (the last few days, unpaged).
+  // CRISIS-02, CRISIS-04, CRISIS-05. ?view=open|all  ?bcba=<staff id>  ?client=<client id>  ?mine=1 (the reader took them)  ?page=  ?recent=1 (the last few days, unpaged).
   r.get("/crisis-calls", async (c) => {
     const view = CRISIS_CALL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
     const bcba = c.req.query("bcba");
     const client = c.req.query("client");
     const recent = c.req.query("recent") === "1";
+    const mine = c.req.query("mine") === "1" ? c.var.userId : undefined;
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
     const body = await inTenant(c, async (tx): Promise<CrisisCallList> => {
       const scope: SQL | undefined = and(
         bcba && UUID.test(bcba) ? eq(clients.bcbaId, bcba) : undefined,
         client && UUID.test(client) ? eq(crisisCalls.clientId, client) : undefined,
+        mine ? eq(crisisCalls.takenBy, mine) : undefined,
         recent ? gt(crisisCalls.receivedAt, sql`now() - make_interval(days => ${RECENT_CALL_DAYS})`) : undefined,
       );
       const count = async (v: CrisisCallView) => {
@@ -232,11 +239,11 @@ export function crisisRoutes(db: Db) {
         return n!.n;
       };
       const counts = Object.fromEntries(await Promise.all(CRISIS_CALL_VIEWS.map(async (v) => [v, await count(v)] as const))) as Record<CrisisCallView, number>;
-      const pages = recent ? 1 : Math.max(1, Math.ceil(counts[view] / PAGE_SIZE));
+      const pages = recent ? 1 : Math.max(1, Math.ceil(counts[view] / CRISIS_CALLS_PAGE));
       const q = callsQuery(tx, readerOf(c))
         .where(and(scope, view === "open" ? openFollowUp : undefined))
-        .orderBy(desc(crisisCalls.receivedAt));
-      const rows = recent ? await q : await q.limit(PAGE_SIZE).offset((Math.min(page, pages) - 1) * PAGE_SIZE);
+        .orderBy(desc(crisisCalls.receivedAt), desc(crisisCalls.createdAt));
+      const rows = recent ? await q : await q.limit(CRISIS_CALLS_PAGE).offset((Math.min(page, pages) - 1) * CRISIS_CALLS_PAGE);
       await tx.insert(auditEvents).values(audit(c, "view", "crisis_call", null, client && UUID.test(client) ? client : null, { list: view, recent, count: rows.length }));
       return { items: rows.map(callOut), counts, page: Math.min(page, pages), pages };
     });
@@ -251,6 +258,10 @@ export function crisisRoutes(db: Db) {
       const received = stamp(input.receivedAt);
       if (received > t.now) throw new Invalid("The call time cannot be in the future");
       if (input.receivedAt.day < addDays(t.today, -LATE_LOG_DAYS)) throw new Invalid(`A call can be logged up to ${LATE_LOG_DAYS} days after it came in`);
+      if (input.emergencyCalledAt) {
+        if (input.outcome !== "emergency") throw new Invalid("A call with a 911 time ended with 911 called");
+        if (stamp(input.emergencyCalledAt) > t.now) throw new Invalid("The 911 time cannot be in the future");
+      }
       const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, input.clientId));
       if (!client) throw new Invalid("Choose the individual");
       const people = [...new Set([input.takenBy, input.followUpStaffId].filter((x): x is string => x !== null))];
@@ -273,6 +284,7 @@ export function crisisRoutes(db: Db) {
           callerLanguage: input.callerLanguage ?? null,
           concerns: input.concerns,
           stepsUsed: input.stepsUsed ?? [],
+          emergencyCalledAt: input.emergencyCalledAt ? at(input.emergencyCalledAt) : null,
           situation: input.situation,
           actions: input.actions,
           outcome: input.outcome,
@@ -315,12 +327,23 @@ export function crisisRoutes(db: Db) {
     return call ? c.json(call) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  // The client picker on the call screen: every client not discharged, and whether they have a plan to open.
+  // The client picker on the call screen: every client not discharged, where they are, whether they are
+  // the reader's own, and whether they have a plan to open.
   r.get("/crisis-clients", async (c) => {
-    const items = await inTenant(c, async (tx) => {
+    const me = c.var.userId;
+    const items = await inTenant(c, async (tx): Promise<CrisisClientRow[]> => {
       const rows = await tx
-        .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci })
+        .select({
+          id: clients.id,
+          firstName: clients.firstName,
+          lastName: clients.lastName,
+          uci: clients.uci,
+          city: clients.city,
+          facility: facilities.name,
+          mine: me ? sql<boolean>`(${onNow(me)})` : sql<boolean>`false`,
+        })
         .from(clients)
+        .leftJoin(facilities, eq(facilities.id, clients.facilityId))
         .where(ne(clients.status, "discharged"))
         .orderBy(asc(clients.lastName), asc(clients.firstName));
       const finals = await tx.select({ clientId: plans.clientId, sections: plans.sections }).from(plans).where(eq(plans.status, "final"));
@@ -331,7 +354,35 @@ export function crisisRoutes(db: Db) {
     return c.json({ items });
   });
 
-  // CRISIS-03: the client's plan for a crisis, their card and their last calls, beside the call form.
+  /**
+   * CRISIS-04: who to send, in the order to ask: the consultants on the team, whoever is on call next, then the BCBA.
+   * Active people only, each once, and never the reader.
+   */
+  async function goersFor(tx: Tx, clientId: string, bcba: CrisisClient["bcba"], me: string | null): Promise<CrisisGoer[]> {
+    const person = { id: staff.id, name: staff.name, phone: staff.phone };
+    const team = await tx
+      .selectDistinct(person)
+      .from(clientTeam)
+      .innerJoin(staff, eq(staff.id, clientTeam.staffId))
+      .where(and(eq(clientTeam.clientId, clientId), ne(clientTeam.role, "bcba"), sql`(${clientTeam.endedOn} is null or ${clientTeam.endedOn} > current_date)`, stillWorking))
+      .orderBy(asc(staff.name));
+    const next = await tx
+      .select(person)
+      .from(onCallShifts)
+      .innerJoin(staff, eq(staff.id, onCallShifts.staffId))
+      .where(and(gt(onCallShifts.startsAt, sql`now()`), stillWorking, me ? ne(staff.id, me) : undefined))
+      .orderBy(asc(onCallShifts.startsAt))
+      .limit(1);
+    const all: CrisisGoer[] = [
+      ...team.map((p) => ({ ...p, why: "team" as const })),
+      ...next.map((p) => ({ ...p, why: "next" as const })),
+      ...(bcba ? [{ ...bcba, why: "bcba" as const }] : []),
+    ];
+    return all.filter((p, i) => p.id !== me && all.findIndex((x) => x.id === p.id) === i);
+  }
+
+  // CRISIS-03: the client's plan for a crisis, their card and their last calls, beside the call form. D-97: with
+  // where they are and who to call back, for whoever is on the call.
   r.get("/crisis-clients/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No individual with that ID");
@@ -341,6 +392,20 @@ export function crisisRoutes(db: Db) {
         .from(clients)
         .where(eq(clients.id, id));
       if (!client) return null;
+      const [place] = await tx
+        .select({
+          // Not grouped: a group with every column empty comes back as null.
+          addressLine: clients.addressLine,
+          city: clients.city,
+          zip: clients.zip,
+          facility: { name: facilities.name, type: facilities.type, phone: facilities.phone, addressLine: facilities.addressLine, city: facilities.city, zip: facilities.zip },
+          bcba: { id: staff.id, name: staff.name, phone: staff.phone },
+        })
+        .from(clients)
+        .leftJoin(facilities, eq(facilities.id, clients.facilityId))
+        .leftJoin(staff, eq(staff.id, clients.bcbaId))
+        .where(eq(clients.id, id));
+      const { facility, bcba, ...home } = place!;
       const finals = await tx.select({ id: plans.id, type: plans.type, sections: plans.sections }).from(plans).where(and(eq(plans.clientId, id), eq(plans.status, "final")));
       const best = finals
         .filter((p) => (p.sections as PlanSectionTemplate[]).some((s) => s.onCard))
@@ -351,12 +416,13 @@ export function crisisRoutes(db: Db) {
         .from(cards)
         .where(and(eq(cards.clientId, id), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)))
         .limit(1);
-      const calls = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.clientId, id)).orderBy(desc(crisisCalls.receivedAt)).limit(5);
-      // CRISIS-02: who the caller may be, for "Who called". Names and roles only, of the people this reader may see.
+      const calls = await callsQuery(tx, readerOf(c)).where(eq(crisisCalls.clientId, id)).orderBy(desc(crisisCalls.receivedAt), desc(crisisCalls.createdAt)).limit(5);
+      // CRISIS-02: who the caller may be, for "Who called", and the phone to call back on. Only the people this reader may see.
       const people = await contactsOf(tx, id);
-      const contacts = (people ? shareableContacts(people, c.var.roles).items : []).map(({ id: cid, name, relationship, detail }) => ({ id: cid, name, relationship, detail }));
+      const contacts = (people ? shareableContacts(people, c.var.roles).items : []).map(({ id: cid, name, relationship, detail, phone, language }) => ({ id: cid, name, relationship, detail, phone, language }));
+      const goers = await goersFor(tx, id, bcba, c.var.userId ?? null);
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "crisis", plan: plan?.id ?? null }));
-      return { client, plan, card: card ?? null, calls: calls.map(callOut), contacts };
+      return { client, plan, card: card ?? null, calls: calls.map(callOut), contacts, home, facility, bcba, goers };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No individual with that ID");
   });

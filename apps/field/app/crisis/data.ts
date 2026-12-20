@@ -1,4 +1,4 @@
-import type { CrisisClient, OnCallWeek, PhoneCall, PhoneCallList, StaffList } from "@tendline/contracts";
+import type { CrisisCallList, CrisisClient, CrisisClientRow, Directory, OnCallWeek, PhoneCall, PhoneCallList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 async function get<T>(path: string): Promise<T> {
@@ -7,12 +7,13 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type PickableClient = { id: string; firstName: string; lastName: string; uci: string | null; plan: boolean };
+/** Every client not discharged, where they are, and whether they have a crisis plan to open. */
+export const crisisClients = async () => (await get<{ items: CrisisClientRow[] }>("/crisis-clients")).items;
 
-/** Every client not discharged, and whether they have a crisis plan to open. */
-export const crisisClients = async () => (await get<{ items: PickableClient[] }>("/crisis-clients")).items;
+/** The calls the reader took, newest first. */
+export const myCalls = (page = 1) => get<CrisisCallList>(`/crisis-calls?view=all&mine=1&page=${page}`);
 
-/** The client's crisis plan, card and last calls; null when there is no such client. */
+/** The client's crisis plan, last calls, contacts and where they are; null when there is no such client. */
 export async function crisisClient(id: string): Promise<CrisisClient | null> {
   const res = await api(`/crisis-clients/${encodeURIComponent(id)}`);
   if (res.status === 404) return null;
@@ -26,8 +27,8 @@ export const onCallNow = () => get<OnCallWeek>("/on-call");
 /** CRISIS-01 (F16): another week of the roster, from its Monday: next week holds the next shifts on a Sunday night. */
 export const onCallWeek = (monday: string) => get<OnCallWeek>(`/on-call?week=${encodeURIComponent(monday)}`);
 
-/** Active staff, for "who visits" on a follow-up. */
-export const activeStaff = async () => (await get<StaffList>("/staff")).items.map((s) => ({ id: s.id, name: s.name }));
+/** Everyone who works here, with their work phone: who can go, and who does the next step. */
+export const colleagues = async () => (await get<Directory>("/directory")).items.map(({ id, name, phone }) => ({ id, name, phone }));
 
 /** CRISIS-06: calls to the crisis number not logged yet; `on` is false without the phone add-on. */
 export const phoneCalls = () => get<PhoneCallList>("/phone-calls");

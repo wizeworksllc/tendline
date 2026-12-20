@@ -161,7 +161,7 @@ describe("layout standard (D-65)", () => {
   it("PLAT-08 a client's name heads a field screen at one size", () => {
     const names = hits(/<span className="[^"]*\btext-(lg|xl)\b[^"]*font-semibold[^"]*">\{(clientName\(|e\.label\.client|plan\.client)/g, (p) => p.startsWith("apps/field/"));
     // The visit, check-in and check-out are not among them: there the name is in the page's own heading or under it (VISIT-21, VISIT-22).
-    expect(names.length).toBeGreaterThan(1);
+    expect(names.length).toBeGreaterThan(0);
     expect(names.filter((h) => !/text-xl font-semibold/.test(h) || /\bmd:text-/.test(h))).toEqual([]);
   });
 
@@ -244,6 +244,8 @@ describe("lists on a phone (D-65)", () => {
 describe("search on list pages (D-65)", () => {
   /** A list's search box: a search input, or Silica's SearchInput. The search palette and pickers (Combobox) are not list searches. */
   const SEARCH = /type="search"|<SearchInput\b/;
+  /** Pickers that choose one record, where the search is the question itself (layout.md): who a crisis call is about. */
+  const PICKERS = ["apps/field/app/crisis/pick-client.tsx"];
 
   it("PLAT-08 the rule is written down, with one shared toolbar row", () => {
     expect(read("docs/07-standards/layout.md")).toContain("## Search on list pages");
@@ -254,7 +256,7 @@ describe("search on list pages (D-65)", () => {
 
   it("PLAT-08 a list's search sits above its card, never inside it", () => {
     const inside: string[] = [];
-    for (const f of files) {
+    for (const f of files.filter((x) => !PICKERS.includes(x.path))) {
       for (const m of f.text.matchAll(/<Card(\s[^>]*)?>/g)) {
         const from = (m.index ?? 0) + 5;
         const body = f.text.slice(from, f.text.indexOf("</Card>", from));

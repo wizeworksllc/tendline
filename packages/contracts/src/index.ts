@@ -2494,6 +2494,8 @@ export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 /** open: calls whose follow-up is not done. */
 export const CRISIS_CALL_VIEWS = ["open", "all"] as const;
 export type CrisisCallView = (typeof CRISIS_CALL_VIEWS)[number];
+/** How many calls GET /crisis-calls gives at a time. */
+export const CRISIS_CALLS_PAGE = 50;
 /** The query keys GET /crisis-calls reads, also the calls page's URL. Never a client name. */
 export const CRISIS_CALL_QUERY = ["view", "bcba", "page"] as const;
 /** The crisis line page lists calls from this many days back. */
@@ -2551,6 +2553,8 @@ export interface CrisisCall {
   concerns: CrisisConcern[];
   /** The plan steps tried on the call, by title, in the plan's order. Empty on older calls. */
   stepsUsed: string[];
+  /** When 911 was called, as marked during the call; null when nobody marked it. */
+  emergencyCalledAt: LocalTime | null;
   situation: string;
   actions: string;
   outcome: CrisisOutcome;
@@ -2598,6 +2602,8 @@ export interface CrisisCallInput {
   callerLanguage?: Language | null;
   /** The titles of the plan steps tried. Left out when none were. */
   stepsUsed?: string[];
+  /** When 911 was called, on the reader's clock. Left out or null when nobody marked it. Only with the outcome "emergency". */
+  emergencyCalledAt?: LocalTime | null;
   /** At least one. */
   concerns: CrisisConcern[];
   situation: string;
@@ -2606,6 +2612,37 @@ export interface CrisisCallInput {
   followUp: FollowUpKind;
   followUpStaffId: string | null;
   followUpNote: string;
+}
+
+/** GET /api/v1/crisis-clients: one individual the call may be about. */
+export interface CrisisClientRow {
+  id: string;
+  firstName: string;
+  lastName: string;
+  uci: string | null;
+  /** A final plan with crisis steps on the card. */
+  plan: boolean;
+  /** The reader is on their team now, or is their BCBA: these come first. */
+  mine: boolean;
+  /** The group home, day program or other partner they are at; null when at home. */
+  facility: string | null;
+  city: string | null;
+}
+
+/** An address to read out on a crisis call. No point and no link: it never goes to a map app. */
+export interface CrisisAddress {
+  addressLine: string | null;
+  city: string | null;
+  zip: string | null;
+}
+
+/** CRISIS-04: why a person is offered first when someone has to go: on the team, next on call, or the BCBA. */
+export const CRISIS_GOER_REASONS = ["team", "next", "bcba"] as const;
+export interface CrisisGoer {
+  id: string;
+  name: string;
+  phone: string | null;
+  why: (typeof CRISIS_GOER_REASONS)[number];
 }
 
 /** What the call screen shows beside the form (CRISIS-03): the client's final plan for a crisis, and their card. */
@@ -2617,10 +2654,18 @@ export interface CrisisClient {
   /** The last calls for this client, newest first. */
   calls: CrisisCall[];
   /**
-   * CRISIS-02: the people the caller may be, as tap choices for "Who called".
-   * Only those the reader may see (shareableContacts): no phone or address.
+   * CRISIS-02: the people the caller may be, as tap choices for "Who called", with
+   * the phone to call back on. Only those the reader may see (shareableContacts).
    */
-  contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail">>;
+  contacts: Array<Pick<ClientContact, "id" | "name" | "relationship" | "detail" | "phone" | "language">>;
+  /** D-97: where they live, to read to 911 or to the consultant who goes. */
+  home: CrisisAddress;
+  /** The partner they are at, with its desk phone; null when none. */
+  facility: ({ name: string; type: FacilityType; phone: string | null } & CrisisAddress) | null;
+  /** Their BCBA and their work phone; null when nobody is assigned. */
+  bcba: { id: string; name: string; phone: string | null } | null;
+  /** CRISIS-04: who to send first. The reader is never one of them. */
+  goers: CrisisGoer[];
 }
 
 // Referral intake (REF-03 to REF-07, docs/01-product/user-flows.md #1).

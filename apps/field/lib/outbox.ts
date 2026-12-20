@@ -228,12 +228,24 @@ export function isOffline(e?: unknown): boolean {
 const DRAFTS = "tendline-drafts";
 /** A draft older than this is dropped unread. */
 const DRAFT_HOURS = 12;
+/** Fired on window whenever a draft is kept or dropped. */
+export const DRAFTS_EVENT = "tendline:drafts";
+const draftsChanged = () => window.dispatchEvent(new Event(DRAFTS_EVENT));
 
 /** Keep (or replace) the draft under `id`. */
 export async function keepDraft(id: string, value: object): Promise<void> {
   const db = await open(DRAFTS);
   const sealed = await sealJson(db, id, Date.now(), value);
   await run(db, ITEMS, "readwrite", (s) => s.put(sealed));
+  draftsChanged();
+}
+
+/** Every draft whose ID `wanted` takes, the newest first. */
+export async function listDrafts<T>(wanted: (id: string) => boolean): Promise<{ id: string; value: T; at: number }[]> {
+  const db = await open(DRAFTS);
+  const ids = (await run<IDBValidKey[]>(db, ITEMS, "readonly", (s) => s.getAllKeys())).map(String).filter(wanted);
+  const found = await Promise.all(ids.map(async (id) => ({ id, draft: await readDraft<T>(id) })));
+  return found.flatMap(({ id, draft }) => (draft ? [{ id, ...draft }] : [])).sort((a, b) => b.at - a.at);
 }
 
 /** The draft under `id` and when it was kept, or null when there is none or it is too old. */
@@ -252,4 +264,5 @@ export async function readDraft<T>(id: string): Promise<{ value: T; at: number }
 export async function dropDraft(id: string): Promise<void> {
   const db = await open(DRAFTS);
   await run(db, ITEMS, "readwrite", (s) => s.delete(id));
+  draftsChanged();
 }

@@ -114,8 +114,8 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | CRISIS-01 | M | On-call roster | Weekly roster with handoffs; "on call now" shown to supervisors |
-| CRISIS-02 | M | Call log | On-call consultant logs each call to the client record in under a minute: time, caller, what is happening (one or more of elopement, aggression toward others, self-injury, property destruction, something else, so reports can count calls by kind), situation, actions, outcome. The call screen shows "Danger to life: tell the caller to call 911" beside the plan steps |
-| CRISIS-03 | M | Plan at hand | On-call consultant can open any crisis client's plan and H.E.L.P. card from the log screen |
+| CRISIS-02 | M | Call log | On-call consultant logs each call to the client record in under a minute: time, caller, what is happening (one or more of elopement, aggression toward others, self-injury, property destruction, something else, so reports can count calls by kind), situation, actions, outcome. The call screen shows "Danger to life: tell the caller to call 911" beside the plan steps. In the consultant app the call runs until it is ended: leaving the screen keeps it, and "Mark called" keeps the time 911 was called (D-97) |
+| CRISIS-03 | M | Plan at hand | On-call consultant can open any crisis client's plan and H.E.L.P. card from the log screen. Beside it: who to ring and where the individual is (D-97) |
 | CRISIS-04 | M | Follow-ups | A call can create a follow-up visit or task, assigned and tracked |
 | CRISIS-05 | M | Supervisor visibility | BCBA sees calls for their clients the next morning |
 | CRISIS-06 | A | Phone integration | Calls route to the on-call consultant and log automatically (phone add-on) |

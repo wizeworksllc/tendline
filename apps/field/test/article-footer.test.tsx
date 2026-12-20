@@ -12,13 +12,13 @@ function classes(html: string, tag: string): string[] {
 
 describe("article footer and the dock", () => {
   it("PLAT-08 a News and library article and Waiting to send keep the dock, like a client or a plan", () => {
-    for (const path of ["/library", "/library/6b1f0c2e-1d1a-4f57-9a43-0a9b8c7d6e5f", "/individuals/c1", "/plans/p1", "/", "/outbox"]) {
+    for (const path of ["/library", "/library/6b1f0c2e-1d1a-4f57-9a43-0a9b8c7d6e5f", "/individuals/c1", "/plans/p1", "/", "/outbox", "/crisis", "/crisis/calls"]) {
       expect(dockShows(path), path).toBe(true);
     }
   });
 
   it("PLAT-08 task screens still trade the dock for their footer action", () => {
-    for (const path of ["/visits/v1", "/visits/v1/note", "/sessions/s1"]) {
+    for (const path of ["/visits/v1", "/visits/v1/note", "/sessions/s1", "/crisis/new"]) {
       expect(dockShows(path), path).toBe(false);
     }
   });

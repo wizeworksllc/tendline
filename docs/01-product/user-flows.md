@@ -86,7 +86,7 @@ flowchart LR
 
 1. The family calls the crisis line on the H.E.L.P. card. The on-call consultant answers (roster: CRISIS-01).
 2. The consultant opens the client's crisis plan from the call screen (CRISIS-03) and supports the caller. If anyone's life is in danger, the screen tells them to have the caller call 911.
-3. Logs the call in under a minute, ticking what is happening (CRISIS-02), and creates a follow-up visit if needed (CRISIS-04).
+3. Logs the call while they talk: who is calling, what is happening, a few words (CRISIS-02). Sends a consultant if someone has to go (CRISIS-04). Ends the call, adds how it ended and what happened, and saves it.
 4. The client's BCBA sees the call the next morning (CRISIS-05).
 
 With the phone add-on, step 1 routes automatically and step 3 starts pre-filled (CRISIS-06).

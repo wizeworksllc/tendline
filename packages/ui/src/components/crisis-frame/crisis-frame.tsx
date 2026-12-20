@@ -157,7 +157,7 @@ export interface PinnedStepsProps {
 }
 
 /** A step's words without the quote marks around them, in one pass (no backtracking regex on plan text). */
-function unquote(text: string): string {
+export function unquote(text: string): string {
   let from = 0;
   let to = text.length;
   while (from < to && (text[from] === '"' || text[from] === "“")) from++;
@@ -219,6 +219,69 @@ export function PinnedSteps({ w, lang, title, steps, tried, onTry }: PinnedSteps
   );
 }
 
+/**
+ * "Call still running. Leave anyway?": while `active`, a link away from the page asks first, and closing or
+ * reloading the tab gets the browser's own question. A new tab, a download and a phone link never ask.
+ */
+export function LeaveQuestion({ w, keep, active = true, onLeave }: { w: CrisisFrameWords; keep: CrisisKeep; active?: boolean; onLeave?: (href: string) => void }) {
+  const leaving = useRef(false);
+  const stay = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const unload = (e: BeforeUnloadEvent) => {
+      if (leaving.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const click = (e: MouseEvent) => {
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(a instanceof HTMLAnchorElement)) return;
+      const to = leaveTarget(
+        { button: e.button, modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey, defaultPrevented: e.defaultPrevented, href: a.href, target: a.target, download: a.hasAttribute("download") },
+        new URL(window.location.href),
+      );
+      if (!to) return;
+      // Captured on the document, so the app's router never sees the click.
+      e.preventDefault();
+      e.stopPropagation();
+      setAsking(to);
+    };
+    window.addEventListener("beforeunload", unload);
+    document.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      document.removeEventListener("click", click, true);
+    };
+  }, [active]);
+
+  const leave = () => {
+    if (!asking) return;
+    leaving.current = true;
+    const to = asking;
+    setAsking(null);
+    if (onLeave) onLeave(to);
+    else window.location.assign(to);
+  };
+
+  return (
+    <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+      <AlertDialogContent initialFocus={stay} className="w-full max-w-[460px]">
+        <AlertDialogTitle>{w.leaveTitle}</AlertDialogTitle>
+        <AlertDialogDescription className="mt-3">{w.leaveBody(keep)}</AlertDialogDescription>
+        <AlertDialogFooter className="mt-5 flex-wrap">
+          <Button ref={stay} onClick={() => setAsking(null)}>
+            {w.stay}
+          </Button>
+          <Button color="error" onClick={leave}>
+            {w.leave}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 export interface CrisisFrameProps {
   lang: Lang;
   /** When the call screen opened (device clock): the timer runs from here. */
@@ -272,49 +335,13 @@ export function CrisisFrame(p: CrisisFrameProps) {
   const ended = p.endedSeconds != null;
   const seconds = ended ? p.endedSeconds! : Math.floor((now - p.startedAt) / 1000);
 
-  const leaving = useRef(false);
-  const [asking, setAsking] = useState<string | null>(null);
   useEffect(() => {
     // Dims the sidebar, dock and phone bar (tendline.css) while they keep working.
     document.documentElement.setAttribute("data-crisis-call", "");
-    const unload = (e: BeforeUnloadEvent) => {
-      if (leaving.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    const click = (e: MouseEvent) => {
-      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (!(a instanceof HTMLAnchorElement)) return;
-      const to = leaveTarget(
-        { button: e.button, modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey, defaultPrevented: e.defaultPrevented, href: a.href, target: a.target, download: a.hasAttribute("download") },
-        new URL(window.location.href),
-      );
-      if (!to) return;
-      // Captured on the document, so the app's router never sees the click.
-      e.preventDefault();
-      e.stopPropagation();
-      setAsking(to);
-    };
-    window.addEventListener("beforeunload", unload);
-    document.addEventListener("click", click, true);
-    return () => {
-      document.documentElement.removeAttribute("data-crisis-call");
-      window.removeEventListener("beforeunload", unload);
-      document.removeEventListener("click", click, true);
-    };
+    return () => document.documentElement.removeAttribute("data-crisis-call");
   }, []);
 
-  const leave = () => {
-    if (!asking) return;
-    leaving.current = true;
-    const to = asking;
-    setAsking(null);
-    if (p.onLeave) p.onLeave(to);
-    else window.location.assign(to);
-  };
-
   const status = p.offline ? w.offline(p.keep) : w.kept(p.keep, p.keep === "device" && p.savedAt ? clockTime(p.savedAt, p.lang) : null);
-  const stay = useRef<HTMLButtonElement>(null);
 
   return (
     <div data-crisis-frame="" className="@container flex flex-col gap-4 md:gap-5">
@@ -345,20 +372,7 @@ export function CrisisFrame(p: CrisisFrameProps) {
         <div className="order-2 min-w-0">{p.children}</div>
       </div>
 
-      <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
-        <AlertDialogContent initialFocus={stay} className="w-full max-w-[460px]">
-          <AlertDialogTitle>{w.leaveTitle}</AlertDialogTitle>
-          <AlertDialogDescription className="mt-3">{w.leaveBody(p.keep)}</AlertDialogDescription>
-          <AlertDialogFooter className="mt-5 flex-wrap">
-            <Button ref={stay} onClick={() => setAsking(null)}>
-              {w.stay}
-            </Button>
-            <Button color="error" onClick={leave}>
-              {w.leave}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <LeaveQuestion w={w} keep={p.keep} {...(p.onLeave ? { onLeave: p.onLeave } : {})} />
     </div>
   );
 }

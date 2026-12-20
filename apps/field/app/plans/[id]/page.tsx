@@ -7,7 +7,7 @@ import { CallForHelp, type HelpPerson } from "@tendline/ui/call-for-help";
 import { myClient } from "@/app/individuals/data";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { StepNumber } from "@/components/plan-steps";
+import { StepNumber } from "@/components/step-number";
 import { api, getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 
