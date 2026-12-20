@@ -26,7 +26,7 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
           facility={mine.visit.facility.name}
           side={
             <>
-              <LastVisitCard mine={mine} words={words} />
+              <LastVisitCard note={mine.lastNote} clientId={mine.visit.client.id} from={`/visits/${id}/check-in`} words={words} />
               <CallCard mine={mine} words={words} />
             </>
           }

@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
+import type { MyClientTab } from "@tendline/contracts";
+import { useWords } from "@/components/lang";
+
+/**
+ * VISIT-23: the parts of one individual's page. Each is a link, so the back
+ * button works. On a phone the five share the whole width under the bar.
+ */
+export function PersonTabs({ id, tabs }: { id: string; tabs: readonly MyClientTab[] }) {
+  const { t } = useWords();
+  const path = usePathname();
+  const base = `/individuals/${id}`;
+  const href = (tab: MyClientTab) => (tab === "overview" ? base : `${base}/${tab}`);
+  const current = tabs.find((tab) => path === href(tab)) ?? null;
+  return (
+    <div className="sticky top-14 z-10 border-b border-base-300 bg-base-100 md:px-4 lg:static lg:mx-10 lg:mt-4 lg:bg-transparent lg:px-0">
+      <Tabs value={current}>
+        <TabsList aria-label={t.clients.tabs} scrollable={false} className="flex w-full border-b-0">
+          {tabs.map((tab) => (
+            <TabsTab key={tab} value={tab} nativeButton={false} render={<Link href={href(tab)} />} className="inline-flex min-h-12 items-center justify-center whitespace-nowrap max-md:flex-auto max-md:px-1">
+              {t.clients.tab[tab]}
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
+    </div>
+  );
+}

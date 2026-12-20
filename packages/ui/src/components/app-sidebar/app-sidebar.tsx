@@ -249,10 +249,13 @@ function NavItem({
     ) : (
       <Icon aria-hidden />
     );
+  const name = extra ? `${item.label}, ${extra}` : item.label;
   return (
     <li>
-      <RailTip show={isRail} content={extra ? `${item.label}, ${extra}` : item.label}>
+      <RailTip show={isRail} content={name}>
         <SidebarItem
+          // The rail hides the words, so the link says its name itself.
+          aria-label={isRail ? name : undefined}
           render={<Link href={item.href} />}
           icon={icon}
           active={item.current}

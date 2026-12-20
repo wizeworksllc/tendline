@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
-import type { MyVisit, VisitCall } from "@tendline/contracts";
-import { ChevronRight, Clock, MapPin, Navigation, Phone, ShieldAlert } from "@tendline/ui/icons";
+import type { LastNote, MyVisit } from "@tendline/contracts";
+import { ChevronRight, Clock, MapPin, Navigation, ShieldAlert } from "@tendline/ui/icons";
 import { LateLine, StateLabel, statusTone } from "@/components/state-label";
+import { CallsCard } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
-import { ROWS_SHOWN } from "@/components/today/side-cards";
 import { Fact, stopLine, stopName, type Words } from "@/components/today/top-card";
+import { visitCalls } from "@/lib/individual";
 import { facilityMapHref } from "@/lib/places";
 import type { Stop } from "@/lib/today";
 import { behaviorLast, goalLast, goalTarget } from "@/lib/visit-record";
@@ -89,15 +90,14 @@ export function WorkCard({ mine, words, className }: { mine: MyVisit; words: Wor
   );
 }
 
-/** VISIT-20: the newest signed note about the person from before this visit, whoever wrote it. */
-export function LastVisitCard({ mine, words: { t, f, terms }, className = "" }: { mine: MyVisit; words: Words; className?: string }) {
-  const n = mine.lastNote;
+/** VISIT-20: the newest signed note about the person, whoever wrote it. `from`: the page to come back to. */
+export function LastVisitCard({ note: n, clientId, from, words: { t, f, terms }, className = "" }: { note: LastNote | null; clientId: string; from: string; words: Words; className?: string }) {
   if (!n) return null;
   const w = t.visit.last;
   return (
     <Card className={className}>
       <CardBody className="gap-2">
-        <CardHead title={w.title} href={`/notes/${n.visitId}?from=/visits/${mine.visit.id}`} link={w.open} />
+        <CardHead title={w.title} href={`/notes/${n.visitId}?from=${from}`} link={w.open} />
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">{f.label(f.longDay(n.start.day))}</span>
           <StateLabel text={terms.visitStatus[n.status]} tone={statusTone(n.status)} size="sm" />
@@ -105,7 +105,7 @@ export function LastVisitCard({ mine, words: { t, f, terms }, className = "" }: 
         {n.words && <p className="line-clamp-4 text-sm">“{n.words}”</p>}
         <span className="text-sm text-secondary">{w.by(n.staff, n.minutes ? f.duration(n.minutes) : null)}</span>
         {n.total > 1 && (
-          <Link href={`/individuals/${mine.visit.client.id}/notes`} className="link link-hover inline-flex min-h-7 items-center self-start text-sm font-semibold text-primary max-lg:min-h-11">
+          <Link href={`/individuals/${clientId}/notes`} className="link link-hover inline-flex min-h-7 items-center self-start text-sm font-semibold text-primary max-lg:min-h-11">
             {w.all(n.total)}
           </Link>
         )}
@@ -118,35 +118,10 @@ export function LastVisitCard({ mine, words: { t, f, terms }, className = "" }: 
  * Who to ring about the visit: the facility's desk, the BCBA, then the person's
  * contacts. `atDoor`: at check-in, when nobody opens, the contacts come first.
  */
-export function CallCard({ mine, words: { t, terms }, atDoor = false, className = "" }: { mine: MyVisit; words: Words; atDoor?: boolean; className?: string }) {
-  if (!mine.calls.length) return null;
+export function CallCard({ mine, words, atDoor = false, className }: { mine: MyVisit; words: Words; atDoor?: boolean; className?: string }) {
   const calls = atDoor ? [...mine.calls.filter((c) => c.kind === "contact"), ...mine.calls.filter((c) => c.kind !== "contact")] : mine.calls;
-  const w = t.visit.calls;
-  const role = (c: VisitCall) => {
-    if (c.kind !== "contact") return c.kind === "bcba" ? w.bcba : w.desk;
-    const who = c.detail || terms.contactRelationship[c.relationship];
-    return c.language === "en" ? who : w.speaks(who, terms.language[c.language]);
-  };
-  return (
-    <Card className={className}>
-      <CardBody className="gap-1">
-        <CardHead title={atDoor ? w.atDoor : w.title} {...(mine.calls.length > ROWS_SHOWN ? { href: `/individuals/${mine.visit.client.id}`, link: w.all(mine.calls.length) } : {})} />
-        <List>
-          {calls.slice(0, ROWS_SHOWN).map((c) => (
-            <ListRow key={c.name + c.phone} className="min-h-14 items-center gap-3 px-0 py-2">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold">{c.name}</span>
-                <span className="text-sm text-secondary">{role(c)}</span>
-              </span>
-              <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} aria-label={w.call(c.name)} title={w.call(c.name)} className="btn btn-square">
-                <Phone aria-hidden />
-              </a>
-            </ListRow>
-          ))}
-        </List>
-      </CardBody>
-    </Card>
-  );
+  const w = words.t.visit.calls;
+  return <CallsCard title={atDoor ? w.atDoor : w.title} rows={visitCalls(calls, words)} all={`/individuals/${mine.visit.client.id}/profile`} words={words} className={className} />;
 }
 
 /** A phone's way to the crisis plan; from 768 px it is in the bar at the top. */

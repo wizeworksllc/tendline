@@ -57,6 +57,13 @@ describe("AppSidebar", () => {
     expect(many).toContain("99+");
   });
 
+  it("NAV-01 PLAT-08 a link in the icon rail still says its name", () => {
+    const rail = html({ collapsed: true });
+    expect(rail).toContain('aria-label="Today"');
+    expect(rail).toContain('aria-label="Approvals, 4 need review"');
+    expect(html()).not.toContain('aria-label="Today"');
+  });
+
   it("NAV-07 adds on-call status to the item's name", () => {
     const out = html({
       sections: [

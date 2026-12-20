@@ -62,6 +62,7 @@ const en = {
     /** The card's link to the whole list. */
     all: (n: number) => `See all ${n}`,
     aboutText: "Every signed note about this individual, whoever wrote it.",
+    mineText: "The signed notes you wrote about this individual.",
     hereText: "Every signed note about the people here now, whoever wrote it.",
     none: "No signed notes yet",
     noneText: "A note shows here after it is signed.",
@@ -224,6 +225,7 @@ const es: typeof en = {
     title: "Notas de sesión",
     all: (n) => `Ver las ${n}`,
     aboutText: "Todas las notas firmadas sobre esta persona, sin importar quién las escribió.",
+    mineText: "Las notas firmadas que usted escribió sobre esta persona.",
     hereText: "Todas las notas firmadas sobre las personas que están aquí ahora, sin importar quién las escribió.",
     none: "Aún no hay notas firmadas",
     noneText: "Una nota aparece aquí después de firmarse.",

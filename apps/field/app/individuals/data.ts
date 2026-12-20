@@ -1,17 +1,28 @@
-import type { MyClient, MyClientList } from "@tendline/contracts";
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import type { MyClient, MyClientGoals, MyClientList, MyClientPlans, MyClientProfile, MyClientVisits, NoteWriter } from "@tendline/contracts";
 import { api } from "@/lib/api";
+import { read, readOne } from "@/lib/read";
 
 /** VISIT-15: the consultant's own clients. */
-export async function myClients(): Promise<MyClientList> {
-  const res = await api("/me/clients");
-  if (!res.ok) throw new Error(`GET /me/clients failed with ${res.status}`);
-  return (await res.json()) as MyClientList;
-}
+export const myClients = () => read<MyClientList>("/me/clients");
 
-/** One of the consultant's clients; null when it is not theirs. */
-export async function myClient(id: string): Promise<MyClient | null> {
+/** One of the consultant's clients; null when it is not theirs. Asked once per request, so opening it is one line in the audit log. */
+export const myClient = cache(async (id: string): Promise<MyClient | null> => {
   const res = await api(`/me/clients/${encodeURIComponent(id)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GET /me/clients/:id failed with ${res.status}`);
   return (await res.json()) as MyClient;
+});
+
+/** VISIT-23: the person whose page this is, or the Not found page. */
+export async function person(id: string): Promise<MyClient> {
+  return (await myClient(id)) ?? notFound();
 }
+
+const part = <T>(id: string, rest: string) => readOne<T>(`/me/clients/${encodeURIComponent(id)}/${rest}`);
+
+export const personGoals = (id: string) => part<MyClientGoals>(id, "goals");
+export const personPlans = (id: string) => part<MyClientPlans>(id, "plans");
+export const personVisits = (id: string, who: NoteWriter) => part<MyClientVisits>(id, `visits?who=${who}`);
+export const personProfile = (id: string) => part<MyClientProfile>(id, "profile");

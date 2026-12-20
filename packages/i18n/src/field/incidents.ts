@@ -4,6 +4,9 @@ const en = {
   title: "Incidents",
   back: "Back to incidents",
   lede: "Incidents you reported, and those about the individuals you see. Your supervisor and the office review each one.",
+  /** The list for one individual, opened from their page. */
+  aboutOne: (name: string) => `Incidents about ${name}, newest first.`,
+  backToPerson: "Back to the individual",
   report: "Report incident",
   reportTitle: "Report an incident",
   reportText: "Say what happened as you saw it. Owner, Operations and your supervisor read it.",
@@ -47,6 +50,8 @@ const es: typeof en = {
   title: "Incidentes",
   back: "Volver a incidentes",
   lede: "Incidentes que usted reportó y los de las personas que atiende. Su supervisor y la oficina revisan cada uno.",
+  aboutOne: (name) => `Incidentes sobre ${name}, primero lo más reciente.`,
+  backToPerson: "Volver a la persona",
   report: "Reportar incidente",
   reportTitle: "Reportar un incidente",
   reportText: "Diga lo que pasó tal como lo vio. Lo leen Dueño, Operaciones y su supervisor.",

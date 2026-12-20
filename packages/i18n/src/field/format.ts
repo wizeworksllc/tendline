@@ -17,6 +17,12 @@ export interface FieldFormat {
   longDay: (isoDay: string) => string;
   /** "Mon, Mar 1" · "lun, 1 mar". */
   shortDay: (isoDay: string) => string;
+  /** "today", "tomorrow" or "Monday, December 21". Wrap it in label() where it starts a line. */
+  day: (isoDay: string, today: string) => string;
+  /** "Nov 23" · "23 nov": a day on a chart or beside a value. */
+  monthDay: (isoDay: string) => string;
+  /** "November 3, 2026" · "3 de noviembre de 2026": a date that can be in another year. */
+  date: (isoDay: string) => string;
   /** "Mon" · "lun", for a column of days. */
   weekday: (isoDay: string) => string;
   /** "December 2026" · "diciembre de 2026" from "2026-12". Wrap it in label() where it starts a line. */
@@ -62,6 +68,8 @@ export function fieldFormat(lang: Lang): FieldFormat {
   const es = lang === "es";
   const long = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
   const short = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const monthDay = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" });
+  const full = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const dayName = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
   const monthYear = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const tenths = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -88,6 +96,9 @@ export function fieldFormat(lang: Lang): FieldFormat {
     },
     longDay: (isoDay) => long.format(utc(isoDay)),
     shortDay,
+    day: (isoDay, today) => (isoDay === today ? (es ? "hoy" : "today") : isoDay === tomorrowOf(today) ? (es ? "mañana" : "tomorrow") : long.format(utc(isoDay))),
+    monthDay: (isoDay) => monthDay.format(utc(isoDay)).replace(/\./g, ""),
+    date: (isoDay) => full.format(utc(isoDay)),
     weekday: (isoDay) => dayName.format(utc(isoDay)).replace(/\./g, ""),
     month: (isoMonth) => monthYear.format(utc(`${isoMonth}-01`)),
     duration: (minutes) => {

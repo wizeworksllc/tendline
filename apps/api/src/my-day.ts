@@ -164,7 +164,7 @@ export async function weekFor(tx: Tx, me: string): Promise<MyDay["week"]> {
 }
 
 /** APPR-03: the reviewer's last words on each of these visits that is sent back. */
-export async function sentBackWords(tx: Tx, rows: Row[]): Promise<MyDay["sentBack"]> {
+export async function sentBackWords(tx: Tx, rows: { v: Pick<Row["v"], "id" | "status"> }[]): Promise<MyDay["sentBack"]> {
   const ids = rows.filter((r) => r.v.status === "sent_back").map((r) => r.v.id);
   if (!ids.length) return [];
   const last = await tx

@@ -11,7 +11,7 @@ import { contactsOf, shareableContacts } from "./client-people.ts";
 import { crisisPlans } from "./my-clients.ts";
 import { newAddressFor } from "./my-day.ts";
 import { readsWholeNote } from "./session-notes.ts";
-import { lastNoteBefore } from "./team-notes.ts";
+import { lastNoteAbout } from "./team-notes.ts";
 import { minutesApart } from "./time.ts";
 
 type Visit = typeof visits.$inferSelect;
@@ -86,7 +86,7 @@ export async function visitContext(tx: Tx, v: Visit, unitsLeft: number, goals: V
     unitsLeft: Math.max(0, unitsLeft),
     lastTime: await lastTime(tx, v, goals, behaviors),
     // Billing does not read whole notes, so it does not read a part of one either.
-    lastNote: readsWholeNote(roles) ? await lastNoteBefore(tx, v) : null,
+    lastNote: readsWholeNote(roles) ? await lastNoteAbout(tx, v.clientId, v) : null,
     calls: await callsFor(tx, v, roles),
   };
 }

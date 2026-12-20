@@ -8,7 +8,7 @@
 // current, and nothing else is: no visit record, address, plan or
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, facilities, noteTemplates, placeAssignments, sessionNotes, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { LAST_NOTE_WORDS, TEAM_NOTES_PAGE, type LastNote, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
@@ -20,7 +20,7 @@ const NOT_FOUND = "No session notes of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read whole session notes";
 
 /** The visit has a signed note. Plain SQL, so the column keeps its table's name in a count too. */
-const SIGNED = sql`exists (select 1 from app.session_notes n where n.visit_id = visits.id and n.signed_at is not null)`;
+export const SIGNED = sql`exists (select 1 from app.session_notes n where n.visit_id = visits.id and n.signed_at is not null)`;
 
 /** The facilities the office has this person assigned to now. */
 async function assignedFacilities(tx: Tx, me: string): Promise<string[]> {
@@ -43,6 +43,34 @@ async function signedNote(tx: Tx, visitId: string) {
     .limit(1);
   return note!;
 }
+
+/**
+ * The start of each visit's newest signed note, by visit. The template says which
+ * answers are written out; the longest one is what happened. No entry when nothing is.
+ */
+export async function signedWords(tx: Tx, visitIds: string[]): Promise<Map<string, string>> {
+  if (!visitIds.length) return new Map();
+  const notes = await tx
+    .selectDistinctOn([sessionNotes.visitId], { visitId: sessionNotes.visitId, answers: sessionNotes.answers, fields: noteTemplates.fields })
+    .from(sessionNotes)
+    .innerJoin(noteTemplates, eq(noteTemplates.id, sessionNotes.templateId))
+    .where(and(inArray(sessionNotes.visitId, visitIds), isNotNull(sessionNotes.signedAt)))
+    .orderBy(sessionNotes.visitId, desc(sessionNotes.version));
+  return new Map(
+    notes.flatMap(({ visitId, answers, fields }) => {
+      const written = fields.filter((f) => f.kind === "long_text").map((f) => answers[f.key]).filter((a) => typeof a === "string").map((a) => a.trim());
+      const words = written.sort((a, b) => b.length - a.length)[0];
+      return words ? [[visitId, words.length > LAST_NOTE_WORDS ? `${words.slice(0, LAST_NOTE_WORDS).trimEnd()}…` : words] as const] : [];
+    }),
+  );
+}
+
+/** How many signed notes there are about a person; with `by`, only those that person wrote. */
+export async function signedCount(tx: Tx, clientId: string, by?: string): Promise<number> {
+  const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(and(SIGNED, aboutClient(clientId, by)));
+  return n!.n;
+}
+const aboutClient = (clientId: string, by?: string) => and(eq(visits.clientId, clientId), by ? eq(visits.staffId, by) : undefined)!;
 
 /** Visits with the people who are at these facilities now. */
 const thereNow = (ids: string[]): SQL => and(inArray(clients.facilityId, ids), ne(clients.status, "discharged"))!;
@@ -77,25 +105,19 @@ async function pageOf(tx: Tx, where: SQL, asked: number): Promise<{ rows: Row[];
   return { rows: await rowsQuery(tx, where).limit(TEAM_NOTES_PAGE).offset((page - 1) * TEAM_NOTES_PAGE), total, page };
 }
 
-/** VISIT-21: the newest signed note about the same person from before this visit. Read inside the reader's client scope. */
-export async function lastNoteBefore(tx: Tx, v: typeof visits.$inferSelect): Promise<LastNote | null> {
-  const about = eq(visits.clientId, v.clientId);
-  const [row] = await rowsQuery(tx, and(about, ne(visits.id, v.id), lt(visits.scheduledStart, v.scheduledStart))).limit(1);
+/** VISIT-21, VISIT-23: the newest signed note about a person; with `before`, from before that visit. Read inside the reader's client scope. */
+export async function lastNoteAbout(tx: Tx, clientId: string, before?: typeof visits.$inferSelect): Promise<LastNote | null> {
+  const [row] = await rowsQuery(tx, and(aboutClient(clientId), before && and(ne(visits.id, before.id), lt(visits.scheduledStart, before.scheduledStart)))).limit(1);
   if (!row) return null;
   const [stay] = await tx.select({ minutes: minutesApart(visits.checkInAt, visits.checkOutAt) }).from(visits).where(eq(visits.id, row.visitId));
-  const note = await signedNote(tx, row.visitId);
-  // The template says which answers are written out; the longest one is what happened.
-  const written = note.fields.filter((f) => f.kind === "long_text").map((f) => note.answers[f.key]).filter((a) => typeof a === "string").map((a) => a.trim());
-  const words = written.sort((a, b) => b.length - a.length)[0] ?? "";
-  const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(and(SIGNED, about));
   return {
     visitId: row.visitId,
     start: split(row.start)!,
     status: row.status,
     staff: row.staff.name,
     minutes: stay!.minutes,
-    words: words ? (words.length > LAST_NOTE_WORDS ? `${words.slice(0, LAST_NOTE_WORDS).trimEnd()}…` : words) : null,
-    total: n!.n,
+    words: (await signedWords(tx, [row.visitId])).get(row.visitId) ?? null,
+    total: await signedCount(tx, clientId),
   };
 }
 
@@ -117,7 +139,8 @@ export function teamNoteRoutes(db: Db) {
     const body = await inTenant(c, async (tx): Promise<TeamNotes | null> => {
       const mine = await seen(tx, [id]);
       if (!mine.size) return null;
-      const { rows, total, page } = await pageOf(tx, eq(visits.clientId, id), asked(c));
+      const by = c.req.query("who") === "mine" ? c.var.userId! : undefined;
+      const { rows, total, page } = await pageOf(tx, aboutClient(id, by), asked(c));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, id, { list: "team_notes", count: rows.length }));
       return { items: rows.map((x) => out(x, mine)), total, page, today: await todayOf(tx) };
     });

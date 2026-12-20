@@ -19,8 +19,8 @@ export function StepNumber({ n, quiet }: { n: number; quiet?: boolean }) {
  * The numbered steps of a client's final plan: what to do and what to say, to follow during a visit or a crisis call.
  * fullHref: the whole plan (VISIT-15), when the screen can open it.
  */
-export async function PlanSteps({ plan, fullHref }: { plan: { version: number; title: string; steps: PlanStep[] }; fullHref?: string }) {
-  const { t } = await getWords();
+export async function PlanSteps({ plan, fullHref }: { plan: { version: number; title: string; steps: PlanStep[]; finalOn?: string | null }; fullHref?: string }) {
+  const { t, f } = await getWords();
   return (
     <Card>
       <CardBody className="gap-1 pb-2">
@@ -36,7 +36,8 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
             <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">{t.visit.plan.version(plan.version)}</Badge>
           )}
         </div>
-        {fullHref && <span className="-mt-1 text-sm text-secondary">{t.visit.plan.version(plan.version)}</span>}
+        {fullHref && <span className="-mt-1 text-sm text-secondary">{[t.visit.plan.version(plan.version), plan.finalOn && t.plan.finalSince(f.date(plan.finalOn))].filter(Boolean).join(" · ")}</span>}
+        {plan.steps.length === 0 && <p className="py-1">{t.clients.plans.noSteps}</p>}
         <List className="-mx-1">
           {plan.steps.map((s, i) => (
             <ListRow key={i} className="items-start gap-3 px-1 py-2.5">
