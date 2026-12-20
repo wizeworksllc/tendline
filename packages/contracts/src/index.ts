@@ -1741,7 +1741,7 @@ export interface CheckInRequest {
  * the visit, check-in and check-out screens show it. Another person's visit is
  * not found.
  */
-export interface MyVisit {
+export interface MyVisit extends MyVisitContext {
   visit: VisitDetail;
   /** The agency's limits the screens explain against. */
   limits: { gpsAccuracyMeters: number; scheduleWindowMinutes: number; mileageFlagPercent: number };
@@ -3691,7 +3691,9 @@ export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./my-work.ts";
 export * from "./team-notes.ts";
+export * from "./visit-context.ts";
 import type { VisitGoal } from "./clinical.ts";
+import type { MyVisitContext } from "./visit-context.ts";
 export * from "./incidents.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */

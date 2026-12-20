@@ -8,13 +8,13 @@
 // current, and nothing else is: no visit record, address, plan or
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, facilities, noteTemplates, placeAssignments, sessionNotes, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { TEAM_NOTES_PAGE, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
+import { LAST_NOTE_WORDS, TEAM_NOTES_PAGE, type LastNote, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { readsWholeNote } from "./session-notes.ts";
-import { local, split, viewerToday } from "./time.ts";
+import { local, minutesApart, split, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No session notes of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read whole session notes";
@@ -30,6 +30,18 @@ async function assignedFacilities(tx: Tx, me: string): Promise<string[]> {
     .innerJoin(facilities, eq(facilities.id, placeAssignments.facilityId))
     .where(and(eq(placeAssignments.staffId, me), isNull(placeAssignments.endedOn), eq(facilities.active, true)));
   return rows.map((r) => r.id);
+}
+
+/** The newest signed version of a visit's note. */
+async function signedNote(tx: Tx, visitId: string) {
+  const [note] = await tx
+    .select({ version: sessionNotes.version, answers: sessionNotes.answers, fields: noteTemplates.fields, signed: local(sql`${sessionNotes.signedAt}`) })
+    .from(sessionNotes)
+    .innerJoin(noteTemplates, eq(noteTemplates.id, sessionNotes.templateId))
+    .where(and(eq(sessionNotes.visitId, visitId), sql`${sessionNotes.signedAt} is not null`))
+    .orderBy(desc(sessionNotes.version))
+    .limit(1);
+  return note!;
 }
 
 /** Visits with the people who are at these facilities now. */
@@ -63,6 +75,28 @@ async function pageOf(tx: Tx, where: SQL, asked: number): Promise<{ rows: Row[];
   const total = n!.n;
   const page = Math.min(asked, Math.max(1, Math.ceil(total / TEAM_NOTES_PAGE)));
   return { rows: await rowsQuery(tx, where).limit(TEAM_NOTES_PAGE).offset((page - 1) * TEAM_NOTES_PAGE), total, page };
+}
+
+/** VISIT-21: the newest signed note about the same person from before this visit. Read inside the reader's client scope. */
+export async function lastNoteBefore(tx: Tx, v: typeof visits.$inferSelect): Promise<LastNote | null> {
+  const about = eq(visits.clientId, v.clientId);
+  const [row] = await rowsQuery(tx, and(about, ne(visits.id, v.id), lt(visits.scheduledStart, v.scheduledStart))).limit(1);
+  if (!row) return null;
+  const [stay] = await tx.select({ minutes: minutesApart(visits.checkInAt, visits.checkOutAt) }).from(visits).where(eq(visits.id, row.visitId));
+  const note = await signedNote(tx, row.visitId);
+  // The template says which answers are written out; the longest one is what happened.
+  const written = note.fields.filter((f) => f.kind === "long_text").map((f) => note.answers[f.key]).filter((a) => typeof a === "string").map((a) => a.trim());
+  const words = written.sort((a, b) => b.length - a.length)[0] ?? "";
+  const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(visits).where(and(SIGNED, about));
+  return {
+    visitId: row.visitId,
+    start: split(row.start)!,
+    status: row.status,
+    staff: row.staff.name,
+    minutes: stay!.minutes,
+    words: words ? (words.length > LAST_NOTE_WORDS ? `${words.slice(0, LAST_NOTE_WORDS).trimEnd()}…` : words) : null,
+    total: n!.n,
+  };
 }
 
 export function teamNoteRoutes(db: Db) {
@@ -112,15 +146,7 @@ export function teamNoteRoutes(db: Db) {
     if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
     const read = async (tx: Tx, where: SQL | undefined) => {
       const [row] = await rowsQuery(tx, and(eq(visits.id, id), where)).limit(1);
-      if (!row) return null;
-      const [note] = await tx
-        .select({ version: sessionNotes.version, answers: sessionNotes.answers, fields: noteTemplates.fields, signed: local(sql`${sessionNotes.signedAt}`) })
-        .from(sessionNotes)
-        .innerJoin(noteTemplates, eq(noteTemplates.id, sessionNotes.templateId))
-        .where(and(eq(sessionNotes.visitId, id), sql`${sessionNotes.signedAt} is not null`))
-        .orderBy(desc(sessionNotes.version))
-        .limit(1);
-      return { row, note: note! };
+      return row ? { row, note: await signedNote(tx, id) } : null;
     };
     const own = await inTenant(c, async (tx) => ({ found: await read(tx, undefined), places: await assignedFacilities(tx, me) }));
     const found = own.found ?? (own.places.length ? await atPlace(c, (tx) => read(tx, thereNow(own.places))) : null);

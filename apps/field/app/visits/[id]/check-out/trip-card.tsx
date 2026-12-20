@@ -22,6 +22,7 @@ import { AlertTriangle, Car } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
 import { failedWords, withDeadline } from "@/lib/settle";
+import { tripRoute } from "@/lib/trip";
 import { saveMiles } from "../actions";
 
 /**
@@ -43,14 +44,7 @@ export function TripCard({ visit, flagPercent }: { visit: VisitDetail; flagPerce
   const change = useRef<HTMLButtonElement>(null);
 
   const worked = trip.calculatedMiles;
-  const route =
-    trip.from === "home"
-      ? w.fromHome(clientName(visit.client))
-      : trip.from === "visit" && trip.fromClient
-        ? w.fromVisit(clientName(trip.fromClient), clientName(visit.client))
-        : trip.from === "session" && trip.fromFacility
-          ? w.fromVisit(trip.fromFacility, clientName(visit.client))
-          : w.to(clientName(visit.client));
+  const route = tripRoute(trip, clientName(visit.client), w);
   const typed = Number(claimed);
   const backToWorked = claimed !== "" && Number.isFinite(typed) && Math.round(typed * 10) / 10 === (worked ?? 0);
 

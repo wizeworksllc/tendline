@@ -42,12 +42,13 @@ const MB = Math.round(RECEIPT_MAX_BYTES / 1024 / 1024);
  * EXP-03: money the consultant paid for this visit besides miles, each with an
  * optional photo of the receipt. It goes up with real progress; an expense
  * needs a connection, because the receipt is too big to wait in the outbox.
+ * `startAdding`: opened by Add on the visit after check-out, so the form is open.
  */
-export function ExpensesCard({ visitId, expenses }: { visitId: string; expenses: VisitExpense[] }) {
+export function ExpensesCard({ visitId, expenses, startAdding = false }: { visitId: string; expenses: VisitExpense[]; startAdding?: boolean }) {
   const router = useRouter();
   const { lang, t, terms, f } = useWords();
   const w = t.checkout.expenses;
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   const [category, setCategory] = useState<ExpenseCategory | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");

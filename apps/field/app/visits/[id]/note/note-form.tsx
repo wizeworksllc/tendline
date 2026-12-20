@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   Alert,
   AlertContent,
@@ -28,12 +28,13 @@ import {
 import { NOTE_ANSWER_LIMITS, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteField, type SessionNotePage } from "@tendline/contracts";
 import { needsAnswer, sentenceCount, tooShort } from "@tendline/domain";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { Car, ChevronLeft, CircleAlert, CircleCheck, Lock } from "@tendline/ui/icons";
+import { CircleAlert, CircleCheck, Lock, PenLine } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { ReadOnlyNote } from "@/components/read-only-note";
+import { useBeforeEnd, useNoteProgress } from "@/components/visit/running-visit";
 import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
@@ -53,17 +54,24 @@ type Saving = { state: "saved" } | { state: "pending" } | { state: "saving" } | 
  * moment after each change, then signed once. Signing locks the note and
  * submits the visit; the API approves it on its own when the agency allows.
  *
- * `inVisit`: the note as a card on the visit screen from 1024 px, beside the
- * plan and the visit (the consultant app mockup). Answers save the same way;
- * signing waits for check-out, on the note's own screen.
+ * On its own it is a card, as on the visit while it runs (VISIT-21): answers
+ * save the same way, and signing waits for check-out. `frame` is the visit
+ * after check-out around it: the bar at the top, the time, and the side cards.
  */
-export function NoteForm({ initial, today, inVisit = false, ai = false }: { initial: SessionNotePage; today: string; inVisit?: boolean; ai?: boolean }) {
+export function NoteForm({ initial, today, ai = false, frame }: { initial: SessionNotePage; today: string; ai?: boolean; frame?: { bar: ReactNode; time: ReactNode; side: ReactNode } }) {
   const router = useRouter();
   const { t, terms, f } = useWords();
   const [page, setPage] = useState(initial);
   const [answers, setAnswers] = useState<NoteAnswers>(initial.note?.answers ?? {});
   const [saving, setSaving] = useState<Saving>({ state: "saved" });
-  const [missing, setMissing] = useState<Set<string>>(new Set());
+  // After check-out an answer that is started but too short to sign says so from the start.
+  const [missing, setMissing] = useState<Set<string>>(
+    () => new Set(initial.visit.checkOut && !initial.lock ? (initial.template?.fields ?? []).filter((x) => tooShort(x, initial.note?.answers[x.key])).map((x) => x.key) : []),
+  );
+  // Sign was pressed with answers missing, so the footer names them.
+  const [asked, setAsked] = useState(false);
+  // The note as the page opened: signing refreshes the page around it, and "Signed" must stay.
+  const [first] = useState(initial.note);
   const [signing, startSigning] = useTransition();
   // The confirm dialog: open, what signing changes (null while it loads), and why it can't go ahead.
   const [confirming, setConfirming] = useState(false);
@@ -77,13 +85,14 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
   const locked = lock !== null;
   const fields = template?.fields ?? [];
   const { done, of } = progress(fields, answers, page);
+  useNoteProgress({ done, of });
   // APPR-03: after a send-back the page opens on the signed version, and the fix is signed as a new one.
-  const justSigned = note?.signedAt && (!initial.note?.signedAt || note.version !== initial.note.version);
+  const justSigned = note?.signedAt && (!first?.signedAt || note.version !== first.version);
   // The footer names what is still missing, and shrinks as each one is answered.
   const stillMissing = fields.filter((field) => missing.has(field.key));
-  const footerError = stillMissing.length ? t.note.answerFirst(stillMissing.map((field) => field.label).join(", ")) : null;
+  const footerError = asked && stillMissing.length ? t.note.answerFirst(stillMissing.map((field) => field.label).join(", ")) : null;
 
-  const save = useCallback(async (): Promise<boolean> => {
+  const sendNow = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     const mine = ++run.current;
@@ -104,6 +113,10 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     setSaving({ state: "saved" });
     return true;
   }, [visit.id, t.note.what, t.outbox.failed]);
+  const last = useRef<Promise<boolean>>(Promise.resolve(true));
+  const save = useCallback(() => (last.current = sendNow()), [sendNow]);
+  // The visit does not end before the last answer is kept.
+  useBeforeEnd("note", async () => (!timer.current && (await last.current) ? true : save()));
 
   function change(key: string, value: NoteAnswer | undefined) {
     const next = { ...latest.current };
@@ -126,9 +139,10 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     return () => window.removeEventListener("beforeunload", warn);
   }, [saving.state]);
 
+  // Leaving the screen before the pause ends saves at once.
   useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+    if (timer.current) void save();
+  }, [save]);
 
   // When the waiting answers leave the phone, say they are saved, or why the office refused them.
   useEffect(() => {
@@ -143,18 +157,13 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
     return () => window.removeEventListener(OUTBOX_EVENT, check);
   }, [saving.state, visit.id]);
 
-  async function back(e: React.MouseEvent) {
-    if (saving.state !== "pending") return;
-    e.preventDefault();
-    if (await save()) router.push("/");
-  }
-
   /** Ask first: every required answer, then what signing will change, from the API. */
   async function askToSign() {
     const empty = fields.filter(
       (field) => (needsAnswer(field, page) && !answered(latest.current[field.key])) || tooShort(field, latest.current[field.key]),
     );
     if (empty.length) {
+      setAsked(true);
       setMissing(new Set(empty.map((field) => field.key)));
       document.getElementById(`field-${empty[0]!.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -188,131 +197,25 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
       setConfirming(false);
       setPage(result.page);
       setSaving({ state: "saved" });
+      // The bar, the miles and what was recorded close with the note.
+      router.refresh();
       // From 1024 px the page panel scrolls, not the window (navigation.md §5).
       window.scrollTo({ top: 0, behavior: "smooth" });
       document.querySelector(".app-canvas")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
 
-  if (inVisit) {
-    return (
-      <Card>
-        <CardBody className="gap-5">
-          {/* The save state takes the row below the title when both don't fit, as on a phone. */}
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <Heading level={2} size={6}>{t.note.title}</Heading>
-              {/* PLAT-08: the heading says what it is; the template's name and version are office words. */}
-              {of > 0 && <span className="text-sm text-secondary">{t.note.progress(done, of)}</span>}
-            </div>
-            <SaveState saving={saving} savedAt={note?.savedAt ?? null} idle={t.note.notStarted} today={today} locked={false} />
+  const card = (
+    <Card className="@container">
+      <CardBody className="gap-5">
+        {/* The save state takes the row below the title when both don't fit, as on a phone. */}
+        <div className="flex flex-col gap-0.5">
+          <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3">
+            <Heading level={2} size={6}>{t.note.title}</Heading>
+            {of > 0 && <span className="text-sm text-secondary">{t.note.progress(done, of)}</span>}
           </div>
-          {saving.state === "failed" && (
-            <Alert color="error" variant="soft" role="alert">
-              <CircleAlert aria-hidden />
-              <AlertContent>
-                <AlertTitle>{t.note.notSavedTitle}</AlertTitle>
-                <AlertDescription>{saving.error}</AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
-          {fields.map((field) => (
-            <NoteControl key={field.key} field={field} value={answers[field.key]} behaviors={page.behaviors} steps={page.steps} disabled={false} missing={false} onChange={(v) => change(field.key, v)} />
-          ))}
-        </CardBody>
-      </Card>
-    );
-  }
-
-  return (
-    <>
-      <AppBar
-        start={
-          <Link href="/" onClick={back} aria-label={t.note.backToToday} className="btn btn-ghost btn-square -ml-2">
-            <ChevronLeft aria-hidden />
-          </Link>
-        }
-        title={t.note.title}
-        end={
-          <SaveState
-            saving={saving}
-            savedAt={note?.signedAt ? null : (note?.savedAt ?? null)}
-            idle={note?.signedAt ? t.note.notChangedYet : t.note.notStarted}
-            today={today}
-            locked={locked}
-          />
-        }
-      />
-
-      <main className={`${PAGE} flex flex-col gap-5 pb-44 lg:pb-12`}>
-        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(16rem,22rem)] lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-0.5 lg:sticky lg:top-6 lg:order-2">
-          <span className="font-semibold">
-            {clientName(visit.client)} · {visit.service.name}
-          </span>
-          <span className="text-sm text-secondary">
-            {f.label(f.shortDay(visit.scheduledStart.day))}
-            {visit.checkIn && `, ${f.clock(visit.checkIn.time)}`}
-            {template && ` · ${template.name}`}
-            {of > 0 && !locked && ` · ${t.note.progress(done, of)}`}
-          </span>
-          {/* EXP-02: the miles and expenses can change until the note is signed. */}
-          {visit.status === "in_progress" && visit.checkOut && !note?.signedAt && (
-            <Link href={`/visits/${visit.id}/check-out`} className="btn btn-sm mt-2 self-start">
-              <Car aria-hidden />
-              {t.note.milesAndExpenses}
-            </Link>
-          )}
+          <SaveState saving={saving} savedAt={note?.signedAt ? null : (note?.savedAt ?? null)} idle={note?.signedAt ? t.note.notChangedYet : t.note.notStarted} today={today} />
         </div>
-
-        <div className="flex min-w-0 flex-col gap-5 lg:order-1">
-
-        {justSigned ? (
-          <Alert color="success" variant="soft">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{visit.status === "approved" ? t.note.signedApproved : t.note.signedSent}</AlertTitle>
-              <AlertDescription>
-                {visit.status === "approved"
-                  ? t.note.signedApprovedText
-                  : t.note.signedSentText}
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        ) : (
-          lock && (
-            <Alert color={lock === "signed" ? "success" : "info"} variant="soft">
-              {lock === "signed" ? <CircleCheck aria-hidden /> : <Lock aria-hidden />}
-              <AlertContent>
-                <AlertTitle>
-                  {lock === "signed" && note?.signedAt
-                    ? t.note.signed(note.signedAt.day === today ? f.clock(note.signedAt.time) : f.shortDay(note.signedAt.day), note.signedBy?.name ?? null)
-                    : lock === "no_kind" || lock === "no_template" || lock === "not_started"
-                      ? t.note.notYet
-                      : t.note.cantChange}
-                </AlertTitle>
-                <AlertDescription>{terms.noteLock[lock]}</AlertDescription>
-              </AlertContent>
-            </Alert>
-          )
-        )}
-
-        {visit.status === "sent_back" && !locked && (
-          <Alert color="warning" variant="soft">
-            <CircleAlert aria-hidden />
-            <AlertContent>
-              <AlertTitle>
-                {page.sentBack?.by ? t.note.sentBackBy(page.sentBack.by.name) : t.note.sentBackOffice}
-                {page.sentBack && `, ${f.shortDay(page.sentBack.at.day)}`}
-              </AlertTitle>
-              <AlertDescription>
-                {page.sentBack?.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{page.sentBack.comment}”</span>}
-                {t.note.sentBackText}
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
-
         {saving.state === "failed" && (
           <Alert color="error" variant="soft" role="alert">
             <CircleAlert aria-hidden />
@@ -322,10 +225,8 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
             </AlertContent>
           </Alert>
         )}
-
-        {!locked && note?.aiDrafted && <p className="text-sm text-secondary">{t.note.aiDrafted}</p>}
-
-        {ai && !locked && template && (
+        {note?.aiDrafted && <p className="text-sm text-secondary">{t.note.aiDrafted}</p>}
+        {ai && template && (
           <Dictate
             visitId={visit.id}
             flush={async () => {
@@ -341,29 +242,73 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
             }}
           />
         )}
+        {fields.map((field) => (
+          <NoteControl
+            key={field.key}
+            field={field}
+            value={answers[field.key]}
+            behaviors={page.behaviors}
+            steps={page.steps}
+            disabled={signing}
+            missing={missing.has(field.key)}
+            onChange={(v) => change(field.key, v)}
+          />
+        ))}
+      </CardBody>
+    </Card>
+  );
+  if (!frame) return card;
 
-        {locked ? (
-          template && note && <ReadOnlyNote fields={fields} answers={note.answers} />
-        ) : (
-          template && (
-            <div className="flex flex-col gap-6">
-              {fields.map((field) => (
-                <NoteControl
-                  key={field.key}
-                  field={field}
-                  value={answers[field.key]}
-                  behaviors={page.behaviors}
-                  steps={page.steps}
-                  disabled={signing}
-                  missing={missing.has(field.key)}
-                  onChange={(v) => change(field.key, v)}
-                />
-              ))}
-            </div>
-          )
-        )}
+  const left = of - done;
+  return (
+    <>
+      {frame.bar}
+      <main className={`${PAGE} grid content-start gap-4 pb-36 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          {frame.time}
+          {justSigned ? (
+            <Alert color="success" variant="soft">
+              <CircleCheck aria-hidden />
+              <AlertContent>
+                <AlertTitle>{visit.status === "approved" ? t.note.signedApproved : t.note.signedSent}</AlertTitle>
+                <AlertDescription>{visit.status === "approved" ? t.note.signedApprovedText : t.note.signedSentText}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          ) : (
+            lock && (
+              <Alert color={lock === "signed" ? "success" : "info"} variant="soft">
+                {lock === "signed" ? <CircleCheck aria-hidden /> : <Lock aria-hidden />}
+                <AlertContent>
+                  <AlertTitle>
+                    {lock === "signed" && note?.signedAt
+                      ? t.note.signed(note.signedAt.day === today ? f.clock(note.signedAt.time) : f.shortDay(note.signedAt.day), note.signedBy?.name ?? null)
+                      : lock === "no_kind" || lock === "no_template" || lock === "not_started"
+                        ? t.note.notYet
+                        : t.note.cantChange}
+                  </AlertTitle>
+                  <AlertDescription>{terms.noteLock[lock]}</AlertDescription>
+                </AlertContent>
+              </Alert>
+            )
+          )}
+          {visit.status === "sent_back" && !locked && (
+            <Alert color="warning" variant="soft">
+              <CircleAlert aria-hidden />
+              <AlertContent>
+                <AlertTitle>
+                  {page.sentBack?.by ? t.note.sentBackBy(page.sentBack.by.name) : t.note.sentBackOffice}
+                  {page.sentBack && `, ${f.shortDay(page.sentBack.at.day)}`}
+                </AlertTitle>
+                <AlertDescription>
+                  {page.sentBack?.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{page.sentBack.comment}”</span>}
+                  {t.note.sentBackText}
+                </AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          {locked ? template && note && <ReadOnlyNote fields={fields} answers={note.answers} title={t.note.title} /> : template && card}
         </div>
-        </div>
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">{frame.side}</div>
       </main>
 
       <ActionFooter>
@@ -373,23 +318,18 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
           </Button>
         ) : (
           <>
-            {footerError && (
+            {footerError ? (
               <div role="alert" className="flex items-start gap-2 text-sm text-error outline-none">
                 <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
                 {footerError}
               </div>
-            )}
-            {!footerError && <p className="text-sm text-secondary">{visit.checkOut ? t.note.signText : t.note.signAfterEnd}</p>}
-            {/* PLAT-08: a note can't be signed while the visit runs, so the action then is ending it. */}
-            {visit.checkOut ? (
-              <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
-                {t.note.signAndSubmit}
-              </Button>
             ) : (
-              <Button render={<Link href={`/visits/${visit.id}/check-out`} />} color="primary" size="lg" className="w-full md:w-auto md:px-8">
-                {t.visit.endVisit}
-              </Button>
+              <p className="text-sm text-secondary max-md:text-center">{left > 0 ? t.note.left(left) : t.note.signText}</p>
             )}
+            <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
+              <PenLine aria-hidden />
+              {t.note.signAndSubmit}
+            </Button>
           </>
         )}
       </ActionFooter>
@@ -411,13 +351,12 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
   );
 }
 
-function SaveState({ saving, savedAt, idle, today, locked }: { saving: Saving; savedAt: LocalTime | null; idle: string; today: string; locked: boolean }) {
+function SaveState({ saving, savedAt, idle, today }: { saving: Saving; savedAt: LocalTime | null; idle: string; today: string }) {
   const { t, f } = useWords();
   let text: string;
   if (saving.state === "pending" || saving.state === "saving") text = t.note.saving;
   else if (saving.state === "failed") text = t.note.notSaved;
   else if (saving.state === "queued") text = t.note.savedOnDevice;
-  else if (locked) text = "";
   else if (savedAt) text = f.saved(savedAt, today);
   else text = idle;
   return (
@@ -443,7 +382,7 @@ const labelOf = (f: NoteField) => (f.required ? f.label : <>{f.label} <OptionalM
 
 function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onChange }: ControlProps) {
   const { t } = useWords();
-  const missingText = tooShort(f, value) && f.minSentences ? t.note.moreSentences(f.minSentences) : t.note.answerThis;
+  const missingText = tooShort(f, value) && f.minSentences && typeof value === "string" ? t.note.moreSentences(f.minSentences - sentenceCount(value)) : t.note.answerThis;
   const id = `field-${f.key}`;
   const L = NOTE_ANSWER_LIMITS;
 
@@ -465,7 +404,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
           />
         )}
         {f.hint && <FieldDescription>{f.hint}</FieldDescription>}
-        {long && f.minSentences && <FieldDescription>{t.note.sentences(f.minSentences, typeof value === "string" ? sentenceCount(value) : 0)}</FieldDescription>}
+        {long && f.minSentences && !missing && <FieldDescription>{t.note.sentences(f.minSentences)}</FieldDescription>}
         {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
       </Field>
     );
@@ -509,7 +448,7 @@ function NoteControl({ field: f, value, behaviors, steps, disabled, missing, onC
         <p className="text-sm text-secondary">{f.kind === "plan_steps" ? t.note.noSteps : t.note.noBehaviors}</p>
       ) : (
         <>
-          <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0">
+          <CheckboxGroup value={picked} onValueChange={(v) => onChange(v.length ? v : undefined)} disabled={disabled} color="primary" className="gap-0 @lg:grid @lg:grid-cols-2 @lg:gap-x-5">
             {options.map((o) => (
               <CheckboxOption key={o} value={o} className="min-h-11">
                 {o}

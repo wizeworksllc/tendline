@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { PlanStep } from "@tendline/contracts";
-import { ChevronRight } from "@tendline/ui/icons";
 import { getWords } from "@/lib/lang";
 
 /**
@@ -29,8 +28,15 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
           <Heading level={2} size={6}>
             {plan.title}
           </Heading>
-          <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">{t.visit.plan.version(plan.version)}</Badge>
+          {fullHref ? (
+            <Link href={fullHref} className="link link-hover -my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary">
+              {t.visit.plan.full}
+            </Link>
+          ) : (
+            <Badge color="neutral" variant="soft" className="shrink-0 whitespace-nowrap">{t.visit.plan.version(plan.version)}</Badge>
+          )}
         </div>
+        {fullHref && <span className="-mt-1 text-sm text-secondary">{t.visit.plan.version(plan.version)}</span>}
         <List className="-mx-1">
           {plan.steps.map((s, i) => (
             <ListRow key={i} className="items-start gap-3 px-1 py-2.5">
@@ -43,12 +49,6 @@ export async function PlanSteps({ plan, fullHref }: { plan: { version: number; t
             </ListRow>
           ))}
         </List>
-        {fullHref && (
-          <Link href={fullHref} className="-mx-1 flex min-h-11 items-center justify-between gap-2 border-t border-base-300 px-1 pt-1 font-semibold text-primary">
-            {t.visit.plan.full}
-            <ChevronRight aria-hidden className="size-4" />
-          </Link>
-        )}
       </CardBody>
     </Card>
   );

@@ -2,16 +2,18 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, type MyDay, type SessionNotePage, type VisitCheck, type VisitDetail } from "@tendline/contracts";
-import { AlertTriangle, Car, ChevronRight, CircleCheck, CircleDashed } from "@tendline/ui/icons";
+import { AlertTriangle, CircleCheck, CircleDashed } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { LateLine } from "@/components/state-label";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
+import { UpNextCard } from "@/components/visit/side-cards";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { progress } from "@/lib/note";
-import { myVisit, visitPath } from "@/lib/visit";
+import { dayStops, nextAfter } from "@/lib/today";
+import { myVisit } from "@/lib/visit";
 import { flagLine } from "@/lib/visit-flag";
 import { Elapsed } from "../elapsed";
 import { CheckOutButton } from "./check-out-button";
@@ -27,8 +29,8 @@ type Words = Awaited<ReturnType<typeof getWords>>;
 /** `late`: the time check failed because check-in was late; it reads as on Today. */
 type Line = { ok: boolean | null; text: string; late?: boolean };
 
-export default async function CheckOutPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function CheckOutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
+  const [{ id }, { add }] = await Promise.all([params, searchParams]);
   const mine = await myVisit(id);
   const v = mine.visit;
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
@@ -37,36 +39,11 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const [noteRes, dayRes] = await Promise.all([api(`/visits/${id}/note`), api("/me/day")]);
   const note = noteRes.ok ? ((await noteRes.json()) as SessionNotePage) : null;
   const day = dayRes.ok ? ((await dayRes.json()) as MyDay) : null;
-  // The next visit today not started yet, and the drive to it from here.
-  const next = day?.visits.find((x) => x.id !== id && x.status === "scheduled");
-  const drive = next ? day!.drives.find((d) => d.stopId === next.id) : undefined;
+  const next = day ? nextAfter(dayStops(day), id) : undefined;
   const w = await getWords();
   const { t, f } = w;
 
-  // The next visit, late or not, in the same words as Today.
-  const upNext = next && (
-    <Card>
-      <CardBody className="gap-1">
-        <Heading level={2} size={6}>{t.checkout.upNext}</Heading>
-        <Link href={visitPath(next)} className="-mx-1 flex items-center justify-between gap-3 rounded-field px-1 py-1 hover:bg-base-200">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="font-semibold">{clientName(next.client)}</span>
-            <span className="text-sm text-secondary">
-              {[f.clockRange(next.scheduledStart.time, next.scheduledEnd.time), drive && f.miles(drive.miles)].filter(Boolean).join(" · ")}
-            </span>
-            {next.late && <LateLine text={t.home.late(f.clock(next.scheduledStart.time))} />}
-          </span>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-        </Link>
-        {drive && !next.late && (
-          <p className="flex items-center gap-2 text-sm text-secondary">
-            <Car aria-hidden className="size-4 shrink-0" />
-            {t.checkout.leaveBy(f.clock(drive.leaveBy))}
-          </p>
-        )}
-      </CardBody>
-    </Card>
-  );
+  const upNext = next && <UpNextCard stop={next} words={w} />;
 
   const lines: Line[] = [checkLine(v, "card", w), checkLine(v, "location", w), checkLine(v, "time", w), checkLine(v, "authorization", w), noteLine(note, w)];
   const flagged = v.flags.length > 0;
@@ -103,7 +80,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
         </Card>
 
         {v.trip && <TripCard visit={v} flagPercent={mine.limits.mileageFlagPercent} />}
-        <ExpensesCard visitId={id} expenses={v.expenses} />
+        <ExpensesCard visitId={id} expenses={v.expenses} startAdding={add === "expense"} />
 
         {upNext && <div className="lg:hidden">{upNext}</div>}
         </div>

@@ -13,6 +13,7 @@ import { useWords } from "@/components/lang";
 import { PlaceMap } from "@/components/place-map";
 import { LateLine } from "@/components/state-label";
 import { locate, type Located } from "@/lib/geo";
+import { facilityMapHref } from "@/lib/places";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { flagLine } from "@/lib/visit-flag";
 import { PlaceLine, StartLine } from "../../visits/[id]/check-in/lines";
@@ -103,7 +104,7 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
                     {/* A facility is a business, not a client's home: its address may go to a map app. */}
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm max-sm:min-h-11">
+                    <a href={facilityMapHref(address)} target="_blank" rel="noopener noreferrer" className="btn btn-sm max-sm:min-h-11">
                       {t.session.directions}
                     </a>
                     {p.phone && (
