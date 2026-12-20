@@ -8,8 +8,10 @@ import { BackLink } from "@/components/back-link";
 import { PlaceMap } from "@/components/place-map";
 import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-parts";
 import { StateLabel } from "@/components/state-label";
+import { NotesCard } from "@/components/team-notes";
 import { getWords } from "@/lib/lang";
 import { readOne } from "@/lib/read";
+import { teamNotes } from "@/lib/team-notes";
 import type { Booked } from "../../schedule/data";
 import { entryOf } from "../../schedule/entry";
 
@@ -30,6 +32,8 @@ export default async function CommunityPartnerPage({ params }: { params: Promise
   const [place, words] = await Promise.all([readOne<MyPartner>(`/me/places/partners/${encodeURIComponent(id)}`), getWords()]);
   const { t, terms, f } = words;
   const w = t.places;
+  // VISIT-20: only someone the office assigned here reads everyone's notes. Others read them on each individual's page.
+  const notes = place.type && place.assigned ? await teamNotes(`/me/places/partners/${place.id}/notes`) : null;
   const line = [place.city, place.state, place.zip].filter(Boolean).join(" ");
   const address = [place.addressLine, line].filter(Boolean).join(", ");
   const booked = [...place.visits.map((visit): Booked => ({ kind: "visit", visit })), ...place.sessions.map((session): Booked => ({ kind: "session", session }))].sort((a, b) => order(a).localeCompare(order(b)));
@@ -103,6 +107,7 @@ export default async function CommunityPartnerPage({ params }: { params: Promise
                   )}
                 </Card>
               </section>
+              {notes && <NotesCard notes={notes} base={`/community-partners/${id}`} who words={words} />}
               <OthersHere clients={place.clients} words={words} />
             </div>
           )}

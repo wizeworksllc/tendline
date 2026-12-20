@@ -3690,6 +3690,7 @@ export * from "./questions.ts";
 export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./my-work.ts";
+export * from "./team-notes.ts";
 import type { VisitGoal } from "./clinical.ts";
 export * from "./incidents.ts";
 

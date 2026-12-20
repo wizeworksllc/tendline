@@ -7,9 +7,11 @@ import { Building2, ChevronRight, House, PhoneCall } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PlanSteps } from "@/components/plan-steps";
+import { NotesCard } from "@/components/team-notes";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { PlaceMap } from "@/components/place-map";
 import { getWords } from "@/lib/lang";
+import { teamNotes } from "@/lib/team-notes";
 import { myClient } from "../data";
 
 // The tab title stays generic: a client's name is PHI and browser history keeps titles.
@@ -25,8 +27,10 @@ export async function generateMetadata() {
  */
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [k, { t, f, terms }] = await Promise.all([myClient(id), getWords()]);
+  const [k, words] = await Promise.all([myClient(id), getWords()]);
   if (!k) notFound();
+  const { t, f, terms } = words;
+  const notes = await teamNotes(`/me/clients/${k.client.id}/notes`);
   const c = k.client;
 
   const visitList = (items: VisitSummary[], empty: string, label: string) =>
@@ -141,6 +145,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 </CardBody>
               </Card>
             )}
+
+            {notes && <NotesCard notes={notes} base={`/individuals/${id}`} words={words} />}
 
             {/* Coming and past visits side by side on a wide screen, where each list still keeps a date on one line. */}
             <div className="grid grid-cols-1 gap-4 md:gap-5 2xl:grid-cols-2 2xl:items-start">

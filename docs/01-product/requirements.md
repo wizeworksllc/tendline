@@ -340,6 +340,7 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page |
 | VISIT-18 | B | Assigned places | Owner and Operations assign a staff member to a Regional Center or community partner, and end it. In the consultant app a person sees the places they are assigned to and the places of the individuals they work with now, only while either lasts. At a place they see their own individuals in full and everyone else by initials (D-91) |
 | VISIT-19 | B | Session notes list | In the consultant app a person sees their own notes by where each stands: to finish, sent back, in review, approved. The sidebar counts the ones to finish or fix |
+| VISIT-20 | M | Team's session notes | Everyone on an individual's team reads every signed session note about them, and everyone the office assigned to a facility reads every signed note about the people there now, whoever wrote it (D-93). In the consultant app the notes are on the individual's page and the facility's page, each with its whole list. A draft stays its writer's. At a facility, someone the reader does not work with shows by initials. Billing does not read whole notes |
 ### RPT: Clinical report deadlines
 
 Working answer to brief sections 17 and 18 ([D-69](../06-decisions/decision-log.md)).

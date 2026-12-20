@@ -23,8 +23,6 @@ import {
   Filter,
   FilterItem,
   Heading,
-  MetadataItem,
-  MetadataList,
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { NOTE_ANSWER_LIMITS, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteField, type SessionNotePage } from "@tendline/contracts";
@@ -35,6 +33,7 @@ import { ActionFooter } from "@/components/action-footer";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
+import { ReadOnlyNote } from "@/components/read-only-note";
 import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
@@ -409,35 +408,6 @@ export function NoteForm({ initial, today, inVisit = false, ai = false }: { init
         onConfirm={sign}
       />
     </>
-  );
-}
-
-/** A signed or closed note, as text to read rather than greyed-out boxes. */
-function ReadOnlyNote({ fields, answers }: { fields: NoteField[]; answers: NoteAnswers }) {
-  const { t } = useWords();
-  return (
-    <Card>
-      <CardBody>
-        <MetadataList layout="stack">
-          {fields.map((f) => {
-            const a = answers[f.key];
-            return (
-              <MetadataItem key={f.key} label={f.label} className={answered(a) ? "whitespace-pre-line" : "text-secondary"}>
-                {!answered(a)
-                  ? t.note.noAnswer
-                  : Array.isArray(a)
-                    ? a.length ? a.join(", ") : f.kind === "plan_steps" ? t.note.noneUsed : t.note.noneSeen
-                    : typeof a === "boolean"
-                      ? a ? t.note.yes : t.note.no
-                      : typeof a === "number"
-                        ? <span className="font-mono">{a}</span>
-                        : a}
-              </MetadataItem>
-            );
-          })}
-        </MetadataList>
-      </CardBody>
-    </Card>
   );
 }
 
