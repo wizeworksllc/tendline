@@ -17,7 +17,10 @@ import {
   TIME_ENTRY_MAX_HOURS,
   TIME_NOTE_MAX,
   TIME_REVIEW_VIEWS,
+  TIME_WEEKS_BACK,
   type MyTime,
+  type MyWeek,
+  type PrivatePayService,
   type StaffRole,
   type TimeEntry,
   type TimeEntryInput,
@@ -25,11 +28,12 @@ import {
   type TimeKindInput,
   type TimeReview,
   type TimeReviewView,
+  type WeekVisit,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, clock, id as idOf, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
-import { addDays, at, local, minutesApart, mondayOf, split, viewerToday } from "./time.ts";
+import { addDays, at, dayStart, local, minutesApart, mondayOf, split, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No time entry with that ID";
 const KIND_NOT_FOUND = "No kind of time with that ID";
@@ -95,6 +99,7 @@ function parseEntry(raw: unknown): TimeEntryInput {
 }
 
 const decider = alias(staff, "decider");
+const supervisor = alias(staff, "supervisor");
 
 /** The entries matching `where`, shaped, newest first. */
 async function entries(tx: Tx, where: SQL | undefined, limit = 500): Promise<TimeEntry[]> {
@@ -138,6 +143,53 @@ async function entries(tx: Tx, where: SQL | undefined, limit = 500): Promise<Tim
       paid: r.e.payPeriodId !== null,
     };
   });
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * TIME-01 (D-101): the person's week, Monday to Sunday: the visits and
+ * sessions they checked in to (to check-out, or to now while under way) and
+ * their other work. `asked` is any day in the week; the week stays between
+ * TIME_WEEKS_BACK weeks ago and this week.
+ */
+async function weekOf(tx: Tx, me: string, today: string, asked: string | undefined): Promise<MyWeek> {
+  const current = mondayOf(today);
+  const first = addDays(current, -7 * TIME_WEEKS_BACK);
+  const wanted = asked && DAY.test(asked) && !Number.isNaN(Date.parse(asked)) ? mondayOf(asked) : current;
+  const monday = wanted > current ? current : wanted < first ? first : wanted;
+  const from = dayStart(monday);
+  const to = dayStart(monday, 7);
+  const rows = await tx.execute<{ id: string; kind: WeekVisit["kind"]; name: string; service_name: string | null; session_service: PrivatePayService | null; start: string; end: string | null; minutes: number }>(sql`
+    select * from (
+      select v.id, 'visit' as kind, k.first_name || ' ' || k.last_name as name, vs.name as service_name, null::text as session_service,
+        ${local(sql`v.check_in_at`)} as start, ${local(sql`v.check_out_at`)} as end,
+        round(extract(epoch from (least(coalesce(v.check_out_at, now()), ${to}) - v.check_in_at)) / 60)::int as minutes, v.check_in_at as at
+      from app.visits v join app.clients k on k.id = v.client_id
+        join app.authorizations a on a.id = v.authorization_id join app.vendor_services vs on vs.id = a.vendor_service_id
+      where v.staff_id = ${me} and v.status not in ('cancelled', 'missed') and v.check_in_at >= ${from} and v.check_in_at < ${to}
+      union all
+      select s.id, 'session', f.name, null, s.service,
+        ${local(sql`s.check_in_at`)}, ${local(sql`s.check_out_at`)},
+        round(extract(epoch from (least(coalesce(s.check_out_at, now()), ${to}) - s.check_in_at)) / 60)::int, s.check_in_at
+      from app.facility_sessions s join app.facilities f on f.id = s.facility_id
+      where s.staff_id = ${me} and s.status <> 'cancelled' and s.check_in_at >= ${from} and s.check_in_at < ${to}
+    ) x order by x.at desc`);
+  const visits = rows.map((r): WeekVisit => {
+    const start = split(r.start)!;
+    const end = split(r.end);
+    return { id: r.id, kind: r.kind, name: r.name, serviceName: r.service_name, sessionService: r.session_service, day: start.day, start: start.time, end: end?.time ?? null, endDay: end && end.day !== start.day ? end.day : null, minutes: Math.max(0, r.minutes ?? 0) };
+  });
+  const entriesIn = await entries(tx, and(eq(timeEntries.staffId, me), gte(timeEntries.startsAt, from), sql`${timeEntries.startsAt} < ${to}`));
+  return {
+    monday,
+    first,
+    current,
+    visits,
+    entries: entriesIn,
+    visitMinutes: visits.reduce((n, v) => n + v.minutes, 0),
+    otherMinutes: entriesIn.filter((e) => e.status !== "sent_back").reduce((n, e) => n + e.minutes, 0),
+  };
 }
 
 /**
@@ -224,7 +276,13 @@ export function timeEntryRoutes(db: Db) {
         .from(clients)
         .where(eq(clients.status, "active"))
         .orderBy(asc(clients.firstName), asc(clients.lastName));
-      return { items, kinds: await allKinds(tx, true), clients: mine, weekMinutes, today };
+      const sentBack = await entries(tx, and(eq(timeEntries.staffId, me), eq(timeEntries.status, "sent_back")), 50);
+      const [boss] = await tx
+        .select({ id: supervisor.id, name: supervisor.name })
+        .from(staff)
+        .innerJoin(supervisor, eq(supervisor.id, staff.supervisorId))
+        .where(eq(staff.id, me));
+      return { items, kinds: await allKinds(tx, true), clients: mine, weekMinutes, today, week: await weekOf(tx, me, today, c.req.query("week")), sentBack, supervisor: boss ?? null };
     });
     return c.json(body);
   });
