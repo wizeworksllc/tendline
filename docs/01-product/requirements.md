@@ -310,7 +310,7 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | QA-03 | B | Corrective actions | An incident can have corrective actions: what, who, due date, done with a note. Overdue actions show on Today for Owner and Operations |
 | QA-04 | B | Report | An Incidents report counts incidents by kind and month and lists open corrective actions, with initials only in its CSV |
 | QA-05 | B | Special incident flag | An incident report asks whether police, a hospital, treatment, a medicine error, a missing individual or possible abuse were involved; such an answer starts a special incident report that Owner or Operations confirm or mark not needed with a reason (D-102) |
-| QA-06 | B | Special incident record | For a confirmed special incident the office records the first report (24 hours) and the written report (48 hours) to each Regional Center involved, other agencies told and later updates, with how, when and by whom; a report made stays as recorded and is withdrawn only with a reason (D-102) |
+| QA-06 | B | Special incident record | For a confirmed special incident the office records the first report (24 hours) and the written report (48 hours) to each Regional Center involved, other agencies told and later updates, with how, when and by whom; a report made stays as recorded and is withdrawn only with a reason. The written report is filled in here and given as a PDF to fax or upload, or as answers to copy into a center's online form (D-102) |
 
 ### STAFF (scope brief additions)
 

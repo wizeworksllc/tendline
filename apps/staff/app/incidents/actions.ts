@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { SIR_ANSWERS, type IncidentInput, type SirAnswer } from "@tendline/contracts";
+import { SIR_ANSWERS, type ApiError, type IncidentInput, type SirAnswer, type SirWritten, type SirWrittenView } from "@tendline/contracts";
+import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
 import { getWords } from "@/lib/lang";
 import { fieldRefused, submit } from "@/lib/submit";
@@ -95,4 +97,13 @@ export async function addSpecialEntry(id: string, kind: "agency" | "update", pre
 export async function withdrawSpecial(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const body = { ...stepOf(form), how: text(form, "how"), reason: text(form, "reason") };
   return (await submit(prev, form, { path: `${SPECIAL}/${encodeURIComponent(id)}/withdraw`, method: "POST", body, refresh: BASE })).state;
+}
+
+/** D-102 part 2: save the written report's answers. Half done is fine. */
+export async function saveWritten(id: string, answers: SirWritten): Promise<{ error: string | null; view: SirWrittenView | null }> {
+  const res = await api(`${SPECIAL}/${encodeURIComponent(id)}/written`, { method: "PUT", body: JSON.stringify(answers) });
+  if (res.status === 400) return { error: ((await res.json()) as ApiError).error.message, view: null };
+  if (!res.ok) throw new Error(`PUT ${SPECIAL}/:id/written failed with ${res.status}`);
+  revalidatePath(BASE, "layout");
+  return { error: null, view: (await res.json()) as SirWrittenView };
 }

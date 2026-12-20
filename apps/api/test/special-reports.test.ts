@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, specialReports, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, Incident, IncidentKind, IncidentList, IncidentOptions, RegionalCenterDetail, RegionalCenterSummary, SpecialReport, SpecialReportList, StaffDetail } from "@tendline/contracts";
+import type { ClientDetail, Incident, IncidentKind, IncidentList, IncidentOptions, RegionalCenterDetail, RegionalCenterSummary, SirWrittenView, SpecialReport, SpecialReportList, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -166,6 +166,56 @@ describe("special incident reports (QA-05, QA-06, D-102)", () => {
     expect(await message(await step(sr.id, "entries", { kind: "agency", agency: "police", ...at, byId: owner }))).toBe("Confirm it is a special incident first");
     // The table keeps a withdrawn report as it was, whoever asks.
     await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.update(specialReports).set({ state: "confirmed" }))).rejects.toThrow();
+  });
+
+  it("QA-06 the written report starts from the incident, saves half done, and stays as it went once sent", async () => {
+    const i = await report({ clientId, sirAnswers: ["missing", "police"], actionTaken: "Called 911 and the family" }, ana);
+    const id = (await get<Incident>(`/incidents/${i.id}`, owner)).special!.id;
+    const written = (who = owner) => call(`/special-reports/${id}/written`, { headers: { "x-tendline-dev-staff": who } });
+    const save = (body: object) => send(`/special-reports/${id}/written`, "PUT", body, owner);
+    // Only the office, and only once confirmed.
+    expect((await written(ana)).status).toBe(403);
+    expect(await message(await save({ kinds: ["missing"] }))).toBe("Confirm it is a special incident first");
+    await ok(await step(id, "confirm", {}));
+    let v = (await (await written()).json()) as SirWrittenView;
+    // From the incident: where, what happened, what was done, and the kind its answers point to.
+    expect(v.answers).toMatchObject({ kinds: ["missing"], place: "Ivy's home", whatHappened: "Ivy fell from the porch step", actions: "Called 911 and the family", treatment: "" });
+    expect(v.missing).toEqual(["treatment", "witnesses", "family"]);
+    expect(v.records.client).toMatchObject({ name: "Ivy Fixture", dob: "2014-02-02", uci: "7400001" });
+    expect(v.canEdit).toBe(true);
+    expect((await get<Incident>(`/incidents/${i.id}`, owner)).special!.written).toEqual({ answered: 5, total: 8 });
+    // A serious injury names which one.
+    expect(await message(await save({ ...v.answers, kinds: ["injury", "bogus"] }))).toMatch(/Kinds must be from/);
+    v = (await (await save({ ...v.answers, kinds: ["missing", "injury"] })).json()) as SirWrittenView;
+    expect(v.missing).toEqual(["kind", "treatment", "witnesses", "family"]);
+    expect(await message(await save({ ...v.answers, family: { contactId: clientId, on: at.on, time: at.time, byId: owner } }))).toBe("Choose who in the family was told");
+    expect(await message(await save({ ...v.answers, witnesses: [{ name: "", contact: "555-0100" }] }))).toBe("Give each witness a name");
+    const full = { ...v.answers, injury: "fracture", treatment: "Urgent care set the wrist", witnesses: [{ name: "Sam Neighbor", contact: "(555) 010-3300" }], noFamily: true, whatHappened: "Ivy left the yard.\nA neighbor found her." };
+    const res = await save(full);
+    expect(res.status, await res.clone().text()).toBe(200);
+    v = (await res.json()) as SirWrittenView;
+    expect(v.missing).toEqual([]);
+    // The incident keeps its own words: changes stay on the report.
+    expect((await get<Incident>(`/incidents/${i.id}`, owner)).whatHappened).toBe("Ivy fell from the porch step");
+    // The answers to copy, in English, in Title 17's order.
+    expect(v.copy.map((x) => x.name).slice(0, 4)).toEqual(["Vendor name", "Vendor address", "Vendor phone", "Vendor number"]);
+    expect(v.copy).toContainEqual({ name: "Date of birth", value: "Feb 2, 2014" });
+    expect(v.copy).toContainEqual({ name: "Kind of special incident", value: "Missing, police contacted; Serious injury: Broken bone" });
+    expect(v.copy).toContainEqual({ name: "Witnesses", value: "Sam Neighbor, (555) 010-3300" });
+    // The PDF: private, never cached, and its name never names the individual.
+    const pdf = await call(`/special-reports/${id}/written/file`, { headers: { "x-tendline-dev-staff": owner } });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers.get("content-type")).toBe("application/pdf");
+    expect(pdf.headers.get("cache-control")).toBe("private, no-store");
+    expect(pdf.headers.get("content-disposition")).toMatch(/^inline; filename="special-incident-report-\d{4}-\d{2}-\d{2}\.pdf"$/);
+    expect(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
+    expect((await call(`/special-reports/${id}/written/file`, { headers: { "x-tendline-dev-staff": ana } })).status).toBe(403);
+    // Sent: the answers go with it and stay as they went.
+    await ok(await step(id, "first", { how: "phone", ...at, byId: owner }));
+    await ok(await step(id, "sent", { how: "fax", ...at, byId: owner }));
+    expect(await message(await save(full))).toBe("A written report already sent stays as it went");
+    v = (await (await written()).json()) as SirWrittenView;
+    expect(v).toMatchObject({ canEdit: false, missing: [], answers: { injury: "fracture", noFamily: true } });
   });
 
   it("QA-05 a Regional Center's online form must be an https address", async () => {

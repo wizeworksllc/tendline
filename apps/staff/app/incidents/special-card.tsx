@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { Incident, LocalTime, SirSent, SpecialReportCenter } from "@tendline/contracts";
 import { CircleCheck } from "@tendline/ui/icons";
@@ -163,13 +164,20 @@ export function SpecialCard({ incident, people, me, now, words }: { incident: In
                     {made(sr.sent)}
                     <span className="block text-secondary">{`${t.sentTo}: ${new Intl.ListFormat(lang, { type: "conjunction" }).format(sr.centers.filter((c) => sr.sent!.to.includes(c.id)).map((c) => c.shortName ?? c.name))}`}</span>
                     {sr.sent.ref && <span className="block text-secondary">{t.ref(sr.sent.ref)}</span>}
+                    <Link href={`/incidents/${incident.id}/special-report`} className="btn btn-sm mt-2">{t.open}</Link>
                   </p>
                 ) : (
                   <>
                     {dueLine(sr.writtenDue)}
                     <p className="text-sm text-secondary">{t.writtenText}</p>
                     {sr.first && <div className="grid gap-2 md:grid-cols-2">{sr.centers.map((c) => <Contacts key={c.id} c={c} words={words} />)}</div>}
-                    {sr.state === "confirmed" && <div><RecordDialog id={sr.id} kind="sent" step={step} centers={sr.centers} /></div>}
+                    {sr.state === "confirmed" && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <Link href={`/incidents/${incident.id}/special-report`} className="btn btn-primary">{t.fillIn}</Link>
+                        <RecordDialog id={sr.id} kind="sent" step={step} centers={sr.centers} />
+                        <span className="text-sm text-secondary">{t.answeredOf(sr.written.answered, sr.written.total)}</span>
+                      </div>
+                    )}
                   </>
                 )}
               </Step>

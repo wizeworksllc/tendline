@@ -420,7 +420,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", taskRoutes(db));
   app.route("/", questionRoutes(db));
   app.route("/", incidentRoutes(db));
-  app.route("/", specialReportRoutes(db));
+  app.route("/", specialReportRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", messageRoutes(db));
   /** WEB-03: the agency's website, where its referral form is. */
   const websiteOf = async (c: Context<Env>) => {
