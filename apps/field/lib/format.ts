@@ -7,3 +7,9 @@ export const clientName = (c: Pick<VisitSummary["client"], "firstName" | "lastNa
 
 /** "Adrian Solis": on the crisis line only, where the wrong Adrian S. means the wrong plan (D-97). */
 export const fullName = (c: Pick<VisitSummary["client"], "firstName" | "lastName">) => `${c.firstName} ${c.lastName}`;
+
+/** A full name as it comes from the API ("Adrian Santos"), named as every phone screen names a client: "Adrian S.". */
+export function shortName(full: string): string {
+  const [firstName, ...rest] = full.split(" ");
+  return rest.length ? clientName({ firstName: firstName!, lastName: rest.join(" ") }) : full;
+}

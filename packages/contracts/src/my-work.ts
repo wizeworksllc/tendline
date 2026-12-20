@@ -1,6 +1,6 @@
 // The consultant app's own lists (NAV-15, D-91): the schedule, session notes,
 // and mileage and expenses of the signed-in person, and what the sidebar says.
-import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, VisitSummary } from "./index.ts";
+import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, VisitSummary } from "./index.ts";
 
 /** GET /api/v1/me/status: what the consultant app's sidebar shows beside the counts of /me/nav-counts. */
 export interface MyStatus {
@@ -80,6 +80,10 @@ export interface TravelRow {
   kind: "visit" | "session";
   /** The client, or the facility of a session. */
   name: string;
+  /** D-101: a visit's service, as the agency names it; null for a session. */
+  serviceName: string | null;
+  /** D-101: a session's service; null for a visit. */
+  sessionService: PrivatePayService | null;
   day: string;
   miles: number;
   /** Null while no mileage rate covers the day. */
@@ -93,4 +97,6 @@ export interface MyTravel {
   today: string;
   items: TravelRow[];
   totals: { miles: number; mileageCents: number; expensesCents: number };
+  /** D-101: what a mile pays today, in thousandths of a dollar. Null while no rate is set. */
+  rateMills: number | null;
 }

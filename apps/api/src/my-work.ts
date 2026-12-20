@@ -164,25 +164,27 @@ export function myWorkRoutes(db: Db) {
       const within = (col: SQL) => sql`${col} >= ${dayStart(from)} and ${col} < ${dayStart(`${next}-01`)}`;
       // The rate payroll pays: the one on the trip, or else the one in effect that day.
       const rate = (at: SQL) => sql`coalesce(t.rate_mills, (select mr.rate_mills from app.mileage_rates mr where mr.effective_from <= ${at}::date order by mr.effective_from desc limit 1))`;
-      const rows = await tx.execute<{ id: string; kind: TravelRow["kind"]; name: string; day: string; miles: string | null; mills: number | null; expenses: { id: string; category: ExpenseCategory; amountCents: number; note: string | null; receipt: boolean }[] }>(sql`
+      const rows = await tx.execute<{ id: string; kind: TravelRow["kind"]; name: string; service_name: string | null; session_service: TravelRow["sessionService"]; day: string; miles: string | null; mills: number | null; expenses: { id: string; category: ExpenseCategory; amountCents: number; note: string | null; receipt: boolean }[] }>(sql`
         select * from (
-          select v.id, 'visit' as kind, k.first_name || ' ' || k.last_name as name, v.scheduled_start as at,
+          select v.id, 'visit' as kind, k.first_name || ' ' || k.last_name as name, vs.name as service_name, null::text as session_service, v.scheduled_start as at,
             to_char(v.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD') as day, t.claimed_miles as miles, ${rate(sql`v.scheduled_start`)} as mills,
             coalesce((select json_agg(json_build_object('id', e.id, 'category', e.category, 'amountCents', e.amount_cents, 'note', e.note, 'receipt', e.receipt_key is not null) order by e.created_at)
               from app.visit_expenses e where e.visit_id = v.id), '[]') as expenses
           from app.visits v join app.clients k on k.id = v.client_id left join app.trips t on t.visit_id = v.id
+            join app.authorizations a on a.id = v.authorization_id join app.vendor_services vs on vs.id = a.vendor_service_id
           where v.staff_id = ${me} and v.status <> 'cancelled' and ${within(sql`v.scheduled_start`)}
           union all
-          select s.id, 'session', f.name, s.scheduled_start, to_char(s.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD'), t.claimed_miles, ${rate(sql`s.scheduled_start`)}, '[]'::json
+          select s.id, 'session', f.name, null, s.service, s.scheduled_start, to_char(s.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD'), t.claimed_miles, ${rate(sql`s.scheduled_start`)}, '[]'::json
           from app.facility_sessions s join app.facilities f on f.id = s.facility_id join app.trips t on t.session_id = s.id
           where s.staff_id = ${me} and s.status <> 'cancelled' and ${within(sql`s.scheduled_start`)}
         ) x where coalesce(x.miles, 0) > 0 or json_array_length(x.expenses) > 0
         order by x.at desc`);
       const items = rows.map((x): TravelRow => {
         const miles = Number(x.miles ?? 0);
-        return { id: x.id, kind: x.kind, name: x.name, day: x.day, miles, mileageCents: miles && x.mills === null ? null : Math.round((miles * (x.mills ?? 0)) / 10), expenses: x.expenses };
+        return { id: x.id, kind: x.kind, name: x.name, serviceName: x.service_name, sessionService: x.session_service, day: x.day, miles, mileageCents: miles && x.mills === null ? null : Math.round((miles * (x.mills ?? 0)) / 10), expenses: x.expenses };
       });
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_travel", count: items.length }));
+      const [todayRate] = await tx.execute<{ mills: number | null }>(sql`select mr.rate_mills as mills from app.mileage_rates mr where mr.effective_from <= ${today}::date order by mr.effective_from desc limit 1`);
       return {
         month,
         today,
@@ -192,6 +194,7 @@ export function myWorkRoutes(db: Db) {
           mileageCents: items.reduce((n, x) => n + (x.mileageCents ?? 0), 0),
           expensesCents: items.reduce((n, x) => n + x.expenses.reduce((m, e) => m + e.amountCents, 0), 0),
         },
+        rateMills: todayRate?.mills ?? null,
       };
     });
     return c.json(body);

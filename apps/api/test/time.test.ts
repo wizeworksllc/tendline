@@ -190,4 +190,35 @@ describe("Time outside visits (TIME-01 to TIME-04)", () => {
     expect(named.status).toBe(201);
     expect(((await named.json()) as TimeEntry).client).toEqual({ id: clientId, name: "Itzel Marchetti" });
   });
+
+  it("TIME-01 TIME-03 gives a week of hours: the visits checked in to, other work, time sent back and who approves (D-101)", async () => {
+    const day = inDays(-3);
+    const at = (time: string) => sql`(${day}::date + ${time}::time) at time zone 'America/Los_Angeles'`;
+    const [worked] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into app.visits (tenant_id, client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at)
+        values (${tenantId}, ${clientId}, ${ana}, ${authId}, ${at("09:00")}, ${at("11:00")}, ${at("09:05")}, ${at("10:35")}) returning id`),
+    );
+    const week = await get<MyTime>(`/me/time?week=${day}`, ana);
+    const monday = new Date(`${day}T12:00:00Z`);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    expect(week.week.monday).toBe(monday.toISOString().slice(0, 10));
+    const visit = week.week.visits.find((v) => v.id === worked!.id);
+    expect(visit).toMatchObject({ kind: "visit", name: "Itzel Marchetti", serviceName: expect.any(String), sessionService: null, day, start: "09:05", end: "10:35", endDay: null, minutes: 90 });
+    // A visit booked but never checked in to is not worked time.
+    expect(week.week.visits.every((v) => v.start !== "16:00")).toBe(true);
+    expect(week.week.visitMinutes).toBe(week.week.visits.reduce((n, v) => n + v.minutes, 0));
+    expect(week.supervisor).toEqual({ id: bea, name: "Beatriz Okonkwo" });
+    expect((await get<MyTime>("/me/time", cruz)).supervisor).toBeNull();
+    // Time sent back shows whatever week is asked for, until it is fixed.
+    const old = (await (await log(ana, { day: inDays(-20), start: "08:00", end: "08:45" })).json()) as TimeEntry;
+    expect((await send(`/time/${old.id}/send-back`, "POST", { note: "Which plan was this?" }, bea)).status).toBe(200);
+    const now = await get<MyTime>("/me/time", ana);
+    expect(now.sentBack.map((e) => e.id)).toEqual([old.id]);
+    expect(now.week.monday).toBe(now.week.current);
+    // The week stays between a year back and this week.
+    expect((await get<MyTime>("/me/time?week=2001-01-03", ana)).week.monday).toBe(now.week.first);
+    expect((await get<MyTime>(`/me/time?week=${inDays(30)}`, ana)).week.monday).toBe(now.week.current);
+    expect((await get<MyTime>("/me/time?week=not-a-day", ana)).week.monday).toBe(now.week.current);
+  });
 });

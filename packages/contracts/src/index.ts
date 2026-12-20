@@ -2048,7 +2048,52 @@ export interface MyTime {
   /** This week, Monday to Sunday, minutes logged (not sent back). */
   weekMinutes: number;
   today: string;
+  /** TIME-01 (D-101): the week asked for (`?week=`, any day in it), or this week. */
+  week: MyWeek;
+  /** TIME-03: every entry of theirs sent back and not fixed yet, whatever its week, newest first. */
+  sentBack: TimeEntry[];
+  /** Who approves their time: their supervisor. Null: the office does. */
+  supervisor: { id: string; name: string } | null;
 }
+
+/** TIME-01 (D-101): a visit or facility session the person checked in to, in the week. */
+export interface WeekVisit {
+  id: string;
+  kind: "visit" | "session";
+  /** The client's full name, or the facility's name. */
+  name: string;
+  /** A visit's service, as the agency names it. Null for a session. */
+  serviceName: string | null;
+  /** A session's service. Null for a visit. */
+  sessionService: PrivatePayService | null;
+  day: string;
+  start: string;
+  /** The check-out time; null while it is under way. */
+  end: string | null;
+  /** The check-out's day when it is not the check-in's day. */
+  endDay: string | null;
+  /** Minutes from check-in to check-out, or to now while it is under way. */
+  minutes: number;
+}
+
+/** TIME-01 (D-101): one week of a person's hours: the visits and sessions they worked, and their other work. */
+export interface MyWeek {
+  /** The week's Monday. */
+  monday: string;
+  /** The earliest Monday the page goes back to. */
+  first: string;
+  /** This week's Monday: the page goes no later. */
+  current: string;
+  visits: WeekVisit[];
+  /** Other work in the week, newest first. */
+  entries: TimeEntry[];
+  visitMinutes: number;
+  /** Other work's minutes, not counting time sent back. */
+  otherMinutes: number;
+}
+
+/** TIME-01 (D-101): how many weeks back the Time page goes. */
+export const TIME_WEEKS_BACK = 52;
 
 /** GET /api/v1/time?view&staff: entries for the reader to review (TIME-03). Never the reader's own. */
 export interface TimeReview {

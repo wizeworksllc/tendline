@@ -145,6 +145,10 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     const travel = await mine<MyTravel>(`/me/travel?month=${when!.month}`, cam);
     expect(travel.items).toMatchObject([{ id: visit.sent, kind: "visit", name: "Ana Fixture", miles: 12.4, mileageCents: 868, expenses: [{ category: "parking", amountCents: 650, note: "Garage", receipt: false }] }]);
     expect(travel.totals).toEqual({ miles: 12.4, mileageCents: 868, expensesCents: 650 });
+    // D-101: the row names the visit's service, and the page says what a mile pays today.
+    expect(travel.items[0]!.serviceName).toEqual(expect.any(String));
+    expect(travel.items[0]!.sessionService).toBeNull();
+    expect(travel.rateMills).toBe(700);
     expect((await mine<MyTravel>(`/me/travel?month=${when!.month}`, noa)).items).toEqual([]);
   });
 
