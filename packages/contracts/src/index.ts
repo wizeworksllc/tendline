@@ -109,6 +109,10 @@ export interface RegionalCenter {
   layoutCheckedOn: string | null;
   vendorContactName: string | null;
   vendorContactPhone: string | null;
+  /** D-102: where the center takes special incident reports: a phone, a fax, and its online form (https). */
+  sirPhone: string | null;
+  sirFax: string | null;
+  sirFormUrl: string | null;
   ebillingNotes: string | null;
   active: boolean;
   createdAt: string;
@@ -4268,6 +4272,7 @@ export const AUDIT_ENTITIES = [
   "message",
   "calendar_connection",
   "place_assignment",
+  "special_report",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

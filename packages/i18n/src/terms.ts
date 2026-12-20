@@ -56,6 +56,10 @@ import type {
   QuestionView,
   IncidentKindCode,
   IncidentView,
+  SirAgency,
+  SirAnswer,
+  SirHow,
+  SpecialReportState,
   CrisisConcern,
   CrisisOutcome,
   FollowUpKind,
@@ -223,6 +227,13 @@ export interface Terms {
   incidentView: Record<IncidentView, string>;
   /** Why a view of incidents is empty. */
   incidentViewEmpty: Record<IncidentView, string>;
+  /** D-102: "Did any of these happen?" on an incident report. */
+  sirAnswer: Record<SirAnswer, string>;
+  /** D-102: how a special report went to the center. */
+  sirHow: Record<SirHow, string>;
+  /** D-102: other agencies told about a special incident. */
+  sirAgency: Record<SirAgency, string>;
+  specialReportState: Record<SpecialReportState, string>;
   clientTab: Record<ClientTab, string>;
   clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
@@ -626,6 +637,24 @@ const en: Terms = {
     all: "No incidents to show.",
     mine: "You have not reported an incident.",
   },
+  sirAnswer: {
+    police: "Police were called",
+    hospital: "Went to a hospital or ER",
+    treated: "A doctor or nurse treated it",
+    medication: "Medicine missed or wrong",
+    missing: "The individual was missing",
+    abuse: "Maybe abuse or neglect",
+  },
+  sirHow: { phone: "Phone", fax: "Fax", online: "Online form", other: "Other" },
+  sirAgency: {
+    police: "Police",
+    aps: "Adult Protective Services",
+    cps: "Child Protective Services",
+    ccl: "Community Care Licensing",
+    ombudsman: "Long-term care ombudsman",
+    other: "Other",
+  },
+  specialReportState: { to_confirm: "To confirm", confirmed: "Confirmed", not_needed: "Not needed", withdrawn: "Withdrawn" },
   clientTab: {
     overview: "Overview",
     profile: "Profile",
@@ -927,6 +956,7 @@ const en: Terms = {
     company_event: "Calendar event",
     calendar_connection: "Calendar connection",
     place_assignment: "Center or partner assignment",
+    special_report: "Special incident report",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1301,6 +1331,24 @@ const es: Terms = {
     all: "No hay incidentes que mostrar.",
     mine: "Usted no ha reportado ningún incidente.",
   },
+  sirAnswer: {
+    police: "Se llamó a la policía",
+    hospital: "Fue a un hospital o sala de emergencias",
+    treated: "Un médico o enfermero lo atendió",
+    medication: "Medicina olvidada o equivocada",
+    missing: "La persona estuvo desaparecida",
+    abuse: "Posible abuso o negligencia",
+  },
+  sirHow: { phone: "Teléfono", fax: "Fax", online: "Formulario en línea", other: "Otra forma" },
+  sirAgency: {
+    police: "Policía",
+    aps: "Servicios de Protección para Adultos",
+    cps: "Servicios de Protección Infantil",
+    ccl: "Licencias de Cuidado Comunitario",
+    ombudsman: "Defensor de cuidado a largo plazo",
+    other: "Otra",
+  },
+  specialReportState: { to_confirm: "Por confirmar", confirmed: "Confirmado", not_needed: "No hace falta", withdrawn: "Retirado" },
   clientTab: {
     overview: "Resumen",
     profile: "Perfil",
@@ -1602,6 +1650,7 @@ const es: Terms = {
     company_event: "Evento del calendario",
     calendar_connection: "Conexión de calendario",
     place_assignment: "Asignación a un centro o socio",
+    special_report: "Informe de incidente especial",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",

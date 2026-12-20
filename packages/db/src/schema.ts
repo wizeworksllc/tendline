@@ -40,6 +40,10 @@ import {
   FOLLOW_UP_KINDS,
   TASK_REPEATS,
   INCIDENT_KIND_DEFAULTS,
+  SIR_AGENCIES,
+  SIR_ANSWERS,
+  SIR_HOW,
+  SPECIAL_REPORT_STATES,
   REFERRAL_SOURCES,
   REFERRAL_STATUSES,
   REFERRAL_URGENCIES,
@@ -222,6 +226,10 @@ export const regionalCenters = app.table("regional_centers", {
   layoutCheckedOn: date("layout_checked_on"),
   vendorContactName: text("vendor_contact_name"),
   vendorContactPhone: text("vendor_contact_phone"),
+  /** 0171 (D-102): where the center takes special incident reports. */
+  sirPhone: text("sir_phone"),
+  sirFax: text("sir_fax"),
+  sirFormUrl: text("sir_form_url"),
   active: boolean("active").notNull().default(true),
   ...audit,
 });
@@ -683,7 +691,54 @@ export const incidents = app.table("incidents", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   reviewedBy: uuid("reviewed_by"),
   reviewNote: text("review_note").notNull().default(""),
+  /** 0171 (D-102): "Did any of these happen?" Empty: none of these. Null: reported before the question. */
+  sirAnswers: text("sir_answers", { enum: SIR_ANSWERS }).array(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** QA-05, QA-06 (D-102): an incident's special report to the Regional Center (migration 0171). Only the office sees it. */
+export const specialReports = app.table("special_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  incidentId: uuid("incident_id").notNull(),
+  state: text("state", { enum: SPECIAL_REPORT_STATES }).notNull().default("to_confirm"),
+  learnedAt: timestamp("learned_at", { withTimezone: true }).notNull(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decidedBy: uuid("decided_by"),
+  decidedNote: text("decided_note").notNull().default(""),
+  firstHow: text("first_how", { enum: SIR_HOW }),
+  firstAt: timestamp("first_at", { withTimezone: true }),
+  firstBy: uuid("first_by"),
+  firstRef: text("first_ref").notNull().default(""),
+  written: jsonb("written").$type<Record<string, unknown>>().notNull().default({}),
+  sentHow: text("sent_how", { enum: SIR_HOW }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  sentBy: uuid("sent_by"),
+  sentRef: text("sent_ref").notNull().default(""),
+  sentTo: uuid("sent_to").array().notNull().default(sql`'{}'`),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  withdrawnBy: uuid("withdrawn_by"),
+  withdrawnReason: text("withdrawn_reason").notNull().default(""),
+  withdrawnHow: text("withdrawn_how", { enum: SIR_HOW }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** D-102: another agency told, or an update after the written report. Kept, never changed. */
+export const specialReportEntries = app.table("special_report_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  reportId: uuid("report_id").notNull(),
+  kind: text("kind", { enum: ["agency", "update"] }).notNull(),
+  agency: text("agency", { enum: SIR_AGENCIES }),
+  office: text("office").notNull().default(""),
+  how: text("how", { enum: SIR_HOW }),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+  by: uuid("by").notNull(),
+  number: text("number").notNull().default(""),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
 });
 
 /** QA-01: the staff who were there (migration 0145). */

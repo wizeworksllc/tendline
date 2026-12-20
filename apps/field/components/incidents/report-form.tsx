@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Alert, AlertDescription, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Heading, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
-import { INCIDENT_MAX, type Incident, type IncidentAnswer, type IncidentInput, type IncidentOptions } from "@tendline/contracts";
+import { INCIDENT_MAX, SIR_ANSWERS, type Incident, type IncidentAnswer, type IncidentInput, type IncidentOptions, type SirAnswer } from "@tendline/contracts";
 import { DateField } from "@tendline/ui/date-field";
-import { CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
+import { AlertTriangle, CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
 import { sendIncident } from "@/app/incidents/actions";
 import { kindName } from "@/app/incidents/kind";
 import { ActionFooter } from "@/components/action-footer";
-import { OnePick } from "@/components/crisis/picks";
+import { ManyPick, OnePick } from "@/components/crisis/picks";
 import { useDoneBar } from "@/components/done-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
@@ -17,6 +17,8 @@ import { clientName } from "@/lib/format";
 import { incidentsHref } from "@/lib/incidents";
 
 type Hurt = "yes" | "no";
+/** D-102: an answer to "Did any of these happen?", or None of these. */
+type Sir = SirAnswer | "none";
 
 /** A red line under the field that is missing, said again in the footer. */
 function Miss({ id, show, children }: { id: string; show: boolean; children: ReactNode }) {
@@ -62,6 +64,11 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
   const [hurt, setHurt] = useState<Hurt | null>(was ? (was.injuries ? "yes" : "no") : null);
   const [injuries, setInjuries] = useState(was?.injuries ?? "");
   const [did, setDid] = useState(was?.actionTaken ?? "");
+  // A report from before the question starts unanswered.
+  const [sir, setSir] = useState<Sir[]>(was?.sirAnswers ? (was.sirAnswers.length ? was.sirAnswers : ["none"]) : []);
+  // None of these stands alone: choosing it clears the rest, and choosing one of the rest clears it.
+  const pickSir = (next: Sir[]) => setSir(next.includes("none") && !sir.includes("none") ? ["none"] : next.filter((x) => x !== "none"));
+  const flagged = sir.some((x) => x !== "none");
   const people = options.people.map((p) => ({ value: p.id, label: p.name }));
   // A kind the agency has since hidden stays on a report that has it.
   const kinds = was && !options.kinds.some((k) => k.id === was.kind.id) ? [was.kind, ...options.kinds] : options.kinds;
@@ -72,6 +79,7 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
     !what.trim() && ("what" as const),
     !hurt && ("hurt" as const),
     hurt === "yes" && !injuries.trim() && ("injuries" as const),
+    !sir.length && ("sir" as const),
   ].filter((x): x is IncidentAnswer => !!x);
   const stop = tried && missing.length > 0;
   const miss = (m: IncidentAnswer) => tried && missing.includes(m);
@@ -97,6 +105,7 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
       whatHappened: what.trim(),
       injuries: hurt === "yes" ? injuries.trim() : "",
       actionTaken: did.trim(),
+      sirAnswers: sir.filter((x): x is SirAnswer => x !== "none"),
     };
     start(async () => {
       const r = await sendIncident(was?.id ?? null, body);
@@ -193,6 +202,18 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
               <Miss id="incident-injuries-miss" show={miss("injuries")}>{w.writeInjury}</Miss>
             </Field>
           )}
+          <Fieldset className="flex flex-col gap-2">
+            <FieldsetLegend className="font-semibold">{w.sirQuestion}</FieldsetLegend>
+            <span className="-mt-1 text-sm text-secondary">{w.sirHint}</span>
+            <ManyPick label={w.sirQuestion} value={sir} choices={[...SIR_ANSWERS.map((a) => ({ value: a, text: terms.sirAnswer[a] })), { value: "none" as const, text: w.sirNone }]} onPick={pickSir} />
+            <Miss id="incident-sir-miss" show={miss("sir")}>{w.chooseSir}</Miss>
+            {flagged && (
+              <Alert color="warning" variant="soft">
+                <AlertTriangle aria-hidden />
+                <AlertDescription>{w.sirNote}</AlertDescription>
+              </Alert>
+            )}
+          </Fieldset>
           <Field>
             <FieldLabel className="font-semibold">{w.didLabel} <OptionalMark /></FieldLabel>
             <FieldControl render={<Textarea rows={2} maxLength={INCIDENT_MAX.actionTaken} />} value={did} onChange={(e) => setDid(e.currentTarget.value)} placeholder={w.didHolder} />

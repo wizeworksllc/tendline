@@ -21,7 +21,7 @@ export function OnePick<T extends string>({ label, value, choices, onPick }: { l
 }
 
 /** The same chips, any number of them. */
-function ManyPick<T extends string>({ label, value, choices, onPick }: { label: string; value: readonly T[]; choices: readonly { value: T; text: string }[]; onPick: (v: T[]) => void }) {
+export function ManyPick<T extends string>({ label, value, choices, onPick }: { label: string; value: readonly T[]; choices: readonly { value: T; text: string }[]; onPick: (v: T[]) => void }) {
   return (
     <Filter role="group" aria-label={label} color="primary" value="" showReset={false} className="flex-wrap">
       {choices.map((c) => {

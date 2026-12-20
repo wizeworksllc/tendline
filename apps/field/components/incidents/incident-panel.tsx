@@ -45,6 +45,7 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
             <MetadataItem label={w.client}>{clientText(x, w) ?? dim(w.noClient)}</MetadataItem>
             <MetadataItem label={w.whatHappened}>{block(x.whatHappened)}</MetadataItem>
             <MetadataItem label={w.injuries}>{x.injuries ? block(x.injuries) : dim(w.noOneHurt)}</MetadataItem>
+            {x.sirAnswers && <MetadataItem label={w.sirQuestion}>{x.sirAnswers.length ? <ul className="flex flex-col gap-0.5">{x.sirAnswers.map((a) => <li key={a}>{terms.sirAnswer[a]}</li>)}</ul> : w.sirNone}</MetadataItem>}
             <MetadataItem label={w.actionTaken}>{x.actionTaken ? block(x.actionTaken) : dim(w.notWritten)}</MetadataItem>
             <MetadataItem label={w.staff}>{there}</MetadataItem>
           </MetadataList>
