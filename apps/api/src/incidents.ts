@@ -7,7 +7,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, clients, incidentKinds, incidents, incidentStaff, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, facilities, facilitySessions, incidentKinds, incidents, incidentStaff, notifications, staff, stillWorking, tasks, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   INCIDENT_KIND_DEFAULTS,
   INCIDENT_MAX,
@@ -48,6 +48,7 @@ export const reviewsAll = (roles: readonly string[]) => roles.includes("owner") 
 
 const reporters = alias(staff, "reporter");
 const reviewers = alias(staff, "reviewer");
+const supervisors = alias(staff, "supervisor");
 
 type KindRow = typeof incidentKinds.$inferSelect;
 export const kindOut = (k: Pick<KindRow, "id" | "code" | "nameEn" | "nameEs" | "active">): IncidentKind => ({
@@ -110,6 +111,25 @@ export async function incidentCounts(tx: Tx, me: string | null, all: boolean): P
   return { waiting: n!.waiting, overdueActions: n!.overdue, reviews: n!.reviews };
 }
 
+/** QA-01: the visit or facility session the person is checked into, so a report starts with who and where. */
+async function underWayOf(tx: Tx, me: string | null): Promise<IncidentOptions["underWay"]> {
+  if (!me) return null;
+  const [v] = await tx
+    .select({ clientId: visits.clientId, location: visits.locationType, facility: facilities.name })
+    .from(visits)
+    .leftJoin(facilities, eq(facilities.id, visits.facilityId))
+    .where(and(eq(visits.staffId, me), eq(visits.status, "in_progress"), isNull(visits.checkOutAt)))
+    .limit(1);
+  if (v) return { clientId: v.clientId, location: v.location, facility: v.facility ?? null };
+  const [s] = await tx
+    .select({ facility: facilities.name })
+    .from(facilitySessions)
+    .innerJoin(facilities, eq(facilities.id, facilitySessions.facilityId))
+    .where(and(eq(facilitySessions.staffId, me), eq(facilitySessions.status, "in_progress")))
+    .limit(1);
+  return s ? { clientId: null, location: "facility", facility: s.facility } : null;
+}
+
 export function incidentRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -126,11 +146,13 @@ export function incidentRoutes(db: Db) {
         named: namedFor(reader),
         reporter: { id: reporters.id, name: reporters.name, supervisorId: reporters.supervisorId },
         reviewer: reviewers.name,
+        supervisor: { id: supervisors.id, name: supervisors.name },
       })
       .from(incidents)
       .innerJoin(incidentKinds, eq(incidentKinds.id, incidents.kindId))
       .innerJoin(reporters, eq(reporters.id, incidents.reportedBy))
       .leftJoin(reviewers, eq(reviewers.id, incidents.reviewedBy))
+      .leftJoin(supervisors, eq(supervisors.id, reporters.supervisorId))
       // The clients table's own policy hides a client the reader does not see.
       .leftJoin(clients, eq(clients.id, incidents.clientId))
       .where(eq(incidents.id, id));
@@ -160,6 +182,7 @@ export function incidentRoutes(db: Db) {
       dueOn: a.t.dueOn,
       state: a.state,
       done: a.t.doneAt ? { at: split(a.done)!, by: a.finisher ?? null, note: a.t.doneNote } : null,
+      yours: a.t.assigneeId === reader.me,
       can: {
         finish: a.t.doneAt === null && (review || a.t.assigneeId === reader.me || a.t.createdBy === reader.me),
         remove: a.t.doneAt === null && (reader.all || a.t.createdBy === reader.me),
@@ -178,7 +201,9 @@ export function incidentRoutes(db: Db) {
       actionTaken: i.actionTaken,
       reportedBy: { id: row.reporter.id, name: row.reporter.name },
       reportedAt: split(row.reported)!,
+      mine: i.reportedBy === reader.me,
       review: i.reviewedAt ? { at: split(row.reviewed)!, by: row.reviewer ?? null, note: i.reviewNote } : null,
+      supervisor: row.supervisor?.id ? { id: row.supervisor.id, name: row.supervisor.name } : null,
       actions,
       can: { edit: open && (i.reportedBy === reader.me || reader.all), review, act: review },
     };
@@ -246,7 +271,11 @@ export function incidentRoutes(db: Db) {
         .orderBy(asc(clients.lastName), asc(clients.firstName));
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "incident_options", count: list.length }));
       const [n] = await tx.execute<{ now: string }>(sql`select ${viewerNow} as now`);
-      return { now: split(n!.now)!, kinds, people, clients: list };
+      const me = c.var.userId ?? null;
+      const [boss] = me
+        ? await tx.select({ id: supervisors.id, name: supervisors.name }).from(staff).innerJoin(supervisors, eq(supervisors.id, staff.supervisorId)).where(eq(staff.id, me))
+        : [];
+      return { now: split(n!.now)!, kinds, people, clients: list, supervisor: boss ?? null, underWay: await underWayOf(tx, me) };
     });
     return c.json(body);
   });
@@ -285,6 +314,9 @@ export function incidentRoutes(db: Db) {
           named: namedFor(reader),
           reporter: { id: reporters.id, name: reporters.name },
           open: sql<number>`(select count(*) from app.tasks t where t.incident_id = ${incidents.id} and t.done_at is null)::int`,
+          myDue: sql<string | null>`(select min(t.due_on)::text from app.tasks t where t.incident_id = ${incidents.id} and t.done_at is null and t.assignee_id = ${me}::uuid)`,
+          myState: sql<TaskState | null>`(select case when min(t.due_on) < app.viewer_today() then 'overdue' when min(t.due_on) <= app.viewer_today() + 2 then 'due_soon' else 'open' end
+            from app.tasks t where t.incident_id = ${incidents.id} and t.done_at is null and t.assignee_id = ${me}::uuid having count(*) > 0)`,
         })
         .from(incidents)
         .innerJoin(incidentKinds, eq(incidentKinds.id, incidents.kindId))
@@ -307,9 +339,17 @@ export function incidentRoutes(db: Db) {
         reportedBy: x.reporter,
         reviewed: x.i.reviewedAt !== null,
         openActions: x.open,
+        mine: x.i.reportedBy === reader.me,
+        myAction: x.myDue && x.myState ? { dueOn: x.myDue, state: x.myState } : null,
       }));
       const { reviews } = await incidentCounts(tx, reader.me, reader.all);
-      return { items, counts, page: Math.min(page, pages), pages, reviews };
+      // The incidents' own policy keeps this to those the reader sees.
+      const [held] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(tasks)
+        .innerJoin(incidents, eq(incidents.id, tasks.incidentId))
+        .where(and(scope, eq(tasks.assigneeId, me), isNull(tasks.doneAt)));
+      return { items, counts, page: Math.min(page, pages), pages, reviews, myActions: held!.n };
     });
     return c.json(body);
   });

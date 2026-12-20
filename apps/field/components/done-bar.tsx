@@ -4,39 +4,41 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
 import { CircleCheck } from "@tendline/ui/icons";
-import { useWords } from "@/components/lang";
 
 interface Said {
   title: string;
   text: string;
-  /** The signed note on its new tab. */
+  /** What was done, on its own address. */
   href: string;
 }
-interface Signed {
+interface Done {
   said: Said | null;
   show: (said: Said | null) => void;
 }
 
-const Context = createContext<Signed | null>(null);
+const Context = createContext<Done | null>(null);
 
-/** The bar's setter, or null on a screen outside Session notes (the visit's own note). */
-export const useNoteSigned = () => useContext(Context);
+/** The bar's setter, or null on a screen outside a list that has the bar (the visit's own note). */
+export const useDoneBar = () => useContext(Context);
 
-/** VISIT-19 (D-99): signing locks the note, so there is no Undo; the bar says it went and opens it. It stays until the person leaves Session notes. */
-export function NoteSignedProvider({ children }: { children: ReactNode }) {
+/**
+ * VISIT-19 (D-99), QA-01 (D-100): something that cannot be undone, a note signed or a
+ * report sent, leaves its list or moves in it, so the bar says it went and opens it.
+ * It stays until the person leaves the list's pages.
+ */
+export function DoneBarProvider({ children }: { children: ReactNode }) {
   const [said, setSaid] = useState<Said | null>(null);
-  const value = useMemo<Signed>(() => ({ said, show: setSaid }), [said]);
+  const value = useMemo<Done>(() => ({ said, show: setSaid }), [said]);
   return <Context value={value}>{children}</Context>;
 }
 
-/** Above the dock on a phone; above the list from 1024 px. */
-export function SignedBar() {
-  const { t } = useWords();
-  const signed = useNoteSigned();
+/** Above the dock on a phone; above the list from 1024 px. `label`: the button's word, Open. */
+export function DoneBar({ label }: { label: string }) {
+  const done = useDoneBar();
   // Button types its ref as a button; rendered as a link it holds the link, which focuses the same.
   const link = useRef<HTMLButtonElement>(null);
-  const said = signed?.said;
-  // The note that was signed has left the list, so the keyboard goes to the bar.
+  const said = done?.said;
+  // What was done has left the list or moved in it, so the keyboard goes to the bar.
   useEffect(() => {
     if (said) link.current?.focus({ preventScroll: true });
   }, [said]);
@@ -51,7 +53,7 @@ export function SignedBar() {
         </AlertContent>
         <AlertActions>
           <Button ref={link} render={<Link href={said.href} />}>
-            {t.notes.open}
+            {label}
           </Button>
         </AlertActions>
       </Alert>

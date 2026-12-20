@@ -9,7 +9,7 @@ import { CrisisLine } from "@/components/visit/visit-bar";
 import { clientName } from "@/lib/format";
 
 const crisisPlanOf = (k: MyClient) => `/plans/${k.crisisPlanId}?from=/individuals/${k.client.id}`;
-const reportAbout = (k: MyClient) => `/incidents/new?client=${k.client.id}`;
+const reportAbout = (k: MyClient) => `/incidents?report=new&about=${k.client.id}`;
 
 /**
  * VISIT-23: whose page this is, above every tab. Under 1024 px the way back,

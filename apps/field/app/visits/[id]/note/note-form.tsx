@@ -34,7 +34,7 @@ import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { ReadOnlyNote } from "@/components/read-only-note";
-import { useNoteSigned } from "@/components/notes/signed-bar";
+import { useDoneBar } from "@/components/done-bar";
 import { useBeforeEnd, useNoteProgress } from "@/components/visit/running-visit";
 import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
@@ -77,7 +77,7 @@ export function NoteForm({
 }) {
   const router = useRouter();
   const { t, terms, f } = useWords();
-  const signedBar = useNoteSigned();
+  const signedBar = useDoneBar();
   const [page, setPage] = useState(initial);
   const [answers, setAnswers] = useState<NoteAnswers>(initial.note?.answers ?? {});
   const [saving, setSaving] = useState<Saving>({ state: "saved" });

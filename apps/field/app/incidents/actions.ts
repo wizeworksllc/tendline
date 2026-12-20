@@ -1,31 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import type { Incident, IncidentInput } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 
-const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+export type SendResult = { error: string } | { id: string; supervisor: string | null };
 
-/** QA-01: a report from the consultant app; opens it once sent. */
-export async function reportIncident(_prev: { error: string } | null, form: FormData): Promise<{ error: string } | null> {
-  const body = {
-    occurredOn: text(form, "occurredOn"),
-    occurredTime: text(form, "occurredTime"),
-    place: text(form, "place"),
-    kindId: text(form, "kindId"),
-    clientId: text(form, "clientId") || null,
-    staffIds: form.getAll("staffIds").map(String).filter(Boolean),
-    whatHappened: text(form, "whatHappened"),
-    injuries: text(form, "injuries"),
-    actionTaken: text(form, "actionTaken"),
-  };
-  const res = await api("/incidents", { method: "POST", body: JSON.stringify(body) });
+/** QA-01 (D-100): send a new report (`id` null), or change one until it is reviewed. The screen moves on and shows the bar. */
+export async function sendIncident(id: string | null, body: IncidentInput): Promise<SendResult> {
+  const res = await api(id ? `/incidents/${encodeURIComponent(id)}` : "/incidents", { method: id ? "PATCH" : "POST", body: JSON.stringify(body) });
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
     return { error: err?.error?.message ?? (await getWords()).t.incidents.notSent };
   }
-  const { id } = (await res.json()) as { id: string };
+  const x = (await res.json()) as Incident;
   revalidatePath("/incidents", "layout");
-  redirect(`/incidents/${id}`);
+  return { id: x.id, supervisor: x.supervisor?.name ?? null };
 }

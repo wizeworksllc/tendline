@@ -152,7 +152,7 @@ export function IncidentsCard({ id, list, words: { t, f, terms, lang }, classNam
             <ListRow key={x.id} className="row-link-host min-h-14 items-center gap-3 px-2 py-2">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Link href={`/incidents/${x.id}`} className="row-link font-semibold text-base-content no-underline">{kindName(x.kind, lang, terms)}</Link>
+                  <Link href={`/incidents?open=${x.id}`} className="row-link font-semibold text-base-content no-underline">{kindName(x.kind, lang, terms)}</Link>
                   <StateLabel text={x.reviewed ? t.incidents.reviewed : t.incidents.waiting} tone={x.reviewed ? "ok" : "muted"} size="sm" />
                 </span>
                 <span className="text-sm text-secondary">{f.label(f.longDay(x.occurredAt.day))}</span>

@@ -1,6 +1,6 @@
 // Incidents and corrective actions (QA-01 to QA-04, D-76). The words for each
 // value are in @tendline/i18n; these are the codes stored.
-import type { LocalTime } from "./index.ts";
+import type { LocalTime, VisitLocation } from "./index.ts";
 import type { TaskClient, TaskState } from "./tasks.ts";
 
 /** QA-01: the kinds every agency starts with. The agency hides any and adds its own (Settings: Incident kinds). */
@@ -10,6 +10,14 @@ export type IncidentKindCode = (typeof INCIDENT_KIND_DEFAULTS)[number];
 /** QA-02: waiting for review, reviewed, every one the reader sees, and the ones the reader reported. */
 export const INCIDENT_VIEWS = ["waiting", "reviewed", "all", "mine"] as const;
 export type IncidentView = (typeof INCIDENT_VIEWS)[number];
+
+/** The consultant app's two tabs (D-100): what still waits, and what was reviewed. */
+export const FIELD_INCIDENT_TABS = ["waiting", "reviewed"] as const satisfies readonly IncidentView[];
+export type FieldIncidentTab = (typeof FIELD_INCIDENT_TABS)[number];
+
+/** The answers a report cannot be sent without, in the form's order (D-100). */
+export const INCIDENT_ANSWERS = ["place", "kind", "what", "hurt", "injuries"] as const;
+export type IncidentAnswer = (typeof INCIDENT_ANSWERS)[number];
 
 export const INCIDENT_PAGE_SIZE = 50;
 export const INCIDENT_MAX = { place: 200, what: 4000, injuries: 2000, actionTaken: 2000, reviewNote: 2000, kindName: 60, staff: 20 } as const;
@@ -31,6 +39,8 @@ export interface CorrectiveAction {
   dueOn: string;
   state: TaskState;
   done: { at: LocalTime; by: string | null; note: string } | null;
+  /** The reader holds it. */
+  yours: boolean;
   can: { finish: boolean; remove: boolean };
 }
 
@@ -50,7 +60,11 @@ export interface Incident {
   actionTaken: string;
   reportedBy: { id: string; name: string };
   reportedAt: LocalTime;
+  /** The reader reported it. */
+  mine: boolean;
   review: { at: LocalTime; by: string | null; note: string } | null;
+  /** The reporter's supervisor, who reviews it with the office; null when they have none. */
+  supervisor: { id: string; name: string } | null;
   actions: CorrectiveAction[];
   /** edit: the reporter or the office, until it is reviewed. review: Owner, Operations or the reporter's supervisor, not the reporter. */
   can: { edit: boolean; review: boolean; act: boolean };
@@ -67,6 +81,10 @@ export interface IncidentRow {
   reviewed: boolean;
   /** Corrective actions not done yet. */
   openActions: number;
+  /** The reader reported it. */
+  mine: boolean;
+  /** The reader's own corrective action on it that is not done, the soonest due. */
+  myAction: { dueOn: string; state: TaskState } | null;
 }
 
 export interface IncidentList {
@@ -76,6 +94,8 @@ export interface IncidentList {
   pages: number;
   /** The reader reviews incidents (Owner, Operations, or a supervisor of anyone). */
   reviews: boolean;
+  /** Corrective actions the reader holds and has not done, on the incidents in scope. */
+  myActions: number;
 }
 
 /** POST /api/v1/incidents, and PATCH (the fields sent change). occurredOn and occurredTime are on the agency's clock. */
@@ -110,6 +130,10 @@ export interface IncidentOptions {
   kinds: IncidentKind[];
   people: { id: string; name: string }[];
   clients: { id: string; firstName: string; lastName: string }[];
+  /** The reader's supervisor, who reviews the report with the office. */
+  supervisor: { id: string; name: string } | null;
+  /** The visit or facility session the reader is checked into, to start the report from: who and where. */
+  underWay: { clientId: string | null; location: VisitLocation; facility: string | null } | null;
 }
 
 /** POST /api/v1/settings/incident-kinds, and PATCH (the fields sent change). */
