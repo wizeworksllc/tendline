@@ -27,6 +27,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import { FieldMessage } from "@tendline/ui/field-message";
 import { DateField } from "@tendline/ui/date-field";
+import { useKeepFields } from "@tendline/ui/keep-fields";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { useWords } from "./lang";
 import { guardAction } from "@tendline/ui/app-updated";
@@ -110,6 +111,9 @@ function DialogForm({
   const { t } = useWords();
   const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
   const form = useRef<HTMLFormElement>(null);
+  useKeepFields(form);
+  // The answer whose warning is ticked. A new warning starts with no tick.
+  const [understood, setUnderstood] = useState<FormState | null>(null);
   // The fields the person has changed since this answer: their errors are gone.
   const [cleared, setCleared] = useState<{ from: FormState; names: string[] }>({ from: state, names: [] });
   const gone = cleared.from === state ? cleared.names : [];
@@ -132,7 +136,7 @@ function DialogForm({
         <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
           <span className="whitespace-pre-line">{state.warning}</span>
           {/* AUTH-05: the next save goes ahead only with this ticked. */}
-          <Checkbox name="acknowledge" value="yes" required color="warning">
+          <Checkbox name="acknowledge" value="yes" checked={understood === state} onChange={(e) => setUnderstood(e.target.checked ? state : null)} required color="warning">
             {t.shared.form.understand}
           </Checkbox>
         </Alert>
