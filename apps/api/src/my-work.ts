@@ -2,25 +2,31 @@
 // and mileage and expenses of the signed-in person, whatever role they hold.
 // Everyone reads only their own here. Reads that name clients are audited.
 import { Hono, type Context } from "hono";
-import { and, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
-import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { NOTE_VIEWS, NOTES_APPROVED_DAYS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyNotes, type MySchedule, type MyStatus, type MyTravel, type NoteView, type TravelRow } from "@tendline/contracts";
+import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
+import { auditEvents, facilitySessions, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { NOTE_GROUPS, NOTE_VIEWS, NOTES_APPROVED_DAYS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyNoteRow, type MyNotes, type NoteGroup, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type NoteView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
-import { addDays, dayStart, mondayOf, viewerToday } from "./time.ts";
-import { rowsQuery, summaryOut } from "./visits.ts";
+import { agencyRules } from "./holidays.ts";
+import { answeredOf } from "./session-notes.ts";
+import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
+import { historyOf, rowsQuery, summaryOut } from "./visits.ts";
 
 const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** A visit by where its note stands: checked out and not signed, sent back, waiting for the office, or done. */
-const NOTE: Record<NoteView, SQL> = {
-  to_finish: and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt))!,
+const NOTE = {
+  unsigned: and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt))!,
   sent_back: eq(visits.status, "sent_back"),
   review: eq(visits.status, "submitted"),
   approved: and(inArray(visits.status, ["approved", "billed", "locked"]), sql`${visits.scheduledStart} > now() - make_interval(days => ${NOTES_APPROVED_DAYS}::int)`)!,
 };
+/** The notes a tab lists. */
+const VIEW: Record<NoteView, SQL> = { todo: or(NOTE.unsigned, NOTE.sent_back)!, review: NOTE.review, approved: NOTE.approved };
+/** An unsigned note is late the agency's hours after check-out (D-42). */
+const lateAfter = (hours: number) => sql`${visits.checkOutAt} < now() - make_interval(hours => ${hours}::int)`;
 
 export function myWorkRoutes(db: Db) {
   const r = new Hono<Env>();
@@ -43,7 +49,7 @@ export function myWorkRoutes(db: Db) {
       const [owed] = await tx
         .select({ n: sql<number>`count(*)::int` })
         .from(visits)
-        .where(and(eq(visits.staffId, me), sql`(${NOTE.to_finish} or ${NOTE.sent_back})`));
+        .where(and(eq(visits.staffId, me), VIEW.todo));
       return { underWay: visit ? { kind: "visit", minutes: visit.minutes } : session ? { kind: "session", minutes: session.minutes } : null, notes: owed!.n };
     });
     return c.json(body);
@@ -79,19 +85,68 @@ export function myWorkRoutes(db: Db) {
     return c.json(body);
   });
 
+  // VISIT-19 (D-99): To do is every note owed, sent back first, then late, then
+  // to finish; In review and Approved are the signed ones. Approved narrows to
+  // one individual with ?client.
   r.get("/me/notes", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your session notes");
-    const view = NOTE_VIEWS.find((v) => v === c.req.query("view")) ?? "to_finish";
+    const view = NOTE_VIEWS.find((v) => v === c.req.query("view")) ?? "todo";
+    const asked = c.req.query("client");
     const body = await inTenant(c, async (tx): Promise<MyNotes> => {
-      const n = (v: NoteView) => sql<number>`(count(*) filter (where ${NOTE[v]}))::int`;
+      const { noteOverdueHours: hours } = await agencyRules(tx);
+      const late = and(NOTE.unsigned, lateAfter(hours))!;
+      const GROUP: Record<NoteGroup, SQL> = { sent_back: NOTE.sent_back, late, to_finish: and(NOTE.unsigned, not(lateAfter(hours)))!, review: NOTE.review, approved: NOTE.approved };
+      const n = (g: NoteGroup) => sql<number>`(count(*) filter (where ${GROUP[g]}))::int`;
       const [counts] = await tx
-        .select({ to_finish: n("to_finish"), sent_back: n("sent_back"), review: n("review"), approved: n("approved") })
+        .select({ sent_back: n("sent_back"), late: n("late"), to_finish: n("to_finish"), review: n("review"), approved: n("approved") })
         .from(visits)
         .where(eq(visits.staffId, me));
-      const items = (await rowsQuery(tx, and(eq(visits.staffId, me), NOTE[view]))).map(summaryOut);
+      const rows = (await rowsQuery(tx, and(eq(visits.staffId, me), VIEW[view]))).map(summaryOut);
+      const ids = rows.map((v) => v.id);
+      // What each row says: its group, when it falls due, when it was signed and approved.
+      const facts = ids.length
+        ? await tx
+            .select({
+              id: visits.id,
+              late: sql<boolean>`coalesce(${late}, false)`,
+              due: local(sql`${visits.checkOutAt} + make_interval(hours => ${hours}::int)`),
+              signed: local(sql`(select n.signed_at from app.session_notes n where n.visit_id = ${visits.id} order by n.version desc limit 1)`),
+              approved: local(sql`(select a.decided_at from app.approvals a where a.visit_id = ${visits.id} and a.decision in ('approved', 'auto_approved') order by a.decided_at desc limit 1)`),
+            })
+            .from(visits)
+            .where(inArray(visits.id, ids))
+        : [];
+      const fact = new Map(facts.map((x) => [x.id, x]));
+      const groupOf = (v: VisitSummary): NoteGroup =>
+        v.status === "sent_back" ? "sent_back" : v.status === "submitted" ? "review" : view === "approved" ? "approved" : fact.get(v.id)!.late ? "late" : "to_finish";
+      const clients = view === "approved" ? [...new Map(rows.map((v) => [v.client.id, { id: v.client.id, firstName: v.client.firstName, lastName: v.client.lastName }])).values()].sort((a, b) => a.firstName.localeCompare(b.firstName) || a.lastName.localeCompare(b.lastName)) : [];
+      const client = clients.some((x) => x.id === asked) ? asked! : null;
+      const shown = rows.filter((v) => !client || v.client.id === client);
+      const items: MyNoteRow[] = [];
+      for (const v of shown) {
+        const group = groupOf(v);
+        const owed = group === "sent_back" || group === "late" || group === "to_finish";
+        const f = fact.get(v.id)!;
+        items.push({
+          visit: v,
+          group,
+          answered: owed ? await answeredOf(tx, v.id) : null,
+          dueAt: owed && group !== "sent_back" ? split(f.due) : null,
+          sentBack: group === "sent_back" ? ((await historyOf(tx, v.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
+          signedAt: owed && group !== "sent_back" ? null : split(f.signed),
+          approvedAt: group === "approved" ? split(f.approved) : null,
+        });
+      }
+      // Owed notes run in their groups' order, oldest first in each; approved, the newest first.
+      if (view === "todo") items.sort((a, b) => NOTE_GROUPS.indexOf(a.group) - NOTE_GROUPS.indexOf(b.group));
+      if (view === "approved") items.reverse();
+      const [reviewer = null] = await tx
+        .select({ id: staff.id, name: staff.name })
+        .from(staff)
+        .where(sql`${staff.id} = (select s.supervisor_id from app.staff s where s.id = ${me})`);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_notes:${view}`, count: items.length }));
-      return { view, counts: counts!, items: view === "approved" ? items.reverse() : items, today: await todayOf(tx) };
+      return { view, counts: counts!, items, today: await todayOf(tx), reviewer, clients, client };
     });
     return c.json(body);
   });

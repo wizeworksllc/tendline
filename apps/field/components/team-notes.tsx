@@ -84,7 +84,7 @@ export function NotesList({ notes, base, about, text, who = false, words: { t, f
                   <th scope="col">{w.service}</th>
                   <th scope="col">{w.staff}</th>
                   <th scope="col">{w.state}</th>
-                  <th scope="col" className="w-px"><span className="sr-only">{t.notes.open}</span></th>
+                  <th scope="col" className="w-px"><span className="sr-only">{t.notes.openNote}</span></th>
                 </tr>
               </thead>
               <tbody>

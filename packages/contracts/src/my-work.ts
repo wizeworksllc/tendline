@@ -1,6 +1,6 @@
 // The consultant app's own lists (NAV-15, D-91): the schedule, session notes,
 // and mileage and expenses of the signed-in person, and what the sidebar says.
-import type { ExpenseCategory, FacilitySession, VisitSummary } from "./index.ts";
+import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, VisitSummary } from "./index.ts";
 
 /** GET /api/v1/me/status: what the consultant app's sidebar shows beside the counts of /me/nav-counts. */
 export interface MyStatus {
@@ -30,18 +30,48 @@ export interface MySchedule {
   sessions: FacilitySession[];
 }
 
-/** Where a session note stands for the person who writes it. */
-export const NOTE_VIEWS = ["to_finish", "sent_back", "review", "approved"] as const;
+/**
+ * The tabs of Session notes (VISIT-19, D-99): every note the person owes in one
+ * list, the signed ones waiting for review, and the approved ones.
+ */
+export const NOTE_VIEWS = ["todo", "review", "approved"] as const;
 export type NoteView = (typeof NOTE_VIEWS)[number];
+/** The groups of the lists, in the order they show: To do runs sent back, late, then to finish. */
+export const NOTE_GROUPS = ["sent_back", "late", "to_finish", "review", "approved"] as const;
+export type NoteGroup = (typeof NOTE_GROUPS)[number];
+/** The groups of notes the person still owes: To do, and the sidebar's count. */
+export const NOTE_OWED_GROUPS = ["sent_back", "late", "to_finish"] as const satisfies readonly NoteGroup[];
 /** Approved notes go back this far; the older ones are on each individual's record. */
 export const NOTES_APPROVED_DAYS = 90;
 
-/** GET /api/v1/me/notes?view: the person's own visits by where the note stands. The oldest owed comes first; approved, the newest. */
+/** One visit on Session notes, with what the list says about its note. */
+export interface MyNoteRow {
+  visit: VisitSummary;
+  group: NoteGroup;
+  /** The required answers given, of those the note needs; null before the service has a template. Owed notes only. */
+  answered: { done: number; of: number } | null;
+  /** When an unsigned note is overdue: check-out plus the agency's hours (D-42). Null once signed. */
+  dueAt: LocalTime | null;
+  /** APPR-02: the latest send-back, while the note is sent back. */
+  sentBack: ApprovalEntry | null;
+  /** When the person signed the newest version; null until then. */
+  signedAt: LocalTime | null;
+  /** When it was approved, by a person or automatically; the visit's approvedBy names the person. */
+  approvedAt: LocalTime | null;
+}
+
+/** GET /api/v1/me/notes?view&client: the person's own visits by where the note stands. Owed notes come oldest first in their groups; approved, the newest. */
 export interface MyNotes {
   view: NoteView;
-  counts: Record<NoteView, number>;
-  items: VisitSummary[];
+  /** How many in each group, whichever tab is open. */
+  counts: Record<NoteGroup, number>;
+  items: MyNoteRow[];
   today: string;
+  /** Who reviews the person's notes: their supervisor, when they have one. */
+  reviewer: { id: string; name: string } | null;
+  /** Approved: the individuals the approved notes are about, to narrow the list by one (`client`). */
+  clients: { id: string; firstName: string; lastName: string }[];
+  client: string | null;
 }
 
 /** One visit or session's mileage and expenses. */

@@ -6,7 +6,7 @@ import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { NOTE_OPEN_STATUSES, PLAN_TYPES, ROLE_ACCESS, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
-import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
+import { cleanNoteAnswers, needsAnswer, shortFields, tooShort, unansweredFields } from "@tendline/domain";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
 import { aiPackWords, fieldFormat, signImpactWords, terms } from "@tendline/i18n";
@@ -140,6 +140,16 @@ async function page(tx: Tx, l: Loaded): Promise<SessionNotePage> {
     lock: l.lock,
     sentBack: l.visit.status === "sent_back" ? ((await historyOf(tx, l.visit.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
   };
+}
+
+/** VISIT-19: "3 of 4 answered": the required answers given that can be signed as they are, of those the note needs. Null with no template. */
+export async function answeredOf(tx: Tx, id: string): Promise<{ done: number; of: number } | null> {
+  const l = await load(tx, id);
+  if (!l?.template) return null;
+  const plan = await planChoices(tx, l.visit);
+  const answers = l.note?.answers ?? {};
+  const need = l.template.fields.filter((f) => needsAnswer(f, plan));
+  return { done: need.filter((f) => answers[f.key] !== undefined && !(typeof answers[f.key] === "string" && (answers[f.key] as string).trim() === "") && !tooShort(f, answers[f.key])).length, of: need.length };
 }
 
 /** Why the note can't change, in the words the consultant app shows. */

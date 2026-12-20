@@ -34,9 +34,11 @@ import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { ReadOnlyNote } from "@/components/read-only-note";
+import { useNoteSigned } from "@/components/notes/signed-bar";
 import { useBeforeEnd, useNoteProgress } from "@/components/visit/running-visit";
 import { clientName } from "@/lib/format";
 import { answered, compact, progress } from "@/lib/note";
+import { notesHref } from "@/lib/notes";
 import { listOutbox, OUTBOX_EVENT } from "@/lib/outbox";
 import { sendOrQueue } from "@/lib/send-or-queue";
 import { failedWords, withDeadline } from "@/lib/settle";
@@ -57,10 +59,25 @@ type Saving = { state: "saved" } | { state: "pending" } | { state: "saving" } | 
  * On its own it is a card, as on the visit while it runs (VISIT-21): answers
  * save the same way, and signing waits for check-out. `frame` is the visit
  * after check-out around it: the bar at the top, the time, and the side cards.
+ * `panel` is the note on Session notes (VISIT-19, D-99): signing says so in a
+ * bar and opens the next note owed, or goes back to the list on a phone.
  */
-export function NoteForm({ initial, today, ai = false, frame }: { initial: SessionNotePage; today: string; ai?: boolean; frame?: { bar: ReactNode; time: ReactNode; side: ReactNode } }) {
+export function NoteForm({
+  initial,
+  today,
+  ai = false,
+  frame,
+  panel,
+}: {
+  initial: SessionNotePage;
+  today: string;
+  ai?: boolean;
+  frame?: { bar: ReactNode; time: ReactNode; side: ReactNode };
+  panel?: { next: string | null; reviewer: string | null };
+}) {
   const router = useRouter();
   const { t, terms, f } = useWords();
+  const signedBar = useNoteSigned();
   const [page, setPage] = useState(initial);
   const [answers, setAnswers] = useState<NoteAnswers>(initial.note?.answers ?? {});
   const [saving, setSaving] = useState<Saving>({ state: "saved" });
@@ -197,6 +214,19 @@ export function NoteForm({ initial, today, ai = false, frame }: { initial: Sessi
       setConfirming(false);
       setPage(result.page);
       setSaving({ state: "saved" });
+      if (panel) {
+        const v = result.page.visit;
+        const done = v.status === "approved";
+        signedBar?.show({
+          title: t.notes.signedTitle(clientName(v.client)),
+          text: done ? t.notes.signedApproved : t.notes.signedText(panel.reviewer),
+          href: notesHref(done ? "approved" : "review", { open: v.id }),
+        });
+        // From 1280 px the next note opens beside the list; on a smaller screen the list comes back.
+        const wide = window.matchMedia("(min-width: 80rem)").matches;
+        router.push(wide && panel.next ? notesHref("todo", { open: panel.next }) : notesHref("todo"));
+        return;
+      }
       // The bar, the miles and what was recorded close with the note.
       router.refresh();
       // From 1024 px the page panel scrolls, not the window (navigation.md §5).
@@ -257,9 +287,54 @@ export function NoteForm({ initial, today, ai = false, frame }: { initial: Sessi
       </CardBody>
     </Card>
   );
+  const left = of - done;
+  const signRow = (
+    <>
+      {footerError ? (
+        <div role="alert" className="flex items-start gap-2 text-sm text-error outline-none">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {footerError}
+        </div>
+      ) : (
+        <p className="text-sm text-secondary max-md:text-center">{left > 0 ? t.note.left(left) : t.note.signText}</p>
+      )}
+      <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
+        <PenLine aria-hidden />
+        {t.note.signAndSubmit}
+      </Button>
+    </>
+  );
+  const dialog = (
+    <ConsequenceDialog
+      open={confirming}
+      onOpenChange={setConfirming}
+      title={t.note.confirmTitle(clientName(visit.client))}
+      lines={impact}
+      error={confirmError}
+      loadingLabel={t.note.impactLoading}
+      confirmLabel={t.note.signAndSubmit}
+      pendingLabel={t.note.signing}
+      cancelLabel={t.note.keepEditing}
+      pending={signing}
+      onConfirm={sign}
+    />
+  );
+  if (panel) {
+    if (!template) return null;
+    return (
+      <>
+        {card}
+        {/* From 1024 px the sign row ends the note; under it, it is the screen's footer. */}
+        <div className="flex items-center justify-end gap-6 [&>p]:mr-auto [&>[role=alert]]:mr-auto max-lg:hidden">{signRow}</div>
+        <div className="lg:hidden">
+          <ActionFooter>{signRow}</ActionFooter>
+        </div>
+        {dialog}
+      </>
+    );
+  }
   if (!frame) return card;
 
-  const left = of - done;
   return (
     <>
       {frame.bar}
@@ -317,36 +392,11 @@ export function NoteForm({ initial, today, ai = false, frame }: { initial: Sessi
             {t.note.backToToday}
           </Button>
         ) : (
-          <>
-            {footerError ? (
-              <div role="alert" className="flex items-start gap-2 text-sm text-error outline-none">
-                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-                {footerError}
-              </div>
-            ) : (
-              <p className="text-sm text-secondary max-md:text-center">{left > 0 ? t.note.left(left) : t.note.signText}</p>
-            )}
-            <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={() => void askToSign()} disabled={signing}>
-              <PenLine aria-hidden />
-              {t.note.signAndSubmit}
-            </Button>
-          </>
+          signRow
         )}
       </ActionFooter>
 
-      <ConsequenceDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title={t.note.confirmTitle(clientName(visit.client))}
-        lines={impact}
-        error={confirmError}
-        loadingLabel={t.note.impactLoading}
-        confirmLabel={t.note.signAndSubmit}
-        pendingLabel={t.note.signing}
-        cancelLabel={t.note.keepEditing}
-        pending={signing}
-        onConfirm={sign}
-      />
+      {dialog}
     </>
   );
 }
