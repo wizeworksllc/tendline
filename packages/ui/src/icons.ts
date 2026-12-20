@@ -90,6 +90,7 @@ export {
   RefreshCw,
   QrCode,
   Receipt,
+  Repeat,
   Route,
   ScrollText,
   Search,

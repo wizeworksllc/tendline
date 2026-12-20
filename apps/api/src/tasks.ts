@@ -5,17 +5,19 @@
 // client (CLIENT-01), and the notice to the assignee names no client and
 // quotes nothing (PLAT-04).
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditEvents, clients, crisisCalls, incidents, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients, crisisCalls, incidentKinds, incidents, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   TASK_DUE_SOON_DAYS,
   TASK_FILTERS,
   TASK_MAX,
   TASK_PAGE_SIZE,
   TASK_REPEATS,
+  TASK_UNDO_MINUTES,
   TASK_VIEWS,
   type MyTaskCounts,
+  type MyTaskTabs,
   type Task,
   type TaskFilter,
   type TaskInput,
@@ -26,6 +28,7 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
+import { kindOut } from "./incidents.ts";
 import { asBody, Invalid, isoDate, oneOf, optionalText, requiredText } from "./parse.ts";
 import { seesAllNames } from "./notifications.ts";
 import { addDays, local, split, viewerToday } from "./time.ts";
@@ -68,9 +71,12 @@ function tasksQuery(tx: Tx, r: Reader) {
       done: local(tasks.doneAt),
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
       named,
-      callClient: crisisCalls.clientId,
+      call: { clientId: crisisCalls.clientId, outcome: crisisCalls.outcome },
+      callAt: local(crisisCalls.receivedAt),
       // The incidents table's own policy hides an incident the reader does not see.
       incident: incidents.id,
+      incidentKind: incidentKinds,
+      incidentAt: local(incidents.occurredAt),
       assignee: { id: assignees.id, name: assignees.name },
       maker: { id: makers.id, name: makers.name },
       finisher: finishers.name,
@@ -82,7 +88,8 @@ function tasksQuery(tx: Tx, r: Reader) {
     // The clients table's own policy hides a client the reader does not see.
     .leftJoin(clients, eq(clients.id, tasks.clientId))
     .leftJoin(crisisCalls, eq(crisisCalls.id, tasks.crisisCallId))
-    .leftJoin(incidents, eq(incidents.id, tasks.incidentId));
+    .leftJoin(incidents, eq(incidents.id, tasks.incidentId))
+    .leftJoin(incidentKinds, eq(incidentKinds.id, incidents.kindId));
 }
 
 type Row = Awaited<ReturnType<typeof tasksQuery>>[number];
@@ -103,9 +110,9 @@ function taskOut(r: Row, me: Reader): Task {
     client: r.client?.id ? { id: r.client.id, firstName: r.client.firstName, lastName: r.client.lastName, named: r.named === true } : null,
     clientHidden: t.clientId !== null && !r.client?.id,
     fromCrisisCall: t.crisisCallId !== null,
-    crisisCall: t.crisisCallId && r.callClient ? { id: t.crisisCallId, clientId: r.callClient } : null,
+    crisisCall: t.crisisCallId && r.call?.clientId ? { id: t.crisisCallId, clientId: r.call.clientId, at: split(r.callAt)!, outcome: r.call.outcome } : null,
     fromIncident: t.incidentId !== null,
-    incident: t.incidentId && r.incident ? { id: t.incidentId } : null,
+    incident: t.incidentId && r.incident && r.incidentKind ? { id: t.incidentId, kind: kindOut(r.incidentKind), at: split(r.incidentAt)! } : null,
     done: open ? null : { at: split(r.done)!, by: r.finisher ?? null, note: t.doneNote },
     createdAt: split(r.created)!,
     can: {
@@ -147,6 +154,18 @@ export async function tellAssignee(tx: Tx, taskId: string, assigneeId: string, b
     .onConflictDoNothing();
 }
 
+/**
+ * TASK-01, D-98: someone else gave a task a new due day, so its maker hears it, whether or not it was
+ * late. The notice holds the task's ID only. The same move twice tells once.
+ */
+async function tellMaker(tx: Tx, t: { id: string; createdBy: string | null; dueOn: string }, dueOn: string, by: string | null) {
+  if (!t.createdBy || t.createdBy === by) return;
+  await tx
+    .insert(notifications)
+    .values({ staffId: t.createdBy, kind: "task_moved", entityId: t.id, dedupeKey: `task_moved:${t.id}:${t.dueOn}:${dueOn}` })
+    .onConflictDoNothing();
+}
+
 /** CRISIS-04: the follow-up task of a call just logged, due the day after the call. */
 export async function crisisFollowUpTask(tx: Tx, call: { id: string; clientId: string; staffId: string; note: string; day: string }, by: string | null) {
   const [row] = await tx
@@ -182,6 +201,25 @@ export async function finishTask(tx: Tx, id: string, by: string | null, note: st
   if (t.crisisCallId) {
     await tx.update(crisisCalls).set({ followUpDoneAt: sql`now()` }).where(and(eq(crisisCalls.id, t.crisisCallId), isNull(crisisCalls.followUpDoneAt)));
   }
+  return true;
+}
+
+/**
+ * TASK-02, CRISIS-04: takes "done" back, for the person who said it and only for
+ * TASK_UNDO_MINUTES. The next one of a repeating task goes, unless it is done
+ * already; a crisis call's follow-up is open again. False when it is too late.
+ */
+export async function reopenTask(tx: Tx, id: string, by: string | null): Promise<boolean> {
+  const [next] = await tx.select({ doneAt: tasks.doneAt }).from(tasks).where(eq(tasks.previousId, id));
+  if (next?.doneAt) return false;
+  const [t] = await tx
+    .update(tasks)
+    .set({ doneAt: null, doneBy: null, doneNote: "" })
+    .where(and(eq(tasks.id, id), by ? eq(tasks.doneBy, by) : isNull(tasks.doneBy), sql`${tasks.doneAt} > now() - make_interval(mins => ${TASK_UNDO_MINUTES})`))
+    .returning();
+  if (!t) return false;
+  if (next) await tx.delete(tasks).where(eq(tasks.previousId, id));
+  if (t.crisisCallId) await tx.update(crisisCalls).set({ followUpDoneAt: null }).where(eq(crisisCalls.id, t.crisisCallId));
   return true;
 }
 
@@ -254,11 +292,21 @@ export function taskRoutes(db: Db) {
     return c.json(body);
   });
 
-  // TASK-04: Today's and the sidebar's count of the reader's own tasks overdue or due today.
+  // TASK-04: the reader's own tasks overdue and due today, and how many their To do and Given by me hold.
   r.get("/tasks/mine/counts", async (c) => {
     const me = c.var.userId;
-    if (!me) return c.json({ overdue: 0, dueToday: 0 } satisfies MyTaskCounts);
-    return c.json(await inTenant(c, (tx) => myTaskCounts(tx, me)));
+    if (!me) return c.json({ overdue: 0, dueToday: 0, open: 0, given: 0 } satisfies MyTaskTabs);
+    const body = await inTenant(c, async (tx): Promise<MyTaskTabs> => {
+      const [n] = await tx
+        .select({
+          open: sql<number>`(count(*) filter (where ${tasks.assigneeId} = ${me}))::int`,
+          given: sql<number>`(count(*) filter (where ${tasks.assigneeId} <> ${me}))::int`,
+        })
+        .from(tasks)
+        .where(and(isNull(tasks.doneAt), or(eq(tasks.assigneeId, me), eq(tasks.createdBy, me))));
+      return { ...(await myTaskCounts(tx, me)), open: n!.open, given: n!.given };
+    });
+    return c.json(body);
   });
 
   // TASK-01: who a task can go to, and the clients the reader may name on one.
@@ -303,7 +351,8 @@ export function taskRoutes(db: Db) {
     return c.json(task, 201);
   });
 
-  // TASK-01: its maker, its assignee, Owner or Operations change an open task. A new assignee is told.
+  // TASK-01: its maker, its assignee, Owner or Operations change an open task. A new assignee is told,
+  // and so is the maker when someone else moves the due day.
   r.patch("/tasks/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
@@ -325,6 +374,7 @@ export function taskRoutes(db: Db) {
           .set({ ...input, ...(input.dueOn && input.dueOn !== t!.dueOn ? { escalatedAt: null } : {}) })
           .where(eq(tasks.id, id));
         if (input.assigneeId && input.assigneeId !== t!.assigneeId) await tellAssignee(tx, id, input.assigneeId, c.var.userId);
+        if (input.dueOn && input.dueOn !== t!.dueOn) await tellMaker(tx, t!, input.dueOn, c.var.userId);
         await tx.insert(auditEvents).values(audit(c, "update", "task", id, input.clientId ?? t!.clientId, { fields: changed }));
       }
       return one(tx, c, id);
@@ -332,7 +382,7 @@ export function taskRoutes(db: Db) {
     return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  // TASK-02, TASK-03: done, with an optional note. Done stays done.
+  // TASK-02, TASK-03: done, with an optional note. Done stays done, but for the undo below.
   r.post("/tasks/:id/done", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
@@ -345,6 +395,20 @@ export function taskRoutes(db: Db) {
       if (!was.can.finish) throw new Invalid("Only the person the task is for, its maker, or the office can mark it done");
       await finishTask(tx, id, c.var.userId, note);
       await tx.insert(auditEvents).values(audit(c, "update", "task", id, was.client?.id ?? null, { done: true }));
+      return one(tx, c, id);
+    });
+    return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // TASK-02: undo, for the person who marked it done, within TASK_UNDO_MINUTES. An open task stays open.
+  r.post("/tasks/:id/reopen", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const task = await inTenant(c, async (tx) => {
+      const was = await one(tx, c, id);
+      if (!was?.done) return was;
+      if (!(await reopenTask(tx, id, c.var.userId))) throw new Invalid("It is too late to undo this. The task stays done");
+      await tx.insert(auditEvents).values(audit(c, "update", "task", id, was.client?.id ?? null, { done: false }));
       return one(tx, c, id);
     });
     return task ? c.json(task) : fail(c, 404, "NOT_FOUND", NOT_FOUND);

@@ -283,8 +283,8 @@ Working answer ([D-77](../06-decisions/decision-log.md)).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| TASK-01 | B | Create and assign | Any staff member makes a task with a title, notes, a due date, one assignee and optionally a client; the assignee gets a notice that names no client |
-| TASK-02 | B | Repeat | A task can repeat daily, weekly or monthly; finishing one makes the next |
+| TASK-01 | B | Create and assign | Any staff member makes a task with a title, notes, a due date, one assignee and optionally a client; the assignee gets a notice that names no client. When somebody else sets a new due day, the person who gave the task gets a notice (D-98) |
+| TASK-02 | B | Repeat | A task can repeat daily, weekly or monthly; finishing one makes the next. Whoever marked a task done can undo it for 10 minutes (D-98) |
 | TASK-03 | B | Track and escalate | Tasks show open, due soon, overdue and done; an overdue task tells the assignee's supervisor once (Owner when none). Crisis call follow-up tasks (CRISIS-04) are tasks here |
 | TASK-04 | B | Where they show | "My tasks" for each person (staff app and consultant app), and "All tasks" for Owner and Operations, with filters by person, client and state. Today counts the person's overdue and due today |
 

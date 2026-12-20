@@ -4271,6 +4271,7 @@ export const NOTIFICATION_KINDS = [
   "card_reprint_needed",
   "task_assigned",
   "task_overdue",
+  "task_moved",
   "report_due",
   "report_late",
   "question_asked",

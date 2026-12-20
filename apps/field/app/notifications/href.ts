@@ -2,7 +2,7 @@ import type { Notification, NotificationKind } from "@tendline/contracts";
 
 /** Kinds whose address is the same in this app, while the record is still on file. */
 // slop-ok: which kinds open here, as ICON says which icon; the kinds are in contracts
-const SAME: readonly NotificationKind[] = ["content_reminder", "content_published", "task_assigned", "task_overdue", "question_answered", "incident_reviewed"];
+const SAME: readonly NotificationKind[] = ["content_reminder", "content_published", "task_assigned", "task_overdue", "task_moved", "question_answered", "incident_reviewed"];
 /** Kinds about the person themselves: no record to name, and a place of their own here. */
 // slop-ok: as above
 const OWN: readonly NotificationKind[] = ["message_received", "time_sent_back", "time_off_approved", "time_off_declined"];

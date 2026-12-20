@@ -2,6 +2,7 @@
 // no person set, so it sees every task and call. Each step is safe to run twice.
 // "Today" is the agency's: withTenant sets its time zone.
 import { sql } from "drizzle-orm";
+import { TASK_UNDO_MINUTES } from "@tendline/contracts";
 import type { Tx } from "@tendline/db";
 
 /**
@@ -9,7 +10,8 @@ import type { Tx } from "@tendline/db";
  * follow-up task has one; a task done marks its call done, and a call marked
  * done marks its task done. The API does both at once when the person can see
  * both; this catches the rest (a follow-up someone else holds, a call logged
- * before tasks existed). Returns how many rows changed.
+ * before tasks existed), once the task can no longer be undone. Returns how
+ * many rows changed.
  */
 export async function settleCrisisTasks(tx: Tx): Promise<number> {
   const made = await tx.execute<{ id: string }>(sql`
@@ -28,7 +30,7 @@ export async function settleCrisisTasks(tx: Tx): Promise<number> {
   const callsDone = await tx.execute<{ id: string }>(sql`
     update app.crisis_calls k set follow_up_done_at = t.done_at
       from app.tasks t
-     where t.crisis_call_id = k.id and k.follow_up_done_at is null and t.done_at is not null
+     where t.crisis_call_id = k.id and k.follow_up_done_at is null and t.done_at < now() - make_interval(mins => ${TASK_UNDO_MINUTES})
     returning k.id`);
   return made.length + tasksDone.length + callsDone.length;
 }

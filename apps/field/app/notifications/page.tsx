@@ -29,6 +29,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   content_published: Megaphone,
   task_assigned: ListTodo,
   task_overdue: ListTodo,
+  task_moved: ListTodo,
   report_due: FileClock,
   report_late: FileClock,
   question_asked: MessageCircleQuestion,
