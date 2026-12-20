@@ -6,7 +6,7 @@
 // Adds per run: one referral with one file, one client, one authorization,
 // one card, one visit a week ahead. All named "Flow Test <mark>".
 import { expect, test } from "@playwright/test";
-import { choose, dayFrom, fillDate, english, open, runMark, save } from "../../src/flows.ts";
+import { choose, dayFrom, fillDate, english, open, runMark, save, staffApi } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 /** Seeded staff of the demo agency who are not test logins, so the flow adds nothing to a login's own day. A credential of theirs may lapse as the seed ages; the flow then acknowledges the warning, as staff would (STAFF-04). */
@@ -128,3 +128,40 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await office.close();
 });
 
+// React empties a form after every answer, so a refused booking showed "Choose an authorization" and "Home" again, and the next save sent them.
+test("VISIT-01 PLAT-08 a booking that meets a warning keeps every choice", async ({ browser }, info) => {
+  test.skip(info.project.name === "phone", "An office flow: Operations works at a desk. The phone screens are checked by a11y.spec.ts");
+  // T&K's seed has working hours for its consultants, so 11 PM is outside them. Nothing is booked: the warning is never ticked.
+  const api = await staffApi("tkBcba");
+  const { clients, staff } = await api.get<{
+    clients: { firstName: string; lastName: string; authorizations: { id: string }[] }[];
+    staff: { id: string; name: string }[];
+  }>("/visits/options");
+  await api.dispose();
+  const client = clients.find((c) => c.authorizations.length > 1) ?? clients.find((c) => c.authorizations.length > 0);
+  const kayla = staff.find((s) => s.name === CONSULTANT);
+  if (!client || !kayla) throw new Error("T&K's seed has no client of Tomás Herrera with an authorization, or no Kayla Whitfield");
+
+  const office = await browser.newContext({ storageState: stateFile("tkBcba") });
+  await english(office);
+  const page = await office.newPage();
+  await open(page, `${ORIGINS.staffTk}/visits`);
+  await page.getByRole("button", { name: "Schedule visit" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
+  await page.getByRole("option", { name: `${client.lastName}, ${client.firstName}` }).first().click();
+  const authorization = dialog.getByLabel("Authorization");
+  await authorization.selectOption(client.authorizations.at(-1)!.id);
+  await dialog.getByLabel("Consultant").selectOption(kayla.id);
+  await dialog.getByLabel("Start").fill("23:00");
+  await dialog.getByLabel("End").fill("23:30");
+  await dialog.getByLabel("Location").selectOption("community");
+  await dialog.getByRole("button", { name: "Schedule visit", exact: true }).click();
+
+  await expect(dialog.getByRole("checkbox", { name: "I understand. Save it anyway." })).not.toBeChecked();
+  await expect(authorization).toHaveValue(client.authorizations.at(-1)!.id);
+  await expect(dialog.getByLabel("Consultant")).toHaveValue(kayla.id);
+  await expect(dialog.getByLabel("Start")).toHaveValue("23:00");
+  await expect(dialog.getByLabel("Location")).toHaveValue("community");
+  await office.close();
+});

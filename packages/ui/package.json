@@ -26,6 +26,7 @@
     "./goal-chart": "./src/components/goal-chart/goal-chart.tsx",
     "./goal-value": "./src/components/goal-chart/goal-value.ts",
     "./field-message": "./src/components/field-message/field-message.tsx",
+    "./keep-fields": "./src/components/keep-fields/keep-fields.ts",
     "./domain-setup": "./src/components/domain-setup/domain-setup.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
     "./more-menu": "./src/components/more-menu/more-menu.tsx",
