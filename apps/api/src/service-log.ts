@@ -5,7 +5,7 @@
 // data for the staff visit page (GOAL-03).
 import { Hono, type Context } from "hono";
 import { agencySettings, auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
-import { ROLE_ACCESS, type NoteAnswer, type NoteField, type VisitGoalValues } from "@tendline/contracts";
+import { type NoteAnswer, type NoteField, type VisitGoalValues } from "@tendline/contracts";
 import { goalValue } from "@tendline/domain";
 import { serviceLogPdf, type AgencyArt } from "@tendline/documents";
 import { serviceLogPdfWords, staffFormat, terms, type Lang, type ServiceLogPdfWords } from "@tendline/i18n";
@@ -13,7 +13,7 @@ import { sql } from "drizzle-orm";
 import { audit } from "./audit.ts";
 import { visitGoalsFor } from "./goals.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { load } from "./session-notes.ts";
+import { load, readsWholeNote } from "./session-notes.ts";
 import { visitDetail } from "./visits.ts";
 
 const NOT_FOUND = "Not found";
@@ -64,12 +64,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
   r.get("/visits/:id/service-log", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    // Billing reads a note's billing fields only (roles doc); the log prints the whole note.
-    const wholeNote = c.var.roles.some((role) => {
-      const a = ROLE_ACCESS.session_notes[role];
-      return a !== undefined && a.can.includes("read") && a.scope !== "billing_fields";
-    });
-    if (!wholeNote) return fail(c, 403, "FORBIDDEN", "The service log holds the whole note, which your role does not read");
+    if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "The service log holds the whole note, which your role does not read");
     const lang: Lang = c.req.query("lang") === "es" ? "es" : "en";
     const made = await inTenant(c, async (tx) => {
       const [l, v] = await Promise.all([load(tx, id), visitDetail(tx, id)]);

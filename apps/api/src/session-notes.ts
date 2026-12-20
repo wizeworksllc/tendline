@@ -5,7 +5,7 @@
 import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, noteTemplates, plans, sessionNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { NOTE_OPEN_STATUSES, PLAN_TYPES, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type VisitSummary } from "@tendline/contracts";
+import { NOTE_OPEN_STATUSES, PLAN_TYPES, ROLE_ACCESS, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type Impact, type ImpactLine, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type SessionNote, type SessionNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
@@ -42,6 +42,13 @@ const noteOut = (n: NoteRow): SessionNote => ({
   aiDrafted: n.aiDrafted,
 });
 
+
+/** Billing reads a note's billing fields only (roles doc); everyone else with session notes reads the whole note. */
+export const readsWholeNote = (roles: readonly StaffRole[]): boolean =>
+  roles.some((role) => {
+    const a = ROLE_ACCESS.session_notes[role];
+    return a !== undefined && a.can.includes("read") && a.scope !== "billing_fields";
+  });
 
 export interface Loaded {
   visit: VisitSummary;
