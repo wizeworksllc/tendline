@@ -8,7 +8,7 @@ const en = {
   endVisit: "End visit",
   /** Checked in well before the booking; a late one reads as on Today: home.late. */
   early: (time: string) => `Early · booked for ${time}`,
-  /** The location check, with how far: "Checked in 2.4 km from the address". */
+  /** The location check, with how far: "Checked in 1.5 miles from the address". */
   away: (distance: string) => `Checked in ${distance} from the address`,
   startsIn: (wait: string) => `Starts in ${wait}`,
   atFacilityMatches: "At the facility, location matches",
@@ -65,6 +65,8 @@ const en = {
   },
   calls: {
     title: "Who to call",
+    /** The same people at check-in, on a visit to a home. */
+    atDoor: "No one at the door?",
     desk: "Front desk",
     bcba: "BCBA",
     speaks: (who: string, language: string) => `${who}, speaks ${language}`,
@@ -180,6 +182,7 @@ const es: typeof en = {
   },
   calls: {
     title: "A quién llamar",
+    atDoor: "¿Nadie abre la puerta?",
     desk: "Recepción",
     bcba: "BCBA",
     speaks: (who, language) => `${who}, habla ${language.toLowerCase()}`,

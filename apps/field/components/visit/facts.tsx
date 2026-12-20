@@ -1,8 +1,8 @@
 import { CardBody, Card } from "@wizeworks/silicaui-react";
 import type { MyVisit } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Hourglass } from "@tendline/ui/icons";
+import { CardHead } from "@/components/card-head";
 import { LateLine, StateLabel } from "@/components/state-label";
-import { CardHead } from "@/components/today/side-cards";
 import { Fact, type Words } from "@/components/today/top-card";
 import { flagLine } from "@/lib/visit-flag";
 

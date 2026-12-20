@@ -199,6 +199,8 @@ describe("facility sessions (VISIT-10)", () => {
     // PLAT-10: the facility as a map point, for the small map on the session screen.
     expect(mine.point!.lat).toBeCloseTo(PLACE.lat, 5);
     expect(mine.point!.lng).toBeCloseTo(PLACE.lng, 5);
+    // VISIT-22: the phone says "You are at the right place" from the same point.
+    expect(mine.placeCheck).toEqual({ address: { ...mine.point!, radiusMeters: null }, places: [], radiusMeters: 150 });
     const day = await json<MyDay>(await call("/me/day", { staff: consultant }));
     expect(day.sessions.map((x) => x.id)).toContain(sessionId);
 

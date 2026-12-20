@@ -71,10 +71,12 @@ describe("consultant app words (VISIT-11)", () => {
     expect(here("en", 65)).not.toMatch(/\d:\d\d/);
   });
 
-  it("VISIT-04 PLAT-08 says a distance in metres under a kilometre, else kilometres", () => {
-    expect(fieldFormat("en").distance(380)).toBe("380 m");
-    expect(fieldFormat("en").distance(2240)).toBe("2.2 km");
-    expect(fieldFormat("es").distance(1000)).toBe("1 km");
+  it("VISIT-04 PLAT-08 says a distance in feet under a tenth of a mile, else miles", () => {
+    expect(fieldFormat("en").distance(38)).toBe("120 feet");
+    expect(fieldFormat("en").distance(643)).toBe("0.4 miles");
+    expect(fieldFormat("en").distance(1609)).toBe("1 mile");
+    expect(fieldFormat("es").distance(1609)).toBe("1 milla");
+    expect(fieldFormat("es").distance(2240)).toBe("1.4 millas");
   });
 
   it("VISIT-11 never lets a line break split a time from AM or a. m.", () => {

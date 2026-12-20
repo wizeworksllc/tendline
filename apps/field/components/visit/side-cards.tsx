@@ -3,12 +3,11 @@ import { Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react
 import type { MyVisit, VisitCall } from "@tendline/contracts";
 import { ChevronRight, Clock, MapPin, Navigation, Phone, ShieldAlert } from "@tendline/ui/icons";
 import { LateLine, StateLabel, statusTone } from "@/components/state-label";
-import { CardHead, ROWS_SHOWN } from "@/components/today/side-cards";
+import { CardHead } from "@/components/card-head";
+import { ROWS_SHOWN } from "@/components/today/side-cards";
 import { Fact, stopLine, stopName, type Words } from "@/components/today/top-card";
-import { clientName } from "@/lib/format";
 import { facilityMapHref } from "@/lib/places";
 import type { Stop } from "@/lib/today";
-import { tripRoute } from "@/lib/trip";
 import { behaviorLast, goalLast, goalTarget } from "@/lib/visit-record";
 import { FACTS, UnitsFact } from "./facts";
 import { crisisPlanHref } from "./visit-bar";
@@ -115,9 +114,13 @@ export function LastVisitCard({ mine, words: { t, f, terms }, className = "" }: 
   );
 }
 
-/** Who to ring about the visit: the facility's desk, the BCBA, then the person's contacts. */
-export function CallCard({ mine, words: { t, terms }, className = "" }: { mine: MyVisit; words: Words; className?: string }) {
+/**
+ * Who to ring about the visit: the facility's desk, the BCBA, then the person's
+ * contacts. `atDoor`: at check-in, when nobody opens, the contacts come first.
+ */
+export function CallCard({ mine, words: { t, terms }, atDoor = false, className = "" }: { mine: MyVisit; words: Words; atDoor?: boolean; className?: string }) {
   if (!mine.calls.length) return null;
+  const calls = atDoor ? [...mine.calls.filter((c) => c.kind === "contact"), ...mine.calls.filter((c) => c.kind !== "contact")] : mine.calls;
   const w = t.visit.calls;
   const role = (c: VisitCall) => {
     if (c.kind !== "contact") return c.kind === "bcba" ? w.bcba : w.desk;
@@ -127,9 +130,9 @@ export function CallCard({ mine, words: { t, terms }, className = "" }: { mine: 
   return (
     <Card className={className}>
       <CardBody className="gap-1">
-        <CardHead title={w.title} {...(mine.calls.length > ROWS_SHOWN ? { href: `/individuals/${mine.visit.client.id}`, link: w.all(mine.calls.length) } : {})} />
+        <CardHead title={atDoor ? w.atDoor : w.title} {...(mine.calls.length > ROWS_SHOWN ? { href: `/individuals/${mine.visit.client.id}`, link: w.all(mine.calls.length) } : {})} />
         <List>
-          {mine.calls.slice(0, ROWS_SHOWN).map((c) => (
+          {calls.slice(0, ROWS_SHOWN).map((c) => (
             <ListRow key={c.name + c.phone} className="min-h-14 items-center gap-3 px-0 py-2">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-semibold">{c.name}</span>
@@ -154,40 +157,6 @@ export function CrisisPlanButton({ mine, words: { t }, className = "" }: { mine:
       <ShieldAlert aria-hidden />
       {t.home.crisisPlan}
     </Button>
-  );
-}
-
-/** After check-out: the miles claimed and the money spent. Each opens the screen that changes them, until the note is signed (EXP-02, EXP-03). */
-export function CostsCard({ mine, open, words: { t, f } }: { mine: MyVisit; open: boolean; words: Words }) {
-  const v = mine.visit;
-  const w = t.visit.costs;
-  const href = `/visits/${v.id}/check-out`;
-  const route = v.trip && (v.trip.from === "none" ? t.checkout.trip.firstVisit : tripRoute(v.trip, clientName(v.client), t.checkout.trip));
-  const spent = v.expenses.reduce((sum, e) => sum + e.amountCents, 0);
-  return (
-    <Card>
-      <CardBody className="gap-1">
-        <CardHead title={w.title} />
-        <List>
-          {v.trip && (
-            <ListRow className="items-center gap-4 px-0 py-2.5">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold">{v.trip.claimedMiles > 0 ? f.miles(v.trip.claimedMiles) : w.noMiles}</span>
-                <span className="text-sm text-secondary">{route && v.trip.amountCents ? w.pays(route, f.money(v.trip.amountCents)) : route}</span>
-              </span>
-              {open && v.trip.from !== "none" && <Button render={<Link href={href} />} aria-label={`${t.checkout.trip.change}: ${t.checkout.trip.title}`}>{t.checkout.trip.change}</Button>}
-            </ListRow>
-          )}
-          <ListRow className="items-center gap-4 px-0 py-2.5">
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold">{spent ? f.money(spent) : w.noExpenses}</span>
-              {(spent > 0 || open) && <span className="text-sm text-secondary">{spent ? w.expenses(v.expenses.length) : w.kinds}</span>}
-            </span>
-            {open && <Button render={<Link href={`${href}?add=expense`} />} aria-label={t.checkout.expenses.add}>{w.add}</Button>}
-          </ListRow>
-        </List>
-      </CardBody>
-    </Card>
   );
 }
 

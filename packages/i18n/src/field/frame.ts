@@ -64,6 +64,8 @@ const en = {
     directions: "Directions",
     crisisPlan: "Crisis plan",
     crisisLine: "Crisis line",
+  /** The same in a phone's bar, beside the title. */
+  crisisLineShort: "Crisis line",
     /** VISIT-01: the units left on the visit's authorization, such as "12.5 hours" or "6 units". */
     unitsLeft: (units: string) => `${units} left on the authorization`,
     /** The same, short, after a row's service and place. */
@@ -185,6 +187,7 @@ const es: typeof en = {
     directions: "Cómo llegar",
     crisisPlan: "Plan de crisis",
     crisisLine: "Línea de crisis",
+  crisisLineShort: "Crisis",
     unitsLeft: (units) => `Quedan ${units} en la autorización`,
     left: (units) => `Quedan ${units}`,
     noUnits: "Sin unidades",

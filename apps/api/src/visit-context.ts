@@ -9,6 +9,7 @@ import type { MyVisitContext, StaffRole, VisitCall, VisitGoal } from "@tendline/
 import { goalValue } from "@tendline/domain";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { crisisPlans } from "./my-clients.ts";
+import { newAddressFor } from "./my-day.ts";
 import { readsWholeNote } from "./session-notes.ts";
 import { lastNoteBefore } from "./team-notes.ts";
 import { minutesApart } from "./time.ts";
@@ -80,6 +81,7 @@ async function callsFor(tx: Tx, v: Visit, roles: readonly StaffRole[]): Promise<
 export async function visitContext(tx: Tx, v: Visit, unitsLeft: number, goals: VisitGoal[], behaviors: string[], roles: readonly StaffRole[]): Promise<MyVisitContext> {
   return {
     address: await addressOf(tx, v),
+    newAddress: v.locationType === "home" && (await newAddressFor(tx, v.staffId, [{ v }])).length > 0,
     crisisPlanId: (await crisisPlans(tx, [v.clientId])).get(v.clientId)?.id ?? null,
     unitsLeft: Math.max(0, unitsLeft),
     lastTime: await lastTime(tx, v, goals, behaviors),

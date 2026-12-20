@@ -41,7 +41,9 @@ const MAX_WORDS: Record<Lang, number> = { en: 3, es: 4 };
  * Labels that break the rule on purpose, each with its reason. Keep it short:
  * fix the label first.
  */
-const ALLOW: Record<string, string> = {};
+const ALLOW: Record<string, string> = {
+  "apps/field/app/visits/[id]/check-in/scanner.tsx w.byHand": "“Check in by hand” is the name of the step, as on its own screen (D-95)",
+};
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

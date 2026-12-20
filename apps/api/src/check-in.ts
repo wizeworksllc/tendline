@@ -86,6 +86,7 @@ async function myVisit(tx: Tx, l: Loaded, now: Date, roles: readonly StaffRole[]
     minutesSoFar,
     unitsSoFar: minutesSoFar === null ? null : unitsFor(minutesSoFar, l.detail.service.unit),
     addressOnMap: l.address !== null,
+    placeCheck: l.v.status === "scheduled" ? { address: l.address, places: l.places, radiusMeters: l.limits.radiusMeters } : null,
     plan: await planSteps(tx, l.detail),
     behaviors,
     goals,

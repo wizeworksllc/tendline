@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { AppBar } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { CallCard, LastVisitCard } from "@/components/visit/side-cards";
+import { StepBar } from "@/components/visit/step-bar";
+import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { Scanner } from "./scanner";
@@ -10,14 +11,29 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.checkin.title };
 }
 
+/** VISIT-22: check in with the card, or at a facility with the location alone. */
 export default async function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [mine, { t }] = await Promise.all([myVisit(id), getWords()]);
+  const [mine, branding, words] = await Promise.all([myVisit(id), getBranding(), getWords()]);
   if (mine.visit.status !== "scheduled") redirect(`/visits/${id}`);
+  const { t } = words;
   return (
     <>
-      <AppBar start={<BackLink href={`/visits/${id}`} label={t.checkin.backToVisit} />} title={t.checkin.title} />
-      {mine.visit.facility ? <SiteCheckIn mine={mine} facility={mine.visit.facility.name} /> : <Scanner mine={mine} />}
+      <StepBar mine={mine} title={t.checkin.title} short={t.checkin.barTitle} back={{ href: `/visits/${id}`, label: t.checkin.backToVisit, text: t.visit.title }} crisisLine={branding!.crisisLineNumber} words={words} />
+      {mine.visit.facility ? (
+        <SiteCheckIn
+          mine={mine}
+          facility={mine.visit.facility.name}
+          side={
+            <>
+              <LastVisitCard mine={mine} words={words} />
+              <CallCard mine={mine} words={words} />
+            </>
+          }
+        />
+      ) : (
+        <Scanner mine={mine} calls={<CallCard mine={mine} words={words} atDoor />} />
+      )}
     </>
   );
 }

@@ -74,8 +74,8 @@ async function checkOutAndSign(page: Page, visitId: string): Promise<void> {
   await page.getByRole("link", { name: "End visit" }).click();
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
   // EXP-01: the miles from the last place are filled in.
-  await expect(page.getByRole("heading", { name: "Mileage" })).toBeVisible();
-  await expect(page.getByRole("term").filter({ hasText: "Claimed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Miles and expenses" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change the miles" })).toBeVisible();
   await page.getByRole("button", { name: "Check out" }).click();
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
 
@@ -142,11 +142,13 @@ test.describe("flow 2: a field visit", () => {
 
     await page.goto(`${ORIGINS.field}/visits/${visitId}/check-in`);
     // A button that opens the form beside the camera on a wide screen, a link to its own page on a phone.
-    const byHand = "Check in manually";
+    const byHand = "Check in by hand";
     await page.getByRole("button", { name: byHand }).or(page.getByRole("link", { name: byHand })).click();
-    await page.getByRole("radio", { name: "The card isn’t here" }).check();
+    // The radio itself is hidden: the whole row is what a finger presses.
+    await page.getByText("The card isn’t here", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "The card isn’t here" })).toBeChecked();
     await page.getByRole("textbox", { name: "Anything your supervisor should know (optional)" }).fill("The family moved and the card is packed in a box.");
-    await expect(page.getByText("A check-in by hand always goes to your supervisor to approve.")).toBeVisible();
+    await expect(page.getByText("Your supervisor approves every check-in by hand.")).toBeVisible();
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
     await showChecks(page);

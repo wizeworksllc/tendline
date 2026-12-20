@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Button, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { FieldWords } from "@tendline/i18n";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
@@ -14,6 +14,7 @@ import { useWords } from "@/components/lang";
 import { locate } from "@/lib/geo";
 import { isOffline } from "@/lib/outbox";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { usePhone } from "@/lib/use-phone";
 import { FOOTER_MAIN } from "./footer";
 
 export interface NoteProgress {
@@ -48,14 +49,6 @@ export function useNoteProgress(progress: NoteProgress) {
   const { done, of } = progress;
   useEffect(() => tell?.({ done, of }), [tell, done, of]);
 }
-
-/** Tailwind's md: under it the visit is four tabs. */
-const PHONE = "(width < 48rem)";
-const watchPhone = (tell: () => void) => {
-  const q = window.matchMedia(PHONE);
-  q.addEventListener("change", tell);
-  return () => q.removeEventListener("change", tell);
-};
 
 export type VisitTab = keyof FieldWords["visit"]["tabs"];
 
@@ -103,7 +96,7 @@ export function RunningVisit({
   const [progress, setProgress] = useState(noteProgress);
   const [beforeEnd] = useState<SaveFirst>(() => new Map());
   const running = useMemo<Running>(() => ({ onNote: setProgress, beforeEnd }), [beforeEnd]);
-  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
+  const phone = usePhone();
 
   // On a phone each part is a tab panel; wider, they are simply on the page.
   const pane = (id: VisitTab, className = "") =>

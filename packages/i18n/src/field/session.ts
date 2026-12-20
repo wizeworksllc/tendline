@@ -8,9 +8,8 @@ const en = {
   backToToday: "Back to Today",
   booked: (range: string, checkedIn: string | null) => `Booked ${range}${checkedIn ? ` · checked in ${checkedIn}` : ""}`,
   noCard: "No card needed. Your location is checked against the facility’s address.",
-  /** The words PlaceLine puts in "You can still {act}, and {who} reviews the {what}." */
+  /** The words in "You can still {act}, and {who} reviews the {what}." */
   place: { what: "session", who: "the office", checkIn: "check in", end: "end it" },
-  notOnMap: "The facility’s address isn’t on the map yet, so the office reviews the session.",
   locating: "Finding your location…",
   checkingIn: "Checking in…",
   ending: "Ending…",
@@ -33,7 +32,6 @@ const es: typeof en = {
   booked: (range, checkedIn) => `Programada ${range}${checkedIn ? ` · llegada ${checkedIn}` : ""}`,
   noCard: "No necesita tarjeta. Su ubicación se compara con la dirección del centro.",
   place: { what: "sesión", who: "la oficina", checkIn: "registrar la llegada", end: "terminarla" },
-  notOnMap: "La dirección del centro aún no está en el mapa, así que la oficina revisa la sesión.",
   locating: "Buscando su ubicación…",
   checkingIn: "Registrando llegada…",
   ending: "Terminando…",

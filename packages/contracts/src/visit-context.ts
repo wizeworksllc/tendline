@@ -23,9 +23,30 @@ export interface LastNote {
 /** The most of a note's words the visit screen gets. The note itself has the rest. */
 export const LAST_NOTE_WORDS = 400;
 
+/** A point on the map and how far from it still counts; null takes the agency's own limit. */
+export interface CheckPoint {
+  lat: number;
+  lng: number;
+  radiusMeters: number | null;
+}
+/**
+ * VISIT-22: what the location is checked against, so the phone can say "You are
+ * at the right place" before check-in, with no signal too. Only sent before
+ * check-in. The phone keeps none of it, and the server still decides.
+ */
+export interface PlaceCheck {
+  /** The client's home, or the facility; null when it is not on the map. */
+  address: CheckPoint | null;
+  /** The client's saved community places; none at a facility. */
+  places: CheckPoint[];
+  radiusMeters: number;
+}
+
 export interface MyVisitContext {
   /** Where to go; null once the visit is over, in the community, and when there is none on file. A client's address never goes to a map app. */
   address: { line: string; city: string | null } | null;
+  /** The client moved after this person last checked in with them (as on Today). Only before a home visit. */
+  newAddress: boolean;
   /** The client's final plan with crisis steps; null when there is none. */
   crisisPlanId: string | null;
   /** On the visit's authorization, never below 0. */

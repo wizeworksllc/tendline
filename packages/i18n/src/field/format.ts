@@ -23,7 +23,7 @@ export interface FieldFormat {
   month: (isoMonth: string) => string;
   /** "42 min", "1 h 12 min". */
   duration: (minutes: number) => string;
-  /** "380 m", "2.4 km": how far, in metres under a kilometre. */
+  /** "380 feet", "0.4 miles": how far, in feet under a tenth of a mile. */
   distance: (meters: number) => string;
   /** "1.25 h", "5 units" · "5 unidades", "1 visit" · "1 visita". */
   units: (units: number, unit: ServiceUnit) => string;
@@ -49,6 +49,9 @@ export interface FieldFormat {
   /** The first letter as a capital, for a day that starts a line or heading: "viernes, 11 de diciembre" → "Viernes, 11 de diciembre". */
   label: (text: string) => string;
 }
+
+const METERS_PER_MILE = 1609.344;
+const FEET_PER_METER = 3.28084;
 
 const made = new Map<Lang, FieldFormat>();
 
@@ -92,7 +95,11 @@ export function fieldFormat(lang: Lang): FieldFormat {
       if (m < 60) return `${m} min`;
       return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
     },
-    distance: (meters) => (meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} km`),
+    distance: (meters) => {
+      const miles = Math.round((meters / METERS_PER_MILE) * 10) / 10;
+      if (meters < METERS_PER_MILE / 10) return `${Math.round((meters * FEET_PER_METER) / 10) * 10} ${es ? "pies" : "feet"}`;
+      return `${miles.toLocaleString(locale)} ${es ? (miles === 1 ? "milla" : "millas") : miles === 1 ? "mile" : "miles"}`;
+    },
     units: (units, unit) => {
       const n = units.toLocaleString(locale, { maximumFractionDigits: 2 });
       const one = units === 1;

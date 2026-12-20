@@ -2,21 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AlertContent, AlertDescription, Button, Card, CardBody } from "@wizeworks/silicaui-react";
+import { useState } from "react";
+import { Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MapTiles } from "@tendline/adapter-map";
-import type { MySession } from "@tendline/contracts";
-import { AlertTriangle, Building2, CircleAlert, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
+import type { MySession, PlaceCheck } from "@tendline/contracts";
+import { AlertTriangle, Building2, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
 import { PlaceMap } from "@/components/place-map";
 import { LateLine } from "@/components/state-label";
-import { locate, type Located } from "@/lib/geo";
+import { CheckCard } from "@/components/visit/check-rows";
+import { FOOTER_MAIN } from "@/components/visit/footer";
+import { placeRow, timeRow } from "@/lib/check-rows";
+import { usePermission } from "@/lib/permission";
 import { facilityMapHref } from "@/lib/places";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
+import { useMinutes } from "@/lib/use-minutes";
+import { usePlace, type Place } from "@/lib/use-place";
 import { flagLine } from "@/lib/visit-flag";
-import { PlaceLine, StartLine } from "../../visits/[id]/check-in/lines";
+import { Problem, TryAgain } from "../../visits/[id]/check-in/parts";
 import { Elapsed } from "../../visits/[id]/elapsed";
 import { sessionCheckIn, sessionCheckOut } from "./actions";
 
@@ -31,25 +36,15 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
   const s = mine.session;
   const { t, terms, f } = useWords();
   const router = useRouter();
-  const place = useRef<Promise<Located> | null>(null);
-  const [located, setLocated] = useState<Located | null>(null);
   const [step, setStep] = useState<Step>("idle");
   const [error, setError] = useState<string | null>(null);
   const live = s.status === "scheduled" || s.status === "in_progress";
-
-  const findPlace = useCallback(() => {
-    setLocated(null);
-    place.current = locate().then((l) => (setLocated(l), l));
-  }, []);
-
-  useEffect(() => {
-    if (live) findPlace();
-  }, [live, findPlace]);
+  const place = usePlace(live);
 
   async function submit() {
     setError(null);
     setStep("locating");
-    const where = await (place.current ?? locate());
+    const where = await place.read();
     setStep("sending");
     const body = { point: where.point, deviceTime: new Date().toISOString() };
     const starting = s.status === "scheduled";
@@ -72,7 +67,6 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
   }
 
   const what = `${terms.service[s.service]}${s.topic ? `: ${s.topic}` : ""}`;
-  const booked = f.clock(s.scheduledStart.time);
   const p = mine.place;
   const address = `${p.addressLine}, ${[p.city, p.zip].filter(Boolean).join(" ")}`;
 
@@ -126,36 +120,16 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
           </CardBody>
         </Card>
 
-        {live && (
-          <Card>
-            <CardBody className="gap-2.5 text-sm">
-              <PlaceLine located={located} limit={mine.limits.gpsAccuracyMeters} onRetry={findPlace} what={t.session.place.what} who={t.session.place.who} act={s.status === "scheduled" ? t.session.place.checkIn : t.session.place.end} />
-              {s.status === "scheduled" && <StartLine minutesFromStart={mine.minutesFromStart} booked={booked} windowMinutes={mine.limits.scheduleWindowMinutes} />}
-              {!mine.addressOnMap && (
-                <p className="flex items-start gap-2">
-                  <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                  {t.session.notOnMap}
-                </p>
-              )}
-            </CardBody>
-          </Card>
-        )}
+        {mine.placeCheck && <Before mine={mine} check={mine.placeCheck} address={address} place={place} />}
 
         {s.status !== "scheduled" && <Checks mine={mine} />}
 
-        {error && (
-          <Alert color="error" variant="soft" role="alert" className="md:col-span-2">
-            <CircleAlert aria-hidden />
-            <AlertContent>
-              <AlertDescription>{error}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        <Problem text={error} className="md:col-span-2" />
       </main>
 
       <ActionFooter>
         {live ? (
-          <Button color="primary" size="lg" className="w-full md:w-auto md:px-8" onClick={submit} disabled={step !== "idle"}>
+          <Button color="primary" size="lg" className={FOOTER_MAIN} onClick={submit} disabled={step !== "idle"}>
             {step === "locating" ? t.session.locating : step === "sending" ? (s.status === "scheduled" ? t.session.checkingIn : t.session.ending) : null}
             {step === "idle" && s.status === "scheduled" && (
               <>
@@ -166,13 +140,29 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
             {step === "idle" && s.status === "in_progress" && t.session.endSession}
           </Button>
         ) : (
-          <Button render={<Link href="/" />} size="lg" className="w-full md:w-auto md:px-8">
+          <Button render={<Link href="/" />} size="lg" className={FOOTER_MAIN}>
             {t.session.backToToday}
           </Button>
         )}
       </ActionFooter>
     </>
   );
+}
+
+/** VISIT-22: what the phone can tell before the session starts or ends, in the same rows as a visit's check-in. */
+function Before({ mine, check, address, place }: { mine: MySession; check: PlaceCheck; address: string; place: Place }) {
+  const words = useWords();
+  const { t } = words;
+  const permission = usePermission("geolocation");
+  const minutesFromStart = useMinutes(mine.minutesFromStart);
+  const starting = mine.session.status === "scheduled";
+  const w = t.checkin.before;
+  const say = { act: starting ? t.session.place.checkIn : t.session.place.end, who: t.session.place.who, what: t.session.place.what };
+  const rows = [
+    placeRow({ located: place.located, permission, check, accuracyLimit: mine.limits.gpsAccuracyMeters, address, say }, words),
+    ...(starting ? [timeRow({ minutesFromStart, booked: mine.session.scheduledStart, windowMinutes: mine.limits.scheduleWindowMinutes }, words)] : []),
+  ];
+  return <CheckCard title={starting ? w.title : w.endTitle} rows={rows} words={{ pass: w.ready, review: w.review }} retry={<TryAgain onClick={place.again} />} />;
 }
 
 /** What the checks found, after check-in. */

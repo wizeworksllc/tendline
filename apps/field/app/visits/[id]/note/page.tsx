@@ -6,7 +6,8 @@ import { StateLabel, statusTone } from "@/components/state-label";
 import { Fact, type Words } from "@/components/today/top-card";
 import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
 import { RecordedCard } from "@/components/visit/recorded-card";
-import { CostsCard, UpNextCard } from "@/components/visit/side-cards";
+import { CostsCard } from "@/components/visit/costs-card";
+import { UpNextCard } from "@/components/visit/side-cards";
 import { VisitBar } from "@/components/visit/visit-bar";
 import { api, getAiAvailable, getBranding } from "@/lib/api";
 import { clientName } from "@/lib/format";
@@ -50,7 +51,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           <>
             {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
             {/* Miles and expenses close with the first signature; a visit sent back opens only its note and what was recorded. */}
-            {v.checkIn && <CostsCard mine={mine} open={open && v.status === "in_progress"} words={words} />}
+            {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={open && v.status === "in_progress"} />}
             <UpNextCard stop={next} words={words} />
           </>
         ),

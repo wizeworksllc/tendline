@@ -33,8 +33,9 @@ export function metersBetween(a: { lat: number; lng: number }, b: { lat: number;
  * distance can't be trusted. Otherwise the phone may be anywhere inside its
  * reported accuracy, so it is outside only when even the nearest edge is.
  * Near one of the client's saved community places (0090) it passes too.
+ * The consultant app asks the same before check-in (VISIT-22).
  */
-export function locationFlags(point: GeoPoint | null, address: AddressPoint | null, limits: CheckLimits, places: readonly AddressPoint[] = []): VisitFlag[] {
+export function locationFlags(point: GeoPoint | null, address: AddressPoint | null, limits: Pick<CheckLimits, "radiusMeters" | "gpsAccuracyMeters">, places: readonly AddressPoint[] = []): VisitFlag[] {
   if (!point) return [{ code: "NO_LOCATION" }];
   if (!address && !places.length) return [{ code: "NO_ADDRESS_POINT" }];
   if (point.accuracyMeters > limits.gpsAccuracyMeters) return [{ code: "LOW_GPS_ACCURACY", accuracyMeters: Math.round(point.accuracyMeters) }];

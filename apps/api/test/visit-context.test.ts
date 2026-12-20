@@ -133,6 +133,30 @@ describe("VISIT-21 what the visit screen shows around the visit (D-94)", () => {
     expect((await mine(await addVisit(me, -10, "submitted"))).address).toBeNull();
   });
 
+  it("VISIT-22 VISIT-03 gives what the location is checked against before check-in only: the home with the saved places, or the facility alone", async () => {
+    const ahead = await addVisit(me, 50, "scheduled");
+    expect((await mine(ahead)).placeCheck).toEqual({ address: null, places: [], radiusMeters: 150 });
+    await run(sql`update app.clients set address_lat = 36.75, address_lng = -119.8, address_radius_m = 90 where id = ${client}`);
+    await run(sql`update app.facilities set address_lat = 36.7, address_lng = -119.7 where id = ${facility}`);
+    await run(sql`insert into app.client_places (client_id, name, lat, lng) values (${client}, 'Made Up Park', 36.76, -119.81)`);
+    expect((await mine(ahead)).placeCheck).toEqual({ address: { lat: 36.75, lng: -119.8, radiusMeters: 90 }, places: [{ lat: 36.76, lng: -119.81, radiusMeters: null }], radiusMeters: 150 });
+    expect((await mine(await addVisit(me, 52, "scheduled", { facility: true }))).placeCheck).toEqual({ address: { lat: 36.7, lng: -119.7, radiusMeters: null }, places: [], radiusMeters: 150 });
+    expect((await mine(await addVisit(me, -3, "in_progress", { open: true }))).placeCheck).toBeNull();
+    expect((await mine(await addVisit(me, -12, "submitted"))).placeCheck).toBeNull();
+  });
+
+  it("VISIT-22 says the address is new when the client moved after this person's last check-in, before a home visit only", async () => {
+    const ahead = await addVisit(me, 54, "scheduled");
+    await run(sql`update app.clients set address_changed_at = now() - interval '20 days' where id = ${client}`);
+    expect((await mine(ahead)).newAddress).toBe(false);
+    await run(sql`update app.clients set address_changed_at = now() where id = ${client}`);
+    expect((await mine(ahead)).newAddress).toBe(true);
+    expect((await mine(await addVisit(me, 56, "scheduled", { facility: true }))).newAddress).toBe(false);
+    // A teammate who never went there has no old address to mix it up with.
+    const never = await person("Nia Never", ["consultant"]);
+    expect((await mine(await addVisit(never, 58, "scheduled"), never)).newAddress).toBe(false);
+  });
+
   it("VISIT-15 VISIT-21 lists who to call: the facility's desk, the BCBA, and only contacts the reader may see with a phone", async () => {
     const id = await addVisit(me, 46, "scheduled", { facility: true });
     expect((await mine(id)).calls.map((c) => [c.kind, c.name])).toEqual([

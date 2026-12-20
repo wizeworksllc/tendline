@@ -38,7 +38,7 @@ export function workedOutMiles(start: TripStart, roadMiles: number | null, commu
  * EXP-02: an edit flags the visit when it moves the miles by more than the
  * agency's percent. Miles claimed where none could be worked out always flag.
  */
-export function mileageEdited(calculated: number | null, claimed: number, rules: TripRules): boolean {
+export function mileageEdited(calculated: number | null, claimed: number, rules: Pick<TripRules, "mileageFlagPercent">): boolean {
   if (calculated === null) return claimed > 0;
   if (calculated === 0) return claimed > 0;
   return (Math.abs(claimed - calculated) / calculated) * 100 > rules.mileageFlagPercent;

@@ -73,7 +73,7 @@ Tendline is a HIPAA platform used by consultants in the field, supervisors, bill
 | --- | --- |
 | "Elevate", "empower", "unlock", "seamless", "robust", "leverage", "streamline", "supercharge", "game-changer", "next-level", "cutting-edge" | Say what it does: "Check in", "Approve 12 visits", "Build March worksheet" |
 | "Get started", "Learn more", "Submit", "OK" on buttons | Verb + object: "Send back to consultant", "Mark as entered in eBilling" |
-| A sentence, a question or a name as a button label ("Can't scan? Check in by hand", "Check in at Harbor Lane Supported Living", "Add 3 sessions") | 1 to 3 words, a verb first ("Check in manually", "Check in", "Add sessions"), the explanation in a muted line beside it ("Can’t scan the card?"); `packages/ui/test/button-labels.test.ts` checks it ([Components](components.md#buttons)) |
+| A sentence, a question or a name as a button label ("Can't scan? Check in by hand", "Check in at Harbor Lane Supported Living", "Add 3 sessions") | 1 to 3 words, a verb first ("Check in", "Add sessions"), the explanation in a muted line beside it ("Can’t scan the card?"); `packages/ui/test/button-labels.test.ts` checks it ([Components](components.md#buttons)) |
 | "Oops!", "Something went wrong", "Uh oh" | What happened, why, what to do: "Card TK-4F7Q is deactivated. Ask Operations for the client's new card." |
 | "Welcome back, Sarah! 👋", throat-clearing intros | Open on the work: "6 visits today. 2 need notes." |
 | Exclamation marks, emoji, cheerleading ("Great job!") | Calm, plain statements |

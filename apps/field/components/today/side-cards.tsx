@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, Button, Card, CardBody, Heading, List, ListRow, Progress } from "@wizeworks/silicaui-react";
+import { Button, Card, CardBody, Heading, List, ListRow, Progress } from "@wizeworks/silicaui-react";
 import type { ContentToday, MyDay, PortalCourse, Task, VisitSummary } from "@tendline/contracts";
 import { localize } from "@tendline/i18n";
 import { ChevronRight, PhoneCall } from "@tendline/ui/icons";
 import { cardMark, MarkBadge } from "@/app/library/marks";
 import { taskClient } from "@/app/tasks/tone";
+import { CardHead } from "@/components/card-head";
 import { StateLabel } from "@/components/state-label";
 import { clientName } from "@/lib/format";
 import type { NextDay } from "@/lib/today";
@@ -13,21 +14,6 @@ import type { Words } from "./top-card";
 
 /** A panel on Today shows at most this many rows; its link opens the rest. */
 export const ROWS_SHOWN = 3;
-
-/** A card's title, with a count or the way to the whole list at its right. */
-export function CardHead({ title, href, link, count }: { title: string; href?: string; link?: string; count?: number }) {
-  return (
-    <div className="flex min-h-7 items-center justify-between gap-3">
-      <Heading level={2} size={6}>{title}</Heading>
-      {count !== undefined && <Badge color="warning" variant="soft">{count}</Badge>}
-      {href && (
-        <Link href={href} className="link link-hover -my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary">
-          {link}
-        </Link>
-      )}
-    </div>
-  );
-}
 
 /** One row that opens as a whole: the name, its badge, and the lines under it. */
 function Row({ href, title, badge, children }: { href: string; title: string; badge?: ReactNode; children?: ReactNode }) {
