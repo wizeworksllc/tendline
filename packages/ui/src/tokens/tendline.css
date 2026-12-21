@@ -96,6 +96,13 @@
     /* The colour Silica's `text-secondary` paints: Slate mixed toward the text colour, so it stays readable on Paper. */
     color: oklch(from color-mix(in oklab, var(--color-secondary) 50%, var(--color-base-content)) l calc(c * 2) h);
   }
+
+  /* PLAT-08: a date field with no date yet ("Pick a date") reads in the same
+     muted colour. Silica fades it to 55% of the text colour, which is under
+     WCAG AA contrast (4.5:1) on Paper. */
+  :root .date-field[data-placeholder] .date-field-value {
+    color: oklch(from color-mix(in oklab, var(--color-secondary) 50%, var(--color-base-content)) l calc(c * 2) h);
+  }
 }
 
 /* The navigation surface and its quieter text. Mixed from the theme's own

@@ -141,6 +141,15 @@ describe("AppSidebar", () => {
     expect(out).toContain('href="/settings"');
   });
 
+  it("PLAT-08 names the agency link by its name in text, the initials hidden, so the name matches what shows", () => {
+    for (const out of [html({ collapsed: false }), html({ collapsed: true })]) {
+      const link = out.match(/<a [^>]*href="\/today"[^>]*>.*?<\/a>/)?.[0] ?? "";
+      expect(link).not.toContain("aria-label");
+      expect(link).toContain("Harbor Behavioral (Demo)");
+      expect(link).toMatch(/aria-hidden="true"[^>]*>HB</);
+    }
+  });
+
   it("NAV-13 shows the tenant's initials and the Tendline credit", () => {
     const out = html();
     expect(out).toContain(">HB<");

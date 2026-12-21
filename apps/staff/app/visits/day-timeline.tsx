@@ -95,13 +95,13 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
                       <Link
                         key={v.id}
                         href={`/visits/${v.id}`}
-                        aria-label={t.block(full, state.text, time, f.clock(v.scheduledEnd.time))}
                         title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${full} · ${v.staff.name} · ${state.text}`}
                         className={clickableCardClasses({ className: `absolute h-11 min-w-[6.5rem] justify-center gap-0 overflow-hidden border-s-4 px-2 py-0.5 leading-tight no-underline ${EDGE[state.tone]}` })}
                         style={{ top: `${lane * LANE_REM + 0.25}rem`, left: at(start(v)), width: `calc(${at(end(v))} - ${at(start(v))} - 4px)` }}
                       >
                         <span className="truncate text-sm font-semibold">{name}</span>
                         <span className="truncate text-sm tabular-nums text-secondary">{time}</span>
+                        <span className="sr-only">{t.blockRest(state.text, f.clock(v.scheduledEnd.time))}</span>
                       </Link>
                     );
                   })}

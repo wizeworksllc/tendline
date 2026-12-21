@@ -18,7 +18,8 @@ const en = {
     /** VISIT-01: the day as a timeline. */
     timeline: {
       label: "The day's visits by consultant and time",
-      block: (client: string, state: string, start: string, end: string) => `${client} · ${state}, ${start} to ${end}`,
+      /** PLAT-08: read after a visit tile's visible name and start time, so its name starts with what shows. No state when the tile shows it. */
+      blockRest: (state: string | null, end: string) => (state ? `· ${state}, to ${end}` : `to ${end}`),
       now: (time: string) => `The red line is now (${time}).`,
       key: "The color on each block's edge is where the visit stands. Select a block to open it.",
     },
@@ -830,7 +831,7 @@ const es: Words = {
     exportWeek: "Exportar semana",
     timeline: {
       label: "Las visitas del día por consultor y hora",
-      block: (client, state, start, end) => `${client} · ${state}, de ${start} a ${end}`,
+      blockRest: (state, end) => (state ? `· ${state}, hasta las ${end}` : `hasta las ${end}`),
       now: (time) => `La línea roja es ahora (${time}).`,
       key: "El color del borde de cada bloque dice cómo va la visita. Seleccione un bloque para abrirla.",
     },

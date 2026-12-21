@@ -11,7 +11,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { PhotoMenu } from "@/components/photo-dialog";
 import { InviteDialog } from "@/app/settings/users/dialogs";
 import { StateLabel } from "@/components/state-label";
-import { fullName, listName } from "@/lib/clients";
+import { listName } from "@/lib/clients";
 import { credentialState, credentialWhen, languageList, roleList } from "@/lib/staff";
 import { getWords } from "@/lib/lang";
 import { BOOKABLE_ROLES } from "@tendline/contracts";
@@ -216,7 +216,7 @@ export async function StaffRecord({
                   {person.clients.map((c) => (
                     <ListRow key={c.id} className="row-link-host">
                       <ListColGrow>
-                        <Link href={`/individuals/${c.id}`} className="link link-primary row-link" aria-label={fullName(c)}>{listName(c)}</Link>
+                        <Link href={`/individuals/${c.id}`} className="link link-primary row-link">{listName(c)}</Link>
                       </ListColGrow>
                       {c.status !== "active" && <Badge color="neutral" variant="soft">{terms.clientStatus[c.status]}</Badge>}
                     </ListRow>
