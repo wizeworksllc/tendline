@@ -51,8 +51,11 @@ export default async function ShiftPage({ params, searchParams }: { params: Prom
           lang={lang}
           shift={shift}
           named={shiftName(shift, lang, t)}
-          changeHref={`/shifts/${shift.id}/change?${placeQuery(from)}`}
           back={placeHref(from, roster.today)}
+          people={roster.people}
+          facilities={roster.facilities}
+          view={from.view}
+          today={roster.today}
         />
       </main>
     </>
