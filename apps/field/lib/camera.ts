@@ -1,4 +1,4 @@
-// Starts the camera for the card scanner (VISIT-02) and says why when it
+// Starts the camera for the visit code scanner (VISIT-02) and says why when it
 // can't, so the screen gives the right advice instead of one message for all.
 import type { Permission } from "./permission";
 

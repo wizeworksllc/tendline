@@ -160,7 +160,7 @@ export interface AppOptions {
   staffOrigin?: string | undefined;
   /** How a link to an agency's consultant app is written, with {host}. Default https://{host}. */
   fieldOrigin?: string | undefined;
-  /** CLIENT-04: how a card's QR code address is written, with {host} for the agency's card or website address. Default https://{host}. */
+  /** CLIENT-04: how a visit code's address is written, with {host} for the agency's card or website address. Default https://{host}. */
   siteOrigin?: string | undefined;
   /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
   walkthroughEmail?: string | null;
@@ -376,7 +376,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", supervisionRoutes(db));
   app.route("/", partnerRoutes(db));
   app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
-  /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
+  /** CLIENT-04: visit codes start with the agency's letters; the QR code opens its card address, else its website. */
   const cardPlace: CardPlaceOf = async (c) => {
     const branding = await getPublicBranding(db, hostOf(c));
     const domains = await domainsOf(db, c.var.tenantId);

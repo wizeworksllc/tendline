@@ -1,6 +1,6 @@
-// A client's QR card: issued with the client, replaced when lost or damaged,
-// turned off at discharge, and printed with the H.E.L.P. steps
-// (CLIENT-04, CLIENT-06, VISIT-02). Synthetic people only.
+// A client's visit code for the binder: made with the client, replaced when
+// lost or damaged, turned off at discharge. And the steps their H.E.L.P. card
+// prints (CLIENT-04, CLIENT-06, VISIT-02, D-113). Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
@@ -42,8 +42,8 @@ afterAll(async () => {
   await t?.drop();
 });
 
-describe("client cards (CLIENT-04, CLIENT-06, VISIT-02)", () => {
-  it("CLIENT-04 a new client gets a card at once, whose QR code opens the agency's card page and names no one", async () => {
+describe("visit codes and the H.E.L.P. card (CLIENT-04, CLIENT-06, VISIT-02)", () => {
+  it("CLIENT-04 a new client gets a visit code at once, whose QR code opens the agency's own page and names no one", async () => {
     const client = await newClient("Ada");
     const sheet = await json<ClientCardSheet>(await call(`/clients/${client.id}/card`));
     expect(sheet.client).toEqual({ id: client.id, initials: "A.C.", status: "active" });
@@ -56,7 +56,7 @@ describe("client cards (CLIENT-04, CLIENT-06, VISIT-02)", () => {
     expect(overview.card?.shortCode).toBe(sheet.card!.shortCode);
   });
 
-  it("VISIT-02 replacing a card needs a reason and turns the old one off at once", async () => {
+  it("VISIT-02 replacing a visit code needs a reason and turns the old one off at once", async () => {
     const client = await newClient("Bea");
     const first = (await json<ClientCardSheet>(await call(`/clients/${client.id}/card`))).card!;
     expect(await message(await send(`/clients/${client.id}/card`, "POST", {}))).toMatch(/Say why/);
@@ -67,19 +67,19 @@ describe("client cards (CLIENT-04, CLIENT-06, VISIT-02)", () => {
     expect(after.card!.shortCode).not.toBe(first.shortCode);
     expect(after.card!.url).not.toBe(first.url);
     expect(after.past).toEqual([expect.objectContaining({ shortCode: first.shortCode, reason: "lost" })]);
-    // The public page no longer shows the old card's code.
+    // The public page no longer shows the old code.
     const old = await json<PublicCard>(await call(`/public/cards/${await tokenOf(first.shortCode)}`, undefined, "demo.localhost"));
     expect(old.shortCode).toBeNull();
   });
 
-  it("CLIENT-06 discharge turns the card off; a client taken back gets a new card, never the old one", async () => {
+  it("CLIENT-06 discharge turns the visit code off; a client taken back gets a new one, never the old one", async () => {
     const client = await newClient("Cy");
     const first = (await json<ClientCardSheet>(await call(`/clients/${client.id}/card`))).card!;
     expect((await send(`/clients/${client.id}`, "PATCH", { status: "discharged" })).status).toBe(200);
     const off = await json<ClientCardSheet>(await call(`/clients/${client.id}/card`));
     expect(off.card).toBeNull();
     expect(off.past[0]).toMatchObject({ shortCode: first.shortCode, reason: "discharged" });
-    expect(await message(await send(`/clients/${client.id}/card`, "POST", {}))).toMatch(/discharged individual gets no card/);
+    expect(await message(await send(`/clients/${client.id}/card`, "POST", {}))).toMatch(/discharged individual gets no visit code/);
 
     expect((await send(`/clients/${client.id}`, "PATCH", { status: "active" })).status).toBe(200);
     const back = await json<ClientCardSheet>(await call(`/clients/${client.id}/card`));

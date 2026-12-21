@@ -11,10 +11,10 @@ import { words } from "@/lib/lang";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
-  return { title: { absolute: branding?.displayName ?? "Card" }, robots: { index: false, follow: false } };
+  return { title: { absolute: branding?.displayName ?? "Visit code" }, robots: { index: false, follow: false } };
 }
 
-/** The card's short code, null when it was turned off, or "unknown" when no card has this token. */
+/** The visit code's short code, null when it was turned off, or "unknown" when none has this token. */
 async function lookUp(token: string): Promise<string | null | "unknown"> {
   const res = await api(`/public/cards/${encodeURIComponent(token)}`);
   if (res.status === 404) return "unknown";
@@ -23,15 +23,15 @@ async function lookUp(token: string): Promise<string | null | "unknown"> {
 }
 
 /**
- * WEB-06: the page a phone opens when someone scans a client's card. A
- * stranger (a teacher, a store clerk, a police officer) learns who to call
- * and what to say; they never learn who the person is. Staff scan the same
- * card from the field app to check in, which never opens this page.
+ * WEB-06: the page a phone opens when someone scans the visit code in a
+ * client's binder. Whoever scans it (a relative, a sitter, a neighbor) learns
+ * who to call and what to say; they never learn who the person is. Staff scan
+ * the same code from the field app to check in, which never opens this page.
  */
 export default async function CardPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [branding, site, { t, lang }, code] = await Promise.all([getBranding(), getSite(), words(), lookUp(token)]);
-  // W04: only a card in use can say "this person gets support from us"; an unknown or retired card cannot.
+  // W04: only a code in use can say "this person gets support from us"; an unknown or retired one cannot.
   const known = code !== "unknown" && code !== null;
   if (!branding) return null;
   const phone = branding.crisisLineNumber ?? site.mainPhone;
@@ -48,7 +48,7 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
         </div>
       </header>
 
-      {/* Phone: one column, the call first after the words. Desktop: the words and the card code on the left, the calls and the staff note on the right (the mockup). */}
+      {/* Phone: one column, the call first after the words. Desktop: the words and the visit code on the left, the calls and the staff note on the right (the mockup). */}
       <main id="content" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 pt-6 pb-5 lg:max-w-5xl lg:flex-none lg:flex-row lg:items-start lg:gap-8 lg:px-8 lg:pt-14">
         <div className="contents lg:flex lg:flex-[999_1_28rem] lg:flex-col lg:gap-4">
           <Heading level={1} size={2} className="order-1 text-balance">{known ? t.cardTitle(branding.displayName) : t.cardTitleUnknown}</Heading>

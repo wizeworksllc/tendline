@@ -86,7 +86,7 @@ export async function markRenewal(id: string, authId: string, requestId: string,
   return (await submit(prev, form, { path, method: "POST", body: { on: form.get("on") }, refresh: PAGE })).state;
 }
 
-/** CLIENT-04, VISIT-02: issue a card, or replace the working one with the reason picked. The old card stops at once. */
+/** CLIENT-04, VISIT-02: make a visit code, or replace the working one with the reason picked. The old code stops at once. */
 export async function issueClientCard(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const reason = form.get("reason");
   const path = `${BASE}/${encodeURIComponent(id)}/card`;

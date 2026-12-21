@@ -5,7 +5,7 @@
 // every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, clientVisibleTo, settleReportsDue, cards, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, clientVisibleTo, settleReportsDue, clientContacts, clients, planChangeRequests, planSigners, planTemplates, plans, regionalCenters, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailLanguage, sendMail, toSign, type MailBrand } from "@tendline/mail";
 import { planPdf, type AgencyArt, type PlanPdfBody } from "@tendline/documents";
@@ -200,14 +200,6 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     .from(plans)
     .where(and(eq(plans.clientId, row.p.clientId), eq(plans.type, row.p.type)))
     .orderBy(desc(plans.version));
-  // A plan with a section marked onCard prints on the client's H.E.L.P. card (CLIENT-04).
-  const [card] = (full!.sections as PlanSectionTemplate[]).some((s) => s.onCard)
-    ? await tx
-        .select({ shortCode: cards.shortCode })
-        .from(cards)
-        .where(and(eq(cards.clientId, row.p.clientId), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)))
-        .limit(1)
-    : [];
   const [template] = await tx.select({ signerRoles: planTemplates.signerRoles }).from(planTemplates).where(eq(planTemplates.id, full!.templateId));
   const review = await reviewOf(tx, id);
   const changes = await tx
@@ -236,7 +228,6 @@ export async function loadDetail(tx: Tx, id: string): Promise<PlanDetail | null>
     previous: previous ?? null,
     versions: versions.map((v) => ({ ...v, createdOn: v.createdOn!, finalOn: v.finalOn })),
     latestId: latest.id === id ? null : latest.id,
-    card: card ?? null,
     suggestedSigners: template?.signerRoles ?? [],
     review,
     changeRequests: changes.map((r) => ({ ...r, askedOn: r.askedOn! })),

@@ -14,7 +14,7 @@ const EXPLANATIONS: Partial<Record<VisitFlagCode, string[]>> = {
     "Met at the grandmother's house this week. The family told the coordinator.",
     "Worked on the bus-riding goal, so we checked in at the bus stop.",
   ],
-  MANUAL_CHECKIN: ["The card was at school in the client's backpack.", "The family could not find the card. A new one is requested."],
+  MANUAL_CHECKIN: ["The binder was at the grandmother's house.", "The family could not find the binder. A new code page is requested."],
   DURATION_UNUSUAL: ["The client was in crisis at the end of the session, so I stayed until the parent got home.", "Long session agreed with the BCBA for the new toileting routine."],
   OFF_SCHEDULE: ["The family asked to start later because of a doctor's appointment.", "Traffic on Highway 99. I told the family I would be late."],
   LOW_GPS_ACCURACY: ["The apartment is in a basement unit and the phone had poor signal."],

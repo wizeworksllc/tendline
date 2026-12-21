@@ -4,7 +4,7 @@
 
 ## What it does
 
-PDF and Excel output from tenant templates: H.E.L.P. cards and site placards with QR tokens, billing worksheets, private-pay invoices, payroll export files, signed plan PDFs, course certificates.
+PDF and Excel output from tenant templates: H.E.L.P. cards, visit code pages, billing worksheets, private-pay invoices, payroll export files, signed plan PDFs, course certificates.
 
 | | |
 | --- | --- |

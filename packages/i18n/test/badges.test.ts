@@ -81,6 +81,6 @@ describe("badges are short (D-62)", () => {
     expect(terms("en").visitFlagShort.UNITS_EXCEEDED).toBe("Over units");
     expect(terms("en").visitFlagShort.OFF_SCHEDULE).toBe("Off schedule");
     expect(terms("en").visitFlagShort.DURATION_UNUSUAL).toBe("Odd length");
-    expect(terms("en").visitFlag.MANUAL_CHECKIN).toBe("Card not scanned: manual check-in");
+    expect(terms("en").visitFlag.MANUAL_CHECKIN).toBe("Code not scanned: manual check-in");
   });
 });

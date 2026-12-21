@@ -14,7 +14,7 @@ flowchart LR
   C -->|Decline / waitlist| X[Reason recorded, coordinator notified]
   D --> E[Authorization entered]
   E --> F[BCBA and consultant assigned]
-  F --> G[H.E.L.P. card generated and printed]
+  F --> G[Visit code put in the binder, H.E.L.P. card printed]
   G --> H[First visit scheduled]
 ```
 
@@ -24,15 +24,15 @@ flowchart LR
 4. Accepting creates the client with the referral documents attached (REF-06).
 5. Operations enters the authorization when it arrives (AUTH-01, AUTH-02).
 6. Operations assigns the BCBA and consultant (CLIENT-05).
-7. The BCBA writes the plan; the H.E.L.P. card and its QR token are generated (CLIENT-04).
+7. The BCBA writes the plan; the H.E.L.P. card for police and emergency crews prints from it (CLIENT-04). Operations prints the visit code page and puts it in the binder at the home (VISIT-02).
 
 ## 2. A field visit
 
 ```mermaid
 flowchart LR
-  A[Open Today] --> B[Scan card: check in]
+  A[Open Today] --> B[Scan visit code: check in]
   B --> C[Session]
-  C --> D[Scan card: check out]
+  C --> D[Scan visit code: check out]
   D --> E[Note + behavior data]
   E --> F[Mileage auto-filled]
   F --> G[Sign and submit]
@@ -42,13 +42,13 @@ flowchart LR
 ```
 
 1. Consultant opens Today and sees units left on the authorization (VISIT-01).
-2. Scans the card at arrival (VISIT-02). Works with no signal (VISIT-06).
+2. Scans the visit code in the binder at arrival (VISIT-02). Works with no signal (VISIT-06).
 3. Scans again on the way out (VISIT-03).
 4. Completes the note and behavior data (VISIT-07, VISIT-08). With the AI pack, dictates instead (VISIT-13).
 5. Mileage from the previous visit is filled in (EXP-01).
 6. Signs and submits (VISIT-09). Verified visits that pass every check are auto-approved (APPR-01); the rest go to the queue (APPR-02).
 
-**Card missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to reprint the card.
+**Binder missing:** the consultant checks in manually with a reason (VISIT-05); the visit is always flagged; Operations is prompted to print the code again.
 
 **Phone put down:** the app locks after 5 minutes without use (PLAT-01). The consultant types the 6-digit lock code they chose the first time they signed in on that phone; it works with no signal. Five wrong codes sign them out, and they choose a new code at the next sign-in. To change the code, they go to Me, Lock code, and type the code they use now and the new one twice; wrong codes there count toward the same five.
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ## 6. Crisis call
 
-1. The family calls the crisis line on the H.E.L.P. card. The on-call consultant answers (roster: CRISIS-01).
+1. The family calls the crisis line, printed on the visit code page in the binder. The on-call consultant answers (roster: CRISIS-01).
 2. The consultant opens the client's crisis plan from the call screen (CRISIS-03) and supports the caller. If anyone's life is in danger, the screen tells them to have the caller call 911.
 3. Logs the call while they talk: who is calling, what is happening, a few words (CRISIS-02). Sends a consultant if someone has to go (CRISIS-04). Ends the call, adds how it ended and what happened, and saves it.
 4. The client's BCBA sees the call the next morning (CRISIS-05).
@@ -98,11 +98,11 @@ With the phone add-on, step 1 routes automatically and step 3 starts pre-filled 
 3. Operations writes the renewal request, downloads it, sends it to the Service Coordinator the way the Regional Center takes client details, and marks it sent (AUTH-06, D-54).
 4. The new authorization is entered. New terms for the same authorization number go in as a new version with Change terms (AUTH-07); the old version stays on the record as it was.
 
-## 8. Lost or damaged card
+## 8. Lost or damaged visit code
 
 1. Family or consultant reports it.
-2. Operations deactivates the old token and prints a new card in one action (see [Visit verification](../03-architecture/visit-verification.md)).
-3. A scan of the old card still checks the visit in, flagged `CARD_INACTIVE` for the supervisor, and every active Operations person gets a notice ([Visit verification](../03-architecture/visit-verification.md), card lifecycle).
+2. Operations deactivates the old token and makes a new code in one action, prints the page and puts it in the binder (see [Visit verification](../03-architecture/visit-verification.md)).
+3. A scan of the old code still checks the visit in, flagged `CARD_INACTIVE` for the supervisor, and every active Operations person gets a notice ([Visit verification](../03-architecture/visit-verification.md), visit code lifecycle).
 
 ## 9. Family or facility signs a plan
 

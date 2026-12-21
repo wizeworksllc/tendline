@@ -24,7 +24,7 @@ import { Invalid, parsePublicReferral } from "./parse.ts";
 import { insertReferral, nowLocal } from "./referrals.ts";
 import { insertMessage, parsePublicMessage } from "./website-messages.ts";
 
-/** A card's token: 26 characters of base32 (VISIT-02). */
+/** A visit code's token: 26 characters of base32 (VISIT-02). */
 const TOKEN = /^[A-Z2-7]{26}$/;
 
 /** Sends allowed from one address in one window, per agency. Enough for a coordinator with a caseload. */
@@ -248,15 +248,15 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
     return c.json({ received: true }, 201);
   });
 
-  // WEB-06: a card someone scanned with a phone camera. The short code only, never who it belongs to.
+  // WEB-06: a visit code someone scanned with a phone camera. The short code only, never who it belongs to.
   r.get("/cards/:token", async (c) => {
     const token = c.req.param("token");
-    if (!TOKEN.test(token)) return fail(c, 404, "NOT_FOUND", "No card with that code");
+    if (!TOKEN.test(token)) return fail(c, 404, "NOT_FOUND", "No visit code like that");
     const card = await inTenant(c, async (tx) => {
       const [row] = await tx.select({ shortCode: cards.shortCode, deactivatedAt: cards.deactivatedAt }).from(cards).where(eq(cards.token, token));
       return row ?? null;
     });
-    if (!card) return fail(c, 404, "NOT_FOUND", "No card with that code");
+    if (!card) return fail(c, 404, "NOT_FOUND", "No visit code like that");
     c.header("Cache-Control", "no-store");
     return c.json({ shortCode: card.deactivatedAt ? null : card.shortCode } satisfies PublicCard);
   });

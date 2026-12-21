@@ -535,7 +535,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         .values({ ...input, ...point, firstName: input.firstName!, lastName: input.lastName!, dob: input.dob!, regionalCenterId: input.regionalCenterId!, createdBy: c.var.userId })
         .returning({ id: clients.id });
       await tx.insert(auditEvents).values(audit(c, "create", "client", row!.id, row!.id));
-      // CLIENT-04: every client starts with a card, so the first visit can be scanned.
+      // CLIENT-04: every client starts with a visit code, so the first visit can be scanned.
       if (prefix && input.status !== "discharged") {
         const card = await issueCard(tx, row!.id, prefix, c.var.userId);
         await tx.insert(auditEvents).values(audit(c, "create", "card", card.id, row!.id, { card: card.shortCode }));

@@ -13,7 +13,7 @@ apps/                 Deployables. One container image each.
   staff/              Staff web app (Owner, Ops, Billing, BCBA)
   field/              Consultant app: installable PWA, offline
   portal/             Family and facility portal
-  site/               Tenant public website, referral form, card page /c/{token}
+  site/               Tenant public website, referral form, visit code page /c/{token}
   console/            Platform operator console (no client data)
   www/                Tendline's own website, tendline.app (no tenant, no client data)
 packages/             Libraries. No package imports an app.

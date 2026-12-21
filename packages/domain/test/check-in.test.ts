@@ -13,7 +13,7 @@ describe("VISIT-02 check-in checks", () => {
     expect(metersBetween(home, north(380))).toBeLessThanOrEqual(381);
   });
 
-  it("passes a card scan at the address, on time, with the right clock", () => {
+  it("passes a code scan at the address, on time, with the right clock", () => {
     const flags = checkInFlags(
       { card: "match", point: north(40), address: home, minutesFromStart: 4, inAuthorization: true, deviceTime: now, serverTime: now },
       limits,

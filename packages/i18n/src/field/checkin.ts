@@ -1,5 +1,5 @@
-// The consultant app's checkin words, English and Spanish (VISIT-11): the card
-// scanner, the facility check-in and the check-in by hand. Times, durations and
+// The consultant app's checkin words, English and Spanish (VISIT-11): the visit
+// code scanner, the facility check-in and the check-in by hand. Times, durations and
 // meters arrive already formatted by fieldFormat().
 
 /** "a la 1:00 p. m." but "a las 9:00 a. m.". */
@@ -17,9 +17,9 @@ const en = {
   /** One retry, the same for the camera and the location. */
   tryAgain: "Try again",
   scanner: {
-    scanCard: (firstName: string) => `Scan ${firstName}’s card`,
-    cardText: "The code is on the back. It does not hold a name.",
-    notACard: "That code isn’t an individual’s card. Scan the code on the back of the individual’s card.",
+    scanCard: (firstName: string) => `Scan ${firstName}’s visit code`,
+    cardText: "It is in the binder at the home. It does not hold a name.",
+    notACard: "That code isn’t a visit code. Scan the visit code in the individual’s binder.",
     cameraView: "Camera view",
     cameraStarting: "Starting the camera. If your browser asks, allow it.",
     /** The browser's own question is still open: waiting, not a failure. */
@@ -35,12 +35,12 @@ const en = {
     },
     holdInFrame: "Hold the code inside the frame",
     /** The line beside the by-hand button: the button itself says only what it does. */
-    cantScan: "Can’t scan the card?",
+    cantScan: "Can’t scan the code?",
     /** The same line once the camera can't be used: by hand is then the way in. */
     cameraIsOff: "The camera is off, so check in by hand.",
     byHand: "Check in by hand",
     scanInstead: "Scan instead",
-    /** The card was read: shown until the visit opens. */
+    /** The code was read: shown until the visit opens. */
     checkedIn: (time: string) => `Checked in at ${time}`,
     opening: "Opening the visit…",
     /** On a laptop: open this check-in on the phone instead. */
@@ -103,9 +103,9 @@ const en = {
       noneText: "Call the office before you start.",
     },
   },
-  /** At a facility: no card. */
+  /** At a facility: no visit code. */
   site: {
-    title: "No card needed here",
+    title: "No code needed here",
     text: (facility: string) => `At ${facility}, your location is enough.`,
     once: "Your location is recorded once, when you check in.",
     checkIn: "Check in",
@@ -119,7 +119,7 @@ const en = {
     chooseWhy: "Choose why you can’t scan",
     noteLabel: "Anything your supervisor should know",
     charsLeft: (n: string) => `${n} characters left`,
-    noteHint: "For example, where the card is",
+    noteHint: "For example, where the binder is",
     alwaysReviewed: "Your supervisor approves every check-in by hand. Your location is still recorded.",
     checkIn: "Check in",
   },
@@ -134,9 +134,9 @@ const es: typeof en = {
   findingLocation: "Buscando su ubicación…",
   tryAgain: "Intentar de nuevo",
   scanner: {
-    scanCard: (firstName) => `Escanee la tarjeta de ${firstName}`,
-    cardText: "El código está en el reverso. No tiene ningún nombre.",
-    notACard: "Ese código no es de una tarjeta H.E.L.P.. Escanee el código del reverso de la tarjeta de la persona.",
+    scanCard: (firstName) => `Escanee el código de visita de ${firstName}`,
+    cardText: "Está en la carpeta de la casa. No tiene ningún nombre.",
+    notACard: "Ese no es un código de visita. Escanee el código de visita de la carpeta de la persona.",
     cameraView: "Vista de la cámara",
     cameraStarting: "Iniciando la cámara. Si su navegador lo pide, permítalo.",
     cameraAsking: "Su navegador pide permiso para usar la cámara. Elija Permitir.",
@@ -149,7 +149,7 @@ const es: typeof en = {
       unsupported: { title: "Aquí no hay cámara", text: "Este navegador no puede usar la cámara." },
     },
     holdInFrame: "Mantenga el código dentro del marco",
-    cantScan: "¿No puede escanear la tarjeta?",
+    cantScan: "¿No puede escanear el código?",
     cameraIsOff: "La cámara está apagada: registre a mano.",
     byHand: "Registrar a mano",
     scanInstead: "Mejor escanear",
@@ -204,7 +204,7 @@ const es: typeof en = {
     },
   },
   site: {
-    title: "Aquí no necesita tarjeta",
+    title: "Aquí no necesita código",
     text: (facility) => `En ${facility}, su ubicación es suficiente.`,
     once: "Su ubicación se registra una vez, al registrar la llegada.",
     checkIn: "Registrar llegada",
@@ -218,7 +218,7 @@ const es: typeof en = {
     chooseWhy: "Elija por qué no puede escanear",
     noteLabel: "Algo que su supervisor deba saber",
     charsLeft: (n) => `Quedan ${n} caracteres`,
-    noteHint: "Por ejemplo, dónde está la tarjeta",
+    noteHint: "Por ejemplo, dónde está la carpeta",
     alwaysReviewed: "Su supervisor aprueba cada llegada registrada a mano. Su ubicación se registra igual.",
     checkIn: "Registrar llegada",
   },

@@ -12,7 +12,7 @@ async function send(path: string, body: CheckOutRequest): Promise<SessionResult>
   return { session: (await res.json()) as FacilitySession, error: null };
 }
 
-/** VISIT-10: check in at the facility. No card: the location is checked against its address. */
+/** VISIT-10: check in at the facility. No visit code: the location is checked against its address. */
 export async function sessionCheckIn(id: string, body: CheckOutRequest): Promise<SessionResult> {
   return send(`/facility-sessions/${id}/check-in`, body);
 }

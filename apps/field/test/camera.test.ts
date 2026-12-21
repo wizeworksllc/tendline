@@ -15,7 +15,7 @@ function devices(getUserMedia: (c: MediaStreamConstraints) => Promise<unknown>, 
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("VISIT-02 the card scanner's camera", () => {
+describe("VISIT-02 the visit code scanner's camera", () => {
   it("says why the camera did not start", async () => {
     devices(() => fail("NotAllowedError"));
     expect(await startCamera()).toEqual({ problem: "blocked" });

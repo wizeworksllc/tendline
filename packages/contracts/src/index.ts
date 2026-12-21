@@ -676,32 +676,33 @@ export interface ClientDetail extends ClientSummary {
 export const CLIENT_TABS = ["overview", "profile", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
-/** CLIENT-04, CLIENT-06: why a card stopped working. */
+/** CLIENT-04, CLIENT-06: why a visit code (a row in cards) stopped working. */
 export const CARD_END_REASONS = ["lost", "damaged", "discharged", "reissued"] as const;
 export type CardEndReason = (typeof CARD_END_REASONS)[number];
-/** The reasons staff give when they replace a card. "reissued" is a card replaced for any other reason. */
+/** The reasons staff give when they replace a visit code. "reissued" is one replaced for any other reason. */
 export const CARD_REPLACE_REASONS = ["lost", "damaged", "reissued"] as const;
 export type CardReplaceReason = (typeof CARD_REPLACE_REASONS)[number];
 
-/** POST /clients/:id/card: issue a card, or replace the active one (the reason is then required). */
+/** POST /clients/:id/card: make a visit code, or replace the active one (the reason is then required). */
 export interface CardIssueInput {
   reason?: CardReplaceReason;
 }
 
 /**
- * GET /clients/:id/card: the client's card to print, and the cards before it
- * (CLIENT-04). The card carries no name: the client shows as initials on screen only.
+ * GET /clients/:id/card: what the client's two printed pages hold (CLIENT-04, D-113): `card` is the visit code whose QR
+ * code goes in the binder at the home, `help` the H.E.L.P. card for police and emergency crews, which has no QR code.
+ * Neither carries a name: the client shows as initials on screen only.
  */
 export interface ClientCardSheet {
   client: { id: string; initials: string; status: ClientStatus };
-  /** Null when the client has no working card. */
+  /** Null when the client has no working visit code. */
   card: { shortCode: string; issuedOn: string; url: string | null } | null;
-  /** The H.E.L.P. steps: the first steps of the newest final plan whose template prints them on the card. */
+  /** The H.E.L.P. steps: the first steps of the newest final plan whose template prints them on the H.E.L.P. card. */
   help: { planTitle: string; steps: string[] } | null;
   past: { shortCode: string; issuedOn: string; endedOn: string; reason: CardEndReason }[];
 }
 
-/** The client's card that consultants scan at check-in (VISIT-02, CLIENT-04). */
+/** The client's visit code that consultants scan at check-in (VISIT-02, CLIENT-04). */
 export interface ClientCard {
   shortCode: string;
   /** The agency's day it was issued. */
@@ -1717,7 +1718,7 @@ export interface VisitDetail extends VisitSummary {
   /** A manual check-in's reason, and the consultant's own words (optional). */
   manualReasonCode: ManualReason | null;
   manualReason: string | null;
-  /** The printed card ID, e.g. "TK-4F7Q". Never the token. */
+  /** The visit code's printed ID, e.g. "TK-4F7Q". Never the token. */
   checkInCard: string | null;
   checkInAccuracyMeters: number | null;
   checkOutAccuracyMeters: number | null;
@@ -1792,7 +1793,7 @@ export interface GeoPoint {
 
 /**
  * POST /api/v1/visits/:id/check-in (VISIT-02, VISIT-05, VISIT-10). Only the
- * visit's own consultant. `token` is the card's token from its QR code, never
+ * visit's own consultant. `token` is what the visit code's QR code holds, never
  * a name. "site" is a visit at a facility: no card, the point is checked
  * against the facility's address.
  * `point` is null when the phone gave no location: the visit is flagged.
@@ -2627,8 +2628,6 @@ export interface PlanDetail extends PlanSummary {
   versions: Array<{ id: string; version: number; status: PlanStatus; createdOn: string; finalOn: string | null; signers: number }>;
   /** The newest version, when this one is not it. */
   latestId: string | null;
-  /** The client's active H.E.L.P. card, for plans that print on it. Never the token. */
-  card: { shortCode: string } | null;
   /** Who the template says signs this type, for the signers form. */
   suggestedSigners: SignerRole[];
   /** CLIENT-02: the optional supervisor review of a draft; null when nobody was asked. */
@@ -2857,7 +2856,7 @@ export interface CrisisGoer {
   why: (typeof CRISIS_GOER_REASONS)[number];
 }
 
-/** What the call screen shows beside the form (CRISIS-03): the client's final plan for a crisis, and their card. */
+/** What the call screen shows beside the form (CRISIS-03): the client's final plan for a crisis, and their visit code. */
 export interface CrisisClient {
   client: { id: string; firstName: string; lastName: string; uci: string | null; status: ClientStatus };
   /** A final plan with a section that prints on the card, or null. */
@@ -3090,9 +3089,9 @@ export interface PublicReferralSent {
   respondBy: LocalTime;
 }
 
-/** GET /api/v1/public/cards/:token: only what a stranger who scans the card may see (WEB-06). */
+/** GET /api/v1/public/cards/:token: only what a stranger who scans a visit code may see (WEB-06). */
 export interface PublicCard {
-  /** Null when the card is no longer in use: the page still shows the crisis line. */
+  /** Null when the code is no longer in use: the page still shows the crisis line. */
   shortCode: string | null;
 }
 
@@ -3389,7 +3388,7 @@ export interface VerificationRow {
   visits: number;
   verified: number;
   flagged: number;
-  /** Visits checked in by hand, not by scanning the card. */
+  /** Visits checked in by hand, not by scanning the visit code. */
   manual: number;
 }
 
@@ -4524,7 +4523,7 @@ export const AUTH_ENDING_ALERT_DAYS = 30;
 export const AUTH_UNITS_LOW_SHARE = 0.2;
 /** STAFF-03: a credential alerts this many days before it expires. */
 export const CREDENTIAL_ALERT_DAYS = [60, 30] as const;
-/** VISIT-02: a working card checked in outside the distance this many times within CARD_FAR_SCAN_DAYS tells Operations. */
+/** VISIT-02: a working visit code checked in outside the distance this many times within CARD_FAR_SCAN_DAYS tells Operations. */
 export const CARD_FAR_SCANS = 3;
 export const CARD_FAR_SCAN_DAYS = 30;
 /** REF-04: a referral alerts when less than this many hours are left to answer it. */

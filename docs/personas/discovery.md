@@ -12,7 +12,7 @@ What the persona roster is allocated from. Read before changing the roster.
 
 - Referrals answered within **24 business hours**, with the clock on screen (REF-04).
 - **0 approved hours left unbilled** at month-end; every held line has a reason (product vision).
-- Card scan to checked in **under 3 s**; every main screen **under 2 s** on 4G (PLAT-09).
+- Code scan to checked in **under 3 s**; every main screen **under 2 s** on 4G (PLAT-09).
 - A Regional Center worksheet prepared in **under 1 business day** (product vision).
 
 **The customer:** a California Regional Center vendor agency of 10 to 60 people. The buyer is the owner (clinical background, not technical). The daily users are an operations manager (office software, spreadsheets), BCBAs (clinical, on a laptop and a phone), consultants (on a phone in a car, in homes, often with no signal; some read Spanish first), families (any level, often Spanish first, on a phone) and group home staff (shift workers, shared phone). What they lose when it breaks: a Regional Center invoice (the agency's money), a crisis handled without the plan, a visit that cannot be proved in an audit (Title 17), a family's trust.
@@ -26,7 +26,7 @@ What the persona roster is allocated from. Read before changing the roster.
 | Add-ons (tenant flags) | `ai_pack`, `phone_integration`, `payroll_direct`, `calendar_sync`, `nfc_cards`, `facility_portal` | Dictation and note checks, referral PDF reading, calls to log, send-to-provider, staff calendars (CAL), facility contacts allowed in the portal | `nfc_cards` is Phase 4: the flag exists, no screen uses it |
 | Service kind | `crisis`, `fbs`, `consulting`, `training` | Which note template a visit is written on, which plan steps show, crisis-only holidays | — |
 | Billing path | Regional Center worksheet, private-pay invoice | `/billing/[centerId]` vs `/billing/private-pay` | — |
-| Where a visit happens | home, community, facility (VISIT-10 sessions with no client) | Check-in screens: card scan vs facility check-in | — |
+| Where a visit happens | home, community, facility (VISIT-10 sessions with no client) | Check-in screens: visit code scan vs facility check-in | — |
 | Language | English, Spanish (person's choice, agency default) | `staffWords`, `fieldWords`, portal words; Spanish plan titles | — |
 | Agency | T&K (tenant #1), Harbor Behavioral Demo (second brand), any new agency made in the console | Branding, words, settings; nothing tenant-specific in code | — |
 
@@ -91,6 +91,6 @@ docker exec tendline-postgres-1 psql -U postgres -d tendline_persona -c "select 
 ## Not found
 
 - No self-serve signup: an agency exists only after an operator makes it in the console. The www site's only door is "Book a walkthrough".
-- No real camera: a card scan is driven with a picture of the card, as `tests/e2e/test/check-in-speed.spec.ts` does.
+- No real camera: a scan is driven with a picture of the visit code, as `tests/e2e/test/check-in-speed.spec.ts` does.
 - No routing container (Valhalla) in the persona stack: mileage uses the straight-line estimate, marked as such.
 - Month-end needs a month that has ended: visits can only be checked in now, so billing runs on the seeded months and on what the runs create this month.

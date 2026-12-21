@@ -54,7 +54,7 @@ function shape(r: Row, me: string): Notification {
       return { ...base, href: `/visits/${r.entity_id}`, subject: r.person };
     case "card_far_scans":
     case "card_reprint_needed":
-      return { ...base, href: r.client_id ? `/individuals/${r.client_id}/card` : "/individuals", subject: r.person };
+      return { ...base, href: r.client_id ? `/individuals/${r.client_id}/visit-code` : "/individuals", subject: r.person };
     case "records_due":
       return { ...base, href: "/settings/record-retention", subject: r.person };
     case "content_reminder":

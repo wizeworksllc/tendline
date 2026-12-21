@@ -16,9 +16,9 @@ export const SLOTS = [8 * 60 + 30, 10 * 60 + 30, 13 * 60, 15 * 60 + 30, 17 * 60 
 const CANCEL_REASONS = ["Family cancelled the visit", "Client was sick", "Consultant was sick", "Moved to another day"];
 /** Why a seeded check-in was manual: a code, and sometimes the consultant's own words. */
 const MANUAL_WHY = [
-  ["card_missing", "Card left at home"],
-  ["code_unreadable", "Card damaged"],
-  ["card_missing", "Visit held at school, card not brought"],
+  ["card_missing", "Binder not at the home"],
+  ["code_unreadable", "Code page torn"],
+  ["card_missing", "Visit held at school, the binder is at home"],
   ["camera_broken", null],
 ] as const;
 

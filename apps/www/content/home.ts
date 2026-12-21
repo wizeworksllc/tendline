@@ -18,9 +18,9 @@ export const homeContent = {
     visits: {
       heading: "Every visit proves itself",
       intro:
-        "Four checks run on every visit: the client’s card, the location, the time and the authorization. When all four pass and the note is signed, the visit can approve itself. When one fails, the supervisor sees which one, and why, without opening anything.",
+        "Four checks run on every visit: the client’s visit code, the location, the time and the authorization. When all four pass and the note is signed, the visit can approve itself. When one fails, the supervisor sees which one, and why, without opening anything.",
       items: [
-        { title: "Card", text: "The consultant scans the client’s H.E.L.P. card at the door." },
+        { title: "Visit code", text: "The consultant scans the QR code in the client’s binder at the home." },
         { title: "Location", text: "Check-in lands within the agency’s distance of the client’s address." },
         { title: "Time", text: "Check-in falls in the window around the scheduled time." },
         { title: "Authorization", text: "The visit fits the client’s authorized service, dates and units." },
@@ -43,7 +43,7 @@ export const homeContent = {
       points: [
         "The plan on screen is the signed version, never a draft.",
         "Every call lands in the client’s record for the morning review.",
-        "Families call the number on the card in their wallet, any time.",
+        "Families call the number in the binder at home, any time.",
       ],
     },
     brand: {

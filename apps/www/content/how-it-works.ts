@@ -21,7 +21,7 @@ export const howItWorksContent = {
       heading: "The consultant visits",
       who: "Consultant",
       intro:
-        "At the door the consultant scans the H.E.L.P. card. Location, time and authorization are checked, the session note is written from the plan’s own behaviors and steps, and check-out works out the miles by road. No signal is fine: it all sends later.",
+        "At the home the consultant scans the visit code in the client’s binder. Location, time and authorization are checked, the session note is written from the plan’s own behaviors and steps, and check-out works out the miles by road. No signal is fine: it all sends later.",
     },
     review: {
       heading: "Supervisors review only what needs it",
@@ -39,7 +39,7 @@ export const howItWorksContent = {
       heading: "And when there’s a crisis",
       who: "Crisis line, day or night",
       intro:
-        "Families call the number on their card. The on-call consultant logs the call with the plan beside the form and can send someone out. The morning team sees every call.",
+        "Families call the number in their binder. The on-call consultant logs the call with the plan beside the form and can send someone out. The morning team sees every call.",
     },
     field: {
       heading: "Built for the field",

@@ -256,7 +256,7 @@ anything needs hover to be discoverable.
 ## What every run records
 
 - **Referral to reply**: the 24-business-hour clock as the screen showed it, and the hours it really took.
-- **Card scan to checked in**, timed by hand from the screen (promise: under 3 s).
+- **Code scan to checked in**, timed by hand from the screen (promise: under 3 s).
 - **Visit to billed**: whether the visit the run made reached a worksheet line or a held line with a reason.
 - **Units and money**: every total the run produced, against the sum done by hand.
 - **Emails and notices**: each one the run expected, found in Mailpit or the Notices page, or "not sent".
@@ -410,4 +410,4 @@ defects and no fixes is a survey, which is not what this is.
 
 **Look at every picture you take.** A step that saves a picture nobody opened has not looked at the screen. Drive the page with clicks and typing on the labels a person reads (`getByRole`, `getByLabel`); never set a value with script, call the API, or write to the database to get past a screen.
 
-**A card scan** is driven the way `tests/e2e/test/check-in-speed.spec.ts` does it: the camera is a picture of the client's printed card, so what is tested is the screen, not the camera.
+**A visit code scan** is driven the way `tests/e2e/test/check-in-speed.spec.ts` does it: the camera is a picture of the client's printed visit code, so what is tested is the screen, not the camera.

@@ -4,11 +4,11 @@
 import { Alert, Avatar, Badge, Card, CardBody, CardTitle, List, ListColGrow, ListRow, MockupBrowser, MockupPhone, Progress } from "@wizeworks/silicaui-react";
 import { VISIT_CHECKS, type VisitCheck } from "@tendline/contracts";
 import { terms } from "@tendline/i18n";
-import { ClipboardCheck, Clock, IdCard, MapPin, PhoneCall, type LucideIcon } from "@tendline/ui/icons";
+import { ClipboardCheck, Clock, MapPin, PhoneCall, QrCode, type LucideIcon } from "@tendline/ui/icons";
 import { StateLabel, type Tone } from "@/components/state-label";
 
 const words = terms("en");
-export const CHECK_ICON: Record<VisitCheck, LucideIcon> = { card: IdCard, location: MapPin, time: Clock, authorization: ClipboardCheck };
+export const CHECK_ICON: Record<VisitCheck, LucideIcon> = { card: QrCode, location: MapPin, time: Clock, authorization: ClipboardCheck };
 
 export type CheckResult = "passed" | "failed" | "missing";
 /** Passed: soft green. Failed: solid red, the one that should catch the eye. Missing: a dashed outline. */
@@ -205,7 +205,7 @@ export function VisitResult() {
         </div>
         <CheckStrip results={{}} />
         <StateLabel text="Auto-approved" tone="ok" />
-        <span className="text-sm text-secondary">Card scanned, location matched, on time, within the authorization. Note signed.</span>
+        <span className="text-sm text-secondary">Code scanned, location matched, on time, within the authorization. Note signed.</span>
       </CardBody>
     </Card>
   );

@@ -11,7 +11,7 @@ import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
 export interface ServiceLogPdfInput {
   agency: string;
   art?: AgencyArt | undefined;
-  /** Label and value rows, already written out: "Check-in", "9:02 AM · Card scan". */
+  /** Label and value rows, already written out: "Check-in", "9:02 AM · Code scan". */
   facts: Array<[string, string]>;
   /** Each section a heading and label-value rows; a section with no rows prints `empty`. */
   sections: Array<{ title: string; rows: Array<[string, string]>; empty?: string }>;

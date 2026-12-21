@@ -1,7 +1,9 @@
-// CLIENT-04, CLIENT-06, VISIT-02: a client's QR card. One card works at a
-// time: a new card ends the old one in the same transaction, and discharge ends
-// it. The token is random and maps to the card row only, so the code names no
-// one (no PHI in QR codes). Nothing is ever deleted: past cards stay, ended.
+// CLIENT-04, CLIENT-06, VISIT-02: a client's visit code (a row in cards), the
+// QR code kept in the binder at the home (D-113), and the steps their H.E.L.P.
+// card prints, which has no QR code. One code works at a time: a new one ends
+// the old one in the same transaction, and discharge ends it. The token is random and maps to
+// the row only, so the code names no one (no PHI in QR codes). Nothing is ever
+// deleted: past codes stay, ended.
 import { randomInt } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
@@ -27,7 +29,7 @@ const NOT_FOUND = "No individual with that ID";
 /** Where this agency's cards point (its card or website address), and the letters before each card's code. */
 export interface CardPlace {
   prefix: string;
-  /** The origin a card's QR code opens, or null when the agency has no public address yet. */
+  /** The origin the QR code opens, or null when the agency has no public address yet. */
   origin: string | null;
 }
 export type CardPlaceOf = (c: Context<Env>) => Promise<CardPlace>;
@@ -129,9 +131,9 @@ export function cardRoutes(db: Db, placeOf: CardPlaceOf) {
     const sheet = await inTenant(c, async (tx) => {
       const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, id));
       if (!client) return null;
-      if (client.status === "discharged") throw new Invalid("A discharged individual gets no card. Make the individual active first");
+      if (client.status === "discharged") throw new Invalid("A discharged individual gets no visit code. Make the individual active first");
       const ended = await endCard(tx, id, reason ?? "reissued");
-      if (ended.length && !reason) throw new Invalid("This individual has a working card. Say why it is being replaced: lost, damaged or replaced");
+      if (ended.length && !reason) throw new Invalid("This individual has a working visit code. Say why it is being replaced: lost, damaged or replaced");
       const made = await issueCard(tx, id, place.prefix, c.var.userId);
       await tx.insert(auditEvents).values(audit(c, "create", "card", made.id, id, { card: made.shortCode, ...(ended.length ? { replaced: reason } : {}) }));
       return sheetOf(tx, id, place);

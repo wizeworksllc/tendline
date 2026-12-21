@@ -189,8 +189,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     case "tenant_data":
       return { text: kind, href: "/settings/data-export" };
     case "card":
-      // CLIENT-04: the card code, never its token.
-      return e.client ? { text: [kind, e.detail.card, initials].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}/card` } : { text: kind, href: null };
+      // CLIENT-04: the visit code, never its token.
+      return e.client ? { text: [kind, e.detail.card, initials].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}/visit-code` } : { text: kind, href: null };
     case "support_access":
       // TEN-10: who from Tendline, why, and until when; or that it ended.
       return { text: e.detail.event === "ended" ? w.ended(kind) : [kind, e.detail.operator, e.detail.reason, e.detail.ticket].filter(Boolean).join(" · "), href: null };
