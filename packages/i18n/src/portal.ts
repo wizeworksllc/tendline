@@ -227,6 +227,11 @@ export interface PortalWords {
   /** Column names of the documents table on a tablet or computer. */
   colDocument: string;
   colFor: string;
+  /** PORTAL-02: the family's plans in use as a table from 1024 px: Plan, Version, In use since; and the link to the rest. */
+  colVersion: string;
+  colInUseSince: string;
+  allDocuments: string;
+  opensPlan: string;
   colDetails: string;
   colStatus: string;
   /** PORTAL-02: the search above the documents, over each title and who it is for. */
@@ -643,6 +648,10 @@ const en: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Photo", "image/png": "Picture", "image/heic": "Photo" },
   colDocument: "Document",
   colFor: "For",
+  colVersion: "Version",
+  colInUseSince: "In use since",
+  allDocuments: "All documents",
+  opensPlan: "Opens the plan",
   documentSearch: "Search documents",
   noDocumentMatch: (q) => `No document matches “${q}”`,
   colDetails: "Details",
@@ -1025,6 +1034,10 @@ const es: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Foto", "image/png": "Imagen", "image/heic": "Foto" },
   colDocument: "Documento",
   colFor: "Para",
+  colVersion: "Versión",
+  colInUseSince: "En uso desde",
+  allDocuments: "Todos los documentos",
+  opensPlan: "Abre el plan",
   documentSearch: "Buscar documentos",
   noDocumentMatch: (q) => `Ningún documento coincide con “${q}”`,
   colDetails: "Detalles",
