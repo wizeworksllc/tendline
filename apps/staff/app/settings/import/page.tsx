@@ -10,6 +10,7 @@ import {
   IMPORT_KINDS,
   IMPORT_REQUIRED,
   LANGUAGES,
+  PRIVATE_PAY_UNITS,
   STAFF_ROLES,
   type ImportColumn,
   type ImportKind,
@@ -49,18 +50,21 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     relationship: CONTACT_RELATIONSHIPS.map((c) => [c, terms.contactRelationship[c]]),
     contact_by: CONTACT_METHODS.map((c) => [c, terms.contactMethod[c]]),
     roles: STAFF_ROLES.map((c) => [c, terms.staffRole[c]]),
+    consulting_billed_by: PRIVATE_PAY_UNITS.map((c) => [c, terms.payUnit[c]]),
+    training_billed_by: PRIVATE_PAY_UNITS.map((c) => [c, terms.payUnit[c]]),
   };
 
   return (
     <SettingsPage title={page.label} description={w.lede}>
       <StatusTabs phone="select" label={w.kinds} tabs={IMPORT_KINDS.map((k) => ({ label: terms.importKind[k], href: href(k), current: k === kind }))} />
-      <p className="max-w-prose text-secondary">{kind === "staff" ? w.staffNote : w.order}</p>
+      <p className="max-w-prose text-secondary">{kind === "staff" ? w.staffNote : kind === "customers" ? w.customerNote : w.order}</p>
 
       <section aria-labelledby="columns-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <Heading level={2} size={5} id="columns-title">{w.columns}</Heading>
-            <p className="max-w-prose text-sm text-secondary">{w.listNote}</p>
+            {/* A customer's row has no list and no date. */}
+            {kind !== "customers" && <p className="max-w-prose text-sm text-secondary">{w.listNote}</p>}
           </div>
           <a href={`/settings/import/template?kind=${kind}`} className="btn" download>
             <Download aria-hidden className="size-4" />

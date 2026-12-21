@@ -4,10 +4,12 @@
 // spreadsheet and chosen again. The file stays in the browser until sent and
 // is never kept.
 import { useState } from "react";
+import Link from "next/link";
 import { Alert, Badge, Button, Card, Heading, Table } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { IMPORT_MAX_BYTES, type ApiError, type ImportKind, type ImportPreview, type ImportResult } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
+import { BASE } from "@/lib/private-pay";
 
 /** The cells that tell one row from another, for the preview table. */
 const SUMMARY: Record<ImportKind, string[]> = {
@@ -15,6 +17,7 @@ const SUMMARY: Record<ImportKind, string[]> = {
   contacts: ["client_uci", "name"],
   staff: ["name", "email"],
   authorizations: ["client_uci", "authorization_number"],
+  customers: ["customer_name", "contact"],
 };
 
 export function ImportPanel({ kind }: { kind: ImportKind }) {
@@ -92,7 +95,11 @@ export function ImportPanel({ kind }: { kind: ImportKind }) {
       {done ? (
         <Alert color="success" variant="soft" role="status">
           <span>{w.done(done.added, done.updated)}</span>
-          <Button type="button" onClick={again}>{w.another}</Button>
+          <span className="flex flex-wrap gap-2.5">
+            <Button type="button" onClick={again}>{w.another}</Button>
+            {/* The Customers list sent the reader here, so the way back is one step. */}
+            {done.kind === "customers" && <Link href={`${BASE}/customers`} className="btn">{w.seeCustomers}</Link>}
+          </span>
         </Alert>
       ) : (
         <FileDrop

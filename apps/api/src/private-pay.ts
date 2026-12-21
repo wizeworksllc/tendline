@@ -5,8 +5,8 @@
 // database adds them up (0172, D-109). Lines describe the work and never name a
 // client; an email body carries only the number, the amounts and the due date.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, customerRates, customers, privateInvoiceEmails, privateInvoiceLines, privateInvoicePayments, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { agencySettings, auditEvents, clients, customerRates, customers, facilities, privateInvoiceEmails, privateInvoiceLines, privateInvoicePayments, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { invoicePdf, type AgencyArt } from "@tendline/documents";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { invoice, invoiceReminder, sendMail, wordsOf, type InvoiceReminderData, type MailBrand } from "@tendline/mail";
@@ -16,6 +16,7 @@ import {
   type CustomerList,
   type CustomerOption,
   type CustomerRateOut,
+  type NewCustomerInput,
   type PrivateInvoiceDetail,
   type PrivateInvoiceEmailKind,
   type PrivateInvoiceSummary,
@@ -34,6 +35,7 @@ import {
   Invalid,
   parseCustomer,
   parseCustomerRate,
+  parseNewCustomer,
   parsePrivateInvoice,
   parsePrivateInvoiceIssue,
   parsePrivateInvoiceLine,
@@ -107,9 +109,9 @@ async function billOnto(tx: Tx, inv: { id: string; customerId: string }, ids: st
   });
 }
 
-/** D-109: finished sessions on no invoice, by customer, with what they come to at the customer's own rates. */
-async function unbilledWork(tx: Tx): Promise<UnbilledWork[]> {
-  const sessions = await sessionsToBill(tx);
+/** D-109: finished sessions on no invoice, by customer or for one, with what they come to at the customer's own rates. */
+async function unbilledWork(tx: Tx, customerId?: string): Promise<UnbilledWork[]> {
+  const sessions = await sessionsToBill(tx, customerId);
   if (!sessions.length) return [];
   const rates = await tx.select().from(customerRates);
   const list = await tx.select().from(customers);
@@ -196,6 +198,59 @@ function balances(rows: PrivateInvoiceSummary[]): { openCents: number; overdueCe
     openCents: rows.reduce((s, r) => s + r.owedCents, 0),
     overdueCents: rows.filter((r) => r.overdue).reduce((s, r) => s + r.owedCents, 0),
   };
+}
+
+/** What a customer owes, the first date some of it is due and how many days late it is. */
+function owing(rows: PrivateInvoiceSummary[]) {
+  const owed = rows.filter((r) => r.owedCents > 0);
+  return { ...balances(rows), dueOn: owed.map((r) => r.dueOn!).sort()[0] ?? null, daysLate: Math.max(0, ...owed.map((r) => r.daysLate)) };
+}
+
+/** Days from the invoice date to the last payment, on average, over invoices paid in full. */
+function usualDaysToPay(rows: PrivateInvoiceSummary[]): number | null {
+  const days = rows.filter((r) => r.status === "paid" && r.owedCents === 0).map((r) => (Date.parse(r.paidOn!) - Date.parse(r.issuedOn!)) / 86_400_000);
+  return days.length ? Math.round(days.reduce((n, d) => n + d, 0) / days.length) : null;
+}
+
+/** A place keeps no state: it is in California, as the geocoder reads its address. */
+const PLACE_STATE = "CA";
+
+/**
+ * BILL-07 (D-110): a new customer in one step, for the form and the import: its
+ * details, the place it pays for and its first rates. The place brings its name,
+ * phone and address where none is given. The rates start today, or on the day
+ * of the place's first finished session nobody billed, so that work has a price.
+ */
+export async function addCustomer(tx: Tx, c: Context<Env>, input: NewCustomerInput, note: { imported?: true } = {}): Promise<string> {
+  const { facilityId, rates = [], ...given } = input;
+  const [place] = facilityId
+    ? await tx.select().from(facilities).where(and(eq(facilities.id, facilityId), eq(facilities.active, true), isNull(facilities.customerId))).for("update")
+    : [];
+  if (facilityId && !place) throw new Invalid("That place is billed to a customer already, or is inactive. Reload and choose again");
+  const typed = given.addressLine || given.city || given.zip;
+  const [made] = await tx
+    .insert(customers)
+    .values({
+      ...given,
+      name: given.name ?? place!.name,
+      phone: given.phone ?? place?.phone ?? null,
+      ...(place && !typed ? { addressLine: place.addressLine, city: place.city, state: PLACE_STATE, zip: place.zip } : {}),
+      createdBy: c.var.userId,
+    })
+    .returning({ id: customers.id });
+  const id = made!.id;
+  await tx.insert(auditEvents).values(audit(c, "create", "customer", id, null, { fields: Object.keys(given), rates: rates.map(({ service, rateCents }) => ({ service, rateCents })), ...note }));
+  if (place) {
+    await tx.update(facilities).set({ customerId: id, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(facilities.id, place.id));
+    await tx.insert(auditEvents).values(audit(c, "update", "facility", place.id, null, { fields: ["customerId"], ...note }));
+  }
+  if (rates.length) {
+    const today = await localToday(tx);
+    const [first] = await sessionsToBill(tx, id);
+    const effectiveFrom = first && first.day < today ? first.day : today;
+    await tx.insert(customerRates).values(rates.map((r) => ({ ...r, customerId: id, effectiveFrom, createdBy: c.var.userId })));
+  }
+  return id;
 }
 
 /** Open holds drafts and anything still owed; Paid holds invoices paid in full. */
@@ -357,13 +412,19 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     return c.json(body);
   });
 
-  // GET /private-pay/customers: every customer with today's rates and what they owe.
+  // GET /private-pay/customers: every customer with today's rates, what they owe and what is not billed, and the places nobody is billed for.
   r.get("/private-pay/customers", async (c) => {
     const body = await inTenant(c, async (tx): Promise<CustomerList> => {
       const today = await localToday(tx);
       const list = await tx.select().from(customers).orderBy(desc(customers.active), asc(customers.name));
       const rates = await tx.select().from(customerRates);
       const invoices = (await invoiceQuery(tx)).map((row) => summaryOut(row, today));
+      const unbilled = await unbilledWork(tx);
+      const places = await tx
+        .select({ id: facilities.id, name: facilities.name, city: facilities.city })
+        .from(facilities)
+        .where(and(eq(facilities.active, true), isNull(facilities.customerId)))
+        .orderBy(asc(facilities.name));
       await tx.insert(auditEvents).values(audit(c, "view", "customer", null, null, { list: "customers", count: list.length }));
       return {
         customers: list.map((cu) => ({
@@ -372,8 +433,11 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
           city: cu.city,
           active: cu.active,
           rates: ratesOut(rates.filter((x) => x.customerId === cu.id), today).filter((x) => x.current),
-          ...balances(invoices.filter((i) => i.customer.id === cu.id)),
+          hasRates: rates.some((x) => x.customerId === cu.id),
+          ...owing(invoices.filter((i) => i.customer.id === cu.id)),
+          unbilled: unbilled.find((u) => u.customer.id === cu.id) ?? null,
         })),
+        places,
         today,
       };
     });
@@ -381,13 +445,9 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
   });
 
   r.post("/private-pay/customers", async (c) => {
-    const input = parseCustomer(await c.req.json().catch(() => null), true);
+    const input = parseNewCustomer(await c.req.json().catch(() => null));
     try {
-      const id = await inTenant(c, async (tx) => {
-        const [made] = await tx.insert(customers).values({ ...input, name: input.name!, createdBy: c.var.userId }).returning({ id: customers.id });
-        await tx.insert(auditEvents).values(audit(c, "create", "customer", made!.id, null, { fields: Object.keys(input) }));
-        return made!.id;
-      });
+      const id = await inTenant(c, (tx) => addCustomer(tx, c, input));
       return c.json({ id }, 201);
     } catch (e) {
       if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", "There is already a customer with that name");
@@ -404,6 +464,17 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
       const today = await localToday(tx);
       const rates = ratesOut(await tx.select().from(customerRates).where(eq(customerRates.customerId, id)), today);
       const invoices = ordered((await invoiceQuery(tx).where(eq(privateInvoices.customerId, id))).map((row) => summaryOut(row, today)));
+      const [unbilled] = await unbilledWork(tx, id);
+      const places = await tx
+        .select({
+          id: facilities.id,
+          name: facilities.name,
+          type: facilities.type,
+          clients: sql<number>`(select count(*)::int from ${clients} where ${clients.facilityId} = ${facilities.id} and ${clients.status} = 'active')`,
+        })
+        .from(facilities)
+        .where(eq(facilities.customerId, id))
+        .orderBy(asc(facilities.name));
       await tx.insert(auditEvents).values(audit(c, "view", "customer", id, null, {}));
       return {
         ...optionOf(cu),
@@ -415,9 +486,13 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
         state: cu.state,
         zip: cu.zip,
         rates: rates.filter((x) => x.current),
+        hasRates: rates.length > 0,
         allRates: rates,
         invoices,
-        ...balances(invoices),
+        ...owing(invoices),
+        unbilled: unbilled ?? null,
+        places,
+        usualDaysToPay: usualDaysToPay(invoices),
         today,
       };
     });
@@ -444,7 +519,8 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     }
   });
 
-  // POST /private-pay/customers/:id/rates: the first rate for a service can start any day; a change starts after today.
+  // POST /private-pay/customers/:id/rates: the first rate for a service can start any day. A later one starts after
+  // today, or before the first (D-110): those days had no rate, so nothing already priced changes.
   r.post("/private-pay/customers/:id/rates", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return noCustomer(c);
@@ -454,8 +530,15 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
         const [cu] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, id));
         if (!cu) return false;
         const today = await localToday(tx);
-        const [earlier] = await tx.select({ id: customerRates.id }).from(customerRates).where(and(eq(customerRates.customerId, id), eq(customerRates.service, input.service)));
-        if (earlier && input.effectiveFrom <= today) throw new Invalid("A new rate starts after today, so invoices already made keep their rate");
+        const [first] = await tx
+          .select({ from: customerRates.effectiveFrom })
+          .from(customerRates)
+          .where(and(eq(customerRates.customerId, id), eq(customerRates.service, input.service)))
+          .orderBy(asc(customerRates.effectiveFrom))
+          .limit(1);
+        if (first && input.effectiveFrom <= today && input.effectiveFrom >= first.from) {
+          throw new Invalid(`Start the new rate after today, or before ${longDay(first.from)} for older work with no rate. Work already priced keeps its rate`);
+        }
         const [made] = await tx.insert(customerRates).values({ ...input, customerId: id }).returning({ id: customerRates.id });
         await tx.insert(auditEvents).values(audit(c, "update", "customer", id, null, { rate: made!.id, service: input.service, rateCents: input.rateCents, effectiveFrom: input.effectiveFrom }));
         return true;

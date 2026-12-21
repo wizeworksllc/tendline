@@ -1,19 +1,21 @@
-// PLAT-13 (D-73): bringing an agency's existing clients, client contacts, staff
-// and authorizations in from a CSV, so moving off spreadsheets needs no
+// PLAT-13 (D-73, D-110): bringing an agency's existing clients, client contacts,
+// staff, authorizations and private-pay customers in from a CSV, so moving off spreadsheets needs no
 // retyping. Every row is checked by the same rules as the screens that add one
 // and shown with its problems first; saving puts in every row or none, in one
 // transaction. The file is read in memory and never kept. Each import is
 // audited, and so is each record it adds or changes.
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { eq, inArray, sql } from "drizzle-orm";
-import { auditEvents, authorizations, clientContacts, clients, regionalCenters, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { auditEvents, authorizations, clientContacts, clients, customers, facilities, regionalCenters, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   IMPORT_COLUMNS,
   IMPORT_KINDS,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_ROWS,
   IMPORT_REQUIRED,
+  PRIVATE_PAY_SERVICES,
+  PRIVATE_PAY_USUAL_UNIT,
   type ImportKind,
   type ImportPreview,
   type ImportResult,
@@ -24,7 +26,8 @@ import { audit, changedFields } from "./audit.ts";
 import { issueCard, type CardPlaceOf } from "./cards.ts";
 import { giveChecklist } from "./checklists.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
-import { Invalid, parseAuthorization, parseClient, parseContact, parseStaff } from "./parse.ts";
+import { Invalid, parseAuthorization, parseClient, parseContact, parseNewCustomer, parseStaff } from "./parse.ts";
+import { addCustomer } from "./private-pay.ts";
 
 /**
  * A CSV file as rows of cells (RFC 4180): commas, quoted cells with "" for a
@@ -121,6 +124,12 @@ function tried<T>(problems: string[], fn: () => T): T | null {
     }
     throw e;
   }
+}
+
+/** Dollars as a spreadsheet writes them ("95", "$1,250.00") in cents, or null. */
+function centsOf(typed: string): number | null {
+  const plain = typed.replace(/[$,\s]/g, "");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(plain) ? Math.round(Number(plain) * 100) : null;
 }
 
 /** A value seen on an earlier line of the same file. */
@@ -317,6 +326,42 @@ const CHECKERS: Record<ImportKind, Checker> = {
               await tx.insert(auditEvents).values(audit(c, "create", "authorization", row!.id, client.id, { imported: true }));
             }
           : null;
+      return { row: { action: "add" as const, problems }, save };
+    });
+  },
+
+  // D-110: a new customer per row, with its first rates. One already there (by name) is not changed.
+  // A place on Community partners with the same name and no customer is billed to it, as in Add customer.
+  async customers(tx, records, { c }) {
+    const names = records.map((r) => lower(r.customer_name!)).filter(Boolean);
+    const taken = new Set(names.length ? (await tx.select({ name: customers.name }).from(customers).where(inArray(sql`lower(${customers.name})`, names))).map((x) => lower(x.name)) : []);
+    const places = new Map(
+      names.length
+        ? (await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(and(inArray(sql`lower(${facilities.name})`, names), eq(facilities.active, true), isNull(facilities.customerId)))).map((p) => [lower(p.name), p.id])
+        : [],
+    );
+    const again = repeats();
+    return records.map((r) => {
+      const problems: string[] = [];
+      const name = lower(r.customer_name!);
+      again(name, problems, "Customer");
+      if (taken.has(name)) problems.push(`${r.customer_name} is already a customer in Tendline`);
+      const rates = PRIVATE_PAY_SERVICES.flatMap((service) => {
+        const typed = r[`${service}_rate`]!;
+        const unit = lower(r[`${service}_billed_by`]!) || PRIVATE_PAY_USUAL_UNIT[service];
+        if (!typed) return [];
+        const cents = centsOf(typed);
+        if (cents === null) problems.push(`"${service}_rate" must be dollars, for example 95.00`);
+        return cents === null ? [] : [{ service, unit, rateCents: cents }];
+      });
+      const body: Record<string, unknown> = { name: r.customer_name, rates };
+      const optional: [string, unknown][] = [
+        ["contactName", r.contact], ["email", r.invoice_email], ["phone", r.phone], ["addressLine", r.address], ["city", r.city], ["state", r.state], ["zip", r.zip],
+        ["termsDays", r.days_to_pay ? Number(r.days_to_pay) : ""], ["facilityId", places.get(name)],
+      ];
+      for (const [k, v] of optional) if (v !== "" && v !== undefined) body[k] = v;
+      const input = name ? tried(problems, () => parseNewCustomer(body)) : null;
+      const save: Save | null = input && !problems.length ? async (tx) => void (await addCustomer(tx, c, input, { imported: true })) : null;
       return { row: { action: "add" as const, problems }, save };
     });
   },

@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Checkbox, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { useSearchParams } from "next/navigation";
+import { Button, Checkbox, Fieldset, FieldsetLegend, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { PRIVATE_PAY_SERVICES, PRIVATE_PAY_USUAL_UNIT } from "@tendline/contracts";
 import type {
   CustomerDetail,
   CustomerOption,
   CustomerRateOut,
+  PlaceToBill,
   PrivateInvoiceDetail,
   PrivateInvoiceSummary,
   PrivatePaymentOut,
@@ -17,7 +20,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ChoiceField, FormDialog, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { dollars } from "@/lib/format";
-import { invoiceName, rateText } from "@/lib/private-pay";
+import { invoiceName, NOT_LISTED, rateText } from "@/lib/private-pay";
 import { useWords } from "@/components/lang";
 import {
   addLine,
@@ -67,52 +70,131 @@ export function NewInvoiceDialog({ customers, customerId }: { customers: Custome
   );
 }
 
-/**
- * BILL-07: the customer's details. A new customer goes to its page next, to add rates.
- * label: the button's words where adding a customer is not the page's main action (Community partners).
- */
-export function CustomerDialog({ customer, label }: { customer?: CustomerDetail; label?: string }) {
+/** A form a link can open: "?open=rate" on the page. Closing it takes the word out of the address. */
+function useOpenLink(form: "rate" | "edit") {
+  const asked = useSearchParams().get("open") === form;
+  const [own, setOwn] = useState(false);
+  const setOpen = (open: boolean) => {
+    setOwn(open);
+    if (!open && asked) window.history.replaceState(null, "", window.location.pathname);
+  };
+  return [asked || own, setOpen] as const;
+}
+
+type Sent = Record<string, string> | null;
+
+function AddressFields({ v, customer }: { v: Sent; customer?: CustomerDetail }) {
   const w = useWords().t.office.ppDialog;
-  const editing = Boolean(customer);
+  return (
+    <>
+      <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? customer?.addressLine} maxLength={200} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,2fr)]">
+        <TextField label={w.city} name="city" defaultValue={v?.city ?? customer?.city} maxLength={100} />
+        <TextField label={w.state} name="state" defaultValue={v?.state ?? customer?.state ?? "CA"} maxLength={2} />
+        <TextField label={w.zip} name="zip" inputMode="numeric" defaultValue={v?.zip ?? customer?.zip} maxLength={10} />
+      </div>
+    </>
+  );
+}
+
+/** BILL-07: change a customer's details. "?open=edit" opens it (Finish setup's "Add email"). */
+export function CustomerDialog({ customer }: { customer: CustomerDetail }) {
+  const w = useWords().t.office.ppDialog;
+  const [open, setOpen] = useOpenLink("edit");
   return (
     <FormDialog
+      open={open}
+      onOpenChange={setOpen}
       trigger={
-        editing ? (
-          <Button>
-            <Pencil aria-hidden />
-            {w.editDetails}
-          </Button>
-        ) : (
-          <Button color={label ? undefined : "primary"}>
-            <Plus aria-hidden />
-            {label ?? w.addCustomer}
-          </Button>
-        )
+        <Button size="sm" className="max-sm:min-h-11" aria-label={w.editDetails}>
+          {w.edit}
+        </Button>
       }
-      title={editing ? w.editTitle(customer!.name) : w.addTitle}
-      description={editing ? undefined : w.addText}
-      action={editing ? updateCustomer.bind(null, customer!.id) : createCustomer}
-      submitLabel={editing ? w.saveDetails : w.addCustomer}
+      title={w.editTitle(customer.name)}
+      action={updateCustomer.bind(null, customer.id)}
+      submitLabel={w.saveDetails}
       size="lg"
     >
       {(v) => (
         <>
-          <TextField label={w.name} name="name" defaultValue={v?.name ?? customer?.name} maxLength={200} required />
+          <TextField label={w.name} name="name" defaultValue={v?.name ?? customer.name} maxLength={200} required />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.contact} name="contactName" defaultValue={v?.contactName ?? customer?.contactName} maxLength={200} hint={w.contactHint} />
-            <TextField label={w.email} name="email" type="email" defaultValue={v?.email ?? customer?.email} maxLength={254} hint={w.emailHint} />
-            <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone ?? customer?.phone} maxLength={20} />
-            <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? String(customer?.termsDays ?? 30)} required hint={w.daysHint} />
+            <TextField label={w.contact} name="contactName" defaultValue={v?.contactName ?? customer.contactName} maxLength={200} hint={w.contactHint} />
+            <TextField label={w.email} name="email" type="email" defaultValue={v?.email ?? customer.email} maxLength={254} hint={w.emailHint} />
+            <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone ?? customer.phone} maxLength={20} />
+            <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? String(customer.termsDays)} required hint={w.daysHint} />
           </div>
-          <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? customer?.addressLine} maxLength={200} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,2fr)]">
-            <TextField label={w.city} name="city" defaultValue={v?.city ?? customer?.city} maxLength={100} />
-            <TextField label={w.state} name="state" defaultValue={v?.state ?? customer?.state ?? "CA"} maxLength={2} />
-            <TextField label={w.zip} name="zip" inputMode="numeric" defaultValue={v?.zip ?? customer?.zip} maxLength={10} />
-          </div>
+          <AddressFields v={v} customer={customer} />
         </>
       )}
     </FormDialog>
+  );
+}
+
+/**
+ * BILL-07 (D-110): a new customer in one step: the place it pays for, who gets
+ * the invoices and its first rates. A place brings its name, phone and address.
+ * label: the button's words where adding a customer is not the page's main action (Community partners).
+ */
+export function AddCustomerDialog({ places, label }: { places: PlaceToBill[]; label?: string }) {
+  const w = useWords().t.office.ppDialog;
+  return (
+    <FormDialog
+      trigger={
+        <Button color={label ? undefined : "primary"}>
+          <Plus aria-hidden />
+          {label ?? w.addCustomer}
+        </Button>
+      }
+      title={w.addCustomer}
+      description={w.addText}
+      action={createCustomer}
+      submitLabel={w.addCustomer}
+      size="lg"
+    >
+      {(v) => <NewCustomerFields v={v} places={places} />}
+    </FormDialog>
+  );
+}
+
+function NewCustomerFields({ v, places }: { v: Sent; places: PlaceToBill[] }) {
+  const { t, terms } = useWords();
+  const w = t.office.ppDialog;
+  const [place, setPlace] = useState(places.length ? "" : NOT_LISTED);
+  const typed = place === NOT_LISTED;
+  const options = Object.fromEntries([["", w.choosePlace], ...places.map((p) => [p.id, `${p.name}, ${p.city}`]), [NOT_LISTED, w.notListed]]);
+  const days = <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? "30"} required hint={typed ? w.daysHint : undefined} />;
+  return (
+    <>
+      {places.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+          <ChoiceField label={w.place} name="place" options={options} defaultValue={v?.place ?? ""} hint={typed ? undefined : w.placeHint} onChange={setPlace} />
+          {days}
+        </div>
+      ) : (
+        <input type="hidden" name="place" value={NOT_LISTED} />
+      )}
+      {typed && <TextField label={w.name} name="name" defaultValue={v?.name} maxLength={200} required />}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextField label={w.contact} name="contactName" defaultValue={v?.contactName} maxLength={200} hint={w.contactHint} />
+        <TextField label={w.email} name="email" type="email" defaultValue={v?.email} maxLength={254} hint={w.emailHint} />
+        {typed && <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone} maxLength={20} />}
+        {places.length === 0 && days}
+      </div>
+      {typed && <AddressFields v={v} />}
+      <Fieldset className="border-t border-base-200">
+        <FieldsetLegend>{w.firstRates}</FieldsetLegend>
+        <p className="text-sm text-secondary">{w.firstRatesText}</p>
+        <div className="mt-3 flex flex-col gap-4">
+          {PRIVATE_PAY_SERVICES.map((s) => (
+            <div key={s} role="group" aria-label={terms.service[s]} className="grid grid-cols-2 gap-4">
+              <TextField label={w.rateOf(terms.service[s])} name={`rate-${s}`} inputMode="decimal" defaultValue={v?.[`rate-${s}`]} />
+              <ChoiceField label={w.billedBy} name={`unit-${s}`} options={{ hour: w.byHour, session: w.bySession }} defaultValue={v?.[`unit-${s}`] ?? PRIVATE_PAY_USUAL_UNIT[s]} />
+            </div>
+          ))}
+        </div>
+      </Fieldset>
+    </>
   );
 }
 
@@ -162,12 +244,15 @@ function ActiveDialog({ customer, open, onOpenChange }: { customer: CustomerDeta
   );
 }
 
-/** BILL-07: a rate for a service. The first one can start any day; a change starts after today. */
+/** BILL-07: a rate for a service. The first one can start any day; a change starts after today. "?open=rate" opens it. */
 export function RateDialog({ customerId, today, hasRates }: { customerId: string; today: string; hasRates: boolean }) {
   const { t, terms } = useWords();
   const w = t.office.ppDialog;
+  const [open, setOpen] = useOpenLink("rate");
   return (
     <FormDialog
+      open={open}
+      onOpenChange={setOpen}
       trigger={
         <Button size="sm" className="max-sm:min-h-11">
           <Plus aria-hidden />

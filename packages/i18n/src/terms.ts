@@ -730,7 +730,7 @@ const en: Terms = {
   },
   checklist: { onboarding: "Onboarding", offboarding: "Offboarding" },
   checklistWho: { office: "Office", person: "Staff member" },
-  importKind: { clients: "Individuals", contacts: "Individuals' contacts", staff: "Staff", authorizations: "Authorizations" },
+  importKind: { clients: "Individuals", contacts: "Individuals' contacts", staff: "Staff", authorizations: "Authorizations", customers: "Private pay customers" },
   documentKind: {
     consent: "Consent",
     authorization: "Authorization",
@@ -1455,7 +1455,7 @@ const es: Terms = {
   },
   checklist: { onboarding: "Incorporación", offboarding: "Salida" },
   checklistWho: { office: "Oficina", person: "Miembro del personal" },
-  importKind: { clients: "Personas", contacts: "Contactos de las personas", staff: "Personal", authorizations: "Autorizaciones" },
+  importKind: { clients: "Personas", contacts: "Contactos de las personas", staff: "Personal", authorizations: "Autorizaciones", customers: "Clientes de pago privado" },
   documentKind: {
     consent: "Consentimiento",
     authorization: "Autorización",

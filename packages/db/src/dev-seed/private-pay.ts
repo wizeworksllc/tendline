@@ -22,6 +22,12 @@ const countyOffice = {
   termsDays: 45,
 };
 
+/** Two the Customers list asks to finish: one with no invoice email, one with no rates. */
+const unfinished = [
+  { name: "Lindsay Community Services", contactName: "Ana Prado", email: null, phone: "(559) 555-0139", addressLine: "251 E Honolulu St", city: "Lindsay", state: "CA", zip: "93247" },
+  { name: "Valley Bridge Center", contactName: null, email: "office@valley-bridge.example.test", phone: null, addressLine: null, city: "Fresno", state: "CA", zip: null },
+];
+
 /** A rate, by how many days ago it started (a negative number starts later). */
 const RATES: { service: Service; unit: Unit; cents: number; from: number }[][] = [
   [
@@ -86,6 +92,9 @@ export async function seedPrivatePay(tx: Tx): Promise<number> {
     const rates = RATES[Math.min(i, RATES.length - 1)]!;
     await tx.insert(customerRates).values(rates.map((r) => ({ customerId: c.id, service: r.service, unit: r.unit, rateCents: r.cents, effectiveFrom: day(r.from), createdBy: who })));
   }
+
+  const [noEmail] = await tx.insert(customers).values(unfinished.map((c) => ({ ...c, createdBy: who }))).returning({ id: customers.id });
+  await tx.insert(customerRates).values({ customerId: noEmail!.id, service: "consulting", unit: "hour", rateCents: 9500, effectiveFrom: day(30), createdBy: who });
 
   /** The rate a line is billed at: the customer's newest started rate of its service. */
   const rateFor = (customer: number, service: Service) => {
@@ -200,5 +209,5 @@ export async function seedPrivatePay(tx: Tx): Promise<number> {
       .returning({ id: privateInvoiceLines.id });
     await tx.update(facilitySessions).set({ invoiceLineId: line!.id }).where(inArray(facilitySessions.id, [session.id]));
   }
-  return made.length + invoicesMade;
+  return made.length + unfinished.length + invoicesMade;
 }

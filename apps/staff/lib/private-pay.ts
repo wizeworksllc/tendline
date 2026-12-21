@@ -5,6 +5,8 @@ import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 
 export const BASE = "/billing/private-pay";
+/** Add customer's Place choice for one that is not on Community partners: its name and address are typed. */
+export const NOT_LISTED = "other";
 
 /** "Invoice 1042", or "Draft" before it has a number. */
 export const invoiceName = (i: Pick<PrivateInvoiceSummary, "number">, lang: Lang) => {

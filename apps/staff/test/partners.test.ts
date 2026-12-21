@@ -6,7 +6,7 @@ const facility = (name: string, extra: Partial<Facility> = {}): Facility => ({
   id: name, name, type: "group_home", addressLine: "1 Fixture St", city: "Fresno", zip: "93701", phone: null, mapped: true, radiusMeters: null, customer: null, active: true, clients: 0, photoId: null, ...extra,
 });
 const customer = (name: string, active = true): CustomerSummary => ({
-  id: name, name, email: null, termsDays: 30, contactName: null, city: null, active, rates: [], openCents: 0, overdueCents: 0,
+  id: name, name, email: null, termsDays: 30, contactName: null, city: null, active, rates: [], hasRates: false, openCents: 0, overdueCents: 0, dueOn: null, daysLate: 0, unbilled: null,
 });
 const names = (list: ReturnType<typeof partnersOf>) => list.map((p) => (p.facility ?? p.customer).name);
 

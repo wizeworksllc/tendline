@@ -4,7 +4,7 @@ import { PARTNER_KINDS, type PartnerKind } from "@tendline/contracts";
 import { Building2 } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getCustomers } from "@/app/billing/private-pay/data";
-import { CustomerDialog } from "@/app/billing/private-pay/dialogs";
+import { AddCustomerDialog } from "@/app/billing/private-pay/dialogs";
 import { getVerification } from "@/app/settings/visit-verification/data";
 import { FilterPills } from "@/components/filter-pills";
 import { getWords } from "@/lib/lang";
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** VISIT-17: group homes, day programs, supported living and everyone billed directly, in one list (D-89). */
 export default async function CommunityPartnersPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ kind: asked }, { items }, { customers }, { rules }, { t, terms }, can] = await Promise.all([
+  const [{ kind: asked }, { items }, { customers, places }, { rules }, { t, terms }, can] = await Promise.all([
     searchParams,
     getFacilities(),
     getCustomers(),
@@ -44,7 +44,7 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
         actions={
           (can.settings || can.billing) && (
             <>
-              {can.billing && <CustomerDialog label={w.addCustomer} />}
+              {can.billing && <AddCustomerDialog places={places} label={w.addCustomer} />}
               {can.settings && <AddFacilityDialog customers={customers.filter((c) => c.active)} radius={radius} />}
             </>
           )

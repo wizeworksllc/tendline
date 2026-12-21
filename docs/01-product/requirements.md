@@ -332,7 +332,7 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | PLAT-12 | B | Profile photos | A staff member, a client and a facility can have a photo. Staff upload their own; Owner and Operations upload any; a client's photo is uploaded by those who edit the client. Photos are resized and their camera data dropped (as D-50); a client's photo never shows in the portal to a facility contact, in a URL, an email or a notice. No photo shows initials |
-| PLAT-13 | B | Import existing data | Settings: Import (Owner and Operations) takes a CSV of clients, client contacts, staff or authorizations, shows every row with its problems before anything is saved, and saves all rows or none. Each import is audited; the file is not kept. Template files list the columns |
+| PLAT-13 | B | Import existing data | Settings: Import (Owner and Operations) takes a CSV of clients, client contacts, staff, authorizations or private-pay customers, shows every row with its problems before anything is saved, and saves all rows or none. Each import is audited; the file is not kept. Template files list the columns |
 
 ### VISIT (scope brief additions)
 

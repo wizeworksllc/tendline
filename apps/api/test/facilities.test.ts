@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { ClientDetail, CustomerDetail, CustomerList, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -250,6 +250,33 @@ describe("facility sessions (VISIT-10)", () => {
     expect(freed.sessions.map((x) => x.id)).toEqual([sessionId]);
   });
 
+  it("BILL-07 VISIT-10 adds a customer from a place Tendline knows, with its first rates, in one step (D-110)", async () => {
+    const list = async () => json<CustomerList>(await call("/private-pay/customers"));
+    await call("/settings/facilities", { method: "POST", body: { name: "Birch Court Home", type: "group_home", addressLine: "12 Fixture Ct", city: "Clovis", zip: "93611", phone: "(559) 555-0148" } });
+    const place = (await list()).places.find((p) => p.name === "Birch Court Home")!;
+    const add = (body: object) => call("/private-pay/customers", { method: "POST", body });
+    const rates = [{ service: "consulting", unit: "hour", rateCents: 9500 }, { service: "training", unit: "session", rateCents: 35000 }];
+    expect(await message(await add({ facilityId: place.id, rates: [rates[0]!, rates[0]!] }))).toBe("Each service has one first rate");
+    const made = await add({ facilityId: place.id, contactName: "Dana Whitlock", email: "billing@birch.example.test", termsDays: 15, rates });
+    expect(made.status).toBe(201);
+    const { id } = await json<{ id: string }>(made);
+
+    const one = await json<CustomerDetail>(await call(`/private-pay/customers/${id}`));
+    expect(one).toMatchObject({ name: "Birch Court Home", contactName: "Dana Whitlock", phone: "(559) 555-0148", addressLine: "12 Fixture Ct", city: "Clovis", state: "CA", zip: "93611", termsDays: 15 });
+    expect(one.places).toEqual([{ id: place.id, name: "Birch Court Home", type: "group_home", clients: 0 }]);
+    // With no finished work waiting, the rates start today.
+    expect(one.rates.map((r) => [r.service, r.unit, r.rateCents, r.effectiveFrom])).toEqual(rates.map((r) => [r.service, r.unit, r.rateCents, one.today]).sort());
+    expect(one).toMatchObject({ hasRates: true, unbilled: null, dueOn: null, daysLate: 0, usualDaysToPay: null });
+
+    // The place has its payer now: it is off the list, and a second customer can't take it. Nothing is half saved.
+    const after = await list();
+    expect(after.places.map((p) => p.id)).not.toContain(place.id);
+    expect((await add({ facilityId: place.id, name: "Someone Else LLC", rates })).status).toBe(400);
+    expect((await list()).customers).toHaveLength(after.customers.length);
+    // A session at the first customer's place, still on no invoice, shows on its row.
+    expect(after.customers.find((c) => c.name === "Oak Street Home LLC (fictional)")!.unbilled).toMatchObject({ sessionIds: [sessionId], unrated: 0 });
+  });
+
   it("PAY-01 PAY-02 VISIT-10 pays a done session by its hours under its own pay code, and locks it once exported", async () => {
     // The session took place yesterday, so a period ending yesterday can be exported.
     await withTenant(t.app.db, { tenantId }, (tx) =>
@@ -291,6 +318,21 @@ describe("facility sessions (VISIT-10)", () => {
     await expect(
       withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.facility_sessions set check_out_at = check_out_at + interval '1 hour' where id = ${sessionId}`)),
     ).rejects.toThrow();
+  });
+
+  it("BILL-07 VISIT-10 prices finished work from before the customer was added (D-110)", async () => {
+    // The session above took place yesterday. Its place gets a new payer, whose rates start on that day.
+    await call(`/settings/facilities/${facilityId}`, { method: "PATCH", body: { customerId: null } });
+    const { id } = await json<{ id: string }>(await call("/private-pay/customers", { method: "POST", body: { facilityId, rates: [{ service: "training", unit: "session", rateCents: 35000 }] } }));
+    const one = async () => json<CustomerDetail>(await call(`/private-pay/customers/${id}`));
+    expect(await one()).toMatchObject({ rates: [{ effectiveFrom: inDays(-1) }], unbilled: { sessionIds: [sessionId], amountCents: 35000, unrated: 0 } });
+
+    // Older days had no rate, so one may start before the first; a day already priced keeps its rate.
+    const rate = (effectiveFrom: string, rateCents: number) => call(`/private-pay/customers/${id}/rates`, { method: "POST", body: { service: "training", unit: "session", rateCents, effectiveFrom } });
+    expect((await rate(inDays(0), 40000)).status).toBe(400);
+    expect((await rate(inDays(-1), 40000)).status).toBe(400);
+    expect((await rate(inDays(-30), 30000)).status).toBe(201);
+    expect(await one()).toMatchObject({ rates: [{ rateCents: 35000 }], unbilled: { amountCents: 35000 } });
   });
 });
 
