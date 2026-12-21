@@ -12,8 +12,3 @@ export const PAGE = "px-4 pt-4 pb-28 md:px-8 md:pt-6 lg:pb-12 lg:px-10";
  */
 export const READING = "2xl:mx-auto 2xl:w-full 2xl:max-w-[80rem]";
 
-/**
- * A news or guide item: one column of prose, so from 1280 px the heading and
- * the text stop at 60rem and sit in the middle, the way a printed page would.
- */
-export const ARTICLE = "xl:mx-auto xl:w-full xl:max-w-[60rem]";

@@ -11,7 +11,7 @@ export function ConfirmForm({ id, again, lang }: { id: string; again: boolean; l
   const [state, send, pending] = useActionState(guardAction(confirmItem.bind(null, id, t.notConfirmed)), null);
   const [read, setRead] = useState(false);
   return (
-    <section aria-labelledby="confirm-title" className="flex max-w-prose flex-col gap-2 border-t border-base-300 pt-4">
+    <section aria-labelledby="confirm-title" className="flex max-w-prose flex-col gap-2 border-t border-base-300 pt-4 lg:border-t-0 lg:pt-0">
       <p id="confirm-title" className="font-semibold">{t.confirmTitle}</p>
       {!again && <p className="text-sm text-secondary">{t.confirmText}</p>}
       {state?.error && (
