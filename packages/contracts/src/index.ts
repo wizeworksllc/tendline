@@ -1108,7 +1108,7 @@ export interface CalendarConnectInput {
 }
 
 /** PLAT-13 (D-73): what a CSV import brings in. */
-export const IMPORT_KINDS = ["clients", "contacts", "staff", "authorizations"] as const;
+export const IMPORT_KINDS = ["clients", "contacts", "staff", "authorizations", "customers"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 /** The largest CSV an import takes (2 MB), and its most rows. */
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
@@ -1126,6 +1126,10 @@ export const IMPORT_COLUMNS = {
   contacts: ["client_uci", "name", "relationship", "who_they_are", "phone", "email", "language", "contact_by", "release_ends"],
   staff: ["name", "email", "job_title", "roles", "phone", "region", "languages", "start_date", "payroll_id"],
   authorizations: ["client_uci", "service_code", "authorization_number", "start_date", "end_date", "units"],
+  customers: [
+    "customer_name", "contact", "invoice_email", "phone", "address", "city", "state", "zip", "days_to_pay",
+    "consulting_rate", "consulting_billed_by", "training_rate", "training_billed_by",
+  ],
 } as const satisfies Record<ImportKind, readonly string[]>;
 export type ImportColumn = (typeof IMPORT_COLUMNS)[ImportKind][number];
 /** The columns a row must fill. For staff, roles is needed only for someone new. */
@@ -1134,6 +1138,7 @@ export const IMPORT_REQUIRED = {
   contacts: ["client_uci", "name", "relationship", "contact_by"],
   staff: ["name", "email", "job_title"],
   authorizations: ["client_uci", "service_code", "authorization_number", "start_date", "end_date", "units"],
+  customers: ["customer_name"],
 } as const satisfies Record<ImportKind, readonly string[]>;
 
 /** One row of the file as read: its cells in the template's column order ("" when empty or missing). */
@@ -4931,6 +4936,8 @@ export type PrivatePayService = (typeof PRIVATE_PAY_SERVICES)[number];
 /** What a customer's rate is for: an hour of work, or a whole session such as a training. */
 export const PRIVATE_PAY_UNITS = ["hour", "session"] as const;
 export type PrivatePayUnit = (typeof PRIVATE_PAY_UNITS)[number];
+/** How each service is usually billed: what a new customer's first rate starts on. */
+export const PRIVATE_PAY_USUAL_UNIT = { consulting: "hour", training: "session" } as const satisfies Record<PrivatePayService, PrivatePayUnit>;
 /** A draft until issued; then it is paid or void. */
 export const PRIVATE_INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
 export type PrivateInvoiceStatus = (typeof PRIVATE_INVOICE_STATUSES)[number];
@@ -4969,13 +4976,29 @@ export interface CustomerSummary extends CustomerOption {
   active: boolean;
   /** The rates in effect today, one per service at most. */
   rates: CustomerRateOut[];
+  /** Any rate at all, one that starts later included. */
+  hasRates: boolean;
   /** Still owed on issued and part-paid invoices, and the part of it past due. */
   openCents: number;
   overdueCents: number;
+  /** The first due date among what is owed, and the days it is past; null and 0 with nothing owed or late. */
+  dueOn: string | null;
+  daysLate: number;
+  /** Finished sessions on no invoice (D-109). */
+  unbilled: UnbilledWork | null;
+}
+
+/** A place on Community partners that nobody is billed for yet. */
+export interface PlaceToBill {
+  id: string;
+  name: string;
+  city: string;
 }
 
 export interface CustomerList {
   customers: CustomerSummary[];
+  /** Active places with no customer, to add one from (D-110). */
+  places: PlaceToBill[];
   today: string;
 }
 
@@ -4987,10 +5010,14 @@ export interface CustomerDetail extends CustomerSummary {
   /** Every rate, newest first. */
   allRates: CustomerRateOut[];
   invoices: PrivateInvoiceSummary[];
+  /** The places billed to them. */
+  places: { id: string; name: string; type: FacilityType; clients: number }[];
+  /** Days from the invoice date to the last payment, on average, over invoices paid in full. Null with none. */
+  usualDaysToPay: number | null;
   today: string;
 }
 
-/** POST and PATCH /api/v1/private-pay/customers. A blank field clears it. */
+/** PATCH /api/v1/private-pay/customers/:id. A blank field clears it. */
 export interface CustomerInput {
   name?: string;
   contactName?: string | null;
@@ -5004,7 +5031,18 @@ export interface CustomerInput {
   active?: boolean;
 }
 
-/** POST /api/v1/private-pay/customers/:id/rates. The first can start any day; later ones start after today. */
+/**
+ * POST /api/v1/private-pay/customers (D-110). With a place, its name, phone and
+ * address fill what is left out, and the place is billed to the new customer.
+ * One rate per service at most. They start today, or on the day of the place's
+ * first finished session nobody billed.
+ */
+export interface NewCustomerInput extends CustomerInput {
+  facilityId?: string;
+  rates?: Omit<CustomerRateInput, "effectiveFrom">[];
+}
+
+/** POST /api/v1/private-pay/customers/:id/rates. The first can start any day; others start after today, or before the first. */
 export interface CustomerRateInput {
   service: PrivatePayService;
   unit: PrivatePayUnit;

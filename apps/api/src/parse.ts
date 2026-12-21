@@ -21,6 +21,7 @@ import {
   type FacilityInput,
   type PrivatePayService,
   type CustomerRateInput,
+  type NewCustomerInput,
   type PrivateInvoiceInput,
   type PrivateInvoiceIssueInput,
   type PrivateInvoiceLineInput,
@@ -1346,6 +1347,19 @@ export function parseCustomer(raw: unknown, creating: boolean): CustomerInput {
     out.active = b.active;
   }
   return out;
+}
+
+/** BILL-07 (D-110): a new customer, with the place it pays for and its first rates. A place brings its own name. */
+export function parseNewCustomer(raw: unknown): NewCustomerInput {
+  const b = asBody(raw);
+  const facilityId = b.facilityId === undefined || b.facilityId === null ? undefined : id(b.facilityId, "place");
+  if (b.rates !== undefined && !Array.isArray(b.rates)) throw new Invalid("Rates must be a list");
+  const rates = ((b.rates ?? []) as unknown[]).map((x) => {
+    const r = asBody(x);
+    return { service: oneOf(r.service, PRIVATE_PAY_SERVICES, "Service"), unit: oneOf(r.unit, PRIVATE_PAY_UNITS, "Billed by"), rateCents: rateCents(r.rateCents) };
+  });
+  if (new Set(rates.map((r) => r.service)).size < rates.length) throw new Invalid("Each service has one first rate");
+  return { ...parseCustomer(raw, !facilityId), ...(facilityId ? { facilityId } : {}), rates };
 }
 
 /** BILL-07: a customer's rate for a service from a day on. */

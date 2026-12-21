@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ApiError, CustomerInput, CustomerRateInput, PrivateInvoiceDetail, PrivateInvoiceLineInput, PrivatePaymentInput, PrivatePayService, PrivatePayUnit } from "@tendline/contracts";
+import { PRIVATE_PAY_SERVICES, type ApiError, type CustomerInput, type CustomerRateInput, type NewCustomerInput, type PrivateInvoiceDetail, type PrivateInvoiceLineInput, type PrivatePaymentInput, type PrivatePayService, type PrivatePayUnit } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
 import { getWords } from "@/lib/lang";
-import { BASE } from "@/lib/private-pay";
-import { refused, submit } from "@/lib/submit";
+import { BASE, NOT_LISTED } from "@/lib/private-pay";
+import { fieldRefused, refused, submit } from "@/lib/submit";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const orNull = (form: FormData, key: string) => text(form, key) || null;
@@ -42,10 +42,24 @@ async function customerFrom(form: FormData): Promise<CustomerInput | string> {
   };
 }
 
-/** BILL-07: a new customer, then its page to add rates. */
+/** BILL-07 (D-110): a new customer with the place it pays for and its first rates, then its page. */
 export async function createCustomer(prev: FormState, form: FormData): Promise<FormState> {
-  const body = await customerFrom(form);
-  if (typeof body === "string") return refused(prev, form, body);
+  const { t } = await getWords();
+  const place = text(form, "place");
+  if (!place) return refused(prev, form, t.office.ppDialog.placeNeeded);
+  const details = await customerFrom(form);
+  if (typeof details === "string") return fieldRefused(prev, form, { termsDays: details });
+  const rates: NewCustomerInput["rates"] = [];
+  for (const service of PRIVATE_PAY_SERVICES) {
+    const typed = text(form, `rate-${service}`);
+    if (!typed) continue;
+    const rateCents = centsFrom(typed);
+    if (rateCents === null) return fieldRefused(prev, form, { [`rate-${service}`]: t.office.privatePay.badRate });
+    rates.push({ service, unit: text(form, `unit-${service}`) as PrivatePayUnit, rateCents });
+  }
+  // A place from the list brings its own name, phone and address, so the form does not ask for them.
+  const { contactName, email, termsDays } = details;
+  const body: NewCustomerInput = place === NOT_LISTED ? { ...details, rates } : { facilityId: place, contactName, email, termsDays, rates };
   const { state, res } = await submit(prev, form, { path: "/private-pay/customers", method: "POST", body, refresh: BASE });
   if (state.error || state.warning) return state;
   redirect(`${BASE}/customers/${((await res.json()) as { id: string }).id}`);

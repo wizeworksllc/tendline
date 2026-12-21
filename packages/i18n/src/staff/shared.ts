@@ -349,6 +349,8 @@ const en = {
   placePeople: {
     title: "Assigned staff",
     text: "These people see this place in the consultant app, with its details. Working with an individual here does not assign anyone.",
+    shortText: "They see it in the consultant app.",
+    sinceDay: (day: string) => `since ${day}`,
     person: "Person",
     since: "Since",
     choose: "Choose a person",
@@ -719,6 +721,8 @@ const es: Words = {
   placePeople: {
     title: "Personal asignado",
     text: "Estas personas ven este lugar en la aplicación de consultores, con sus datos. Trabajar con una persona que está aquí no asigna a nadie.",
+    shortText: "Lo ven en la aplicación de consultores.",
+    sinceDay: (day) => `desde el ${day}`,
     person: "Persona",
     since: "Desde",
     choose: "Elija a una persona",

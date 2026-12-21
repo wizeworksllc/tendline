@@ -7,6 +7,7 @@ const en = {
   kinds: "What to import",
   order: "Import individuals first: contacts and authorizations find the individual by UCI.",
   staffNote: "Someone already in Tendline is found by email and updated. Their roles never change here.",
+  customerNote: "Each row adds one customer. If the name matches a community partner nobody pays for yet, Tendline links the two, and its phone and address fill the empty cells.",
   columns: "Columns",
   template: "Download template",
   column: "Column",
@@ -35,6 +36,7 @@ const en = {
   saving: "Importing",
   done: (added: number, updated: number) => (updated ? `Imported: ${added} added, ${updated} updated.` : `Imported: ${added} added.`),
   another: "Choose another file",
+  seeCustomers: "See customers",
   notFinished: "The file did not reach Tendline. Try again.",
   checkConnection: "The upload stopped. Check the connection and try again.",
   /** What each column takes. Codes are listed beside these where a column takes codes. */
@@ -72,6 +74,15 @@ const en = {
     authorization_number: "The authorization number.",
     end_date: "Last day, YYYY-MM-DD.",
     units: "Units authorized.",
+    customer_name: "The facility or agency that pays.",
+    contact: "Who invoices are addressed to.",
+    invoice_email: "Where invoices are emailed.",
+    state: "Two letters, such as CA.",
+    days_to_pay: "Whole days from the invoice date, 0 to 120. 30 when empty.",
+    consulting_rate: "In dollars, such as 95.00. Leave it empty if they don't buy consulting.",
+    consulting_billed_by: "By the hour when empty.",
+    training_rate: "In dollars, such as 350.00. Leave it empty if they don't buy training.",
+    training_billed_by: "By the session when empty.",
   } satisfies Record<ImportColumn, string>,
 };
 
@@ -82,6 +93,7 @@ const es: Words = {
   kinds: "Qué importar",
   order: "Importe primero las personas: los contactos y las autorizaciones encuentran a la persona por el UCI.",
   staffNote: "A quien ya está en Tendline se le encuentra por su correo y se actualiza. Sus roles nunca cambian aquí.",
+  customerNote: "Cada fila agrega un cliente. Si el nombre coincide con un socio comunitario por el que nadie paga aún, Tendline une los dos, y su teléfono y dirección llenan las celdas vacías.",
   columns: "Columnas",
   template: "Descargar plantilla",
   column: "Columna",
@@ -110,6 +122,7 @@ const es: Words = {
   saving: "Importando",
   done: (added: number, updated: number) => (updated ? `Importado: ${added} agregados, ${updated} actualizados.` : `Importado: ${added} agregados.`),
   another: "Elegir otro archivo",
+  seeCustomers: "Ver clientes",
   notFinished: "El archivo no llegó a Tendline. Inténtelo de nuevo.",
   checkConnection: "La subida se detuvo. Revise la conexión e inténtelo de nuevo.",
   describe: {
@@ -146,6 +159,15 @@ const es: Words = {
     authorization_number: "El número de autorización.",
     end_date: "Último día, AAAA-MM-DD.",
     units: "Unidades autorizadas.",
+    customer_name: "El centro o la agencia que paga.",
+    contact: "A quién van dirigidas las facturas.",
+    invoice_email: "Adónde se envían las facturas.",
+    state: "Dos letras, como CA.",
+    days_to_pay: "Días enteros desde la fecha de la factura, de 0 a 120. 30 si está vacío.",
+    consulting_rate: "En dólares, como 95.00. Déjela vacía si no compran consultoría.",
+    consulting_billed_by: "Por hora si está vacío.",
+    training_rate: "En dólares, como 350.00. Déjela vacía si no compran capacitación.",
+    training_billed_by: "Por sesión si está vacío.",
   },
 };
 

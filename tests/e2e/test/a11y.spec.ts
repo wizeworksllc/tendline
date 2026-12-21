@@ -55,6 +55,9 @@ const GROUPS: Group[] = [
       { path: "/billing" },
       { path: "/billing/payroll", open: 'main a[href^="/billing/payroll/"]:not([href$="/file"])' },
       { path: "/billing/private-pay", open: 'main table a.row-link[href^="/billing/private-pay/"]' },
+      // D-110: Customers, one customer, and the import the list links to.
+      { path: "/billing/private-pay/customers", open: 'main table a.row-link[href^="/billing/private-pay/customers/"]' },
+      { path: "/settings/import?kind=customers" },
       { path: "/reports" },
       { path: "/notifications" },
       { path: "/settings" },

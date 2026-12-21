@@ -15,7 +15,7 @@ Goal: move what T&K needs from SharePoint into the platform without retyping, an
 | Client plans and documents | Document | File import, linked to client; current versions only as structured data |
 | Referral log | Referral (history) | Import open referrals; closed ones as history |
 | Current month's visits and notes | Visit (history) | Import only what billing needs for the first month on the platform |
-| Facilities and private-pay customers | Facility, customer | Scripted import |
+| Facilities and private-pay customers | Facility, customer | Facilities: scripted import. Customers, with their first rates: Settings: Import (PLAT-13), after the facilities, so each links to its place by name |
 | Mileage rates, service codes, Regional Center details | Settings | Entered and confirmed by T&K |
 
 Older visit history stays in SharePoint (read-only) unless discovery shows a reason to bring it in.
