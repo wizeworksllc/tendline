@@ -56,7 +56,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 
 - Data lives only in cloud data centers covered by that cloud's BAA (Azure for the first deployment).
 - Staff phones: screen lock required to install the app (checked on first launch where the platform allows), app lock on top.
-- Printed H.E.L.P. cards carry no PHI.
+- Printed H.E.L.P. cards and visit code pages carry no name, UCI, diagnosis or address. The H.E.L.P. card prints the first step titles of the crisis plan.
 
 ## Before go-live checklist
 

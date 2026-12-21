@@ -16,7 +16,7 @@ describe("visit screen flag lines", () => {
     const flags = checkInFlags({ ...facts, point: null }, limits);
     expect(flags.map((x) => x.code)).toEqual(["MANUAL_CHECKIN", "NO_LOCATION", "OFF_SCHEDULE"]);
     const lines = flags.map((x) => plain(flagLine(x, booked, words("en"))));
-    expect(lines).toEqual(["Card not scanned: manual check-in", "No location recorded", "Late · was due 8:30 AM"]);
+    expect(lines).toEqual(["Code not scanned: manual check-in", "No location recorded", "Late · was due 8:30 AM"]);
     expect(lines.join(" ")).not.toMatch(/away|from the address/);
   });
 

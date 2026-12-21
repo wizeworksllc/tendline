@@ -115,7 +115,7 @@ export async function ClientRecord({
           </AlertContent>
         </Alert>
       )}
-      {/* The card prints the crisis line, but on-call staff only see crisis-service clients (packages/db/src/tenant.ts). */}
+      {/* The visit code page prints the crisis line, but on-call staff only see crisis-service clients (packages/db/src/tenant.ts). */}
       {overview.card && client.status !== "discharged" && !client.services.includes("crisis") && !crisisOnly && (
         <Alert color="warning" variant="soft">
           <AlertContent>
@@ -129,7 +129,7 @@ export async function ClientRecord({
       {/*
         CLIENT-01: two columns that end close together (D-63's lesson on Today).
         The wide column holds what decides billing and care, then the profile;
-        the narrow one holds the card and the people. Under 1024 px the narrow
+        the narrow one holds the visit code and the people. Under 1024 px the narrow
         column's panels sit two across, under the wide column.
       */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
@@ -229,19 +229,23 @@ export async function ClientRecord({
         <aside className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-1" aria-label={w.aside}>
           <section aria-labelledby="card" className="flex flex-col gap-3">
             <SectionHead id="card" title={w.card}>
-              {overview.card && <Link href={`${base}/card`} className={SECTION_ACTION}>{w.printOrReplace}</Link>}
+              {overview.card && <Link href={`${base}/visit-code`} className={SECTION_ACTION}>{w.printOrReplace}</Link>}
             </SectionHead>
             <Definitions
               layout="stack"
-              rows={
-                overview.card
+              rows={[
+                ...(overview.card
                   ? [
                       [w.code, <span key="c" className="font-mono">{overview.card.shortCode}</span>],
                       [w.activeSince, f.date(overview.card.since)],
                       [w.lastScan, overview.card.lastScan ? upcoming(overview.card.lastScan, today, lang) : <Muted key="s">{w.notScanned}</Muted>],
-                    ]
-                  : [[w.code, <Muted key="c">{client.status === "discharged" ? w.cardOff : w.noCard}</Muted>]]
-              }
+                    ] as [string, React.ReactNode][]
+                  : [[w.code, <Muted key="c">{client.status === "discharged" ? w.cardOff : w.noCard}</Muted>] as [string, React.ReactNode]]),
+                // D-113: the card for police and emergency crews is made from a crisis plan.
+                ...(client.services.includes("crisis") && client.status !== "discharged"
+                  ? [[w.helpCard, <Link key="h" href={`${base}/card`} className="link link-hover">{w.openHelpCard}</Link>] as [string, React.ReactNode]]
+                  : []),
+              ]}
             />
             {!overview.card && client.status !== "discharged" && can.clientEdit && <IssueCardButton clientId={client.id} />}
           </section>

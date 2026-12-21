@@ -10,7 +10,7 @@ The platform only pays off if consultants use it on every visit, so rollout is p
 | --- | --- | --- | --- |
 | Testers | From sprint 1 | Named T&K testers | Try each sprint on staging |
 | Pilot | Early Feb | 4–6 consultants across regions, one BCBA | Real visits with real cards; SharePoint in parallel |
-| Card handout | Feb | Ops, BCBAs | Every active client gets a printed card; placards mounted at facilities |
+| Binders and cards | Feb | Ops, BCBAs | Every active client's binder gets its printed visit code page; crisis clients get a H.E.L.P. card |
 | All staff | Mar 1 | Everyone | Platform becomes the system of record; SharePoint read-only |
 | Families and facilities | March | Portal users | Invites sent in waves, Spanish first where preferred |
 | Gate 1 | Early Apr | Billing | March billed from the platform |
@@ -32,7 +32,7 @@ All training content lives in the platform's training module so new hires get th
 
 Tracked on the owner dashboard from go-live:
 
-- Share of visits verified by card scan (target 95%+ by end of March).
+- Share of visits verified by code scan (target 95%+ by end of March).
 - Notes submitted the same day (target 90%+).
 - Visits approved within two business days.
 - Portal users who have signed in.

@@ -11,7 +11,7 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.checkin.title };
 }
 
-/** VISIT-22: check in with the card, or at a facility with the location alone. */
+/** VISIT-22: check in with the visit code, or at a facility with the location alone. */
 export default async function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [mine, branding, words] = await Promise.all([myVisit(id), getBranding(), getWords()]);

@@ -12,7 +12,7 @@ const NOTE_MAX = 500;
 /** The footer's button sends this form. */
 export const HAND_FORM = "check-in-by-hand";
 
-/** VISIT-05: check in without the card, with why. Always reviewed; the location is still read. `action`: the way back to the camera, on a computer. */
+/** VISIT-05: check in without the visit code, with why. Always reviewed; the location is still read. `action`: the way back to the camera, on a computer. */
 export function HandForm({ send, action }: Pick<CheckIn, "send"> & { action?: ReactNode }) {
   const { t, terms, f } = useWords();
   const m = t.checkin.manual;

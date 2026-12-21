@@ -16,7 +16,7 @@ import { absolute, site } from "@/lib/site";
 
 const facts = [
   "Who it is for: California agencies vendored by Regional Centers that provide behavior and crisis services (crisis intervention, behavior services, parent and staff training) in homes, schools, group homes and day programs.",
-  "Visit checks: card scan, location, time window and authorization. A visit that passes all four with a signed note can approve itself, if the agency turns that on.",
+  "Visit checks: visit code scan, location, time window and authorization. A visit that passes all four with a signed note can approve itself, if the agency turns that on.",
   "Billing: nightly worksheets per Regional Center, laid out for keying into DDS eBilling. Tendline does not submit bills to DDS; there is no published interface for that.",
   "Crisis line: the on-call consultant logs calls with the client's signed crisis plan on screen; the morning team reviews every call.",
   "Security: HIPAA safeguards, Postgres row-level security per agency, audit log kept at least six years, a Business Associate Agreement with every agency, hosted on Microsoft Azure.",

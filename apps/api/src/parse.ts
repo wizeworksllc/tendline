@@ -561,11 +561,11 @@ export interface CheckIn {
   deviceTime: Date;
 }
 
-/** POST /visits/:id/check-in: a card's token, or a manual check-in with its reason. */
+/** POST /visits/:id/check-in: a visit code's token, or a manual check-in with its reason. */
 export function parseCheckIn(raw: unknown): CheckIn {
   const b = asBody(raw);
   const method = oneOf(b.method, ["qr", "manual", "site"] as const, "Method");
-  if (method === "qr" && (typeof b.token !== "string" || !TOKEN.test(b.token))) throw new Invalid("That code isn't a card code. Scan the card again, or check in by hand");
+  if (method === "qr" && (typeof b.token !== "string" || !TOKEN.test(b.token))) throw new Invalid("That code isn't a visit code. Scan it again, or check in by hand");
   return {
     method,
     token: method === "qr" ? (b.token as string) : null,

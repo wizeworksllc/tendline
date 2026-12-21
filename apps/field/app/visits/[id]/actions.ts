@@ -12,7 +12,7 @@ async function send(path: string, body: object): Promise<VisitResult> {
   return { visit: (await res.json()) as VisitDetail, error: null };
 }
 
-/** VISIT-02, VISIT-05: check in with the card's token, or by hand with a reason. */
+/** VISIT-02, VISIT-05: check in with the visit code's token, or by hand with a reason. */
 export async function checkIn(visitId: string, body: CheckInRequest): Promise<VisitResult> {
   return send(`/visits/${visitId}/check-in`, body);
 }

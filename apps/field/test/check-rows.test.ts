@@ -67,7 +67,7 @@ describe("at check-out", () => {
   const rows = (m: CheckOutFacts, lang: Lang = "en") => checkOutRows(m, words(lang)).map(plain);
 
   it("VISIT-22 lists the four checks when all pass", () => {
-    expect(rows(mine([])).map((r) => [r.tone, r.title])).toEqual([["ok", "Right place"], ["ok", "On time"], ["ok", "Card scanned"], ["ok", "Enough hours"]]);
+    expect(rows(mine([])).map((r) => [r.tone, r.title])).toEqual([["ok", "Right place"], ["ok", "On time"], ["ok", "Code scanned"], ["ok", "Enough hours"]]);
   });
 
   it("VISIT-22 a flag takes the place of its check, with the number, and what it means is said once", () => {

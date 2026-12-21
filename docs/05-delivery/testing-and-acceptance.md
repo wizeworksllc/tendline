@@ -28,7 +28,7 @@ Real client data never goes to dev or staging.
 | End to end | The ten [user flows](../01-product/user-flows.md), automated in a browser | Run on every release to staging |
 | PHI in logs | Test that fails if a PHI field reaches a log | Every build |
 | Accessibility | Automated: axe on every main screen of every app, desktop and phone ([tests/e2e](../../tests/e2e/README.md), built). Manual keyboard and screen-reader pass still to do | WCAG 2.1 AA before go-live |
-| Performance | Screen speed on 4G (PLAT-09): automated on production builds ([tests/e2e](../../tests/e2e/README.md), built; every main screen under 2 s, card scan to checked in under 3 s, measured locally). Load test at 5× expected volume still to do | Before go-live |
+| Performance | Screen speed on 4G (PLAT-09): automated on production builds ([tests/e2e](../../tests/e2e/README.md), built; every main screen under 2 s, code scan to checked in under 3 s, measured locally). Load test at 5× expected volume still to do | Before go-live |
 | Security | Third-party penetration test | High findings fixed before go-live |
 
 ## What T&K tests each sprint

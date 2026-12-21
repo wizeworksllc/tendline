@@ -92,6 +92,8 @@ export async function fillDate(field: Locator, day: string): Promise<void> {
   }
   await target.click();
   await expect(field.locator("input")).toHaveValue(day);
+  // The calendar fades out: the next date field would find two.
+  await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(0);
 }
 
 /** The browser's clock. The API reads "today" and shows times on the reader's zone (D-26, TIME_ZONE_HEADER). */
@@ -382,7 +384,7 @@ export async function staffId(api: Api, name: string): Promise<string> {
 }
 
 /**
- * The phone's camera, for the card scanner: a canvas that shows whatever
+ * The phone's camera, for the visit code scanner: a canvas that shows whatever
  * showCode last put in front of it. A real camera's start-up is not tested.
  */
 export async function cardCamera(context: BrowserContext): Promise<void> {

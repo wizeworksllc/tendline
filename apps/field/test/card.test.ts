@@ -5,7 +5,7 @@ import { fieldFormat } from "@tendline/i18n";
 const TOKEN = "ABCDEFGHIJKLMNOPQRSTUVWX23";
 
 describe("VISIT-02 card codes", () => {
-  it("reads the token from the card's link, or a bare token", () => {
+  it("reads the token from the visit code's link, or a bare token", () => {
     expect(tokenFrom(`https://cards.tk.example/c/${TOKEN}`)).toBe(TOKEN);
     expect(tokenFrom(`https://cards.tk.example/c/${TOKEN}?x=1`)).toBe(TOKEN);
     expect(tokenFrom(` ${TOKEN} `)).toBe(TOKEN);

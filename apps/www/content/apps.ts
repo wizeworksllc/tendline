@@ -21,7 +21,7 @@ export const appsContent = {
       who: "Consultants in the field",
       intro: "Built for a doorstep, a car and a school hallway, and just as good on a laptop.",
       points: [
-        "Scan the card to check in",
+        "Scan the visit code to check in",
         "Notes from the plan’s own behaviors and steps",
         "Miles worked out at check-out",
         "Works without signal",
@@ -47,7 +47,7 @@ export const appsContent = {
       points: [
         "Your services, your area, your crisis line",
         "A referral form for service coordinators, encrypted",
-        "The card page: what anyone sees when they scan a client’s card, and nothing private",
+        "The visit code page: what anyone sees when they scan the code, and nothing private",
       ],
     },
   },

@@ -1841,7 +1841,7 @@ describe("visits (VISIT-01)", () => {
     expect((await json<VisitDetail>(spoofed)).offline).toBe(false);
   });
 
-  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, tells Operations to reprint a missing card, and refuses another person, another day and no reason", async () => {
+  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, tells Operations to print a missing visit code again, and refuses another person, another day and no reason", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, null)).status).toBe(401);
     expect(await error(await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, peer))).toMatch(/Only Visit Consultant/);
@@ -1853,21 +1853,21 @@ describe("visits (VISIT-01)", () => {
       (await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": staffId } }))).items.filter((n) => n.kind === "card_reprint_needed");
     const opsBefore = new Map<string, number>();
     for (const o of ops) opsBefore.set(o.id, (await reprints(o.id)).length);
-    const manual = await json<VisitDetail>(await checkIn(id, { method: "manual", reason: "card_missing", note: "Card left at school", point: near(380) }));
+    const manual = await json<VisitDetail>(await checkIn(id, { method: "manual", reason: "card_missing", note: "Binder left at school", point: near(380) }));
     expect(manual.verification).toBe("flagged");
     expect(manual.flags.map((f) => f.code)).toEqual(["MANUAL_CHECKIN", "OUTSIDE_RADIUS"]);
     expect(manual.flags[1]!.meters).toBeGreaterThanOrEqual(379);
     expect(manual.flags[1]!.meters).toBeLessThanOrEqual(381);
-    expect(manual).toMatchObject({ checkInMethod: "manual", manualReasonCode: "card_missing", manualReason: "Card left at school", checkInCard: null });
+    expect(manual).toMatchObject({ checkInMethod: "manual", manualReasonCode: "card_missing", manualReason: "Binder left at school", checkInCard: null });
     // VISIT-02: the record shows the same distance the check measured, and none yet for check-out.
     expect(Math.abs(manual.checkInMeters! - 380)).toBeLessThanOrEqual(1);
     expect(manual.checkOutMeters).toBeNull();
 
-    // VISIT-05: each check-in by hand for a missing card tells every active Operations person to reprint it, on the client's card page.
+    // VISIT-05: each check-in by hand for a missing binder tells every active Operations person to print the code again, on the client's visit code page.
     for (const [o, before] of opsBefore) {
       const notices = await reprints(o);
       expect(notices).toHaveLength(before + 1);
-      expect(notices[0]!.href).toBe(`/individuals/${manual.client.id}/card`);
+      expect(notices[0]!.href).toBe(`/individuals/${manual.client.id}/visit-code`);
       // CLIENT-01: Operations sees every client by full name.
       expect(notices[0]!.subject).toBe("Fixture, Visita");
     }
@@ -1910,9 +1910,9 @@ describe("visits (VISIT-01)", () => {
     expect(JSON.stringify(rows)).not.toContain("Lincoln");
   });
 
-  it("VISIT-02 flags a replaced card, a phone with no location and a wrong clock, and refuses a code that is not a card", async () => {
+  it("VISIT-02 flags a replaced visit code, a phone with no location and a wrong clock, and refuses any other code", async () => {
     const { id } = await bookNow();
-    expect(await error(await checkIn(id, { method: "qr", token: "ZZZZZZZZZZZZZZZZZZZZZZZZZZ", point: near(20) }))).toMatch(/isn't one of this agency's cards/);
+    expect(await error(await checkIn(id, { method: "qr", token: "ZZZZZZZZZZZZZZZZZZZZZZZZZZ", point: near(20) }))).toMatch(/isn't one of this agency's visit codes/);
     expect((await checkIn(id, { method: "qr", token: "not-a-token", point: near(20) })).status).toBe(400);
     const skewed = new Date(Date.now() + 10 * 60_000).toISOString();
     const v = await json<VisitDetail>(await checkIn(id, { method: "qr", token: OLD_TOKEN, point: null, deviceTime: skewed }));

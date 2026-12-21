@@ -4,7 +4,7 @@
 
 ## What it does
 
-Each tenant's public website from the website module: pages, the public referral form (`POST /public/referrals`), and the card landing page (`/c/{token}`) that shows the crisis line and no client data. Served on the tenant's own domain.
+Each tenant's public website from the website module: pages, the public referral form (`POST /public/referrals`), and the visit code page (`/c/{token}`) that shows the crisis line and no client data. Served on the tenant's own domain.
 
 | | |
 | --- | --- |
