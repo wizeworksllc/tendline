@@ -75,7 +75,7 @@ export function ShiftDialog({
               <Button type="button" size="sm" onClick={close}>
                 {t.discard}
               </Button>
-              <Button type="button" size="sm" variant="ghost" color="neutral" onClick={() => setAsking(false)}>
+              <Button type="button" size="sm" onClick={() => setAsking(false)}>
                 {t.keepEditing}
               </Button>
             </span>
