@@ -13,6 +13,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 export interface PortalSidebarData {
   tenant: SidebarProps["tenant"];
   user: SidebarProps["user"];
+  crisis?: SidebarProps["crisis"];
   /** The saved choice on this device, or null so the viewport decides (navigation.md §11). */
   collapsed: boolean | null;
   access: PlaceAccess;
@@ -50,6 +51,7 @@ export function PortalSidebar({ data }: { data: PortalSidebarData }) {
       tenant={data.tenant}
       sections={sections}
       user={data.user}
+      crisis={data.crisis}
       collapsed={collapsed}
       onCollapsedChange={onCollapsedChange}
       phoneNav={false}

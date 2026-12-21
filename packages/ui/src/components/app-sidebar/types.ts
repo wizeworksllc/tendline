@@ -23,6 +23,9 @@ export type YouItem = { id: string; label: string; href: string; icon: LucideIco
 
 export type PinnedClient = { id: string; initials: string; detail: string; href: string };
 
+/** The portal's crisis line card: "Crisis line", "(559) 555-0100", "Any time, day or night", a tel: link and its spoken name. */
+export type CrisisLine = { title: string; number: string; note: string; href: string; label: string };
+
 export type SidebarProps = {
   tenant: { name: string; initials: string; logoUrl?: string; switchable: boolean; href: string };
   sections: Array<{ id: string; label?: string; items: SidebarItem[] }>;
@@ -52,6 +55,8 @@ export type SidebarProps = {
    * the label as its name and tooltip. Other apps leave it out.
    */
   status?: SyncStatus | undefined;
+  /** The portal's crisis line above "you" (`CrisisCard`); in the rail its icon alone. Other apps leave it out. */
+  crisis?: CrisisLine | undefined;
   /** False when the app draws its own phone navigation. Default true. */
   phoneNav?: boolean;
   /** The ids the phone dock holds, in order, at most 4; the rest go in More. Default: the first 4 places. */

@@ -180,4 +180,19 @@ describe("AppSidebar", () => {
     expect(out).toContain('src="/brand/tendline-horizontal.svg"');
     expect(html({ poweredBy: false })).not.toContain("tendline-horizontal");
   });
+
+  it("PORTAL-01 puts the crisis line above the person: a card that calls, and its icon alone in the rail", () => {
+    const crisis = { title: "Crisis line", number: "(559) 555-0100", note: "Any time, day or night", href: "tel:5595550100", label: "Crisis line (559) 555-0100, any time, day or night" };
+    const open = html({ crisis });
+    expect(open).toContain("data-crisis-card");
+    expect(open).toContain('href="tel:5595550100"');
+    expect(open).toContain("(559) 555-0100");
+    expect(open).toContain("Any time, day or night");
+    expect(open.indexOf("data-crisis-card")).toBeLessThan(open.indexOf("Dev user"));
+    const rail = html({ crisis, collapsed: true });
+    expect(rail).not.toContain("data-crisis-card");
+    expect(rail).toContain("data-crisis-button");
+    expect(rail).toContain('aria-label="Crisis line (559) 555-0100, any time, day or night"');
+    expect(html()).not.toContain("data-crisis");
+  });
 });
