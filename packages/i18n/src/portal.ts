@@ -227,6 +227,11 @@ export interface PortalWords {
   /** Column names of the documents table on a tablet or computer. */
   colDocument: string;
   colFor: string;
+  /** PORTAL-02: the family's plans in use as a table from 1024 px: Plan, Version, In use since; and the link to the rest. */
+  colVersion: string;
+  colInUseSince: string;
+  allDocuments: string;
+  opensPlan: string;
   colDetails: string;
   colStatus: string;
   /** PORTAL-02: the search above the documents, over each title and who it is for. */
@@ -320,7 +325,11 @@ export interface PortalWords {
   goals: string;
   goalsLede: string;
   /** One line on how to read a chart, above the goals. */
-  goalsHowToRead: string;
+  /** GOAL-06: the key above the charts: its title, then what a dot, the dashed line and a dotted line mean. */
+  goalsKeyTitle: string;
+  goalsKeyDot: string;
+  goalsKeyTarget: string;
+  goalsKeyChange: string;
   noGoals: string;
   noGoalsText: string;
   goalMeasure: string;
@@ -643,6 +652,10 @@ const en: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Photo", "image/png": "Picture", "image/heic": "Photo" },
   colDocument: "Document",
   colFor: "For",
+  colVersion: "Version",
+  colInUseSince: "In use since",
+  allDocuments: "All documents",
+  opensPlan: "Opens the plan",
   documentSearch: "Search documents",
   noDocumentMatch: (q) => `No document matches “${q}”`,
   colDetails: "Details",
@@ -717,7 +730,10 @@ const en: PortalWords = {
 
   goals: "Goals",
   goalsLede: "What the team is working toward, with the value from each visit.",
-  goalsHowToRead: "Each dot is one visit. The dashed line is the target, and a dotted line marks a day the goal changed.",
+  goalsKeyTitle: "How to read the charts",
+  goalsKeyDot: "One dot is the value from one visit",
+  goalsKeyTarget: "The target",
+  goalsKeyChange: "The day the goal changed",
   noGoals: "No goals to show yet",
   noGoalsText: "When the BCBA sets goals, they show here with the value from each visit.",
   goalMeasure: "What is measured",
@@ -1025,6 +1041,10 @@ const es: PortalWords = {
   fileType: { "application/pdf": "PDF", "image/jpeg": "Foto", "image/png": "Imagen", "image/heic": "Foto" },
   colDocument: "Documento",
   colFor: "Para",
+  colVersion: "Versión",
+  colInUseSince: "En uso desde",
+  allDocuments: "Todos los documentos",
+  opensPlan: "Abre el plan",
   documentSearch: "Buscar documentos",
   noDocumentMatch: (q) => `Ningún documento coincide con “${q}”`,
   colDetails: "Detalles",
@@ -1098,7 +1118,10 @@ const es: PortalWords = {
 
   goals: "Metas",
   goalsLede: "Lo que el equipo busca lograr, con el valor de cada visita.",
-  goalsHowToRead: "Cada punto es una visita. La línea de rayas es la meta, y una línea de puntos marca un día en que la meta cambió.",
+  goalsKeyTitle: "Cómo leer las gráficas",
+  goalsKeyDot: "Cada punto es el valor de una visita",
+  goalsKeyTarget: "La meta",
+  goalsKeyChange: "El día en que la meta cambió",
   noGoals: "Aún no hay metas para mostrar",
   noGoalsText: "Cuando el BCBA fije metas, aparecerán aquí con el valor de cada visita.",
   goalMeasure: "Qué se mide",
