@@ -38,7 +38,6 @@ async function Chip({ v, fullNames }: { v: VisitSummary; fullNames: boolean }) {
   return (
     <Link
       href={`/visits/${v.id}`}
-      aria-label={t.visits.visits.timeline.block(fullNames ? listName(v.client) : name, state.text, time, f.clock(v.scheduledEnd.time))}
       title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${fullNames ? listName(v.client) : name} · ${state.text}`}
       className={clickableCardClasses({ className: `border-s-4 no-underline ${EDGE[state.tone]}` })}
     >
@@ -49,6 +48,8 @@ async function Chip({ v, fullNames }: { v: VisitSummary; fullNames: boolean }) {
           <span className="max-w-full truncate font-semibold">{name}</span>
         </span>
         {showsState(v) && <StateLabel {...state} size="sm" />}
+        {/* PLAT-08: the link is named by what shows, then the rest out of sight. */}
+        <span className="sr-only">{t.visits.visits.timeline.blockRest(showsState(v) ? null : state.text, f.clock(v.scheduledEnd.time))}</span>
       </CardBody>
     </Link>
   );
