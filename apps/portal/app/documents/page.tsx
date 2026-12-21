@@ -145,7 +145,7 @@ function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang
   const Icon = x.kind === "announcement" ? Megaphone : BookOpen;
   return (
     <li className="flex">
-      <Link href={`/library/${x.id}`} className={clickableCardClasses({ className: "w-full gap-1.5 px-4 py-3.5 text-base-content no-underline" })}>
+      <Link href={`/library/${x.id}`} className={clickableCardClasses({ className: "w-full gap-1.5 px-4 py-3.5 text-base-content no-underline md:px-5 md:py-4" })}>
         {/* The group heading names the kind. An item that asks for a confirmation names who asks; a guide otherwise says how long it takes to read. */}
         <span className="flex items-center gap-2 text-sm text-secondary">
           <Icon aria-hidden className="size-4 shrink-0" />
