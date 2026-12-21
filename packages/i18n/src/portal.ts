@@ -121,6 +121,8 @@ export interface PortalWords {
   staffTrainingNote: string;
   /** The staff section's heading on Training, and Home's way there. */
   yourStaff: string;
+  /** PORTAL-04: a house manager's own courses, above her staff's (D-105). */
+  yourCourses: string;
   seeStaffTraining: string;
   /** PORTAL-04: the house manager's shift roster. */
   onShiftTitle: string;
@@ -569,6 +571,7 @@ const en: PortalWords = {
   staffTraining: "Staff training",
   staffTrainingNote: "Only you see this, as house manager.",
   yourStaff: "Your staff",
+  yourCourses: "Your courses",
   seeStaffTraining: "See staff training",
   onShiftTitle: "Staff on shift",
   noOneOnShift: "No one is on shift now.",
@@ -963,6 +966,7 @@ const es: PortalWords = {
   staffTraining: "Capacitación del personal",
   staffTrainingNote: "Solo usted ve esto, como encargado de la casa.",
   yourStaff: "Su personal",
+  yourCourses: "Sus cursos",
   seeStaffTraining: "Ver la capacitación del personal",
   onShiftTitle: "Personal en turno",
   noOneOnShift: "Nadie está en turno ahora.",
