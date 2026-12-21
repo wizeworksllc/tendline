@@ -1,4 +1,4 @@
-// PTO-01 to PTO-05 (D-74, D-83): time off. A person asks for whole days, or
+// PTO-01 to PTO-05 (D-74, D-112): time off. A person asks for whole days, or
 // part of one day, on the agency's clock. Their supervisor, Operations or the
 // Owner approves or declines it; nobody decides their own. Approved time off
 // shows on Visits and the calendar, booking a visit in it asks first (and a
@@ -13,7 +13,6 @@ import {
   DEFAULT_TIME_OFF_PAY,
   ROLE_ACCESS,
   TIME_NOTE_MAX,
-  TIME_OFF_DAY_HOURS,
   TIME_OFF_DAYS_BACK,
   TIME_OFF_MAX_DAYS,
   TIME_OFF_REVIEW_VIEWS,
@@ -108,12 +107,22 @@ function parseRequest(raw: unknown): TimeOffInput {
 const offFrom = (t: string) => sql.raw(`(${t}.first_day + coalesce(${t}.part_start, time '00:00'))::timestamptz`);
 const offTo = (t: string) => sql.raw(`(case when ${t}.part_end is null then (${t}.last_day + 1)::timestamptz else (${t}.first_day + ${t}.part_end)::timestamptz end)`);
 
-/** PTO-05 (D-83): the hours a request pays: a part day's hours, else 8 for each weekday that is not a holiday. Unpaid kinds pay none. */
+/**
+ * PTO-05 (D-112): the hours one day of a paid request pays: a part day's hours,
+ * else the person's scheduled hours on that weekday, as they were when it was
+ * approved (as they are now until then). A holiday pays none.
+ */
+const dayHoursOf = (t: string, d: string) =>
+  sql.raw(`(case when ${t}.part_start is not null then extract(epoch from (${t}.part_end - ${t}.part_start)) / 3600
+    when exists (select 1 from app.holidays h where h.day = ${d}::date) then 0
+    else (coalesce(${t}.day_hours, app.day_off_hours(${t}.staff_id)))[extract(isodow from ${d})::int] end)::float8`);
+
+/** PTO-05: the hours a request pays: each day as it was paid, or as it would be. Unpaid kinds pay none. */
 const hoursOf = (t: string, k: string) =>
-  sql.raw(`(case when not ${k}.paid then 0
-    when ${t}.part_start is not null then extract(epoch from (${t}.part_end - ${t}.part_start)) / 3600
-    else ${TIME_OFF_DAY_HOURS} * (select count(*) from generate_series(${t}.first_day, ${t}.last_day, interval '1 day') d
-      where extract(isodow from d) < 6 and not exists (select 1 from app.holidays h where h.day = d::date)) end)::float8`);
+  sql`(case when not ${sql.raw(k)}.paid then 0 else (
+    select sum(coalesce(p.hours::float8, ${dayHoursOf(t, "d")}))
+      from generate_series(${sql.raw(t)}.first_day, ${sql.raw(t)}.last_day, interval '1 day') d
+      left join app.time_off_paid p on p.time_off_id = ${sql.raw(t)}.id and p.day = d::date) end)::float8`;
 
 interface Row extends Record<string, unknown> {
   id: string;
@@ -232,17 +241,16 @@ export async function whoIsOff(tx: Tx, from: string, to: string): Promise<WhoIsO
   return rows.map((r) => ({ staff: { id: r.staff_id, name: r.name }, firstDay: r.first_day, lastDay: r.last_day, part: r.part_start && r.part_end ? { start: r.part_start, end: r.part_end } : null }));
 }
 
-/** PTO-05: approved paid time off not paid yet, one item a day, on or before the period's last day. */
+/** PTO-05: approved paid time off not paid yet, one item a day that pays any hours, on or before the period's last day. */
 export async function unpaidTimeOff(tx: Tx, endsOn: string): Promise<Array<{ id: string; staffId: string; name: string; day: string; payCode: string; hours: number }>> {
   const rows = await tx.execute<{ id: string; staff_id: string; name: string; day: string; pay_code: string; hours: number }>(sql`
-    select t.id, t.staff_id, st.name, d::date::text as day, k.earning_code as pay_code,
-      (case when t.part_start is not null then extract(epoch from (t.part_end - t.part_start)) / 3600 else ${TIME_OFF_DAY_HOURS} end)::float8 as hours
+    select t.id, t.staff_id, st.name, d::date::text as day, k.earning_code as pay_code, x.hours
     from app.time_off t
     join app.staff st on st.id = t.staff_id
     join app.time_off_kinds k on k.id = t.kind_id
     cross join generate_series(t.first_day, t.last_day, interval '1 day') d
-    where t.status = 'approved' and k.paid
-      and (t.part_start is not null or (extract(isodow from d) < 6 and not exists (select 1 from app.holidays h where h.day = d::date)))
+    cross join lateral (select ${dayHoursOf("t", "d")} as hours) x
+    where t.status = 'approved' and k.paid and x.hours > 0
       and d::date <= ${endsOn}::date
       and d::date >= (select min(pp.starts_on) from app.pay_periods pp)
       and not exists (select 1 from app.time_off_paid p where p.time_off_id = t.id and p.day = d::date)`);
@@ -324,14 +332,15 @@ export function timeOffRoutes(db: Db) {
     return t;
   }
 
-  // PTO-02: approve. The asker hears it; nothing else is in the notice.
+  // PTO-02: approve. The asker hears it; nothing else is in the notice. The hours
+  // it pays are kept as approved, whatever the person's hours become (PTO-05).
   r.post("/time-off/:id/approve", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const out = await inTenant(c, async (tx) => {
       const t = await decidable(c, tx, id);
       if (!t) return null;
-      await tx.update(timeOff).set({ status: "approved", decidedBy: c.var.userId, decidedAt: sql`now()`, decisionNote: null, updatedAt: sql`now()` }).where(eq(timeOff.id, id));
+      await tx.update(timeOff).set({ status: "approved", decidedBy: c.var.userId, decidedAt: sql`now()`, decisionNote: null, dayHours: sql`app.day_off_hours(${timeOff.staffId})`, updatedAt: sql`now()` }).where(eq(timeOff.id, id));
       await tx.insert(notifications).values({ staffId: t.staff_id, kind: "time_off_approved", entityId: id, dedupeKey: `time_off_approved:${id}` });
       await tx.insert(auditEvents).values(audit(c, "update", "time_off", id, null, { status: "approved" }));
       return (await requests(tx, sql`t.id = ${id}`))[0]!;

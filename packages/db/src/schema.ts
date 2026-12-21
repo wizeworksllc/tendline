@@ -1958,6 +1958,8 @@ export const timeOff = app.table("time_off", {
   decidedBy: uuid("decided_by"),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   decisionNote: text("decision_note"),
+  /** 0174 (PTO-05, D-112): the hours a whole day off pays on each weekday, Monday first, kept when it is approved. */
+  dayHours: numeric("day_hours", { precision: 5, scale: 2, mode: "number" }).array(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
