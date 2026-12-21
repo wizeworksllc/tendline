@@ -1,0 +1,19 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "SCHED-05"
+  ],
+  "en": {
+    "title": "A line between the days of the week on phones",
+    "text": "On a narrow screen, the week in Schedule now has a line between each day."
+  },
+  "es": {
+    "title": "Una línea entre los días de la semana en el teléfono",
+    "text": "En una pantalla angosta, la semana en Horario ahora tiene una línea entre cada día."
+  }
+}
