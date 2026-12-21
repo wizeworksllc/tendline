@@ -1,5 +1,6 @@
-// Training courses (LMS-01, LMS-02, PORTAL-04). An agency loads a course from
-// a folder (pnpm --filter @tendline/db load-course); staff assign it to a
+// Training courses (LMS-01, LMS-02, PORTAL-04). The office builds a course on
+// screens (course-office.ts) or loads one from a folder (load-course), or has it
+// from Tendline (LMS-10); staff assign it to a
 // client's contact who has the family portal; the person watches each lesson
 // there, answers its questions and the course is done when the last lesson
 // is. Lessons open in order. The answers never leave the server.
@@ -8,16 +9,19 @@
 // staff app through the /me/training routes here. The portal routes call
 // learnerCourses and lessonDone from portal.ts, inside the person's portal session.
 import { Hono, type Context } from "hono";
-import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, sql, sum } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
+  agencyCourses,
   auditEvents,
   clientContacts,
   clients,
+  courseDrafts,
   courseEnrollments,
   courseLessons,
   courses,
   lessonCompletions,
+  liveLessonOf,
   staff,
   withTenant,
   type Db,
@@ -28,8 +32,6 @@ import type {
   CourseDetail,
   CourseEnrollment,
   CoursePerson,
-  Courses,
-  Localized,
   MyTraining,
   PortalClient,
   PortalCourse,
@@ -44,7 +46,11 @@ import { courseFamily, courseStaff, mailLanguage, sendMail, type MailBrand } fro
 import type { StorageAdapter } from "@tendline/adapter-storage";
 import { certificateCode, certificatePdf, type AgencyArt } from "@tendline/documents";
 import { certificateWords, LOCALES, localize, type Lang } from "@tendline/i18n";
+import { statusOf } from "@tendline/domain";
 import { audit } from "./audit.ts";
+import { courseSummary } from "./course-builder.ts";
+import { captionsResponse, firstPart, lessonFileResponse, pictureResponse } from "./course-files.ts";
+import { canBuild, coursesPage, officeCourseRoutes } from "./course-office.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, viewerToday } from "./time.ts";
 import { Invalid } from "./parse.ts";
@@ -54,8 +60,6 @@ const NO_LESSON = "No lesson with that ID";
 const NO_CERTIFICATE = "No certificate: the course is not finished, or it was taken back";
 /** A day as the agency counts it: the session runs in the agency's time zone. */
 const day = dayOf;
-/** A summary stored as {} means there is none. */
-const summaryOf = (s: Partial<Localized>): Localized | null => (s.en ? { en: s.en, ...(s.es ? { es: s.es } : {}) } : null);
 const clientName = (first: string, preferred: string | null, last: string) => `${preferred ?? first} ${last}`;
 
 export interface TrainingOptions {
@@ -139,7 +143,8 @@ export async function certificateOf(
   if (!row || !person) return null;
   // A contact's own language; staff work in English.
   const lang: Lang = opts.lang ?? (row.contact?.language === "es" ? "es" : "en");
-  const [n] = await tx.select({ n: count() }).from(courseLessons).where(and(eq(courseLessons.courseId, row.e.courseId), isNull(courseLessons.archivedAt)));
+  // The lessons this person did: a lesson added to the course later was not part of what they finished.
+  const [n] = await tx.select({ n: count() }).from(lessonCompletions).where(eq(lessonCompletions.enrollmentId, row.e.id));
   const code = certificateCode(row.e.id);
   const bytes = await certificatePdf({
     agency: opts.agency,
@@ -191,16 +196,18 @@ export async function learnerCourses(tx: Tx, who: Learner): Promise<PortalCourse
       .filter((l) => l.courseId === r.e.courseId)
       .map((l): PortalLesson => {
         const doneOn = finished.get(l.id) ?? null;
-        const state = doneOn ? "done" : opened ? "locked" : "open";
+        // Someone who finished the course has every lesson open, one added since too (LMS-08).
+        const state = doneOn ? "done" : opened && !r.completedOn ? "locked" : "open";
         if (!doneOn) opened = true;
         return {
           id: l.id,
           position: l.position,
           kind: l.kind,
           title: l.title,
-          summary: summaryOf(l.summary),
+          summary: courseSummary(l.summary),
           minutes: l.minutes,
           captions: l.captions,
+          body: l.body,
           questions: (l.quiz as QuizQuestion[]).map((q) => ({ question: q.question, choices: q.choices })),
           state,
           doneOn,
@@ -209,7 +216,7 @@ export async function learnerCourses(tx: Tx, who: Learner): Promise<PortalCourse
     return {
       enrollmentId: r.e.id,
       title: r.title,
-      summary: summaryOf(r.summary),
+      summary: courseSummary(r.summary),
       client: "staffId" in who ? null : who.clients.get(r.e.clientId!)!,
       assignedOn: r.assignedOn!,
       lessons: items,
@@ -239,53 +246,7 @@ export async function openLesson(tx: Tx, who: Learner, lessonId: string) {
   const lesson = course?.lessons.find((l) => l.id === lessonId);
   if (!course || !lesson || lesson.state === "locked") return null;
   const [row] = await tx.select().from(courseLessons).where(eq(courseLessons.id, lessonId));
-  return row ? { row, course } : null;
-}
-
-/** Is this the first part of a file (or the whole file)? A video asks for many parts; one view is audited once. */
-export const firstPart = (range: string) => {
-  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-  return !m || m[1] === "0" || m[1] === "";
-};
-
-/**
- * A lesson's video or PDF. Video players ask for parts of the file (Range),
- * which Safari needs to play at all. Null when the file is missing.
- */
-export async function lessonFileResponse(storage: StorageAdapter, row: typeof courseLessons.$inferSelect, rangeHeader: string): Promise<Response | null> {
-  const file = await storage.get(row.fileKey);
-  if (!file) return null;
-  const bytes = file.bytes as Uint8Array<ArrayBuffer>;
-  const headers: Record<string, string> = {
-    "Content-Type": row.contentType,
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Content-Disposition": `inline; filename="lesson-${row.position}.${row.contentType === "application/pdf" ? "pdf" : row.contentType.slice(6)}"`,
-  };
-  const range = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
-  if (range && (range[1] || range[2])) {
-    const size = bytes.byteLength;
-    // "bytes=-500" is the last 500 bytes.
-    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
-    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
-    if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
-    return new Response(bytes.subarray(start, end + 1), {
-      status: 206,
-      headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) },
-    });
-  }
-  return new Response(bytes, { headers: { ...headers, "Content-Length": String(bytes.byteLength) } });
-}
-
-/** A lesson's captions in one language, or null when it has none. */
-export async function captionsResponse(storage: StorageAdapter, row: typeof courseLessons.$inferSelect, lang: "en" | "es"): Promise<Response | null> {
-  if (!row.captions.includes(lang)) return null;
-  const file = await storage.get(`${row.fileKey}.${lang}.vtt`);
-  if (!file) return null;
-  return new Response(file.bytes as Uint8Array<ArrayBuffer>, {
-    headers: { "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
-  });
+  return row ? { row: { ...liveLessonOf(row), courseId: row.courseId }, course } : null;
 }
 
 export function parseAnswers(raw: unknown): number[] {
@@ -334,11 +295,21 @@ export async function lessonDone(
 /** The staff member a course is for, apart from who assigned it. */
 const learnerStaff = alias(staff, "learner_staff");
 
-/** The course page. `office`: this person may give courses to staff, so the staff who can take it are listed. */
-async function detailOf(tx: Tx, id: string, office: boolean): Promise<CourseDetail | null> {
-  const [found] = await tx.select({ course: courses, loadedOn: day(courses.loadedAt) }).from(courses).where(and(eq(courses.id, id), isNull(courses.archivedAt)));
-  if (!found) return null;
+/**
+ * The course page. `office`: this person may give courses to staff, so the staff who can take it
+ * are listed. `builder`: they may build courses, so a draft and a retired course open too.
+ */
+async function detailOf(tx: Tx, tenantId: string, id: string, { office, builder }: { office: boolean; builder: boolean }): Promise<CourseDetail | null> {
+  const [found] = await tx
+    .select({ course: courses, changedOn: day(courseDrafts.updatedAt), changedBy: staff.name })
+    .from(courses)
+    .leftJoin(courseDrafts, eq(courseDrafts.courseId, courses.id))
+    .leftJoin(staff, eq(staff.id, courseDrafts.updatedBy))
+    .where(and(eq(courses.id, id), builder ? undefined : and(isNotNull(courses.publishedAt), isNull(courses.archivedAt))));
+  const stored = found && (await agencyCourses(tx, tenantId, null).load(id));
+  if (!found || !stored) return null;
   const { course } = found;
+  const status = stored.byTendline && !stored.retired ? "live" : statusOf(builder ? stored : { ...stored, draft: null });
   const lessons = await lessonsOf(tx, [id]);
   // Row-level security limits assignments and contacts to the clients this person sees,
   // and staff assignments to the office and the person each one is for.
@@ -421,8 +392,12 @@ async function detailOf(tx: Tx, id: string, office: boolean): Promise<CourseDeta
   return {
     id: course.id,
     title: course.title,
-    summary: summaryOf(course.summary),
-    loadedOn: found.loadedOn!,
+    summary: courseSummary(course.summary),
+    status,
+    byTendline: stored.byTendline,
+    canBuild: builder,
+    published: !!stored.live,
+    waiting: status === "changed" && found.changedOn ? { on: found.changedOn, by: found.changedBy } : null,
     lessons: lessons.map((l) => ({
       id: l.id,
       position: l.position,
@@ -443,49 +418,17 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   /** The office (no limited client scope) gives courses to staff. */
   const office = (c: Context<Env>) => clientScopeOf(c.var.roles ?? []) === "all";
+  const detail = async (c: Context<Env>, tx: Tx, id: string) => detailOf(tx, c.var.tenantId, id, { office: office(c), builder: await canBuild(c, tx) });
 
-  r.get("/courses", async (c) => {
-    const body = await inTenant(c, async (tx): Promise<Courses> => {
-      const rows = await tx.select().from(courses).where(isNull(courses.archivedAt)).orderBy(asc(sql`${courses.title} ->> 'en'`));
-      const ids = rows.map((x) => x.id);
-      const sizes = ids.length
-        ? await tx
-            .select({ courseId: courseLessons.courseId, n: count(), minutes: sum(courseLessons.minutes) })
-            .from(courseLessons)
-            .where(and(inArray(courseLessons.courseId, ids), isNull(courseLessons.archivedAt)))
-            .groupBy(courseLessons.courseId)
-        : [];
-      const taken = ids.length
-        ? await tx
-            .select({ courseId: courseEnrollments.courseId, n: count(), finished: count(courseEnrollments.completedAt) })
-            .from(courseEnrollments)
-            .where(and(inArray(courseEnrollments.courseId, ids), isNull(courseEnrollments.endedAt)))
-            .groupBy(courseEnrollments.courseId)
-        : [];
-      return {
-        items: rows.map((x) => {
-          const s = sizes.find((y) => y.courseId === x.id);
-          const t = taken.find((y) => y.courseId === x.id);
-          return {
-            id: x.id,
-            title: x.title,
-            summary: summaryOf(x.summary),
-            lessons: s?.n ?? 0,
-            minutes: Number(s?.minutes ?? 0),
-            assigned: t?.n ?? 0,
-            finished: t?.finished ?? 0,
-          };
-        }),
-      };
-    });
-    return c.json(body);
-  });
+  // LMS-05: building the agency's own courses.
+  r.get("/courses", async (c) => c.json(await inTenant(c, async (tx) => coursesPage(tx, await canBuild(c, tx)))));
+  r.route("/courses", officeCourseRoutes(db, opts.storage));
 
   r.get("/courses/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_COURSE);
     const body = await inTenant(c, async (tx) => {
-      const d = await detailOf(tx, id, office(c));
+      const d = await detail(c, tx, id);
       if (d) await tx.insert(auditEvents).values(audit(c, "view", "course", id, null, { assigned: d.enrollments.length }));
       return d;
     });
@@ -505,7 +448,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!contactId) throw new Invalid("Choose who takes the course");
     const { link, brand } = await opts.portal(c);
     const result = await inTenant(c, async (tx) => {
-      const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNull(courses.archivedAt)));
+      const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNotNull(courses.publishedAt), isNull(courses.archivedAt)));
       if (!course) return null;
       if (!(await lessonsOf(tx, [id])).length) throw new Invalid("This course has no lessons yet");
       const [k] = await tx.select().from(clientContacts).where(and(eq(clientContacts.id, contactId), isNull(clientContacts.archivedAt)));
@@ -522,7 +465,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
         .returning({ id: courseEnrollments.id });
       await tx.insert(auditEvents).values(audit(c, "create", "enrollment", row!.id, k.clientId, { course: id }));
       const spanish = k.language === "es" && course.title.es;
-      return { detail: (await detailOf(tx, id, office(c)))!, to: k.email, language: spanish ? ("es" as const) : mailLanguage(k.language), title: spanish ? course.title.es! : course.title.en };
+      return { detail: (await detail(c, tx, id))!, to: k.email, language: spanish ? ("es" as const) : mailLanguage(k.language), title: spanish ? course.title.es! : course.title.en };
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
     if (link) {
@@ -535,7 +478,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!office(c)) return fail(c, 403, "FORBIDDEN", "Only the office gives courses to staff");
     const { brand } = await opts.portal(c);
     const result = await inTenant(c, async (tx) => {
-      const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNull(courses.archivedAt)));
+      const [course] = await tx.select().from(courses).where(and(eq(courses.id, id), isNotNull(courses.publishedAt), isNull(courses.archivedAt)));
       if (!course) return null;
       if (!(await lessonsOf(tx, [id])).length) throw new Invalid("This course has no lessons yet");
       const [p] = await tx.select().from(staff).where(eq(staff.id, staffId));
@@ -550,7 +493,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
       await tx.insert(auditEvents).values(audit(c, "create", "enrollment", row!.id, null, { course: id }));
       const [pref] = await tx.execute<{ language: string | null }>(sql`select language from app.user_preferences where staff_id = ${staffId}`);
       const language = mailLanguage(pref?.language);
-      return { detail: (await detailOf(tx, id, true))!, to: p.email, language, title: language === "es" && course.title.es ? course.title.es : course.title.en };
+      return { detail: (await detail(c, tx, id))!, to: p.email, language, title: language === "es" && course.title.es ? course.title.es : course.title.en };
     });
     if (!result) return fail(c, 404, "NOT_FOUND", NO_COURSE);
     await sendMail(opts.email, courseStaff, { title: result.title, link: `${opts.staffApp(c)}/my-training` }, { to: result.to, brand, language: result.language });
@@ -592,6 +535,15 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
     if (!who || !UUID.test(id) || (lang !== "en" && lang !== "es")) return fail(c, 404, "NOT_FOUND", NO_LESSON);
     const found = await inTenant(c, (tx) => openLesson(tx, who, id));
     return (found && (await captionsResponse(opts.storage, found.row, lang))) ?? fail(c, 404, "NOT_FOUND", NO_LESSON);
+  });
+
+  // LMS-05: a picture of a written page.
+  r.get("/me/lessons/:id/media/:mediaId", async (c) => {
+    const { id, mediaId } = c.req.param();
+    const who = me(c);
+    if (!who || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    const found = await inTenant(c, (tx) => openLesson(tx, who, id));
+    return (found && (await pictureResponse(opts.storage, found.row, mediaId))) ?? fail(c, 404, "NOT_FOUND", NO_LESSON);
   });
 
   r.post("/me/training/:enrollmentId/lessons/:lessonId/done", async (c) => {
@@ -644,7 +596,7 @@ export function trainingRoutes(db: Db, opts: TrainingOptions) {
       if (!e) return null;
       await tx.update(courseEnrollments).set({ endedAt: sql`now()`, endedBy: c.var.userId }).where(eq(courseEnrollments.id, enrollmentId));
       await tx.insert(auditEvents).values(audit(c, "update", "enrollment", enrollmentId, e.clientId, { ended: true, course: id }));
-      return detailOf(tx, id, office(c));
+      return detail(c, tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "No assignment with that ID");
   });

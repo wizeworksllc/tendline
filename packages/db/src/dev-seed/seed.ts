@@ -46,6 +46,7 @@ import { seedPlaces } from "./places.ts";
 import { seedStorage } from "./storage.ts";
 import { seedPrivatePay } from "./private-pay.ts";
 import { DEV_COURSES, seedStaffTraining } from "./training.ts";
+import { changedOnScreens, seedCourseDraft } from "./built-courses.ts";
 import { fileURLToPath } from "node:url";
 import { loadCourse } from "../courses.ts";
 
@@ -405,12 +406,15 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       if (put) {
         // The synthetic courses go through the same loader an agency's course does.
         for (const key of DEV_COURSES) {
+          if (await withTenant(db, { tenantId: t.id }, (tx) => changedOnScreens(tx, key))) continue;
           const course = await withTenant(db, { tenantId: t.id }, (tx) => loadCourse(tx, t.id, key, fileURLToPath(new URL(`./courses/${key}/`, import.meta.url)), put));
           lines.push(`${t.slug}: course "${key}" with ${course.lessons} lessons`);
         }
         const given = await withTenant(db, { tenantId: t.id }, (tx) => seedStaffTraining(tx));
         if (given) lines.push(`${t.slug}: ${given} courses given to staff for My training`);
       }
+      const drafted = await withTenant(db, { tenantId: t.id }, (tx) => seedCourseDraft(tx, t.id));
+      if (drafted) lines.push(`${t.slug}: a course being written`);
       const referred = await withTenant(db, { tenantId: t.id }, (tx) => seedReferrals(tx, t.slug));
       lines.push(referred ? `${t.slug}: ${referred} referrals` : `${t.slug}: already has referrals, left as is`);
       const billed = await withTenant(db, { tenantId: t.id }, (tx) => seedBilling(tx));

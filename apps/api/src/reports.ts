@@ -842,7 +842,7 @@ export function reportRoutes(db: Db) {
         .groupBy(courseLessons.courseId);
       const lessonCount = new Map(counts.map((x) => [x.courseId, x.n]));
       const live = (
-        await tx.select({ id: courses.id, title: courses.title }).from(courses).where(sql`${courses.archivedAt} is null`).orderBy(sql`${courses.title}->>'en'`)
+        await tx.select({ id: courses.id, title: courses.title }).from(courses).where(sql`${courses.archivedAt} is null and ${courses.publishedAt} is not null`).orderBy(sql`${courses.title}->>'en'`)
       ).map((k) => ({ ...k, lessons: lessonCount.get(k.id) ?? 0 }));
       const rows = await tx
         .select({

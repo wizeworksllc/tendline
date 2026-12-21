@@ -407,6 +407,8 @@ export interface PortalWords {
   checkAnswers: (questions: number) => string;
   notQuite: (wrong: number) => string;
   tryWrong: (questions: number) => string;
+  /** The same for a lesson that is read, not watched. */
+  tryWrongRead: (questions: number) => string;
   markRead: string;
   finishLesson: string;
   wrongAnswer: string;
@@ -414,6 +416,10 @@ export interface PortalWords {
   markReadLede: string;
   /** A PDF lesson with questions: read it, then answer them. */
   readThenAnswer: string;
+  /** The same for a written page, which is there to read already. */
+  markPageReadLede: string;
+  /** A lesson with no Spanish yet. */
+  onlyEnglish: string;
   lessonDone: string;
   lessonDoneOn: (date: string) => string;
   nextLesson: string;
@@ -809,12 +815,15 @@ const en: PortalWords = {
     questions === 1
       ? "Look at the marked question and try again. You can watch the video again first."
       : "Look at the marked questions and try again. You can watch the video again first.",
+  tryWrongRead: (questions) => `Look at the marked ${questions === 1 ? "question" : "questions"} and try again. You can read the lesson again first.`,
   markRead: "I read it",
   finishLesson: "Finish the lesson",
   wrongAnswer: "Not right yet. Try another answer.",
   lessonDoneNext: (title) => `Lesson done. Next up: ${title}`,
   markReadLede: "Open the PDF and read it. Then tell us you read it.",
   readThenAnswer: "Open the PDF and read it. Then answer the questions below.",
+  markPageReadLede: "Read the page. Then tell us you read it.",
+  onlyEnglish: "This lesson is only in English for now.",
   lessonDone: "Lesson done",
   lessonDoneOn: (date) => `You finished this lesson on ${date}.`,
   nextLesson: "Next lesson",
@@ -1204,12 +1213,15 @@ const es: PortalWords = {
     questions === 1
       ? "Revise la pregunta marcada e intente de nuevo. Si quiere, vea el video otra vez primero."
       : "Revise las preguntas marcadas e intente de nuevo. Si quiere, vea el video otra vez primero.",
+  tryWrongRead: (questions) => `Revise ${questions === 1 ? "la pregunta marcada" : "las preguntas marcadas"} e intente de nuevo. Si quiere, lea la lección otra vez primero.`,
   markRead: "Ya lo leí",
   finishLesson: "Terminar la lección",
   wrongAnswer: "Todavía no es correcta. Pruebe otra respuesta.",
   lessonDoneNext: (title) => `Lección terminada. Sigue: ${title}`,
   markReadLede: "Abra el PDF y léalo. Luego díganos que lo leyó.",
   readThenAnswer: "Abra el PDF y léalo. Luego conteste las preguntas de abajo.",
+  markPageReadLede: "Lea la página. Luego díganos que la leyó.",
+  onlyEnglish: "Por ahora, esta lección solo está en inglés.",
   lessonDone: "Lección terminada",
   lessonDoneOn: (date) => `Terminó esta lección el ${date}.`,
   nextLesson: "Siguiente lección",

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Progress, Table } from "@wizeworks/silicaui-react";
+import { notFound, redirect } from "next/navigation";
+import { Alert, Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import type { CourseDetail } from "@tendline/contracts";
-import { localize, type Lang, type StaffFormat, type StaffWords, type Terms } from "@tendline/i18n";
-import { CircleCheck, Download, FileText, Users } from "@tendline/ui/icons";
+import { courseBuilderWords, localize, type Lang, type StaffFormat, type StaffWords, type Terms } from "@tendline/i18n";
+import { CourseBadge, LESSON_ICON, editHref, previewHref } from "@tendline/ui/course-builder";
+import { longLength } from "@tendline/ui/course-builder/lines";
+import { ChevronRight, CircleCheck, Clock, Download, Eye, Info, Pencil, Users } from "@tendline/ui/icons";
+import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
+import { LiveMenu, PutBack } from "../builder";
 import { getCourse } from "../data";
 import { AssignDialog, EndButton } from "../dialogs";
 
@@ -24,49 +29,105 @@ interface Say {
   f: StaffFormat;
 }
 
-/** LMS-01, LMS-02: one course: its lessons, who has it and how far they are. */
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, can, { lang, t: words, terms, f }] = await Promise.all([params, rights(), getWords()]);
+/** People shown before "See all" (D-62), and on each page after it. */
+const SHORT = 3;
+const PER_PAGE = 25;
+
+/**
+ * LMS-01, LMS-02: one course people can get: who has it and how far they are, and its
+ * lessons (OTrnOne, OTrnFrom). A course never published has only its builder.
+ */
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string; page?: string }> }) {
+  const [{ id }, { all, page }, can, { lang, t: words, terms, f }] = await Promise.all([params, searchParams, rights(), getWords()]);
   const t = words.visits.training;
   const say: Say = { lang, t, terms, f };
   const course = await getCourse(id);
   if (!course) notFound();
-  const minutes = course.lessons.reduce((n, l) => n + (l.minutes ?? 0), 0);
-  const finished = course.enrollments.filter((e) => e.completedOn).length;
-  const summary = [t.lessonCount(course.lessons.length), f.duration(minutes), t.loaded(f.date(course.loadedOn))].join(" · ");
+  if (!course.published) redirect(editHref(id));
   const title = localize(course.title, lang);
+  const about = course.summary && localize(course.summary, lang);
+  const minutes = course.lessons.reduce((n, l) => n + (l.minutes ?? 0), 0);
+  const size = `${t.lessonCount(course.lessons.length)}, ${longLength(minutes, lang)}.`;
+  const retired = course.status === "retired";
+  const builds = course.canBuild && !course.byTendline;
+  const give = !retired && can.training && (course.assignable.length > 0 || course.assignableStaff.length > 0);
 
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/training">{t.title}</Link></li>
-        <li><span aria-current="page">{title}</span></li>
-      </Breadcrumb>
+    <article className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Breadcrumb>
+          <li><Link href="/training">{t.title}</Link></li>
+          <li><span aria-current="page">{title}</span></li>
+        </Breadcrumb>
+        <PageHeader
+          title={title}
+          badge={retired && <CourseBadge status="retired" lang={lang} />}
+          description={[about && (/[.!?]$/.test(about) ? about : `${about}.`), size].filter(Boolean).join(" ")}
+          actions={
+            <>
+              {builds && !retired ? (
+                <Link href={editHref(id)} className="btn">
+                  <Pencil aria-hidden />
+                  {t.editCourse}
+                </Link>
+              ) : (
+                <Link href={previewHref(id)} className="btn">
+                  <Eye aria-hidden />
+                  {t.preview}
+                </Link>
+              )}
+              {give && <AssignDialog courseId={id} title={title} people={course.assignable} staff={course.assignableStaff} />}
+              {builds && (retired ? <PutBack courseId={id} /> : <LiveMenu course={{ id, title: course.title, status: course.status }} />)}
+            </>
+          }
+        />
+      </div>
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 id="course-title">{title}</h1>
-          {course.summary && <p className="max-w-prose text-secondary">{localize(course.summary, lang)}</p>}
-          <p className="text-sm text-secondary">{summary}</p>
-        </div>
-        {can.training && (course.assignable.length > 0 || course.assignableStaff.length > 0) && (
-          <div className="flex max-sm:w-full max-sm:*:flex-1">
-            <AssignDialog courseId={course.id} title={title} people={course.assignable} staff={course.assignableStaff} />
-          </div>
-        )}
-      </header>
+      <Notice course={course} retired={retired} say={say} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <People course={course} finished={finished} canEnd={can.training} say={say} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <People course={course} canEnd={can.training} all={all === "1"} page={Math.max(1, Number(page) || 1)} say={say} />
         <Lessons course={course} say={say} />
       </div>
     </article>
   );
 }
 
-function People({ course, finished, canEnd, say }: { course: CourseDetail; finished: number; canEnd: boolean; say: Say }) {
+/** One line under the header: changes nobody sees yet, who made the course, or that it is retired. */
+function Notice({ course, retired, say: { t, f } }: { course: CourseDetail; retired: boolean; say: Say }) {
+  const line = retired
+    ? { icon: Info, title: t.retiredTitle, text: t.retiredText }
+    : course.byTendline
+      ? { icon: Info, title: t.byTendlineTitle, text: t.byTendlineText }
+      : course.waiting
+        ? { icon: Clock, title: t.changesTitle, text: t.changesText(f.dateShort(course.waiting.on), course.waiting.by) }
+        : null;
+  if (!line) return null;
+  const Icon = line.icon;
+  return (
+    <Alert color="info" variant="soft" className="flex-wrap items-center gap-x-3 gap-y-2">
+      <Icon aria-hidden className="size-5 shrink-0" />
+      <span className="min-w-0 flex-1 basis-64">
+        <strong className="font-semibold">{line.title}</strong> {line.text}
+      </span>
+      {!retired && course.waiting && (
+        <Link href={editHref(course.id)} className="link link-primary font-semibold">
+          {t.review}
+        </Link>
+      )}
+    </Alert>
+  );
+}
+
+function People({ course, canEnd, all, page, say }: { course: CourseDetail; canEnd: boolean; all: boolean; page: number; say: Say }) {
   const { lang, t, terms, f } = say;
   const total = course.lessons.length;
+  const count = course.enrollments.length;
+  const finished = course.enrollments.filter((e) => e.completedOn).length;
+  const at = Math.min(page, Math.max(1, Math.ceil(count / PER_PAGE)));
+  const shown = all ? course.enrollments.slice((at - 1) * PER_PAGE, at * PER_PAGE) : course.enrollments.slice(0, SHORT);
+  // Staff only: the column for whose individual it is would say the same on each row.
+  const clients = course.enrollments.some((e) => e.client);
   return (
     <Card className="card-table @container min-w-0 self-start">
       <CardBody className="gap-1 pb-0">
@@ -84,14 +145,14 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
           <thead>
             <tr>
               <th scope="col">{t.person}</th>
-              <th scope="col">{t.client}</th>
+              {clients && <th scope="col">{t.client}</th>}
               <th scope="col">{t.progress}</th>
               <th scope="col">{t.given}</th>
               {canEnd && <th scope="col"><span className="sr-only">{t.actions}</span></th>}
             </tr>
           </thead>
           <tbody>
-            {course.enrollments.map((e) => (
+            {shown.map((e) => (
               <tr key={e.id}>
                 <th scope="row" className="font-normal">
                   <span className="flex flex-col gap-0.5">
@@ -101,13 +162,15 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
                     </span>
                   </span>
                 </th>
-                <td data-label={t.client}>
-                  {e.client ? (
-                    <Link href={`/individuals/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
-                  ) : (
-                    <span className="text-secondary">{t.staffTraining}</span>
-                  )}
-                </td>
+                {clients && (
+                  <td data-label={t.client}>
+                    {e.client ? (
+                      <Link href={`/individuals/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
+                    ) : (
+                      <span className="text-secondary">{t.staffTraining}</span>
+                    )}
+                  </td>
+                )}
                 <td>
                   {e.completedOn ? (
                     <span className="flex flex-col items-start gap-1">
@@ -154,42 +217,47 @@ function People({ course, finished, canEnd, say }: { course: CourseDetail; finis
           />
         </CardBody>
       )}
+      {count > SHORT && (
+        <CardBody className="gap-3 border-t border-base-300 py-3">
+          {all && <Pager page={at} pageSize={PER_PAGE} total={count} />}
+          <Link href={all ? `/training/${course.id}` : `/training/${course.id}?all=1`} scroll={false} className="link link-primary w-fit font-semibold">
+            {all ? t.seeFewer : t.seeAll(count)}
+          </Link>
+        </CardBody>
+      )}
     </Card>
   );
 }
 
+/** The lessons people see now. Each opens the preview: the learner's own screen. */
 function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
   const { lang, t, f } = say;
+  const kind = courseBuilderWords(lang).kind;
   return (
-    <Card className="self-start">
-      <CardBody className="gap-1 pb-1">
+    <Card className="self-start overflow-hidden">
+      <CardBody className="gap-1 p-4 sm:px-5">
         <Heading level={2} size={5}>{t.lessons}</Heading>
-        <ol className="flex flex-col">
-          {course.lessons.map((l) => (
-            <li key={l.id} className="flex gap-3 border-t border-base-300 py-3 first:border-t-0">
-              <span aria-hidden className="grid grid-cols-1 size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                {l.kind === "document" ? <FileText className="size-3.5" /> : l.position}
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-semibold">
-                  <span className="sr-only">{t.lesson(l.position)}</span>
-                  {localize(l.title, lang)}
-                </span>
-                <span className="text-sm text-secondary">
-                  {[
-                    l.kind === "document" ? t.pdf : t.video,
-                    l.minutes ? f.duration(l.minutes) : null,
-                    l.questions ? t.questions(l.questions) : null,
-                    l.captions.length ? t.captions(l.captions.map((c) => c.toUpperCase()).join(", ")) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <p className="text-sm text-secondary">{t.openOne}</p>
       </CardBody>
+      <ol>
+        {course.lessons.map((l) => {
+          const Icon = LESSON_ICON[l.kind];
+          return (
+            <li key={l.id} className="row-link-host flex items-center gap-3 border-t border-base-300 px-4 py-3 sm:px-5">
+              <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <Link href={previewHref(course.id, l.id)} className="link link-hover row-link font-semibold">
+                  {t.lessonName(l.position, localize(l.title, lang))}
+                </Link>
+                <span className="text-sm text-secondary">
+                  {[kind[l.kind], l.minutes ? f.duration(l.minutes) : null, l.questions ? t.questions(l.questions) : null].filter(Boolean).join(", ")}
+                </span>
+              </span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+            </li>
+          );
+        })}
+      </ol>
     </Card>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bold } from "@tendline/ui/icons";
+import { Bold } from "../../icons";
 
 /**
  * CONTENT-05: a text block's words with bold shown as bold, never as asterisks.

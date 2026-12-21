@@ -31,6 +31,7 @@ type Row = {
   task_person: string | null;
   question_person: string | null;
   incident_person: string | null;
+  course_title: string | null;
 };
 
 /** Where a notice opens, and its subject in a few words. */
@@ -81,6 +82,9 @@ function shape(r: Row, me: string): Notification {
     case "time_off_declined":
       // PTO-02: the person's own request; the reason is on it.
       return { ...base, href: "/time-off", subject: null };
+    case "course_given":
+      // LMS-10: the person's own course. The consultant app has its own page for it.
+      return { ...base, href: `/my-training/${r.entity_id}`, subject: r.course_title };
     case "message_received":
       // MSG-02: that a message came, never who wrote it or what it says.
       return { ...base, href: `/conversations/${r.entity_id}`, subject: null };
@@ -115,7 +119,9 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
         where n.kind in ('question_asked', 'question_answered') and q.id = n.entity_id) as question_person,
       (select case when n.kind = 'incident_reported' then ir.name else iv.name end
         from app.incidents i join app.staff ir on ir.id = i.reported_by left join app.staff iv on iv.id = i.reviewed_by
-        where n.kind in ('incident_reported', 'incident_reviewed') and i.id = n.entity_id) as incident_person
+        where n.kind in ('incident_reported', 'incident_reviewed') and i.id = n.entity_id) as incident_person,
+      (select k.title ->> 'en' from app.course_enrollments e join app.courses k on k.id = e.course_id and k.archived_at is null
+        where n.kind = 'course_given' and e.id = n.entity_id and e.ended_at is null) as course_title
     from app.notifications n
     left join app.authorizations a on n.kind in ('authorization_ending', 'authorization_units_low') and a.id = n.entity_id
     left join app.clients ac on ac.id = a.client_id

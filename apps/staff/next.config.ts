@@ -19,6 +19,9 @@ const config: NextConfig = {
   // The container image runs .next/standalone: the server and only the files it
   // needs. The repository root is traced so workspace packages are included.
   output: "standalone",
+  // LMS-06: a file of up to 20 MB passes through this app to the API. Next's own limit is
+  // 10 MB, and it cuts the rest off without an error.
+  experimental: { proxyClientMaxBodySize: "25mb" },
   // REL-02: the build's commit, from the image build. An open page from an older
   // build reloads on its next move instead of failing (version skew).
   deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,

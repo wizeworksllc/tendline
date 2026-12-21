@@ -35,3 +35,9 @@ export async function setBcbaPublish(prev: FormState, form: FormData): Promise<F
   const body = { contentBcbaPublish: form.get("on") === "true" };
   return (await submit(prev, form, { path: "/settings/rules", method: "PATCH", body, refresh: "/settings/general" })).state;
 }
+
+/** LMS-05: whether a BCBA may build and publish training courses. Owner and Operations always may. */
+export async function setBcbaBuild(prev: FormState, form: FormData): Promise<FormState> {
+  const body = { trainingBcbaBuild: form.get("on") === "true" };
+  return (await submit(prev, form, { path: "/settings/rules", method: "PATCH", body, refresh: "/settings/general" })).state;
+}

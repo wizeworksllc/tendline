@@ -21,6 +21,7 @@ import {
   CONTENT_TODAY_MAX,
   CONTENT_VIEWS,
   LANG_HEADER,
+  readMinutesOf,
   roleCan,
   type ContentAudience,
   type ContentBlock,
@@ -82,13 +83,6 @@ export function summaryOf(body: ContentBlock[]): string {
   return plain.length > 180 ? `${plain.slice(0, 177).trimEnd()}…` : plain;
 }
 
-/** CONTENT-02: minutes to read the words, at 200 words a minute, at least 1. Pictures and files add nothing. */
-export function readMinutesOf(body: ContentBlock[]): number {
-  const text = body.map((b) => (b.kind === "list" ? b.items.join(" ") : b.kind === "image" ? "" : b.text)).join(" ");
-  const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
 /** The language a reader asked for: ?lang=, else the app's header. */
 export const askedLang = (c: Context): ContentLanguage => {
   const q = c.req.query("lang") ?? c.req.header(LANG_HEADER);
@@ -105,9 +99,9 @@ export function wordsIn(lang: ContentLanguage, v: { title_en: string; title_es: 
 // Input
 // ---------------------------------------------------------------------------
 
-const asObj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+export const asObj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-function cleanText(v: unknown, max: number, what: string): string {
+export function cleanText(v: unknown, max: number, what: string): string {
   if (typeof v !== "string" || !v.trim()) throw new Invalid(`${what} is empty`);
   const t = v.replace(/\r\n?/g, "\n").trim();
   if (t.length > max) throw new Invalid(`${what} is longer than ${max} characters`);
@@ -116,9 +110,10 @@ function cleanText(v: unknown, max: number, what: string): string {
 
 const LINK = /^(https?:\/\/[^\s]+|mailto:[^\s@]+@[^\s@]+|tel:\+?[0-9 ()-]{3,20}|\/[^\s]*)$/i;
 
-function parseBlocks(raw: unknown, lang: string): ContentBlock[] {
+/** The blocks of an item, or of a written lesson (LMS-05), as sent by a screen. */
+export function parseBlocks(raw: unknown, lang: string): ContentBlock[] {
   if (!Array.isArray(raw) || !raw.length) throw new Invalid(`Write the ${lang} text`);
-  if (raw.length > CONTENT_LIMITS.blocks) throw new Invalid(`An item holds at most ${CONTENT_LIMITS.blocks} blocks`);
+  if (raw.length > CONTENT_LIMITS.blocks) throw new Invalid(`The ${lang} text holds at most ${CONTENT_LIMITS.blocks} blocks`);
   return raw.map((x, n): ContentBlock => {
     const b = asObj(x);
     const at = `${lang} block ${n + 1}`;
@@ -185,11 +180,12 @@ export function parseContentInput(raw: unknown): ContentInput {
   };
 }
 
+/** Every word in these blocks, a picture's description too. */
+export const wordsOf = (blocks: ContentBlock[]): string[] => blocks.flatMap((b) => (b.kind === "list" ? b.items : b.kind === "image" ? [b.alt] : [b.text]));
+
 /** CONTENT-07: text that looks like a client's name or a UCI. RLS limits the clients to those the author may see. */
-async function clientWarnings(tx: Tx, input: ContentInput): Promise<ContentWarning[]> {
-  const words = [input.title.en, input.title.es ?? "", ...[...input.body.en, ...(input.body.es ?? [])].flatMap((b) => (b.kind === "list" ? b.items : b.kind === "image" ? [b.alt] : [b.text]))]
-    .join("\n")
-    .replaceAll("**", "");
+export async function clientWarnings(tx: Tx, texts: readonly string[]): Promise<ContentWarning[]> {
+  const words = texts.join("\n").replaceAll("**", "");
   const lower = ` ${words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
   const out: ContentWarning[] = [];
   const seen = new Set<string>();
@@ -212,6 +208,8 @@ async function clientWarnings(tx: Tx, input: ContentInput): Promise<ContentWarni
   for (const m of words.matchAll(/\b\d{7,10}\b/g)) add({ kind: "id", text: m[0] });
   return out;
 }
+
+const itemWords = (x: ContentInput) => [x.title.en, x.title.es ?? "", ...wordsOf(x.body.en), ...wordsOf(x.body.es ?? [])];
 
 // ---------------------------------------------------------------------------
 // Routes
@@ -544,7 +542,7 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
       const input = await attachMedia(tx, null, parsed);
       const id = await insertDraft(tx, input, c.var.userId);
       await tx.insert(auditEvents).values(audit(c, "create", "content", id, null, { kind: input.kind, version: 1 }));
-      return { id, version: 1, warnings: await clientWarnings(tx, input) };
+      return { id, version: 1, warnings: await clientWarnings(tx, itemWords(input)) };
     });
     return c.json(body, 201);
   });
@@ -573,7 +571,7 @@ export function contentRoutes(db: Db, storage: StorageAdapter) {
         updated_at = now(), updated_by = ${c.var.userId} where id = ${id}`);
       if (!same) await insertVersion(tx, id, version, input, c.var.userId);
       await tx.insert(auditEvents).values(audit(c, "update", "content", id, null, { version, words: !same }));
-      return { id, version, warnings: await clientWarnings(tx, input) };
+      return { id, version, warnings: await clientWarnings(tx, itemWords(input)) };
     });
     if (body === "missing") return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (body === "archived") return fail(c, 409, "ARCHIVED", "This item was taken down. Make a new one instead");
@@ -786,6 +784,7 @@ async function insertVersion(tx: Tx, itemId: string, version: number, input: Con
 }
 
 /** Thrown when the reader may not write news and library items. */
+/** Not this person's to do. The message, when there is one, says who can. */
 export class Forbidden extends Error {}
 
 /** A live item for the portal or the website, as a card. */

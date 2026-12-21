@@ -7,6 +7,7 @@ import {
   appUpdatedWords,
   authWords,
   consoleWords,
+  courseBuilderWords,
   crisisFrameWords,
   domainSetupWords,
   fieldWords,
@@ -59,6 +60,7 @@ type Words = (lang: Lang) => unknown;
 const shared: Record<string, Words> = {
   authWords,
   appUpdatedWords,
+  courseBuilderWords,
   fileDropWords,
   pausedAgencyWords,
   aiPackWords,

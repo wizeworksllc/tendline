@@ -3698,6 +3698,8 @@ export interface AgencyRules {
   payrollExpenseCode: string;
   /** CONTENT-08: BCBAs may write and publish news and library items. */
   contentBcbaPublish: boolean;
+  /** LMS-05: BCBAs may build training courses. */
+  trainingBcbaBuild: boolean;
 }
 
 /**
@@ -3973,10 +3975,13 @@ export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 export * from "./my-client.ts";
 import type { VisitGoal } from "./clinical.ts";
+import type { CourseStatus, LessonBody } from "./courses.ts";
 import type { MyTravel } from "./my-work.ts";
 import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
 export * from "./trends.ts";
+export * from "./courses.ts";
+export { readMinutesOf } from "./read-minutes.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {
@@ -4515,6 +4520,7 @@ export const NOTIFICATION_KINDS = [
   "time_off_approved",
   "time_off_declined",
   "message_received",
+  "course_given",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -5524,7 +5530,8 @@ export interface Localized {
   es?: string;
 }
 
-export const LESSON_KINDS = ["video", "document"] as const;
+/** A video, a PDF, or a page written on the screen (LMS-05). */
+export const LESSON_KINDS = ["video", "document", "page"] as const;
 export type LessonKind = (typeof LESSON_KINDS)[number];
 
 /** The languages a lesson's captions come in. */
@@ -5536,21 +5543,6 @@ export interface QuizQuestion {
   question: Localized;
   choices: Localized[];
   answer: number;
-}
-
-/** GET /api/v1/courses: the agency's course library. */
-export interface CourseSummary {
-  id: string;
-  title: Localized;
-  summary: Localized | null;
-  lessons: number;
-  minutes: number;
-  /** Open assignments, and how many of those are finished, among the clients this person sees. */
-  assigned: number;
-  finished: number;
-}
-export interface Courses {
-  items: CourseSummary[];
 }
 
 export interface CourseLessonInfo {
@@ -5601,7 +5593,15 @@ export interface CourseDetail {
   id: string;
   title: Localized;
   summary: Localized | null;
-  loadedOn: string;
+  status: CourseStatus;
+  /** Made by Tendline and kept up to date by it: the agency gives it, and cannot change it (LMS-10). */
+  byTendline: boolean;
+  /** This person may build courses, so the page offers Edit course and More. */
+  canBuild: boolean;
+  /** A course never published has no live lessons yet: its page is the builder. */
+  published: boolean;
+  /** Saved changes nobody sees yet (LMS-08): when, and by whom. Only for someone who may build courses. */
+  waiting: { on: string; by: string | null } | null;
   lessons: CourseLessonInfo[];
   enrollments: CourseEnrollment[];
   assignable: CourseAssignee[];
@@ -5624,6 +5624,8 @@ export interface PortalLesson {
   summary: Localized | null;
   minutes: number | null;
   captions: CaptionLanguage[];
+  /** A written page's words and pictures, by language; null for a video or a PDF. */
+  body: LessonBody | null;
   questions: Array<{ question: Localized; choices: Localized[] }>;
   /** Lessons open in order: the first not done is open, the rest wait. */
   state: LessonState;
@@ -6045,6 +6047,7 @@ export const OPERATOR_EVENT_ACTIONS = [
   "request_made", "request_approved", "request_declined", "request_withdrawn", "request_expired", "access_ended",
   "restore_test_logged", "walkthrough_answered",
   "usage_downloaded",
+  "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** Rows on one page of the operator audit log. */
@@ -6075,6 +6078,10 @@ export interface OperatorEventDetail {
   /** restore_test_logged */
   testedOn?: string;
   passed?: boolean;
+  /** course_*: the course's English name, how many agencies have it, and how many people got it by themselves. */
+  course?: string;
+  agencies?: number;
+  people?: number;
   /** usage_downloaded: the month, YYYY-MM. */
   month?: string;
   /** owner_invited: who was invited. Operator-side contact data, never a client's. */

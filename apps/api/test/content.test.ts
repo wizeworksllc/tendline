@@ -25,7 +25,7 @@ import type {
   PublicSite,
 } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
-import { readMinutesOf } from "../src/content.ts";
+import { readMinutesOf } from "@tendline/contracts";
 
 let t: TestDatabase;
 let tenantId: string;

@@ -88,5 +88,5 @@ for (const op of OPERATORS) {
 }
 process.stdout.write(`  console: ${OPERATORS.length} operators can sign in\n`);
 const records = await seedConsole(db);
-if (records) process.stdout.write(`  console: ${records} walkthrough requests and audit log rows\n`);
+if (records) process.stdout.write(`  console: ${records} walkthrough requests, courses and audit log rows\n`);
 await close();

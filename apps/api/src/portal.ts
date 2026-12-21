@@ -84,7 +84,8 @@ import { familyGoalsOf } from "./goals.ts";
 import { Invalid, parsePortalChange, parsePortalShift, parsePortalSign } from "./parse.ts";
 import { finalizeIfSigned, planPdfFrom } from "./plans.ts";
 import { addDays, atTime, dayOf, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
-import { captionsResponse, certificateOf, firstPart, certificateResponse, hasTraining, learnerCourses, lessonDone, lessonFileResponse, openLesson, parseAnswers, type Learner } from "./training.ts";
+import { captionsResponse, firstPart, lessonFileResponse, pictureResponse } from "./course-files.ts";
+import { certificateOf, certificateResponse, hasTraining, learnerCourses, lessonDone, openLesson, parseAnswers, type Learner } from "./training.ts";
 
 /** One contact row that lets this person in. */
 interface MyContact {
@@ -243,12 +244,12 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     if (!managed.length) return null;
     return withTenant(db, { tenantId: c.var.tenantId, zone: zoneOf(c) }, async (tx) => {
       const rows = await tx.execute<{ contact_id: string; name: string; user_id: string | null; email: string | null; course_id: string | null; title: Localized | null; done: boolean; started: boolean }>(sql`
-        select k.id as contact_id, k.name, k.user_id, lower(k.email) as email, e.course_id, co.title,
+        select k.id as contact_id, k.name, k.user_id, lower(k.email) as email, co.id as course_id, co.title,
           e.completed_at is not null as done,
           exists (select 1 from app.lesson_completions l where l.enrollment_id = e.id) as started
         from app.client_contacts k
         left join app.course_enrollments e on e.contact_id = k.id and e.client_id = k.client_id and e.ended_at is null
-        left join app.courses co on co.id = e.course_id
+        left join app.courses co on co.id = e.course_id and co.archived_at is null
         where k.client_id = any(${`{${managed.join(",")}}`}::uuid[]) and k.relationship = 'facility' and k.archived_at is null
         order by k.created_at, k.id`);
       // One person per portal sign-in, else per email, else per contact row.
@@ -924,6 +925,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     if (!UUID.test(id) || (lang !== "en" && lang !== "es")) return fail(c, 404, "NOT_FOUND", NO_LESSON);
     const found = await asPortal(c, async (tx) => openLesson(tx, await learner(c, tx), id));
     return (found && (await captionsResponse(opts.storage, found.row, lang))) ?? fail(c, 404, "NOT_FOUND", NO_LESSON);
+  });
+
+  // LMS-05: a picture of a written page.
+  r.get("/lessons/:id/media/:mediaId", async (c) => {
+    const { id, mediaId } = c.req.param();
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_LESSON);
+    const found = await asPortal(c, async (tx) => openLesson(tx, await learner(c, tx), id));
+    return (found && (await pictureResponse(opts.storage, found.row, mediaId))) ?? fail(c, 404, "NOT_FOUND", NO_LESSON);
   });
 
   // LMS-03: the certificate for a course this person finished, in the page's language.

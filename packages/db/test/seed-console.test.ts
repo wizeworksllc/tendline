@@ -7,7 +7,9 @@ import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { seedConsole } from "../src/dev-seed/console.ts";
 import { importTenants } from "../src/import-tenants.ts";
-import { operatorEvents, operators } from "../src/schema.ts";
+import { syncPlatformCourses } from "../src/course-sync.ts";
+import { operatorEvents, operators, tenants } from "../src/schema.ts";
+import { withTenant } from "../src/tenant.ts";
 
 let db: TestDatabase;
 const FOUR = ["tenant_created", "went_live", "owner_invited", "walkthrough_answered"] as const;
@@ -27,6 +29,26 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.drop();
+});
+
+describe("LMS-10 seeded Tendline courses", () => {
+  it("LMS-10 makes one course for every agency and one draft, once, and the sync gives the first to staff by role", async () => {
+    await seedConsole(db.owner.db);
+    await seedConsole(db.owner.db);
+    const rows = await db.owner.db.execute<{ title: string; live: boolean }>(sql`
+      select coalesce(live, draft) -> 'title' ->> 'en' as title, live is not null as live from platform.courses order by 1`);
+    expect(rows.map((r) => ({ ...r }))).toEqual([
+      { title: "Get started in the app", live: true },
+      { title: "Privacy basics", live: false },
+    ]);
+    const tk = (await db.owner.db.select().from(tenants)).find((r) => r.slug === "tk")!.id;
+    await syncPlatformCourses(db.app.db, tk);
+    const [mine] = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ lessons: number; kinds: string[] }>(sql`
+        select count(*)::int as lessons, array_agg(distinct l.kind) as kinds from app.courses c join app.course_lessons l on l.course_id = c.id where c.platform_course_id is not null`),
+    );
+    expect({ ...mine }).toEqual({ lessons: 2, kinds: ["page"] });
+  });
 });
 
 describe("TEN-06 PLAT-08 seeded operator log details", () => {

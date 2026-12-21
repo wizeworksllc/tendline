@@ -30,7 +30,7 @@ const ROWS: [string, string][] = [
   ["CLIENT-02 plans list", "apps/staff/app/plans/plans-table.tsx"],
   ["REF-03 referrals list", "apps/staff/app/referrals/referrals-table.tsx"],
   ["CONTENT-01 library", "apps/staff/app/library/page.tsx"],
-  ["LMS-01 courses", "apps/staff/app/training/page.tsx"],
+  ["LMS-01 courses", "packages/ui/src/components/course-builder/course-list.tsx"],
   ["BILL-01 billing centers", "apps/staff/app/billing/page.tsx"],
   ["CLIENT-01 a client's visits", "apps/staff/app/individuals/[id]/visits-table.tsx"],
   ["VISIT-17 community partners", "apps/staff/app/community-partners/partners-table.tsx"],

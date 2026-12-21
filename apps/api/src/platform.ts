@@ -30,6 +30,7 @@ import {
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
 import type { EmailAdapter } from "@tendline/adapter-email";
+import type { StorageAdapter } from "@tendline/adapter-storage";
 import { domainSteps, mailBrand, mailLanguage, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
 import {
   BREAK_GLASS_ACCESS,
@@ -75,6 +76,7 @@ import {
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
+import { platformCourseRoutes } from "./platform-courses.ts";
 import { newToken, TICKET_MS, tokenHash } from "./support.ts";
 import { checkDns, cleanHost, edgeOf, HOST, setupRow, type CheckResult, type DnsLookup } from "./domains.ts";
 
@@ -91,6 +93,8 @@ export interface PlatformOptions {
   /** PLAT-01 automatic logoff: minutes without use before a console session ends. */
   idleMinutes: number;
   email: EmailAdapter;
+  /** LMS-10: where the files of Tendline's own courses are kept. */
+  storage: StorageAdapter;
   /** How a link to an agency's staff app is written, with {host}. Default https://{host}. */
   staffOrigin?: string | undefined;
   /** TEN-02: the address agency domains point their CNAME at. Without it only .localhost addresses verify. */
@@ -757,6 +761,9 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     if (!done.length) return fail(c, 409, "ALREADY_ANSWERED", "Someone already marked this request answered, or it is gone");
     return c.body(null, 204);
   });
+
+  // LMS-10: Tendline's own courses, built here and sent to agencies.
+  r.route("/courses", platformCourseRoutes(db, opts.storage));
 
   r.get("/usage", async (c) => c.json(await usagePage(c)));
 

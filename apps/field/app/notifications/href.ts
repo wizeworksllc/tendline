@@ -14,12 +14,13 @@ export const isOwn = (n: Pick<Notification, "kind">) => OWN.includes(n.kind);
  * Where a notice opens in the consultant app: a visit sent back opens its
  * note; a news item, a task, an answered question and a reviewed incident open
  * themselves; a message opens its conversation (MSG-02); time sent back and
- * time off open their pages. Other notices are the office's to act on, so
+ * time off open their pages; a course opens in this app's own Training (LMS-10). Other notices are the office's to act on, so
  * they only inform (null).
  */
 export function fieldHref(n: Notification): string | null {
   if (isOwn(n)) return n.href;
   if (!n.subject) return null;
   if (n.kind === "visit_sent_back") return `${n.href}/note`;
+  if (n.kind === "course_given") return n.href.replace(/^\/my-training/, "/training");
   return SAME.includes(n.kind) ? n.href : null;
 }

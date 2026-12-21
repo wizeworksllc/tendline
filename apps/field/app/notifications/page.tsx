@@ -1,6 +1,6 @@
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { noticeDays, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, ChevronRight, FileClock, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, ShieldAlert, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, ChevronRight, FileClock, GraduationCap, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, ShieldAlert, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { LinkTabs } from "@/components/link-tabs";
 import { getWords } from "@/lib/lang";
@@ -40,6 +40,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   time_off_approved: CalendarCheck,
   time_off_declined: CalendarX,
   message_received: MessagesSquare,
+  course_given: GraduationCap,
 };
 
 /**

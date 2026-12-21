@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# The worker app's image: the timed jobs (notices and their emails).
+# The worker app's image: the timed jobs (notices and their emails) and course videos.
 # Build from the repository root, so the workspace packages are in reach:
 #
 #   docker build -f apps/worker/Dockerfile -t tendline-worker .
@@ -31,6 +31,8 @@ RUN node scripts/runtime-deps.mjs apps/worker > /tmp/keep \
 # Node runs the TypeScript sources itself, as it does in development.
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production
+# LMS-06: makes course videos that play everywhere.
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=build /out ./
 USER node

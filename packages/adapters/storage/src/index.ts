@@ -8,6 +8,8 @@
 //   azureBlobStorage  Azure Blob Storage: Tendline's storage account
 //                     (hosting.md), and Azurite locally (Shared Key)
 import { createHash, createHmac } from "node:crypto";
+import { createReadStream, openAsBlob } from "node:fs";
+import { readFile } from "node:fs/promises";
 
 export interface StoredFile {
   bytes: Uint8Array;
@@ -19,6 +21,17 @@ export interface StorageAdapter {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /** The file at the key, or null when there is none. */
   get(key: string): Promise<StoredFile | null>;
+  /** The bytes from start to end (both included), or the whole file, as they arrive: for files too large to hold in memory. */
+  open(key: string, range?: ByteRange): Promise<ReadableStream<Uint8Array> | null>;
+  /** Stores a file from this computer's disk without holding it in memory. */
+  putFile(key: string, path: string, contentType: string): Promise<void>;
+  /** Deletes the file. One that is not there is already deleted. */
+  remove(key: string): Promise<void>;
+}
+
+export interface ByteRange {
+  start: number;
+  end: number;
 }
 
 /** The key for a file on a client's record. IDs only: never a name or a file name a person typed. */
@@ -41,6 +54,11 @@ export const photoKey = (tenantId: string, photoId: string) => `tenants/${tenant
 /** The key for a picture or file in a news or library item (CONTENT-05). IDs only. */
 export const contentMediaKey = (tenantId: string, itemId: string, mediaId: string) => `tenants/${tenantId}/content/${itemId}/media/${mediaId}`;
 
+/** The key for a file of a training course (LMS-06): an agency's own, or Tendline's (tenantId null), which agencies share (LMS-10). */
+export const courseFileKey = (tenantId: string | null, courseId: string, fileId: string) => `${tenantId ? `tenants/${tenantId}` : "platform"}/courses/${courseId}/files/${fileId}`;
+/** One part of an upload, numbered from 1. The parts are joined, then deleted. */
+export const partKey = (fileKey: string, n: number) => `${fileKey}.parts/${n}`;
+
 /** In memory, for tests. */
 export function memoryStorage(): StorageAdapter & { keys(): string[] } {
   const files = new Map<string, StoredFile>();
@@ -50,6 +68,17 @@ export function memoryStorage(): StorageAdapter & { keys(): string[] } {
     },
     async get(key) {
       return files.get(key) ?? null;
+    },
+    async open(key, range) {
+      const f = files.get(key);
+      if (!f) return null;
+      return new Response((range ? f.bytes.slice(range.start, range.end + 1) : f.bytes) as Uint8Array<ArrayBuffer>).body;
+    },
+    async putFile(key, path, contentType) {
+      files.set(key, { bytes: new Uint8Array(await readFile(path)), contentType });
+    },
+    async remove(key) {
+      files.delete(key);
     },
     keys: () => [...files.keys()],
   };
@@ -71,6 +100,21 @@ export interface S3Options {
 }
 
 const sha256Hex = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
+async function fileSha256(path: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+  return hash.digest("hex");
+}
+const rangeHeader = (r?: ByteRange): Record<string, string> => (r ? { range: `bytes=${r.start}-${r.end}` } : {});
+/** The body of a file being read, or null when there is no such file. */
+function streamOf(res: Response, key: string): ReadableStream<Uint8Array> | null {
+  if (res.status === 404) return null;
+  if (!res.ok || !res.body) throw new Error(`Storage could not read ${key} (${res.status})`);
+  return res.body;
+}
+async function removed(res: Response, key: string): Promise<void> {
+  if (!res.ok && res.status !== 404) throw new Error(`Storage could not delete ${key} (${res.status})`);
+}
 const hmac = (key: string | Buffer, data: string) => createHmac("sha256", key).update(data).digest();
 /** Each path segment encoded as SigV4 asks: everything but unreserved characters. */
 const encodePath = (path: string) =>
@@ -128,6 +172,18 @@ export function s3Storage(o: S3Options): StorageAdapter {
   let bucketReady = false;
 
   return {
+    async open(key, range) {
+      return streamOf(await request("GET", url(key), undefined, rangeHeader(range)), key);
+    },
+    async putFile(key, path, contentType) {
+      const target = url(key);
+      const headers = signS3(o, { method: "PUT", url: target, payloadHash: await fileSha256(path), headers: { "content-type": contentType }, at: now() });
+      const res = await send(target.toString(), { method: "PUT", headers, body: await openAsBlob(path) });
+      if (!res.ok) throw new Error(`Storage refused the file at ${key} (${res.status})`);
+    },
+    async remove(key) {
+      await removed(await request("DELETE", url(key)), key);
+    },
     async put(key, bytes, contentType) {
       let res = await request("PUT", url(key), bytes, { "content-type": contentType });
       // A new local MinIO has no bucket yet: make it once, then store the file.
@@ -215,6 +271,20 @@ export function azureBlobStorage(o: AzureBlobOptions): StorageAdapter {
   let containerReady = false;
 
   return {
+    async open(key, range) {
+      return streamOf(await request("GET", blobUrl(key), undefined, rangeHeader(range)), key);
+    },
+    async putFile(key, path, contentType) {
+      const target = blobUrl(key);
+      const body = await openAsBlob(path);
+      const headers = { "x-ms-date": now().toUTCString(), "x-ms-version": BLOB_VERSION, "content-type": contentType, "x-ms-blob-type": "BlockBlob" };
+      const authorization = signAzureBlob(o, { method: "PUT", url: target, headers, contentLength: body.size });
+      const res = await send(target.toString(), { method: "PUT", headers: { ...headers, authorization }, body });
+      if (!res.ok) throw new Error(`Storage refused the file at ${key} (${res.status})`);
+    },
+    async remove(key) {
+      await removed(await request("DELETE", blobUrl(key)), key);
+    },
     async put(key, bytes, contentType) {
       const put = () => request("PUT", blobUrl(key), bytes, { "content-type": contentType, "x-ms-blob-type": "BlockBlob" });
       let res = await put();
