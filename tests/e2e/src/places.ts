@@ -47,3 +47,6 @@ export const AUTH_DIR = process.env.E2E_AUTH_DIR ?? ".auth";
 export const stateFile = (name: LoginName) => `${AUTH_DIR}/${name}.json`;
 export const KEYS_FILE = `${AUTH_DIR}/keys.json`;
 export const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
+
+/** The API the dev servers use. Node reaches it by its IP; the agency comes from the forwarded host (TEN-02). */
+export const API = process.env.FLOW_API_URL ?? "http://127.0.0.1:4000/api/v1";

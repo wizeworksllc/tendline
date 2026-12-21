@@ -52,7 +52,7 @@ Run those, the API (`API_PORT`, `INTERNAL_PORT`, `STORAGE_DRIVER=` for files in 
 | Variable | Use |
 | --- | --- |
 | `E2E_STAFF_ORIGIN`, `E2E_SITE_ORIGIN`, ... | The apps to test, for example `http://app.demo.localhost:3081`. T&K's are `E2E_STAFF_TK_ORIGIN` and `E2E_FIELD_TK_ORIGIN`. Cookies do not depend on the port, so the shared sign-ins also work on one app of your own run against the shared API |
-| `FLOW_API_URL` | The API the flows set data up through, for example `http://127.0.0.1:4081/api/v1` |
+| `FLOW_API_URL` | The API the flows set data up through, for example `http://127.0.0.1:4081/api/v1`. Sign-in setup asks it too whether a saved sign-in has gone idle |
 | `E2E_AUTH_DIR` | Where the sign-ins are saved, for example `.auth/mine`, so the shared ones stay as they are |
 | `E2E_LOGINS` | Which test logins to sign in, for example `owner` when only the staff app runs |
 | `E2E_PAYROLL_EXPORT=1` | Runs the payroll flow. Once per fresh database: the export locks the only period that has ended |
